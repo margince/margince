@@ -8502,6 +8502,7 @@ public.web_form.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.field_map jsonb NOT NULL gen=- def='{}'::jsonb
 public.web_form.form_key text NOT NULL gen=- def=-
 public.web_form.id uuid NOT NULL gen=- def=uuidv7()
+public.web_form.last_post_at timestamp with time zone gen=- def=-
 public.web_form.lead_origin text gen=- def=-
 public.web_form.name text NOT NULL gen=- def=-
 public.web_form.owner_id uuid gen=- def=-
@@ -8510,7 +8511,7 @@ public.web_form.secret_ref text gen=- def=-
 public.web_form.sender text NOT NULL gen=- def=-
 public.web_form.state text NOT NULL gen=- def='active'::text
 public.web_form.success_message text gen=- def=-
-public.web_form.trg_web_form_updated CREATE TRIGGER trg_web_form_updated BEFORE UPDATE ON public.web_form FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
+public.web_form.trg_web_form_updated CREATE TRIGGER trg_web_form_updated BEFORE UPDATE ON public.web_form FOR EACH ROW WHEN (((NOT (old.last_post_at IS DISTINCT FROM new.last_post_at)) OR ((to_jsonb(old.*) - 'last_post_at'::text) IS DISTINCT FROM (to_jsonb(new.*) - 'last_post_at'::text)))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.web_form.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.web_form.version bigint NOT NULL gen=- def=1
 public.web_form.web_form_admission CHECK ((((sender = 'browser'::text) AND (secret_ref IS NULL) AND (cardinality(allowed_origins) > 0)) OR ((sender <> 'browser'::text) AND ((secret_ref IS NOT NULL) OR (sender = 'webflow'::text)) AND (cardinality(allowed_origins) = 0))))

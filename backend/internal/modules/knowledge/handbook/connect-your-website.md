@@ -38,6 +38,10 @@ Margince adds a lead with the prospect's name, email, phone and company, and the
 The prospect then sees the form's **Success message**, or goes to the **Thank-you page** if you set one.
 Also called: where do my website leads go, new lead from website, duplicate lead.
 
+### How do I check that a form works?
+Send the form once from your website. Its row in **Settings → Website forms** then says **Last post** and how long ago, and the prospect is under **Leads**. A form that has taken no post yet says **No post yet**. A post the spam checks drop does not count.
+Also called: test a form, is my form working, last post, no post yet.
+
 ### How do I connect WordPress?
 To connect a WordPress site, add a **Custom HTML** block to the page and paste the **Code to paste** into it. Choose **Your website** and list the site's address under **Websites**.
 

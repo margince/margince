@@ -72,6 +72,7 @@ type Form struct {
 	CreatedAt            time.Time
 	UpdatedAt            time.Time
 	ArchivedAt           *time.Time
+	LastPostAt           *time.Time
 }
 
 // SecretConfigured reports whether the form has a signing secret stored.
@@ -79,13 +80,14 @@ func (f Form) SecretConfigured() bool { return f.SecretRef != nil }
 
 const formColumns = `id, name, form_key, sender, allowed_origins, secret_ref, lead_origin, owner_id,
 	field_map, consent_required, consent_policy_version, consent_wording, redirect_url,
-	success_message, state, version, created_at, updated_at, archived_at`
+	success_message, state, version, created_at, updated_at, archived_at, last_post_at`
 
 func scanForm(r pgx.Row) (Form, error) {
 	var f Form
 	err := r.Scan(&f.ID, &f.Name, &f.Key, &f.Sender, &f.AllowedOrigins, &f.SecretRef, &f.LeadOrigin,
 		&f.OwnerID, &f.FieldMap, &f.ConsentRequired, &f.ConsentPolicyVersion, &f.ConsentWording,
-		&f.RedirectURL, &f.SuccessMessage, &f.State, &f.Version, &f.CreatedAt, &f.UpdatedAt, &f.ArchivedAt)
+		&f.RedirectURL, &f.SuccessMessage, &f.State, &f.Version, &f.CreatedAt, &f.UpdatedAt, &f.ArchivedAt,
+		&f.LastPostAt)
 	return f, err
 }
 

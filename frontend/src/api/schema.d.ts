@@ -22239,6 +22239,11 @@ export interface components {
             updated_at: string;
             /** Format: date-time */
             archived_at?: string | null;
+            /**
+             * Format: date-time
+             * @description When a post to the form last landed as a lead or a note, to the minute; null until one has. A post the spam checks dropped does not count. It moves neither `version` nor `updated_at`.
+             */
+            last_post_at?: string | null;
         };
         WebFormCreated: components["schemas"]["WebForm"] & {
             /** @description The signing secret this installation minted for a `server`, `typeform` or `tally` form, shown this once. */

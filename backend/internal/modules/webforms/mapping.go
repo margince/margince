@@ -43,6 +43,7 @@ func wireForm(f Form) crmcontracts.WebForm {
 		CreatedAt:            f.CreatedAt,
 		UpdatedAt:            f.UpdatedAt,
 		ArchivedAt:           f.ArchivedAt,
+		LastPostAt:           f.LastPostAt,
 	}
 }
 
@@ -56,7 +57,7 @@ func wireCreated(f Form, secret string) crmcontracts.WebFormCreated {
 		ConsentRequired: w.ConsentRequired, ConsentPolicyVersion: w.ConsentPolicyVersion,
 		ConsentWording: w.ConsentWording, RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage,
 		State: crmcontracts.WebFormCreatedState(w.State), Version: w.Version,
-		CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt, ArchivedAt: w.ArchivedAt,
+		CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt, ArchivedAt: w.ArchivedAt, LastPostAt: w.LastPostAt,
 	}
 	if secret != "" {
 		out.SigningSecret = &secret

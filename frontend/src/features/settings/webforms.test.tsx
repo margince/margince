@@ -138,6 +138,26 @@ describe("WebFormsCard", () => {
     expect(screen.getByText("Your website")).toBeTruthy();
   });
 
+  it("says when a form last took a post, and that another has taken none", async () => {
+    const posted: WebForm = {
+      ...contactForm,
+      last_post_at: "2026-10-27T14:20:00Z",
+    };
+    const quiet: WebForm = {
+      ...contactForm,
+      id: "wf-2",
+      name: "Demo request",
+      last_post_at: null,
+    };
+    vi.stubGlobal("fetch", backendFor(OPERATOR, [posted, quiet]).fetch);
+    const { container } = render(<WebFormsCard />);
+    expect(await screen.findByText("No post yet")).toBeTruthy();
+    const stamp = container.querySelector(
+      'time[datetime="2026-10-27T14:20:00Z"]',
+    );
+    expect(stamp?.textContent).toMatch(/^Last post /);
+  });
+
   it("marks a Webflow form that is still waiting for Webflow's secret", async () => {
     const waiting: WebForm = {
       ...contactForm,

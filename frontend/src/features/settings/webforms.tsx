@@ -13,7 +13,10 @@ import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
-import { useT } from "../../i18n";
+import { formatDateTime } from "../../format/format";
+import { formatRelativeTime } from "../../format/relativetime";
+import { viewerZone } from "../../format/timezone";
+import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
@@ -167,6 +170,7 @@ function FormRow({
             {form.sender === "browser"
               ? form.allowed_origins.join(", ")
               : t(`webForms.senderLine.${form.sender}`)}
+            <LastPost at={form.last_post_at} />
             <span className="webform-row-actions">
               <Button
                 data-testid="web-form-setup"
@@ -225,6 +229,21 @@ function FormRow({
         <WebFormDrawer form={form} onClose={() => setEditing(false)} />
       )}
     </>
+  );
+}
+
+// Whether the form works, read on the page that owns it: the last post that
+// landed as a lead or a note, or none yet.
+function LastPost({ at }: Readonly<{ at: string | null | undefined }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  if (!at) {
+    return <span>{t("webForms.row.noPost")}</span>;
+  }
+  return (
+    <time dateTime={at} title={formatDateTime(at, locale, viewerZone())}>
+      {t("webForms.row.lastPost", { when: formatRelativeTime(at, locale) })}
+    </time>
   );
 }
 

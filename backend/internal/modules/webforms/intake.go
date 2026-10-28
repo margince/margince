@@ -97,11 +97,18 @@ func (in *Intake) Submit(ctx context.Context, a Arrival) (Receipt, error) {
 	if err := checkEnquiry(f, e); err != nil {
 		return receipt, err
 	}
-	return receipt, in.lander.Land(ctx, Landing{
+	if err := in.lander.Land(ctx, Landing{
 		FormID: f.ID, FormName: f.Name, SourceKey: sourceKey(f.ID, key),
 		LeadOrigin: f.LeadOrigin, OwnerID: f.OwnerID, Enquiry: e,
 		ConsentWording: f.ConsentWording, ConsentPolicyVersion: f.ConsentPolicyVersion,
-	})
+	}); err != nil {
+		return receipt, err
+	}
+	// The post has landed; answering it as failed would invite a second one.
+	if err := in.store.stampPost(ctx, f.ID); err != nil {
+		in.store.log.WarnContext(ctx, "webforms: the form's last post was not recorded", "form_id", f.ID, "err", err)
+	}
+	return receipt, nil
 }
 
 // admit runs the form's admission rule and reads the fields. An empty key with
@@ -224,4 +231,18 @@ func (s *Store) PublicForm(ctx context.Context, key string) (Form, error) {
 		return Form{}, ErrPaused
 	}
 	return f, nil
+}
+
+// stampPost records that a post to the form landed. It writes at most once a
+// minute: the row reads the time in minutes, and a burst of posts finds it fresh.
+func (s *Store) stampPost(ctx context.Context, form ids.UUID) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			UPDATE web_form SET last_post_at = now()
+			 WHERE id = $1 AND archived_at IS NULL
+			   AND (last_post_at IS NULL OR last_post_at < now() - interval '1 minute')`, form); err != nil {
+			return fmt.Errorf("webforms: stamping form %s's last post: %w", form, err)
+		}
+		return nil
+	})
 }

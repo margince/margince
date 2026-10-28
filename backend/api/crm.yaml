@@ -33062,6 +33062,12 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
+        last_post_at:
+          type: [string, 'null']
+          format: date-time
+          description: >-
+            When a post to the form last landed as a lead or a note, to the minute; null until one has.
+            A post the spam checks dropped does not count. It moves neither `version` nor `updated_at`.
 
     WebFormCreated:
       allOf:

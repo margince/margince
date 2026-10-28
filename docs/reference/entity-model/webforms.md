@@ -6,7 +6,7 @@ The 1 table owned by `webforms`, as the migrations build them. [Back to the enti
 
 ## web_form
 
-20 columns · primary key `(id)` · referenced by 0 foreign keys
+21 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -17,6 +17,7 @@ The 1 table owned by `webforms`, as the migrations build them. [Back to the enti
 | `consent_wording` | `text` |  | The consent wording the form shows, written on each lead's timeline as evidence. |
 | `field_map` | `jsonb`, default `'{}'::jsonb` | yes | The sender's field names mapped to lead fields, for names the defaults do not already read. |
 | `form_key` | `text` | yes | The last segment of the intake address. |
+| `last_post_at` | `timestamp with time zone` |  | When a post to the form last landed as a lead or a note, to the minute; null until one has. |
 | `lead_origin` | `text` |  | The `/lead-origins` key every lead from this form carries. |
 | `name` | `text` | yes | At most 200 characters. |
 | `owner_id` | `uuid` |  | Who owns the leads this form creates; null leaves them in the unassigned queue. |
@@ -61,5 +62,5 @@ The 1 table owned by `webforms`, as the migrations build them. [Back to the enti
 
 **Triggers**
 
-- `trg_web_form_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
+- `trg_web_form_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((NOT (old.last_post_at IS DISTINCT FROM new.last_post_at)) OR ((to_jsonb(old.*) - 'last_post_at') IS DISTINCT FROM (to_jsonb(new.*) - 'last_post_at')))) EXECUTE FUNCTION set_updated_at_bump_version()`
 - `web_form_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.state = 'active')))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`

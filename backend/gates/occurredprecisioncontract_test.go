@@ -93,6 +93,7 @@ var precisionlessTimes = gatekit.Waive(map[string]string{
 	"api/crm.yaml User.last_active_at":                       "when a member last made a request, a request's own instant",
 	"api/crm.yaml UserSession.last_active_at":                "when a sign-in session last made a request, a request's own instant",
 	"api/crm.yaml VoiceProfile.last_built_at":                "when a voice profile was last built, the build's own instant",
+	"api/crm.yaml WebForm.last_post_at":                      "when a post to a website form last landed, the intake's own instant",
 	"api/crm.yaml ConsentQualifyingEvent.occurred_at": "the proof a consent guard holds in consent_qualifying_event; no client draws it, " +
 		"and the guard measures it against windows of 90 days and more, which a date's hours do not move",
 	"api/crm.yaml QualifyingEventRecord.occurred_at":             "a qualifying exchange a rep stated, stored in consent_qualifying_event, not an activity",

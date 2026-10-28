@@ -361,6 +361,49 @@ func TestAPausedFormIsGoneAndAnArchivedOneIsAbsent(t *testing.T) {
 	}
 }
 
+type formState struct {
+	Version    int64      `json:"version"`
+	LastPostAt *time.Time `json:"last_post_at"`
+}
+
+func readFormState(t *testing.T, e *apptest.AppEnv, id string) formState {
+	t.Helper()
+	var out formState
+	if status := e.Call(t, "GET", "/v1/web-forms/"+id, nil, nil, &out); status != http.StatusOK {
+		t.Fatalf("get → %d", status)
+	}
+	return out
+}
+
+func TestAFormShowsItsLastLandedPostAndAnOpenEditStillMatches(t *testing.T) {
+	e := setupFormsApp(t)
+	form := createForm(t, e, integration.AnyMap{"name": "Contact", "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	if got := readFormState(t, e, form.ID).LastPostAt; got != nil {
+		t.Fatalf("a new form's last post = %v, want none", got)
+	}
+	dropped := url.Values{"email": {"bot@visitor.example"}, "_mrg_hp": {"x"}}
+	if answer := browserPost(t, e, form.FormKey, dropped, siteOrigin); answer.Status != http.StatusAccepted {
+		t.Fatalf("honeypot post → %d", answer.Status)
+	}
+	if got := readFormState(t, e, form.ID).LastPostAt; got != nil {
+		t.Fatalf("a post the spam checks dropped stamped %v", got)
+	}
+	landed := url.Values{"email": {"real@visitor.example"}, "message": {"Is this wired up?"}}
+	if answer := browserPost(t, e, form.FormKey, landed, siteOrigin); answer.Status != http.StatusAccepted {
+		t.Fatalf("browser post → %d %s", answer.Status, answer.Body)
+	}
+	if readFormState(t, e, form.ID).LastPostAt == nil {
+		t.Fatal("a landed post left the form with no last post")
+	}
+	headers := map[string]string{"If-Match": strconv.FormatInt(form.Version, 10)}
+	if status := e.Call(t, "PATCH", "/v1/web-forms/"+form.ID, integration.AnyMap{"name": "Contact page"}, headers, nil); status != http.StatusOK {
+		t.Fatalf("an edit opened before the post → %d, want 200: a visitor's post is no edit of the form", status)
+	}
+	if got := readFormState(t, e, form.ID).Version; got <= form.Version {
+		t.Fatalf("version after an edit = %d, want past %d: an edit still moves it", got, form.Version)
+	}
+}
+
 func TestAFormNeverAnswersItsSecretOnARead(t *testing.T) {
 	e := setupFormsApp(t)
 	form := createForm(t, e, integration.AnyMap{"name": "Backend", "sender": "server"})
