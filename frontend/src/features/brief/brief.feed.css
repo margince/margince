@@ -306,10 +306,14 @@
 }
 .brief-triage-lead .worklist-row-acts > .btn-primary,
 .brief-triage-lead .worklist-row-acts > .btn-ai {
-  order: 1;
+  order: 2;
 }
 .brief-triage-lead .worklist-row-acts > .overflow-menu {
-  order: 2;
+  order: 3;
+}
+/* The way on through the day closes the bar, after the card's own verbs. */
+.brief-triage-lead .worklist-row-acts > .brief-triage-next {
+  order: 4;
 }
 /* The chips already say whose it is, when it is due and that it is late, so
    the rank, the kind, and the captions saying so draw nothing. */
@@ -390,10 +394,19 @@
   .brief-triage-lead {
     padding-inline-end: var(--space-4);
   }
-  /* Too narrow for three verbs on a line: Next task takes its own, last. */
-  .brief-triage-lead .brief-triage-next {
-    order: 9;
+  /* Two lines on purpose: the ways in above, the answer, the menu and the way
+     on below, so a verb never wraps alone onto a line of its own. */
+  .brief-triage-lead
+  .worklist-row-acts:has(
+    > :not(.btn-primary, .btn-ai, .overflow-menu, .brief-triage-next)
+  )::before {
+    content: "";
+    order: 1;
     flex-basis: 100%;
+  }
+  .brief-triage-lead .worklist-row-acts > .btn-primary,
+  .brief-triage-lead .worklist-row-acts > .btn-ai {
+    flex-grow: 1;
   }
 }
 

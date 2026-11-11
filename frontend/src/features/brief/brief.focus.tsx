@@ -12,6 +12,7 @@ import {
 } from "../../components/tasknextsteps";
 import { Button, Card } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { IconAction } from "../../design-system/iconaction";
 import { useLocale, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { navigate } from "../../lib/router";
@@ -92,17 +93,20 @@ export function Triage({
             {t("brief.focus.context")}
           </Button>
         )}
+        {/* A glyph at the end of the bar: it moves through the day rather than
+            answering this card, so it takes no word from the card's verbs. */}
         {next && (
-          <Button
-            variant="ghost"
-            className="brief-triage-next"
-            onClick={() => {
-              pressed.current = true;
-              onChoose(next);
-            }}
-          >
-            {t("brief.focus.next")} <ArrowRight aria-hidden />
-          </Button>
+          <span className="brief-triage-next">
+            <IconAction
+              variant="ghost"
+              label={t("brief.focus.next")}
+              icon={<ArrowRight aria-hidden />}
+              onClick={() => {
+                pressed.current = true;
+                onChoose(next);
+              }}
+            />
+          </span>
         )}
       </>
     ) : undefined;

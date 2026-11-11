@@ -29,7 +29,7 @@ import {
   eyebrowKeyFor,
   kindClass,
 } from "../../lib/worklisteyebrow";
-import { askKey } from "./worklist.ask";
+import { askedReason, askKey } from "./worklist.ask";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { DepartedOwnerCaption } from "./worklist.departedowner";
 import {
@@ -195,7 +195,10 @@ export function WorklistRow({
   // line takes `due_today` the same way when it is drawn: the moment names the
   // hour a rep is racing, and "due today" underneath it is that clock said
   // again in a coarser register.
+  // A card's ask already states its leading reason as a sentence.
+  const asked = askedReason(item, framed);
   const reasons = phrasedReasons(item, when !== null)
+    .filter((reason) => reason.kind !== asked)
     .map((reason) => reasonText(reason, t, locale, zone, partyName(item)))
     .filter((phrase): phrase is string => phrase !== null);
   // The row says its one current reason; the rest are facts its Details lists.
