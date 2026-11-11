@@ -310,9 +310,14 @@ export const LegacyStalledDeal: Story = {
     await expect(card.queryByText("Why first?")).toBeNull();
     // Mark handled is folded into the card's menu, drawn outside the card.
     await expect(
-      within(canvasElement.ownerDocument.body).getByRole("button", {
+      card.queryByRole("button", { name: en["brief.act"] }),
+    ).toBeNull();
+    await userEvent.click(
+      card.getByRole("button", { name: /More actions for Acme Expansion/ }),
+    );
+    await expect(
+      await within(canvasElement.ownerDocument.body).findByRole("button", {
         name: en["brief.act"],
-        hidden: true,
       }),
     ).toBeTruthy();
   },
