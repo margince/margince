@@ -61,6 +61,9 @@ export type CreateField = {
   // reads as one address, where the editor also adds and removes them.
   editLabel?: MessageKey;
   primaryKey?: string;
+  // A repeatable field whose value the server stores once: a second row
+  // holding it is refused before the form sends.
+  rowsUnique?: true;
   typeKey?: string;
   // typeKey's value when unanswered. It must match the request mapper's own
   // fallback, or an unset row groups differently here than once submitted.

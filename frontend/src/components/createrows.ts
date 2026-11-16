@@ -79,3 +79,20 @@ export function withPrimaryMarked(
     return { ...row, [primaryKey]: rowIndex === index ? "true" : "" };
   });
 }
+
+// The first value a second row repeats, as that row spells it, when the
+// field's values are stored once. Case and edge spaces name no other value.
+export function repeatedRowValue(
+  rows: readonly FormRow[],
+  valueKey: string,
+): string | undefined {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const value = (row[valueKey] ?? "").trim();
+    const key = value.toLowerCase();
+    if (!key) continue;
+    if (seen.has(key)) return value;
+    seen.add(key);
+  }
+  return undefined;
+}
