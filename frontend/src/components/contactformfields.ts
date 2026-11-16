@@ -299,13 +299,8 @@ export function contactCreateFields(t: ReturnType<typeof useT>): CreateField[] {
   ];
 }
 
-// The split name parts are taken once, for a mail merge's greeting. The
-// employer is an edge, edited on the Company card.
-const CREATE_ONLY = new Set([
-  "first_name",
-  "last_name",
-  contactCompanyField.key,
-]);
+// The employer is an edge, edited on the Company card.
+const CREATE_ONLY = new Set([contactCompanyField.key]);
 
 export function contactEditFields(t: ReturnType<typeof useT>): CreateField[] {
   return contactCreateFields(t).filter((field) => !CREATE_ONLY.has(field.key));
