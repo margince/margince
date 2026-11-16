@@ -9,7 +9,7 @@ import { Button, OverflowMenu } from "../../design-system/atoms";
 import { CompanyCard } from "../../design-system/companycard";
 import { ErrorLine } from "../../design-system/errorline";
 import { InlineText } from "../../design-system/inlinetext";
-import { formatDateAbbrev } from "../../format/format";
+import { formatDateAbbrev, formatMonthAbbrev } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { stillHeld } from "../../lib/employmentcurrency";
 import { navigate } from "../../lib/router";
@@ -165,12 +165,12 @@ function employmentDetail(
   // Career dates keep the year and the precision actually recorded.
   const start = employment.started_at
     ? employment.started_precision === "month"
-      ? employment.started_at.slice(0, 7)
+      ? formatMonthAbbrev(employment.started_at, locale)
       : formatDateAbbrev(employment.started_at.slice(0, 10), locale, zone)
     : undefined;
   const end = employment.ended_at
     ? employment.ended_precision === "month"
-      ? employment.ended_at.slice(0, 7)
+      ? formatMonthAbbrev(employment.ended_at, locale)
       : formatDateAbbrev(employment.ended_at.slice(0, 10), locale, zone)
     : undefined;
   if (start && end) {

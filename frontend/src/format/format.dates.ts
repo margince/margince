@@ -134,6 +134,29 @@ export function formatDateAbbrev(
 }
 
 /**
+ * A date known only to its month, as "Mar 2021": `formatDateAbbrev` without
+ * the day. It names a calendar month, not a moment, so no zone moves it. A
+ * fixed date format writes the month and year in that format's order.
+ */
+export function formatMonthAbbrev(day: string, locale: Locale): string {
+  const year = day.slice(0, 4);
+  const month = day.slice(5, 7);
+  const format = dateTimePreferences().dateFormat;
+  if (format !== "locale") {
+    const pattern = FIXED_DATE_PATTERNS[format];
+    return pattern.order
+      .filter((part) => part !== "day")
+      .map((part) => (part === "year" ? year : month))
+      .join(pattern.separator);
+  }
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(Number(year), Number(month) - 1, 1)));
+}
+
+/**
  * Two dates as one span that names their shared month and year once, as
  * "1–6 Nov 2026" or "1 Oct – 31 Dec 2026", in each locale's own range form.
  */
