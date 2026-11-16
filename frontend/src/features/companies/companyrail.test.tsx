@@ -3,9 +3,11 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   emptyPage,
+  jsonResponse,
   renderCards,
   renderRail,
   stub,
@@ -304,5 +306,34 @@ describe("the details' Way in row", () => {
     expect(
       screen.getByRole("link", { name: /^DB\s*Dana Buyer$/ }),
     ).toHaveAttribute("href", "/#/contacts/p-2");
+  });
+});
+
+describe("the company's tags in the left column", () => {
+  it("shows the tags it carries and the verb to add one", async () => {
+    stub({
+      "/tags": () =>
+        jsonResponse({
+          data: [
+            {
+              tag_id: "t-1",
+              name: "Champion",
+              color: "teal",
+              archived: false,
+              assigned_at: "2026-03-03T10:00:00Z",
+            },
+          ],
+          withheld: false,
+        }),
+    });
+    renderRail();
+    const about = screen.getByRole("region", {
+      name: en["record.details.about"],
+    });
+    await within(about).findByText("Champion");
+    expect(within(about).getByText(en["tags.panelTitle"])).toBeInTheDocument();
+    expect(
+      within(about).getByRole("button", { name: en["tags.add"] }),
+    ).toBeInTheDocument();
   });
 });

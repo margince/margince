@@ -33,6 +33,7 @@ import { currentEmployer } from "../../lib/employmentcurrency";
 import { labelFor } from "../../lib/labelfor";
 import { useMemberName } from "../../lib/membernames";
 import { routeHash } from "../../lib/router";
+import { useRecordTags } from "../../lib/tags.queries";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BoughtMark, boughtFields } from "./boughtmarks";
 import { BoughtAttributes } from "./contactboughtattributes";
@@ -70,6 +71,7 @@ export function useContactAboutSections(view: Contact360): DetailSection[] {
     ? undefined
     : proposedEmployer(view, view.employments?.data ?? []);
   const owner = rosterOwnerName(contact.owner_id, ownerName, t, notSet);
+  const tags = useRecordTags("contact", contact.id, !contact.archived_at);
   // Every row opens its edit from its value; an empty one still folds.
   // A handle (an address or number with its marks and glyphs) lays them out.
   const field = (
@@ -159,6 +161,18 @@ export function useContactAboutSections(view: Contact360): DetailSection[] {
             </>
           ),
         }),
+        // An archived contact is closed to the reads its tags hang off.
+        ...(contact.archived_at
+          ? []
+          : [
+              {
+                key: "tags",
+                term: t("tags.panelTitle"),
+                block: true,
+                empty: (tags.data?.data ?? []).length === 0,
+                value: <ContactTagsSection contact={contact} />,
+              },
+            ]),
       ],
     },
     {
