@@ -241,7 +241,11 @@ export function contactCreateFields(t: ReturnType<typeof useT>): CreateField[] {
       maxLength: TEXT_LIMITS.label,
     },
     contactCompanyField,
-    { key: "social.linkedin", label: "create.linkedin" },
+    {
+      key: "social.linkedin",
+      label: "create.linkedin",
+      wireField: "linkedin_url",
+    },
     {
       key: "emails",
       label: "create.email",

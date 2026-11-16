@@ -61,6 +61,17 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["invalid_bic", "legalEntities.invalidBic"],
   ["invalid_country", "legalEntities.invalidCountry"],
   ["invalid_language", "legalEntities.invalidLanguage"],
+  // A contact's address, number and profile refusals: the detail names wire
+  // keys and number formats.
+  ["email_names_no_one", "create.emailNamesNoOne"],
+  ["address_erased", "create.addressErased"],
+  ["phone_needs_country_code", "create.phoneNeedsCountryCode"],
+  ["phone_malformed", "create.phoneMalformed"],
+  ["linkedin_url_malformed", "create.linkedinMalformed"],
+  ["linkedin_url_not_linkedin", "create.linkedinNotLinkedin"],
+  ["linkedin_url_not_profile", "create.linkedinNotProfile"],
+  ["invalid_date_range", "create.dateRangeReversed"],
+  ["invalid_country_code", "create.countryCodeInvalid"],
 ]);
 
 // The held refusal names no record; its words depend only on whether the
