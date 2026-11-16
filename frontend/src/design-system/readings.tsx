@@ -248,7 +248,7 @@ export function Chip({
           {lead}
         </span>
       )}
-      <span>{children}</span>
+      <span className="chip-text">{children}</span>
     </>
   );
   if (appHref) {
