@@ -5,10 +5,10 @@
 
 package gates
 
-// The voice step tells a reader how much text one file may hold. The number it
-// names is the cap the server reads a JSON write under. The browser
-// cannot ask for that cap, so its constant is a declared mirror, and this gate
-// fails when either side moves without the other.
+// The voice step names how much text one file may hold: the cap the server
+// reads a JSON write under. The browser cannot ask for that cap, so its
+// constant is a declared mirror, and this gate fails when either side moves
+// without the other.
 
 import (
 	"regexp"
