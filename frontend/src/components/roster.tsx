@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
 import { api, FIRST_PAGE } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
@@ -160,12 +161,19 @@ export function useRoster(kind: RosterKind, enabled: boolean) {
 export function useColleagueNameOf(): (id: string) => string | undefined {
   // roster-failure: names change rows only; an unnamed id prints as stored.
   const roster = useRoster("user", true);
-  const names = new Map(
-    (roster.data ?? []).flatMap((entry) =>
-      "display_name" in entry ? [[entry.id, entry.display_name] as const] : [],
-    ),
+  // Built once per roster answer, not once per render of a streaming history.
+  const names = useMemo(
+    () =>
+      new Map(
+        (roster.data ?? []).flatMap((entry) =>
+          "display_name" in entry
+            ? [[entry.id, entry.display_name] as const]
+            : [],
+        ),
+      ),
+    [roster.data],
   );
-  return (id) => names.get(id);
+  return useCallback((id: string) => names.get(id), [names]);
 }
 
 /**
