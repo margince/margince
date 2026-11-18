@@ -131,12 +131,18 @@ export function ConnectAct({
   // false, and the store keeps whatever authorization already exists. Unlike
   // mail, resolving LinkedIn never touches `finish` — it is a card on the same
   // screen, not a gate on it.
-  const saveLinkedin = (profileUrl: string) => {
+  // A change of a profile already saved on this step is not a second answer,
+  // so only the first save is told to the conversation.
+  const saveLinkedin = (profileUrl: string, onSaved: () => void) => {
     linkedin.mutate(
       { profileUrl, connected: false },
       {
-        onSuccess: () =>
-          dispatch({ type: "LINKEDIN_SAVED", profile: profileUrl }),
+        onSuccess: () => {
+          if (state.linkedinStatus === "pending") {
+            dispatch({ type: "LINKEDIN_SAVED", profile: profileUrl });
+          }
+          onSaved();
+        },
       },
     );
   };
