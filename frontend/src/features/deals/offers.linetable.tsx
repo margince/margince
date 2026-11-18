@@ -8,6 +8,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { formatMoney } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
+import { BillingCell } from "./offerlinebilling";
 import type {
   Offer,
   OfferLineItem,
@@ -206,6 +207,18 @@ export function EditableLineTable({
             </span>
           )}
         </>
+      ),
+    },
+    {
+      key: "billing",
+      header: t("product.billingModel"),
+      render: (line: OfferLineItem) => (
+        <BillingCell
+          key={refusals.cellKey(line.id, "billing_model")}
+          line={line}
+          label={(column) => cellLabel(column, line)}
+          onSave={save(line)}
+        />
       ),
     },
     {
