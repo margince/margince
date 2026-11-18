@@ -6820,6 +6820,7 @@ export const en = {
   "moneyInput.decimals": "{currency} amounts have at most {digits} decimals.",
   "moneyInput.noDecimals": "{currency} amounts have no decimals.",
   "moneyInput.tooLarge": "This amount is too large to store.",
+  "offer.unitPriceRequired": "Enter a unit price or pick a product.",
   "offer.unitPrice": "Unit price",
   "offer.discountPct": "Discount %",
   "offer.taxRate": "Tax %",

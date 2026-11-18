@@ -6693,6 +6693,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số tiền bằng {currency} có tối đa {digits} chữ số thập phân.",
   "moneyInput.noDecimals": "Số tiền bằng {currency} không có phần thập phân.",
   "moneyInput.tooLarge": "Số tiền này quá lớn để lưu.",
+  "offer.unitPriceRequired": "Nhập đơn giá hoặc chọn một sản phẩm.",
   "offer.unitPrice": "Đơn giá",
   "offer.discountPct": "Chiết khấu %",
   "offer.taxRate": "Thuế %",

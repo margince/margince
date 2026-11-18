@@ -6867,6 +6867,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "moneyInput.noDecimals":
     "Beträge in {currency} haben keine Nachkommastellen.",
   "moneyInput.tooLarge": "Dieser Betrag ist zu groß zum Speichern.",
+  "offer.unitPriceRequired":
+    "Geben Sie einen Einzelpreis ein oder wählen Sie ein Produkt.",
   "offer.unitPrice": "Einzelpreis",
   "offer.discountPct": "Rabatt %",
   "offer.taxRate": "Steuer %",

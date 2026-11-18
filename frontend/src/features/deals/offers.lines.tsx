@@ -48,6 +48,11 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
   const [newLine, setNewLine] = useState<NewLineState>(EMPTY_NEW_LINE);
   const [billing, setBilling] = useState<LineBilling>(EMPTY_LINE_BILLING);
   const [priceTouched, setPriceTouched] = useState(false);
+  // Set by an Add with neither a price nor a product to take one from.
+  const [priceMissing, setPriceMissing] = useState(false);
+  const [priceRefused, setPriceRefused] = useState(false);
+  // Remounts the price box after an add, so a free line's "0.00" goes too.
+  const [added, setAdded] = useState(0);
   // Set by an Add that found "Other" with no unit typed; any unit change clears it.
   const [unitRefused, setUnitRefused] = useState(false);
   const [product, setProduct] = useState<RecordPickerCandidate | null>(null);
@@ -72,6 +77,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
       setNewLine(EMPTY_NEW_LINE);
       setBilling(EMPTY_LINE_BILLING);
       setPriceTouched(false);
+      setAdded((count) => count + 1);
       setProduct(null);
     },
   });
@@ -186,15 +192,22 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
               />
             )}
           </Field>
-          <Field label={t("offer.unitPrice")}>
+          <Field
+            label={t("offer.unitPrice")}
+            error={priceMissing ? t("offer.unitPriceRequired") : undefined}
+          >
             {(control) => (
               <MoneyInput
                 {...control}
+                key={added}
                 data-testid="new-line-unit-price"
                 currency={offer.currency}
                 valueMinor={newLine.unit_price_minor}
+                blankWhenZero={!priceTouched}
+                onRefusedChange={setPriceRefused}
                 onChangeMinor={(minor) => {
                   setPriceTouched(true);
+                  setPriceMissing(false);
                   setNewLine((prev) => ({ ...prev, unit_price_minor: minor }));
                 }}
               />
@@ -210,7 +223,10 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
               label={t("offer.pickProduct")}
               searchTargets={searchProducts}
               selected={product}
-              onPick={setProduct}
+              onPick={(picked) => {
+                setPriceMissing(false);
+                setProduct(picked);
+              }}
             />
             {product && (
               <p className="t-caption">
@@ -226,6 +242,14 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
             onClick={() => {
               if (isUnnamedOtherUnit(newLine.unit)) {
                 setUnitRefused(true);
+                return;
+              }
+              // The box already says why its text cannot be used.
+              if (priceRefused) {
+                return;
+              }
+              if (!priceTouched && !product) {
+                setPriceMissing(true);
                 return;
               }
               addMutation.mutate({
