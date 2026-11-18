@@ -59,6 +59,20 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
   const searchProducts = useProductCandidateSearch();
   const refusals = useLineRefusals();
 
+  // Whether the Add line form cannot be sent yet; each refusal shows at its
+  // own field, and a refused price box already says why.
+  const refusesAdd = () => {
+    if (isUnnamedOtherUnit(newLine.unit)) {
+      setUnitRefused(true);
+      return true;
+    }
+    if (!priceRefused && !priceTouched && !product) {
+      setPriceMissing(true);
+      return true;
+    }
+    return priceRefused;
+  };
+
   const applyOffer = (updated: Offer) => {
     queryClient.setQueryData(["offer", offer.id], updated);
   };
@@ -240,16 +254,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
             disabled={addMutation.isPending}
             className="offers-add-line"
             onClick={() => {
-              if (isUnnamedOtherUnit(newLine.unit)) {
-                setUnitRefused(true);
-                return;
-              }
-              // The box already says why its text cannot be used.
-              if (priceRefused) {
-                return;
-              }
-              if (!priceTouched && !product) {
-                setPriceMissing(true);
+              if (refusesAdd()) {
                 return;
               }
               addMutation.mutate({
