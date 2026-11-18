@@ -342,7 +342,7 @@ export function ListTable<Row>({
   // action belong to the screen rather than to the response. So they stay put,
   // and only the body reports what happened.
   // A 422 refuses the list's own dials, a sort or filter from an old link or
-  // saved view, so a retry asks the same thing again; clearing them does not.
+  // saved view. A retry asks the same thing again; clearing them does not.
   const refusedDials = isError && problemStatus(error) === 422;
   const clearDials = () => {
     committed.current = "";

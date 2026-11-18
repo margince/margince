@@ -345,8 +345,8 @@ function useWidth(target: RefObject<HTMLDivElement | null>): number {
   return width;
 }
 
-// A grid line's words. On a span across New Year the first month line and
-// each one that opens a year name the year, so the months read in order.
+// A grid line's words. On a span across New Year, the first month line and
+// each one that opens a year name the year. So the months read in order.
 function tickText(
   range: TimelineAxis["range"],
   at: number,

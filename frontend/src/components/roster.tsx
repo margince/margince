@@ -155,8 +155,8 @@ export function useRoster(kind: RosterKind, enabled: boolean) {
 }
 
 /**
- * A colleague's name by id, for a reader that meets ids only as it renders,
- * such as a change row's stored owner, and so cannot ask `useMemberNames`.
+ * A colleague's name by id. It serves a reader that meets ids only as it
+ * renders, such as a change row's stored owner, and so cannot ask `useMemberNames`.
  */
 export function useColleagueNameOf(): (id: string) => string | undefined {
   // roster-failure: names change rows only; an unnamed id prints as stored.

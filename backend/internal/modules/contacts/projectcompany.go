@@ -409,7 +409,7 @@ type CompanyHasDealsOnProjectError struct{ Deals int }
 
 func (e *CompanyHasDealsOnProjectError) Error() string {
 	// The count is of unarchived deals, so a won or lost deal still holds the
-	// company on: moving or archiving it is what lifts the refusal.
+	// company on. Moving or archiving it is what lifts the refusal.
 	if e.Deals == 1 {
 		return "This company still has 1 deal on the project. " +
 			"Move it to another project or archive it before you take the company off."

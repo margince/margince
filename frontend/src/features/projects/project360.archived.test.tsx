@@ -14,9 +14,9 @@ import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
 import { projectsBackend } from "./projects.testing";
 
-// The project page for a project the 360 refuses: an archived one opens from
-// its row, read-only, and an address that names no project says so and leads
-// back to the list instead of offering a retry that cannot help.
+// The project page for a project the 360 refuses. An archived one opens from
+// its row, read-only. An address that names no project says so and leads back
+// to the list instead of offering a retry that cannot help.
 
 afterEach(() => {
   cleanup();

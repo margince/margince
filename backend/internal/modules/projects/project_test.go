@@ -139,9 +139,8 @@ func TestProjectCreateInputRequiresAName(t *testing.T) {
 	}
 }
 
-// The column holds a label's length, so a longer name is refused as the
-// caller's mistake before the write rather than as a database fault, on
-// create and on rename alike. The limit counts characters, not bytes.
+// The column holds a label's length. A longer name is refused as the caller's
+// mistake before the write, not as a database fault, on create and rename. The limit counts characters, not bytes.
 func TestProjectNameIsRefusedPastTheLabelLimit(t *testing.T) {
 	atLimit := strings.Repeat("ü", values.TextLabelCharacters)
 	tooLong := atLimit + "x"

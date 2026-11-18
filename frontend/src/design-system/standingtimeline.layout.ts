@@ -139,9 +139,9 @@ export function pct(at: number, range: TimelineRange): number {
 }
 
 /**
- * The grid lines: every month start inside the range, every other one past
- * seven months, every year start past two years, or every seventh day on a
- * range of weeks.
+ * The grid lines: every month start inside the range, and every other one past
+ * seven months. Past two years, every year start; on a range of weeks, every
+ * seventh day.
  */
 export function ticksOf(range: TimelineRange): TimelineTick[] {
   const ticks: TimelineTick[] = [];

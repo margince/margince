@@ -8,8 +8,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { useColleagueNameOf } from "./roster";
 
-// A history drawer renders again for each row that streams in; the name lookup
-// it holds stays the same one until the roster itself answers anew.
+// A history drawer renders again for each row that streams in. The name
+// lookup it holds stays the same until the roster itself answers anew.
 describe("useColleagueNameOf", () => {
   it("names a colleague and keeps one lookup across renders", () => {
     const client = new QueryClient();

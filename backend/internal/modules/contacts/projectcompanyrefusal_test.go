@@ -12,14 +12,20 @@ func TestProjectCompanyRefusalsReadAsSentences(t *testing.T) {
 		err  error
 		want string
 	}{
-		{&LastProjectCompanyError{},
-			"A project keeps at least one company. Add another before you take this one off."},
-		{&CompanyHasDealsOnProjectError{Deals: 1},
+		{
+			&LastProjectCompanyError{},
+			"A project keeps at least one company. Add another before you take this one off.",
+		},
+		{
+			&CompanyHasDealsOnProjectError{Deals: 1},
 			"This company still has 1 deal on the project. " +
-				"Move it to another project or archive it before you take the company off."},
-		{&CompanyHasDealsOnProjectError{Deals: 3},
+				"Move it to another project or archive it before you take the company off.",
+		},
+		{
+			&CompanyHasDealsOnProjectError{Deals: 3},
 			"This company still has 3 deals on the project. " +
-				"Move them to another project or archive them before you take the company off."},
+				"Move them to another project or archive them before you take the company off.",
+		},
 	}
 	for _, tc := range cases {
 		if got := tc.err.Error(); got != tc.want {

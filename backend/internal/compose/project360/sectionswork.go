@@ -32,7 +32,7 @@ func (a *assembly) readContracts() error {
 
 // readDocuments lists the project's own uploads and the files of the
 // activities filed under it. Its gate is the project grant, which the anchor
-// read already held, so the section has no omission case; each activity file
+// read already held, so the section has no omission case. Each activity file
 // is gated on its own activity.
 func (a *assembly) readDocuments() error {
 	limit := sectionLimit

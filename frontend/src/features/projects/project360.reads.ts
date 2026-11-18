@@ -42,7 +42,7 @@ function useProjectRow(id: string, enabled: boolean) {
 
 /**
  * The project page's reads. A live project answers its 360, so it costs that
- * one request; the row is read only once the 360 is refused, to tell an
+ * one request. The row is read only once the 360 is refused, to tell an
  * archived project from a missing one. An archived row then holds the 360.
  */
 export function useProjectScreenReads(id: string) {
