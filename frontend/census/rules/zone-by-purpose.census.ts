@@ -522,7 +522,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins browserZone()'s answer and its UTC fallback by pretending to be in a named zone.",
   },
   {
-    file: "features/voice-knowledge/adddocument.test.tsx",
+    file: "components/adddocument.test.tsx",
     why: "Installation-settings fixture: the company timezone the document form reads back.",
   },
   {

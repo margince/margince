@@ -5,6 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
+import { AddDocumentDialog } from "../../components/adddocument";
 import { Button, Modal } from "../../design-system/atoms";
 import { FileChip } from "../../design-system/filechip";
 import { Heading } from "../../design-system/heading";
@@ -20,7 +21,6 @@ import { fileChipTarget } from "../../lib/attachmentlink";
 import { useCanWriteRecord } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
-import { AddDocumentDialog } from "../voice-knowledge/adddocument";
 import "./activityfiles.css";
 
 // The files filed on one activity: what a rep handed over in a meeting or

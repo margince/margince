@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { AddDocumentDialog } from "../../components/adddocument";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -10,7 +11,6 @@ import { formatBytes, formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { attachmentAnchor } from "../../lib/attachmentlink";
 import { useViewerZone } from "../../lib/viewerzone";
-import { AddDocumentDialog } from "../voice-knowledge/adddocument";
 import { type Project360, stateOf } from "./projectsections";
 
 type Attachment = components["schemas"]["Attachment"];
