@@ -301,7 +301,9 @@ export function DiscardOfferAction({ offer }: Readonly<{ offer: Offer }>) {
       archivedMessage={t("record.archiveDone", { name: offer.offer_number })}
       invalidate={[["deal-offers", offer.deal_id]]}
       recordKey="offer"
-      onArchived={() => navigate({ screen: "deals", id: offer.deal_id })}
+      onArchived={(from) =>
+        from.closeOnto({ screen: "deals", id: offer.deal_id })
+      }
       archive={async () => {
         const result = await api.DELETE("/offers/{id}", {
           params: {
