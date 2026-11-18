@@ -87,10 +87,12 @@ export function snoozedDueAt(
  */
 export function TaskCompleteCheck({
   activityId,
+  subject,
   version,
   update,
 }: Readonly<{
   activityId: string;
+  subject: string;
   version: number | undefined;
   update: ReturnType<typeof useTaskUpdate>;
 }>) {
@@ -104,10 +106,14 @@ export function TaskCompleteCheck({
   return (
     <>
       {/* The row already names the task beside it, so the tick's own name is
-          screen-reader-only — the words are not repeated on screen, and the
-          box still announces what ticking it does. */}
+          screen-reader-only. It names the task too: a list of boxes read out
+          of their rows must still say which one completes what. */}
       <Checkbox
-        label={<span className="sr-only">{t("tasks.complete")}</span>}
+        label={
+          <span className="sr-only">
+            {t("tasks.completeNamed", { subject })}
+          </span>
+        }
         checked={false}
         disabled={pending}
         onChange={() => complete(activityId, version)}
