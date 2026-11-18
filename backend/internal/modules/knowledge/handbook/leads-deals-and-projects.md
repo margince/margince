@@ -282,14 +282,17 @@ Also called: add a project to a client.
 ### What is on a project page?
 A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands.
 
-The page opens with the next step, then **How it stands**: a sentence on how the work is going, the **Phase** bar, the readings **Open tasks**, **Time used** and **Deals**, and the timeline. Its figures are **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**.
+The page opens with the next step, then **How it stands**. That card holds a sentence on how the work is going, the **Phase** bar, the readings **Open tasks**, **Time used** and **Deals**, and the timeline. Its figures are **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**.
 
-Under it come the **Deals** card with **New deal**, and **Open tasks**: the open tasks filed under the project, soonest due first, late ones marked **Overdue**. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**.
+Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**.
 
-The project's **Companies**, **Responsibilities** and **Stakeholders** open from **More actions** → **Companies and contacts**. **Phase history** records every phase move, with who made it and the reason. A move an AI agent made names the colleague it worked for and the tool, as in "Anna Weber, via Claude, moved it". If nobody recorded who made a move, Phase history says so; it is never shown as **System**. **Documents**, on the **Contracts** card, lists the files uploaded to the project and the files attached to the notes, calls and meetings filed under it, and its **Add document** uploads one. Files attached to the project's deals stay on the deals.
+The project's **Companies**, **Responsibilities** and **Stakeholders** open from **More actions** → **Companies and contacts**. **Phase history** records every phase move, with who made it and the reason. A move an AI agent made names the colleague it worked for and the tool, as in "Anna Weber, via Claude, moved it". If nobody recorded who made a move, Phase history says so; it is never shown as **System**.
+
+**Documents**, on the **Contracts** card, lists the files uploaded to the project and the files attached to the notes, calls and meetings filed under it. Its **Add document** uploads one. Files attached to the project's deals stay on the deals.
 
 ### How do I edit or rename a project?
 To rename a project in Margince, open it from **Projects**, press its name at the top, type the new name and press **Save**. To edit the rest, choose **More actions** → **Edit project**, change the fields and choose **Save**.
+
 You can change **Project name** (required), **Owner**, **Description**, **Target end date** and custom fields. It confirms "“{name}” saved". Emptying **Description** or **Target end date** clears it. To change only **Owner**, **Target end date** or **Description**, press its value in the project's **Details** panel instead. A field with no value waits behind **Show {count} empty fields**.
 
 The company is not in this form: add or take off companies under **More actions** → **Companies and contacts**. The phase moves on the **Phase** bar. An archived project takes no changes.
@@ -302,6 +305,7 @@ Also called: hand over a project, change project lead, transfer a project, relea
 
 ### How do I add or remove a company on a project?
 To add a company to a project in Margince, open the project and choose **More actions** → **Companies and contacts**, then **Attach company** under **Companies**. Search under **Search companies by name** and pick the company. Pick its role under **As** (**Customer**, **Partner** or **Subcontractor**), then choose **Attach company**.
+
 To take one off, choose **More actions** → **Detach** on its card, then **Remove company** in "Remove company from project?". The only company on a project has no **Detach**. A company that still has deals on the project is refused until those deals move to another project or are archived.
 Also called: add a partner to a project, link a client to a project.
 
@@ -392,5 +396,5 @@ Project permissions by role:
 Archiving a project is final from the app: "Archiving removes this project from
 the active list and frees its key. This cannot be undone here." It does not
 archive the deals or activities under it: the project goes, the history
-stays. Turn on **Show archived** on the list to open it again: its page shows
+stays. Turn on **Show archived** on the list to open it again. Its page shows
 its history and says "This project is archived and takes no changes."
