@@ -1,6 +1,7 @@
 import type { Dispatch } from "react";
 import { useEffect, useRef } from "react";
-import { navigate, navigateReplacing } from "../../../lib/router";
+import { navigate } from "../../../lib/router";
+import { useAddressWriters } from "../../../lib/urlstate";
 import { isLegal } from "./conversation-legality";
 import type {
   ConversationAct,
@@ -25,6 +26,7 @@ export function useStepAddress(
   routeId: string | undefined,
 ) {
   const seen = useRef({ act: state.act, routeId });
+  const { navigateReplacing } = useAddressWriters();
   useEffect(() => {
     const prev = seen.current;
     seen.current = { act: state.act, routeId };
@@ -48,5 +50,5 @@ export function useStepAddress(
     } else {
       navigateReplacing(next);
     }
-  }, [state, dispatch, routeId]);
+  }, [state, dispatch, routeId, navigateReplacing]);
 }
