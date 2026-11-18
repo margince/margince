@@ -335,12 +335,14 @@ describe("the conversational voice act", () => {
         { timeout: INGEST_WAITER_MS },
       ),
     ).toBeTruthy();
-    // Below the floor the button still presses: the press names the floor
-    // on the rail and starts nothing.
+    // Below the floor the button still presses: the press names the words
+    // still missing and starts nothing.
     await userEvent.click(
       screen.getByRole("button", { name: /Build my voice profile/ }),
     );
-    expect((await screen.findByRole("alert")).textContent).toContain("800");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Add 300 more words to build.",
+    );
 
     await uploadFile("two.md", "Second document.");
     // At the floor the reason is gone with the block it named.
