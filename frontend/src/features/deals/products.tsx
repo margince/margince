@@ -90,7 +90,7 @@ async function fetchProductsPage(
 
 // The offer lines and the deal's products pick from the catalog through the
 // one search every surface shares.
-export { searchProductCandidates } from "../../components/productsearch";
+export { useProductCandidateSearch } from "../../components/productsearch";
 
 // Built per render: option labels are shown as given, so they arrive translated.
 function productFields(

@@ -24,7 +24,7 @@ import type {
   UpdateOfferLineItemRequest,
 } from "./offers";
 import { EditableLineTable, useLineRefusals } from "./offers.linetable";
-import { searchProductCandidates } from "./products";
+import { useProductCandidateSearch } from "./products";
 import { isUnnamedOtherUnit, storedUnitOf, UnitPicker } from "./productunit";
 
 const EMPTY_NEW_LINE = {
@@ -51,6 +51,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
   // Set by an Add that found "Other" with no unit typed; any unit change clears it.
   const [unitRefused, setUnitRefused] = useState(false);
   const [product, setProduct] = useState<RecordPickerCandidate | null>(null);
+  const searchProducts = useProductCandidateSearch();
   const refusals = useLineRefusals();
 
   const applyOffer = (updated: Offer) => {
@@ -207,7 +208,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
             <span className="t-label">{t("offer.pickProduct")}</span>
             <RecordPicker
               label={t("offer.pickProduct")}
-              searchTargets={searchProductCandidates}
+              searchTargets={searchProducts}
               selected={product}
               onPick={setProduct}
             />
