@@ -81,11 +81,15 @@ describe("assigning a task at create time", () => {
     expect(post?.body).toMatchObject({ kind: "task", task_type: "meet" });
   });
 
-  it("posts no assignee when the task is left unassigned", async () => {
+  it("offers Me as the empty assignee and posts none, so the server assigns the writer", async () => {
     const captured: Captured[] = [];
     renderTaskComposer(captured);
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText("Subject *"), "Send proposal");
+    expect(screen.getByLabelText("Assignee").textContent).toContain("Me");
+    await user.click(screen.getByLabelText("Assignee"));
+    expect(screen.queryByRole("option", { name: "Unassigned" })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: "Me" }));
     await user.click(screen.getByRole("button", { name: "Log" }));
 
     await waitFor(() =>
