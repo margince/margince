@@ -282,8 +282,7 @@ describe("the IMAP form", () => {
     expect(screen.getByLabelText("App password")).toBeTruthy();
     expect(screen.getByLabelText("Mailbox")).toBeTruthy();
     // The real connector contract has no SMTP host or TLS toggle, so this
-    // form invents no widget that would submit nothing. Scoped to the form:
-    // the step around it carries the overnight question's own checkbox.
+    // form invents no widget that would submit nothing.
     expect(within(form).queryByLabelText(/smtp/i)).toBeNull();
     expect(within(form).queryAllByRole("checkbox")).toHaveLength(0);
   });
@@ -439,8 +438,7 @@ it("grants nothing when the reader skips connecting a mailbox", async () => {
   await userEvent.click(without);
   // The agent reads their mail to build the brief, so authority over a mailbox
   // that was never connected is authority over nothing — recorded as though
-  // the rep had agreed to something real. The box stays ticked; going on
-  // without a mailbox is what decides.
+  // the rep had agreed to something real.
   await waitFor(() =>
     expect(dispatch).toHaveBeenCalledWith({ type: "CONNECT_DONE" }),
   );
