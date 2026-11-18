@@ -6812,6 +6812,12 @@ export const en = {
   "offer.unit": "Unit",
   "offer.unitFromProduct": "From the product",
   "offer.quantity": "Quantity",
+  "moneyInput.notNumber": "Enter the amount in digits, such as 1250.50.",
+  "moneyInput.grouping":
+    "Leave out thousands separators: write 1234.56, with one comma or dot before the decimals.",
+  "moneyInput.decimals": "{currency} amounts have at most {digits} decimals.",
+  "moneyInput.noDecimals": "{currency} amounts have no decimals.",
+  "moneyInput.tooLarge": "This amount is too large to store.",
   "offer.unitPrice": "Unit price",
   "offer.discountPct": "Discount %",
   "offer.taxRate": "Tax %",

@@ -22,6 +22,7 @@ import { Select } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
 import { countryOptions } from "../../format/assignedcountries";
 import { todayIn } from "../../format/calendarday";
+import { parseTypedDecimal } from "../../format/decimalinput";
 import { formatNumber } from "../../format/format";
 import { jurisdictionName } from "../../format/jurisdiction";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -143,7 +144,7 @@ function TaxRateModal({ onClose }: Readonly<{ onClose: () => void }>) {
           body: {
             country: input.country,
             category: input.category,
-            rate: input.rate.trim().replace(",", "."),
+            rate: typedRate(input.rate),
             valid_from: input.validFrom,
           },
         }),
@@ -245,4 +246,11 @@ function TaxRateModal({ onClose }: Readonly<{ onClose: () => void }>) {
       </div>
     </Modal>
   );
+}
+
+// The rate as the API reads it: a dot decimal. Text the parser cannot read
+// goes as typed, so the server's refusal names it.
+function typedRate(text: string): string {
+  const parsed = parseTypedDecimal(text);
+  return "value" in parsed ? String(parsed.value) : text.trim();
 }

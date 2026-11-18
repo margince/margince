@@ -6857,6 +6857,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.unit": "Einheit",
   "offer.unitFromProduct": "Wie im Produkt",
   "offer.quantity": "Menge",
+  "moneyInput.notNumber": "Geben Sie den Betrag in Ziffern ein, etwa 1250,50.",
+  "moneyInput.grouping":
+    "Lassen Sie Tausendertrennzeichen weg: Schreiben Sie 1234,56, mit einem Komma oder Punkt vor den Nachkommastellen.",
+  "moneyInput.decimals":
+    "Beträge in {currency} haben höchstens {digits} Nachkommastellen.",
+  "moneyInput.noDecimals":
+    "Beträge in {currency} haben keine Nachkommastellen.",
+  "moneyInput.tooLarge": "Dieser Betrag ist zu groß zum Speichern.",
   "offer.unitPrice": "Einzelpreis",
   "offer.discountPct": "Rabatt %",
   "offer.taxRate": "Steuer %",

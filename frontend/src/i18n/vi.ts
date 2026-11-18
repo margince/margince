@@ -6684,6 +6684,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "offer.unit": "Đơn vị",
   "offer.unitFromProduct": "Theo sản phẩm",
   "offer.quantity": "Số lượng",
+  "moneyInput.notNumber": "Nhập số tiền bằng chữ số, ví dụ 1250,50.",
+  "moneyInput.grouping":
+    "Bỏ dấu phân cách hàng nghìn: viết 1234,56, với một dấu phẩy hoặc dấu chấm trước phần thập phân.",
+  "moneyInput.decimals":
+    "Số tiền bằng {currency} có tối đa {digits} chữ số thập phân.",
+  "moneyInput.noDecimals": "Số tiền bằng {currency} không có phần thập phân.",
+  "moneyInput.tooLarge": "Số tiền này quá lớn để lưu.",
   "offer.unitPrice": "Đơn giá",
   "offer.discountPct": "Chiết khấu %",
   "offer.taxRate": "Thuế %",

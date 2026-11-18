@@ -108,29 +108,77 @@ describe("MoneyInput", () => {
     expect(input.value).toBe("1500.00");
   });
 
+  // A number box takes its decimal sign from the browser's own language, so an
+  // English browser read "33,33" as 3333. A text box reads both signs alike.
   it.each([
-    ["EUR", "0.01"],
-    ["KWD", "0.001"],
-    ["VND", "1"],
+    ["EUR", "33,33", 3333],
+    ["EUR", "0,5", 50],
+    ["KWD", "12,345", 12345],
   ])(
-    "steps by %s's own smallest unit, so native validation matches what we can store",
-    (currency, step) => {
-      // type="number" defaults to step="1" — without an explicit step, the
-      // browser's own constraint validation rejects a genuine cents amount
-      // like "12.34" as invalid. The other direction matters too: a dong has
-      // no fractional part, and a step of 0.01 invited one the API cannot
-      // hold.
+    "%s: %s commits %i minor units in any browser",
+    (currency, typed, want) => {
+      const onChangeMinor = vi.fn();
+      rtlRender(
+        <MoneyInput
+          currency={currency}
+          valueMinor={0}
+          onChangeMinor={onChangeMinor}
+          aria-label="Amount"
+        />,
+      );
+      const input = screen.getByLabelText("Amount") as HTMLInputElement;
+      expect(input.type).toBe("text");
+      expect(input.inputMode).toBe("decimal");
+      fireEvent.change(input, { target: { value: typed } });
+      expect(onChangeMinor).toHaveBeenLastCalledWith(want);
+    },
+  );
+
+  // Typed key by key, an over-precise figure commits its prefix first; the box
+  // must keep the full text and say why, never show the prefix as the amount.
+  it.each([
+    [
+      "EUR",
+      ["9", "9.", "9.9", "9.99", "9.999"],
+      "EUR amounts have at most 2 decimals.",
+    ],
+    ["JPY", ["1500", "1500.", "1500.5"], "JPY amounts have no decimals."],
+    [
+      "EUR",
+      ["1.234,56"],
+      "Leave out thousands separators: write 1234.56, with one comma or dot before the decimals.",
+    ],
+    ["EUR", ["1234567890123456"], "This amount is too large to store."],
+  ])(
+    "%s: %j stays in the box on blur and is marked refused",
+    (currency, keys, message) => {
+      const onRefusedChange = vi.fn();
       rtlRender(
         <MoneyInput
           currency={currency}
           valueMinor={0}
           onChangeMinor={vi.fn()}
+          onRefusedChange={onRefusedChange}
+          display={(minor) => `shown ${minor}`}
           aria-label="Amount"
         />,
       );
-      expect((screen.getByLabelText("Amount") as HTMLInputElement).step).toBe(
-        step,
+      const input = screen.getByLabelText("Amount") as HTMLInputElement;
+      fireEvent.focus(input);
+      for (const key of keys) {
+        fireEvent.change(input, { target: { value: key } });
+      }
+      fireEvent.blur(input);
+      expect(input.value).toBe(keys.at(-1));
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByRole("alert").textContent).toBe(message);
+      expect(input.getAttribute("aria-describedby")).toBe(
+        screen.getByRole("alert").id,
       );
+      expect(onRefusedChange).toHaveBeenLastCalledWith(true);
+      fireEvent.change(input, { target: { value: "12" } });
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(onRefusedChange).toHaveBeenLastCalledWith(false);
     },
   );
 
@@ -209,13 +257,13 @@ describe("MoneyInput", () => {
     expect(onChangeMinor).not.toHaveBeenCalled();
   });
 
-  // A positive exponent shifts the point the other way and REMOVES decimals,
-  // so these are within precision and must still commit.
+  // Exponent notation is not a way anyone types a price, and reading it is
+  // how `15e-1` once slipped a half dong past the precision guard.
   it.each([
-    ["VND", "150e-1", 15],
-    ["VND", "1.5e1", 15],
-    ["EUR", "1.2345e2", 12_345],
-  ])("%s: %s is exact after the exponent", (currency, typed, want) => {
+    ["VND", "150e-1"],
+    ["VND", "1.5e1"],
+    ["EUR", "1.2345e2"],
+  ])("%s: %s is refused, whatever it would scale to", (currency, typed) => {
     const onChangeMinor = vi.fn();
     rtlRender(
       <MoneyInput
@@ -225,10 +273,13 @@ describe("MoneyInput", () => {
         aria-label="Amount"
       />,
     );
-    fireEvent.change(screen.getByLabelText("Amount"), {
-      target: { value: typed },
-    });
-    expect(onChangeMinor).toHaveBeenLastCalledWith(want);
+    const input = screen.getByLabelText("Amount");
+    fireEvent.change(input, { target: { value: typed } });
+    fireEvent.blur(input);
+    expect(onChangeMinor).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Enter the amount in digits, such as 1250.50.",
+    );
   });
 
   // And the boundary on the other side: exactly as many decimals as the

@@ -191,7 +191,7 @@ describe("a deal priced from its lines", () => {
     });
     await user.clear(description);
     await user.type(description, "Ripe bananas");
-    const price = within(dialog).getByRole("spinbutton", {
+    const price = within(dialog).getByRole("textbox", {
       name: "Selling price",
     });
     await user.clear(price);
@@ -245,7 +245,7 @@ describe("a deal priced from its lines", () => {
       await within(dialog).findByRole("button", { name: /Bananas/ }),
     );
     expect(
-      within(dialog).getByRole("spinbutton", { name: "Selling price" }),
+      within(dialog).getByRole("textbox", { name: "Selling price" }),
     ).toHaveProperty("value", "2.00");
     await user.click(
       within(dialog).getByRole("button", { name: "Save products" }),

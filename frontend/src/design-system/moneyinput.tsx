@@ -1,13 +1,24 @@
-import { type InputHTMLAttributes, useEffect, useRef, useState } from "react";
+import {
+  type InputHTMLAttributes,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { parseTypedDecimal } from "../format/decimalinput";
 import {
   minorUnitDigits,
   toMajorUnits,
   toMinorUnits,
 } from "../format/minorunits";
+import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { TextInput } from "./atoms";
 
-// A thin wrapper around TextInput type="number" that displays and edits MAJOR
-// units while emitting the MINOR units the API stores.
+// A thin wrapper around a text TextInput that displays and edits MAJOR units
+// while emitting the MINOR units the API stores. Text, not type="number": a
+// number box takes its decimal sign from the browser's language, so an English
+// browser read "33,33" as 3333.
 //
 // The scale is the CURRENCY's, taken from format/minorunits. This used to
 // assume two decimals, on the stated grounds that no caller needed a different
@@ -35,6 +46,7 @@ export function MoneyInput({
   onClear,
   display,
   onFocus,
+  onRefusedChange,
   ...rest
 }: Readonly<
   Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> & {
@@ -57,8 +69,13 @@ export function MoneyInput({
     // The amount as the page writes money, shown while the box is not being
     // edited. Focus brings back the plain number, which is what a reader types.
     display?: (minor: number) => string;
+    // Told on each keystroke whether the box holds text it cannot use, so a
+    // form can refuse to send the last amount it did commit.
+    onRefusedChange?: (refused: boolean) => void;
   }
 >) {
+  const t = useT();
+  const errorId = useId();
   const digits = minorUnitDigits(currency);
   const asText = (minor: number, forCurrency: string) =>
     blankWhenZero && minor === 0
@@ -100,7 +117,10 @@ export function MoneyInput({
   }, [valueMinor, currency, blankWhenZero]);
 
   const [editing, setEditing] = useState(false);
-  if (display && !editing && text !== "") {
+  // Why the text on screen is not the amount, shown once the reader leaves
+  // the box; the text itself stays so they can correct it.
+  const [refusal, setRefusal] = useState<MessageKey | null>(null);
+  if (display && !editing && text !== "" && refusal === null) {
     return (
       <TextInput
         {...rest}
@@ -117,111 +137,109 @@ export function MoneyInput({
       />
     );
   }
+  const describedBy = [rest["aria-describedby"], refusal ? errorId : undefined]
+    .filter(Boolean)
+    .join(" ");
   return (
-    <TextInput
-      type="number"
-      value={text}
-      onFocus={(event) => {
-        setEditing(true);
-        onFocus?.(event);
-      }}
-      onChange={(event) => {
-        // A box that started empty has no display face to focus through.
-        setEditing(true);
-        setText(event.target.value);
-        // An empty or unparseable buffer (mid-edit, e.g. a lone "-" or a
-        // cleared field) is never committed as 0 — the last valid minor
-        // value stands until the user finishes typing a real number, and the
-        // blur below snaps the text back to it.
-        //
-        // This is deliberate and it has a cost worth naming: a reader cannot
-        // clear a priced field back to "no amount" by deleting it. That is
-        // right for an offer line, which must have a price, and wrong for an
-        // agreement that may legitimately be unpriced — but the remedy is an
-        // explicit control on the form that means "remove this value", not a
-        // component that reads a half-deleted buffer as an intention. Changing
-        // it here would also make every mid-edit keystroke commit a zero.
-        if (event.target.value.trim() === "") {
-          if (onClear) {
-            cleared.current = true;
-            onClear();
+    <>
+      <TextInput
+        type="text"
+        inputMode="decimal"
+        value={text}
+        onFocus={(event) => {
+          setEditing(true);
+          onFocus?.(event);
+        }}
+        onChange={(event) => {
+          // A box that started empty has no display face to focus through.
+          setEditing(true);
+          setRefusal(null);
+          setText(event.target.value);
+          // An empty buffer is never committed as 0: the last amount stands,
+          // so a priced record cannot be emptied by deleting its text.
+          if (event.target.value.trim() === "") {
+            onRefusedChange?.(false);
+            if (onClear) {
+              cleared.current = true;
+              onClear();
+            }
+            return;
           }
-          return;
-        }
-        // A figure with more decimals than the currency HAS is not committed.
-        // `step` governs native validity and nothing else — onChange still
-        // fires, so typing "1.5" into a dong field rounded to 2 minor units and
-        // an offer line saved the altered amount on blur. Holding the text
-        // instead lets the reader finish or correct it, exactly as an empty
-        // buffer is held above, and nothing is stored that nobody typed.
-        // isFinite, not !isNaN: a pasted overflowing exponent like 1e309
-        // parses to Infinity, which is not NaN and would reach the request
-        // body as a number no column can hold.
-        const parsed = Number(event.target.value);
-        if (!Number.isFinite(parsed) || exceedsPrecision(parsed, digits)) {
-          return;
-        }
-        {
-          const minor = toMinorUnits(parsed, currency);
-          cleared.current = false;
-          lastCommittedMinor.current = minor;
-          onChangeMinor(minor);
-        }
-      }}
-      onBlur={(event) => {
-        setText(
-          cleared.current ? "" : asText(lastCommittedMinor.current, currency),
-        );
-        setEditing(false);
-        onBlur?.(event);
-      }}
-      {...rest}
-      // type="number" defaults to step="1" — without this, a genuine
-      // 2-decimal amount like "12.34" fails the input's native constraint
-      // validation (:invalid, blocked form submission). The step is the
-      // currency's smallest unit, so a zero-decimal currency refuses a
-      // fractional dong instead of accepting one it cannot store.
-      //
-      // AFTER the spread, not before: a caller passing its own `step` would
-      // otherwise silently replace the currency's, and native validation would
-      // then admit a precision the storage scale cannot keep. This is the one
-      // prop the component owns rather than accepts.
-      step={digits === 0 ? "1" : `0.${"0".repeat(digits - 1)}1`}
-    />
+          const minor = minorOf(event.target.value, currency);
+          onRefusedChange?.(typeof minor !== "number");
+          if (typeof minor === "number") {
+            cleared.current = false;
+            lastCommittedMinor.current = minor;
+            onChangeMinor(minor);
+          }
+        }}
+        onBlur={(event) => {
+          const minor =
+            text.trim() === ""
+              ? lastCommittedMinor.current
+              : minorOf(text, currency);
+          if (typeof minor === "number") {
+            setText(
+              cleared.current
+                ? ""
+                : asText(lastCommittedMinor.current, currency),
+            );
+          } else {
+            setRefusal(minor.refused);
+          }
+          setEditing(false);
+          onBlur?.(event);
+        }}
+        {...rest}
+        aria-invalid={refusal ? true : rest["aria-invalid"]}
+        aria-describedby={describedBy || undefined}
+      />
+      {refusal && (
+        <p className="field-error" id={errorId} role="alert">
+          {t(refusal, { currency, digits: String(digits) })}
+        </p>
+      )}
+    </>
   );
+}
+
+// The minor amount a typed text names, or why it names none. Nothing is
+// rounded: a figure finer than the currency, or past the exact-integer range,
+// is refused, so what is stored is always what was typed.
+function minorOf(
+  text: string,
+  currency: string,
+): number | Readonly<{ refused: MessageKey }> {
+  const parsed = parseTypedDecimal(text);
+  if ("refused" in parsed) {
+    return {
+      refused:
+        parsed.refused === "grouping"
+          ? "moneyInput.grouping"
+          : "moneyInput.notNumber",
+    };
+  }
+  const digits = minorUnitDigits(currency);
+  if (exceedsPrecision(parsed.value, digits)) {
+    return {
+      refused: digits === 0 ? "moneyInput.noDecimals" : "moneyInput.decimals",
+    };
+  }
+  // toMinorUnits answers NaN only past the exact-integer range here.
+  const minor = toMinorUnits(parsed.value, currency);
+  return Number.isNaN(minor) ? { refused: "moneyInput.tooLarge" } : minor;
 }
 
 // The amount the display form names: what the text on screen says, so a
 // figure held mid-edit is never shown as the stored one.
 function lastShownMinor(text: string, valueMinor: number, currency: string) {
-  const parsed = Number(text);
-  return Number.isFinite(parsed) ? toMinorUnits(parsed, currency) : valueMinor;
+  const minor = minorOf(text, currency);
+  return typeof minor === "number" ? minor : valueMinor;
 }
 
 // exceedsPrecision reports whether an amount needs finer division than its
-// currency has — a half dong, a tenth of a cent.
-//
-// Measured on the VALUE, not on the typed text. Counting written decimals is
-// the obvious approach and it is wrong in both directions once exponent
-// notation is allowed: `15e-1` has no decimal point and is one and a half,
-// while `150e-1` has none either and is exactly fifteen. Rounding to the
-// currency's own digits and asking whether the number moved answers both, and
-// every other notation, without a parser.
+// currency has — a half dong, a tenth of a cent. Measured on the value, by
+// rounding to the currency's digits and asking whether the number moved.
 function exceedsPrecision(value: number, digits: number): boolean {
-  // At 1e21 and beyond toFixed returns EXPONENTIAL notation, so the round-trip
-  // compares equal and the guard passes a value toMinorUnits then refuses as
-  // NaN — which the parent echoes back and the buffer snaps to. Such a value is
-  // over the safe-integer bound many times over, so it is refused here instead,
-  // where refusing means the text simply stands.
-  // The SCALED value has to be exact, not the typed one. A KWD amount can be a
-  // safe integer in dinars and past the bound once multiplied by a thousand,
-  // and this guard passing there hands toMinorUnits a figure it answers NaN to
-  // — which the parent echoes back and the buffer snaps to.
-  //
-  // It also covers the exponent case: at 1e21 and beyond toFixed returns
-  // exponential notation and the round-trip below compares equal.
-  if (!Number.isSafeInteger(Math.trunc(value) * 10 ** digits)) {
-    return true;
-  }
   return Number(value.toFixed(digits)) !== value;
 }
