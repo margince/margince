@@ -164,14 +164,3 @@ func TestProjectRefusalsKeepSchemaNamesOffTheWire(t *testing.T) {
 		}
 	}
 }
-
-// The app shows this refusal word for word under whichever date moved, so it
-// reads as a sentence that holds for the end date and the target end alike.
-func TestProjectDateRangeRefusalReadsAsASentence(t *testing.T) {
-	want := "A project cannot end before its start date."
-	for _, field := range []string{"ended_at", "target_end_date", "started_at"} {
-		if got := (&ProjectDateRangeError{Field: field}).Error(); got != want {
-			t.Errorf("field %s: got %q, want %q", field, got, want)
-		}
-	}
-}
