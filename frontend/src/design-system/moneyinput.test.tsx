@@ -134,7 +134,7 @@ describe("MoneyInput", () => {
     },
   );
 
-  // Typed key by key, an over-precise figure commits its prefix first; the box
+  // Typed key by key, an over-precise figure commits its prefix first. The box
   // must keep the full text and say why, never show the prefix as the amount.
   it.each([
     [

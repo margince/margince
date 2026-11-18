@@ -238,8 +238,8 @@ function lastShownMinor(text: string, valueMinor: number, currency: string) {
 }
 
 // exceedsPrecision reports whether an amount needs finer division than its
-// currency has — a half dong, a tenth of a cent. Measured on the value, by
-// rounding to the currency's digits and asking whether the number moved.
+// currency has, such as a half dong or a tenth of a cent. Measured on the
+// value, by rounding to the currency's digits and asking whether it moved.
 function exceedsPrecision(value: number, digits: number): boolean {
   return Number(value.toFixed(digits)) !== value;
 }

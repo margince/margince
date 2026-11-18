@@ -12,7 +12,7 @@ export type ParsedDecimal =
  * A number as a reader types it, read the same in every browser and language.
  *
  * One comma or one dot is always the decimal sign. A second separator, or a
- * space inside the digits, is a thousands separator, which is refused rather
+ * space inside the digits, is a thousands separator. It is refused rather
  * than guessed: "1.234,56" read either way is wrong for half the readers.
  * Exponents are refused too, because nobody types a price as `15e-1`.
  */
