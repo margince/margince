@@ -17,9 +17,11 @@ export type LineRates = Readonly<{ discount_pct: string; tax_rate: string }>;
 export function NewLineRates<T extends LineRates>({
   value,
   onChange,
+  testIdPrefix = "new-line",
 }: Readonly<{
   value: T;
   onChange: (update: (prev: T) => T) => void;
+  testIdPrefix?: string;
 }>) {
   const t = useT();
   return (
@@ -28,7 +30,7 @@ export function NewLineRates<T extends LineRates>({
         {(control) => (
           <input
             {...control}
-            data-testid="new-line-discount"
+            data-testid={`${testIdPrefix}-discount`}
             type="number"
             step="0.01"
             className="input offers-line-rate"
@@ -46,7 +48,7 @@ export function NewLineRates<T extends LineRates>({
         {(control) => (
           <input
             {...control}
-            data-testid="new-line-tax"
+            data-testid={`${testIdPrefix}-tax`}
             type="number"
             step="0.01"
             className="input offers-line-rate"
