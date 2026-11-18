@@ -55,7 +55,13 @@ func (c Copy) clock(at time.Time) string {
 
 // Money groups the canonical minor-unit conversion without floating-point rounding.
 func (c Copy) Money(minor int64, currency string) string {
-	whole, fraction, decimal := strings.Cut(values.MajorUnits(minor, currency), ".")
+	return c.Number(values.MajorUnits(minor, currency)) + " " + currency
+}
+
+// Number writes a plain decimal such as "-1234567.891" with the language's
+// group and decimal separators.
+func (c Copy) Number(plain string) string {
+	whole, fraction, decimal := strings.Cut(plain, ".")
 	sign := ""
 	if strings.HasPrefix(whole, "-") {
 		sign, whole = "-", whole[1:]
@@ -70,7 +76,7 @@ func (c Copy) Money(minor int64, currency string) string {
 	if decimal {
 		whole += point + fraction
 	}
-	return sign + whole + " " + currency
+	return sign + whole
 }
 
 func zoneOffset(at time.Time) string {
