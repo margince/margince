@@ -22,6 +22,7 @@ import {
   EMPTY_LINE_BILLING,
   type LineBilling,
   lineBillingBody,
+  lineBillingOf,
   OfferLineBillingFields,
 } from "../offerlinebilling";
 import { type LineRates, NewLineRates } from "../offerlinerates";
@@ -62,16 +63,6 @@ type DraftLine = LineRates & {
   catalogPriceMinor?: number;
 };
 
-function billingOfLine(line: DealLine): LineBilling {
-  return {
-    billingModel: line.billing_model ?? "",
-    billingIntervalMonths: line.billing_interval_months
-      ? String(line.billing_interval_months)
-      : "",
-    intervalCount: line.interval_count ? String(line.interval_count) : "",
-  };
-}
-
 function draftOf(line: DealLine): DraftLine {
   return {
     key: line.id,
@@ -80,7 +71,7 @@ function draftOf(line: DealLine): DraftLine {
     description: line.description,
     quantity: line.quantity == null ? "" : String(line.quantity),
     priceMinor: line.unit_price_minor ?? null,
-    billing: billingOfLine(line),
+    billing: lineBillingOf(line),
     discount_pct: line.discount_pct == null ? "" : String(line.discount_pct),
     tax_rate: line.tax_rate == null ? "" : String(line.tax_rate),
   };
@@ -123,7 +114,7 @@ function changedFields(saved: DealLine, draft: DraftLine) {
   if (taxRate !== undefined && taxRate !== saved.tax_rate) {
     body.tax_rate = taxRate;
   }
-  const before = billingOfLine(saved);
+  const before = lineBillingOf(saved);
   if (JSON.stringify(before) !== JSON.stringify(draft.billing)) {
     const wire = lineBillingBody(draft.billing);
     body.billing_model = wire.billing_model ?? null;
