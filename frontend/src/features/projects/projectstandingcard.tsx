@@ -128,7 +128,7 @@ export function ProjectStanding({
       date={formatDayMonth(view.as_of, locale, zone)}
       sources={
         reading.kind === "assessed" && !reading.byAI
-          ? { by: "person" }
+          ? { by: "colleague" }
           : { by: "records" }
       }
       verdict={
