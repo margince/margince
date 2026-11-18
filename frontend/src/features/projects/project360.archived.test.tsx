@@ -12,6 +12,7 @@ import { jsonResponse } from "../../testing/company.fixtures";
 import { project } from "../../testing/projects.fixtures";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
+import type { ArchivedHistory } from "./projectarchived";
 import { projectsBackend } from "./projects.testing";
 
 // The project page for a project the 360 refuses. An archived one opens from
@@ -48,12 +49,17 @@ describe("ProjectScreen on a project the 360 refuses", () => {
       projects: [project({ archived_at: "2026-11-01T09:00:00Z" })],
       respond: refused360,
     });
-    render(<ProjectScreen id="pr-1" />);
+    // The shell passes the records feature's panel in; it gets the row's version.
+    const History: ArchivedHistory = ({ kind, id, version }) => (
+      <p>{`${kind} ${id} history at version ${version}`}</p>
+    );
+    render(<ProjectScreen id="pr-1" archivedHistory={History} />);
     expect(
       await screen.findByRole("heading", { name: "CRM rollout" }),
     ).toBeTruthy();
     expect(screen.getByText(en["record.archived"])).toBeTruthy();
     expect(screen.getByText(en["project.archivedReadOnly"])).toBeTruthy();
+    expect(screen.getByText("project pr-1 history at version 3")).toBeTruthy();
     expect(screen.queryByText(en["common.error"])).toBeNull();
   });
 

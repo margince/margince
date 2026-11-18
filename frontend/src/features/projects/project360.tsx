@@ -39,6 +39,7 @@ import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { useProjectScreenReads } from "./project360.reads";
 import { useProjectVerbRefusal } from "./project360.refusal";
 import {
+  type ArchivedHistory,
   ArchivedProjectPage,
   isMissingProject,
   ProjectNotFound,
@@ -86,22 +87,22 @@ import { useProjectEdit } from "./projectedit";
 // full history, the files, the companies and contacts on it) opens in a drawer.
 // `sections_omitted` marks what a card cannot show: a section the reader's role
 // cannot read says so instead of drawing an empty list.
-
-export function ProjectScreen({ id }: Readonly<{ id: string }>) {
+export function ProjectScreen({
+  id,
+  archivedHistory,
+}: Readonly<{ id: string; archivedHistory?: ArchivedHistory }>) {
   const t = useT();
   const { view, row } = useProjectScreenReads(id);
   const archived = archivedContactRow(row);
-  if (archived) {
+  const missing = row.isError && isMissingProject(row.error);
+  if (archived || missing) {
     return (
       <div className="wrap">
-        <ArchivedProjectPage project={archived} />
-      </div>
-    );
-  }
-  if (row.isError && isMissingProject(row.error)) {
-    return (
-      <div className="wrap">
-        <ProjectNotFound />
+        {archived ? (
+          <ArchivedProjectPage project={archived} history={archivedHistory} />
+        ) : (
+          <ProjectNotFound />
+        )}
       </div>
     );
   }

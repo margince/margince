@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ComponentType } from "react";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
@@ -8,15 +9,23 @@ import { labelFor } from "../../lib/labelfor";
 import { problemStatus } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ArchivedRecordHistory } from "../records/history";
 import { ProjectKeyChip } from "./projects";
 import { PHASE_LABEL, type Project } from "./projects.form";
+
+/**
+ * The records feature's full history with its restore, which the shell passes
+ * in because a feature draws no other feature's code.
+ */
+export type ArchivedHistory = ComponentType<
+  Readonly<{ kind: "project"; id: string; version: Project["version"] }>
+>;
 
 // Drawn from the row alone, because the server refuses an archived project's
 // 360. History stays: it is the one place the archive is undone.
 export function ArchivedProjectPage({
   project,
-}: Readonly<{ project: Project }>) {
+  history: History,
+}: Readonly<{ project: Project; history?: ArchivedHistory }>) {
   const t = useT();
   const readerZone = useViewerZone();
   return (
@@ -33,11 +42,9 @@ export function ArchivedProjectPage({
       }
       band={<p>{t("project.archivedReadOnly")}</p>}
     >
-      <ArchivedRecordHistory
-        kind="project"
-        id={project.id}
-        version={project.version}
-      />
+      {History && (
+        <History kind="project" id={project.id} version={project.version} />
+      )}
     </RecordView>
   );
 }
