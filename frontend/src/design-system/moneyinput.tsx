@@ -6,14 +6,16 @@ import {
   useState,
 } from "react";
 import { parseTypedDecimal } from "../format/decimalinput";
+import { formatNumber } from "../format/format";
 import {
   minorUnitDigits,
   toMajorUnits,
   toMinorUnits,
 } from "../format/minorunits";
-import { useT } from "../i18n";
+import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { TextInput } from "./atoms";
+import { ErrorLine } from "./errorline";
 
 // A thin wrapper around a text TextInput that displays and edits MAJOR units
 // while emitting the MINOR units the API stores. Text, not type="number": a
@@ -75,6 +77,7 @@ export function MoneyInput({
   }
 >) {
   const t = useT();
+  const { locale } = useLocale();
   const errorId = useId();
   const digits = minorUnitDigits(currency);
   const asText = (minor: number, forCurrency: string) =>
@@ -195,9 +198,9 @@ export function MoneyInput({
         aria-describedby={describedBy || undefined}
       />
       {refusal && (
-        <p className="field-error" id={errorId} role="alert">
-          {t(refusal, { currency, digits: String(digits) })}
-        </p>
+        <ErrorLine id={errorId}>
+          {t(refusal, { currency, digits: formatNumber(digits, locale) })}
+        </ErrorLine>
       )}
     </>
   );

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
-import { formatMoney } from "../../format/format";
+import { formatMoney, ordinalNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { BillingCell } from "./offerlinebilling";
@@ -89,7 +89,7 @@ export function EditableLineTable({
   const { locale } = useLocale();
   // Every row holds the same controls, so each is named for its line as well.
   const cellLabel = (column: string, line: OfferLineItem) =>
-    t("offer.lineCell", { column, position: String(line.position) });
+    t("offer.lineCell", { column, position: ordinalNumber(line.position) });
   const numeric = (
     line: OfferLineItem,
     field: "position" | "quantity" | "discount_pct" | "tax_rate",
@@ -241,7 +241,7 @@ export function EditableLineTable({
           <Button
             data-testid={`remove-line-${line.id}`}
             aria-label={t("offer.removeLineNamed", {
-              position: String(line.position),
+              position: ordinalNumber(line.position),
             })}
             disabled={removing}
             onClick={() => onRemove(line.id)}
