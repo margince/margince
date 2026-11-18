@@ -23,8 +23,8 @@ const connectState: ConversationState = {
   phase: "cn.consent",
 };
 
-// Two acts in a row, each mounting its own workbench, the way the journey
-// switches acts: the control that moves on goes away with its act.
+// Two acts in a row, each mounting its own workbench as the journey does. The
+// control that moves on goes away with its act.
 function TwoActs({ placesFocus = false }: Readonly<{ placesFocus?: boolean }>) {
   const [act, setAct] = useState<"voice" | "connect">("voice");
   return (

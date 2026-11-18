@@ -124,8 +124,8 @@ function VoiceCorpusFloorMeter({
 // The meter under it says the same count in words, so the drawing is decoration.
 const PRINT_MIN_AMPLITUDE = 0.25;
 
-// The sources the latest pick could not add, one line each, drawn beside the
-// controls that took them: the board scrolls, and its foot is out of sight.
+// The sources the latest pick could not add, one line each, beside the
+// controls that took them. The board scrolls, and its foot is out of sight.
 function IntakeRefusals({
   failures,
 }: Readonly<{ failures: readonly VoiceIngestFailure[] }>) {
@@ -199,8 +199,8 @@ export function VoiceCollectScene({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  // A build without a model fails after the reader has gathered every word,
-  // so the scene says so first and holds the build; samples are still kept.
+  // A build without a model fails after the reader has gathered every word.
+  // So the scene says so first and holds the build; samples are still kept.
   const noModel = modelReady === false;
   const words = summary?.total_words ?? 0;
   // The floor alone — never `canBuild`, which also folds in a request in

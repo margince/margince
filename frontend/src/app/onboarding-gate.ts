@@ -33,10 +33,8 @@ export function useOnboardingGate(
   const { navigateReplacing } = useAddressWriters();
   useEffect(() => {
     if (gated && !passesOnboardingGate({ screen, id, id2 })) {
-      // Replacing, not pushing: this is a redirect, and the address it sends
-      // the reader away from answers by sending them here again. Pushed, Back
-      // lands on that address, the effect fires, and the reader is returned to
-      // onboarding by the one key that exists for getting out of things.
+      // Replacing, not pushing: this is a redirect. Pushed, Back would land on
+      // the refused address, and the gate would send the reader here again.
       navigateReplacing({ screen: "onboarding", id: "company" });
     }
   }, [gated, screen, id, id2, navigateReplacing]);

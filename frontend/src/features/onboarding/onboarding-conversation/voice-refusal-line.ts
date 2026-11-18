@@ -29,8 +29,8 @@ export const skipKeys: Record<
   unreadable: "ob.conv.voice.fileUnreadable",
 };
 
-// The refusal category the core read off the 422 picks the honest line; a
-// refusal it did not recognize falls back to the server's own safe detail.
+// The refusal category the core read off the 422 picks the line. A refusal it
+// did not recognize falls back to the server's own safe detail.
 export function refusalEntry(
   outcome: Extract<IntakeOutcome, { kind: "refused" }>,
   locale: Locale,

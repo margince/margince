@@ -84,7 +84,7 @@ export function useVoiceCorpus({
   const [probesInFlight, setProbesInFlight] = useState(0);
   const [failures, setFailures] = useState<readonly VoiceIngestFailure[]>([]);
   // One line per source the current pick could not add, so a batch with
-  // three bad files names all three; a newer word on one source replaces it.
+  // three bad files names all three. A newer word on one source replaces it.
   const noteFailure = useCallback((failure: VoiceIngestFailure) => {
     setFailures((prev) => [
       ...prev.filter((existing) => existing.id !== failure.id),
@@ -349,7 +349,7 @@ export function useVoiceCorpus({
         i18nKey: "ob.conv.voice.speakerQuestion",
         params: { name: nextAsk.label },
         // A colleague's call, or one where the reader is not listed, has no
-        // honest answer among the options, so the file can be left out.
+        // right answer among the options, so the file can be left out.
         dismissLabelKey: "ob.conv.voice.speakerSkip",
         options: nextAsk.preview.speakers.map((speaker) => ({
           value: speaker.label,
