@@ -18,6 +18,7 @@ import { KeyedName } from "../../design-system/keyedname";
 import type { ListColumn } from "../../design-system/listtable";
 import { sortState } from "../../design-system/listtable.query";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { BILLING_MONTHS, CADENCE } from "../../format/billingphrase";
 import { toMajorUnits, toMinorUnits } from "../../format/minorunits";
 import { billingModelLabel } from "../../format/productbilling";
 import { type Translator, useT } from "../../i18n";
@@ -26,9 +27,7 @@ import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { billingOf, billingPatchOf } from "./billingclassification";
 import {
-  BILLING_MONTHS,
   billingLabel,
-  CADENCE,
   COMPONENT_KINDS,
   COMPONENT_LABEL,
   componentKindOf,
