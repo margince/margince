@@ -7,6 +7,7 @@ package deals
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +15,9 @@ import (
 // by currency first and pages through each currency's amounts in turn.
 func TestProductPriceSortGroupsByCurrencyAcrossPages(t *testing.T) {
 	e := setupReviewEnv(t)
+	// The package's tests share one catalogue, so the list is narrowed to this test's products.
+	query := e.ws.String()
+	token := " " + query
 	seeds := []struct {
 		name     string
 		currency string
@@ -27,7 +31,7 @@ func TestProductPriceSortGroupsByCurrencyAcrossPages(t *testing.T) {
 	}
 	for _, seed := range seeds {
 		if _, err := e.store.CreateProduct(e.productCtx(), CreateProductInput{
-			Name: seed.name, UnitPriceMinor: seed.minor, Currency: seed.currency, Source: "manual",
+			Name: seed.name + token, UnitPriceMinor: seed.minor, Currency: seed.currency, Source: "manual",
 		}); err != nil {
 			t.Fatalf("seeding product %s: %v", seed.name, err)
 		}
@@ -38,12 +42,14 @@ func TestProductPriceSortGroupsByCurrencyAcrossPages(t *testing.T) {
 	sort := "-" + productPriceColumn
 	var cursor *string
 	for range len(seeds) {
-		products, page, err := e.store.ListProducts(e.productCtx(), ListProductsInput{Sort: &sort, Limit: &limit, Cursor: cursor})
+		products, page, err := e.store.ListProducts(e.productCtx(), ListProductsInput{
+			Sort: &sort, Limit: &limit, Cursor: cursor, Query: &query,
+		})
 		if err != nil {
 			t.Fatalf("listing products by price: %v", err)
 		}
 		for _, p := range products {
-			got = append(got, p.Name)
+			got = append(got, strings.TrimSuffix(p.Name, token))
 		}
 		if !page.HasMore {
 			break
