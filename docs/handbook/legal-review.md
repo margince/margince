@@ -20,9 +20,10 @@ shown while a request is open.
 Also called: legal sign-off, contract review, send to legal.
 
 ### What does legal see?
-Legal sees the deal as it was when you asked. The **Review pack** shows the company, value, stage,
-close date, current offer, stage history, and the contract, legal and offer documents.
-For each offer line it shows how often the buyer pays and for how many periods.
+Legal sees the deal as it was when you asked. The **Review pack** shows the deal, with a link to it,
+the company, value, stage, close date, current offer, stage history, and the contract, legal and
+offer documents. For each offer line it shows its discount and tax rate, and how often the buyer
+pays and for how many periods.
 It also lists any other offer the buyer was sent or accepted.
 
 It keeps those facts, so a later edit to the deal does not change what legal answered on.
