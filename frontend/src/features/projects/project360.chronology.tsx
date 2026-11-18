@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { useColleagueNameOf } from "../../components/entityref";
 import { JustInScope, useLatestInbound } from "../../components/latestinbound";
 import { RecordStory } from "../../design-system/recordstory";
 import {
@@ -69,6 +70,7 @@ function useProjectChronology(
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
+  const colleagueOf = useColleagueNameOf();
   const [filter, setFilter] = useChronologyFilter(view.project.id);
   const activities = view.activities;
   const activitiesState = sectionState(
@@ -96,10 +98,10 @@ function useProjectChronology(
     activities: timeline.activities,
     activitiesHaveMore: timeline.hasNextPage,
     loadMore: timeline,
-    // What a stored value needs to be read as what it means. This record holds
-    // no money of its own, so the currency is absent, and a minor-unit column
-    // says so rather than printing a bare integer.
-    values: { currency: null, locale, zone: readerZone },
+    // What a stored value needs to be read as what it means: an owner's id as
+    // the colleague's name. This record holds no money of its own, so a
+    // minor-unit column says so rather than printing a bare integer.
+    values: { currency: null, locale, zone: readerZone, nameOf: colleagueOf },
     renderActions: (activity) => (
       <TimelineActions
         activity={activity}

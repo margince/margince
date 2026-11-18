@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { useRoster } from "../../components/entityref";
+import { useColleagueNameOf } from "../../components/entityref";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
 import {
   hasTimelineFilters,
@@ -72,23 +72,14 @@ export function useChronologySlots({
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  // The workspace roster, for the ids a change row stores. Still walks rather
-  // than reading useMemberNames by id: `colleagueName` becomes useRecordChronology's
-  // `values.nameOf`, called per row as it renders, so the ids are unknown here.
-  // roster-failure: names change rows only; nothing here is picked.
-  const roster = useRoster("user", true);
-  const colleagues = new Map(
-    (roster.data ?? []).flatMap((entry) =>
-      "display_name" in entry ? [[entry.id, entry.display_name] as const] : [],
-    ),
-  );
+  const colleagueOf = useColleagueNameOf();
   // One resolver for every id the chronology can meet: a colleague from the
   // workspace roster, or one of the account's records from its 360. Keyed by
   // id alone: a stored value carries no type (an owner field holds a uuid).
   // The two id spaces do not collide.
   const records = recordNamesIn(view);
   const colleagueName = (id: string) =>
-    colleagues.get(id) ??
+    colleagueOf(id) ??
     records("contact", id) ??
     records("deal", id) ??
     records("company", id);

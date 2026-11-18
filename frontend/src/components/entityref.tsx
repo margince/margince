@@ -44,6 +44,7 @@ export type { RosterKind, RosterRead } from "./roster";
 export {
   RosterFailedLine,
   RosterPartialNote,
+  useColleagueNameOf,
   useRoster,
   useRosterHint,
   useRosterPartial,

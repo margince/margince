@@ -154,6 +154,21 @@ export function useRoster(kind: RosterKind, enabled: boolean) {
 }
 
 /**
+ * A colleague's name by id, for a reader that meets ids only as it renders,
+ * such as a change row's stored owner, and so cannot ask `useMemberNames`.
+ */
+export function useColleagueNameOf(): (id: string) => string | undefined {
+  // roster-failure: names change rows only; an unnamed id prints as stored.
+  const roster = useRoster("user", true);
+  const names = new Map(
+    (roster.data ?? []).flatMap((entry) =>
+      "display_name" in entry ? [[entry.id, entry.display_name] as const] : [],
+    ),
+  );
+  return (id) => names.get(id);
+}
+
+/**
  * Whether the roster this surface is showing stopped short of the workspace.
  *
  * A second hook rather than a field on `useRoster`'s result, because it reads
