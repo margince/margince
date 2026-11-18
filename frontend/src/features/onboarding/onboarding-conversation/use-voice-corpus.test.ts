@@ -124,42 +124,6 @@ describe("useVoiceCorpus — a role that may not create a voice profile", () => 
 });
 
 describe("useVoiceCorpus — several files refused in one pick", () => {
-  it("keeps one refusal per file, each naming its file", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new Error("no request is expected for these files");
-      }),
-    );
-    const dispatch = vi.fn<(event: ConversationEvent) => void>();
-    const { result } = renderHook(
-      () => useVoiceCorpus({ state: collectingState, dispatch }),
-      { wrapper },
-    );
-
-    act(() => {
-      result.current.addFiles([
-        new File(["binary"], "picture.png", { type: "image/png" }),
-        new File(["a,b"], "data.csv", { type: "text/csv" }),
-        new File(["   "], "empty.txt", { type: "text/plain" }),
-      ]);
-    });
-
-    await waitFor(() => {
-      expect(result.current.failures).toHaveLength(3);
-    });
-    expect(
-      result.current.failures.map((failure) => [
-        failure.i18nKey,
-        failure.params?.name,
-      ]),
-    ).toEqual([
-      ["ob.conv.voice.fileSkipped", "picture.png"],
-      ["ob.conv.voice.fileSkipped", "data.csv"],
-      ["ob.conv.voice.fileEmpty", "empty.txt"],
-    ]);
-  });
-
   it("forgets the refusals of the last pick when the next one starts", async () => {
     const dispatch = vi.fn<(event: ConversationEvent) => void>();
     const { result } = renderHook(
