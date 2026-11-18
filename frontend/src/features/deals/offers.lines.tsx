@@ -134,6 +134,9 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
     (lineItemId: string) => (patch: UpdateOfferLineItemRequest) => {
       updateMutation.mutate({ lineItemId, patch });
     };
+  // Every row holds the same controls, so each is named for its line as well.
+  const cellLabel = (column: string, line: OfferLineItem) =>
+    t("offer.lineCell", { column, position: String(line.position) });
 
   const columns = [
     {
@@ -145,6 +148,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
           step="1"
           width={60}
           testId={`line-position-${line.id}`}
+          label={cellLabel(t("offer.position"), line)}
           onSave={(num) => saveLine(line.id)({ position: num })}
         />
       ),
@@ -153,14 +157,22 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
       key: "description",
       header: t("offer.description"),
       render: (line: OfferLineItem) => (
-        <DescriptionCell line={line} onSave={saveLine(line.id)} />
+        <DescriptionCell
+          line={line}
+          label={cellLabel(t("offer.description"), line)}
+          onSave={saveLine(line.id)}
+        />
       ),
     },
     {
       key: "unit",
       header: t("offer.unit"),
       render: (line: OfferLineItem) => (
-        <UnitCell line={line} onSave={saveLine(line.id)} />
+        <UnitCell
+          line={line}
+          label={cellLabel(t("offer.unit"), line)}
+          onSave={saveLine(line.id)}
+        />
       ),
     },
     {
@@ -172,6 +184,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
           step="0.001"
           width={90}
           testId={`line-quantity-${line.id}`}
+          label={cellLabel(t("offer.quantity"), line)}
           onSave={(num) => saveLine(line.id)({ quantity: num })}
         />
       ),
@@ -186,6 +199,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
           <UnitPriceCell
             line={line}
             currency={offer.currency}
+            label={cellLabel(t("offer.unitPrice"), line)}
             onSave={saveLine(line.id)}
           />
         ),
@@ -199,6 +213,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
           step="0.01"
           width={90}
           testId={`line-discount-${line.id}`}
+          label={cellLabel(t("offer.discountPct"), line)}
           onSave={(num) => saveLine(line.id)({ discount_pct: num })}
         />
       ),
@@ -213,6 +228,7 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
             step="0.01"
             width={90}
             testId={`line-tax-rate-${line.id}`}
+            label={cellLabel(t("offer.taxRate"), line)}
             onSave={(num) => saveLine(line.id)({ tax_rate: num })}
           />
           {line.tax_category && (
@@ -244,6 +260,9 @@ export function OfferLineEditor({ offer }: Readonly<{ offer: Offer }>) {
       render: (line: OfferLineItem) => (
         <Button
           data-testid={`remove-line-${line.id}`}
+          aria-label={t("offer.removeLineNamed", {
+            position: String(line.position),
+          })}
           disabled={removeMutation.isPending}
           onClick={() => removeMutation.mutate(line.id)}
         >

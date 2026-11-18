@@ -6,14 +6,17 @@ import { storedUnitOf, UnitPicker, unitChoiceOf } from "./productunit";
 
 export function DescriptionCell({
   line,
+  label,
   onSave,
 }: Readonly<{
   line: OfferLineItem;
+  label: string;
   onSave: (patch: UpdateOfferLineItemRequest) => void;
 }>) {
   const [value, setValue] = useState(line.description);
   return (
     <TextInput
+      aria-label={label}
       data-testid={`line-description-${line.id}`}
       className="offers-line-description"
       value={value}
@@ -29,14 +32,17 @@ export function DescriptionCell({
 
 export function UnitCell({
   line,
+  label,
   onSave,
 }: Readonly<{
   line: OfferLineItem;
+  label: string;
   onSave: (patch: UpdateOfferLineItemRequest) => void;
 }>) {
   const [value, setValue] = useState(() => unitChoiceOf(line.unit));
   return (
     <UnitPicker
+      label={label}
       testId={`line-unit-${line.id}`}
       value={value}
       onChange={(next, settled) => {
@@ -62,17 +68,20 @@ export function NumericCell({
   step,
   width,
   testId,
+  label,
   onSave,
 }: Readonly<{
   value: number;
   step: string;
   width: number;
   testId: string;
+  label: string;
   onSave: (num: number) => void;
 }>) {
   const [value, setValue] = useState(String(savedValue));
   return (
     <input
+      aria-label={label}
       type="number"
       step={step}
       className="input"
@@ -97,15 +106,18 @@ export function NumericCell({
 export function UnitPriceCell({
   line,
   currency,
+  label,
   onSave,
 }: Readonly<{
   line: OfferLineItem;
   currency: string;
+  label: string;
   onSave: (patch: UpdateOfferLineItemRequest) => void;
 }>) {
   const [minor, setMinor] = useState(line.unit_price_minor);
   return (
     <MoneyInput
+      aria-label={label}
       data-testid={`line-unit-price-${line.id}`}
       className="offers-line-price"
       currency={currency}
