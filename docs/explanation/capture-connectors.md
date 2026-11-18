@@ -526,9 +526,8 @@ and Microsoft 365 calendar.
   - `OAuthConnectPanel` takes the provider as a parameter (`gmail` or `graph`). It runs a full page OAuth
     redirect, then proves the connection. It then renders the `BackfillPanel` (window → estimate → start
     → live progress) for the ones that support it.
-  - `ImapConnectPanel` renders the Settings mailbox form (`ImapMailboxForm`) inline, so both surfaces
-    share one set of fields, limits and refusals. It never shows a count of captured mail, because the
-    connect answers before any mail is read.
+  - `ImapConnectPanel` renders the Settings mailbox form (`ImapMailboxForm`), so both surfaces share one
+    set of fields and refusals. It shows no mail count: the connect answers before any mail is read.
   - The connect step (`connect-act.tsx`) offers a live chip for each of **Google**, **Microsoft**, and **IMAP**.
 - **Settings → Integrations** (`connectors.tsx`, `ConnectorsCard`): the roster of standing connections.
   - It shows a status badge (`connected` / `reauth_required` / `error`) + the last sync time per
