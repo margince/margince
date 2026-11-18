@@ -37,6 +37,7 @@ type Lookup struct {
 	buf   sfnt.Buffer
 }
 
+// Lookup starts a fresh lookup over the typeface's faces, one per render.
 func (t *Typeface) Lookup() *Lookup {
 	return &Lookup{faces: t.faces}
 }
