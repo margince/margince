@@ -103,3 +103,12 @@
   flex-direction: column;
   gap: var(--gapCards);
 }
+
+/* A description is what someone wrote, so its line breaks are kept. Stated on
+   the edit pill too, because a button keeps its label on one line. */
+.project-description,
+.project-description .editable-value,
+.project-description .inlinetext {
+  white-space: pre-line;
+  text-align: start;
+}
