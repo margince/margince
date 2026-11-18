@@ -12889,6 +12889,9 @@ export const en = {
     "{words} words: enough to build. More words improve it.",
   "ob.conv.voice.footReady":
     "Training takes about a minute. A sample is shown before anything is saved.",
+  "ob.conv.voice.noModelTitle": "No AI provider is set up yet",
+  "ob.conv.voice.noModelBody":
+    "Your voice profile needs one. Add your writing now and build it later, or skip this step.",
   "ob.conv.voice.footFloor":
     "{min} words minimum. Below that the model copies phrasing.",
   "ob.conv.voice.buildingTitle": "Learning your voice",

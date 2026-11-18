@@ -5,6 +5,10 @@ import { ErrorLine } from "../../../design-system/errorline";
 import { ordinalNumber } from "../../../format/format";
 import { useT } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
+import {
+  modelBound,
+  useInstallationSetup,
+} from "../../../lib/installation-setup-query";
 import { problemMessageOf } from "../../../lib/problem";
 import { useFileDrop } from "../../../lib/use-file-drop";
 import { VOICE_MIN_WORDS } from "../../../lib/voice-intake-core";
@@ -272,6 +276,8 @@ function VoiceSurface({
   onAnswer: (questionId: string, value: string) => void;
 }>) {
   const t = useT();
+  // The fact the setup checklist reads, which every role may ask.
+  const setup = useInstallationSetup();
   if (state.phase === "vo.collecting") {
     return (
       <VoiceCollectScene
@@ -285,6 +291,7 @@ function VoiceSurface({
         onBuild={() => build.start.mutate()}
         onSkip={() => dispatch({ type: "VOICE_SKIPPED" })}
         canBuild={canBuild}
+        modelReady={setup.data ? modelBound(setup.data) : null}
         startPending={build.start.isPending}
         startError={
           build.start.isError ? problemMessageOf(build.start.error, t) : null

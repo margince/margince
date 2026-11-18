@@ -12599,6 +12599,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{words} từ: đủ để dựng. Thêm từ sẽ giúp kết quả tốt hơn.",
   "ob.conv.voice.footReady":
     "Huấn luyện mất khoảng một phút. Bản mẫu sẽ hiển thị trước khi lưu bất cứ nội dung nào.",
+  "ob.conv.voice.noModelTitle": "Chưa thiết lập nhà cung cấp AI",
+  "ob.conv.voice.noModelBody":
+    "Hồ sơ giọng văn cần một nhà cung cấp AI. Hãy thêm văn bản của bạn ngay và dựng sau, hoặc bỏ qua bước này.",
   "ob.conv.voice.footFloor":
     "Tối thiểu {min} từ. Dưới mức đó, mô hình sẽ chép lại cách diễn đạt.",
   "ob.conv.voice.buildingTitle": "Đang học giọng văn",

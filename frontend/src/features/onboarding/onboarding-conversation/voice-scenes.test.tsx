@@ -132,6 +132,7 @@ function collectScene(overrides: {
       onBuild={overrides.onBuild ?? (() => undefined)}
       onSkip={() => undefined}
       canBuild={overrides.canBuild ?? false}
+      modelReady={true}
       startPending={false}
       startError={null}
     />,
@@ -301,6 +302,7 @@ describe("the collect scene's corpus floor meter", () => {
           onBuild={() => undefined}
           onSkip={() => undefined}
           canBuild
+          modelReady
           startPending={false}
           startError={null}
         />

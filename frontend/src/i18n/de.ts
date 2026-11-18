@@ -12940,6 +12940,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{words} Wörter: genug für den Aufbau. Mehr Wörter verbessern das Stilprofil.",
   "ob.conv.voice.footReady":
     "Das Training dauert etwa eine Minute. Vor dem Speichern wird ein Beispiel angezeigt.",
+  "ob.conv.voice.noModelTitle": "Noch ist kein KI-Anbieter eingerichtet",
+  "ob.conv.voice.noModelBody":
+    "Das Stilprofil braucht einen. Füge deine Texte jetzt hinzu und baue das Profil später auf, oder überspringe diesen Schritt.",
   "ob.conv.voice.footFloor":
     "Mindestens {min} Wörter. Darunter kopiert das Modell Formulierungen.",
   "ob.conv.voice.buildingTitle": "Dein Schreibstil wird gelernt",

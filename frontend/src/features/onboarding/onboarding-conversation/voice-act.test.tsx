@@ -124,7 +124,7 @@ const documentStats: IngestStats = {
 // one sentence that separates "open a setting" from "try again", and the
 // reason a reader retried a build that could never succeed.
 const UNCONFIGURED_DETAIL =
-  "Voice building is unavailable until an AI provider is configured: the offline stand-in model answered instead. Open Settings → AI, bind each tier to a vendor and add that vendor's key under AI models → Providers, then build again.";
+  "Voice training needs an AI provider, and none is set up yet, so the build did not run. An administrator adds a provider under Settings → AI models → Providers; build again once that is done.";
 
 type BuildRow = {
   id: string;
@@ -204,6 +204,8 @@ type StubOptions = {
   /** The built version the versions GET returns; defaults to the thin
    * candidateVersion fixture most tests never look past. */
   version?: unknown;
+  /** Whether /installation/setup reports a model bound; bound by default. */
+  modelReady?: boolean;
 };
 
 function delay(ms: number): Promise<void> {
@@ -245,6 +247,13 @@ function stubApi(options: StubOptions = {}) {
               model: "gemini-3.5-flash",
             },
           ],
+        });
+      }
+      if (path.endsWith("/installation/setup")) {
+        const configured = options.modelReady ?? true;
+        return jsonResponse({
+          complete: configured,
+          steps: [{ step: "ai_models", configured, blocking: true }],
         });
       }
       if (path.endsWith("/voice-profiles") && request.method === "GET") {
@@ -564,6 +573,34 @@ describe("the conversational voice act", () => {
   // The scene shows the build action from the start and states its
   // precondition beside it: an affordance that appears out of nowhere at 800
   // words is one nobody could plan for. Enabled is what the floor gates.
+  it("says before any sample that no AI provider is set up, and holds the build", async () => {
+    stubApi({
+      modelReady: false,
+      preview: documentPreview,
+      ingests: [{ stats: documentStats, summary: summaryOf(820) }],
+    });
+    render(<VoiceHarness initial={collectingState()} />);
+
+    expect(
+      await screen.findByText(en["ob.conv.voice.noModelTitle"]),
+    ).toBeTruthy();
+    await uploadFile("one.md", "First document.");
+    expect(
+      await screen.findAllByText(
+        /820 words/,
+        {},
+        { timeout: INGEST_WAITER_MS },
+      ),
+    ).not.toHaveLength(0);
+    // Samples are still taken; only the build waits for a provider.
+    expect(
+      screen.getByRole("button", { name: /Build my voice profile/ }),
+    ).toHaveProperty("disabled", true);
+    expect(
+      screen.getByRole("button", { name: en["ob.conv.voice.skipped"] }),
+    ).toHaveProperty("disabled", false);
+  });
+
   it("enables the build only at the server floor of 800 words", async () => {
     stubApi({
       preview: documentPreview,

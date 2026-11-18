@@ -5,6 +5,7 @@ import type { components } from "../../../api/schema";
 import { VoiceKinds } from "../../../components/voicekinds";
 import { Voiceprint } from "../../../components/voiceprint";
 import { Button, Disclosure, Radio } from "../../../design-system/atoms";
+import { Callout } from "../../../design-system/callout";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Eyebrow } from "../../../design-system/eyebrow";
 import { Meter } from "../../../design-system/readings";
@@ -158,6 +159,7 @@ export function VoiceCollectScene({
   onBuild,
   onSkip,
   canBuild,
+  modelReady,
   startPending,
   startError,
 }: Readonly<{
@@ -169,11 +171,16 @@ export function VoiceCollectScene({
   onBuild: () => void;
   onSkip: () => void;
   canBuild: boolean;
+  /** Whether the installation can call a model; null while that is unknown. */
+  modelReady: boolean | null;
   startPending: boolean;
   startError: string | null;
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  // A build without a model fails after the reader has gathered every word,
+  // so the scene says so first and holds the build; samples are still kept.
+  const noModel = modelReady === false;
   const words = summary?.total_words ?? 0;
   // The floor alone — never `canBuild`, which also folds in a request in
   // flight. A meter that dims for a busy corpus it has already cleared
@@ -184,6 +191,15 @@ export function VoiceCollectScene({
   return (
     <VoiceScene wide>
       <VoiceHeroBand />
+      {noModel && (
+        <Callout
+          kind="standing"
+          tone="warning"
+          title={t("ob.conv.voice.noModelTitle")}
+        >
+          {t("ob.conv.voice.noModelBody")}
+        </Callout>
+      )}
       <div className="ob-voice-collect">
         <div className="ob-voice-collect-main">
           <VoiceKinds />
@@ -287,18 +303,21 @@ export function VoiceCollectScene({
         </div>
       </div>
 
-      <div className="ob-scene-foot">
-        <p>
-          {canBuild
-            ? t("ob.conv.voice.footReady")
-            : t("ob.conv.voice.footFloor", {
-                min: formatNumber(VOICE_MIN_WORDS, locale),
-              })}
-        </p>
-      </div>
+      {!noModel && (
+        <div className="ob-scene-foot">
+          <p>
+            {canBuild
+              ? t("ob.conv.voice.footReady")
+              : t("ob.conv.voice.footFloor", {
+                  min: formatNumber(VOICE_MIN_WORDS, locale),
+                })}
+          </p>
+        </div>
+      )}
       <WayOnward
         label={t("ob.conv.voice.buildChip")}
         pending={startPending}
+        held={noModel}
         blockers={
           canBuild
             ? []

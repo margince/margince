@@ -78,6 +78,7 @@ function Collect({
   corpus,
   manifest = [],
   canBuild = false,
+  modelReady = true,
   startPending = false,
   startError = null,
   locale,
@@ -85,6 +86,7 @@ function Collect({
   corpus: CorpusSummary | null;
   manifest?: readonly CorpusManifestEntry[];
   canBuild?: boolean;
+  modelReady?: boolean;
   startPending?: boolean;
   startError?: string | null;
   locale?: "de";
@@ -101,6 +103,7 @@ function Collect({
         onBuild={() => {}}
         onSkip={() => {}}
         canBuild={canBuild}
+        modelReady={modelReady}
         startPending={startPending}
         startError={startError}
       />
@@ -118,6 +121,21 @@ type Story = StoryObj<typeof VoiceCollectScene>;
 
 /** Nothing handed over yet: the drop target, and a meter with nothing in it. */
 export const CollectEmpty: Story = { render: () => <Collect corpus={null} /> };
+
+/**
+ * No AI provider is set up. Said before any sample is gathered, and the build
+ * is held: the writing is still taken, to build once a provider exists.
+ */
+export const CollectWithoutModel: Story = {
+  render: () => (
+    <Collect
+      corpus={summary(820, 2)}
+      manifest={MANIFEST.slice(0, 2)}
+      canBuild
+      modelReady={false}
+    />
+  ),
+};
 
 /**
  * Short of the floor. The meter says how far off it is rather than only refusing
