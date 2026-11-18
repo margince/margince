@@ -7,6 +7,7 @@ import {
   intakeFile,
   intakePaste,
   intakeTranscript,
+  pasteLabel,
   sourceRef,
 } from "../../lib/voice-intake-core";
 import type { RefusalReason } from "../../lib/voice-refusal";
@@ -302,11 +303,13 @@ export function useVoiceIntake({ profileId, onChanged }: UseVoiceIntakeArgs) {
     [knownRefs, note, runIntake],
   );
 
-  // Keyed by content: the same words pasted twice update one row. `onSettled`
-  // says whether the text was taken, so the box keeps it for a retry if not.
+  // Keyed by content and the bare prefix: the same words pasted twice update
+  // one row, while the label names the opening words so pastes differ.
+  // `onSettled` says whether the text was taken, so the box keeps it if not.
   const addPaste = useCallback(
-    (text: string, label: string, onSettled: (taken: boolean) => void) => {
-      const ref = sourceRef("paste", label, text, knownRefs());
+    (text: string, prefix: string, onSettled: (taken: boolean) => void) => {
+      const ref = sourceRef("paste", prefix, text, knownRefs());
+      const label = pasteLabel(prefix, text);
       runIntake(label, () =>
         intakePaste(ref, label, text).then(
           (outcome) => {

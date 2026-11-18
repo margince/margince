@@ -199,6 +199,8 @@ export type StubOptions = {
   version?: unknown;
   /** Whether /installation/setup reports a model bound; bound by default. */
   modelReady?: boolean;
+  /** The meter the sources GET reports once a sample is removed. */
+  afterRemove?: CorpusSummary;
 };
 
 export function delay(ms: number): Promise<void> {
@@ -252,7 +254,7 @@ async function answerIngest(
   }
   return jsonResponse(
     {
-      source: { id: `source-${cursor.ingestIndex}` },
+      source: { id: `source-${cursor.ingestIndex}`, version: 1 },
       summary: ingest.summary,
       ingest_stats: ingest.stats,
     },
@@ -334,6 +336,13 @@ async function answer(
   }
   if (request.method === "POST" && path.endsWith("/sources")) {
     return answerIngest(request, options, cursor);
+  }
+  if (request.method === "DELETE" && path.includes("/sources/")) {
+    return jsonResponse({ id: path.slice(path.lastIndexOf("/") + 1) });
+  }
+  if (request.method === "GET" && path.endsWith("/sources")) {
+    const summary = options.afterRemove ?? summaryOf(0);
+    return jsonResponse({ data: [], summary, page: { next_cursor: null } });
   }
   if (request.method === "POST" && path.endsWith("/builds")) {
     return answerBuildStart(options, cursor);
