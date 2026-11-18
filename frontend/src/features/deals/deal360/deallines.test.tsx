@@ -303,7 +303,12 @@ describe("a deal priced from its lines", () => {
       },
     });
     renderWithQueryClient(
-      <DealProductsCard dealId={DEAL} currency="EUR" typedAmount={null} />,
+      <DealProductsCard
+        dealId={DEAL}
+        currency="EUR"
+        typedAmount={null}
+        canWrite
+      />,
     );
     const user = userEvent.setup();
     await user.click(
