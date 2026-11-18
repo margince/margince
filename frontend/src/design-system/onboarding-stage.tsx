@@ -125,6 +125,7 @@ function StageBand({
   where,
   coreStateLabel,
   aside,
+  account,
   lit,
 }: Readonly<{
   flow: string;
@@ -133,6 +134,7 @@ function StageBand({
   where?: string;
   coreStateLabel?: string;
   aside?: ReactNode;
+  account?: ReactNode;
   lit: boolean;
 }>) {
   return (
@@ -194,6 +196,7 @@ function StageBand({
             never strands the theme toggle on a line of its own. */}
         <div className="ob-stage-tools">
           {aside}
+          {account}
           {/* Setup is railless: no top bar, so without this the reader meets
               nine screens in a row with no way to change a theme they can
               already see. The STAGE owns it rather than each screen passing one,
@@ -218,6 +221,7 @@ export function OnboardingStage({
   coreStateLabel,
   coreHidden = false,
   aside,
+  account,
   coreFlash,
   coreScale = "hero",
   anchor = "center",
@@ -303,6 +307,11 @@ export function OnboardingStage({
    * The stage keeps the place and stays out of the claim.
    */
   aside?: ReactNode;
+  /**
+   * The signed-in reader's way out, beside the theme switch. A slot, because
+   * the first-run screens come before any session and have no one to sign out.
+   */
+  account?: ReactNode;
   /**
    * `center` for a question of a fixed size; `start` for a surface that GROWS
    * while somebody reads it. A centred column re-centres on every arriving
@@ -392,6 +401,7 @@ export function OnboardingStage({
           where={where}
           coreStateLabel={coreStateLabel}
           aside={aside}
+          account={account}
           lit={lit}
         />
         <div className="ob-stage-scene">

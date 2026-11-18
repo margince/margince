@@ -51,14 +51,21 @@ export function usePaletteShortcuts(
 }
 
 /** The palette's state with its keys bound. `open` is null until first asked,
- *  so the palette's code loads only then. */
-export function useCommandPalette(route: Route) {
+ *  so the palette's code loads only then. While `available` is false nothing
+ *  opens it: every place it lists would send the reader back where they are. */
+export function useCommandPalette(route: Route, available = true) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [mode, setMode] = useState<PaletteMode>("all");
-  const show = useCallback((next: PaletteMode) => {
-    setMode(next);
-    setOpen(true);
-  }, []);
+  const show = useCallback(
+    (next: PaletteMode) => {
+      if (!available) {
+        return;
+      }
+      setMode(next);
+      setOpen(true);
+    },
+    [available],
+  );
   const hide = useCallback(() => setOpen(false), []);
   usePaletteShortcuts(open === true, show, hide, route);
   useClosesWithPage({ open: open === true, close: hide });

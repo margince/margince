@@ -15,6 +15,7 @@ import { useCan } from "../../../lib/capability";
 import { labelFor } from "../../../lib/labelfor";
 import { throwProblem, unwrap } from "../../../lib/problem";
 import { loadWizardState } from "../onboarding-progress";
+import { OnboardingSignOut } from "../onboarding-signout";
 import type { ConversationState } from "./conversation-types";
 import { isDetour, railStops, stopState } from "./rail";
 
@@ -282,6 +283,7 @@ export function ConversationWorkbench({
             />
           )
         }
+        account={<OnboardingSignOut />}
         progress={stageProgress}
         where={bandWhere}
         eyebrow={eyebrow}
