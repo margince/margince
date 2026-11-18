@@ -43,7 +43,6 @@ export type ConversationPhase =
   | "vo.speaker"
   | "vo.building"
   | "vo.result"
-  | "vo.skipped"
   | "in.ask"
   | "tm.ask"
   // The connect act carries BOTH mail and LinkedIn on one surface: mail is
@@ -189,7 +188,7 @@ export type BuildTerminalStatus = "succeeded" | "failed" | "deferred";
  */
 export type ResumePoint = Extract<
   ConversationPhase,
-  "bs.ask" | "in.ask" | "tm.ask" | "vo.collecting" | "vo.skipped" | "cn.consent"
+  "bs.ask" | "in.ask" | "tm.ask" | "vo.collecting" | "cn.consent"
 >;
 
 export type ConversationEvent =
