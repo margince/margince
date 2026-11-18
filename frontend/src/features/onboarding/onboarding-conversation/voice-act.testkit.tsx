@@ -6,10 +6,6 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { useReducer } from "react";
 import { expect, vi } from "vitest";
-import {
-  ASYNC_UTIL_TIMEOUT_MS,
-  SLOWEST_MEASURED_TEST_MS,
-} from "../../../../vitest.budget";
 import type { components } from "../../../api/schema";
 import { LocaleProvider } from "../../../i18n";
 import type { ConversationState } from "./conversation-machine";
@@ -37,8 +33,6 @@ export const POLL_WAITER_MS = 4000;
 // async-util timeout covers a render only. Under the sharded suite that chain
 // outran 1000ms, so the waiter gets the poll's allowance.
 export const INGEST_WAITER_MS = POLL_WAITER_MS;
-export const BUILD_TEST_MS =
-  POLL_WAITER_MS * 2 + ASYNC_UTIL_TIMEOUT_MS * 4 + SLOWEST_MEASURED_TEST_MS;
 
 export const PROFILE_ID = "018f3a1b-0000-7000-8000-0000000000d1";
 export const BUILD_IDS = [
