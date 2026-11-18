@@ -26,8 +26,8 @@ type ErrorLineProps = Readonly<
  * `inline` draws a `<span>`, for a refusal that sits in its control's row.
  * `standing` drops the alert: a state true when the surface drew is not news.
  * The parent spaces it: the line owns no margin. Inside a dialog or the
- * onboarding board an alerting line scrolls itself into view, since the
- * control that failed is pinned outside what scrolls and the line is not.
+ * onboarding board an alerting line scrolls itself into view. The control that
+ * failed is pinned outside what scrolls, and the line is not.
  */
 export function ErrorLine({
   error,

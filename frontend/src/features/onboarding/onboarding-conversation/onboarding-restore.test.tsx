@@ -616,10 +616,9 @@ describe("restore into the conversational shell", () => {
     ).toBeTruthy();
   });
 
-  // Skipping the voice act lands directly on the merged connect screen — mail
-  // and LinkedIn together, no separate network-ask act to pass through — and
-  // checkpoints step "connect" with the skip in one write: arriving here
-  // already shows everything, so there is nothing a reload could strand.
+  // Skipping the voice act lands on the merged connect screen, mail and
+  // LinkedIn together. It checkpoints step "connect" with the skip in one
+  // write: arriving shows everything, so a reload strands nothing.
   it("skipping the voice act lands on the merged connect screen and checkpoints it on arrival", async () => {
     const calls = stubApi({
       state: stateRow({ step: "voice" }),

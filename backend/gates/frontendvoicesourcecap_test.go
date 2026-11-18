@@ -5,8 +5,8 @@
 
 package gates
 
-// The voice step tells a reader how much text one file may hold, and the
-// number it names is the cap the server reads a JSON write under. The browser
+// The voice step tells a reader how much text one file may hold. The number it
+// names is the cap the server reads a JSON write under. The browser
 // cannot ask for that cap, so its constant is a declared mirror, and this gate
 // fails when either side moves without the other.
 

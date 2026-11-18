@@ -41,8 +41,8 @@ func TestVoiceWordFloorPreservesMeasuredCounts(t *testing.T) {
 	}
 }
 
-// The unconfigured text is read by every member, most of whom cannot open the
-// AI settings, so it names who fixes it and where, in words a reader knows.
+// Every member reads the unconfigured text, and most cannot open the AI
+// settings. So it names who fixes it and where, in words a reader knows.
 func TestUnconfiguredVoiceFailureNamesTheAdministratorAndNoInternals(t *testing.T) {
 	internals := []string{"stand-in", "tier", "bind", "Ersatzmodell", "Stufe", "zuordnen", "Ordne", "thay thế ngoại tuyến", "từng cấp"}
 	path := map[textlang.Lang]string{

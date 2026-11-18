@@ -228,9 +228,10 @@ function recapEntries(
 }
 
 // A member's company was confirmed before they arrived, so their plan always
-// opens confirmed. A first visit has no row and nothing to recap: the journey
-// opens at voice, or at connect for a role that may not train one. A returning member resumes where their row says, and the
-// OAuth return deep link reopens connect exactly as it does for a creator.
+// opens confirmed. A first visit has no row and nothing to recap. The journey
+// opens at voice, or at connect for a role that may not train one. A returning
+// member resumes where their row says. The OAuth return deep link reopens
+// connect as it does for a creator.
 function memberPlan(
   inputs: RestoreInputs,
   state: OnboardingState | null,

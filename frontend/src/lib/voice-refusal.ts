@@ -5,7 +5,7 @@ import { problemCode, problemDetails } from "./problembody";
 
 /** Why the server would not take a source, as a category both surfaces phrase
  * in their own words. `null` means the refusal carried no code either surface
- * knows — the caller states the server's own detail instead of inventing one. */
+ * knows: the caller states the server's own detail instead of inventing one. */
 export type RefusalReason =
   | "unattributed"
   | "speaker"

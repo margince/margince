@@ -276,8 +276,8 @@ const SPEAKER_QUESTION: ConversationQuestion = {
 
 /**
  * Which voice in the transcript is the reader's own. Continue stays held until
- * one is picked: a speaker chosen by default would file somebody else's words as
- * this company's writing, and nothing downstream would ever say so. Skip this
+ * one is picked. A speaker chosen by default would file somebody else's words
+ * as this company's writing, and nothing downstream would say so. Skip this
  * file leaves the file out when none of the speakers is the reader.
  */
 export const SpeakerAsk: Story = {

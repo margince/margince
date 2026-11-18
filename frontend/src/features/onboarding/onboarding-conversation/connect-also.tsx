@@ -24,7 +24,7 @@ import { liveConnection, usePassports } from "../../../lib/passports.queries";
 import { useLinkedInAccount } from "../../../lib/use-linkedin-account";
 
 // What the connect step offers beside the mailbox: the LinkedIn profile and an
-// AI tool in either state, and the overnight brief once a mailbox is
+// AI tool in either state. The overnight brief shows once a mailbox is
 // connected, the only state in which its answer is recorded. None gates the step.
 //
 // LinkedIn is not a connection here. Nothing is authorized and nothing syncs.

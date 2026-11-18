@@ -8,8 +8,8 @@ import type {
   ConversationState,
 } from "./conversation-types";
 
-// The two steps a reader walks between, each at an address of its own, so the
-// browser's Back key returns from connect to voice as the Back button does.
+// The two steps a reader walks between, each at an address of its own. The
+// browser's Back key then returns from connect to voice as the Back button does.
 // Every other act keeps whatever address it was reached by.
 const STEP_ADDRESSES: Partial<Record<ConversationAct, string>> = {
   voice: "voice",

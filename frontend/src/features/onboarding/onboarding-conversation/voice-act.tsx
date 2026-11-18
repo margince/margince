@@ -233,9 +233,9 @@ function boardHeading(
   };
 }
 
-// The fallback branch's own Continue: a failed build offers the retry the
-// machine still permits, a deferred one has already said so honestly in its
-// rail outcome and only waits for the human to move on.
+// The fallback branch's own Continue. A failed build offers the retry the
+// machine still permits. A deferred one has said so in its rail outcome and
+// only waits for the human to move on.
 function continueBarFor(
   state: ConversationState,
   build: ReturnType<typeof useVoiceBuild>,
@@ -347,7 +347,7 @@ function VoiceSurface({
       />
     );
   }
-  // Everything a scene does not own — a failed or deferred build — keeps
+  // Everything a scene does not own (a failed or deferred build) keeps
   // the corpus dossier, now carrying its own pinned Continue. The
   // build scene above has already claimed every building phase, so no
   // tracker runs here.

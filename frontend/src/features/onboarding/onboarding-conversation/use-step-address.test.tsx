@@ -11,8 +11,8 @@ import {
 import { run } from "./test-fixtures";
 import { useStepAddress } from "./use-step-address";
 
-// The real reducer and the real router under the hook: what is proven is that
-// the address and the act on screen agree, whichever of the two moved.
+// The real reducer and the real router under the hook. What is proven: the
+// address and the act on screen agree, whichever of the two moved.
 
 const onVoice = run([
   { type: "START", memberPath: true, companyConfirmed: true },

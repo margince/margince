@@ -339,8 +339,8 @@ describe("the way onward", () => {
     expect(onward.closest(".ob-stage-acts")).toBeTruthy();
   });
 
-  // The board scrolls and the rail does not, so a refusal drawn under the
-  // scene lands below the fold while the pressed button just stops spinning.
+  // The board scrolls and the rail does not. A refusal drawn under the scene
+  // lands below the fold while the pressed button just stops spinning.
   it("says a finish that could not be saved beside the button pressed", async () => {
     stubWithSession(
       { "GET /connectors": () => jsonResponse({ data: [] }) },
@@ -541,9 +541,8 @@ it("grants nothing when the reader skips connecting a mailbox", async () => {
   const without = screen.getByRole("button", { name: "Skip for now" });
   await waitFor(() => expect(without).not.toBeDisabled());
   await userEvent.click(without);
-  // The agent reads their mail to build the brief, so authority over a mailbox
-  // that was never connected is authority over nothing — recorded as though
-  // the rep had agreed to something real.
+  // The agent reads their mail to build the brief. Authority over a mailbox
+  // that was never connected is authority over nothing, so none is recorded.
   await waitFor(() =>
     expect(dispatch).toHaveBeenCalledWith({ type: "CONNECT_DONE" }),
   );

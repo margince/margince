@@ -136,7 +136,7 @@ export type ConversationState = {
   act: ConversationAct;
   phase: ConversationPhase;
   memberPath: boolean;
-  /** False for a member whose role may not create a voice profile: the voice
+  /** False for a member whose role may not create a voice profile. The voice
    * act and its rail stop are left out, since every sample would be refused. */
   voiceStep: boolean;
   pendingQuestion: ConversationQuestion | null;

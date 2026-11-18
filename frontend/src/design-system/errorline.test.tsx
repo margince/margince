@@ -172,8 +172,8 @@ describe("ErrorLine in a dialog", () => {
     expect(screen.getByRole("alert").style.scrollMarginBlockEnd).toBe("100px");
   });
 
-  // The onboarding board scrolls while the rail with its buttons stays put, so
-  // a line drawn at the board's foot would otherwise fail below the fold.
+  // The onboarding board scrolls while the rail with its buttons stays put.
+  // A line drawn at the board's foot would otherwise fail below the fold.
   it("scrolls itself into view when it arrives inside the onboarding board", () => {
     const scroll = watchScrolls();
     inEnglish(

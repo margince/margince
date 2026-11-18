@@ -169,10 +169,10 @@ export function ConnectScene({
   // Held while the roster has not answered: an ask opened against it could
   // connect a second mailbox the read has not reported.
   const held = !mailRoster.verified || connected !== null || askBusy;
-  // Recording "no mailbox" while the roster is still on its way, or while a
-  // connect is in flight, could persist a fact that is not so. A read that
-  // failed or found capture off holds nothing: the onboarding gate sends every
-  // other address back here, so a held skip would leave no way out.
+  // Recording "no mailbox" while the roster or a connect is in flight could
+  // persist a fact that is not so. A read that failed or found capture off
+  // holds nothing. The onboarding gate sends every other address back here,
+  // so a held skip would leave no way out.
   const settled =
     mailRoster.verified || mailRoster.failed || mailRoster.notConfigured;
   const skipHeld = !settled || connected !== null || askBusy;
