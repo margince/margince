@@ -129,3 +129,11 @@
 .factlist-flat .factlist-row-block .factlist-value {
   overflow: visible;
 }
+/* A block value is prose someone wrote, so its line breaks are kept. Stated on
+   the edit pill too, because a button keeps its label on one line. */
+.factlist-flat .factlist-row-block .factlist-value,
+.factlist-flat .factlist-row-block .editable-value,
+.factlist-flat .factlist-row-block .inlinetext {
+  white-space: pre-line;
+  text-align: start;
+}

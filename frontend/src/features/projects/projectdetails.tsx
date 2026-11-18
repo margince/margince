@@ -246,15 +246,13 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
       key: "description",
       term: t("project.description"),
       value: (
-        <div className="project-description">
-          <RailField
-            edit={edit}
-            keys={["description"]}
-            label={t("project.description")}
-            reading={project.description || unset}
-            text={project.description ?? ""}
-          />
-        </div>
+        <RailField
+          edit={edit}
+          keys={["description"]}
+          label={t("project.description")}
+          reading={project.description || unset}
+          text={project.description ?? ""}
+        />
       ),
       block: Boolean(project.description),
       empty: !project.description,
