@@ -6859,16 +6859,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.unit": "Einheit",
   "offer.unitFromProduct": "Wie im Produkt",
   "offer.quantity": "Menge",
-  "moneyInput.notNumber": "Geben Sie den Betrag in Ziffern ein, etwa 1250,50.",
+  "moneyInput.notNumber": "Gib den Betrag in Ziffern ein, etwa 1250,50.",
   "moneyInput.grouping":
-    "Lassen Sie Tausendertrennzeichen weg: Schreiben Sie 1234,56, mit einem Komma oder Punkt vor den Nachkommastellen.",
+    "Lass die Tausendertrennzeichen weg: Schreib 1234,56, mit einem Komma oder Punkt vor den Nachkommastellen.",
   "moneyInput.decimals":
     "Beträge in {currency} haben höchstens {digits} Nachkommastellen.",
   "moneyInput.noDecimals":
     "Beträge in {currency} haben keine Nachkommastellen.",
   "moneyInput.tooLarge": "Dieser Betrag ist zu groß zum Speichern.",
   "offer.unitPriceRequired":
-    "Geben Sie einen Einzelpreis ein oder wählen Sie ein Produkt.",
+    "Gib einen Einzelpreis ein oder wähle ein Produkt.",
   "offer.unitPrice": "Einzelpreis",
   "offer.discountPct": "Rabatt %",
   "offer.taxRate": "Steuer %",
@@ -22389,8 +22389,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Du kannst diese Datei nicht öffnen. Wende dich an das Teammitglied, das die Prüfung angefragt hat.",
   "legalReview.offerLine": "Position {number}",
   "legalReview.offerLineText": "{quantity} × {description} zu {price}",
-  "legalReview.offerLineDiscount": "Rabatt {rate} %",
-  "legalReview.offerLineTax": "Steuer {rate} %",
+  "legalReview.offerLineDiscount": "Rabatt {rate} %",
+  "legalReview.offerLineTax": "Steuer {rate} %",
   "legalReview.offerLineRecurring_one": "{cadence} über {count} Periode",
   "legalReview.offerLineRecurring_other": "{cadence} über {count} Perioden",
   "legalReview.offerLineStaged": "Vorgeschlagen, noch nicht in der Summe",
