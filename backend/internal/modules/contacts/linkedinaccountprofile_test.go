@@ -11,9 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-// The member's own profile is what their imported network is attributed to,
-// so only a LinkedIn profile may stand there: a company page, another site or
-// a script in a query is refused before it is stored and drawn as a link.
+// The member's own profile is drawn as their LinkedIn, so only a LinkedIn
+// profile may stand there. Anything else is refused before it is stored.
 func TestOnlyALinkedInProfileIsRecordedAsTheMembersOwn(t *testing.T) {
 	t.Parallel()
 	refused := map[string]string{
@@ -39,8 +38,8 @@ func TestOnlyALinkedInProfileIsRecordedAsTheMembersOwn(t *testing.T) {
 	}
 }
 
-// What a member pastes from a browser names the same profile as the canonical
-// spelling, so it is stored that way, and an empty value is still the clear.
+// A paste from a browser names the same profile as the canonical spelling, so
+// it is stored that way. An empty value is still the clear.
 func TestAPastedProfileIsStoredInItsCanonicalSpelling(t *testing.T) {
 	t.Parallel()
 	for raw, want := range map[string]string{

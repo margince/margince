@@ -585,7 +585,7 @@ describe("the LinkedIn row", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  // The server words a value that is not a LinkedIn profile as a code, so the
+  // The server names a value that is not a LinkedIn profile by a code. The
   // dialog says it as a sentence in the reader's language.
   it("says what a LinkedIn profile address looks like when the value is not one", async () => {
     stub({

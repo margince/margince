@@ -15,14 +15,10 @@ import { problemCodeOf, problemMessageOf, unwrap } from "../../lib/problem";
 import "../../design-system/querystates.css";
 import "./imap-connect-form.css";
 
-// The IMAP connect flavor (RC-8/Task 6): the credential providers' first-
-// connect and reconnect both happen through this one form — there is no OAuth
-// redirect to bounce through, so the standing connect (Task 1's `{imap:{...}}`
-// shape) IS the whole act, through the typed client only.
-//
-// Three surfaces render the form: Settings, in a dialog, and inline the
-// first-run platform step and the onboarding connect step. ImapMailboxForm is
-// the one form; ImapConnectForm is the dialog around it.
+// A credential provider connects through this one form: no OAuth redirect
+// sits in between, so the standing `{imap:{...}}` connect is the whole act.
+// Settings renders it in a dialog (ImapConnectForm); the first-run platform
+// step and the onboarding connect step render it inline.
 
 type ImapConnectRequest = {
   host: string;
