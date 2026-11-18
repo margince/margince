@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
-import { Panel, PanelBody } from "../../design-system/panel";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { problemStatus } from "../../lib/problem";
-import { invalidateRecord } from "../../lib/recordwritekeys";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { RecordHistoryTab } from "../records/history";
+import { ArchivedRecordHistory } from "../records/history";
 import { ProjectKeyChip } from "./projects";
 import { PHASE_LABEL, type Project } from "./projects.form";
 
@@ -21,7 +18,6 @@ export function ArchivedProjectPage({
   project,
 }: Readonly<{ project: Project }>) {
   const t = useT();
-  const queryClient = useQueryClient();
   const readerZone = useViewerZone();
   return (
     <RecordView
@@ -37,19 +33,11 @@ export function ArchivedProjectPage({
       }
       band={<p>{t("project.archivedReadOnly")}</p>}
     >
-      <Panel title={t("record.fullHistory")}>
-        <PanelBody>
-          <RecordHistoryTab
-            kind="project"
-            id={project.id}
-            restore={{
-              version: project.version,
-              onRestored: () =>
-                invalidateRecord(queryClient, "project", project.id),
-            }}
-          />
-        </PanelBody>
-      </Panel>
+      <ArchivedRecordHistory
+        kind="project"
+        id={project.id}
+        version={project.version}
+      />
     </RecordView>
   );
 }
