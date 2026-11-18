@@ -28,8 +28,8 @@ export type VoiceRestoreProbe = Readonly<{
   sources: readonly CorpusSource[];
 }>;
 
-/** The probe's query key; a corpus change marks it stale, so re-entering the
- * voice step lists what the server holds now. */
+/** The probe's query key; the voice step writes each corpus change into it,
+ * so re-entering the step lists what the server holds now. */
 export const VOICE_PROBE_KEY = ["onboarding-conv-voice"] as const;
 
 export type RestoreInputs = Readonly<{
