@@ -286,11 +286,7 @@ function DraftLineRow({
           )}
         </Field>
       )}
-      <NewLineRates
-        value={row}
-        testIdPrefix="deal-line"
-        onChange={(update) => onChange(update(row))}
-      />
+      <NewLineRates value={row} onChange={(update) => onChange(update(row))} />
       <OfferLineBillingFields
         value={row.billing}
         onChange={(billing) => onChange({ ...row, billing })}
