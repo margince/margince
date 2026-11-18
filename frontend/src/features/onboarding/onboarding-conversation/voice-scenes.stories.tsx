@@ -7,10 +7,8 @@ import type { components } from "../../../api/schema";
 import { VOICE_MIN_WORDS } from "../../../lib/voice-intake-core";
 import { StoryProviders } from "../../../testing/story-utils";
 import type { ConversationQuestion } from "./conversation-types";
-import type {
-  CorpusManifestEntry,
-  VoiceIngestFailure,
-} from "./use-voice-corpus";
+import type { VoiceIngestFailure } from "./use-voice-corpus";
+import type { CorpusManifestEntry } from "./voice-manifest";
 import {
   VoiceBuildScene,
   VoiceCollectScene,
