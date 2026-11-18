@@ -322,7 +322,7 @@ describe("onboarding gate", () => {
   // Every call the shell makes resolves; only /company's status and the
   // journey's own row vary, so the gate is the single thing under test. The
   // journey defaults to finished, which is what lets a described installation
-  // stay where it was asked to go.
+  // stay where it was asked to go. The grants default to a User's two steps.
   const stubCompany = (
     status: number,
     journey: { row: unknown; status: number } = {
@@ -346,7 +346,10 @@ describe("onboarding gate", () => {
               meFixture({
                 roles: session.roles ?? ["admin"],
                 seat: session.seat,
-                allow: session.allow,
+                allow: session.allow ?? {
+                  voice_profile: ["create"],
+                  activity: ["create"],
+                },
               }),
             ),
             { status: 200, headers: { "Content-Type": "application/json" } },
@@ -571,6 +574,37 @@ describe("onboarding gate", () => {
     expect(
       screen.queryByRole("button", { name: /^Active model and cost:/ }),
     ).toBeNull();
+  });
+
+  // Read-only may neither train a voice nor connect a mailbox, so setup
+  // holds no step for it and Home opens.
+  it("leaves a Read-only member with no journey row on its route", async () => {
+    window.location.hash = "#/contacts";
+    stubCompany(
+      403,
+      { row: { code: "not_found" }, status: 404 },
+      {
+        roles: ["read_only"],
+        allow: { voice_profile: ["read"], activity: ["read"] },
+      },
+    );
+    mount();
+    await screen.findByRole("navigation", { name: "Primary navigation" });
+    expect(routeHash(parseHash(window.location.hash))).toBe("#/contacts");
+    expect(requestsEndingIn("/v1/onboarding/state")).toHaveLength(0);
+  });
+
+  it("walks a member who may only connect mail straight to that step", async () => {
+    window.location.hash = "#/contacts";
+    stubCompany(
+      403,
+      { row: { code: "not_found" }, status: 404 },
+      { roles: ["rep"], allow: { activity: ["create"] } },
+    );
+    mount();
+    await waitFor(() =>
+      expect(window.location.hash).toBe("#/onboarding/connect"),
+    );
   });
 
   it("leaves a non-admin on a read seat alone, whatever its journey says", async () => {

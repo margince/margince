@@ -1,30 +1,27 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useCanWrite } from "../../lib/capability";
 import { useCompanyContextCapabilities } from "../../lib/companycontextreach";
 import { useOnboardingProgress } from "./onboarding-progress";
 
-// The second half of the onboarding gate, for a DESCRIBED installation: a
-// human whose own journey — voice, mailbox, preferences — is not recorded as
-// finished is walked through it, a member invited later exactly as the
-// creator was. `wanted` is false for a read seat: it cannot write the
-// checkpoint the journey ends on, and a gate with no exit is a trap. It is
-// false for an undescribed installation too, which the first half already
-// gates. Below the `onboarding` rollout stage there is no journey to walk, only
-// the manual company form, so the gate holds nobody there either.
-//
-// The rollout is asked once the session is `authed`, beside the company read
-// rather than behind it; `pending` still counts it only where the gate needs it.
-// A read that FAILED — the rollout's or the row's — does not gate: the shell
-// renders, and the journey is asked for again on the next load. An unfinished
-// row, or none, does.
+// The second half of the onboarding gate, for a DESCRIBED installation. A
+// human whose own journey is not recorded as finished is walked through it.
+// Only a reader with a step to take is held: a role that may train a voice or
+// record what a connected mailbox captures. Read-only and a read seat may not.
+// Below the `onboarding` rollout stage, or after a FAILED read, nobody is held;
+// the next load asks again.
 export function useJourneyProgress(
   authed: boolean,
-  wanted: boolean,
+  described: boolean | undefined,
 ): Readonly<{
   pending: boolean;
   unfinished: boolean;
 }> {
+  // useCanWrite folds the seat in, and both read false until /me answers.
+  const trainsVoice = useCanWrite("voice_profile", "create");
+  const connectsMail = useCanWrite("activity", "create");
+  const wanted = authed && described === true && (trainsVoice || connectsMail);
   const rollout = useCompanyContextCapabilities(authed);
   const walkable = wanted && rollout.data?.onboarding_enabled === true;
   const progress = useOnboardingProgress(walkable);
