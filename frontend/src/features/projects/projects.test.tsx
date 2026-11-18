@@ -92,6 +92,24 @@ describe("ProjectsScreen", () => {
     expect(firstRead).toContain("sort=-last_activity_at");
   });
 
+  it("sends the search without its outer spaces, and none for a blank one", async () => {
+    for (const [typed, sent] of [
+      ["%20%20ERP%20", "q=ERP&"],
+      ["%20%20%20", null],
+    ] as const) {
+      window.location.hash = `#/projects?q=${typed}`;
+      const { urls } = projectsBackend({
+        projects: [project({ id: "pr-1", name: "ERP rollout" })],
+      });
+      render(<ProjectsScreen />);
+      await screen.findByText("ERP rollout");
+      const read = urls.find((url) => url.includes("/projects?")) ?? "";
+      if (sent) expect(read).toContain(sent);
+      else expect(read).not.toContain("q=");
+      cleanup();
+    }
+  });
+
   it("offers a saved view as a tab and sends its filter when selected", async () => {
     const user = userEvent.setup();
     const { urls } = projectsBackend({

@@ -54,7 +54,8 @@ async function fetchProjectsPage(
       signal,
       params: {
         query: {
-          q: query.q || undefined,
+          // Outer spaces are no part of a search, and a blank one is none.
+          q: query.q.trim() || undefined,
           sort: query.sort || undefined,
           include_archived: query.includeArchived || undefined,
           cursor: cursor || undefined,
@@ -181,7 +182,7 @@ export function ProjectsScreen({
     views.isSuccess &&
     savedViews.length === 0 &&
     state.rows.length === 0 &&
-    state.query.q === "" &&
+    state.query.q.trim() === "" &&
     !state.query.includeArchived &&
     Object.keys(state.query.filters).length === 0;
 
