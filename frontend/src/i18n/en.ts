@@ -11923,7 +11923,7 @@ export const en = {
   "ob.s4.microsoftFailed": "Microsoft connection not completed",
   "ob.s4.connectVerifying": "Confirming connection…",
   "ob.s4.connectConfirmFailed": "The connection could not be confirmed.",
-  "ob.s4.connectRetry": "Connect again in Settings under Connections.",
+  "ob.s4.connectRetry": "Select the account again below.",
   "ob.s4.connectDenied": "Access was declined. Nothing was connected.",
   "ob.s4.googleUnverified":
     "If Google warns about an “unverified app”, select Advanced, then Continue. Google’s screen lists exactly what is granted.",
@@ -12665,17 +12665,6 @@ export const en = {
   "blockedDomains.reason.bulkSpam": "Mail from this domain was judged spam",
 
   "ob.s4.googleFailed": "Google connection not completed",
-  "ob.s4.imapHost": "IMAP host",
-  "ob.s4.imapHostPlaceholder": "imap.gmail.com",
-  "ob.s4.imapPort": "Port",
-  "ob.s4.imapEmail": "Email",
-  "ob.s4.imapPassword": "App password",
-  "ob.s4.imapMailbox": "Mailbox",
-  "ob.s4.imapMax": "Number of recent emails",
-  "ob.s4.imapHint":
-    "Use an app password. It is stored encrypted and deleted on disconnect.",
-  "ob.s4.imapConnect": "Test and connect",
-  "ob.s4.accessToggle": "Access granted",
   "ob.s4.scope1Lead": "Read access.",
   "ob.s4.scope1Rest":
     "Mail becomes contacts, companies and activities automatically.",
@@ -12686,7 +12675,6 @@ export const en = {
   "ob.s4.scope3Rest": "Export or delete everything at any time.",
   "ob.s4.scope4Lead": "Disconnect in one click.",
   "ob.s4.scope4Rest": "The CRM keeps working but stops capturing.",
-  "ob.s4.connectFailed": "Mailbox not connected",
   "ob.s4.notNow": "Not now",
 
   "ob.conv.read.started": "Reading {host}. I will report what I find.",

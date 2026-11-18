@@ -11978,8 +11978,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.s4.microsoftFailed": "Microsoft-Verbindung nicht abgeschlossen",
   "ob.s4.connectVerifying": "Verbindung wird bestätigt…",
   "ob.s4.connectConfirmFailed": "Die Verbindung konnte nicht bestätigt werden.",
-  "ob.s4.connectRetry":
-    "Verbinde das Postfach erneut in den Einstellungen unter Verbindungen.",
+  "ob.s4.connectRetry": "Wähle das Konto unten noch einmal aus.",
   "ob.s4.connectDenied": "Zugriff abgelehnt. Es wurde nichts verbunden.",
   "ob.s4.googleUnverified":
     "Wenn Google vor einer „nicht verifizierten App“ warnt, wähle „Erweitert“ und dann „Weiter“. Die Seite von Google zeigt genau, was erlaubt wird.",
@@ -12722,17 +12721,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "E-Mails von dieser Domain wurden als Spam eingestuft",
 
   "ob.s4.googleFailed": "Google-Verbindung nicht abgeschlossen",
-  "ob.s4.imapHost": "IMAP-Host",
-  "ob.s4.imapHostPlaceholder": "imap.gmail.com",
-  "ob.s4.imapPort": "Port",
-  "ob.s4.imapEmail": "E-Mail",
-  "ob.s4.imapPassword": "App-Passwort", // NOSONAR: UI translation string, not a credential
-  "ob.s4.imapMailbox": "Postfach",
-  "ob.s4.imapMax": "Anzahl der neuesten E-Mails",
-  "ob.s4.imapHint":
-    "Nutze ein App-Passwort. Das App-Passwort wird verschlüsselt gespeichert und beim Trennen gelöscht.",
-  "ob.s4.imapConnect": "Testen und verbinden",
-  "ob.s4.accessToggle": "Erteilter Zugriff",
   "ob.s4.scope1Lead": "Lesezugriff.",
   "ob.s4.scope1Rest":
     "E-Mails werden automatisch zu Kontakten, Unternehmen und Aktivitäten.",
@@ -12743,7 +12731,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.s4.scope3Rest": "Alles jederzeit exportieren oder löschen.",
   "ob.s4.scope4Lead": "Trennen mit einem Klick.",
   "ob.s4.scope4Rest": "Das CRM funktioniert weiter, erfasst aber nichts mehr.",
-  "ob.s4.connectFailed": "Postfach nicht verbunden",
   "ob.s4.notNow": "Nicht jetzt",
 
   "ob.conv.read.started": "Ich analysiere {host} und berichte, was ich finde.",

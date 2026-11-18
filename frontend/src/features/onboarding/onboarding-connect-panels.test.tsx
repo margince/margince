@@ -40,10 +40,15 @@ function render(ui: ReactNode, client?: QueryClient) {
 }
 
 async function fillValidForm() {
-  await userEvent.clear(screen.getByLabelText("IMAP host"));
-  await userEvent.type(screen.getByLabelText("IMAP host"), "mail.example.org");
-  await userEvent.type(screen.getByLabelText("Email"), "lars@example.org");
-  await userEvent.type(screen.getByLabelText("App password"), "app-password");
+  await userEvent.type(
+    screen.getByLabelText(/IMAP server/),
+    "mail.example.org",
+  );
+  await userEvent.type(
+    screen.getByLabelText(/Email address/),
+    "lars@example.org",
+  );
+  await userEvent.type(screen.getByLabelText(/App password/), "app-password");
 }
 
 afterEach(() => {
@@ -70,9 +75,7 @@ describe("ImapConnectPanel", () => {
     const onDone = vi.fn();
     render(<ImapConnectPanel onDone={onDone} onDismiss={() => {}} />);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await waitFor(() => expect(calls.length).toBe(1));
     expect(calls[0].body).toMatchObject({
       imap: {
@@ -81,7 +84,7 @@ describe("ImapConnectPanel", () => {
         username: "lars@example.org",
         secret: "app-password",
         mailbox: "INBOX",
-        max_messages: 30,
+        max_messages: 50,
       },
     });
 
@@ -103,9 +106,7 @@ describe("ImapConnectPanel", () => {
     const onDone = vi.fn();
     render(<ImapConnectPanel onDone={onDone} onDismiss={() => {}} />);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 
@@ -122,9 +123,7 @@ describe("ImapConnectPanel", () => {
     });
     render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     expect(
       await screen.findByText(/rejected these credentials/i),
     ).toBeInTheDocument();
@@ -138,11 +137,9 @@ describe("ImapConnectPanel", () => {
     });
     render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await screen.findByText(/could not be reached/i);
-    expect(screen.getByLabelText("App password")).toHaveValue("");
+    expect(screen.getByLabelText(/App password/)).toHaveValue("");
   });
 
   it("invalidates the shared connectors query so Settings picks up the new connection immediately", async () => {
@@ -163,12 +160,52 @@ describe("ImapConnectPanel", () => {
     const invalidateSpy = vi.spyOn(client, "invalidateQueries");
     render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />, client);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await waitFor(() =>
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["connectors"] }),
     );
+  });
+
+  // The card is for hosts other than Google's, so no real server is filled in
+  // for the reader to send a password to by accident.
+  it("starts with an empty host", () => {
+    installFetchStub({});
+    render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />);
+    expect(screen.getByLabelText(/IMAP server/)).toHaveValue("");
+  });
+
+  it("names an out-of-range port on its field instead of greying the button", async () => {
+    const calls: unknown[] = [];
+    installFetchStub({
+      "POST /connectors/imap/connect": (body) => {
+        calls.push(body);
+        return jsonResponse({}, 500);
+      },
+    });
+    render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />);
+    await fillValidForm();
+    const port = screen.getByLabelText(/Port/);
+    await userEvent.clear(port);
+    await userEvent.type(port, "99999");
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
+
+    expect(screen.getByText("From 1 to 65535")).toBeInTheDocument();
+    expect(screen.getByText("Out of range: Port")).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+  });
+
+  it("drops a failure once the reader changes what was sent", async () => {
+    installFetchStub({
+      "POST /connectors/imap/connect": () =>
+        jsonResponse({ code: "imap_unreachable", detail: "unreachable" }, 502),
+    });
+    render(<ImapConnectPanel onDone={vi.fn()} onDismiss={() => {}} />);
+    await fillValidForm();
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
+    await screen.findByText(/could not be reached/i);
+
+    await userEvent.type(screen.getByLabelText(/IMAP server/), "x");
+    expect(screen.queryByText(/could not be reached/i)).toBeNull();
   });
 
   // "Not now" closes THIS dialog without deciding anything — it never
@@ -218,9 +255,7 @@ describe("ImapConnectPanel", () => {
     const onDone = vi.fn();
     render(<ImapConnectPanel onDone={onDone} onDismiss={onDismiss} />);
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Not now" })).toBeDisabled(),
     );
@@ -266,9 +301,7 @@ describe("ImapConnectPanel", () => {
       />,
     );
     await fillValidForm();
-    await userEvent.click(
-      screen.getByRole("button", { name: /test and connect/i }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^connect$/i }));
     await waitFor(() => expect(pendingChanges).toContain(true));
     deferred.resolve?.(
       jsonResponse({
@@ -349,7 +382,7 @@ describe("OAuthReturnPanel reading a reader-typed outcome", () => {
   // function rather than undefined — truthy, which routes this panel into the
   // permanent-failure banner and then asks the catalogue for a message keyed by
   // that function. The reader gets advice about credentials nobody refused,
-  // with no way back, where the retry they need was one segment away.
+  // where the retry they need was one segment away.
   it.each([
     "constructor",
     "toString",
@@ -364,7 +397,7 @@ describe("OAuthReturnPanel reading a reader-typed outcome", () => {
       await screen.findByText("The connection could not be confirmed."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Connect again in Settings under Connections."),
+      screen.getByText("Select the account again below."),
     ).toBeInTheDocument();
   });
 });

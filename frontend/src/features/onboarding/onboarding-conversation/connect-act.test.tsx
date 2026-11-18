@@ -380,11 +380,11 @@ describe("the IMAP form", () => {
     const form = await screen.findByRole("region", {
       name: "Connect mail host",
     });
-    expect(screen.getByLabelText("IMAP host")).toBeTruthy();
-    expect(screen.getByLabelText("Port")).toBeTruthy();
-    expect(screen.getByLabelText("Email")).toBeTruthy();
-    expect(screen.getByLabelText("App password")).toBeTruthy();
-    expect(screen.getByLabelText("Mailbox")).toBeTruthy();
+    expect(screen.getByLabelText(/IMAP server/)).toBeTruthy();
+    expect(screen.getByLabelText(/Port/)).toBeTruthy();
+    expect(screen.getByLabelText(/Email address/)).toBeTruthy();
+    expect(screen.getByLabelText(/App password/)).toBeTruthy();
+    expect(screen.getByLabelText(/Mailbox/)).toBeTruthy();
     // The real connector contract has no SMTP host or TLS toggle, so this
     // form invents no widget that would submit nothing.
     expect(within(form).queryByLabelText(/smtp/i)).toBeNull();
@@ -403,7 +403,7 @@ describe("the IMAP form", () => {
     );
     await user.click(screen.getByRole("button", { name: "Not now" }));
 
-    expect(screen.queryByLabelText("IMAP host")).toBeNull();
+    expect(screen.queryByLabelText(/IMAP server/)).toBeNull();
     // Backing out of one provider's ask is not the same decision as skipping
     // the whole mailbox step: neither fires here.
     expect(dispatch).not.toHaveBeenCalled();
@@ -453,9 +453,10 @@ it("keeps the accounts disabled during a roster refetch, not just its first load
   );
 
   await user.click(screen.getByRole("radio", { name: /Other mail provider/ }));
-  await user.type(screen.getByLabelText("Email"), "me@example.com");
-  await user.type(screen.getByLabelText("App password"), "secret");
-  await user.click(screen.getByRole("button", { name: "Test and connect" }));
+  await user.type(screen.getByLabelText(/IMAP server/), "mail.example.org");
+  await user.type(screen.getByLabelText(/Email address/), "me@example.com");
+  await user.type(screen.getByLabelText(/App password/), "secret");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
   await waitFor(() => expect(rosterCalls).toBe(2));
 
   // The connect just invalidated the shared roster query, and its refetch (call

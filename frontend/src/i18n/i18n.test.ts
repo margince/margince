@@ -294,8 +294,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "consumerMail.baselinePlaceholder",
   "linkedinImport.profilePlaceholder",
   "ob.conv.linkedin.profilePlaceholder",
-  "ob.s4.imapHostPlaceholder",
-  "ob.s4.imapEmail",
   "ob.conv.clarify.question",
   "ob.conv.clarify.optionDetail",
   "create.linkedin",

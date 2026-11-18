@@ -18,13 +18,11 @@ import "./imap-connect-form.css";
 // The IMAP connect flavor (RC-8/Task 6): the credential providers' first-
 // connect and reconnect both happen through this one form — there is no OAuth
 // redirect to bounce through, so the standing connect (Task 1's `{imap:{...}}`
-// shape) IS the whole act. The typed client only, hitting the same standing
-// `/connectors/imap/connect` onboarding's ImapConnectPanel
-// (onboarding-connect-panels.imap.tsx) posts to.
+// shape) IS the whole act, through the typed client only.
 //
-// Two surfaces render the form: Settings, in a dialog, and the first-run
-// platform step, inline. ImapMailboxForm is the one form; ImapConnectForm is
-// the dialog around it.
+// Three surfaces render the form: Settings, in a dialog, and inline the
+// first-run platform step and the onboarding connect step. ImapMailboxForm is
+// the one form; ImapConnectForm is the dialog around it.
 
 type ImapConnectRequest = {
   host: string;
@@ -51,10 +49,8 @@ function inRange(value: number, { min, max }: Range): boolean {
 // The two IMAP-specific server conditions get their own honest sentence;
 // every other failure reads the way failures read everywhere else. Neither
 // sentence ever echoes the submitted host — the server doesn't send it back
-// either, so there is nothing here to leak. Exported so the onboarding IMAP
-// panel (onboarding-connect-panels.imap.tsx) reads the same two sentences off the
-// same server codes. It keeps no copy of this mapping of its own.
-export function imapErrorMessage(
+// either, so there is nothing here to leak.
+function imapErrorMessage(
   error: unknown,
   t: (key: MessageKey) => string,
 ): string {
@@ -187,6 +183,14 @@ export function ImapMailboxForm({
   const errorMessage = connect.isError
     ? imapErrorMessage(connect.error, t)
     : null;
+  // A failure answers the values that were sent; once one changes, it no
+  // longer describes the form.
+  const edit = (set: (value: string) => void) => (value: string) => {
+    if (connect.isError) {
+      connect.reset();
+    }
+    set(value);
+  };
 
   // One submit for Enter in a field and for the Connect button, wherever the
   // button stands: pressable whatever is filled in, and the press is what
@@ -257,7 +261,7 @@ export function ImapMailboxForm({
               <TextInput
                 {...control}
                 value={host}
-                onChange={(event) => setHost(event.target.value)}
+                onChange={(event) => edit(setHost)(event.target.value)}
               />
             )}
           </Field>
@@ -272,7 +276,7 @@ export function ImapMailboxForm({
                 min={PORT_RANGE.min}
                 max={PORT_RANGE.max}
                 value={port}
-                onChange={(event) => setPort(event.target.value)}
+                onChange={(event) => edit(setPort)(event.target.value)}
               />
             )}
           </Field>
@@ -287,7 +291,7 @@ export function ImapMailboxForm({
                 type="email"
                 autoComplete="email"
                 value={username}
-                onChange={(event) => setUsername(event.target.value)}
+                onChange={(event) => edit(setUsername)(event.target.value)}
               />
             )}
           </Field>
@@ -302,7 +306,7 @@ export function ImapMailboxForm({
                 type="password"
                 autoComplete="off"
                 value={secret}
-                onChange={(event) => setSecret(event.target.value)}
+                onChange={(event) => edit(setSecret)(event.target.value)}
               />
             )}
           </Field>
@@ -311,7 +315,7 @@ export function ImapMailboxForm({
               <TextInput
                 {...control}
                 value={mailbox}
-                onChange={(event) => setMailbox(event.target.value)}
+                onChange={(event) => edit(setMailbox)(event.target.value)}
               />
             )}
           </Field>
@@ -328,7 +332,7 @@ export function ImapMailboxForm({
                 min={MAX_MESSAGES_RANGE.min}
                 max={MAX_MESSAGES_RANGE.max}
                 value={maxMessages}
-                onChange={(event) => setMaxMessages(event.target.value)}
+                onChange={(event) => edit(setMaxMessages)(event.target.value)}
               />
             )}
           </Field>
