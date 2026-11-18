@@ -9,7 +9,7 @@ import { useCompany360 } from "../companies/company360";
 import { useContact360 } from "../contacts/contact360";
 import { useDealStatusCard } from "../deals/dealstatus";
 import { useOutcomeReviews } from "../deals/outcomereview.queries";
-import { useProject360 } from "../projects/project360";
+import { useProject360 } from "../projects/project360.reads";
 
 // A RECORD RE-READS ITSELF WHILE SOMEBODY IS LOOKING AT IT (FE-PARAM-5).
 //

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
@@ -37,7 +36,7 @@ import { useShortcut } from "../../lib/shortcuts";
 import { NewDealAction } from "../companies/companyactions";
 import { ShareAction } from "../records/share";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
-import { project360Key } from "./project360.key";
+import { useProjectScreenReads } from "./project360.reads";
 import { useProjectVerbRefusal } from "./project360.refusal";
 import {
   ArchivedProjectPage,
@@ -88,44 +87,9 @@ import { useProjectEdit } from "./projectedit";
 // `sections_omitted` marks what a card cannot show: a section the reader's role
 // cannot read says so instead of drawing an empty list.
 
-// `enabled` holds the read once the row says archived, because the server
-// refuses that 360.
-export function useProject360(id: string, enabled = true) {
-  return useQuery({
-    queryKey: project360Key(id),
-    enabled,
-    queryFn: async ({ signal }) => {
-      return unwrap(
-        await api.GET("/projects/{id}/360", {
-          signal,
-          params: { path: { id } },
-        }),
-      );
-    },
-  });
-}
-
-// The row, archived or not. Under the ["project", id] prefix, so a restore
-// from the archived page re-reads it.
-function useProjectRow(id: string) {
-  return useQuery({
-    queryKey: ["project", id, "row"],
-    queryFn: async ({ signal }) => {
-      return unwrap(
-        await api.GET("/projects/{id}", {
-          signal,
-          params: { path: { id } },
-        }),
-      );
-    },
-  });
-}
-
 export function ProjectScreen({ id }: Readonly<{ id: string }>) {
   const t = useT();
-  const row = useProjectRow(id);
-  // Beside the row read; an archived row stops it.
-  const view = useProject360(id, !row.data?.archived_at);
+  const { view, row } = useProjectScreenReads(id);
   const archived = archivedContactRow(row);
   if (archived) {
     return (
@@ -141,15 +105,9 @@ export function ProjectScreen({ id }: Readonly<{ id: string }>) {
       </div>
     );
   }
-  // A 360 refused before the row answers may be an archive the row will
-  // report, so the page waits for the row rather than showing the refusal.
-  const waiting = view.isError && row.isPending;
   return (
     <div className="wrap">
-      <QueryGate
-        query={waiting ? { ...view, isPending: true, isError: false } : view}
-        pendingLabel={t("nav.projects")}
-      >
+      <QueryGate query={view} pendingLabel={t("nav.projects")}>
         {(data) => <ProjectPage view={data} />}
       </QueryGate>
     </div>

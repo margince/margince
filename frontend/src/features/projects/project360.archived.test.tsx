@@ -91,3 +91,16 @@ describe("ProjectScreen on a project the 360 refuses", () => {
     ).toBeTruthy();
   });
 });
+
+describe("ProjectScreen on a live project", () => {
+  it("reads its 360 and never its row", async () => {
+    const { urls } = projectsBackend();
+    render(<ProjectScreen id="pr-1" />);
+    expect(
+      await screen.findByRole("heading", { name: "CRM rollout" }),
+    ).toBeTruthy();
+    const paths = urls.map((url) => new URL(url).pathname);
+    expect(paths).toContain("/v1/projects/pr-1/360");
+    expect(paths).not.toContain("/v1/projects/pr-1");
+  });
+});
