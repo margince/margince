@@ -11,8 +11,8 @@
       "covered": 39,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 924,
-      "web_app_calls_open": 758,
+      "web_app_calls": 925,
+      "web_app_calls_open": 759,
       "web_app_calls_ask_first": 106,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 140,
@@ -20,7 +20,7 @@
       "parity_signed_in_percent": 81.3,
       "parity_web_app_percent": 82
     },
-    "open_with_no_web_app_call_found": 108,
+    "open_with_no_web_app_call_found": 107,
     "parity_web_app_counting_covered_percent": 84.7,
     "parity_web_app_once_pending_is_open_percent": 84.7
   },
@@ -41,8 +41,8 @@
       "covered": 26,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 504,
-      "web_app_calls_open": 461,
+      "web_app_calls": 505,
+      "web_app_calls_open": 462,
       "web_app_calls_ask_first": 37,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 26,
@@ -261,8 +261,8 @@
           "covered": 0,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 14,
-          "web_app_calls_open": 14,
+          "web_app_calls": 15,
+          "web_app_calls_open": 15,
           "web_app_calls_ask_first": 2,
           "web_app_calls_pending": 0,
           "web_app_calls_security": 0,
@@ -14337,7 +14337,8 @@
       "state": "open",
       "tier": "auto_execute",
       "scope": "write",
-      "verb": "archive_record"
+      "verb": "archive_record",
+      "web_app": "direct"
     },
     {
       "method": "GET",
