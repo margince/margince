@@ -27,6 +27,31 @@ const LEAD: WorklistItem = {
   contact: { id: "c-1", label: "Alice Brandt" },
 };
 
+function stubReader() {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
+  });
+}
+
+/** The day's cards with the one at `at` in hand. */
+function triageOf(
+  rows: WorklistItem[],
+  at: number,
+  onChoose: (item: WorklistItem) => void = () => {},
+) {
+  return (
+    <StoryProviders>
+      <Triage
+        rows={rows}
+        at={at}
+        lead={rows[at]}
+        onChoose={onChoose}
+        onOpenEmail={() => {}}
+      />
+    </StoryProviders>
+  );
+}
+
 function showLead(
   lead: WorklistItem,
   taskType: TaskType,
@@ -263,21 +288,10 @@ it("a task lead holds its verbs' room until the task and its contact are read", 
 
 it("Next task opens the following card, wraps past the last, and is absent alone", async () => {
   const second = taskRow("task-2", "Send the sheet");
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-  });
+  stubReader();
   const chosen = vi.fn();
-  const triage = (rows: WorklistItem[], at: number) => (
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={at}
-        lead={rows[at]}
-        onChoose={chosen}
-        onOpenEmail={() => {}}
-      />
-    </StoryProviders>
-  );
+  const triage = (rows: WorklistItem[], at: number) =>
+    triageOf(rows, at, chosen);
   const user = userEvent.setup();
   const view = render(triage([LEAD, second], 0));
   const next = () =>
@@ -325,22 +339,10 @@ it("a promise carrying its email is named once and drawn as a task", async () =>
 });
 
 it("a card done from its own tick hands focus to the card that takes its place", () => {
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-  });
+  stubReader();
   const second = taskRow("task-2", "Send the sheet");
   const third = taskRow("task-3", "Book the venue");
-  const triage = (rows: WorklistItem[]) => (
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={0}
-        lead={LEAD}
-        onChoose={() => {}}
-        onOpenEmail={() => {}}
-      />
-    </StoryProviders>
-  );
+  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
   const view = render(triage([LEAD, second, third]));
   screen.getByRole("button", { name: /^Mark done: Send the sheet/ }).focus();
 
@@ -354,21 +356,9 @@ it("a card done from its own tick hands focus to the card that takes its place",
 });
 
 it("a card that leaves while focus is elsewhere moves no focus", () => {
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-  });
+  stubReader();
   const second = taskRow("task-2", "Send the sheet");
-  const triage = (rows: WorklistItem[]) => (
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={0}
-        lead={LEAD}
-        onChoose={() => {}}
-        onOpenEmail={() => {}}
-      />
-    </StoryProviders>
-  );
+  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
   const view = render(triage([LEAD, second]));
 
   view.rerender(triage([LEAD]));
