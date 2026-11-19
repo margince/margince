@@ -22,7 +22,9 @@ import {
   useDisabledCoreFeatures,
 } from "../lib/corefeatures";
 import { type BindingGroup, bindingCaps, capOf, KEYMAP } from "../lib/keymap";
+import { useReadsTeamProgress } from "../lib/progressreader";
 import { useSingleKeyShortcuts } from "../lib/shortcuts";
+import { progressLabelKey } from "./nav";
 
 /** One way to press a shortcut: a chord's keys together, or a sequence's in turn. */
 type ShortcutWay = Readonly<{
@@ -68,6 +70,7 @@ function keymapGroup(
   group: BindingGroup,
   t: Translator,
   disabled: readonly CoreFeature[],
+  readsTeam: boolean | undefined,
 ): ShortcutGroup {
   const rows = new Map<MessageKey, Shortcut>();
   for (const entry of KEYMAP) {
@@ -81,12 +84,17 @@ function keymapGroup(
       caps: bindingCaps(entry.keys),
       sequence: entry.keys.kind === "sequence",
     };
-    const row = rows.get(entry.labelKey);
+    // Progress is listed by the name the sidebar gives it for this reader.
+    const labelKey =
+      entry.goesTo?.screen === "progress"
+        ? progressLabelKey(readsTeam)
+        : entry.labelKey;
+    const row = rows.get(labelKey);
     rows.set(
-      entry.labelKey,
+      labelKey,
       row
         ? { ...row, ways: [...row.ways, way] }
-        : { id: entry.id, label: t(entry.labelKey), ways: [way] },
+        : { id: entry.id, label: t(labelKey), ways: [way] },
     );
   }
   const words = GROUP_WORDS[group];
@@ -105,9 +113,10 @@ function keymapGroup(
 function shortcutGroups(
   t: Translator,
   disabled: readonly CoreFeature[],
+  readsTeam: boolean | undefined,
 ): readonly ShortcutGroup[] {
   return [
-    ...GROUP_ORDER.map((group) => keymapGroup(group, t, disabled)),
+    ...GROUP_ORDER.map((group) => keymapGroup(group, t, disabled, readsTeam)),
     {
       id: "deck",
       title: t("brief.panel.decisions"),
@@ -176,6 +185,7 @@ export function ShortcutsDialog({
   const titleId = useId();
   const singleKeys = useSingleKeyShortcuts();
   const disabled = useDisabledCoreFeatures();
+  const readsTeam = useReadsTeamProgress();
   return (
     <Modal
       open={open}
@@ -197,7 +207,7 @@ export function ShortcutsDialog({
             {t("shell.shortcuts.singleKeyOffHint")}
           </Callout>
         )}
-        {shortcutGroups(t, disabled).map((group) => (
+        {shortcutGroups(t, disabled, readsTeam).map((group) => (
           <section key={group.id} className="acctshortcutsgroup">
             <Eyebrow as="h3" size="xxsmall">
               {group.title}

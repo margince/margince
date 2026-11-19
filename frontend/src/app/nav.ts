@@ -155,8 +155,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         labelKey: "nav.analytics",
         icon: ChartNoAxesCombined,
       },
-      // Closed revenue against the goal. The rail names it My progress or
-      // Team progress (navLabelKey); this key is its name in the shortcuts.
+      // Closed revenue against the goal. Every list names it My progress or
+      // Team progress (navLabelKey); this key is its name until that is known.
       {
         screen: "progress",
         labelKey: "nav.progress",
@@ -382,18 +382,24 @@ function forkItems(
 }
 
 // Progress is named for whose number it opens on: a manager reads a team.
+// Until that is known it goes by its plain name rather than a guess.
+export function progressLabelKey(readsTeam: boolean | undefined): MessageKey {
+  if (readsTeam === undefined) return "nav.progress";
+  return readsTeam ? "progress.teamTitle" : "nav.myProgress";
+}
+
 export function navLabelKey(
   item: NavItem | undefined,
-  readsTeam: boolean,
+  readsTeam: boolean | undefined,
 ): MessageKey | undefined {
   if (item?.screen !== "progress") return item?.labelKey;
-  return readsTeam ? "progress.teamTitle" : "nav.myProgress";
+  return progressLabelKey(readsTeam);
 }
 
 function primaryLevel(
   route: Route,
   disabled: readonly CoreFeature[],
-  readsTeam: boolean,
+  readsTeam: boolean | undefined,
 ): NavTrailLevel {
   return {
     groups: NAV_GROUPS.map((group) => ({
@@ -466,7 +472,7 @@ export function railTrail(
   route: Route,
   section?: NavSection,
   disabled: readonly CoreFeature[] = [],
-  readsTeam = false,
+  readsTeam: boolean | undefined = false,
 ): readonly NavTrailLevel[] {
   return navTrail(
     primaryLevel(route, disabled, readsTeam),

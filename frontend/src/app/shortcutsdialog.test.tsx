@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../api/schema";
 import {
   DECK_COMMIT_KEY,
   DECK_UNSTAGE_KEY,
@@ -14,11 +15,13 @@ import {
 import { isParagraphCommit } from "../design-system/fieldeditdialog";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { analyticsContextOptions } from "../lib/analyticscontext";
 import type { CoreFeature } from "../lib/corefeatures";
 import { bindingCaps, capOf, KEYMAP, shortcutCaps } from "../lib/keymap";
 import { setSingleKeyShortcutsOn } from "../lib/shortcuts";
 import { PRINTABLE_KEYS } from "../testing/keys";
-import { meFixture } from "../testing/mefixture";
+import { type GrantSpec, meFixture } from "../testing/mefixture";
+import { REPORTING_FIXTURE_ZONE } from "../testing/reporting.fixtures";
 import { ShortcutsDialog } from "./shortcutsdialog";
 
 afterEach(() => {
@@ -26,12 +29,23 @@ afterEach(() => {
   act(() => setSingleKeyShortcutsOn(true));
 });
 
-function renderDialog(disabled: readonly CoreFeature[] = []) {
+type AnalyticsContext = components["schemas"]["AnalyticsContext"];
+
+function renderDialog(
+  disabled: readonly CoreFeature[] = [],
+  progress: { allow?: GrantSpec; frame?: AnalyticsContext } = {},
+) {
   const client = new QueryClient();
   client.setQueryData(
     ["me"],
-    meFixture({ settingsAvailability: { disabled_features: [...disabled] } }),
+    meFixture({
+      allow: progress.allow,
+      settingsAvailability: { disabled_features: [...disabled] },
+    }),
   );
+  if (progress.frame) {
+    client.setQueryData(analyticsContextOptions.queryKey, progress.frame);
+  }
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -75,7 +89,12 @@ describe("the keyboard shortcuts dialog", () => {
     const dialog = renderDialog();
     for (const entry of KEYMAP) {
       const group = groupNamed(dialog, GROUP_TITLES[entry.group]);
-      const caps = capsBeside(group, en[entry.labelKey]).join(" ");
+      // A seat that may not read deals names Progress by its own figures.
+      const label =
+        entry.goesTo?.screen === "progress"
+          ? en["nav.myProgress"]
+          : en[entry.labelKey];
+      const caps = capsBeside(group, label).join(" ");
       expect(caps).toContain(bindingCaps(entry.keys).join(" "));
     }
   });
@@ -106,6 +125,31 @@ describe("the keyboard shortcuts dialog", () => {
     } finally {
       logged.mockRestore();
     }
+  });
+
+  it("names Progress as the sidebar does for a manager who reads a team", () => {
+    const team = { kind: "team", id: "t1", label: "Sales DACH" } as const;
+    const frame: AnalyticsContext = {
+      default_scope: team,
+      allowed_scopes: [team],
+      capabilities: {
+        view_manager_forecast: false,
+        submit_manager_forecast: false,
+      },
+      as_of: "2026-03-15T09:00:00Z",
+      timezone: REPORTING_FIXTURE_ZONE,
+      base_currency: "EUR",
+    };
+    const goTo = groupNamed(renderDialog([], { frame }), "Go to");
+    expect(capsBeside(goTo, en["progress.teamTitle"])).toEqual(["G", "R"]);
+  });
+
+  // The sidebar holds its own name back while the frame is on its way.
+  it("names Progress plainly while whose figures it opens on is not known", () => {
+    const allow: GrantSpec = { deal: ["read"] };
+    const goTo = groupNamed(renderDialog([], { allow }), "Go to");
+    expect(capsBeside(goTo, en["nav.progress"])).toEqual(["G", "R"]);
+    expect(within(goTo).queryByText(en["nav.myProgress"])).toBeNull();
   });
 
   it("lists no way to a destination the installation turned off", () => {

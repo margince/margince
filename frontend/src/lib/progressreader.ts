@@ -9,6 +9,11 @@ import { analyticsContextOptions } from "./analyticscontext";
 import { useMe } from "./session";
 
 type AnalyticsContext = components["schemas"]["AnalyticsContext"];
+type Me = components["schemas"]["MeResponse"];
+
+// A seat with neither grant is refused the frame, so it is never asked for one.
+const asksForFrame = (me: Me | undefined): boolean =>
+  grants(me, "deal", "read") || grants(me, "forecast", "read");
 
 /**
  * Whether Progress opens on a team for this reader. A manager's default scope
@@ -44,7 +49,7 @@ const NAME_STALE_MS = 5 * 60_000;
 export function useWarmProgressName(): void {
   const client = useQueryClient();
   const me = useMe(false).data;
-  const asks = grants(me, "deal", "read") || grants(me, "forecast", "read");
+  const asks = asksForFrame(me);
   useEffect(() => {
     if (!asks) return;
     let handle: number | undefined;
@@ -68,10 +73,15 @@ export function useWarmProgressName(): void {
   }, [client, asks]);
 }
 
-// The name reads the cache and never asks: useWarmProgressName fills it, and
-// so does Analytics. The session's own frame names it until then.
-export function useReadsTeamProgress(): boolean {
+/**
+ * The name reads the cache and never asks: useWarmProgressName fills it, and
+ * so does Analytics. The session's own frame names it until then. Undefined
+ * while a frame is on its way, so no name is drawn that the answer may change.
+ */
+export function useReadsTeamProgress(): boolean | undefined {
   const me = useMe(false).data;
   const context = useQuery({ ...analyticsContextOptions, enabled: false });
-  return readsTeamProgress(context.data ?? me?.analytics_startup?.context);
+  const frame = context.data ?? me?.analytics_startup?.context;
+  const awaited = frame === undefined && !context.isError && asksForFrame(me);
+  return awaited ? undefined : readsTeamProgress(frame);
 }

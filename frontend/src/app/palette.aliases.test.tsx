@@ -13,11 +13,13 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../api/schema";
 import { COMPANY_CONTEXT_ON } from "../features/settings/settingspages.fixtures";
 import { settingsSearch } from "../features/settings/settingssearch";
 import { LocaleProvider, translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RbacAction } from "../lib/accessgrants";
+import { analyticsContextOptions } from "../lib/analyticscontext";
 import { companyContextCapabilitiesQueryKey } from "../lib/companycontextreach";
 import {
   type CapabilityExpression,
@@ -25,6 +27,7 @@ import {
   type SettingsPageId,
 } from "../lib/settingscatalog";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
+import { REPORTING_FIXTURE_ZONE } from "../testing/reporting.fixtures";
 import {
   type Command,
   CommandPalette,
@@ -224,6 +227,47 @@ describe("a settings page in the palette", () => {
       expect(window.location.hash).toBe(hash);
     },
   );
+});
+
+describe("the Progress screen in the palette", () => {
+  type AnalyticsContext = components["schemas"]["AnalyticsContext"];
+
+  function progressLabel(frame?: AnalyticsContext): string | undefined {
+    const client = new QueryClient();
+    client.setQueryData(["me"], meFixture());
+    if (frame) client.setQueryData(analyticsContextOptions.queryKey, frame);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{children}</LocaleProvider>
+      </QueryClientProvider>
+    );
+    const view = renderHook(() => useBuiltinCommands(), { wrapper });
+    return view.result.current.find(
+      (command) => command.id === "screen:progress",
+    )?.label;
+  }
+
+  // The row a reader reads in the sidebar is the row they look for here.
+  it("carries the sidebar's name for a manager who reads a team", () => {
+    const team = { kind: "team", id: "t1", label: "Sales DACH" } as const;
+    expect(
+      progressLabel({
+        default_scope: team,
+        allowed_scopes: [team],
+        capabilities: {
+          view_manager_forecast: false,
+          submit_manager_forecast: false,
+        },
+        as_of: "2026-03-15T09:00:00Z",
+        timezone: REPORTING_FIXTURE_ZONE,
+        base_currency: "EUR",
+      }),
+    ).toBe(t("progress.teamTitle"));
+  });
+
+  it("carries the sidebar's name for a reader of their own figures", () => {
+    expect(progressLabel()).toBe(t("nav.myProgress"));
+  });
 });
 
 describe("the palette's matcher", () => {
