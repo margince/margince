@@ -20,7 +20,7 @@ import { useDialogFocus } from "../design-system/dialogfocus";
 import { Eyebrow } from "../design-system/eyebrow";
 import { usePresence } from "../design-system/presence";
 import { holdsEveryWord, searchWords } from "../format/collate";
-import { useT } from "../i18n";
+import { type Translator, useT } from "../i18n";
 import { ENTITY } from "../lib/entity";
 import { isImeCommit } from "../lib/imecommit";
 import { navigate, type Route } from "../lib/router";
@@ -186,22 +186,16 @@ export function CommandPalette({
         ? { identity: entry.id, name: entry.label, logo: entry.logo }
         : undefined,
   }));
-  const seeAll: Command | null = searched.trim()
-    ? {
-        id: "search:all",
-        executedQuery: searched.trim(),
-        label: t("palette.seeAll", { query: searched.trim() }),
-        type: "action",
-        route: { screen: "search", id: encodeURIComponent(searched.trim()) },
-      }
-    : null;
+  // A results page that would say "No matches" is no row to offer.
+  const nothingFound = search.empty && filtered.length === 0;
+  const seeAll = nothingFound ? [] : seeAllCommand(searched.trim(), t);
 
   const handbook = usePaletteAsk(searched, open, filtered.length);
   const rows = [
     ...recentCommands,
     ...(handbook.row ? [handbook.row] : []),
     ...filtered,
-    ...(seeAll ? [seeAll] : []),
+    ...seeAll,
     ...search.commands,
   ];
   const clamp = (index: number) =>
@@ -367,9 +361,12 @@ export function CommandPalette({
               delayMs={SEARCH_PENDING_DELAY_MS}
             />
           )}
-          {rows.length === 0 && !search.pending && !search.failed && (
-            <EmptyState>{t("palette.empty")}</EmptyState>
-          )}
+          <PaletteEmpty
+            query={searched.trim()}
+            nothingFound={nothingFound}
+            listed={rows.length}
+            search={search}
+          />
           {listsRecents && recents.hasStored && (
             <Eyebrow
               as="h2"
@@ -406,6 +403,40 @@ export function CommandPalette({
       </div>
     </div>
   );
+}
+
+// Words the search answered with no record are named; a list with nothing in
+// it says so only once no search is still out or has failed.
+function PaletteEmpty({
+  query,
+  nothingFound,
+  listed,
+  search,
+}: Readonly<{
+  query: string;
+  nothingFound: boolean;
+  listed: number;
+  search: Readonly<{ pending: boolean; failed: boolean }>;
+}>) {
+  const t = useT();
+  if (nothingFound) {
+    return <EmptyState>{t("search.empty", { q: query })}</EmptyState>;
+  }
+  if (listed > 0 || search.pending || search.failed) return null;
+  return <EmptyState>{t("palette.empty")}</EmptyState>;
+}
+
+function seeAllCommand(query: string, t: Translator): Command[] {
+  if (!query) return [];
+  return [
+    {
+      id: "search:all",
+      executedQuery: query,
+      label: t("palette.seeAll", { query }),
+      type: "action",
+      route: { screen: "search", id: encodeURIComponent(query) },
+    },
+  ];
 }
 
 // Selection follows identity so validation cannot move an arrow-picked target.
