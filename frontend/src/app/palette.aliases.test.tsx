@@ -28,7 +28,7 @@ import {
 } from "../lib/settingscatalog";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
-import { REPORTING_FIXTURE_ZONE } from "../testing/reporting.fixtures";
+import { analyticsContextFixture } from "../testing/reporting.fixtures";
 import {
   type Command,
   CommandPalette,
@@ -303,19 +303,9 @@ describe("the Progress screen in the palette", () => {
   // The row a reader reads in the sidebar is the row they look for here.
   it("carries the sidebar's name for a manager who reads a team", () => {
     const team = { kind: "team", id: "t1", label: "Sales DACH" } as const;
-    expect(
-      progressLabel({
-        default_scope: team,
-        allowed_scopes: [team],
-        capabilities: {
-          view_manager_forecast: false,
-          submit_manager_forecast: false,
-        },
-        as_of: "2026-03-15T09:00:00Z",
-        timezone: REPORTING_FIXTURE_ZONE,
-        base_currency: "EUR",
-      }),
-    ).toBe(t("progress.teamTitle"));
+    expect(progressLabel(analyticsContextFixture(team, [team]))).toBe(
+      t("progress.teamTitle"),
+    );
   });
 
   it("carries the sidebar's name for a reader of their own figures", () => {

@@ -9,6 +9,26 @@ import type {
 // The English names the server's catalog gives each metric. A mirror of
 // reportingMetricNames in backend/internal/compose, held equal by
 // TestTheFrontendFixtureNamesEveryMetricAsTheCatalogDoes.
+type AnalyticsContext = components["schemas"]["AnalyticsContext"];
+
+/** The analytics frame a reader opens on, with no manager forecast. */
+export function analyticsContextFixture(
+  defaultScope: AnalyticsContext["default_scope"],
+  allowed: AnalyticsContext["allowed_scopes"],
+): AnalyticsContext {
+  return {
+    default_scope: defaultScope,
+    allowed_scopes: allowed,
+    capabilities: {
+      view_manager_forecast: false,
+      submit_manager_forecast: false,
+    },
+    as_of: "2026-03-15T09:00:00Z",
+    timezone: REPORTING_FIXTURE_ZONE,
+    base_currency: "EUR",
+  };
+}
+
 export const reportingMetricNames: Record<
   components["schemas"]["ReportingMetricID"],
   string

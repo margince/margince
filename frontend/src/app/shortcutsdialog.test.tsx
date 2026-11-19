@@ -21,7 +21,7 @@ import { bindingCaps, capOf, KEYMAP, shortcutCaps } from "../lib/keymap";
 import { setSingleKeyShortcutsOn } from "../lib/shortcuts";
 import { PRINTABLE_KEYS } from "../testing/keys";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
-import { REPORTING_FIXTURE_ZONE } from "../testing/reporting.fixtures";
+import { analyticsContextFixture } from "../testing/reporting.fixtures";
 import { ShortcutsDialog } from "./shortcutsdialog";
 
 afterEach(() => {
@@ -129,17 +129,7 @@ describe("the keyboard shortcuts dialog", () => {
 
   it("names Progress as the sidebar does for a manager who reads a team", () => {
     const team = { kind: "team", id: "t1", label: "Sales DACH" } as const;
-    const frame: AnalyticsContext = {
-      default_scope: team,
-      allowed_scopes: [team],
-      capabilities: {
-        view_manager_forecast: false,
-        submit_manager_forecast: false,
-      },
-      as_of: "2026-03-15T09:00:00Z",
-      timezone: REPORTING_FIXTURE_ZONE,
-      base_currency: "EUR",
-    };
+    const frame = analyticsContextFixture(team, [team]);
     const goTo = groupNamed(renderDialog([], { frame }), "Go to");
     expect(capsBeside(goTo, en["progress.teamTitle"])).toEqual(["G", "R"]);
   });
