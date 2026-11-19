@@ -29,7 +29,9 @@ func (b *changedTaskBacklog) TasksAfter(_ context.Context, _ TaskWindow, after s
 	return b.rows, false, nil
 }
 
-func TestTheChangedBadgeOpensExactlyItsRankedSnapshotAcrossPages(t *testing.T) {
+// A task carries no moment of its own, so a backlog of tasks holds no news: the
+// badge says none and its door, walked page by page, opens none.
+func TestTheChangedBadgeAndItsDoorAgreeOverATaskBacklog(t *testing.T) {
 	var tasks []Task
 	backlog := &changedTaskBacklog{}
 	for i := range plannedCap + 1 {
@@ -72,8 +74,8 @@ func TestTheChangedBadgeOpensExactlyItsRankedSnapshotAcrossPages(t *testing.T) {
 	}
 	all, _ := walk("")
 	changed, badge := walk(string(filterChangedSinceBrief))
-	if all != len(tasks) || changed != badge || changed != plannedCap {
-		t.Fatalf("all=%d changed=%d badge=%d; want %d total and %d ranked changes", all, changed, badge, len(tasks), plannedCap)
+	if all != len(tasks) || changed != badge || changed != 0 {
+		t.Fatalf("all=%d changed=%d badge=%d; want %d total and no changes", all, changed, badge, len(tasks))
 	}
 }
 
