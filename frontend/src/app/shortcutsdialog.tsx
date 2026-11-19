@@ -143,7 +143,8 @@ function ShortcutKeys({ ways }: Readonly<{ ways: readonly ShortcutWay[] }>) {
             <span className="t-caption">{t("shell.shortcuts.or")}</span>
           )}
           {way.caps.map((cap, step) => (
-            <Fragment key={cap}>
+            // biome-ignore lint/suspicious/noArrayIndexKey: a sequence may press one key twice (G then G), so a cap's place in it is its identity
+            <Fragment key={step}>
               {way.sequence && step > 0 && (
                 <span className="t-caption">{t("shell.shortcuts.then")}</span>
               )}

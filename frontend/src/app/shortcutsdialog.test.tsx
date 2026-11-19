@@ -96,6 +96,18 @@ describe("the keyboard shortcuts dialog", () => {
     expect(contacts.nextElementSibling).toHaveTextContent("GthenC");
   });
 
+  // React keeps one of two siblings with the same key and may drop the other.
+  it("draws a sequence that repeats a key with both caps and no key clash", () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const goTo = groupNamed(renderDialog(), "Go to");
+      expect(capsBeside(goTo, en["nav.salesGoals"])).toEqual(["G", "G"]);
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it("lists no way to a destination the installation turned off", () => {
     const goTo = groupNamed(renderDialog(["contacts"]), "Go to");
     expect(within(goTo).queryByText("Contacts", { selector: "dt" })).toBeNull();
