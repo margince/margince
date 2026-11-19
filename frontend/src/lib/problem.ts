@@ -336,8 +336,8 @@ export function problemStatus(err: unknown): number {
   return typeof status === "number" ? status : 0;
 }
 
-// A record read no retry can answer: the id names no record the reader may see
-// (404, which a row-scope miss is too), or is no record id at all (422).
+// A record read no retry can answer. The id names no record the reader may see
+// (404, a row-scope miss too), or is no record id at all (422).
 export function readsNoRecord(err: unknown): boolean {
   const status = problemStatus(err);
   return status === 404 || status === 422;

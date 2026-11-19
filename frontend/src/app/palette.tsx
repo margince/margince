@@ -411,7 +411,7 @@ export function CommandPalette({
   );
 }
 
-// Words the search answered with no record are named; a list with nothing in
+// Words the search answered with no record are named. A list with nothing in
 // it says so only once no search is still out or has failed.
 function PaletteEmpty({
   query,

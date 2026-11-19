@@ -376,7 +376,7 @@ describe("Top bar trail", () => {
   });
 
   // A record the reader may not see is left out of the answer, as a missing
-  // one is, and the page under the trail says it is not there.
+  // one is. The page under the trail then says it is not there.
   it("says Not found once the answer leaves the record out", async () => {
     vi.stubGlobal(
       "fetch",

@@ -11,8 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The badge counts the news its door serves: walked page by page, the changed
-// filter opens every row that moved after the brief and no row that did not.
+// The badge counts the news its door serves. Walked page by page, the changed
+// filter opens every row that moved after the brief, and no other row.
 func TestTheChangedBadgeAndItsDoorAgreeAcrossPages(t *testing.T) {
 	cutoff := readInstant.Add(-6 * time.Hour)
 	const fresh, stale = 7, 4

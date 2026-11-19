@@ -258,7 +258,7 @@ it("reads a task's due moment by its time-of-day flag", () => {
   );
 });
 
-// An agreed time is an instant the reader keeps, so the row prints it on the
+// An agreed time is an instant the reader keeps. The row prints it on the
 // reader's clock, as the task's details do; only a due day is the company's.
 it("reads a timed task on the reader's clock, not the company's", () => {
   const now = new Date("2026-09-14T08:00:00Z");

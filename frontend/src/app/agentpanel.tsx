@@ -209,8 +209,8 @@ export function AgentPanel({
   // may read diagnostics. A link a rep cannot follow is a dead end, so it is
   // not offered.
   const mayOpenLog = useCan("ai_diagnostics", "read");
-  // Only a press opens the panel, and it mounts after its frame is measured
-  // and its code has loaded, so focus moves in here rather than at the press.
+  // Only a press opens the panel. It mounts after its frame is measured and its
+  // code has loaded, so focus moves in here rather than at the press.
   useEffect(() => {
     stopsIn(panel.current)[0]?.focus();
   }, [panel]);

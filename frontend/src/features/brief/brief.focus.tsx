@@ -110,8 +110,8 @@ export function Triage({
   // With no line of its own from the producer, the row's ask is its line.
   const told = Boolean(briefContextTitle(lead) || lead.detail);
   const inbox = lead.email_summary?.display_status;
-  // The chips are read after the name, so they follow it in the page too: in
-  // the head after a message's own title, otherwise under the row's title.
+  // The chips are read after the name, so they follow it in the page too. They
+  // sit in the head after a message's own title, or else under the row's title.
   const head = (
     <div className="brief-triage-lead-head">
       {emailNamesRow(lead) && (
@@ -201,8 +201,8 @@ function QueuedCard({
   item,
   onOpen,
 }: Readonly<{ item: WorklistItem; onOpen: () => void }>) {
-  // Done from its own tick, the card leaves holding focus: the card that
-  // takes its place, or the one before it at the end, takes it.
+  // Done from its own tick, the card leaves holding focus. The card that takes
+  // its place takes it, or the one before it at the end.
   const card = useRef<HTMLLIElement>(null);
   useFocusHandoff(card, () => {
     const after = card.current?.nextElementSibling;

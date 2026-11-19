@@ -46,8 +46,8 @@ function mount(routes: RouteMap, client: QueryClient = createQueryClient()) {
   return { ...rendered, open: (id: string) => rendered.rerender(page(id)) };
 }
 
-// What the page says when its row read is refused: a 404 names no contact the
-// reader may see, and any other refusal keeps the page's own sentence.
+// What the page says when its row read is refused. A 404 names no contact the
+// reader may see; any other refusal keeps the page's own sentence.
 function refusalOf(status: number): string {
   return status === 404
     ? en["record.gone.contact"]

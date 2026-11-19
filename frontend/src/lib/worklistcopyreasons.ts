@@ -264,8 +264,9 @@ export function dealFactsText(
 // meeting starts at an instant the reader attends, so it uses their clock. A
 // 09:00 Berlin call is 14:00 in Bangkok; saying 09:00 sends them five hours
 // late. A task with an agreed time is such an instant too. A task due by its
-// day is due on a calendar day the team agreed, so it uses the record's clock. Two colleagues quoting one deadline quote the same day, as
-// `dueInstant` mints it.
+// day is due on a calendar day the team agreed, so it uses the record's clock.
+// Two colleagues quoting one deadline quote the same day, as `dueInstant` mints
+// it.
 export function whenText(
   item: WorklistItem,
   t: T,
@@ -310,9 +311,10 @@ export function whenText(
 }
 
 // A task with an agreed time reads like any other moment: the time alone
-// today, the date and time otherwise, and the agreed zone's clock when that is
-// not the reader's, as `formatDue` prints it in the task's details. A task due
-// by its day has no hour to print. Due today, the "due today" reason says it.
+// today, and the date and time otherwise. When the agreed zone is not the
+// reader's, its clock shows too, as `formatDue` prints it in the task's details.
+// A task due by its day has no hour to print. Due today, the "due today" reason
+// says it.
 function taskWhen(
   item: WorklistItem,
   dueAt: string,
