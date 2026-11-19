@@ -322,3 +322,55 @@ it("a promise carrying its email is named once and drawn as a task", async () =>
   expect(meta?.textContent).not.toContain(en["timeline.kind.email"]);
   expect(article.querySelector(".brief-task-status")).toBeNull();
 });
+
+it("a card done from its own tick hands focus to the card that takes its place", () => {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
+  });
+  const second = taskRow("task-2", "Send the sheet");
+  const third = taskRow("task-3", "Book the venue");
+  const triage = (rows: WorklistItem[]) => (
+    <StoryProviders>
+      <Triage
+        rows={rows}
+        at={0}
+        lead={LEAD}
+        onChoose={() => {}}
+        onOpenEmail={() => {}}
+      />
+    </StoryProviders>
+  );
+  const view = render(triage([LEAD, second, third]));
+  screen.getByRole("button", { name: /^Mark done: Send the sheet/ }).focus();
+
+  view.rerender(triage([LEAD, third]));
+
+  const [, next] = document.querySelectorAll(
+    ".brief-task-open, .brief-triage-frame",
+  );
+  expect(next?.textContent).toContain("Book the venue");
+  expect(document.activeElement).toBe(next);
+});
+
+it("a card that leaves while focus is elsewhere moves no focus", () => {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
+  });
+  const second = taskRow("task-2", "Send the sheet");
+  const triage = (rows: WorklistItem[]) => (
+    <StoryProviders>
+      <Triage
+        rows={rows}
+        at={0}
+        lead={LEAD}
+        onChoose={() => {}}
+        onOpenEmail={() => {}}
+      />
+    </StoryProviders>
+  );
+  const view = render(triage([LEAD, second]));
+
+  view.rerender(triage([LEAD]));
+
+  expect(document.activeElement).toBe(document.body);
+});

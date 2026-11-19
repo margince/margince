@@ -5,7 +5,7 @@
 // The panel's head, states and foot are in brief.feed.tsx.
 
 import { ArrowRight } from "lucide-react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import {
   TaskNextStepsPending,
   useTaskNextSteps,
@@ -64,6 +64,23 @@ export function Triage({
       frame.focus();
     }
   };
+  // A card that leaves while it holds focus, done from its own tick, hands
+  // focus to the card that takes its place, as a new card in hand takes it.
+  const list = useRef<HTMLOListElement>(null);
+  const shown = useRef<string[]>([]);
+  const lastFocus = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const keys = rows.map(identity);
+    const gone = shown.current.findIndex((key) => !keys.includes(key));
+    shown.current = keys;
+    const dropped =
+      lastFocus.current?.isConnected === false &&
+      (document.activeElement ?? document.body) === document.body;
+    if (gone < 0 || keys.length === 0 || !dropped) return;
+    list.current?.children[Math.min(gone, keys.length - 1)]
+      ?.querySelector<HTMLElement>(".brief-triage-frame, .brief-task-open")
+      ?.focus();
+  });
   // A task row's id is its activity's, so the card reads the task it shows.
   const isTask = lead.source === "task";
   const taskRead = useActivity(lead.id, isTask);
@@ -114,7 +131,13 @@ export function Triage({
   // opens where it stands. An ordered list, so the order reaches a screen
   // reader as the claim it is.
   return (
-    <ol className="brief-triage">
+    <ol
+      className="brief-triage"
+      ref={list}
+      onFocus={(event) => {
+        lastFocus.current = event.target;
+      }}
+    >
       {rows.map((item, index) =>
         index === at ? (
           <li key={identity(item)}>
