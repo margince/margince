@@ -30,6 +30,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "webhooks.headers.namePlaceholder",
   // Markup with placeholders, which is the same in every language.
   // Only placeholders and punctuation, with no word to translate.
+  "shell.documentTitle",
   "compose.aboutWhen",
   "sendPermission.recipientLine",
   "privacynotice.purposeLine",
