@@ -19512,7 +19512,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Projekt gibt es nicht, oder es ist nicht mit dir geteilt.",
   "record.gone.offer":
     "Dieses Angebot gibt es nicht, oder es ist nicht mit dir geteilt.",
-  "record.gone.back": "Zurück zu {list}",
   "lists.unnamed": "Ohne Namen",
   "lists.filterLine": "Filter: {sentence}",
   "lists.head.exported_one": "{count}-mal, zuletzt am {when}",

@@ -19325,7 +19325,6 @@ export const en = {
   "record.gone.project":
     "This project is not there, or it is not shared with you.",
   "record.gone.offer": "This offer is not there, or it is not shared with you.",
-  "record.gone.back": "Back to {list}",
   "lists.unnamed": "Unnamed",
   "lists.filterLine": "Filter: {sentence}",
   "lists.head.exported_one": "{count} time, last on {when}",

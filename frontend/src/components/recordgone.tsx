@@ -6,30 +6,22 @@
 // the record's list, since no retry can make the record appear.
 
 import { Button, EmptyState } from "../design-system/atoms";
-import { useT } from "../i18n";
+import { isMessageKey, useT } from "../i18n";
+import { ENTITY, type EntityKind } from "../lib/entity";
 import { navigate } from "../lib/router";
 
-// Each record kind's list. An offer has none of its own; it is reached from
-// its deal.
-const LIST_OF = {
-  contact: "contacts",
-  company: "companies",
-  lead: "leads",
-  deal: "deals",
-  project: "projects",
-  offer: "deals",
-} as const;
-
-export type GoneRecordKind = keyof typeof LIST_OF;
-
-export function RecordGone({ kind }: Readonly<{ kind: GoneRecordKind }>) {
+export function RecordGone({ kind }: Readonly<{ kind: EntityKind | "offer" }>) {
   const t = useT();
-  const list = LIST_OF[kind];
+  // An offer has no list of its own; it is reached from its deal.
+  const list = ENTITY[kind === "offer" ? "deal" : kind].route("").screen;
+  const name = `nav.${list}`;
   return (
     <EmptyState>
       <p>{t(`record.gone.${kind}`)}</p>
       <Button variant="link" onClick={() => navigate({ screen: list })}>
-        {t("record.gone.back", { list: t(`nav.${list}`) })}
+        {isMessageKey(name)
+          ? t("shell.navBackTo", { name: t(name) })
+          : t("shell.navBackApp")}
       </Button>
     </EmptyState>
   );

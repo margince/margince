@@ -19004,7 +19004,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Dự án này không tồn tại, hoặc không được chia sẻ với bạn.",
   "record.gone.offer":
     "Báo giá này không tồn tại, hoặc không được chia sẻ với bạn.",
-  "record.gone.back": "Quay lại {list}",
   "lists.unnamed": "Ch\u01b0a \u0111\u1eb7t t\u00ean",
   "lists.filterLine": "Bộ lọc: {sentence}",
   "lists.head.exported_one": "{count} lần, lần gần nhất vào {when}",
