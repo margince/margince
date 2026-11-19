@@ -2815,6 +2815,7 @@ export const en = {
   "shell.shortcuts.singleKeyOffHint": "Turn them on in Settings → Account.",
   "shell.more": "More",
   "shell.unknownPage": "Not found",
+  "shell.documentTitle": "{page} · Margince",
   "shell.unknownAddress": "This address does not lead anywhere in Margince.",
   "shell.unknownAddress.home": "Go to Home",
   "shell.closeMenu": "Close",

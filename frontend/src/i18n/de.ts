@@ -2926,6 +2926,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Aktiviere sie unter Einstellungen → Nutzerkonto.",
   "shell.more": "Mehr",
   "shell.unknownPage": "Nicht gefunden",
+  "shell.documentTitle": "{page} · Margince",
   "shell.unknownAddress": "Diese Adresse führt in Margince nirgendwohin.",
   "shell.unknownAddress.home": "Zu Home",
   "shell.closeMenu": "Schließen",

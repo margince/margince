@@ -475,6 +475,35 @@ describe("Top bar trail", () => {
 // so their trail leads back to it and ends in the page. A name is the page's
 // own read, watched under the page's own key: the trail asks for nothing, so
 // each case draws the page beside it, as the shell does.
+// The browser tab, the history list and a bookmark name the page as the trail
+// does, the page first.
+describe("Top bar document title", () => {
+  it("names a list page", () => {
+    renderTopBar({ screen: "deals" }, { onToggle: ignoreToggle });
+    expect(document.title).toBe("Deals · Margince");
+  });
+
+  it("names a record by its name, then its list", () => {
+    const client = newClient();
+    client.setQueryData(["contact", "ref", ANNA_ID], "Anna Weber");
+    renderWith(
+      client,
+      <TopBar
+        route={{ screen: "contacts", id: ANNA_ID }}
+        collapsed={false}
+        onToggle={ignoreToggle}
+        onOpenSearch={ignoreSearch}
+      />,
+    );
+    expect(document.title).toBe("Anna Weber · Contacts · Margince");
+  });
+
+  it("names an address no page answers as not found", () => {
+    renderTopBar(parseHash("#/nonsense"), { onToggle: ignoreToggle });
+    expect(document.title).toBe("Not found · Margince");
+  });
+});
+
 describe("Top bar trail below Filters and views", () => {
   const VIEW = {
     id: "v1",

@@ -1,5 +1,6 @@
 import { ArrowLeft, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { type RefObject, Suspense, useEffect, useId, useRef } from "react";
+import { usePageTitle } from "../components/auth-identity";
 import { AppLink } from "../design-system/applink";
 import { Kbd } from "../design-system/atoms";
 import { Breadcrumb, type Crumb } from "../design-system/breadcrumb";
@@ -178,6 +179,12 @@ function TopBarTrail({
 }: Readonly<{ route: Route; section?: NavSection }>) {
   const t = useT();
   const crumbs = useCrumbs(route, section);
+  // The tab and the history list name the page as the trail does, page first.
+  const page = crumbs
+    .map((crumb) => crumb.label)
+    .reverse()
+    .join(" · ");
+  usePageTitle(t("shell.documentTitle", { page }));
   return <Breadcrumb items={crumbs} label={t("shell.breadcrumbAria")} />;
 }
 
