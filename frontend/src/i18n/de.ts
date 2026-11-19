@@ -21694,7 +21694,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "magic.notShown_one": "{count} Änderung wird nicht gezeigt: {reason}",
   "magic.notShown_other": "{count} Änderungen werden nicht gezeigt: {reason}",
   "magic.notShown.unknownEntityType":
-    "ein Datensatztyp, den diese Seite nicht einordnen kann",
+    "sie betreffen eine Datensatzart, die Home nicht auflistet",
   "magic.notShown.outOfScope": "außerhalb deiner eigenen Datensätze",
   "magic.visibleScope":
     "Hier siehst du nur Änderungen, auf die du zugreifen darfst.",

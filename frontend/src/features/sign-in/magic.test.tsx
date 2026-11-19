@@ -14,6 +14,7 @@ import {
   stubPending,
   stubRefusal,
 } from "../../testing/magic.testkit";
+import { WAITING_LANES } from "./magic";
 
 afterEach(() => {
   cleanup();
@@ -189,8 +190,33 @@ describe("the receipt draws every lane it promises", () => {
     expect(
       screen.queryByText("Some activity could not be counted."),
     ).toBeNull();
-    // Housekeeping is left out without a count.
+    // Housekeeping is left out without a count, and alone it draws no section.
     expect(screen.queryByText(/12 changes are not shown/)).toBeNull();
+    expect(container.querySelector(".brief-section")).toBeNull();
+  });
+
+  it("draws Home's waiting lanes for housekeeping alone as nothing at all", async () => {
+    stub(receipt({ not_shown: [{ reason: "unadmitted_action", count: 1 }] }));
+    const { container } = renderMagic("en", undefined, {
+      lanes: WAITING_LANES,
+    });
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0),
+    );
+    await waitFor(() =>
+      expect(container.querySelector("[aria-busy='true']")).toBeNull(),
+    );
+    expect(screen.queryByText(en["magic.heading.brief"])).toBeNull();
+  });
+
+  it("names the changes it cannot place in the reader's words", async () => {
+    stub(receipt({ not_shown: [{ reason: "unknown_entity_type", count: 4 }] }));
+    renderMagic("en", undefined, { lanes: WAITING_LANES });
+    expect(
+      await screen.findByText(
+        "4 changes are not shown: they touch a kind of record Home does not list",
+      ),
+    ).toBeTruthy();
   });
 
   it("does not call an empty receipt clear when entity kinds cannot be placed", async () => {

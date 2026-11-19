@@ -21424,7 +21424,8 @@ export const en = {
     "This installation has not checked whether this can be put back.",
   "magic.notShown_one": "{count} change is not shown: {reason}",
   "magic.notShown_other": "{count} changes are not shown: {reason}",
-  "magic.notShown.unknownEntityType": "a record type this page cannot place",
+  "magic.notShown.unknownEntityType":
+    "they touch a kind of record Home does not list",
   "magic.notShown.outOfScope": "outside your own records",
   "magic.visibleScope": "Only changes visible to you are shown.",
   "magic.coverageIncomplete": "Some activity could not be counted.",

@@ -276,7 +276,7 @@ function sectionRead(
   const waitingComplete =
     !lanes.some((lane) => lane !== "done") ||
     (rowsOf(shown?.sources_unavailable).length === 0 &&
-      rowsOf(shown?.not_shown).length === 0 &&
+      rowsOf(shown?.not_shown).filter(told).length === 0 &&
       shown?.not_shown_count_withheld !== true);
   const doneComplete =
     !lanes.includes("done") ||
