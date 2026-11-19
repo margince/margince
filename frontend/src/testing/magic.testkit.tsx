@@ -15,6 +15,7 @@ import { vi } from "vitest";
 import { MagicPanel } from "../features/sign-in/magic";
 import { type Locale, LocaleProvider } from "../i18n";
 import type { MagicReceipt } from "../lib/magic.queries";
+import { ViewerZoneProvider } from "../lib/viewerzone";
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -66,11 +67,14 @@ export function renderMagic(
     defaultOptions: { queries: { retry: false } },
   }),
   visible: Parameters<typeof MagicPanel>[0] = {},
+  zone = "UTC",
 ): RenderResult {
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        <MagicPanel {...visible} />
+        <ViewerZoneProvider zone={zone}>
+          <MagicPanel {...visible} />
+        </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );

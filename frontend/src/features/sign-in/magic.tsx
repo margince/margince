@@ -13,7 +13,6 @@ import { PanelBody } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
-import { browserZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -26,6 +25,7 @@ import {
   useMagic,
 } from "../../lib/magic.queries";
 import { doneLinesApart } from "../../lib/magiccopy";
+import { useViewerZone } from "../../lib/viewerzone";
 import { sourceUnavailableText } from "../../lib/worklistcopy";
 import { MagicDoneCard } from "./magic.done";
 import { MagicLaneSection } from "./magic.lines";
@@ -90,7 +90,7 @@ export function MagicPanel({
   const plural = usePlural();
   // The READER's own zone. A receipt says when something happened to them, and
   // an instant rendered in UTC asks them to do the arithmetic.
-  const zone = browserZone();
+  const zone = useViewerZone();
   const magic = useMagic();
   const titleId = useId();
   const receipt = magic.data;
