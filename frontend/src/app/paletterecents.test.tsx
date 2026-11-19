@@ -217,6 +217,13 @@ it("replaying a query refills the box without closing or adding history", () => 
   expect(view.close).not.toHaveBeenCalled();
   expect(readRecents(me.user.id).entries).toEqual([query]);
 });
+it("marks a saved search as a search, apart from a saved record", () => {
+  writeRecents(me.user.id, [record, query]);
+  mount(() => new Promise<Response>(() => {}));
+  const saved = screen.getByText("Acme").closest("button");
+  expect(saved?.querySelector(".sub")?.textContent).toBe("Search");
+  expect(saved?.querySelector("svg.lucide-search")).not.toBeNull();
+});
 it("records an executed See all query but never typing or Ask", async () => {
   const view = mount();
   const input = screen.getByRole("searchbox");
@@ -312,7 +319,7 @@ it("updates an open palette when another tab clears storage", () => {
 });
 
 it.each(["contact", "company", "lead", "deal", "project"] as const)(
-  "remembers an executed %s hit with its query",
+  "remembers an executed %s hit as the record alone",
   async (kind) => {
     const user = steppedClock();
     const view = mount();
@@ -331,7 +338,6 @@ it.each(["contact", "company", "lead", "deal", "project"] as const)(
     await user.click(await screen.findByText("Chosen record"));
     expect(readRecents(me.user.id).entries).toEqual([
       { kind: "record", entity_type: kind, id, label: "Chosen record" },
-      query,
     ]);
     expect(view.close).toHaveBeenCalledOnce();
   },
@@ -456,7 +462,7 @@ it("returns focus to the query after clicking a saved search", async () => {
   const user = steppedClock();
   writeRecents(me.user.id, [query]);
   mount();
-  await user.click(screen.getByRole("button", { name: "Acme" }));
+  await user.click(screen.getByRole("button", { name: "Acme Search" }));
   expect(document.activeElement).toBe(screen.getByRole("searchbox"));
 });
 it("keeps Clear reachable with only unnamed saved records and returns focus", async () => {

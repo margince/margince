@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CornerDownLeft, Sparkles } from "lucide-react";
+import { CornerDownLeft, Search, Sparkles } from "lucide-react";
 import { Avatar, Badge, BusyMark } from "../design-system/atoms";
 import { EmailReference } from "../design-system/emailreference";
 import { Eyebrow } from "../design-system/eyebrow";
@@ -92,9 +92,8 @@ function RowGlyph({ command }: Readonly<{ command: Command }>) {
       </span>
     );
   }
-  return command.id === "ask-ai" ? (
-    <Sparkles aria-hidden />
-  ) : (
-    <CornerDownLeft aria-hidden />
-  );
+  if (command.id === "ask-ai") return <Sparkles aria-hidden />;
+  // A saved search refills the box rather than going anywhere.
+  if (command.recent?.kind === "query") return <Search aria-hidden />;
+  return <CornerDownLeft aria-hidden />;
 }
