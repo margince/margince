@@ -18,6 +18,7 @@ import { EXTENSION_SCREEN } from "../lib/extensions";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
 import type { Route, Screen } from "../lib/router";
 import { CUSTOM_SCREEN, customNavItems } from "./custom";
+import { progressLabelKey } from "./progresslabel";
 import {
   type NavLevelEntry,
   type NavSection,
@@ -381,13 +382,6 @@ function forkItems(
     label: screen.nav.label,
     icon: screen.nav.icon,
   }));
-}
-
-// Progress is named for whose number it opens on: a manager reads a team.
-// Until that is known it goes by its plain name rather than a guess.
-export function progressLabelKey(readsTeam: boolean | undefined): MessageKey {
-  if (readsTeam === undefined) return "nav.progress";
-  return readsTeam ? "progress.teamTitle" : "nav.myProgress";
 }
 
 export function navLabelKey(

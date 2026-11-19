@@ -24,7 +24,7 @@ import {
 import { type BindingGroup, bindingCaps, capOf, KEYMAP } from "../lib/keymap";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import { useSingleKeyShortcuts } from "../lib/shortcuts";
-import { progressLabelKey } from "./nav";
+import { progressLabelKey } from "./progresslabel";
 
 /** One way to press a shortcut: a chord's keys together, or a sequence's in turn. */
 type ShortcutWay = Readonly<{
