@@ -159,6 +159,7 @@ names that are written close to what you typed. It lists only names you may open
 The command palette is the Margince box that finds any screen, action, setting or record from one place. It opens over the page you are on, and its empty field reads **Search or ask Margince**.
 
 Each row carries a badge. **Screen** marks a sidebar screen, and **Action** marks something it does (**New deal**, **Booking page**, **Keyboard shortcuts**). A record that matches what you typed sits under the heading of its kind, such as **Contacts**, and carries no badge. In **Recent** a record is marked **Record**.
+
 It also lists every settings page you may open, and **Scheduled messages**. It knows other words for a page: "price" finds **Products and offers**, "password" or "dark mode" finds **Account**, and "reports" or "forecast" finds **Analytics**.
 Its first row is always **Ask your documents**.
 

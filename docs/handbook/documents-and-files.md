@@ -248,7 +248,7 @@ you always know whether an AI model was used.
   searchable. Retry shortly. The question is not the problem."
 - **Documents cannot be searched yet**: "No embedding model is chosen for search, so nothing was
   searched." With the right to change AI settings you get **Choose an embedding model**, which opens
-  **AI models**, **Model tiers**; otherwise it says an administrator can choose one there.
+  **AI models**, **Model tiers**. Without that right, it says an administrator can choose one there.
 - **No document sets**: "This company has no documents yet, so there is
   nothing to search."
 - **You cannot open this company’s documents**: "You do not have access to this
