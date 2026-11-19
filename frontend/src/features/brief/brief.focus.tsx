@@ -5,12 +5,13 @@
 // The panel's head, states and foot are in brief.feed.tsx.
 
 import { ArrowRight } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import {
   TaskNextStepsPending,
   useTaskNextSteps,
 } from "../../components/tasknextsteps";
 import { Button, Card } from "../../design-system/atoms";
+import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
 import { useLocale, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
@@ -64,23 +65,6 @@ export function Triage({
       frame.focus();
     }
   };
-  // A card that leaves while it holds focus, done from its own tick, hands
-  // focus to the card that takes its place, as a new card in hand takes it.
-  const list = useRef<HTMLOListElement>(null);
-  const shown = useRef<string[]>([]);
-  const lastFocus = useRef<Element | null>(null);
-  useLayoutEffect(() => {
-    const keys = rows.map(identity);
-    const gone = shown.current.findIndex((key) => !keys.includes(key));
-    shown.current = keys;
-    const dropped =
-      lastFocus.current?.isConnected === false &&
-      (document.activeElement ?? document.body) === document.body;
-    if (gone < 0 || keys.length === 0 || !dropped) return;
-    list.current?.children[Math.min(gone, keys.length - 1)]
-      ?.querySelector<HTMLElement>(".brief-triage-frame, .brief-task-open")
-      ?.focus();
-  });
   // A task row's id is its activity's, so the card reads the task it shows.
   const isTask = lead.source === "task";
   const taskRead = useActivity(lead.id, isTask);
@@ -150,13 +134,7 @@ export function Triage({
   // opens where it stands. An ordered list, so the order reaches a screen
   // reader as the claim it is.
   return (
-    <ol
-      className="brief-triage"
-      ref={list}
-      onFocus={(event) => {
-        lastFocus.current = event.target;
-      }}
-    >
+    <ol className="brief-triage">
       {rows.map((item, index) =>
         index === at ? (
           <li key={identity(item)}>
@@ -204,15 +182,14 @@ export function Triage({
             </div>
           </li>
         ) : (
-          <li key={identity(item)}>
-            <QueuedCard
-              item={item}
-              onOpen={() => {
-                pressed.current = true;
-                onChoose(item);
-              }}
-            />
-          </li>
+          <QueuedCard
+            key={identity(item)}
+            item={item}
+            onOpen={() => {
+              pressed.current = true;
+              onChoose(item);
+            }}
+          />
         ),
       )}
     </ol>
@@ -224,7 +201,23 @@ function QueuedCard({
   item,
   onOpen,
 }: Readonly<{ item: WorklistItem; onOpen: () => void }>) {
-  return <TaskCard item={item} onOpen={onOpen} rowDone={useRowDone(item)} />;
+  // Done from its own tick, the card leaves holding focus: the card that
+  // takes its place, or the one before it at the end, takes it.
+  const card = useRef<HTMLLIElement>(null);
+  useFocusHandoff(card, () => {
+    const after = card.current?.nextElementSibling;
+    const before = card.current?.previousElementSibling;
+    return (
+      (after ?? before)?.querySelector<HTMLElement>(
+        ".brief-triage-frame, .brief-task-open",
+      ) ?? null
+    );
+  });
+  return (
+    <li ref={card}>
+      <TaskCard item={item} onOpen={onOpen} rowDone={useRowDone(item)} />
+    </li>
+  );
 }
 
 /** The tick on the card in hand, sharing the one write its row's verbs use. */
