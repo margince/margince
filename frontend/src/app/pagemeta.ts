@@ -1,10 +1,12 @@
 import { useEntityName } from "../components/entityref";
+import type { NameReading } from "../components/entityref.queries";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { EXTENSION_SCREEN, findExtension, unitTitle } from "../lib/extensions";
 import { opensAFocusedFiltersPage } from "../lib/filtersaddress";
 import { useReadsTeamProgress } from "../lib/progressreader";
 import type { Route, Screen } from "../lib/router";
+import { isUuid } from "../lib/uuid";
 import {
   NAV,
   type NavLevelEntry,
@@ -189,9 +191,10 @@ export function sectionHead(
  * The three ways a read can leave this without a name are not one case. A read
  * that FAILED says so: the id is the thing the reader cannot act on, and
  * printing it for a 403 made a refusal indistinguishable from a record whose
- * display field is blank. A read still in flight, and one that answered with no
- * name, both fall back to the id — which is not a name, but is true, and is what
- * the reader can quote.
+ * display field is blank. A read still in flight falls back to the id, which is
+ * true and quotable. A settled answer leaves an id out only when no record the
+ * reader may see has it, and an id that is no record id names nothing either:
+ * both say "Not found", as the page under them does.
  */
 export function useRouteSubject(route: Route): string {
   const t = useT();
@@ -209,12 +212,13 @@ export function useRouteSubject(route: Route): string {
   // screen's own state — the settings tab, for one — and the subject is still
   // the page.
   const recordKind = recordKindOf(route);
+  const recordId = recordKind && route.id;
   const { name, reading } = useEntityName(
     recordKind ?? "contact",
-    recordKind && route.id,
+    recordId && isUuid(recordId) ? recordId : undefined,
   );
-  if (recordKind && route.id) {
-    return name ?? (reading === "failed" ? t("ref.nameLoadFailed") : route.id);
+  if (recordId) {
+    return name ?? subjectWithoutName(recordId, reading, t);
   }
   if (unit) {
     return unitTitle(unit, locale);
@@ -223,4 +227,15 @@ export function useRouteSubject(route: Route): string {
   return reserved
     ? t(reserved)
     : resolveTitle(route.screen, navLabelKey(navItem, readsTeam), t);
+}
+
+function subjectWithoutName(
+  id: string,
+  reading: NameReading,
+  t: ReturnType<typeof useT>,
+): string {
+  if (!isUuid(id) || reading === "unnamed") {
+    return t("shell.unknownPage");
+  }
+  return reading === "failed" ? t("ref.nameLoadFailed") : id;
 }
