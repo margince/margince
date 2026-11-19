@@ -377,8 +377,9 @@ export const BelowFiltersAndViewsPhone: Story = {
  * rest of the name is on the tooltip the clipped label carries, on hover and on
  * keyboard focus alike.
  *
- * Above 1100px `.topbar-lead` carries a cap, the bound the trail shrinks
- * against; below it the lead takes what the end controls leave.
+ * Above 1100px the trail shrinks against its half of the row beside the
+ * centred search; below it the lead takes what the end controls leave. The end
+ * controls keep their width at both.
  */
 export const RecordLongName: Story = {
   name: "a record whose name outruns the row",
