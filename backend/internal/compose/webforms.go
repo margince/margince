@@ -51,7 +51,8 @@ func newWebFormHandlers(pool *pgxpool.Pool, log *slog.Logger) webforms.Handlers 
 func newWebFormLander(db *database.DB, pool *pgxpool.Pool, log *slog.Logger) webformlead.Lander {
 	catalog := customfields.NewService(pool, nil)
 	leads := newContactsStore(db).WithFieldCatalog(catalog).WithLeadArrivals(newLeadWorkTasks(db, log))
-	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue)
+	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue,
+		newWebFormOwnerTeller(db))
 }
 
 // webFormFieldValue reads a form field as the import reads a cell. The visitor
@@ -123,7 +124,7 @@ func publicForms(forms webforms.Handlers) func(http.Handler) http.Handler {
 type inquiryWork = inquiries.Work
 
 func newInquiryRouting(db *database.DB) inquiries.Routing {
-	return inquiries.NewRouting(db, newWebFormFence(db), NewProviderFor(db))
+	return inquiries.NewRouting(db, newWebFormFence(db), NewProviderFor(db)).WithOwnerTeller(newPlannedWebFormOwnerTeller(db))
 }
 
 func newInquiryAssignment(db *database.DB) inquiries.Assignment {

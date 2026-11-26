@@ -85,7 +85,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebFormLead, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // classByKind places every kind a system flow raises.
@@ -117,6 +117,7 @@ var classByKind = map[string]string{
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindProjectHealthAI:            classProjectHealth,
+	KindWebFormLead:                ClassWebFormLead,
 	// The answer to a colleague's own request to be handed a record.
 	"ownership_request_accepted":  classSystem,
 	"ownership_request_declined":  classSystem,
@@ -362,16 +363,12 @@ func checkPreference(class, delivery string) error {
 			Message: "delivery is off, in_app, email or digest",
 		}
 	}
-	if delivery == DeliveryEmail && class != ClassApprovalPending {
-		// Only the approval class has a sending leg: its notice stages a
-		// message in the transaction that writes it, and no other producer
-		// stages one at all. Accepting the word for a class nothing mails
-		// would record a choice the product silently does not keep — the
-		// reader would wait for mail that was never going to come, and the
-		// screen would show them "Email" as though it had.
+	if delivery == DeliveryEmail && !slices.Contains(mailedClasses, class) {
+		// Accepting the word for a class nothing mails would record a choice
+		// the product silently does not keep, and the reader would wait for mail.
 		return &values.ParseError{
 			Field: fieldDelivery, Code: "value_not_allowed",
-			Message: "only an approval waiting on you is mailed as it lands; " +
+			Message: "only approvals waiting on you and new website leads are mailed as they land; " +
 				"choose the daily digest to have this class reach you by mail",
 		}
 	}

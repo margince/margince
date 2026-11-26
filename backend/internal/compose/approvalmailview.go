@@ -39,6 +39,9 @@ func refreshApprovalNotice(
 	ctx context.Context, pool *pgxpool.Pool, attempt notices.EmailAttempt, now time.Time, use approvalNoticeUse,
 ) (notices.EmailAttempt, approvalMailFacts, bool, error) {
 	var facts approvalMailFacts
+	if attempt.Notice.Kind == notices.KindWebFormLead {
+		return refreshWebFormLead(ctx, pool, attempt)
+	}
 	if attempt.TeamRequestPage != nil {
 		refreshed, current, err := refreshTeamRequest(ctx, pool, attempt)
 		return refreshed, facts, current, err

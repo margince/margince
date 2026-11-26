@@ -40,6 +40,7 @@ type Routing struct {
 	db       *database.DB
 	fence    webforms.HandlingFence
 	provider datasource.SystemOfRecordProvider
+	tell     OwnerTeller
 }
 
 // NewRouting reads records through provider and holds each form under fence.
@@ -103,10 +104,14 @@ func (r Routing) validatePolicy(ctx context.Context, policy crmcontracts.Website
 	return r.checkRequestType(ctx, policy)
 }
 
-// Choose picks the recipient of an inquiry and the reason, and writes the lead
-// routing it decides.
+// Choose picks the recipient of an inquiry and the reason, writes the lead
+// routing it decides, and tells the owner it assigned.
 func (r Routing) Choose(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
-	return r.pickRecipient(ctx, admit, policy, target, source, true)
+	recipient, reason, err := r.pickRecipient(ctx, admit, policy, target, source, true)
+	if err != nil {
+		return recipient, reason, err
+	}
+	return recipient, reason, r.tellAssigned(ctx, recipient, reason, target, source)
 }
 
 // Preview picks the recipient as Choose does and writes nothing.
@@ -139,14 +144,14 @@ func (r Routing) pickRecipient(ctx, admit context.Context, policy crmcontracts.W
 		return r.existingOwner(admit, *owner, ids.UUID(policy.CoordinatorId), target, source)
 	}
 	if target.Type != datasource.EntityLead || policy.Mode == crmcontracts.WebsiteInquiryModeCoordinator {
-		return ids.UUID(policy.CoordinatorId), "coordinator_review", nil
+		return ids.UUID(policy.CoordinatorId), reasonCoordinatorReview, nil
 	}
 	denied, err := r.poolDenied(admit, policy, target, source)
 	if err != nil {
 		return ids.Nil, "", err
 	}
 	if denied {
-		return ids.UUID(policy.CoordinatorId), "recipient_no_longer_eligible", nil
+		return ids.UUID(policy.CoordinatorId), reasonRecipientIneligible, nil
 	}
 	decision, err := r.routeLead(ctx, admit, policy, target, apply)
 	if err != nil {
@@ -165,7 +170,7 @@ func (r Routing) pickRecipient(ctx, admit context.Context, policy crmcontracts.W
 		}
 		return ids.Nil, "", apperrors.ErrConflict
 	}
-	return ids.UUID(policy.CoordinatorId), "coordinator_review", nil
+	return ids.UUID(policy.CoordinatorId), reasonCoordinatorReview, nil
 }
 
 // routeLead runs the policy's lead routing, and writes its decision only when
@@ -207,7 +212,7 @@ func (r Routing) existingOwner(ctx context.Context, owner, coordinator ids.UUID,
 	if err := r.CheckRecipient(ctx, owner, target, source); err == nil {
 		return owner, "existing_owner", nil
 	} else if inquiryRecipientDenied(err) {
-		return coordinator, "owner_needs_review", nil
+		return coordinator, reasonOwnerNeedsReview, nil
 	} else {
 		return ids.Nil, "", err
 	}

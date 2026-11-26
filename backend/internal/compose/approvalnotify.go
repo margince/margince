@@ -227,25 +227,24 @@ func (a *ApprovalNotify) announceToSeat(
 			_, err := a.notices.CreateTx(ctx, tx, line)
 			return err
 		}
-		return recordApprovalNotice(ctx, tx, a.notices.CreateTx, a.mail, wsID, line)
+		return recordNoticeWithMail(ctx, tx, a.notices.CreateTx, a.mail, wsID, line)
 	})
 }
 
 // noticeWriter records one line in the caller's transaction and returns its id.
 type noticeWriter func(ctx context.Context, tx pgx.Tx, line notices.NewNotice) (ids.UUID, error)
 
-// recordApprovalNotice writes one decider's line and, when they asked for
-// email, the message about it, in the caller's transaction. The staging
-// announcement, a deal's owner change and a booking link's team request all
-// tell their reader this way.
-func recordApprovalNotice(
+// recordNoticeWithMail writes one reader's line and, when they asked for
+// email, the message about it, in the caller's transaction. Every notice of a
+// mailed class (notices.ClassFor) tells its reader this way.
+func recordNoticeWithMail(
 	ctx context.Context, tx pgx.Tx, write noticeWriter, mail noticeMailQueue, wsID ids.UUID, line notices.NewNotice,
 ) error {
 	noticeID, err := write(ctx, tx, line)
 	if err != nil {
 		return err
 	}
-	return stageNoticeMail(ctx, tx, mail, wsID, line.Recipient.UUID, noticeID)
+	return stageNoticeMail(ctx, tx, mail, wsID, line, noticeID)
 }
 
 // stageNoticeMail asks for this notice to leave the product, when the seat asked for
@@ -267,9 +266,13 @@ func recordApprovalNotice(
 // That is free: the job's claim finds the attempt spent and sends nothing. It
 // is the reason the claim exists rather than a hole in this check.
 func stageNoticeMail(
-	ctx context.Context, tx pgx.Tx, mail noticeMailQueue, wsID, seat ids.UUID, noticeID ids.UUID,
+	ctx context.Context, tx pgx.Tx, mail noticeMailQueue, wsID ids.UUID, line notices.NewNotice, noticeID ids.UUID,
 ) error {
-	delivery, err := notices.DeliveryFor(ctx, tx, ids.From[ids.UserKind](seat), notices.ClassApprovalPending)
+	class, err := notices.ClassFor(line.Kind)
+	if err != nil {
+		return err
+	}
+	delivery, err := notices.DeliveryFor(ctx, tx, line.Recipient, class)
 	if err != nil {
 		return err
 	}
@@ -278,7 +281,7 @@ func stageNoticeMail(
 	}
 	return mail.EnqueueTx(ctx, tx, SendNotificationEmailArgs{
 		Workspace: wsID, NoticeID: noticeID.String(),
-	}, notificationMailOpts())
+	}, notificationMailOpts(noticeMailDelay(line.Kind)))
 }
 
 // seatContext binds one seat's own authority, and a fresh correlation id so

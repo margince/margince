@@ -41,6 +41,7 @@ func TestClassForPlacesEveryKindAProducerRaises(t *testing.T) {
 		{KindApprovalPending, ClassApprovalPending},
 		{"meeting_team_request", ClassApprovalPending},
 		{"project_health_ai", classProjectHealth},
+		{"web_form_lead", ClassWebFormLead},
 		{string(crmcontracts.NoticeKindCoachReplyAging), classCoach},
 		{string(crmcontracts.NoticeKindCoachDealNeedsNextStep), classCoach},
 		{string(crmcontracts.NoticeKindCoachReviewBacklog), classCoach},
@@ -290,20 +291,17 @@ func TestASaveRefusesAChoiceTheVocabularyDoesNotHold(t *testing.T) {
 	}
 }
 
-// IMMEDIATE MAIL IS THE APPROVAL CLASS'S ALONE, because it is the only class a
-// producer stages a message for. Taking the word anywhere else would record a
-// choice the product does not keep: the reader would stop watching the screen
-// and wait for mail nothing was ever going to send.
-//
-// The refusal narrows the ROUTE and not the possibility, which the second half
-// holds: every class still reaches a mailbox through the daily batch.
-func TestOnlyTheApprovalClassTakesImmediateMail(t *testing.T) {
+// IMMEDIATE MAIL IS TAKEN ONLY BY A CLASS A PRODUCER STAGES A MESSAGE FOR:
+// approvals and website leads. Anywhere else the reader would wait for mail
+// nothing sends; every class still reaches a mailbox through the daily batch.
+func TestOnlyAClassWithASendingLegTakesImmediateMail(t *testing.T) {
 	t.Parallel()
+	sent := []string{ClassApprovalPending, ClassWebFormLead}
 	for _, class := range noticeClasses {
 		err := checkPreference(class, DeliveryEmail)
-		if class == ClassApprovalPending {
+		if slices.Contains(sent, class) {
 			if err != nil {
-				t.Errorf("the one class with a sending leg refuses email: %v", err)
+				t.Errorf("%q has a sending leg and refuses email: %v", class, err)
 			}
 			continue
 		}

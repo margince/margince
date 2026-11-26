@@ -3,8 +3,8 @@
 
 package compose
 
-// The one notice that leaves the product: a decision waiting on a colleague
-// who asked for that class by mail.
+// The notices that leave the product as they land: a decision waiting on a
+// colleague, or a website lead for its owner, for a reader who chose mail.
 //
 // Its own file rather than a rung in approvalnotify.go, for the reason the two
 // digests have one: writing the notice is idempotent — the table's dedupe key
@@ -103,11 +103,11 @@ const notificationMailBudget = 45 * time.Second
 // add a second, weaker guard in front of the one that actually holds, in the
 // place a reader would then look for the guarantee.
 //
-// The job waits approvalMailDelay. An agent's burst of approvals is then all
-// written when the first job runs, and leaves in its one message.
-func notificationMailOpts() *river.InsertOpts {
+// The job waits delay (noticeMailDelay), so an agent's burst of approvals is
+// all written when the first job runs and leaves in its one message.
+func notificationMailOpts(delay time.Duration) *river.InsertOpts {
 	return jobs.QueuedAs[SendNotificationEmailArgs](&river.InsertOpts{
-		MaxAttempts: notificationMailJobAttempts, ScheduledAt: time.Now().Add(approvalMailDelay),
+		MaxAttempts: notificationMailJobAttempts, ScheduledAt: time.Now().Add(delay),
 	})
 }
 

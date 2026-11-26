@@ -59,6 +59,9 @@ func (w *notificationMailWorker) approvalBurst(ctx, seatCtx context.Context, fir
 func approvalMailMessage(items []approvalMailItem, base string, words mailcopy.Copy) (string, emailview.Message) {
 	if len(items) == 1 {
 		item := items[0]
+		if item.attempt.Notice.Kind == notices.KindWebFormLead {
+			return webFormLeadMessage(item, base, words)
+		}
 		message := notificationMessage(item.attempt.Notice, item.facts, notificationBase(item.attempt, base), words)
 		if item.attempt.ApprovalID != nil {
 			message.AppendContent(approvalMailAction(item.attempt, base, words))
@@ -102,7 +105,8 @@ func (w *notificationMailWorker) approvalReading(seatCtx context.Context, items 
 		var kept []approvalMailItem
 		var refs sendRefs
 		for _, item := range items {
-			if (item.attempt.ApprovalID != nil && excluded[item.attempt.ApprovalID.UUID]) || excluded[item.attempt.Notice.ID] {
+			if (item.attempt.ApprovalID != nil && excluded[item.attempt.ApprovalID.UUID]) || excluded[item.attempt.Notice.ID] ||
+				(item.attempt.Notice.Kind == notices.KindWebFormLead && excluded[item.attempt.Notice.Target.ID]) {
 				continue
 			}
 			refreshed, facts, current, err := refreshApprovalNotice(seatCtx, w.pool, item.attempt, clock(), forSingleEmail)
@@ -114,6 +118,9 @@ func (w *notificationMailWorker) approvalReading(seatCtx context.Context, items 
 			}
 			if refreshed.ApprovalID != nil {
 				refs.approvals = append(refs.approvals, refreshed.ApprovalID.UUID)
+			}
+			if refreshed.Notice.Kind == notices.KindWebFormLead {
+				refs.records = append(refs.records, refreshed.Notice.Target)
 			}
 			if refreshed.TeamRequestPage != nil {
 				refs.teamRequests = append(refs.teamRequests, teamRequestRef{notice: refreshed.Notice.ID, page: *refreshed.TeamRequestPage, member: refreshed.Recipient})

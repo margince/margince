@@ -12,6 +12,7 @@ func (c Copy) Preview(subject string) string {
 		{c.WeeklySubject, c.WeeklyPreview},
 		{c.DigestSubject, c.DigestPreview},
 		{c.NotificationSubject, c.NotificationPreview},
+		{c.WebLead.Subject, c.WebLead.Preview},
 		{c.ResetSubject, c.ResetPreview},
 		{c.InviteSubject, c.InvitePreview},
 		{c.RoomSubject, c.RoomPreview},

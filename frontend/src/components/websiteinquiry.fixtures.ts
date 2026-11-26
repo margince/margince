@@ -25,6 +25,7 @@ export const INQUIRY_FORM: components["schemas"]["WebForm"] = {
   owner_id: null,
   field_map: {},
   consent_required: false,
+  notify_owner: false,
   state: "active",
   secret_configured: false,
   version: 4,

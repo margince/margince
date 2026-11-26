@@ -71,6 +71,16 @@ A post that changed, or that you can no longer read, needs a new review. The res
 
 Also called: assign website leads, lead owner, route form leads, handle questions.
 
+### How does the owner hear about each new post?
+Turn on **Tell the owner about each new post** below **Owner of new leads**. Each post the form accepts then sends a notice to the owner of the lead or contact it lands on.
+- With no handling plan, that is the form's **Owner of new leads**. A post from an email address Margince already holds goes to the owner of that lead or contact.
+- With a handling plan, it is the colleague the plan gives the lead to. A post the plan leaves to the colleague who checks questions sends no notice, because that colleague gets a task.
+- A lead with no owner sends no notice. Neither does an owner who has left: the lead waits with the unassigned leads.
+
+The owner chooses how the notice reaches them under **New website leads** on their [Notifications](notifications.md) page: in the app, by email or in the daily digest. The email names the sender, their company and their email address, and links to the record.
+
+Also called: email the lead owner, website lead alert, new lead email.
+
 ### How do I connect WordPress?
 To connect a WordPress site, add a **Custom HTML** block to the page and paste the **Code to paste** into it. Choose **Your website** and list the site's address under **Websites**.
 

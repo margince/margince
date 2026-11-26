@@ -11934,6 +11934,9 @@ export const en = {
   "notifications.class.approval_pending.label": "Approvals waiting on you",
   "notifications.class.approval_pending.help":
     "Somebody needs your decision before their work can go on.",
+  "notifications.class.web_form_lead.label": "New website leads",
+  "notifications.class.web_form_lead.help":
+    "Somebody sent a website form, and the lead it landed on is yours.",
   "notifications.class.project_health.label": "Project health set by the AI",
   "notifications.class.project_health.help":
     "The AI marked a project of yours at risk, off track or back on track, with its reason and a way to undo it.",
@@ -18920,6 +18923,9 @@ export const en = {
   "webForms.handlingBusy": "This form is busy. Try again.",
   "webForms.field.ownerHint":
     "Each new lead from this form goes to this colleague. Leave it unassigned for anyone on the team to pick up.",
+  "webForms.field.notifyOwner": "Tell the owner about each new post",
+  "webForms.field.notifyOwnerHint":
+    "The owner of the lead hears about each post the way they chose in their notification settings.",
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",
   "webForms.field.ownerKept": "Saved owner (not listed)",

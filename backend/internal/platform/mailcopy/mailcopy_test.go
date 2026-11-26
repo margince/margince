@@ -74,6 +74,8 @@ func TestEveryEntryIsFilledIn(t *testing.T) {
 				"InviteAction": words.InviteAction, "InviteIgnore": words.InviteIgnore,
 				"WeeklySubject": words.WeeklySubject, "WeeklyHeading": words.WeeklyHeading,
 				"WeeklyOfDue": words.WeeklyOfDue, "WeeklyAndMore": words.WeeklyAndMore,
+				"WebLead.Subject": words.WebLead.Subject, "WebLead.Intro": words.WebLead.Intro,
+				"WebLead.Open": words.WebLead.Open, "WebLead.Name": words.WebLead.Name,
 			} {
 				if value == "" {
 					t.Errorf("%s is empty in the %s copy", name, language)
@@ -123,7 +125,10 @@ func TestThePoweredByLineSpeaksEveryLanguage(t *testing.T) {
 // A mail to a contact is in Sie and one to a member in du. The tests of each
 // audience hold the register, so this one holds only the punctuation.
 func TestTheGermanMailCopyFollowsTheGermanStylePage(t *testing.T) {
-	for name, text := range langcopytest.Sentences(t, catalog[German], "Language") {
+	for name, text := range langcopytest.Sentences(t, catalog[German], "Language", "WebLead") {
 		langcopytest.GermanPunctuation(t, name, text)
+	}
+	for name, text := range langcopytest.Sentences(t, catalog[German].WebLead) {
+		langcopytest.GermanPunctuation(t, "WebLead."+name, text)
 	}
 }

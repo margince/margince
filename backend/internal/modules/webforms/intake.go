@@ -51,6 +51,7 @@ type Landing struct {
 	Enquiry              Enquiry
 	ConsentWording       *string
 	ConsentPolicyVersion *string
+	NotifyOwner          bool
 }
 
 // LeadLander writes an admitted submission as a lead and its timeline note.
@@ -119,6 +120,7 @@ func (in *Intake) landPost(ctx context.Context, a Arrival) (Receipt, error) {
 		LeadOrigin: f.LeadOrigin, OwnerID: f.OwnerID, ProductID: f.ProductID, Enquiry: e,
 		HandlingAutomationID: f.HandlingAutomationID,
 		ConsentWording:       f.ConsentWording, ConsentPolicyVersion: f.ConsentPolicyVersion,
+		NotifyOwner: f.NotifyOwner,
 	})
 	if err == nil {
 		in.store.notePost(ctx, f.ID)

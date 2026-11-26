@@ -28264,6 +28264,8 @@ export interface components {
             /** @description Where a plain HTML post is sent after a submission. */
             redirect_url?: string | null;
             success_message?: string | null;
+            /** @description When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none. */
+            notify_owner: boolean;
             /** @enum {string} */
             state: "active" | "paused";
             secret_configured: boolean;
@@ -28329,6 +28331,11 @@ export interface components {
             privacy_notice_url?: string | null;
             redirect_url?: string | null;
             success_message?: string | null;
+            /**
+             * @description When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.
+             * @default false
+             */
+            notify_owner: boolean;
         };
         UpdateWebFormRequest: {
             /**
@@ -28358,6 +28365,8 @@ export interface components {
             privacy_notice_url?: string | null;
             redirect_url?: string | null;
             success_message?: string | null;
+            /** @description When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none. */
+            notify_owner?: boolean;
             /** @enum {string} */
             state?: "active" | "paused";
         };
@@ -34579,7 +34588,7 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "capture" | "coach" | "system" | "project_health" | "web_form_lead";
         /**
          * @description Where a class of notification reaches its reader.
          *

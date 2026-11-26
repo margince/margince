@@ -145,6 +145,7 @@ export const routes: readonly MockRoute[] = [
           owner_id: null,
           field_map: {},
           consent_required: false,
+          notify_owner: false,
           consent_policy_version: null,
           consent_wording: null,
           redirect_url: null,

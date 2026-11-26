@@ -19129,6 +19129,7 @@ const (
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
+	NotificationClassWebFormLead     NotificationClass = "web_form_lead"
 )
 
 // Valid indicates whether the value is a known member of the NotificationClass enum.
@@ -19147,6 +19148,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassProjectHealth:
 		return true
 	case NotificationClassSystem:
+		return true
+	case NotificationClassWebFormLead:
 		return true
 	default:
 		return false
@@ -48823,16 +48826,19 @@ type CreateVoiceProfileRequest struct {
 // CreateWebFormRequest defines model for CreateWebFormRequest.
 type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
-	AllowedOrigins       *[]string           `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool               `json:"consent_required,omitempty"`
-	ConsentWording       *string             `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string  `json:"field_map,omitempty"`
-	LeadOrigin           *string             `json:"lead_origin,omitempty"`
-	Name                 string              `json:"name"`
-	OwnerId              *openapi_types.UUID `json:"owner_id,omitempty"`
-	PrivacyNotice        *string             `json:"privacy_notice,omitempty"`
-	PrivacyNoticeUrl     *string             `json:"privacy_notice_url,omitempty"`
+	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
+	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool              `json:"consent_required,omitempty"`
+	ConsentWording       *string            `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string `json:"field_map,omitempty"`
+	LeadOrigin           *string            `json:"lead_origin,omitempty"`
+	Name                 string             `json:"name"`
+
+	// NotifyOwner When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.
+	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
+	OwnerId          *openapi_types.UUID `json:"owner_id,omitempty"`
+	PrivacyNotice    *string             `json:"privacy_notice,omitempty"`
+	PrivacyNoticeUrl *string             `json:"privacy_notice_url,omitempty"`
 
 	// ProductId The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.
 	ProductId   *openapi_types.UUID `json:"product_id,omitempty"`
@@ -72870,9 +72876,12 @@ type UpdateWebFormRequest struct {
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
 	LeadOrigin           *string             `json:"lead_origin,omitempty"`
 	Name                 *string             `json:"name,omitempty"`
-	OwnerId              *openapi_types.UUID `json:"owner_id,omitempty"`
-	PrivacyNotice        *string             `json:"privacy_notice,omitempty"`
-	PrivacyNoticeUrl     *string             `json:"privacy_notice_url,omitempty"`
+
+	// NotifyOwner When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.
+	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
+	OwnerId          *openapi_types.UUID `json:"owner_id,omitempty"`
+	PrivacyNotice    *string             `json:"privacy_notice,omitempty"`
+	PrivacyNoticeUrl *string             `json:"privacy_notice_url,omitempty"`
 
 	// ProductId The product every lead this form creates is interested in. Send null to stop naming one.
 	ProductId      *openapi_types.UUID        `json:"product_id,omitempty"`
@@ -73549,6 +73558,9 @@ type WebForm struct {
 	LeadOrigin *string `json:"lead_origin,omitempty"`
 	Name       string  `json:"name"`
 
+	// NotifyOwner When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.
+	NotifyOwner bool `json:"notify_owner"`
+
 	// OwnerId Who owns the leads this form creates; null leaves them in the unassigned queue.
 	OwnerId *openapi_types.UUID `json:"owner_id,omitempty"`
 
@@ -73644,6 +73656,9 @@ type WebFormCreated struct {
 	// LeadOrigin The `/lead-origins` key every lead from this form carries.
 	LeadOrigin *string `json:"lead_origin,omitempty"`
 	Name       string  `json:"name"`
+
+	// NotifyOwner When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.
+	NotifyOwner bool `json:"notify_owner"`
 
 	// OwnerId Who owns the leads this form creates; null leaves them in the unassigned queue.
 	OwnerId *openapi_types.UUID `json:"owner_id,omitempty"`

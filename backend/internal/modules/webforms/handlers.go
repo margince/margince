@@ -104,6 +104,9 @@ func (h Handlers) CreateWebForm(w http.ResponseWriter, r *http.Request) {
 	if req.ConsentRequired != nil {
 		in.ConsentRequired = *req.ConsentRequired
 	}
+	if req.NotifyOwner != nil {
+		in.NotifyOwner = *req.NotifyOwner
+	}
 	f, secret, err := h.store.CreateForm(r.Context(), in)
 	if err != nil {
 		writeErr(w, r, err)
@@ -142,7 +145,7 @@ func (h Handlers) UpdateWebForm(w http.ResponseWriter, r *http.Request, id crmco
 		LeadOrigin: req.LeadOrigin, OwnerID: uuidOf(req.OwnerId), ProductID: uuidOf(req.ProductId), FieldMap: req.FieldMap,
 		ConsentRequired: req.ConsentRequired, ConsentPolicyVersion: req.ConsentPolicyVersion,
 		ConsentWording: req.ConsentWording, PrivacyNotice: req.PrivacyNotice, PrivacyNoticeURL: req.PrivacyNoticeUrl,
-		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage,
+		RedirectURL: req.RedirectUrl, SuccessMessage: req.SuccessMessage, NotifyOwner: req.NotifyOwner,
 		HandlingAutomationID: uuidOf(req.HandlingAutomationId),
 		Clear:                httperr.ClearedFields(r), IfVersion: ifVersion,
 	}

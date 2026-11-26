@@ -11985,6 +11985,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Freigaben, die auf dich warten",
   "notifications.class.approval_pending.help":
     "Jemand braucht deine Entscheidung, damit seine Arbeit weitergehen kann.",
+  "notifications.class.web_form_lead.label": "Neue Website-Leads",
+  "notifications.class.web_form_lead.help":
+    "Jemand hat ein Website-Formular abgeschickt, und der Lead, bei dem es gelandet ist, gehört dir.",
   "notifications.class.project_health.label": "Projektzustand von der KI",
   "notifications.class.project_health.help":
     "Die KI hat ein Projekt von dir als gefährdet, außer Plan oder wieder im Plan markiert, mit Grund und einer Möglichkeit, das rückgängig zu machen.",
@@ -19124,6 +19127,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Formular wird gerade bearbeitet. Versuche es erneut.",
   "webForms.field.ownerHint":
     "Jeder neue Lead aus diesem Formular geht an dieses Teammitglied. Ohne Zuweisung kann ihn jedes Teammitglied übernehmen.",
+  "webForms.field.notifyOwner":
+    "Den Verantwortlichen über jede neue Sendung informieren",
+  "webForms.field.notifyOwnerHint":
+    "Der Verantwortliche des Leads erfährt von jeder Sendung so, wie er es in seinen Benachrichtigungseinstellungen gewählt hat.",
   "webForms.field.ownerNone": "Nicht zugewiesen",
   "webForms.field.ownerGone":
     "{name} (ausgeschieden, neue Leads kommen ohne Zuweisung an)",

@@ -33,6 +33,7 @@ type UpdateInput struct {
 	ProductID            *ids.UUID
 	FieldMap             *map[string]string
 	ConsentRequired      *bool
+	NotifyOwner          *bool
 	ConsentPolicyVersion *string
 	ConsentWording       *string
 	PrivacyNotice        *string
@@ -107,6 +108,9 @@ func (in UpdateInput) merged(f Form) (Form, error) {
 	}
 	if in.ConsentRequired != nil {
 		f.ConsentRequired = *in.ConsentRequired
+	}
+	if in.NotifyOwner != nil {
+		f.NotifyOwner = *in.NotifyOwner
 	}
 	if in.State != nil {
 		if *in.State != StateActive && *in.State != StatePaused {
@@ -287,6 +291,7 @@ func patchFor(current, next Form) *storekit.Patch {
 	p.Set("allowed_origins", current.AllowedOrigins, next.AllowedOrigins)
 	p.Set("field_map", current.FieldMap, next.FieldMap)
 	p.Set("consent_required", current.ConsentRequired, next.ConsentRequired)
+	p.Set("notify_owner", current.NotifyOwner, next.NotifyOwner)
 	p.Set("state", current.State, next.State)
 	for column, pair := range map[string][2]*string{
 		colLeadOrigin:           {current.LeadOrigin, next.LeadOrigin},

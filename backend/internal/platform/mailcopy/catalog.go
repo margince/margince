@@ -39,6 +39,7 @@ func buildCatalog() map[Language]Copy {
 	weeklyLines(line)
 	morningLines(line)
 	notificationLines(line)
+	webLeadLines(line)
 	digestLines(line)
 	confirmLines(line)
 	noticeLines(line)

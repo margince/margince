@@ -143,3 +143,27 @@ func TestASecretIsNotSealedForARequestBoundToNoWorkspace(t *testing.T) {
 		t.Errorf("sealing with no workspace answered %v, want ErrPermissionDenied", err)
 	}
 }
+
+func TestTheOwnerSwitchMergesAndIsRecordedOnlyWhenItMoves(t *testing.T) {
+	form := Form{Sender: SenderBrowser, AllowedOrigins: []string{"https://www.example.com"}}
+	on, err := UpdateInput{NotifyOwner: new(true)}.merged(form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !on.NotifyOwner {
+		t.Fatal("merged form does not tell the owner")
+	}
+	kept, err := UpdateInput{Name: new("Renamed")}.merged(on)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !kept.NotifyOwner {
+		t.Error("an update that leaves the switch out turned it off")
+	}
+	if _, moved := patchFor(form, on).Moved()["notify_owner"]; !moved {
+		t.Error("turning the switch on is missing from the audit patch")
+	}
+	if _, moved := patchFor(on, kept).Moved()["notify_owner"]; moved {
+		t.Error("an unchanged switch was recorded in the audit patch")
+	}
+}

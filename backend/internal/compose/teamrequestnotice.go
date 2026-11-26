@@ -35,7 +35,7 @@ func (teamRequestNotice) TeamRequestTx(ctx context.Context, tx pgx.Tx, request a
 	if err != nil {
 		return err
 	}
-	return recordApprovalNotice(ctx, tx, notices.NewStore(nil).HandOverTx, mail, wsID, teamRequestLine(request))
+	return recordNoticeWithMail(ctx, tx, notices.NewStore(nil).HandOverTx, mail, wsID, teamRequestLine(request))
 }
 
 func (teamRequestNotice) TeamRequestSettledTx(ctx context.Context, tx pgx.Tx, page ids.UUID, member ids.UserID) error {

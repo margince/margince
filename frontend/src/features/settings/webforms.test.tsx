@@ -47,6 +47,7 @@ const contactForm: WebForm = {
   owner_id: null,
   field_map: {},
   consent_required: false,
+  notify_owner: false,
   consent_policy_version: null,
   consent_wording: null,
   redirect_url: null,
@@ -646,6 +647,27 @@ describe("WebFormsCard actions", () => {
       },
     });
     expect(backend.sent[0]?.body).not.toHaveProperty("sender");
+  });
+
+  it("sends the owner switch with the save", async () => {
+    const backend = backendFor(OPERATOR, [contactForm], {
+      "PATCH /v1/web-forms/wf-1": () =>
+        jsonResponse({ ...contactForm, notify_owner: true, version: 4 }),
+    });
+    vi.stubGlobal("fetch", backend.fetch);
+    const user = userEvent.setup();
+    render(<WebFormsCard />);
+    await user.click(await screen.findByTestId("edit-web-form"));
+    await user.click(
+      screen.getByLabelText("Tell the owner about each new post"),
+    );
+    await user.click(screen.getByTestId("save-web-form"));
+
+    await waitFor(() => expect(backend.sent).toHaveLength(1));
+    expect(backend.sent[0]).toMatchObject({
+      method: "PATCH",
+      body: { notify_owner: true },
+    });
   });
 
   it("puts a refused setting under its own field until it is corrected", async () => {

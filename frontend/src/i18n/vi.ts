@@ -11654,6 +11654,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.approval_pending.label": "Phê duyệt đang chờ bạn",
   "notifications.class.approval_pending.help":
     "Đồng nghiệp cần bạn quyết định để công việc của họ tiếp tục.",
+  "notifications.class.web_form_lead.label": "Lead mới từ website",
+  "notifications.class.web_form_lead.help":
+    "Ai đó đã gửi biểu mẫu trên website, và lead nhận bài gửi đó là của bạn.",
   "notifications.class.project_health.label": "Tình trạng dự án do AI đặt",
   "notifications.class.project_health.help":
     "AI đã đánh dấu một dự án của bạn là có rủi ro, chệch kế hoạch hoặc đúng kế hoạch trở lại, kèm lý do và cách hoàn tác.",
@@ -18606,6 +18609,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.handlingBusy": "Biểu mẫu đang được xử lý. Thử lại.",
   "webForms.field.ownerHint":
     "Mỗi lead mới từ biểu mẫu này được giao cho thành viên này. Để trống thì bất kỳ ai trong nhóm cũng có thể nhận.",
+  "webForms.field.notifyOwner": "Báo cho chủ sở hữu lead về mỗi bài gửi mới",
+  "webForms.field.notifyOwnerHint":
+    "Chủ sở hữu lead được báo về mỗi bài gửi theo cách họ đã chọn trong cài đặt thông báo.",
   "webForms.field.ownerNone": "Chưa giao",
   "webForms.field.ownerGone": "{name} (đã nghỉ, lead mới sẽ chưa được giao)",
   "webForms.field.ownerKept": "Thành viên đã lưu (không có trong danh sách)",

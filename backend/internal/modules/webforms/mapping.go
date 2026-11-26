@@ -45,6 +45,7 @@ func WireForm(f Form) crmcontracts.WebForm {
 		PrivacyNoticeUrl:     f.PrivacyNoticeURL,
 		RedirectUrl:          f.RedirectURL,
 		SuccessMessage:       f.SuccessMessage,
+		NotifyOwner:          f.NotifyOwner,
 		State:                crmcontracts.WebFormState(f.State),
 		Version:              f.Version,
 		CreatedAt:            f.CreatedAt,
@@ -64,7 +65,7 @@ func wireCreated(f Form, secret string) crmcontracts.WebFormCreated {
 		SecretConfigured: w.SecretConfigured, LeadOrigin: w.LeadOrigin, OwnerId: w.OwnerId, ProductId: w.ProductId, FieldMap: w.FieldMap,
 		ConsentRequired: w.ConsentRequired, ConsentPolicyVersion: w.ConsentPolicyVersion,
 		ConsentWording: w.ConsentWording, PrivacyNotice: w.PrivacyNotice, PrivacyNoticeUrl: w.PrivacyNoticeUrl,
-		RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage,
+		RedirectUrl: w.RedirectUrl, SuccessMessage: w.SuccessMessage, NotifyOwner: w.NotifyOwner,
 		State: crmcontracts.WebFormCreatedState(w.State), Version: w.Version,
 		CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt, ArchivedAt: w.ArchivedAt,
 	}

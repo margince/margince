@@ -71,6 +71,7 @@ export const myWorkingHours: Handler = ({ route, json }, state) => {
 export const notificationPreferences = {
   items: [
     { class: "approval_pending", delivery: "email", chosen: true },
+    { class: "web_form_lead", delivery: "in_app", chosen: false },
     { class: "lead_sla", delivery: "digest", chosen: true },
     { class: "automation", delivery: "in_app", chosen: false },
     { class: "capture", delivery: "off", chosen: true },

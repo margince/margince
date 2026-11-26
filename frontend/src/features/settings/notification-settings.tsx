@@ -43,20 +43,26 @@ const CHOICES = ["off", "in_app", "email", "digest"] as const;
  * `coach` may not be switched off — a colleague's words are not the product's
  * housekeeping to drop.
  *
- * Only `approval_pending` may be set to `email`. It is the one class with a
- * sending leg: its notice stages a message in the transaction that writes it,
- * and no other producer stages one at all. Offering the word elsewhere would
- * promise mail that was never going to arrive, which is worse than not offering
- * it — the reader stops watching the screen. `digest` reaches every class, so
- * mail is still on the table for every class.
+ * Only `approval_pending` and `web_form_lead` may be set to `email`. They are
+ * the classes with a sending leg: their notices stage a message in the
+ * transaction that writes them, and no other producer stages one at all.
+ * Offering the word elsewhere would promise mail that was never going to
+ * arrive, which is worse than not offering it — the reader stops watching the
+ * screen. `digest` reaches every class, so mail is still on the table for
+ * every class.
  */
+const MAILED_CLASSES: ReadonlySet<NotificationClass> = new Set([
+  "approval_pending",
+  "web_form_lead",
+]);
+
 function choicesFor(
   notificationClass: NotificationClass,
 ): readonly NotificationDelivery[] {
   return CHOICES.filter(
     (choice) =>
       !(choice === "off" && notificationClass === "coach") &&
-      !(choice === "email" && notificationClass !== "approval_pending"),
+      !(choice === "email" && !MAILED_CLASSES.has(notificationClass)),
   );
 }
 
@@ -71,6 +77,10 @@ const CLASS_COPY: Readonly<
   approval_pending: {
     label: "notifications.class.approval_pending.label",
     help: "notifications.class.approval_pending.help",
+  },
+  web_form_lead: {
+    label: "notifications.class.web_form_lead.label",
+    help: "notifications.class.web_form_lead.help",
   },
   project_health: {
     label: "notifications.class.project_health.label",

@@ -20223,6 +20223,11 @@
                 "minLength": 1,
                 "type": "string"
               },
+              "notify_owner": {
+                "default": false,
+                "description": "When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.",
+                "type": "boolean"
+              },
               "owner_id": {
                 "format": "uuid",
                 "type": "string"
@@ -21944,6 +21949,10 @@
                 "maxLength": 120,
                 "minLength": 1,
                 "type": "string"
+              },
+              "notify_owner": {
+                "description": "When true, each accepted post raises a notice for the owner of the lead it lands on; the owner chooses email, in the app or the daily digest in their notification settings. A lead left unassigned raises none.",
+                "type": "boolean"
               },
               "owner_id": {
                 "format": "uuid",

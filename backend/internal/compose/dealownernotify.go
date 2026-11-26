@@ -99,7 +99,7 @@ func tellNewDecider(ctx context.Context, tx pgx.Tx, store *notices.Store, decide
 			target = notices.Target{Type: request.TargetType, ID: *request.TargetID}
 		}
 		line := approvalNoticeFor(decider, request.ID, request.Summary, parts, target, metadata)
-		if err := recordApprovalNotice(ctx, tx, store.HandOverTx, mail, wsID, line); err != nil {
+		if err := recordNoticeWithMail(ctx, tx, store.HandOverTx, mail, wsID, line); err != nil {
 			return err
 		}
 	}

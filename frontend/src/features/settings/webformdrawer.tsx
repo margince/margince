@@ -48,6 +48,7 @@ export type WebFormDraft = Readonly<{
   senderSecret: string;
   ownerId: string;
   productId: string;
+  notifyOwner: boolean;
   consentRequired: boolean;
   consentWording: string;
   consentPolicyVersion: string;
@@ -65,6 +66,7 @@ export function draftFor(form?: WebForm): WebFormDraft {
     senderSecret: "",
     ownerId: form?.owner_id ?? "",
     productId: form?.product_id ?? "",
+    notifyOwner: form?.notify_owner ?? false,
     consentRequired: form?.consent_required ?? false,
     consentWording: form?.consent_wording ?? "",
     consentPolicyVersion: form?.consent_policy_version ?? "",
@@ -151,6 +153,7 @@ export function webFormBodyOf(draft: WebFormDraft, form?: WebForm) {
     ...(draft.productId !== (form?.product_id ?? "")
       ? { product_id: optional(draft.productId) }
       : {}),
+    notify_owner: draft.notifyOwner,
     consent_required: draft.consentRequired,
     consent_wording: optional(draft.consentWording),
     consent_policy_version: optional(draft.consentPolicyVersion),
@@ -235,6 +238,7 @@ export function WebFormDrawer({
 }>) {
   const t = useT();
   const titleId = useId();
+  const notifyOwnerHintId = useId();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<WebFormDraft>(() => draftFor(form));
   // Set by the first press of Create, so an empty field is not flagged before
@@ -358,6 +362,17 @@ export function WebFormDrawer({
             onChange={(ownerId) => set({ ownerId })}
           />
         )}
+        <div className="field">
+          <Checkbox
+            checked={draft.notifyOwner}
+            label={t("webForms.field.notifyOwner")}
+            aria-describedby={notifyOwnerHintId}
+            onChange={(event) => set({ notifyOwner: event.target.checked })}
+          />
+          <p className="t-caption" id={notifyOwnerHintId}>
+            {t("webForms.field.notifyOwnerHint")}
+          </p>
+        </div>
         <ProductField
           productId={draft.productId}
           error={fieldErrors.get("product_id")}

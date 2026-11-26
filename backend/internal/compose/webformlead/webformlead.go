@@ -52,14 +52,15 @@ type Lander struct {
 	catalog    fieldcatalog.Reader
 	legacy     *automation.AutomationStore
 	fieldValue FieldValue
+	tell       OwnerTeller
 }
 
 // New builds the lander. fieldValue reads a cf_<key> field the way the import
 // reads a cell, so a form and a spreadsheet accept the same text.
 func New(leads *contacts.Store, notes *activities.Store, catalog fieldcatalog.Reader,
-	legacy *automation.AutomationStore, fieldValue FieldValue,
+	legacy *automation.AutomationStore, fieldValue FieldValue, tell OwnerTeller,
 ) Lander {
-	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue}
+	return Lander{leads: leads, activities: notes, catalog: catalog, legacy: legacy, fieldValue: fieldValue, tell: tell}
 }
 
 // Land writes the submission's lead, or finds the record that holds its
@@ -75,6 +76,7 @@ func (l Lander) Land(ctx context.Context, landing webforms.Landing) error {
 	if err != nil || target == nil {
 		return err
 	}
+	planned := landing.HandlingAutomationID != nil
 	if landing.HandlingAutomationID != nil && target.EntityType == (ids.LeadID{}).EntityType() {
 		owned, err := l.legacyOwnsInquiry(ctx, target.EntityID, landing.SourceKey)
 		if err != nil {
@@ -99,7 +101,11 @@ func (l Lander) Land(ctx context.Context, landing webforms.Landing) error {
 	if err != nil {
 		return fmt.Errorf("compose: writing the website form's note: %w", err)
 	}
-	return nil
+	// A handling plan tells whoever it assigns, once it has chosen them.
+	if !landing.NotifyOwner || planned {
+		return nil
+	}
+	return l.tellOwner(ctx, landing, *target)
 }
 
 // lead answers the record the note belongs on. Nil with no error means nothing

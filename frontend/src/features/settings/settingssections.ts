@@ -95,6 +95,7 @@ export const SETTINGS_SECTIONS = {
     "notifications.browser.label",
     "delivery.panelTitle",
     "notifications.class.approval_pending.label",
+    "notifications.class.web_form_lead.label",
     "notifications.class.project_health.label",
     "notifications.class.coach.label",
     "notifications.class.lead_sla.label",

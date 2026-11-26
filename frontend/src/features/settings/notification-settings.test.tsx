@@ -36,6 +36,7 @@ function jsonResponse(body: unknown, status = 200) {
 function everyClass(): Preference[] {
   return [
     { class: "approval_pending", delivery: "email", chosen: false },
+    { class: "web_form_lead", delivery: "in_app", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
     { class: "lead_sla", delivery: "in_app", chosen: false },
     { class: "project_health", delivery: "in_app", chosen: false },
@@ -106,7 +107,7 @@ describe("NotificationSettingsCard", () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(7);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(8);
   });
 
   // The server's order is its own; the reader meets what waits on them first.
@@ -120,6 +121,7 @@ describe("NotificationSettingsCard", () => {
     );
     expect(rows).toEqual([
       "notification-delivery-approval_pending",
+      "notification-delivery-web_form_lead",
       "notification-delivery-project_health",
       "notification-delivery-coach",
       "notification-delivery-lead_sla",
@@ -170,14 +172,14 @@ describe("NotificationSettingsCard", () => {
     }
   });
 
-  // THE SERVER REFUSES `email` FOR EVERY CLASS BUT APPROVALS, for the same
-  // reason and with the same 422: it is the only class a producer stages a
-  // message for, so the word would record a choice the product does not keep
-  // and the reader would stop watching the screen.
+  // THE SERVER REFUSES `email` FOR EVERY CLASS BUT APPROVALS AND WEBSITE LEADS,
+  // for the same reason and with the same 422: they are the only classes a
+  // producer stages a message for, so the word would record a choice the
+  // product does not keep and the reader would stop watching the screen.
   //
   // `Daily digest` is still offered, which is the half that keeps this a
   // statement about the ROUTE: every class can still reach a mailbox.
-  it("offers immediate email on approvals alone, and the batch everywhere", async () => {
+  it("offers immediate email on approvals and website leads, and the batch everywhere", async () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     const user = userEvent.setup();
     render(<NotificationSettingsCard />);
@@ -196,6 +198,21 @@ describe("NotificationSettingsCard", () => {
 
     await user.click(
       screen.getByRole("combobox", { name: /Approvals waiting on you/i }),
+    );
+    expect(
+      within(screen.getByRole("listbox")).getByRole("option", {
+        name: "Email",
+      }),
+    ).not.toBeNull();
+  });
+
+  it("offers email on the website leads row", async () => {
+    vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationSettingsCard />);
+
+    await user.click(
+      await screen.findByRole("combobox", { name: /New website leads/i }),
     );
     expect(
       within(screen.getByRole("listbox")).getByRole("option", {

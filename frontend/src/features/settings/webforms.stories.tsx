@@ -28,6 +28,7 @@ const contactForm: WebForm = {
   owner_id: null,
   field_map: {},
   consent_required: true,
+  notify_owner: true,
   consent_policy_version: "2026-05",
   consent_wording: "I agree that Acme may contact me about my enquiry.",
   redirect_url: null,
