@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/capabilitypath"
-	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -162,11 +161,6 @@ func clientInputValidation(err error) (error, bool) {
 // different question about whose words are being echoed.
 // agents.faultExplanation is where that table lives.
 const MaxFaultText = 300
-
-// boundFaultText caps one caller-facing value from a module-declared fault.
-func boundFaultText(s string) string {
-	return textcut.BytesMarked(s, MaxFaultText, "…")
-}
 
 // messageFaultStatus is the status a message-carrying refusal asked for.
 //

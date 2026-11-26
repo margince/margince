@@ -201,6 +201,9 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 		if err != nil {
 			return err
 		}
+		if err := auth.EnsureWritable(ctx, tx, projectObject, id.UUID); err != nil {
+			return err
+		}
 		archived, err := auth.ArchivedAlready(ctx, tx, projectObject, id.UUID)
 		if err != nil {
 			return err

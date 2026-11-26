@@ -155,11 +155,10 @@ func (s *Service) ArchiveServiceMember(ctx context.Context, actor Identity, memb
 		if err := lockAuthorization(ctx, tx); err != nil {
 			return err
 		}
-		var status string
+		var isService bool
 		err := tx.QueryRow(ctx,
-			`SELECT status FROM app_user WHERE id = $1 AND service_extension IS NOT NULL FOR UPDATE`,
-			member).Scan(&status)
-		if errors.Is(err, pgx.ErrNoRows) {
+			`SELECT service_extension IS NOT NULL FROM app_user WHERE id = $1`, member).Scan(&isService)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !isService) {
 			return apperrors.ErrNotFound
 		}
 		if err != nil {
@@ -168,8 +167,19 @@ func (s *Service) ArchiveServiceMember(ctx context.Context, actor Identity, memb
 		if archived, err := auth.ArchivedAlready(ctx, tx, "app_user", member.UUID); err != nil || archived {
 			return err
 		}
+		var status string
+		err = tx.QueryRow(ctx,
+			`SELECT status FROM app_user
+			  WHERE id = $1 AND service_extension IS NOT NULL AND archived_at IS NULL FOR UPDATE`,
+			member).Scan(&status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE app_user SET status = 'deactivated', archived_at = now() WHERE id = $1 AND archived_at IS NULL`,
+			`UPDATE app_user SET status = 'deactivated', archived_at = now() WHERE id = $1`,
 			member); err != nil {
 			return err
 		}
