@@ -33,7 +33,13 @@ func ForgetContacts(ctx context.Context, tx pgx.Tx, contacts ...ids.ContactID) e
 
 // ForgetRecords deletes every reader's summaries of these companies and deals.
 // A summary restates what was said on its record, so erasing a speaker ends it.
+//
+// It shares each record's turn first and holds it to commit. A save in flight
+// lands before the delete, and a later one reads the record as the caller leaves it.
 func ForgetRecords(ctx context.Context, tx pgx.Tx, companies, deals []ids.UUID) error {
+	if _, err := tx.Exec(ctx, shareTurns, companies, deals); err != nil {
+		return fmt.Errorf("take the turn to purge generated summaries: %w", err)
+	}
 	if _, err := tx.Exec(ctx,
 		`DELETE FROM generated_summary WHERE company_id = ANY($1) OR deal_id = ANY($2)`,
 		companies, deals); err != nil {

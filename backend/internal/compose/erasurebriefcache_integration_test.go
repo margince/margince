@@ -81,7 +81,8 @@ func TestAnonymisingAContactDestroysTheCachedBriefToo(t *testing.T) {
 func cacheABrief(t *testing.T, e *integration.Env, subject ids.UUID, fingerprint string) {
 	t.Helper()
 	err := generatedsummary.Save(e.Admin(), e.Pool, ids.From[ids.UserKind](e.AdminUser),
-		generatedsummary.ContactBrief(ids.From[ids.ContactKind](subject)), briefEntry(fingerprint))
+		generatedsummary.ContactBrief(ids.From[ids.ContactKind](subject)), briefEntry(fingerprint),
+		func(context.Context) (string, error) { return fingerprint, nil })
 	if err != nil {
 		t.Fatalf("caching a brief for the subject: %v", err)
 	}

@@ -101,7 +101,7 @@ func summarise(t *testing.T, e *Env, speaker, company, deal ids.UUID) summarised
 	} {
 		if err := generatedsummary.Save(e.Admin(), e.Pool, reader, subject, generatedsummary.Entry{
 			Fingerprint: "fp-1", GeneratedAt: clocktest.Now(t), GeneratedBy: "deterministic", Payload: []byte(`{"headline":"Retrofit before March"}`),
-		}); err != nil {
+		}, func(context.Context) (string, error) { return "fp-1", nil }); err != nil {
 			t.Fatalf("caching a summary: %v", err)
 		}
 	}

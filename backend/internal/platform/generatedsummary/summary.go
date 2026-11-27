@@ -159,9 +159,47 @@ func Read(ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Su
 	return entry, stored, err
 }
 
-// Save is SaveTx in a transaction of its own.
-func Save(ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Subject, written Entry) error {
-	return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		return SaveTx(ctx, tx, reader, subject, written)
+// A save takes its record's turn alone, and a purge shares the turn of every
+// record it names, each until it commits. A save and a purge of one record
+// then never run through each other, and two purges never wait on each other.
+const (
+	takeTurnAlone = `SELECT pg_advisory_xact_lock(hashtextextended('generated_summary:' || $1::text, 0))`
+	shareTurns    = `
+		SELECT pg_advisory_xact_lock_shared(hashtextextended('generated_summary:' || record::text, 0))
+		  FROM unnest($1::uuid[] || $2::uuid[]) AS record`
+)
+
+// Standing reads the fingerprint a record gives now. It runs inside the save's
+// transaction, and every store it reaches joins that transaction.
+type Standing func(context.Context) (string, error)
+
+// Save stores a summary only while its record still gives the fingerprint it
+// was written from. One composed before an erasure then cannot land after it.
+//
+// Generation reads the record, waits on a model and then saves, and an erasure
+// can run whole inside that wait. Taking the turn waits out a purge in flight,
+// so standing reads the record as that erasure left it. A purge that starts
+// later waits for this save and deletes what it stored.
+func Save(
+	ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Subject, written Entry, standing Standing,
+) error {
+	// Detached, because a snapshot opened before the model call cannot see the erasure.
+	return database.WithWriteTx(database.Detached(ctx), pool, func(ctx context.Context) error {
+		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, takeTurnAlone, subject.record)
+			return err
+		}); err != nil {
+			return fmt.Errorf("wait for a purge of the record's generated summaries: %w", err)
+		}
+		current, err := standing(ctx)
+		if err != nil {
+			return err
+		}
+		if current != written.Fingerprint {
+			return nil
+		}
+		return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			return SaveTx(ctx, tx, reader, subject, written)
+		})
 	})
 }

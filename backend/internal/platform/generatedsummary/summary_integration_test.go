@@ -7,7 +7,9 @@ package generatedsummary_test
 
 import (
 	"context"
+	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -153,6 +155,79 @@ func TestForgettingAContactDeletesItsSummariesForAllReaders(t *testing.T) {
 	}
 }
 
+// Generation reads a record, waits on a model and then saves. A summary whose
+// record reads differently by then was written from what is no longer there.
+func TestASummaryIsStoredOnlyWhileItsRecordStillReadsAsItWasWritten(t *testing.T) {
+	e := setup(t)
+	reader, brief := e.reader(t), generatedsummary.CompanyBrief(e.company(t))
+	e.store(t, reader, brief, "the first reading")
+
+	if err := generatedsummary.Save(e.ctx, e.pool, reader, brief,
+		written("read before the change"), reads("as the record stands now")); err != nil {
+		t.Fatalf("a save whose record moved errored rather than storing nothing: %v", err)
+	}
+	unreadable := errors.New("the record cannot be read")
+	err := generatedsummary.Save(e.ctx, e.pool, reader, brief, written("read before the refusal"),
+		func(context.Context) (string, error) { return "", unreadable })
+	if !errors.Is(err, unreadable) {
+		t.Errorf("a save whose record could not be read again returned %v, want the read's own error", err)
+	}
+
+	got, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief)
+	if err != nil || !found || got.Fingerprint != "the first reading" {
+		t.Errorf("the stored summary reads as (%q, %t, %v), want the first reading left in place",
+			got.Fingerprint, found, err)
+	}
+}
+
+// A purge holds a record's turn until it commits. A save holds it while it reads
+// the record again. Neither can run through the other, and another record's
+// save is not held up.
+func TestASaveAndAPurgeOfRecordSummariesTakeTurns(t *testing.T) {
+	e := setup(t)
+	impatient := e.impatient(t)
+	company := e.company(t)
+	reader, brief := e.reader(t), generatedsummary.CompanyBrief(company)
+	purge := func(tx pgx.Tx) error {
+		return generatedsummary.ForgetRecords(e.ctx, tx, []ids.UUID{company.UUID}, nil)
+	}
+
+	purging, err := e.pool.Begin(e.ctx)
+	if err != nil {
+		t.Fatalf("opening the purging transaction: %v", err)
+	}
+	if err := purge(purging); err != nil {
+		t.Fatalf("purging in the open transaction: %v", err)
+	}
+	err = generatedsummary.Save(e.ctx, impatient, reader, brief, written("racing"), reads("racing"))
+	if !waitedOnALock(err) {
+		t.Errorf("a save beside an uncommitted purge returned %v, want it to wait for the purge", err)
+	}
+	if err := generatedsummary.Save(e.ctx, impatient, reader, generatedsummary.CompanyBrief(e.company(t)),
+		written("elsewhere"), reads("elsewhere")); err != nil {
+		t.Errorf("a save for a record the purge does not name: %v", err)
+	}
+	if err := purging.Commit(e.ctx); err != nil {
+		t.Fatalf("committing the purge: %v", err)
+	}
+
+	var beside error
+	err = generatedsummary.Save(e.ctx, e.pool, reader, brief, written("saved first"),
+		func(context.Context) (string, error) {
+			beside = database.WithTx(e.ctx, impatient, purge)
+			return "saved first", nil
+		})
+	if err != nil {
+		t.Fatalf("the save that went first: %v", err)
+	}
+	if !waitedOnALock(beside) {
+		t.Errorf("a purge beside a save in flight returned %v, want it to wait for the save", beside)
+	}
+	if _, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief); err != nil || !found {
+		t.Errorf("the save that went first read as found=%t, err=%v: the turn it held stored nothing", found, err)
+	}
+}
+
 type env struct {
 	ctx  context.Context
 	pool *pgxpool.Pool
@@ -186,9 +261,38 @@ func (e env) store(t *testing.T, reader ids.UserID, subject generatedsummary.Sub
 	t.Helper()
 	if err := generatedsummary.Save(e.ctx, e.pool, reader, subject, generatedsummary.Entry{
 		Fingerprint: fingerprint, GeneratedAt: writtenAt, GeneratedBy: "model", Payload: []byte(`{"n":1}`),
-	}); err != nil {
+	}, reads(fingerprint)); err != nil {
 		t.Fatalf("storing %q: %v", fingerprint, err)
 	}
+}
+
+// reads is a record that gives this fingerprint when the save reads it again.
+func reads(fingerprint string) generatedsummary.Standing {
+	return func(context.Context) (string, error) { return fingerprint, nil }
+}
+
+func written(fingerprint string) generatedsummary.Entry {
+	return generatedsummary.Entry{
+		Fingerprint: fingerprint, GeneratedAt: writtenAt, GeneratedBy: "model", Payload: []byte(`{"n":1}`),
+	}
+}
+
+// impatient is a pool whose statements give up on a lock, so a wait reads as
+// an error instead of a test that hangs.
+func (e env) impatient(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	pool, err := testdb.OwnPoolWith(context.Background(), os.Getenv("MARGINCE_TEST_DSN"), func(cfg *pgxpool.Config) {
+		cfg.ConnConfig.RuntimeParams["lock_timeout"] = "250ms"
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+func waitedOnALock(err error) bool {
+	return err != nil && (strings.Contains(err.Error(), "lock timeout") || strings.Contains(err.Error(), "55P03"))
 }
 
 func (e env) count(t *testing.T, query string, args ...any) int {
