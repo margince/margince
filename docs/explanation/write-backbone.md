@@ -387,6 +387,7 @@ You do not have to track these; a fitness test fails your PR if you break one (s
 | Rule | Gate |
 |---|---|
 | Every audited write also emits an outbox event (in the same function) | `writeshape_test.go` |
+| An integration test reads back the outbox and audit rows of each event type, or the type is in `backend/unreadeventtypes.txt` | `eventreadback_test.go` |
 | `audit_log` / `event_outbox` are written only through `storekit` | `tableownership_test.go` |
 | A by-id UPDATE of a row with a version carries a version check | `updateguard_test.go` |
 | A by-id write of a row that can be archived refuses an archived one, or says why it may touch one | `writeliveness_test.go` |
