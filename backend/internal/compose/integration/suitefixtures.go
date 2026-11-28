@@ -58,9 +58,9 @@ func CraftCursor(t *testing.T, c storekit.Cursor) string {
 // It is not AdminPerms narrowed — AdminPerms carries no custom_field grant at all,
 // so neither contains the other. It exists because AdminPerms cannot drive the
 // catalog, and the custom_field grant here is load-bearing in the direction that
-// reads backwards: a suite that asserts an empty answer proves the row scope only
-// because the caller is permitted to ask. Take the grant away and the empty
-// answer becomes an RBAC refusal wearing the same shape.
+// reads backwards. A suite that asserts an empty answer proves the row scope only
+// when the caller may ask. Take the grant away and the empty answer becomes an
+// RBAC refusal wearing the same shape.
 var CustomFieldAdminPerms = principal.Permissions{
 	RoleKeys: []string{"admin"},
 	Objects: map[string]principal.ObjectGrant{

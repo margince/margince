@@ -48,8 +48,8 @@ type captureTraceSweepWorker struct {
 }
 
 // Work sweeps the installation once through runCleanupPass. No table carries a
-// workspace id, so one run covers every trace row, including those an archived
-// predecessor company left, and it runs when the installation has no company.
+// workspace id, so one run covers every trace row. That includes rows an archived
+// predecessor left. It runs when the installation has no company.
 //
 // Under the trace_payloads posture these rows hold correspondence content, so
 // skipping any of them would keep it past the 24-hour retention this feature

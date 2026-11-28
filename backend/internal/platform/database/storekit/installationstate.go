@@ -186,7 +186,7 @@ var keptInstallationKeys = []InstallationStateKey{
 	StateArchivedPredecessor, StateArchivedWorkspaces,
 }
 
-// KeptInstallationFacts holds the kept rows exactly as stored. Each is read and
+// KeptInstallationFacts holds the kept rows as stored. Each is read and
 // written back on its own, so a missing row never hides another.
 type KeptInstallationFacts struct {
 	rows map[InstallationStateKey]json.RawMessage

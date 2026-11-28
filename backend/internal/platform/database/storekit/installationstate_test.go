@@ -136,7 +136,7 @@ func TestAFailedStateWriteIsReported(t *testing.T) {
 }
 
 // The company key survives a reset whether or not the stored-key row exists,
-// and each kept row comes back exactly as it was stored.
+// and each kept row comes back as it was stored.
 func TestAResetKeepsTheCompanyKeyWhateverElseIsMissing(t *testing.T) {
 	company := []byte(`{"id":"00000000-0000-7000-8000-000000000002","created_at":"2025-06-01T00:00:00Z"}`)
 	archived := []byte(`{"rows":[{"id":"00000000-0000-7000-8000-000000000001"}]}`)

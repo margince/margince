@@ -214,7 +214,6 @@ func TestTheDropRefusesALiveRowNobodyCopied(t *testing.T) {
 	if got := scalar(t, conn, `SELECT count(*)::text FROM workspace`); got != "1" {
 		t.Errorf("the refused drop left %s rows, want the table with its 1 row", got)
 	}
-
 }
 
 // A key naming another company, or an archived row nobody listed, is refused
