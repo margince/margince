@@ -225,13 +225,9 @@ func (pkg *fakePackage) methodSet(name string, seen map[string]bool) map[string]
 		if seen[embedded] {
 			continue
 		}
-		for method, decl := range pkg.methodSet(embedded, seen) {
-			set[method] = decl
-		}
+		maps.Copy(set, pkg.methodSet(embedded, seen))
 	}
-	for method, decl := range pkg.methods[name] {
-		set[method] = decl
-	}
+	maps.Copy(set, pkg.methods[name])
 	return set
 }
 
