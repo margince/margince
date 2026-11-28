@@ -18,11 +18,6 @@ import (
 // core owns public (backend/migrations/core/0213_ext_schema.up.sql).
 const extSchema = "ext"
 
-// coreProbeTable is a core table the role is granted nothing on, any more than
-// on anything else in public. The checks below name it when they report that a
-// unit could reach core.
-const coreProbeTable = "public.app_user"
-
 // extRole is the restricted role a unit's migrations are applied as: the
 // ext_<name> role a deployed installation would own its tables under.
 type extRole struct {
@@ -241,12 +236,12 @@ func (r *extRole) assertRestricted(ctx context.Context) error {
 		// unit declares — none may, and assertNoForeignKeysOutOfExt refuses one.
 		// It is what makes the probes below MEAN anything: without USAGE the
 		// role cannot name a core object at all, so "this role cannot reference
-		// public.app_user" would be true of a cluster's schema permissions
+		// a core table" would be true of a cluster's schema permissions
 		// rather than of the grant surface this gate exists to police, and the
 		// gate would report a wall it never tested.
 		return fmt.Errorf("role %s cannot USE schema public, so this gate cannot tell a role that "+
-			"may not reach %s from a cluster where nobody may — grant USAGE on public to PUBLIC "+
-			"here (CREATE stays revoked)", r.name, coreProbeTable)
+			"may not reach a core table from a cluster where nobody may — grant USAGE on public to PUBLIC "+
+			"here (CREATE stays revoked)", r.name)
 	case !createExt || !usageExt:
 		return fmt.Errorf("role %s lacks CREATE/USAGE on schema %s — migration 0206 creates that schema; is this database migrated to head?", r.name, extSchema)
 	}
@@ -329,7 +324,7 @@ func (r *extRole) assertNoWiderReferences(ctx context.Context) error {
 func (r *extRole) drop(ctx context.Context, admin *pgx.Conn) error {
 	for _, statement := range []string{
 		`DROP OWNED BY ` + r.name + ` CASCADE`,
-		`REVOKE ALL ON TABLE ` + coreProbeTable + ` FROM ` + r.name,
+		`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ` + r.name,
 		`DROP ROLE IF EXISTS ` + r.name,
 	} {
 		if _, err := admin.Exec(ctx, statement); err != nil && !isMissingRole(err) {

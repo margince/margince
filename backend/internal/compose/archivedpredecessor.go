@@ -13,7 +13,7 @@ package compose
 // operator cleared or accepted what it named. After the column is gone the rows
 // are indistinguishable by construction — there is no residue query left to
 // write. What survives is the one fact that says a merge was possible at all:
-// an archived workspace row.
+// the archived_predecessor count in installation_state.
 //
 // So this WARNS and does not refuse. Refusing would take down installations
 // that archived a predecessor, were told to, accepted the merge and have been

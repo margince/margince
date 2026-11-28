@@ -6,7 +6,7 @@
 package integration
 
 // The installation half of the harness: the settings rows that make the
-// fixture an installation rather than a bare workspace row, and the seam the
+// fixture an installation rather than a bare company id, and the seam the
 // modules read them through.
 
 import (
@@ -27,10 +27,8 @@ func seedInstallationIdentity(ctx context.Context, t *testing.T, owner *pgx.Conn
 	// language and zone are one act, and a fixture holding some of them is a
 	// state no installation is ever in.
 	//
-	// These rows are the whole of it now. They used to have to match a copy on
-	// the workspace row, and a suite whose two copies disagreed measured the
-	// drift rather than the behaviour under test; the columns are gone, so
-	// there is one place to seed and one place to read.
+	// These rows are the only copy, so there is one place to seed and one to
+	// read.
 	if _, err := owner.Exec(ctx,
 		`INSERT INTO setting (key, value) VALUES
 			('installation.name', '"Authz"'::jsonb),

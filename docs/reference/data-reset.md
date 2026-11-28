@@ -40,16 +40,15 @@ who has each role, teams, who is in each team, sessions, passports and tokens. I
 append-only ledgers `audit_log` / `system_log`. The reset itself is recorded as an `audit_log` row
 (action `reset_data`).
 
-The `workspace` row stays too, since it carries the company. Only its **installation
-identity** is kept. That is the primary key and `created_at`. It is also the name, slug, base currency
-and timezone that bootstrap set from `margince.yaml`. (`updated_at` moves, as it does for any write.)
-Every other column on it is a workspace **setting**, and each goes back to the default its migration
-declared. The columns come from the catalog, so a setting added later is restored the day its column
-exists.
+The installation's own facts stay too, because the reset wipes an installation's data and does not
+create a new installation. They are four. The company id. The id that stored object keys and sealed secrets
+use. The day the trial started. The count of archived companies.
 
-A column that belongs to the identity of the installation must be declared kept, or the reset
-clears it. Settings in the `setting` table are restored on the same path, by the same rule. The config
-goes back to its registered default, and the identity of the installation stays.
+The reset reads these four from `installation_state` before the sweep and writes them back after it.
+Settings in the `setting` table go back to their registered default, except the ones that name the installation.
+
+A setting that names the installation must be declared kept in its registry entry. If it is not, the reset
+sets it back to its default.
 
 The sweep runs as the app role (no superuser, no triggers turned off). So it finds a safe delete
 order at runtime: a savepoint per table per pass, and a retry of each row a still-live FK blocks.

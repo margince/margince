@@ -28,10 +28,9 @@ func bindInstallation(ctx context.Context, pool *pgxpool.Pool) (context.Context,
 	return ctx, nil
 }
 
-// cleanupKinds are the jobs that clean up data in every workspace row,
-// archived ones included, and so must run when no company is live. They run
-// through runCleanupPass, which reads the rows itself, so the binding
-// leaves them alone. TestCleanupKindsRunTheCleanupPass holds the
+// cleanupKinds are the jobs that clean up what the installation stores, an
+// earlier company's data included, and so must run when no company is live.
+// They run through runCleanupPass, so the binding leaves them alone. TestCleanupKindsRunTheCleanupPass holds the
 // list to the workers.
 var cleanupKinds = map[string]bool{
 	IdempotencyRetentionArgs{}.Kind(): true,

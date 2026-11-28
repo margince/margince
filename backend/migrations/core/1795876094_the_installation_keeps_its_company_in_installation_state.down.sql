@@ -1,6 +1,14 @@
 SET LOCAL lock_timeout = '3s';
 
--- The workspace table still holds every fact these keys copy, so a rollback
--- only removes the key this migration added. The other three keys belong to
--- the migration that created them.
-DELETE FROM installation_state WHERE key = 'installation_company';
+-- While the workspace table exists it holds every fact the key copies, so a
+-- rollback only removes the key this migration added. Once the custom migration
+-- has dropped the table, the key is the only record of the company, and
+-- removing it would lose the company; the custom migration's rollback
+-- recreates the table from it first.
+DO $$
+BEGIN
+    IF to_regclass('public.workspace') IS NOT NULL THEN
+        DELETE FROM installation_state WHERE key = 'installation_company';
+    END IF;
+END
+$$;

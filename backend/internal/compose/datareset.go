@@ -31,9 +31,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// objectWorkspace names the installation's own row. It is one string doing the
-// two jobs this repo keeps aligned on purpose: the table, and the audit/RBAC
-// object that operations on the installation itself are recorded against.
+// objectWorkspace is the audit/RBAC object that operations on the installation
+// itself are recorded against.
 const objectWorkspace = "workspace"
 
 // errResetConfirmationMismatch means the caller's typed confirmation did not
@@ -213,8 +212,7 @@ func (h dataResetHandlers) runQuiesced(ctx context.Context, wsID ids.UUID, clear
 // company's name.
 func confirmResetCompanyName(ctx context.Context, tx pgx.Tx, confirmation string) error {
 	// The SETTING, because that is the name the operator is reading off the
-	// screen when they type it — and, since the workspace row's copy was
-	// dropped, the only name there is.
+	// screen when they type it, and the only name there is.
 	companyName, err := identity.NameOf(ctx, tx)
 	if err != nil {
 		return err
@@ -273,12 +271,9 @@ func (h dataResetHandlers) sweepAndReseed(ctx context.Context, wsID ids.UUID, co
 		// by exclusion now, so they are ordinary targets.
 		counts.TablesCleared = len(tables)
 
-		// The workspace row itself carries nothing to reset. ADR-0090 moved its
-		// identity into `setting`, leaving id and the lifecycle timestamps —
-		// which a reset preserves by definition, since it wipes an
-		// installation's DATA and does not re-create the installation.
-		// identity.ResetWorkspaceConfig retired with the last column it had to
-		// restore.
+		// The company's own facts survive a reset by definition: it wipes an
+		// installation's DATA and does not re-create the installation. They
+		// were written back above.
 
 		// The same obligation for the settings that no longer live on that row
 		// (ADR-0090/A135). `setting` carries no workspace_id, so the table

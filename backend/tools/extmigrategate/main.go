@@ -29,7 +29,7 @@
 //	extmigrategate -unit openchannel -dir extensions/openchannel/migrations -dsn <throwaway>
 //
 // The DSN must name a THROWAWAY database, migrated to head (the gate needs
-// public.app_user and the ext schema) whose owner may create roles. The gate
+// the core tables and the ext schema) whose owner may create roles. The gate
 // creates the ext_<name> role, applies, asserts, reverts, asserts the revert,
 // and drops the role again; it never leaves the database or the cluster
 // changed on a clean run.

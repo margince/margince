@@ -271,9 +271,9 @@ client works no jobs, so it needs none.
 Some stores still read the workspace off the context. Without the binding, an audit entity id, a blob key
 or the name of an advisory lock would carry a zero id.
 
-The jobs that clean up data in archived workspaces run through `runCleanupPass`, which reads every
-workspace row. They are listed in `cleanupKinds`, and the middleware leaves them unbound, so they
-run when no company is live. The re-embed binds through the search store. It hands its marker back when no company is
+The jobs that clean up what the installation stores run through `runCleanupPass`, which runs once. No table
+carries a workspace id, so one run covers the rows of an archived company too. They are listed in
+`cleanupKinds`, and the middleware leaves them unbound, so they run when no company is live. The re-embed binds through the search store. It hands its marker back when no company is
 live. It is in `searchBoundKinds` and is left unbound too.
 
 **One pass over one corpus.** `embed_reindex` is one: the search data has no

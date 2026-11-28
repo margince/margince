@@ -187,8 +187,9 @@ func NewAcrossWorkspaces(pool *pgxpool.Pool) *DB {
 	return &DB{pool: pool}
 }
 
-// BindTo returns a handle pinned to one workspace. Test setup uses it for a
-// suite that seeds a second workspace. The gate
+// BindTo returns a handle pinned to one workspace id. Test setup uses it so a
+// fixture's handle names the id the fixture chose without a lookup, and so a
+// handle works before the fixture has written the company's row. The gate
 // TestNoProductionCodePinsADatabaseHandleToAWorkspace keeps production code on
 // ForInstallation.
 func BindTo(pool *pgxpool.Pool, ws ids.WorkspaceID) *DB {
@@ -288,8 +289,8 @@ func (d *DB) transact(ctx context.Context, opts pgx.TxOptions, fn func(pgx.Tx) e
 		if err != nil {
 			return fmt.Errorf("pg: resolving the installation's workspace: %w", err)
 		}
-		// A pinned handle answers WorkspaceTx with its own company, so a test
-		// database holding several live companies still names the pinned one.
+		// A pinned handle answers WorkspaceTx with its own id, whatever the
+		// installation_state row says.
 		body := fn
 		fn = func(tx pgx.Tx) error {
 			if _, err := Remember(tx, installationWorkspaceMemo, func() (ids.UUID, error) { return pinned.UUID, nil }); err != nil {
