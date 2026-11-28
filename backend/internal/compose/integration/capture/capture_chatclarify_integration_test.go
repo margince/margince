@@ -378,9 +378,12 @@ func (c *clarifyCase) requireNoColleagueContact() {
 	}
 }
 
-func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase)) {
+func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase), names ...string) {
 	t.Helper()
-	for _, name := range []string{"whatsapp", "telegram", "zalo"} {
+	if len(names) == 0 {
+		names = []string{"whatsapp", "telegram", "zalo"}
+	}
+	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			e := newCaptureEnv(t).e
 			sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -468,6 +471,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			msg := c.n.message(c.n.askID(1), "A colleague's own message", clocktest.Now(t))
 			msg.ConversationID, msg.Direction = "another-chat", connector.DirectionOutbound
+			msg.Counterparty.UserID = msg.ConversationID
 			msg.StoredOriginal = storeOriginal(t, c.e, fmt.Sprintf("%s-other-chat-%t", c.n.name, legacy))
 			sink := compose.NewCaptureSink(c.e.Pool, compose.CaptureConfig{})
 			consumed, err := sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
@@ -479,6 +483,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			if legacy {
 				msg.ConversationID = c.n.colleague
+				msg.Counterparty.UserID = c.n.colleague
 				consumed, err = sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
 				if err != nil || !consumed {
 					t.Fatalf("legacy echo in its own chat: consumed=%v, err=%v", consumed, err)
@@ -710,6 +715,16 @@ func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *
 
 func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		if c.n.provider == "zalo_oa" {
+			if err := c.reply("t1", "", "customer submission", nil); err != nil {
+				t.Fatal(err)
+			}
+			if count := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE kind='message' AND audience='participants'`); count != 1 {
+				t.Fatalf("held submissions = %d, want 1", count)
+			}
+			c.requireNoColleagueContact()
+			return
+		}
 		if err := c.reply("t1", "", "thanks!", nil); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing a colleague's plain text = %v, want it consumed", err)
 		}

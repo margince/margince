@@ -1175,6 +1175,14 @@ func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }
 
+func (stubs) UpdateWhatsAppConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionCredentials")
+}
+
+func (stubs) GetWhatsAppConnectionVerification(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "GetWhatsAppConnectionVerification")
+}
+
 func (stubs) UpdateWhatsAppConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionVisibility")
 }
@@ -1191,6 +1199,10 @@ func (stubs) DisconnectZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Req
 	httperr.NotImplemented(w, r, "DisconnectZaloOAConnection")
 }
 
+func (stubs) UpdateZaloOAConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionCredentials")
+}
+
 func (stubs) UpdateZaloOAConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionVisibility")
 }
@@ -1201,6 +1213,10 @@ func (stubs) DisconnectChannel(w nethttp.ResponseWriter, r *nethttp.Request, id 
 
 func (stubs) ReplaceChannelToken(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ReplaceChannelToken")
+}
+
+func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
 }
 
 func (stubs) ReceiveDispactChannelEvent(w nethttp.ResponseWriter, r *nethttp.Request) {

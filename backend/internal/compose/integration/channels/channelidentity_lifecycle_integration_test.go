@@ -383,12 +383,8 @@ func seedContactEmail(t *testing.T, e *integration.Env, contact ids.UUID, email 
 		contact, email)
 }
 
-// archiveAndRebindTheAccount reproduces the sequence that legitimately puts one
-// channel account on two Contact rows: a record is archived (which archives its
-// binding), the same customer writes again, the identity lane misses the
-// archived row, and a SECOND Contact is created holding a live binding for the
-// same account. uq_contact_channel_identity admits it — it is partial on
-// archived_at IS NULL. Returns both records.
+// An archived binding releases its account key. A later message may therefore
+// create a live contact beside the archived record.
 func archiveAndRebindTheAccount(t *testing.T, e *integration.Env, account, handle string) (archived, live ids.UUID) {
 	t.Helper()
 	archived = e.SeedContact(t, "Ada Archived", nil)

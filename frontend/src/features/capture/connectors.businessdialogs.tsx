@@ -20,7 +20,9 @@ import {
   businessTitles,
   changeBusinessVisibility,
   createBusinessAccount,
+  replaceBusinessCredentials,
 } from "./connectors.businessapi";
+import { BusinessSetupInstructions } from "./connectors.businesssetup";
 import { BusinessVisibilityDialog } from "./connectors.telegrambusiness.dialogs";
 
 export function ConnectBusinessDialog({
@@ -37,37 +39,38 @@ export function ConnectBusinessDialog({
   const t = useT();
   const { locale } = useLocale();
   const [draft, setDraft] = useState(blankBusinessDraft);
-  const [token, setToken] = useState<string | null>(null);
+  const [setup, setSetup] = useState<{
+    verifyToken?: string;
+    webhookUrl?: string;
+  } | null>(null);
+  const token = setup?.verifyToken;
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
     mutationFn: (values: BusinessDraft) =>
       createBusinessAccount(provider, values),
     gcTime: 0,
-    onSuccess: (verifyToken) => {
+    onSuccess: (result) => {
       connect.reset();
       setDraft(blankBusinessDraft);
-      if (verifyToken) setToken(verifyToken);
-      else onDone();
+      setSetup(result);
     },
   });
   return (
     <ConfirmModal
       open
       intent="form"
-      onClose={token ? onDone : onClose}
+      onClose={setup ? onDone : onClose}
       title={t(businessTitles[provider])}
+      cancelLabel={setup ? t("common.close") : undefined}
       confirmLabel={
-        token ? t("connectors.business.done") : t("connectors.business.connect")
+        setup ? t("connectors.business.done") : t("connectors.business.connect")
       }
-      unsaved={
-        token !== null || Object.values(draft).some((value) => value !== "")
-      }
-      unsavedBody={token ? t("connectors.business.tokenDiscard") : undefined}
+      unsaved={Object.values(draft).some((value) => value !== "")}
       bodyRef={faultsRoot}
       pending={connect.isPending}
       error={connect.isError ? problemMessageOf(connect.error, t) : null}
       onConfirm={() => {
-        if (token) {
+        if (setup) {
           onDone();
           return;
         }
@@ -80,13 +83,19 @@ export function ConnectBusinessDialog({
         if (!faults.show(blank)) connect.mutate(draft);
       }}
     >
-      {token ? (
+      {setup ? (
         <>
           <p>{t("connectors.business.verifyHelp")}</p>
-          <CopyableText
-            text={token}
-            label={t("connectors.business.verifyToken")}
+          <BusinessSetupInstructions
+            provider={provider}
+            webhookUrl={setup.webhookUrl}
           />
+          {token && (
+            <CopyableText
+              text={token}
+              label={t("connectors.business.verifyToken")}
+            />
+          )}
         </>
       ) : (
         <div className="form-stack">
@@ -130,6 +139,34 @@ export function ConnectBusinessDialog({
 export function BusinessReadersDialog({
   provider,
   account,
+  teams,
+  onClose,
+  onDone,
+}: Readonly<{
+  provider: BusinessProvider;
+  account: BusinessAccount;
+  teams: readonly components["schemas"]["Team"][];
+  onClose: () => void;
+  onDone: () => void;
+}>) {
+  return (
+    <BusinessVisibilityDialog
+      owner={account.name}
+      mailVisibility={account.mailVisibility}
+      teams={teams}
+      readerTeamId={account.readerTeamId}
+      patch={(next, team) =>
+        changeBusinessVisibility(provider, account.id, next, team)
+      }
+      onClose={onClose}
+      onDone={onDone}
+    />
+  );
+}
+
+export function BusinessCredentialsDialog({
+  provider,
+  account,
   onClose,
   onDone,
 }: Readonly<{
@@ -138,13 +175,63 @@ export function BusinessReadersDialog({
   onClose: () => void;
   onDone: () => void;
 }>) {
+  const t = useT();
+  const [draft, setDraft] = useState(blankBusinessDraft);
+  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
+  const { locale } = useLocale();
+  const fields = businessFields[provider].filter((field) => field.secret);
+  const replace = useMutation({
+    mutationFn: (values: BusinessDraft) =>
+      replaceBusinessCredentials(provider, account.id, values),
+    gcTime: 0,
+    onSuccess: () => {
+      setDraft(blankBusinessDraft);
+      onDone();
+    },
+  });
   return (
-    <BusinessVisibilityDialog
-      owner={account.name}
-      mailVisibility={account.mailVisibility}
-      patch={(next) => changeBusinessVisibility(provider, account.id, next)}
+    <ConfirmModal
+      open
+      intent="form"
       onClose={onClose}
-      onDone={onDone}
-    />
+      title={t("connectors.business.replaceCredentials")}
+      confirmLabel={t("connectors.business.replaceCredentials")}
+      unsaved={fields.some((field) => draft[field.key] !== "")}
+      bodyRef={faultsRoot}
+      pending={replace.isPending}
+      error={replace.isError ? problemMessageOf(replace.error, t) : null}
+      onConfirm={() => {
+        const required: Record<string, [string, string]> = {};
+        for (const field of fields)
+          required[field.key] = [t(field.label), draft[field.key]];
+        if (!faults.show(blankRequired(locale, required)))
+          replace.mutate(draft);
+      }}
+    >
+      <p>{t("connectors.business.replaceHelp")}</p>
+      <div className="form-stack">
+        {fields.map((field) => (
+          <Field
+            key={field.key}
+            label={t(field.label)}
+            required
+            error={faults.of(field.key)}
+          >
+            {(control) => (
+              <TextInput
+                {...control}
+                type="password"
+                autoComplete="new-password"
+                value={draft[field.key]}
+                onChange={(event) => {
+                  setDraft({ ...draft, [field.key]: event.target.value });
+                  faults.edited(field.key);
+                }}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+    </ConfirmModal>
   );
 }

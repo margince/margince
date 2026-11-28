@@ -13829,6 +13829,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // vor Ort bearbeitbar: das Ersetzen des Tokens läuft über PATCH, nie über
   // ein Trennen.
   "connectors.provTelegram": "Telegram",
+  "connectors.business.retryEvents":
+    "Fehlgeschlagene Ereignisse erneut versuchen",
+  "connectors.business.retryResult_one":
+    "{count} gespeichertes Ereignis zur erneuten Verarbeitung vorgemerkt. Ereignisse, die der Anbieter nie zugestellt hat, werden dadurch nicht wiederhergestellt.",
+  "connectors.business.retryResult_other":
+    "{count} gespeicherte Ereignisse zur erneuten Verarbeitung vorgemerkt. Ereignisse, die der Anbieter nie zugestellt hat, werden dadurch nicht wiederhergestellt.",
+  "connectors.business.setup": "Einrichtungsanleitung",
+  "connectors.business.webhookUrl": "Webhook-URL",
+  "connectors.business.publicUrlMissing":
+    "Lass die öffentliche API-Adresse einrichten, bevor du den Webhook abonnierst.",
+  "connectors.business.whatsappSetup":
+    "Richte zuerst Coexistence bei Meta ein, damit die Business-App weiter funktioniert. Abonniere die App für das WhatsApp Business-Konto. Hinterlege Webhook-URL und Bestätigungscode. Abonniere messages und smb_message_echoes.",
+  "connectors.business.zaloSetup":
+    "Erteile der Zalo-App Zugriff auf dieses Zalo-OA-Konto. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Aktualisierungstoken verwenden.",
+  "connectors.business.testSetup":
+    "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
+  "connectors.business.historyLimit":
+    "Die Erfassung beginnt nach der Einrichtung. Alte Chats werden nicht importiert. Ein stilles Konto belegt keine funktionierende Erfassung.",
+  "connectors.business.showVerifyToken": "Bestätigungscode anzeigen",
+  "connectors.business.replaceCredentials": "Zugangsdaten ersetzen",
+  "connectors.business.replaceHelp":
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
+  "connectors.business.awaiting": "Wartet auf erstes Ereignis",
+  "connectors.business.receiving": "Ereignisse empfangen",
+  "connectors.business.attention": "Handlung erforderlich",
+  "connectors.business.permissionHelp":
+    "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
+  "connectors.business.processingError":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
+  "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
+  "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
@@ -13851,12 +13882,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
   "connectors.business.verifyToken": "Webhook-Prüftoken",
   "connectors.business.verifyHelp":
-    "Dieses Token vor dem Schließen in die Webhook-Einstellungen von Meta kopieren. Es erscheint nur einmal.",
-  "connectors.business.tokenDiscard":
-    "Das Prüftoken erscheint nur einmal. Ohne Kopieren schließen?",
-  "connectors.business.reauth": "Erneut verbinden",
+    "Kopiere dieses Token in die Webhook-Einstellungen von Meta. Unter Einrichtungsanleitung lässt es sich erneut abrufen.",
   "connectors.business.reauthHelp":
-    "Zugriff abgelaufen. Konto trennen und mit neuen Zugangsdaten erneut verbinden.",
+    "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
@@ -13888,21 +13916,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
 
+  "connectors.tgbiz.replyPermissionMissing":
+    "Der Bot darf Teammitglieder nicht fragen, wer eine Nachricht geschrieben hat. Erlaube Antworten in Telegram und gib die geänderte Verbindung erneut frei.",
+  "connectors.tgbiz.approveBeforeTest":
+    "Gib dieses Konto frei, bevor du die Erfassung testest. Vor der Freigabe empfangene Nachrichten werden verworfen.",
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
-    "Verknüpfe ein Telegram-Business-Konto des Unternehmens mit dem Bot. Kundennachrichten und die Antworten aus diesem Konto erscheinen dann im Verlauf des jeweiligen Kontakts. Das Team antwortet weiter in Telegram.",
+    "Verknüpfe ein Telegram-Business-Konto des Unternehmens mit dem Bot. Kundennachrichten und die Antworten aus diesem Konto erscheinen dann im Verlauf des jeweiligen Kontakts. Das Team antwortet weiter in Telegram. Anhänge erscheinen als Platzhalter; ihre Dateien werden nicht heruntergeladen.",
   "connectors.tgbiz.stepsTitle": "So wird ein Konto verknüpft:",
   "connectors.tgbiz.step1":
-    "Öffnet Telegram, dann Einstellungen, Telegram Business, Chatbots.",
+    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Telegram Business, Chatbots.",
   "connectors.tgbiz.step2":
     "Gibt @{username} ein und wählt, welche Chats der Bot sehen darf.",
   "connectors.tgbiz.step3":
-    "Das Konto erscheint dann hier als Wartet auf Freigabe. Bis ein Admin es freigibt, wird nichts daraus erfasst.",
+    "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
-  "connectors.tgbiz.statusConnected": "Verbunden",
   "connectors.tgbiz.statusOff": "In Telegram ausgeschaltet",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
@@ -13920,12 +13951,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.visibilityTitle":
     "Leserkreis für die Nachrichten von {owner} ändern",
   "connectors.tgbiz.visibilityWarning":
-    "Das gilt für Nachrichten, die das Konto nach der Änderung erfasst. Bereits zurückgehaltene Nachrichten bleiben zurückgehalten.",
+    "Änderungen der Sichtbarkeit gelten für künftige Nachrichten. Zuvor zurückgehaltene Nachrichten bleiben zurückgehalten. Der Wechsel des Leserteams überträgt auch den Zugriff auf den zurückgehaltenen Verlauf dieses Kontos.",
   "connectors.tgbiz.visibilityHeldHint":
     "Nur das Lese-Team kann eine Nachricht lesen.",
   "connectors.tgbiz.visibilitySharedHint":
     "Eine Nachricht ist so geteilt wie der Kontakt, bei dem sie abgelegt ist.",
-  "connectors.tgbiz.visibilityConfirm": "Sichtbarkeit ändern",
+  "connectors.tgbiz.visibilityConfirm": "Zugriff ändern",
   "connectors.tgbiz.approveConflict":
     "Dieses Konto lässt sich nicht freigeben. Entweder wurde die Verknüpfung in Telegram ausgeschaltet (der Bot muss erneut verknüpft werden), oder das Team weicht von dem ab, das das Konto schon liest. Die Liste ist neu geladen.",
   "connectors.tgbiz.disconnectTitle": "Konto von {owner} trennen?",
@@ -16158,7 +16189,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sharedMailboxes.address": "Adresse des Postfachs",
   "sharedMailboxes.readerTeam": "Team, das es liest",
   "sharedMailboxes.readerTeamPlaceholder": "Team wählen",
-  "sharedMailboxes.visibility": "Sichtbarkeit der Mails",
+  "sharedMailboxes.visibility": "Sichtbarkeit der Nachrichten",
   "sharedMailboxes.visibilityHeld": "Zurückgehalten",
   "sharedMailboxes.visibilityShared": "Geteilt",
   "sharedMailboxes.visibilityHeldHint":
@@ -18729,6 +18760,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatWhatsapp": "WhatsApp-Konto",
   "account.chatTelegram": "Telegram-Konto",
   "account.chatZalo": "Zalo-Konto",
+  "account.chatZaloSubmissionHelp":
+    "Deine Nachrichten an das OA des Unternehmens werden zur Zuordnung zu einem Kunden aufbewahrt. Beantworte die Frage, wer sie geschrieben hat, mit der Kontaktkarte des Kunden.",
   "account.chatHelp":
     "Bestätige dein eigenes {network}-Konto. Eine Kundennachricht, die du von dort an ein {network}-Konto des Unternehmens weiterleitest, wird dann für diesen Kunden abgelegt, nie für dich.",
   "account.chatCode":
@@ -23424,7 +23457,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Transkript ist gespeichert. Die Originaldatei wurde nicht angehängt. Speichere erneut, um den Upload zu wiederholen.",
   "meeting.internalNotes": "Interne Notizen zum Termin",
   "meeting.internalNotesHelp":
-    "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Sie werden nicht zur Kalendereinladung hinzugefügt.",
+    "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Die Notizen stehen nicht in der Kalendereinladung.",
   "worklist.verb.meetingCalendarManaged":
     "Titel und Datum folgen der Kalendereinladung. Notizen bleiben in Margince.",
   "worklist.verb.retry": "Erneut ausf\u00fchren",

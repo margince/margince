@@ -108,6 +108,7 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 		})
 		s.chatSourceHandlers = chatSourceHandlers{pool: pool, notes: activities.NewStore(InstallationDB(pool)), links: store, now: time.Now}
 		s.chatPulls = inserter
+		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
 		filer := chatsync.NewFiler(pool, store, chats, lane)
 		s.filer = filer
 		filer.Reconfirm = channelReconfirmation(pool)

@@ -98,6 +98,9 @@ func (in *Inbox) insert(ctx context.Context, tx pgx.Tx, ws ids.UUID, m Message) 
 	if err != nil {
 		return err
 	}
+	if err := capture.RecordChatDeliveryTx(ctx, tx, m.Connection); err != nil {
+		return err
+	}
 	return in.Inserter.EnqueueTx(ctx, tx, in.Job(ws, m.Connection, raw), &river.InsertOpts{
 		MaxAttempts: in.MaxAttempts,
 		UniqueOpts:  river.UniqueOpts{ByArgs: true},

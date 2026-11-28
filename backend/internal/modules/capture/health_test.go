@@ -40,6 +40,21 @@ func TestConnectionConcernCarriesTheWorstConditionOnly(t *testing.T) {
 	}
 }
 
+func TestBusinessChatSeatsDoNotExpectAMailboxSync(t *testing.T) {
+	now := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	for _, provider := range chatSeatProviderNames {
+		view := ConnectionView{Provider: provider, Status: statusConnected, ConnectedAt: now.Add(-30 * 24 * time.Hour)}
+		if syncStalled(view, now) || connectionConcern(view, now) != "" {
+			t.Fatalf("chat seat %s was reported as a stalled mailbox", provider)
+		}
+		failure := "internal"
+		view.LastErrorClass = &failure
+		if connectionConcern(view, now) != ConcernSyncFailing {
+			t.Fatalf("chat seat %s hid its processing failure", provider)
+		}
+	}
+}
+
 // The lane's withheld arm is the permission sentinel from the read itself: a
 // principal with no human behind it is refused BEFORE any query — the
 // registry here holds no database at all, so a refusal that did not precede

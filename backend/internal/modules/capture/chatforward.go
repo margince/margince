@@ -6,8 +6,8 @@ package capture
 // A member who forwards a customer's message from their own chat app to a
 // company account files that message. The member gets no contact.
 // The check sits in FileChatMessage, so every network takes one path.
-// Telegram says who wrote the message. WhatsApp and Zalo say only that it was
-// forwarded. A forward from a non-member is that sender's own correspondence.
+// Telegram may name the author; WhatsApp marks forwards. Zalo submissions
+// need an author answer. An unverified sender remains external correspondence.
 
 import (
 	"context"
@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -111,7 +112,10 @@ type forwardRoute struct {
 func routeForward(ctx context.Context, sink connector.Sink, binding connector.ChatBinding, msg connector.ChatMessage) (context.Context, forwardRoute, error) {
 	unchanged := forwardRoute{msg: msg}
 	finder, ok := sink.(connector.ChatMemberFinder)
-	if msg.Forward == nil || msg.Direction != connector.DirectionInbound || !ok {
+	// Zalo supplies no forward marker. A confirmed member's submissions to the
+	// company OA therefore wait for an author instead of being discarded.
+	unmarkedSubmission := binding.Provider == zalo.Provider && binding.Ownership == connector.ChatOwnedByWorkspace
+	if (msg.Forward == nil && !unmarkedSubmission) || msg.Direction != connector.DirectionInbound || !ok {
 		return ctx, unchanged, nil
 	}
 	member, isMember, err := finder.ChatMember(ctx, binding.Provider, binding.AccountScope, msg.Counterparty.UserID)
@@ -125,6 +129,9 @@ func routeForward(ctx context.Context, sink connector.Sink, binding connector.Ch
 	actor.UserID = member
 	ctx = principal.WithActor(ctx, actor)
 	forward := msg.Forward
+	if forward == nil {
+		forward = &connector.ChatForward{}
+	}
 	if forward.Author == nil {
 		return ctx, forwardRoute{msg: msg, held: true, member: member}, nil
 	}
@@ -137,7 +144,11 @@ func routeForward(ctx context.Context, sink connector.Sink, binding connector.Ch
 	// The forward is its own conversation, so it never reads as the member's
 	// answer inside the member's chat with the account.
 	keys := chatKeys(binding, msg)
-	keys.ThreadKey = keys.SourceID
+	if connector.IsCaptureOnlyThread(binding.Provider, keys.ThreadKey) {
+		keys.ThreadKey += ":" + keys.SourceID
+	} else {
+		keys.ThreadKey = keys.SourceID
+	}
 	msg.Keys = &keys
 	msg.Counterparty = *forward.Author
 	if !forward.OriginalAt.IsZero() {

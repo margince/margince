@@ -114,7 +114,7 @@ var predicateContactReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/enrichcandidates.go":                                     "the enrichment candidate fragment: which contacts are due a provider lookup. Ids on the enrichment pass",
 	"internal/modules/contacts/ensure.go:linkActivityToContact":                         "the link a capture plants between an activity and the contact it resolved, inside the ensure write",
 	"internal/modules/contacts/ensurechannel.go:recordChannelDedupeCandidate":           "records a channel-identity near-match for the review queue, inside the ensure write. What it produces is a review row",
-	"internal/modules/contacts/ensurechanneladopt.go:adoptEmailRoutedIncumbent":         "adopts an existing contact for a channel identity rather than minting a second, inside that same write",
+	"internal/modules/contacts/ensurechanneladopt.go:adoptAddressRoutedIncumbent":       "adopts an existing contact for a channel identity rather than minting a second, inside that same write",
 	"internal/modules/contacts/mergeface.go:readContactFaces":                           "the label and detail line a merge card shows for each side of a pair. Its only caller is DescribeForMerge, which asks auth.Require(entityType, read) — the object arrives as a PARAMETER — and narrows the ids through auth.VisibleSubset first",
 	"internal/modules/contacts/observednumbers.go:applyObservedPhone":                   "applies a phone number observed in a signature or on a card, inside the observation write",
 	"internal/modules/contacts/observedcontact.go:seedFromColumn":                       "seeds an observed value from the contact's own column so an enrichment does not overwrite what a human typed, inside that same write",

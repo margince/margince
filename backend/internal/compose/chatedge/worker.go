@@ -73,8 +73,17 @@ type Worker[T IngestJob] struct {
 // refusal is returned, and River's retry is the recovery, because the webhook
 // delivered the item once. A file that stays unreachable through the last
 // attempt is dropped, so the message files without it.
-func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) error {
+func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) {
 	bound := ctx
+	defer func() {
+		if result == nil {
+			return
+		}
+		healthErr := database.WithTx(bound, w.Pool, func(tx pgx.Tx) error {
+			return capture.RecordChatResultTx(principal.WithActor(bound, w.Actor), tx, job.Args.Connection(), result)
+		})
+		result = jobs.FaultContext(bound, errors.Join(result, healthErr))
+	}()
 	rawID := job.Args.RawCapture()
 	var payload []byte
 	err := database.WithTx(bound, w.Pool, func(tx pgx.Tx) error {

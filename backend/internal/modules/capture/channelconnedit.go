@@ -129,8 +129,9 @@ func (s *ChannelStore) confirmReplacement(ctx context.Context, current channelRo
 	return bot, nil
 }
 
-// repoint restores a verified connection under the version it replaced, so
-// reconnecting recovers polling without overwriting a concurrent disconnect.
+// Provider checks happen outside the lock. The version predicate refuses a
+// stale snapshot so a concurrent replacement never loses its credential.
+// Only the same bot identity can retain its business links.
 func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot ChannelBot, refs connectionRefs) error {
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -146,12 +147,19 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		}
 		out, err := scanChannelConnection(tx.QueryRow(ctx, `
 			UPDATE channel_connection
-			   SET channel_id = $2, channel_label = $3, credential_ref = $4, poll_offset = 0, status = 'connected',
-			       events_credential_ref = coalesce(NULLIF($6, ''), events_credential_ref)
-			 WHERE id = $1 AND version = $5 AND archived_at IS NULL
-			 RETURNING `+channelConnectionColumns,
-			current.ID, bot.ID, bot.Label, string(refs.token), current.Version, string(refs.events)))
+			   SET channel_id=@channel, channel_label=@label, credential_ref=@token, poll_offset=0, status=@status,
+ events_credential_ref=coalesce(NULLIF(@events, ''), events_credential_ref)
+ WHERE id=@id AND version=@version AND archived_at IS NULL
+ RETURNING `+channelConnectionColumns, pgx.NamedArgs{"id": current.ID, sqlArgChannel: bot.ID, sqlArgLabel: bot.Label, "token": string(refs.token), sqlArgVersion: current.Version, sqlArgEvents: string(refs.events), columnStatus: channelStatusConnected}))
 		if err != nil {
+			return err
+		}
+		if bot.ID != current.ChannelID {
+			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID); err != nil {
+				return err
+			}
+		}
+		if _, err := rearmClarificationQuestionsTx(ctx, tx, current.ID); err != nil {
 			return err
 		}
 		after := channelAuditImage(out)

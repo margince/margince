@@ -17940,6 +17940,36 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/retry:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: retryChatConnectionEvents
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Retry failed chat events whose originals are still retained.
+      description: |
+        Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
+        A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
+        Does not fetch history from the provider or recreate erased originals.
+      responses:
+        '200':
+          description: Number of retained ingest jobs queued for another attempt. Author-question retries are tracked separately.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatCaptureRetryResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging recovery is not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -17954,8 +17984,7 @@ paths:
         Re-runs the connect sequence against the new token and repoints the row in place. The
         connection stays live throughout — there is no registration to be mid-flight — and the row
         survives, so captured history and every channel identity binding survive the rotation;
-        provider user ids are global, so identities keep resolving even when the new token belongs
-        to a different bot.
+        provider user ids keep resolving. Switching to another bot archives its old business links; owners must link and obtain approval again.
 
         The ingress cursor RESTARTS, because a provider's update sequence is per bot: inheriting
         the outgoing bot's position would ask the incoming bot for updates numbered beyond
@@ -18186,9 +18215,9 @@ paths:
       description: |
         Seals the access token and the app secret in the credential store and makes a live
         connection for the phone number. No call to Meta is made. The response carries the
-        webhook verify token once; paste it into the Meta app's webhook settings together with
-        `<public_base_url>/v1/channel-events/whatsapp`. Margince keeps no copy the admin can read
-        again, so a lost verify token means disconnecting the number and connecting it again.
+        webhook verification token; paste it into Meta's webhook settings with the URL shown in
+        Setup guide. A human admin can retrieve the token through the verification endpoint.
+        The access token and app secret are never returned.
 
         One live connection exists per phone number: connecting a number that is already
         connected is a `409`.
@@ -18246,6 +18275,66 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '503':
           description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/whatsapp/{id}/verification:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Connectors]
+      operationId: getWhatsAppConnectionVerification
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Read the webhook verification token for provider setup.
+      description: Admin only. Reads the verification token from the credential store. Does not return the access token or app secret. Never cache the response.
+      responses:
+        '200':
+          description: The connection and its webhook verification token.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnectionCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/whatsapp/{id}/credentials:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Connectors]
+      operationId: updateWhatsAppConnectionCredentials
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Replace the account credentials without disconnecting capture.
+      description: Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateWhatsAppCredentialsRequest' }
+      responses:
+        '200':
+          description: The connection with replaced credentials. No secret is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnection' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -18372,6 +18461,39 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '503':
           description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/zalo-oa/{id}/credentials:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Connectors]
+      operationId: updateZaloOAConnectionCredentials
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Replace the account credentials without disconnecting capture.
+      description: Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateZaloOACredentialsRequest' }
+      responses:
+        '200':
+          description: The connection with replaced credentials. No secret is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloOAConnection' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -50002,13 +50124,17 @@ components:
       description: One Zalo Official Account connected to your company. No secret is part of it.
       required: [id, oaId, appId, displayName, status, connectedAt]
       properties:
+        webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
+        lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
+        lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. Later success does not hide retained failed events. }
         id: { type: string, format: uuid }
         oaId: { type: string, description: 'Zalo''s id of the Official Account, the key a webhook event is matched to its connection by.' }
         appId: { type: string, description: The Zalo app that serves the Official Account. }
         displayName: { type: string }
         status:
           type: string
-          description: '`reauth_required` when Zalo refused the refresh token, so the Official Account must be disconnected and connected again with fresh tokens.'
+          description: '`reauth_required` when access needs repair. Replace credentials in place with a fresh grant.'
           enum: [connected, reauth_required, disconnected]
           x-extensible-enum: true
         connectedAt: { type: string, format: date-time }
@@ -50074,6 +50200,10 @@ components:
         account is stored until an admin approves it.
       required: [id, accountId, ownerLabel, status, connectedAt]
       properties:
+        canAskColleagues: { type: [boolean, 'null'], readOnly: true, description: Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. }
+        lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent admitted business event. }
+        lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent successfully processed business event. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. }
         id: { type: string, format: uuid }
         accountId:
           type: string
@@ -50106,6 +50236,7 @@ components:
       type: object
       required: [mail_visibility, confirm]
       properties:
+        readerTeamId: { type: string, format: uuid, description: The team that reads the account. Omit to keep the current team. }
         mail_visibility: { type: string, enum: [held, shared, classified], description: '`classified` is refused with `422`.' }
         confirm: { type: boolean, description: 'Must be true: the change decides what every reader of the seat sees.' }
     TelegramBusinessConnectionListResponse:
@@ -50113,11 +50244,34 @@ components:
       required: [data]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/TelegramBusinessConnection' } }
+    UpdateWhatsAppCredentialsRequest:
+      type: object
+      required: [accessToken, appSecret]
+      properties:
+        accessToken: { type: string, minLength: 1, maxLength: 8192 }
+        appSecret: { type: string, minLength: 1, maxLength: 8192 }
+    UpdateZaloOACredentialsRequest:
+      type: object
+      required: [accessToken, refreshToken, appSecret, oaSecretKey]
+      properties:
+        accessToken: { type: string, minLength: 1, maxLength: 8192 }
+        refreshToken: { type: string, minLength: 1, maxLength: 8192 }
+        appSecret: { type: string, minLength: 1, maxLength: 8192 }
+        oaSecretKey: { type: string, minLength: 1, maxLength: 8192 }
+    ChatCaptureRetryResponse:
+      type: object
+      required: [retried]
+      properties:
+        retried: { type: integer, minimum: 0, description: Events queued for another attempt. }
     WhatsAppConnection:
       type: object
       description: One WhatsApp Business phone number connected to your company. No secret is part of it.
       required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt]
       properties:
+        webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
+        lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
+        lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. Later success does not hide retained failed events. }
         id: { type: string, format: uuid }
         wabaId: { type: string, description: The WhatsApp Business Account id. }
         phoneNumberId: { type: string, description: 'Meta''s id of the phone number, the key a webhook item is matched to its connection by.' }
@@ -50164,7 +50318,7 @@ components:
         connection: { $ref: '#/components/schemas/WhatsAppConnection' }
         verifyToken:
           type: string
-          description: The token Meta sends in the webhook subscription check. Made by the server and shown only in this response.
+          description: The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
     WhatsAppWebhookDelivery:
       type: object
       description: One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here.

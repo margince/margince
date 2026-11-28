@@ -74,6 +74,7 @@ func registerZaloTokenRenew(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 // call, so this option may come before WithKeyvault.
 func WithZaloOAEdge(inserter *jobs.Runner) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
+		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
 		db := InstallationDB(pool)
 		s.channelHandlers = s.WithZaloEvents(capture.NewZaloEventHandlers(&zaloedge.Receiver{
 			Endpoints: capture.NewZaloEdge(db, func() keyvault.Vault { return s.vault }, s.log),

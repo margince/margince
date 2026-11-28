@@ -124,9 +124,10 @@ func overwritesEditedFieldsIn(ctx context.Context, tx pgx.Tx, unit string) (bool
 // The answer is the same fixed conflict whoever asks, because find reads only
 // what the member may see.
 func upsertByOutsideID(
+	ctx context.Context,
 	find func() (ids.UUID, bool, error), create func() (ids.UUID, error), update func(ids.UUID) error,
 ) (ids.UUID, error) {
-	id, found, err := find()
+	id, found, err := lookupOutsideID(ctx, find)
 	if err != nil {
 		return ids.Nil, err
 	}
@@ -136,11 +137,21 @@ func upsertByOutsideID(
 			return id, err
 		}
 		var again bool
-		if id, again, err = find(); err != nil || !again {
+		if id, again, err = lookupOutsideID(ctx, find); err != nil || !again {
 			return ids.Nil, errors.Join(apperrors.ErrConflict, err)
 		}
 	}
 	return id, update(id)
+}
+
+// A credential can change while a lookup waits on its lock. A fresh snapshot
+// must check that authority again before the landing writes anything.
+func lookupOutsideID(ctx context.Context, find func() (ids.UUID, bool, error)) (id ids.UUID, found bool, err error) {
+	err = storekit.RetryLockCycles(ctx, func() error {
+		id, found, err = find()
+		return err
+	})
+	return id, found, err
 }
 
 func (l crmLanding) company(ctx context.Context, key string, f extension.CompanyFields) (extension.Ref, []string, error) {
@@ -181,7 +192,7 @@ func (l crmLanding) company(ctx context.Context, key string, f extension.Company
 		in.AdoptSource = adopt
 		return l.contacts.ApplyCompanyUpdate(ctx, ids.From[ids.CompanyKind](id), in)
 	}
-	id, err := upsertByOutsideID(find, create, update)
+	id, err := upsertByOutsideID(ctx, find, create, update)
 	if err == nil {
 		err = l.contacts.RecordOfferedValues(ctx, ids.From[ids.CompanyKind](id), l.system, offeredCompanyFields(f))
 	}
@@ -336,7 +347,7 @@ func (l crmLanding) deal(ctx context.Context, key string, f extension.DealFields
 		skipped, err = l.moveDeal(ctx, id, stage, f)
 		return err
 	}
-	id, err := upsertByOutsideID(find, create, update)
+	id, err := upsertByOutsideID(ctx, find, create, update)
 	if err == nil {
 		err = l.relink(ctx, f.RelinkActivities, string(recordTypeDeal), id)
 	}

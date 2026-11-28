@@ -880,7 +880,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-20 columns · primary key `(id)` · referenced by 3 foreign keys
+21 columns · primary key `(id)` · referenced by 3 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -888,6 +888,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `account_id` | `text` |  |  |
 | `address` | `text` |  | The web address of a self-hosted provider's install (Dispact). |
 | `approved_at` | `timestamp with time zone` |  |  |
+| `business_can_reply` | `boolean` |  |  |
 | `channel_id` | `text` | yes |  |
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |

@@ -11620,6 +11620,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry failed chat events whose originals are still retained.
+         * @description Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
+         *     A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
+         *     Does not fetch history from the provider or recreate erased originals.
+         */
+        post: operations["retryChatConnectionEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/{id}": {
         parameters: {
             query?: never;
@@ -11647,8 +11672,7 @@ export interface paths {
          * @description Re-runs the connect sequence against the new token and repoints the row in place. The
          *     connection stays live throughout — there is no registration to be mid-flight — and the row
          *     survives, so captured history and every channel identity binding survive the rotation;
-         *     provider user ids are global, so identities keep resolving even when the new token belongs
-         *     to a different bot.
+         *     provider user ids keep resolving. Switching to another bot archives its old business links; owners must link and obtain approval again.
          *
          *     The ingress cursor RESTARTS, because a provider's update sequence is per bot: inheriting
          *     the outgoing bot's position would ask the incoming bot for updates numbered beyond
@@ -11778,9 +11802,9 @@ export interface paths {
          * Connect a WhatsApp Business number to your company.
          * @description Seals the access token and the app secret in the credential store and makes a live
          *     connection for the phone number. No call to Meta is made. The response carries the
-         *     webhook verify token once; paste it into the Meta app's webhook settings together with
-         *     `<public_base_url>/v1/channel-events/whatsapp`. Margince keeps no copy the admin can read
-         *     again, so a lost verify token means disconnecting the number and connecting it again.
+         *     webhook verification token; paste it into Meta's webhook settings with the URL shown in
+         *     Setup guide. A human admin can retrieve the token through the verification endpoint.
+         *     The access token and app secret are never returned.
          *
          *     One live connection exists per phone number: connecting a number that is already
          *     connected is a `409`.
@@ -11816,6 +11840,52 @@ export interface paths {
          *     both with `422`. The request must carry `confirm: true`. Admin only, in a signed-in session.
          */
         patch: operations["updateWhatsAppConnectionVisibility"];
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the webhook verification token for provider setup.
+         * @description Admin only. Reads the verification token from the credential store. Does not return the access token or app secret. Never cache the response.
+         */
+        get: operations["getWhatsAppConnectionVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace the account credentials without disconnecting capture.
+         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         */
+        patch: operations["updateWhatsAppConnectionCredentials"];
         trace?: never;
     };
     "/channel-connections/whatsapp/{id}": {
@@ -11897,6 +11967,29 @@ export interface paths {
          *     The request must carry `confirm: true`. Admin only, in a signed-in session.
          */
         patch: operations["updateZaloOAConnectionVisibility"];
+        trace?: never;
+    };
+    "/channel-connections/zalo-oa/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace the account credentials without disconnecting capture.
+         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         */
+        patch: operations["updateZaloOAConnectionCredentials"];
         trace?: never;
     };
     "/channel-connections/zalo-oa/{id}": {
@@ -34714,6 +34807,23 @@ export interface components {
         };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /**
+             * Format: uri
+             * @description Configured public webhook URL. Absent until the operator configures a public API origin.
+             */
+            readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description Most recent authenticated event accepted for processing.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent event processed successfully. This does not attest a complete capture interval.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -34722,7 +34832,7 @@ export interface components {
             appId: string;
             displayName: string;
             /**
-             * @description `reauth_required` when Zalo refused the refresh token, so the Official Account must be disconnected and connected again with fresh tokens.
+             * @description `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
              * @enum {string}
              */
             status: "connected" | "reauth_required" | "disconnected";
@@ -34781,6 +34891,20 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
+            readonly canAskColleagues?: boolean | null;
+            /**
+             * Format: date-time
+             * @description Most recent admitted business event.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent successfully processed business event.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The owner's Telegram user id, the key a repeated link keeps its row by. */
@@ -34827,6 +34951,11 @@ export interface components {
         };
         UpdateTelegramBusinessConnectionVisibilityRequest: {
             /**
+             * Format: uuid
+             * @description The team that reads the account. Omit to keep the current team.
+             */
+            readerTeamId?: string;
+            /**
              * @description `classified` is refused with `422`.
              * @enum {string}
              */
@@ -34837,8 +34966,39 @@ export interface components {
         TelegramBusinessConnectionListResponse: {
             data: components["schemas"]["TelegramBusinessConnection"][];
         };
+        UpdateWhatsAppCredentialsRequest: {
+            accessToken: string;
+            appSecret: string;
+        };
+        UpdateZaloOACredentialsRequest: {
+            accessToken: string;
+            refreshToken: string;
+            appSecret: string;
+            oaSecretKey: string;
+        };
+        ChatCaptureRetryResponse: {
+            /** @description Events queued for another attempt. */
+            retried: number;
+        };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /**
+             * Format: uri
+             * @description Configured public webhook URL. Absent until the operator configures a public API origin.
+             */
+            readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description Most recent authenticated event accepted for processing.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent event processed successfully. This does not attest a complete capture interval.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */
@@ -34886,7 +35046,7 @@ export interface components {
         };
         WhatsAppConnectionCreated: {
             connection: components["schemas"]["WhatsAppConnection"];
-            /** @description The token Meta sends in the webhook subscription check. Made by the server and shown only in this response. */
+            /** @description The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint. */
             verifyToken: string;
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
@@ -87605,6 +87765,42 @@ export interface operations {
             };
         };
     };
+    retryChatConnectionEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of retained ingest jobs queued for another attempt. Author-question retries are tracked separately. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatCaptureRetryResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging recovery is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     disconnectChannel: {
         parameters: {
             query?: never;
@@ -87954,6 +88150,83 @@ export interface operations {
             };
         };
     };
+    getWhatsAppConnectionVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection and its webhook verification token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateWhatsAppConnectionCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWhatsAppCredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection with replaced credentials. No secret is returned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnection"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     disconnectWhatsAppConnection: {
         parameters: {
             query?: never;
@@ -88087,6 +88360,47 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateZaloOAConnectionCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateZaloOACredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection with replaced credentials. No secret is returned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloOAConnection"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;

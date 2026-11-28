@@ -211,11 +211,8 @@ func mailReplyContact(ctx context.Context, tx pgx.Tx, email string) (ids.Contact
 	return contactID, true, nil
 }
 
-// channelReplyContact is the same resolution on a channel identity — the key a
-// messaging connector names its human by, where mail names an address. The
-// binding is unique per live identity (uq_contact_channel_identity is partial on
-// archived_at IS NULL), so this needs no ordering tiebreak the way the mail
-// lookup needs is_primary.
+// The live identity index makes this binding unambiguous within its account
+// scope, so no ordering tiebreak is needed.
 func channelReplyContact(ctx context.Context, tx pgx.Tx, ci connector.ChannelIdentity) (ids.ContactID, bool, error) {
 	if ci.Provider == "" || ci.ChannelUserID == "" {
 		// shapeChannel already guarantees both halves, exactly as shapeMail

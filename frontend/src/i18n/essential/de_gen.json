@@ -5476,7 +5476,7 @@
   "meeting.transcriptText": "Transkripttext",
   "meeting.transcriptFileRetry": "Das Transkript ist gespeichert. Die Originaldatei wurde nicht angehängt. Speichere erneut, um den Upload zu wiederholen.",
   "meeting.internalNotes": "Interne Notizen zum Termin",
-  "meeting.internalNotesHelp": "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Sie werden nicht zur Kalendereinladung hinzugefügt.",
+  "meeting.internalNotesHelp": "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Die Notizen stehen nicht in der Kalendereinladung.",
   "worklist.verb.meetingCalendarManaged": "Titel und Datum folgen der Kalendereinladung. Notizen bleiben in Margince.",
   "worklist.verb.retry": "Erneut ausführen",
   "worklist.verb.retryStarted": "Regel wird erneut ausgeführt…",

@@ -251,6 +251,7 @@ func setupTelegram(t *testing.T) *telegramEnv {
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
 		compose.WithKeyvault(vault),
+		compose.WithChatLinks(inserter, true, nil),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Telegram Admin")
 

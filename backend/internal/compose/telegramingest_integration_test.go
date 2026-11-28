@@ -156,7 +156,7 @@ func TestIngestWorkerReestablishesWorkspaceContextFromArgs(t *testing.T) {
 type uniqueViolationSink struct{}
 
 func (uniqueViolationSink) Upsert(context.Context, connector.NormalizedRecord) (datasource.EntityRef, error) {
-	return datasource.EntityRef{}, &pgconn.PgError{Code: "23505", ConstraintName: "uq_contact_channel_identity"}
+	return datasource.EntityRef{}, &pgconn.PgError{Code: "23505", ConstraintName: "uq_contact_channel_identity_scoped"}
 }
 
 // A unique violation during capture is retryable, never poison.
@@ -181,7 +181,7 @@ func TestIngestWorkerTreatsAUniqueViolationAsRetryable(t *testing.T) {
 		t.Errorf("got %v, want an error still classifiable as a unique violation (the worker rewrapped rather than propagated it)", err)
 	}
 	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "uq_contact_channel_identity" {
+	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "uq_contact_channel_identity_scoped" {
 		t.Errorf("got %v, want the original constraint name preserved", err)
 	}
 }

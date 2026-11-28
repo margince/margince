@@ -216,7 +216,7 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 // posture change a shared mailbox's PATCH makes on the account's seat. The
 // visibility is held or shared, `shared` needs the workspace opt-in, and the
 // admin confirms. read loads the changed connection in the same transaction.
-func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider string, id ids.UUID, posture string, confirmed bool,
+func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider string, id ids.UUID, posture string, confirmed bool, readerTeam ids.UUID,
 	read func(tx pgx.Tx) error,
 ) error {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
@@ -237,7 +237,7 @@ func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider
 			}
 			return err
 		}
-		if err := changeSeatPostureTx(ctx, tx, seat, posture); err != nil {
+		if err := changeSeatPostureTx(ctx, tx, seat, posture, readerTeam); err != nil {
 			return err
 		}
 		return read(tx)

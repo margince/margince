@@ -13730,6 +13730,36 @@ export const en = {
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
   "connectors.provTelegram": "Telegram",
+  "connectors.business.retryEvents": "Retry failed events",
+  "connectors.business.retryResult_one":
+    "Queued {count} retained event for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.retryResult_other":
+    "Queued {count} retained events for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.setup": "Setup guide",
+  "connectors.business.webhookUrl": "Webhook URL",
+  "connectors.business.publicUrlMissing":
+    "Ask your operator to configure the public API address before subscribing the webhook.",
+  "connectors.business.whatsappSetup":
+    "First complete Meta Coexistence onboarding to keep using the Business app. In Meta, subscribe this app to the WhatsApp Business Account, configure the webhook URL and verification token, and subscribe messages and smb_message_echoes.",
+  "connectors.business.zaloSetup":
+    "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+  "connectors.business.testSetup":
+    "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
+  "connectors.business.historyLimit":
+    "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
+  "connectors.business.showVerifyToken": "Show verification token",
+  "connectors.business.replaceCredentials": "Replace credentials",
+  "connectors.business.replaceHelp":
+    "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.awaiting": "Awaiting first event",
+  "connectors.business.receiving": "Events received",
+  "connectors.business.attention": "Needs attention",
+  "connectors.business.permissionHelp":
+    "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
+  "connectors.business.processingError":
+    "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
+  "connectors.business.lastReceived": "Last event received {date}",
+  "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -13752,12 +13782,9 @@ export const en = {
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.verifyToken": "Webhook verification token",
   "connectors.business.verifyHelp":
-    "Copy this token into Meta’s webhook settings before closing. It appears only once.",
-  "connectors.business.tokenDiscard":
-    "The verification token appears only once. Close without copying it?",
-  "connectors.business.reauth": "Needs reconnection",
+    "Copy this token into Meta’s webhook settings. You can retrieve it again from Setup guide.",
   "connectors.business.reauthHelp":
-    "Access expired. Disconnect the account and connect it again with fresh credentials.",
+    "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
@@ -13788,21 +13815,24 @@ export const en = {
   "connectors.telegramConnectedAs": "Connected as @{username}.",
   "connectors.telegramConnectFailed": "Bot not connected",
 
+  "connectors.tgbiz.replyPermissionMissing":
+    "The bot cannot ask colleagues who wrote a forward. Allow replies in Telegram and approve the changed link again.",
+  "connectors.tgbiz.approveBeforeTest":
+    "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
-    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram.",
+    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Opens Telegram, then Settings, then Telegram Business, then Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
-    "The account then shows here as Waiting for approval. Nothing from it is captured until an admin approves it.",
+    "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusConnected": "Connected",
   "connectors.tgbiz.statusOff": "Switched off in Telegram",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -13818,12 +13848,12 @@ export const en = {
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",
   "connectors.tgbiz.visibilityWarning":
-    "This applies to messages the account captures after the change. Messages held before stay held.",
+    "Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.",
   "connectors.tgbiz.visibilityHeldHint":
     "Only the reader team can read a message.",
   "connectors.tgbiz.visibilitySharedHint":
     "A message follows the sharing of the contact it is filed on.",
-  "connectors.tgbiz.visibilityConfirm": "Change visibility",
+  "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
     "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
@@ -16045,7 +16075,7 @@ export const en = {
   "sharedMailboxes.address": "Mailbox address",
   "sharedMailboxes.readerTeam": "Team that reads it",
   "sharedMailboxes.readerTeamPlaceholder": "Choose a team",
-  "sharedMailboxes.visibility": "Mail visibility",
+  "sharedMailboxes.visibility": "Message visibility",
   "sharedMailboxes.visibilityHeld": "Held",
   "sharedMailboxes.visibilityShared": "Shared",
   "sharedMailboxes.visibilityHeldHint":
@@ -18523,6 +18553,8 @@ export const en = {
   "account.chatWhatsapp": "WhatsApp account",
   "account.chatTelegram": "Telegram account",
   "account.chatZalo": "Zalo account",
+  "account.chatZaloSubmissionHelp":
+    "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
   "account.chatHelp":
     "Confirm your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":

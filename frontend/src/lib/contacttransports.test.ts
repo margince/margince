@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
+import threadCases from "../../../backend/internal/shared/ports/connector/testdata/capture-only-threads.json";
 import type { components } from "../api/schema";
 import { translate, type useT } from "../i18n";
 import type { Transport } from "./contacttransports";
@@ -276,3 +277,76 @@ describe("transportsFor", () => {
     expect(got[0].anchorId).toBe("newest");
   });
 });
+
+it.each(["whatsapp", "telegram", "zalo_oa"])(
+  "does not offer a reply into a %s business conversation",
+  (provider) => {
+    const business = {
+      ...aMessage(provider, "business", AS_OF),
+      thread_key: `${provider}:biz:account:customer`,
+    };
+    const view = contact({
+      reachable: [{ provider, reachable: true, since: AS_OF }],
+      activities: [business],
+    });
+    expect(transportsFor(view, nameProvider, say)).toEqual([]);
+  },
+);
+
+it("can still offer a Telegram bot conversation beside a newer Business conversation", () => {
+  const provider = "telegram";
+  const business = {
+    ...aMessage(provider, "business", AS_OF),
+    thread_key: "telegram:biz:account:customer",
+  };
+  const bot = {
+    ...aMessage(provider, "bot", "2026-08-19T10:00:00Z"),
+    thread_key: "telegram:42:customer",
+  };
+  const view = contact({
+    reachable: [{ provider, reachable: true, since: AS_OF }],
+    activities: [business, bot],
+  });
+  expect(transportsFor(view, nameProvider, say)).toEqual([
+    { id: provider, label: nameProvider(provider), anchorId: "bot" },
+  ]);
+});
+
+it.each(["whatsapp", "telegram", "zalo_oa"])(
+  "does not anchor a %s business reply on an available ordinary transport",
+  (provider) => {
+    const business = {
+      ...aMessage(provider, "business", AS_OF),
+      thread_key: `${provider}:biz:account:customer`,
+    };
+    const view = contact({
+      reachable: [{ provider, reachable: true, since: AS_OF }],
+      activities: [business, aMessage(provider, "ordinary", AS_OF)],
+    });
+    const transports = transportsFor(view, nameProvider, say);
+    expect(transports).toHaveLength(1);
+    expect(transportForActivity(transports, view, business.id)).toEqual({
+      chosen: undefined,
+      stale: true,
+    });
+  },
+);
+
+it.each(threadCases)(
+  "shares the server policy for $provider/$thread",
+  (item) => {
+    const message = {
+      ...aMessage(item.provider, "anchor", AS_OF),
+      thread_key: item.thread,
+    };
+    const view = contact({
+      reachable: [{ provider: item.provider, reachable: true, since: AS_OF }],
+      activities: [message],
+    });
+    const transports = transportsFor(view, nameProvider, say);
+    expect(transports.length === 0).toBe(item.captureOnly);
+    expect(transportForActivity(transports, view, message.id).stale).toBe(
+      item.captureOnly,
+    );
+  },
+);

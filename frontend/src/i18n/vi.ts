@@ -13461,6 +13461,36 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
   "connectors.provTelegram": "Telegram",
+  "connectors.business.retryEvents": "Thử lại sự kiện lỗi",
+  "connectors.business.retryResult_one":
+    "Đã xếp hàng {count} sự kiện còn lưu để thử lại. Không thể khôi phục sự kiện nhà cung cấp chưa gửi đến.",
+  "connectors.business.retryResult_other":
+    "Đã xếp hàng {count} sự kiện còn lưu để thử lại. Không thể khôi phục sự kiện nhà cung cấp chưa gửi đến.",
+  "connectors.business.setup": "Hướng dẫn thiết lập",
+  "connectors.business.webhookUrl": "URL webhook",
+  "connectors.business.publicUrlMissing":
+    "Liên hệ bộ phận vận hành để cấu hình địa chỉ API công khai trước khi đăng ký webhook.",
+  "connectors.business.whatsappSetup":
+    "Hoàn tất quy trình Coexistence của Meta trước để tiếp tục dùng ứng dụng Business. Đăng ký ứng dụng với WhatsApp Business Account, cấu hình URL webhook và mã xác minh, rồi đăng ký messages và smb_message_echoes.",
+  "connectors.business.zaloSetup":
+    "Cấp quyền cho ứng dụng Zalo truy cập Official Account này. Cấu hình URL webhook và bật sự kiện tin nhắn khách hàng cùng tin nhắn gửi từ OA Admin. Chỉ Margince được dùng refresh token đã nhập.",
+  "connectors.business.testSetup":
+    "Gửi tin nhắn thử từ khách hàng và trả lời trong ứng dụng của nhà cung cấp. Kiểm tra cả hai xuất hiện một lần trong Lịch sử của đúng liên hệ.",
+  "connectors.business.historyLimit":
+    "Thu thập bắt đầu sau khi thiết lập. Không nhập các cuộc trò chuyện cũ. Tài khoản không có tin nhắn chưa chứng minh kết nối hoạt động tốt.",
+  "connectors.business.showVerifyToken": "Hiện mã xác minh",
+  "connectors.business.replaceCredentials": "Thay thông tin xác thực",
+  "connectors.business.replaceHelp":
+    "Nhập thông tin xác thực mới cho cùng tài khoản. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+  "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
+  "connectors.business.receiving": "Đã nhận sự kiện",
+  "connectors.business.attention": "Cần xử lý",
+  "connectors.business.permissionHelp":
+    "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
+  "connectors.business.processingError":
+    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+  "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
+  "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -13483,12 +13513,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
   "connectors.business.verifyToken": "Mã xác minh webhook",
   "connectors.business.verifyHelp":
-    "Sao chép mã này vào cài đặt webhook của Meta trước khi đóng. Mã chỉ hiển thị một lần.",
-  "connectors.business.tokenDiscard":
-    "Mã xác minh chỉ hiển thị một lần. Đóng mà không sao chép?",
-  "connectors.business.reauth": "Cần kết nối lại",
+    "Sao chép mã này vào cài đặt webhook của Meta. Có thể xem lại mã trong Hướng dẫn thiết lập.",
   "connectors.business.reauthHelp":
-    "Quyền truy cập đã hết hạn. Ngắt kết nối rồi kết nối lại bằng thông tin truy cập mới.",
+    "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",
@@ -13519,21 +13546,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
   "connectors.telegramConnectFailed": "Không thể kết nối bot",
 
+  "connectors.tgbiz.replyPermissionMissing":
+    "Bot chưa được phép hỏi đồng nghiệp ai là tác giả tin nhắn chuyển tiếp. Cho phép trả lời trong Telegram rồi duyệt lại kết nối đã thay đổi.",
+  "connectors.tgbiz.approveBeforeTest":
+    "Duyệt tài khoản này trước khi thử thu thập. Tin nhắn nhận trước khi duyệt bị loại bỏ.",
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
   "connectors.tgbiz.intro":
-    "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram.",
+    "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
   "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
   "connectors.tgbiz.step1":
-    "Mở Telegram, rồi Cài đặt, Telegram Business, Chatbots.",
+    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Telegram Business, Chatbots.",
   "connectors.tgbiz.step2":
     "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
   "connectors.tgbiz.step3":
-    "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Không có gì được ghi nhận cho đến khi quản trị viên phê duyệt.",
+    "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
-  "connectors.tgbiz.statusConnected": "Đã kết nối",
   "connectors.tgbiz.statusOff": "Đã tắt trong Telegram",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
@@ -13550,11 +13580,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hãy chọn nhóm đọc tin nhắn của tài khoản này.",
   "connectors.tgbiz.visibilityTitle": "Đổi nhóm đọc tin nhắn của {owner}",
   "connectors.tgbiz.visibilityWarning":
-    "Thay đổi này áp dụng cho tin nhắn tài khoản ghi nhận sau thay đổi. Tin nhắn đã được giữ riêng trước đó vẫn được giữ riêng.",
+    "Đổi chế độ hiển thị áp dụng cho tin nhắn mới. Tin nhắn đã giữ riêng vẫn giữ riêng. Đổi nhóm đọc cũng chuyển quyền truy cập lịch sử đang giữ riêng của tài khoản.",
   "connectors.tgbiz.visibilityHeldHint": "Chỉ nhóm đọc được đọc tin nhắn.",
   "connectors.tgbiz.visibilitySharedHint":
     "Tin nhắn theo chế độ chia sẻ của liên hệ mà nó được gắn vào.",
-  "connectors.tgbiz.visibilityConfirm": "Đổi chế độ hiển thị",
+  "connectors.tgbiz.visibilityConfirm": "Đổi quyền truy cập",
   "connectors.tgbiz.approveConflict":
     "Không thể phê duyệt tài khoản này. Hoặc chủ tài khoản đã tắt liên kết trong Telegram (hãy nhờ họ liên kết lại bot), hoặc nhóm này khác với nhóm đang đọc tài khoản. Danh sách đã được tải lại.",
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
@@ -15713,7 +15743,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sharedMailboxes.address": "Địa chỉ hộp thư",
   "sharedMailboxes.readerTeam": "Nhóm đọc hộp thư",
   "sharedMailboxes.readerTeamPlaceholder": "Chọn nhóm",
-  "sharedMailboxes.visibility": "Ai xem được thư",
+  "sharedMailboxes.visibility": "Phạm vi hiển thị tin nhắn",
   "sharedMailboxes.visibilityHeld": "Giữ riêng",
   "sharedMailboxes.visibilityShared": "Chia sẻ",
   "sharedMailboxes.visibilityHeldHint":
@@ -18218,6 +18248,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatWhatsapp": "Tài khoản WhatsApp",
   "account.chatTelegram": "Tài khoản Telegram",
   "account.chatZalo": "Tài khoản Zalo",
+  "account.chatZaloSubmissionHelp":
+    "Tin nhắn bạn gửi đến OA công ty được xem là nội dung gửi về khách hàng. Trả lời câu hỏi về tác giả bằng thẻ liên hệ của khách hàng.",
   "account.chatHelp":
     "Xác nhận tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
   "account.chatCode":
