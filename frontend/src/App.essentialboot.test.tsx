@@ -9,18 +9,17 @@ import { memoryStorage, sessionOnlyFetch } from "./testing/appharness";
 // every language, and the screen's column waits for the complete one.
 
 const COMPLETE = ["./i18n/en", "./i18n/de", "./i18n/vi"];
-let releaseComplete = () => {};
+// Held as well: the shell word asserted below is the rail's loading
+// placeholder, and the rail's chunk, landing before the assertion, removes it.
+const AGENT_RAIL = "./app/agentrail";
+// Never released: an import released in teardown would land in the next
+// test's module state, and that test would not be held.
+const neverArrives = new Promise<never>(() => {});
 
 beforeEach(() => {
   vi.resetModules();
-  const arrived = new Promise<void>((resolve) => {
-    releaseComplete = resolve;
-  });
-  for (const path of COMPLETE)
-    vi.doMock(path, async () => {
-      await arrived;
-      return vi.importActual(path);
-    });
+  for (const path of [...COMPLETE, AGENT_RAIL])
+    vi.doMock(path, () => neverArrives);
   vi.stubGlobal("localStorage", memoryStorage());
   vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal("fetch", vi.fn(sessionOnlyFetch()));
@@ -29,8 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  releaseComplete();
-  for (const path of COMPLETE) vi.doUnmock(path);
+  for (const path of [...COMPLETE, AGENT_RAIL]) vi.doUnmock(path);
   vi.unstubAllGlobals();
   window.location.hash = "";
 });
