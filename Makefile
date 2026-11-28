@@ -830,7 +830,7 @@ fe-bundle:
 	$(MAKE) fe-storybook
 
 ## fe-storybook — build the Storybook catalog in test mode: stories must compile and
-## register; docgen and tree-shaking are off. `pnpm build-storybook` stays full.
+## register; source maps, docgen and tree-shaking are off. `pnpm build-storybook` stays full.
 fe-storybook:
 	cd frontend && pnpm install --frozen-lockfile && pnpm build-storybook --test
 

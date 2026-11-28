@@ -7,7 +7,7 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: { name: "@storybook/react-vite", options: {} },
   // Test mode keeps the MDX page, its blocks, the docs addon and autodocs.
-  // So it registers and checks what a full build does; only docgen and tree-shaking go.
+  // So it registers and checks what a full build does; only source maps, docgen and tree-shaking go.
   build: {
     test: {
       disableMDXEntries: false,
