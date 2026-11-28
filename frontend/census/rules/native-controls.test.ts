@@ -600,6 +600,17 @@ describe("the native-control detector sees what it claims to", () => {
   });
 });
 
+describe("the second read as TSX", () => {
+  it.each(["a.js", "a.mjs", "a.cjs", "a.ts", "a.mts", "a.cts"])(
+    "ends for %s and still reports its JSX",
+    (name) => {
+      expect(
+        findNativeControls(name, "export const A = () => <select />;"),
+      ).toEqual(["1: <select>"]);
+    },
+  );
+});
+
 describe("the native-controls rule", () => {
   it("reports a planted dropdown through its own corpus and visit", () => {
     const path = join(srcDir, "features", "planted.tsx");

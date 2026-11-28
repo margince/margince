@@ -21,7 +21,11 @@
 import { join } from "node:path";
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
-import { parseSource, scriptKindFor } from "../../scripts/lib/source-tree";
+import {
+  parseSource,
+  scriptKindFor,
+  tsxNameFor,
+} from "../../scripts/lib/source-tree";
 import { type CensusFile, type CensusRule, srcDir } from "../tree";
 
 /** The roles a native input already carries. */
@@ -78,7 +82,7 @@ export function findTickSpellings(path: string, text: string): string[] {
   // A non-TSX file is read again as TSX: JSX the first parse cannot see
   // yields no nodes and would pass unseen (native-controls.census.ts).
   if (scriptKindFor(path) !== ts.ScriptKind.TSX) {
-    for (const hit of findTickSpellings(`${path}x`, text)) {
+    for (const hit of findTickSpellings(tsxNameFor(path), text)) {
       if (!found.includes(hit)) found.push(hit);
     }
   }

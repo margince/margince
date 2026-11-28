@@ -16,7 +16,7 @@
 // offered currencies (`format/currencychoices.ts`), and a computed key.
 
 import ts from "typescript";
-import { mayHoldLiteral } from "../../scripts/lib/literal-text";
+import { cookedText } from "../../scripts/lib/literal-text";
 import { parseSource } from "../../scripts/lib/source-tree";
 import type { CensusFile, CensusRule } from "../tree";
 
@@ -172,19 +172,21 @@ const CURRENCY_TABLE_OWNERS: ReadonlySet<string> = new Set([
   "src/api/schema.d.ts",
 ]);
 
-// Whether a file is worth parsing. A table needs two codes, and an escape can
-// spell a code the characters do not show.
+const CODE = new RegExp([...CURRENCY_CODES].join("|"));
+
+// Whether a file is worth parsing. A table needs two code tokens, and a switch
+// may name one code twice. An escape can spell a code the characters do not show.
 export function mayHoldTable(
   source: string | Readonly<{ text: string }>,
 ): boolean {
   const file = typeof source === "string" ? { text: source } : source;
-  let seen = 0;
-  for (const code of CURRENCY_CODES) {
-    if (mayHoldLiteral(file, code) && ++seen === 2) {
-      return true;
-    }
-  }
-  return false;
+  const twice = (text: string) => {
+    const first = text.search(CODE);
+    return first !== -1 && text.slice(first + 1).search(CODE) !== -1;
+  };
+  return (
+    twice(file.text) || (file.text.includes("\\") && twice(cookedText(file)))
+  );
 }
 
 const judged = (file: CensusFile) =>

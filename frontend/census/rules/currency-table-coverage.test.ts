@@ -29,6 +29,11 @@ describe("a currency", () => {
       1,
     ],
     [
+      "a switch naming one code twice, once through an escape",
+      'switch (c) { case "\\x45UR": return a; case "EUR": return b; }',
+      1,
+    ],
+    [
       "a scale table, which is the same question asked the other way",
       "const DIGITS = { JPY: 0, VND: 0 };",
       1,

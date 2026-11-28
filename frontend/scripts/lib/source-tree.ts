@@ -154,6 +154,12 @@ export function scriptKindFor(path: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
+// The name a detector parses a non-TSX file under to see its JSX. It always ends
+// in `.tsx`, so a detector that re-reads itself under it stops after one step.
+export function tsxNameFor(path: string): string {
+  return scriptKindFor(path) === ts.ScriptKind.TSX ? path : `${path}.tsx`;
+}
+
 // A unit's screen is shipped UI in the same bundle, so a gate stopping at
 // frontend/src would hold the core to a standard the extension tier escapes.
 export function extensionFrontendFiles(extensionsDir: string): string[] {

@@ -211,6 +211,17 @@ describe("the tick-spelling rule", () => {
   });
 });
 
+describe("the second read as TSX", () => {
+  it.each(["a.js", "a.mjs", "a.cjs", "a.ts", "a.mts", "a.cts"])(
+    "ends for %s and still reports its JSX",
+    (name) => {
+      expect(
+        findTickSpellings(name, 'export const A = <li role={"\\x72adio"} />;'),
+      ).toEqual(['1: role="radio" on <li>']);
+    },
+  );
+});
+
 describe("the tick prefilter", () => {
   it("reads a native tick however its type is spelled", () => {
     expect(

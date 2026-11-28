@@ -48,6 +48,7 @@ import {
   filesUnder,
   parseSource,
   scriptKindFor,
+  tsxNameFor,
 } from "../../scripts/lib/source-tree";
 import { type CensusRule, extensionsDir, repoRoot, srcDir } from "../tree";
 
@@ -138,7 +139,7 @@ export function findNativeControls(path: string, text: string): string[] {
   // This is safe: a `.ts` generic read as TSX yields a type name such as `T` as
   // its tag, never `select`, `option` or `optgroup`.
   if (scriptKindFor(path) !== ts.ScriptKind.TSX) {
-    for (const hit of findNativeControls(`${path}x`, text)) {
+    for (const hit of findNativeControls(tsxNameFor(path), text)) {
       if (!found.includes(hit)) found.push(hit);
     }
   }
