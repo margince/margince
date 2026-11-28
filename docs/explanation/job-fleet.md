@@ -271,8 +271,8 @@ client works no jobs, so it needs none.
 Some stores still read the workspace off the context. Without the binding, an audit entity id, a blob key
 or the name of an advisory lock would carry a zero id.
 
-The jobs that clean up data in archived workspaces run through `runEveryWorkspacePass`, which reads every
-workspace row. They are listed in `everyWorkspaceKinds`, and the middleware leaves them unbound, so they
+The jobs that clean up data in archived workspaces run through `runCleanupPass`, which reads every
+workspace row. They are listed in `cleanupKinds`, and the middleware leaves them unbound, so they
 run when no company is live. The re-embed binds through the search store. It hands its marker back when no company is
 live. It is in `searchBoundKinds` and is left unbound too.
 
@@ -475,7 +475,7 @@ census carries its own floor, `declaredJobKindFloor`, beside the runner it reads
 | `jobbinding_test.go` | a `Work` body that binds a workspace itself, and a worker client built without the binding middleware |
 | `jobfleetwide_test.go` | a `FleetWide` kind that reaches the fleet around the helpers in the allowlist, that holds a SQL write in its own `Work`, or that no worker runs at all. A kind on its waiver list must not fan out |
 | `jobfleetwideshapes_test.go` | the gate above, tested against itself: it proves every shape the tree uses to queue child rows is **accepted**, and the two shapes it exists to reject are rejected. A gate that blocks a writer doing the right thing gets turned off by the writer it stopped |
-| `jobfleetscan_test.go` | a `FROM workspace` read of all workspaces outside the agreed places. Each place must name which of four things it is: a dispatcher listing the fleet, a path that only reads, a boot path, or finding the workspace for an inbound request that has none |
+| `jobfleetscan_test.go` | production code outside `platform/database` that spells the `installation_company` key name, so the installation's company has one reader |
 | `jobfault_test.go` | a `Work` return, or a value set on a named error result, that is not `nil`, `jobs.Fault(…)` or a River control return. Also a worker that logs an error and returns `nil` without an agreed `fault:` block |
 | `jobargscontent_test.go` | an args field the contract does not declare, a scalar with no reason, and a field whose name looks like content, declared `id` with nothing said about it |
 | `jobkindgate_test.go` | the gate on how a worker is registered, tested against itself: the three right ways to register a worker compile, a kind that is not declared does not, and a worker registered under the wrong kind is named. The second half tests the kind that is not declared against the **real** generated union, not a small copy of it |

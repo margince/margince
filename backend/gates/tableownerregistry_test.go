@@ -32,7 +32,6 @@ var tableOwners = map[string]string{
 	"report_edition_question":        "internal/modules/reporting",
 	"report_edition_question_source": "internal/modules/reporting",
 	// identity
-	"workspace":           "internal/modules/identity",
 	"app_user":            "internal/modules/identity",
 	"team":                "internal/modules/identity",
 	"team_membership":     "internal/modules/identity",

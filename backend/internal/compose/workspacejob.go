@@ -28,12 +28,12 @@ func bindInstallation(ctx context.Context, pool *pgxpool.Pool) (context.Context,
 	return ctx, nil
 }
 
-// everyWorkspaceKinds are the jobs that clean up data in every workspace row,
+// cleanupKinds are the jobs that clean up data in every workspace row,
 // archived ones included, and so must run when no company is live. They run
-// through runEveryWorkspacePass, which reads the rows itself, so the binding
-// leaves them alone. TestEveryWorkspaceKindsRunTheEveryWorkspacePass holds the
+// through runCleanupPass, which reads the rows itself, so the binding
+// leaves them alone. TestCleanupKindsRunTheCleanupPass holds the
 // list to the workers.
-var everyWorkspaceKinds = map[string]bool{
+var cleanupKinds = map[string]bool{
 	IdempotencyRetentionArgs{}.Kind(): true,
 	CaptureTraceSweepArgs{}.Kind():    true,
 	StoredObjectReapArgs{}.Kind():     true,
@@ -50,7 +50,7 @@ var searchBoundKinds = map[string]bool{
 // installationBinding is the jobs.Config.BindWorkspace of the worker client.
 func installationBinding(pool *pgxpool.Pool) jobs.BindWorkspace {
 	return func(ctx context.Context, job *rivertype.JobRow) (context.Context, error) {
-		if everyWorkspaceKinds[job.Kind] || searchBoundKinds[job.Kind] {
+		if cleanupKinds[job.Kind] || searchBoundKinds[job.Kind] {
 			return ctx, nil
 		}
 		return bindInstallation(ctx, pool)

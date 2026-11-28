@@ -105,7 +105,7 @@ func setupFinance(t *testing.T) *financeEnv {
 	}
 	connID := e.connection
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,

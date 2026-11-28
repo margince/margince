@@ -206,7 +206,7 @@ func TestADealMarkAnswersByTheCallersRights(t *testing.T) {
 func (w dealEvidenceWorld) otherWorkspace(t *testing.T) (context.Context, ids.UUID) {
 	t.Helper()
 	ws, user := ids.NewV7(), ids.NewV7()
-	if _, err := OwnerConn(t).Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := OwnerConn(t).Exec(context.Background(), `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
 		t.Fatalf("seeding the second workspace: %v", err)
 	}
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())

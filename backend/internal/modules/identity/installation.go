@@ -39,11 +39,6 @@ import (
 // granted a passport.
 var ErrNotBootstrapped = database.ErrNotBootstrapped
 
-// ErrMultipleWorkspaces means the database violates the
-// single-company invariant. Never auto-resolved — an operator
-// explicitly retains one company and archives the rest (ADR-0061 §3).
-var ErrMultipleWorkspaces = database.ErrManyLiveWorkspaces
-
 // installationLockKey serializes bootstrap across concurrently starting
 // processes (pg_advisory_xact_lock). The value is arbitrary but fixed —
 // every binary of this installation must agree on it.
@@ -104,16 +99,14 @@ func (s *Service) BootstrapInstallation(ctx context.Context, create func() (Inst
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		existing, found, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
 		switch {
-		case len(existing) == 1:
-			wsID = existing[0]
+		case found:
+			wsID = ids.From[ids.WorkspaceKind](existing)
 			return nil
-		case len(existing) > 1:
-			return ErrMultipleWorkspaces
 		case create == nil:
 			return ErrNotBootstrapped
 		}
@@ -146,32 +139,13 @@ func (s *Service) InstallationWorkspace(ctx context.Context) (ids.WorkspaceID, e
 // missing company.
 func (s *Service) liveCompany(ctx context.Context) (company ids.WorkspaceID, live bool, err error) {
 	company, err = s.db.Workspace(ctx)
-	if errors.Is(err, ErrNotBootstrapped) || errors.Is(err, ErrMultipleWorkspaces) || errors.Is(err, database.ErrNoWorkspace) {
+	if errors.Is(err, ErrNotBootstrapped) || errors.Is(err, database.ErrNoWorkspace) {
 		return ids.WorkspaceID{}, false, nil
 	}
 	if err != nil {
 		return ids.WorkspaceID{}, false, err
 	}
 	return company, true, nil
-}
-
-// activeWorkspaces lists un-archived workspace ids. LIMIT 3: the caller
-// only distinguishes zero, one, and too-many.
-func activeWorkspaces(ctx context.Context, tx pgx.Tx) ([]ids.WorkspaceID, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM workspace WHERE archived_at IS NULL LIMIT 3`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []ids.WorkspaceID
-	for rows.Next() {
-		var id ids.WorkspaceID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
 }
 
 // provisioningOrigin says which of ADR-0105's two paths created the
@@ -207,13 +181,13 @@ func (in InstallationBootstrap) underClaimedZone(ctx context.Context, tx pgx.Tx,
 	return in, nil
 }
 
-// insertCompany creates the workspace row and records the facts the installation
-// keeps about its company: the id stored keys use and the trial start.
+// insertCompany names the installation's company and records the facts the
+// installation keeps about it: the company id, the id stored keys use and the
+// trial start.
 func insertCompany(ctx context.Context, tx pgx.Tx) (ids.WorkspaceID, error) {
 	var wsID ids.WorkspaceID
 	var createdAt time.Time
-	if err := tx.QueryRow(ctx,
-		`INSERT INTO workspace DEFAULT VALUES RETURNING id, created_at`).Scan(&wsID, &createdAt); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT uuidv7(), now()`).Scan(&wsID, &createdAt); err != nil {
 		return ids.WorkspaceID{}, err
 	}
 	if err := storekit.RecordInstallationTx(ctx, tx, wsID.UUID, createdAt); err != nil {

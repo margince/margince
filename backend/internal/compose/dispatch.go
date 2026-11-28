@@ -192,29 +192,20 @@ func runInstallationPass(ctx context.Context, pool *pgxpool.Pool, run func(conte
 		return err
 	}
 	watched, zones := storekit.WatchZones(ctx)
-	return errors.Join(run(watched, ws), zonefault.Record(ctx, pool, ws, zones))
+	return errors.Join(run(watched, ws), zonefault.Record(ctx, pool, zones))
 }
 
-// runEveryWorkspacePass is runInstallationPass for the cleanups that owe
-// something to data, not to a live company: retention, trace and object
-// cleanup and the suppression journal.
+// runCleanupPass is runInstallationPass for the cleanups that owe something
+// to data, not to a live company: retention, trace and object cleanup and the
+// suppression journal.
 //
-// It runs over every workspace row, archived ones included, and still runs when
-// no workspace is live. Every row is attempted and the failures are joined, so
-// one archived row cannot hold back the rest.
-func runEveryWorkspacePass(ctx context.Context, pool *pgxpool.Pool, run func(context.Context, ids.UUID) error) error {
-	all, err := database.EveryWorkspace(ctx, pool)
-	if err != nil {
-		return err
-	}
-	var failures []error
-	for _, ws := range all {
-		watched, zones := storekit.WatchZones(ctx)
-		if err := errors.Join(run(watched, ws), zonefault.Record(ctx, pool, ws, zones)); err != nil {
-			failures = append(failures, fmt.Errorf("workspace %s: %w", ws, err))
-		}
-	}
-	return errors.Join(failures...)
+// It runs once over the installation's tables, and it still runs when the
+// installation has no company, because what an earlier company stored is still
+// stored. No table carries a workspace id, so one run covers every row the
+// installation holds, an archived predecessor's included.
+func runCleanupPass(ctx context.Context, pool *pgxpool.Pool, run func(context.Context) error) error {
+	watched, zones := storekit.WatchZones(ctx)
+	return errors.Join(run(watched), zonefault.Record(ctx, pool, zones))
 }
 
 // clientInsertMany binds the fan-out to the River client already in context —

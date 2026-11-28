@@ -24,7 +24,7 @@
 //
 // That rule is what decides where a promoted helper goes, and it is the first
 // thing a split runs into. A helper this package can hold becomes exported here
-// (SeedExtraWorkspace in seed.go, RetentionPassCtx in scope.go); one that needs
+// (RetentionPassCtx in scope.go); one that needs
 // compose cannot, and joins a fixture subpackage instead — jobtest holds the
 // River job-runner ceremony for exactly that reason. The compiler reports the
 // violation as "import cycle not allowed in test", which names neither this file

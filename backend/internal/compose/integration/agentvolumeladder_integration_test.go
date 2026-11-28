@@ -55,7 +55,7 @@ func ladderApp(t *testing.T, slug string, limits agentvolume.Limits) (*apptest.A
 func spendCounter(t *testing.T, e *apptest.AppEnv, meter *agentvolume.Meter, passport ids.UUID, c agentvolume.Counter, n int) {
 	t.Helper()
 	var ws ids.UUID
-	if err := e.Owner.QueryRow(t.Context(), `SELECT id FROM workspace LIMIT 1`).Scan(&ws); err != nil {
+	if err := e.Owner.QueryRow(t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&ws); err != nil {
 		t.Fatalf("reading the workspace id: %v", err)
 	}
 	ctx := t.Context()

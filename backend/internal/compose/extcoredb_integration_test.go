@@ -89,7 +89,7 @@ func setupCore(t *testing.T) coreEnv {
 	}
 
 	e := coreEnv{owner: owner, ws: ids.NewV7(), subject: ids.NewV7(), user: ids.NewV7()}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
 		t.Fatalf("seeding the workspace: %v", err)
 	}
 	if _, err := owner.Exec(ctx,

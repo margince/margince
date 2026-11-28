@@ -100,9 +100,6 @@ func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 	company := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, company); err != nil {
-		t.Fatal(err)
-	}
 	if err := storekit.RecordInstallationTx(ctx, owner, company, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}

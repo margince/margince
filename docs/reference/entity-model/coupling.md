@@ -33,7 +33,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [deals](deals.md) | 26 | 379 | 27 | 18 | 2 |
 | [finance](finance.md) | 5 | 73 | 0 | 3 | 0 |
 | [forecasting](forecasting.md) | 4 | 87 | 1 | 2 | 0 |
-| [identity](identity.md) | 22 | 213 | 155 | 7 | 5 |
+| [identity](identity.md) | 21 | 210 | 155 | 7 | 5 |
 | [initiatives](initiatives.md) | 5 | 40 | 0 | 2 | 1 |
 | [integrations](integrations.md) | 5 | 59 | 3 | 3 | 0 |
 | [introductions](introductions.md) | 1 | 31 | 0 | 6 | 1 |

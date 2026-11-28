@@ -38,7 +38,7 @@ func boundedApp(t *testing.T, slug string, limit int) (*apptest.AppEnv, *agentvo
 func asPassport(t *testing.T, e *apptest.AppEnv, passport ids.UUID) context.Context {
 	t.Helper()
 	var ws ids.UUID
-	if err := e.Owner.QueryRow(t.Context(), `SELECT id FROM workspace LIMIT 1`).Scan(&ws); err != nil {
+	if err := e.Owner.QueryRow(t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&ws); err != nil {
 		t.Fatalf("reading the workspace id: %v", err)
 	}
 	ctx := t.Context()

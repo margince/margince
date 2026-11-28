@@ -301,7 +301,7 @@ func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 	ctx := context.Background()
 	owner := ownerConn(t)
 
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES (gen_random_uuid())`); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', gen_random_uuid()))`); err != nil {
 		t.Fatalf("seeding a row: %v", err)
 	}
 	t.Cleanup(func() {

@@ -47,7 +47,7 @@ func TestACorrectedSignalKeepsItsOldKindAndEvidenceInTheAudit(t *testing.T) {
 		t.Fatal(err)
 	}
 	ws, admin := ids.NewV7(), ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,

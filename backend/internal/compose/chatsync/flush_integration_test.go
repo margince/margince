@@ -88,7 +88,7 @@ func setupFlush(t *testing.T) *flushEnv {
 		t.Fatal(err)
 	}
 	e := &flushEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), deal: ids.NewV7(), shared: ids.NewV7(), private: ids.NewV7()}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@chat.test', 'Rita Rep')`, e.rep)
 	pipeline, stage := ids.NewV7(), ids.NewV7()
 	e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, 'Chat')`, pipeline)

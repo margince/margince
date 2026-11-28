@@ -381,7 +381,7 @@ func TestVoiceProfileIsInvisibleAcrossTenants(t *testing.T) {
 	ctx := context.Background()
 	wsB, userB := ids.NewV7(), ids.NewV7()
 	if _, err := e.Owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, wsB); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, wsB); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.Owner.Exec(ctx,

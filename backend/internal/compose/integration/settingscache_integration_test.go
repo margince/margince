@@ -136,7 +136,7 @@ func TestACachedSettingReadWithNoLiveCompanyIsRefusedLikeAMiss(t *testing.T) {
 	if _, err := settings.Get(ctx, store, cachedProbe); err != nil {
 		t.Fatal(err)
 	}
-	e.WsExec(t, `UPDATE workspace SET archived_at = now()`)
+	e.WsExec(t, `DELETE FROM installation_state WHERE key = 'installation_company'`)
 	database.ForgetInstallationProofs()
 	if _, hit := settings.Get(ctx, store, cachedProbe); !errors.Is(hit, database.ErrNotBootstrapped) {
 		t.Fatalf("a hit with no live company = %v, want ErrNotBootstrapped", hit)

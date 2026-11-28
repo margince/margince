@@ -32,7 +32,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -79,10 +78,10 @@ type suppressionJournalWorker struct {
 }
 
 func (w *suppressionJournalWorker) Work(ctx context.Context, _ *river.Job[SuppressionJournalArgs]) error {
-	return jobs.FaultContext(ctx, runEveryWorkspacePass(ctx, w.pool, w.exportWorkspace))
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, w.export))
 }
 
-func (w *suppressionJournalWorker) exportWorkspace(ctx context.Context, workspace ids.UUID) error {
+func (w *suppressionJournalWorker) export(ctx context.Context) error {
 	// The system principal, bound here rather than inherited: a queue carries
 	// no actor, and ExportSuppressions is gated on the contact delete grant.
 	ctx = principal.SystemActing(ctx, suppressionJournalActor)

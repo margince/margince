@@ -15,7 +15,6 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // IdempotencyRetentionArgs schedules one purge of replay claims past the
@@ -38,9 +37,5 @@ type idempotencyRetentionWorker struct {
 }
 
 func (w *idempotencyRetentionWorker) Work(ctx context.Context, _ *river.Job[IdempotencyRetentionArgs]) error {
-	return jobs.FaultContext(ctx, runEveryWorkspacePass(ctx, w.pool, w.retainWorkspace))
-}
-
-func (w *idempotencyRetentionWorker) retainWorkspace(ctx context.Context, workspace ids.UUID) error {
-	return w.sweeper.SweepWorkspace(ctx)
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, w.sweeper.SweepWorkspace))
 }

@@ -387,8 +387,7 @@ func resetPassword(ctx context.Context, conn *pgx.Conn, email string, stdin io.R
 	//craft:ignore swallowed-errors error-path safety net only — the Commit below is checked, after which this rollback is a designed no-op
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// More than one active workspace is the same operator-led-migration
-	// refusal every process role gives.
+	// No company is the same refusal every process role gives.
 	if err := singletonWorkspace(ctx, tx); err != nil {
 		return err
 	}
@@ -404,16 +403,14 @@ func resetPassword(ctx context.Context, conn *pgx.Conn, email string, stdin io.R
 	return nil
 }
 
-// singletonWorkspace refuses unless the installation has one live
-// company, the same 0/1/>1 answer every process role applies.
+// singletonWorkspace refuses unless the installation has a company, the same
+// answer every process role applies.
 // The lookup is database.InstallationWorkspaceTx; only the CLI wording is here.
 func singletonWorkspace(ctx context.Context, tx pgx.Tx) error {
 	_, err := database.InstallationWorkspaceTx(ctx, tx)
 	switch {
 	case errors.Is(err, database.ErrNotBootstrapped):
 		return errors.New("migrate reset-password: no active company — bootstrap the installation first")
-	case errors.Is(err, database.ErrManyLiveWorkspaces):
-		return errors.New("migrate reset-password: more than one active workspace — resolve the single-company invariant first")
 	}
 	return err
 }

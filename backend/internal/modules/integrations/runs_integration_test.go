@@ -91,7 +91,7 @@ func setupRuns(t *testing.T, cfg runsConfig) *runsEnv {
 		theirsInBook: ids.New[ids.ContactKind](),
 	}
 
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	actor := ids.NewV7()

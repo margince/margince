@@ -202,7 +202,7 @@ func seedDedupePairs(ctx context.Context, t *testing.T, tx pgx.Tx) (dedupeSubjec
 	lead, leadTwin := ids.NewV7(), ids.NewV7()
 	const subjectEmail = "hedda@anon.test"
 
-	mustExec(ctx, t, tx, `INSERT INTO workspace (id) VALUES ($1)`, ws)
+	mustExec(ctx, t, tx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws)
 	mustExec(ctx, t, tx,
 		`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Admin')`,
 		user, "admin-"+user.String()+"@anon.test")

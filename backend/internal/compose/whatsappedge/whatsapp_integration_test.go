@@ -97,7 +97,7 @@ func setup(t *testing.T) *env {
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO workspace (id) VALUES ($1)`, []any{e.ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, []any{e.ws}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'admin@wa.test', 'Admin')`, []any{adminID}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@wa.test', 'Rep')`, []any{repID}},
 		{`INSERT INTO team (id, name) VALUES ($1, 'Front desk')`, []any{e.team}},

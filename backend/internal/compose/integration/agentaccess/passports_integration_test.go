@@ -65,7 +65,7 @@ func setupPassports(t *testing.T) *passportsEnv {
 
 	e := &passportsEnv{owner: owner, WS: ids.NewV7(), alice: ids.NewV7(), bob: ids.NewV7()}
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.WS); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.WS); err != nil {
 		t.Fatal(err)
 	}
 	for i, user := range []ids.UUID{e.alice, e.bob} {

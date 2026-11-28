@@ -70,7 +70,7 @@ func setupLeadLinkedIn(t *testing.T) *linkedinEnv {
 
 	e := &linkedinEnv{owner: owner, ws: ids.NewV7(), rep1: ids.NewV7(), rep2: ids.NewV7()}
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	for i, user := range []ids.UUID{e.rep1, e.rep2} {

@@ -73,7 +73,7 @@ type Point = geocode.Point
 // place whoever asks, so keying it by tenant would multiply every lookup by the
 // number of them against a provider that holds this installation to four
 // requests a minute. It is safe here because one active workspace per
-// installation is an enforced invariant (identity.ErrMultipleWorkspaces) — a
+// installation holds for good (installation_state names one company) — a
 // deployment that ever relaxed that would have to revisit this, since a cache
 // hit and a miss are distinguishable from the outside.
 //

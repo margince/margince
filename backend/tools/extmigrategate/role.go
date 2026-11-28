@@ -18,11 +18,10 @@ import (
 // core owns public (backend/migrations/core/0213_ext_schema.up.sql).
 const extSchema = "ext"
 
-// coreTenantParent is the core table extension tables used to hang off. The
-// role is granted nothing on it, or on anything else in public; the constant
-// survives only so assertNoCorePrivileges can name the last exemption that was
-// dropped when the tier stopped carrying a tenant column.
-const coreTenantParent = "public.workspace"
+// coreProbeTable is a core table the role is granted nothing on, any more than
+// on anything else in public. The checks below name it when they report that a
+// unit could reach core.
+const coreProbeTable = "public.app_user"
 
 // extRole is the restricted role a unit's migrations are applied as: the
 // ext_<name> role a deployed installation would own its tables under.
@@ -242,12 +241,12 @@ func (r *extRole) assertRestricted(ctx context.Context) error {
 		// unit declares — none may, and assertNoForeignKeysOutOfExt refuses one.
 		// It is what makes the probes below MEAN anything: without USAGE the
 		// role cannot name a core object at all, so "this role cannot reference
-		// public.workspace" would be true of a cluster's schema permissions
+		// public.app_user" would be true of a cluster's schema permissions
 		// rather than of the grant surface this gate exists to police, and the
 		// gate would report a wall it never tested.
 		return fmt.Errorf("role %s cannot USE schema public, so this gate cannot tell a role that "+
 			"may not reach %s from a cluster where nobody may — grant USAGE on public to PUBLIC "+
-			"here (CREATE stays revoked)", r.name, coreTenantParent)
+			"here (CREATE stays revoked)", r.name, coreProbeTable)
 	case !createExt || !usageExt:
 		return fmt.Errorf("role %s lacks CREATE/USAGE on schema %s — migration 0206 creates that schema; is this database migrated to head?", r.name, extSchema)
 	}
@@ -320,7 +319,7 @@ func (r *extRole) assertNoWiderReferences(ctx context.Context) error {
 	case err != nil:
 		return fmt.Errorf("checking what %s can reference in public: %w", r.name, err)
 	}
-	return fmt.Errorf("role %s can declare a foreign key against %s — a unit takes no core dependency at all since %s(id) stopped being one, and a key onto core makes core deletes wait on, or refuse for, a unit's table", r.name, reachable, coreTenantParent)
+	return fmt.Errorf("role %s can declare a foreign key against %s — a unit takes no core dependency at all, and a key onto core makes core deletes wait on, or refuse for, a unit's table", r.name, reachable)
 }
 
 // drop removes the role and everything it owns. A failure is returned rather
@@ -330,7 +329,7 @@ func (r *extRole) assertNoWiderReferences(ctx context.Context) error {
 func (r *extRole) drop(ctx context.Context, admin *pgx.Conn) error {
 	for _, statement := range []string{
 		`DROP OWNED BY ` + r.name + ` CASCADE`,
-		`REVOKE ALL ON TABLE ` + coreTenantParent + ` FROM ` + r.name,
+		`REVOKE ALL ON TABLE ` + coreProbeTable + ` FROM ` + r.name,
 		`DROP ROLE IF EXISTS ` + r.name,
 	} {
 		if _, err := admin.Exec(ctx, statement); err != nil && !isMissingRole(err) {

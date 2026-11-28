@@ -92,9 +92,12 @@ func readInstallationState[T any](ctx context.Context, tx pgx.Tx, key Installati
 	return state, true, nil
 }
 
-// The installation's own facts. The migration that made them copied each from
-// the workspace table, and setup writes them when it creates the company.
+// The installation's own facts. A migration copied each from the workspace
+// table before that table went, and setup writes them when it creates the
+// company. StateCompany is the id every request runs under; the database
+// package reads it by name because storekit imports database.
 const (
+	StateCompany             InstallationStateKey = InstallationStateKey(database.InstallationCompanyKey)
 	StateStoredKeyWorkspace  InstallationStateKey = "stored_key_workspace"
 	StateInstallationTrial   InstallationStateKey = "installation_trial"
 	StateArchivedPredecessor InstallationStateKey = "archived_predecessor"
@@ -123,12 +126,20 @@ type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
-// RecordInstallationTx writes the facts of a newly created company. Both rows
-// keep an earlier value. The stored-key id must not move once data is stored
+// RecordInstallationTx writes the facts of a newly created company. Every row
+// keeps an earlier value. The stored-key id must not move once data is stored
 // under it, and a later company never restarts the trial.
 func RecordInstallationTx(ctx context.Context, tx Execer, company ids.UUID, createdAt time.Time) error {
+	return recordFacts(ctx, tx, company, company, createdAt)
+}
+
+// recordFacts writes the company the installation runs under, the id its stored
+// keys use and its trial start. The first two are one id on an installation
+// that never replaced its company.
+func recordFacts(ctx context.Context, tx Execer, live, stored ids.UUID, createdAt time.Time) error {
 	for key, state := range map[InstallationStateKey]any{
-		StateStoredKeyWorkspace: StoredKeyWorkspace{ID: company},
+		StateCompany:            StoredKeyWorkspace{ID: live},
+		StateStoredKeyWorkspace: StoredKeyWorkspace{ID: stored},
 		StateInstallationTrial:  InstallationTrial{StartedAt: createdAt},
 	} {
 		encoded, err := json.Marshal(state)
@@ -167,6 +178,7 @@ func StoredKeyWorkspaceTx(ctx context.Context, tx pgx.Tx) (ids.UUID, error) {
 // lose. A company is cleared, the installation is not, and the leftover seats of
 // an archived predecessor are still there after a reset.
 type KeptInstallationFacts struct {
+	live        ids.UUID
 	company     ids.UUID
 	trial       time.Time
 	held        bool
@@ -186,6 +198,10 @@ func KeptInstallationFactsTx(ctx context.Context, tx pgx.Tx) (KeptInstallationFa
 	if errors.Is(err, ErrNoStoredKeyWorkspace) {
 		return kept, nil
 	}
+	if err != nil {
+		return KeptInstallationFacts{}, err
+	}
+	kept.live, err = database.InstallationWorkspaceTx(ctx, tx)
 	if err != nil {
 		return KeptInstallationFacts{}, err
 	}
@@ -210,7 +226,7 @@ func (k KeptInstallationFacts) RestoreTx(ctx context.Context, tx pgx.Tx) error {
 	if !k.held {
 		return nil
 	}
-	return RecordInstallationTx(ctx, tx, k.company, k.trial)
+	return recordFacts(ctx, tx, k.live, k.company, k.trial)
 }
 
 // ReadStoredKeyWorkspace reads the id stored keys are scoped by, for a caller that

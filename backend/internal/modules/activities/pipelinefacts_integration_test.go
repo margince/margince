@@ -69,7 +69,7 @@ func setupFacts(t *testing.T) *factsEnv {
 	}
 	emptyDatabase(t)
 	e := &factsEnv{owner: owner, ws: ids.NewV7(), user: ids.NewV7()}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`, e.user, "rep-"+e.user.String()+"@facts.test")
 	pool, err := testdb.Pool(ctx, appDSN)
 	if err != nil {

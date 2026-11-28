@@ -36,7 +36,7 @@ func TestAMemberBoundTransportWithNoMemberBehindItIsRefused(t *testing.T) {
 	owner, pool := setupCaptureDB(t)
 	ctx := context.Background()
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	const provider = "orphan_chat"
@@ -80,7 +80,7 @@ func TestANonMessageMayNotNameATransportAtAll(t *testing.T) {
 	owner, pool := setupCaptureDB(t)
 	ctx := context.Background()
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	sink := capture.NewSink(database.BindTo(pool, ids.From[ids.WorkspaceKind](ws)))
@@ -141,7 +141,7 @@ func TestAnUnregisteredTransportIsRefusedByName(t *testing.T) {
 	owner, pool := setupCaptureDB(t)
 	ctx := context.Background()
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	const provider = "never_registered"

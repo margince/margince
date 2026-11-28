@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // traceRetention is the window the sweep enforces, and the same one the read
@@ -60,11 +59,11 @@ type captureTraceSweepWorker struct {
 //
 // One worker where there were two (ADR-0103).
 func (w *captureTraceSweepWorker) Work(ctx context.Context, _ *river.Job[CaptureTraceSweepArgs]) error {
-	return jobs.FaultContext(ctx, runEveryWorkspacePass(ctx, w.pool, w.sweepWorkspace))
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, w.sweep))
 }
 
-func (w *captureTraceSweepWorker) sweepWorkspace(ctx context.Context, workspace ids.UUID) error {
-	return tracesweep.Workspace(ctx, w.pool, workspace, traceRetention, w.purger)
+func (w *captureTraceSweepWorker) sweep(ctx context.Context) error {
+	return tracesweep.Installation(ctx, w.pool, traceRetention, w.purger)
 }
 
 // ChatClarificationSweepArgs runs one fleet-wide pass over the forwards colleagues

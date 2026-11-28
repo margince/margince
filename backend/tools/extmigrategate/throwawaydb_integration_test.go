@@ -45,7 +45,7 @@ package main
 // mechanism, which reads migrations.Core and migrations.Custom and knows
 // nothing of the composition — so no environment can put an extension's
 // namespace into this database. River is not migrated either: the gate reads
-// public.workspace and schema ext, and nothing here touches a job.
+// public.app_user and schema ext, and nothing here touches a job.
 //
 // The clone the harness gave us is still created and dropped by the harness,
 // and is used here for one thing only: the credentials, host and connection
@@ -243,7 +243,7 @@ func migrateVanilla(ctx context.Context, dsn string) error {
 	// as margince_app, which EnsureSchema grants explicitly — but this one is
 	// the only suite that connects as a role holding no grant of its own, by
 	// design, and the tenant-table rule requires that role to name
-	// public.workspace in a foreign key. Without USAGE it cannot, and every
+	// public.app_user in a foreign key. Without USAGE it cannot, and every
 	// test fails on "cannot USE schema public" instead of on what it probes.
 	//
 	// This RESTORES a PostgreSQL default rather than inventing a privilege: it

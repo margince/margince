@@ -27,7 +27,7 @@ func seedHandoff(s sweepSeed) string {
 		s.t.Fatal(err)
 	}
 	var workspace ids.UUID
-	if err := s.e.Owner.QueryRow(s.t.Context(), `SELECT id FROM workspace`).Scan(&workspace); err != nil {
+	if err := s.e.Owner.QueryRow(s.t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&workspace); err != nil {
 		s.t.Fatal(err)
 	}
 	ctx := principal.WithCorrelationID(s.t.Context(), ids.NewV7())
