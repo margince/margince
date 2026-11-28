@@ -367,6 +367,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `erasurecascadereach_test.go` | H2 | Every file the Art. 17 cascade executes SQL from is one the PII censuses read. |
 | `erasurelistlift_test.go` | H2 | Every statement on the erasure list names lifted\_at. |
 | `errtaxonomy_test.go` | H2 | Every error sentinel must have a verdict, on every surface. |
+| `eventreadback_test.go` | H1 | Every event type a mutation emits is read back by an integration test that sees its outbox row and the ledger row beside it. |
 | `eventtimefacts_test.go` | H2 | Every writer of a stage move records the stage order it happened in. |
 | `eventtypeownership_test.go` | H3 | One module owns an event type. |
 | `exactseatmatch_test.go` | H2 | TestEveryExactSeatMatchFoldsTheDomain holds every SQL comparison of a seat's login to storekit.SeatLoginIsSQL. |
@@ -734,7 +735,9 @@ The eight shapes, what each is for, and how each one silently passes:
 | `shellbash32_test.go` | H2 | bash32Breakers are tests a bash 3.2 parser rejects outright. |
 | `stagemoveorigin_test.go` | H2 | A stage reader names the moves another system made through the stagemove kernel, so a new provenance value reaches every reader at once. |
 | `standingexceptionwriter_test.go` | H2 | No door records a new standing exception. |
+| `statefulfake_test.go` | H2 | No test fake answers a query from what an earlier statement sent it. |
 | `storedoriginal_test.go` | H2 | An activity is correlated to its stored original in one place. |
+| `streamwriter_test.go` | H2 | Only platform/events writes to the event stream. |
 | `stringliteralnfc_test.go` | H2 | Every string literal the product ships is NFC. |
 | `subjectphotobytes_test.go` | H2 | A subject's photo may not be stored until erasure can destroy the bytes. |
 | `sweepreachnamed_test.go` | H1 | TestNoCoreCodeWritesADeclaredColumnByName fails when code outside a table's owner writes a column the owner declared for the merge or the erasure to reach (sweepreach). |
