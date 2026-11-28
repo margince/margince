@@ -24,6 +24,22 @@ describe("a currency", () => {
       1,
     ],
     [
+      "a record whose codes only escapes spell",
+      'const D = { "\\x45UR": 2, "\\x4aPY": 0 };',
+      1,
+    ],
+    [
+      "a switch naming one code twice, once through an escape",
+      'switch (c) { case "\\x45UR": return a; case "EUR": return b; }',
+      1,
+    ],
+    [
+      "a switch naming one code twice",
+      'switch (c) { case "EUR": return a; case "EUR": return b; }',
+      1,
+    ],
+    ["a record naming one code twice", "const D = { EUR: 1, EUR: 2 };", 1],
+    [
       "a scale table, which is the same question asked the other way",
       "const DIGITS = { JPY: 0, VND: 0 };",
       1,
