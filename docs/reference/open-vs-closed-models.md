@@ -62,7 +62,7 @@ The standard is Google Gemini.
 | What last week taught | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0003 | $0.0002 |
 | Weekly review narrative | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0002 | $0.0002 |
 
-Gemini is Ready and this setup is not, on measurements that are both current:
+Gemini is Ready and this setup is not, on these features with current measurements:
 
 - Message classification
 - Checking the dates, amount and chances of a deal
@@ -76,7 +76,7 @@ Gemini is Ready and this setup is not, on measurements that are both current:
 - Meeting follow-up extraction
 - Voice DNA build
 
-Gemini is Ready and this setup is not, but one of the two measurements waits for a re-check:
+Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
 - First-time sender check
 - Natural-language search
@@ -126,7 +126,7 @@ The standard is Google Gemini.
 | What last week taught | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Weekly review narrative | Ready (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
 
-Gemini is Ready and this setup is not, on measurements that are both current:
+Gemini is Ready and this setup is not, on these features with current measurements:
 
 - Message classification
 - Document extraction
@@ -140,7 +140,7 @@ Gemini is Ready and this setup is not, on measurements that are both current:
 - Voice DNA build
 - Weekly review narrative
 
-Gemini is Ready and this setup is not, but one of the two measurements waits for a re-check:
+Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
 - First-time sender check
 - Natural-language search

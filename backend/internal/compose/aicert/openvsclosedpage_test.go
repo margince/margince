@@ -248,8 +248,8 @@ func writeOpenVsClosedFeatures(p *strings.Builder, open whichAISetup, rows, base
 			}
 		}
 	}
-	writeGapList(p, "\nGemini is Ready and this setup is not, on measurements that are both current:\n\n", behind)
-	writeGapList(p, "Gemini is Ready and this setup is not, but one of the two measurements waits for a re-check:\n\n", behindOld)
+	writeGapList(p, "\nGemini is Ready and this setup is not, on these features with current measurements:\n\n", behind)
+	writeGapList(p, "Gemini is Ready and this setup is not, on these features that wait for a re-check:\n\n", behindOld)
 }
 
 func writeGapList(p *strings.Builder, lead string, labels []string) {
