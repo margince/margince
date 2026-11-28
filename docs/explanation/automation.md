@@ -154,13 +154,13 @@ across workspaces to guard against.
     `Spec().Trigger.EventType` matches. It runs once per **turned on instance** in the event's
     workspace, and the instance's `params` go with the event into `Plan`.
   - `cmd/worker` is the only reader of `cg:workflows`.
-- **Clock triggers** have no event to come in on. One `time_scan` job runs for the whole fleet. It lists
-  the live workspaces and runs the pass for each one in turn.
+- **Clock triggers** have no event to come in on. One `time_scan` job runs once for the installation. It runs
+  the pass for the installation's company.
   - `TimeScanner.ScanWorkspace` (`timescan.go`) runs the pass for that tenant against an **injected clock**.
     It reads each clock automation's candidates through a seam: `ActivityScan` for handlers on the last
     touch, and `DateFieldScan` for the custom date field of `renewal_reminder`.
-  - It makes a `workflow.Event` per candidate, and hands each to `runOne`. A workspace whose pass fails
-    does not stop the rest. The job still runs every workspace, then fails and names each one that
+  - It makes a `workflow.Event` per candidate, and hands each to `runOne`. A candidate whose pass fails
+    does not stop the rest. The job still runs every candidate, then fails and names each one that
     failed. So a failure never turns into a log line inside a run that River recorded as completed.
 
 ## The occurrence key and the trap it avoids

@@ -20,12 +20,15 @@ BEGIN
         RETURN;
     END IF;
 
+    -- No writer may add or change a row between the check and the copy.
+    LOCK TABLE workspace IN ACCESS EXCLUSIVE MODE;
+
     IF (SELECT count(*) FROM workspace WHERE archived_at IS NULL) > 1 THEN
         RAISE EXCEPTION 'more than one live workspace: archive all but one before upgrading';
     END IF;
 
     INSERT INTO installation_state (key, value)
-    SELECT 'installation_company', jsonb_build_object('id', id)
+    SELECT 'installation_company', jsonb_build_object('id', id, 'created_at', created_at)
       FROM workspace
      WHERE archived_at IS NULL
     ON CONFLICT (key) DO NOTHING;
@@ -58,5 +61,16 @@ BEGIN
                (installation_state.value->>'archived_companies')::int,
                (EXCLUDED.value->>'archived_companies')::int)),
            updated_at = now();
+
+    -- The archived rows go as one list, so a rollback restores them with their
+    -- real ids and dates.
+    INSERT INTO installation_state (key, value)
+    SELECT 'archived_workspaces', jsonb_build_object('rows', jsonb_agg(
+               jsonb_build_object('id', id, 'created_at', created_at, 'archived_at', archived_at)
+               ORDER BY created_at, id))
+      FROM workspace
+     WHERE archived_at IS NOT NULL
+    HAVING count(*) > 0
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
 END
 $$;

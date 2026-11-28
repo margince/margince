@@ -3,12 +3,11 @@
 
 package identity
 
-// One installation serves one company (ADR-0061). The workspace
-// row remains the internal singleton boundary: this file owns its
-// boot-time creation from deployment configuration and its resolution for
-// every request. The invariant is enforced here, at boot and at lookup —
-// deliberately NOT as a schema constraint, so cross-tenant RLS tests keep
-// proving isolation by inserting a second workspace directly.
+// One installation serves one company for good (ADR-0061). The company is the
+// company row of installation_state. It holds one row by its
+// primary key. This file owns its creation at boot from deployment
+// configuration or at setup, and the lookup behind every request is
+// database.InstallationWorkspace.
 
 import (
 	"context"

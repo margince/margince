@@ -89,8 +89,9 @@ that no longer exist. So the endpoint also does these steps:
 
    The tables that hold one come from the catalog, on the `credential_ref` column. So a connection
    table added later is covered the day its column exists.
-6. **Restores every workspace setting.** The table sweep reaches none of them. Its target list
-   comes from the tables that carry a `workspace_id` column, and `workspace` keys on `id`.
+6. **Restores every setting.** Settings live in the `setting` table, which the reset rewrites
+   to the registered defaults as described above. The company's own rows in `installation_state`
+   are read before the sweep and written back after it.
 7. **Sends a reset message** on the `gw:control:reset` Redis `pub/sub` channel. Then the api and
    the worker each drop the caches they hold. Those are model results and the system-of-record mode.
    No HTTP call reaches the worker process; this channel is the only path to it.

@@ -106,14 +106,10 @@ func TestTheCompanyIdMovesIntoInstallationStateAndTheTableGoes(t *testing.T) {
 	if _, err := dbmigrate.Down(ctx, conn, custom, 1); err != nil {
 		t.Fatalf("rolling the drop back: %v", err)
 	}
-	if got := scalar(t, conn, `SELECT id::text FROM workspace WHERE archived_at IS NULL`); got != liveCompany {
-		t.Errorf("the rolled-back live row is %s, want %s", got, liveCompany)
-	}
-	if got := scalar(t, conn, `SELECT count(*)::text FROM workspace WHERE archived_at IS NOT NULL`); got != "1" {
-		t.Errorf("the rolled-back table holds %s archived rows, want 1", got)
-	}
-	if got := scalar(t, conn, `SELECT extract(epoch FROM created_at)::bigint::text FROM workspace WHERE archived_at IS NULL`); got != "1735787045" {
-		t.Errorf("the rolled-back live row dates from %s, want the trial start 1735787045", got)
+	rows := `SELECT id::text || '|' || extract(epoch FROM created_at)::bigint || '|' || coalesce(extract(epoch FROM archived_at)::bigint::text, '-')
+	           FROM workspace ORDER BY created_at, id`
+	if got := scalar(t, conn, `SELECT string_agg(r, ',') FROM (`+rows+`) q(r)`); got != archivedCompany+"|1735787045|1748736000,"+liveCompany+"|1748736000|-" {
+		t.Errorf("the rolled-back table holds %s, want both rows with their real ids and dates", got)
 	}
 
 	if _, err := dbmigrate.Down(ctx, conn, throughCore, 1); err != nil {
@@ -195,5 +191,54 @@ func TestReplayingTheCoreMigrationAfterTheDropKeepsTheCompany(t *testing.T) {
 	}
 	if got := scalar(t, conn, company); got != liveCompany {
 		t.Errorf("after the replay the company key is %q, want %s", got, liveCompany)
+	}
+}
+
+// A live row the core migration left uncopied must not be dropped with the
+// table: the drop refuses and the table stays.
+func TestTheDropRefusesALiveRowNobodyCopied(t *testing.T) {
+	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
+	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ('`+liveCompany+`')`); err != nil {
+		t.Fatalf("seeding: %v", err)
+	}
+	if _, err := dbmigrate.Up(ctx, conn, throughCore); err != nil {
+		t.Fatalf("migrating core up: %v", err)
+	}
+	if _, err := conn.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
+		t.Fatalf("removing the copy: %v", err)
+	}
+	_, err := dbmigrate.Up(ctx, conn, customNamespace(t))
+	if err == nil || !strings.Contains(err.Error(), "does not name") {
+		t.Fatalf("the drop with an uncopied live row = %v, want a refusal naming the missing copy", err)
+	}
+	if got := scalar(t, conn, `SELECT count(*)::text FROM workspace`); got != "1" {
+		t.Errorf("the refused drop left %s rows, want the table with its 1 row", got)
+	}
+
+}
+
+// A key naming another company, or an archived row nobody listed, is refused
+// the same way.
+func TestTheDropRefusesAKeyThatNamesAnotherCompanyOrAnUnlistedArchivedRow(t *testing.T) {
+	for name, damage := range map[string]string{
+		"another company": `UPDATE installation_state SET value = '{"id": "` + archivedCompany + `"}' WHERE key = 'installation_company'`,
+		"unlisted row":    `DELETE FROM installation_state WHERE key = 'archived_workspaces'`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
+			seedArchivedAndLiveCompany(ctx, t, conn)
+			if _, err := dbmigrate.Up(ctx, conn, throughCore); err != nil {
+				t.Fatalf("migrating core up: %v", err)
+			}
+			if _, err := conn.Exec(ctx, damage); err != nil {
+				t.Fatalf("damaging the copy: %v", err)
+			}
+			if _, err := dbmigrate.Up(ctx, conn, customNamespace(t)); err == nil {
+				t.Fatal("the drop went through over a copy that does not match the table")
+			}
+			if got := scalar(t, conn, `SELECT count(*)::text FROM workspace`); got != "2" {
+				t.Errorf("the refused drop left %s rows, want 2", got)
+			}
+		})
 	}
 }

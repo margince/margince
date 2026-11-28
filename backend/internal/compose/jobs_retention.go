@@ -29,8 +29,8 @@ func (IdempotencyRetentionArgs) Kind() string { return "idempotency_retention" }
 // workspace, and walks them itself (jobs.FleetWide, ADR-0103).
 func (IdempotencyRetentionArgs) FleetWide() {}
 
-// idempotencyRetentionWorker sweeps every workspace, archived ones included:
-// archiving does not un-store the claim snapshots held under it.
+// idempotencyRetentionWorker sweeps the installation once, an archived
+// predecessor's claim snapshots included: no table carries a workspace id.
 type idempotencyRetentionWorker struct {
 	pool    *pgxpool.Pool
 	sweeper *IdempotencyRetentionSweeper

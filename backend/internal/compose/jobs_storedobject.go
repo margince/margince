@@ -49,17 +49,16 @@ func (StoredObjectReapArgs) FleetWide() {}
 const storedObjectReapBatch = 500
 
 // storedObjectReapDrainBudget bounds how long one run keeps taking batches,
-// over every workspace. It is under the job's 5-minute timeout, which must also
+// over the whole installation. It is under the job's 5-minute timeout, which must also
 // cover the batch still running when the budget is spent. It is checked
 // between batches only.
 const storedObjectReapDrainBudget = 4 * time.Minute
 
 // storedObjectReapWorker deletes the bytes of provisional objects past the
-// grace period, in every workspace.
+// grace period.
 //
-// Archived workspaces included: archiving a workspace does not un-store the
-// objects inside it, and an orphan there is exactly as unreachable to an
-// erasure as one anywhere else.
+// An archived predecessor's objects are included. The ledger names them like any
+// other, and an orphan there is as unreachable to an erasure as one anywhere else.
 type storedObjectReapWorker struct {
 	pool *pgxpool.Pool
 	blob blobstore.Store

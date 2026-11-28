@@ -47,15 +47,13 @@ type captureTraceSweepWorker struct {
 	purger *CapturePurger
 }
 
-// Work sweeps EVERY workspace, archived ones included — the enumeration the
-// other retention passes use, and for the reason its own comment gives:
-// archiving a workspace does not un-store the data inside it, and storage
-// limitation does not pause because a tenant stopped logging in.
+// Work sweeps the installation once through runCleanupPass. No table carries a
+// workspace id, so one run covers every trace row, including those an archived
+// predecessor company left, and it runs when the installation has no company.
 //
-// It matters more here than for most passes. Under the trace_payloads posture
-// these rows hold correspondence content, so skipping archived tenants would
-// keep it past the 24-hour retention this feature promises, in exactly the
-// workspaces nobody looks at any more.
+// Under the trace_payloads posture these rows hold correspondence content, so
+// skipping any of them would keep it past the 24-hour retention this feature
+// promises.
 //
 // One worker where there were two (ADR-0103).
 func (w *captureTraceSweepWorker) Work(ctx context.Context, _ *river.Job[CaptureTraceSweepArgs]) error {

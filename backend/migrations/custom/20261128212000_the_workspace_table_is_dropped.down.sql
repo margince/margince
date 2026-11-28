@@ -1,9 +1,10 @@
 SET LOCAL lock_timeout = '3s';
 
--- Recreates the table from installation_state: the live row carries the company
--- id and the trial start, and one archived row stands for each archived
--- predecessor. The predecessors' own ids and dates are kept nowhere, so those
--- rows get new ones.
+-- Recreates the table from installation_state with the rows it held: the live
+-- company with its id and creation time, and each archived company with the id
+-- and dates the core migration listed. Nothing here is invented. An install
+-- whose setup wrote the company after that migration has no creation time on
+-- the key, so the trial start stands in for it.
 CREATE TABLE IF NOT EXISTS workspace (
     id uuid DEFAULT uuidv7() NOT NULL,
     created_at timestamptz DEFAULT now() NOT NULL,
@@ -15,17 +16,16 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE workspace TO margince_app;
 
 INSERT INTO workspace (id, created_at)
 SELECT (value->>'id')::uuid,
-       coalesce((SELECT (value->>'started_at')::timestamptz
-                   FROM installation_state WHERE key = 'installation_trial'), now())
+       coalesce((value->>'created_at')::timestamptz,
+                (SELECT (value->>'started_at')::timestamptz
+                   FROM installation_state WHERE key = 'installation_trial'),
+                now())
   FROM installation_state
  WHERE key = 'installation_company'
-   AND NOT EXISTS (SELECT 1 FROM workspace);
+ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO workspace (created_at, archived_at)
-SELECT coalesce((SELECT (value->>'started_at')::timestamptz
-                   FROM installation_state WHERE key = 'installation_trial'), now()),
-       now()
-  FROM installation_state s,
-       generate_series(1, (s.value->>'archived_companies')::int)
- WHERE s.key = 'archived_predecessor'
-   AND NOT EXISTS (SELECT 1 FROM workspace WHERE archived_at IS NOT NULL);
+INSERT INTO workspace (id, created_at, archived_at)
+SELECT (r->>'id')::uuid, (r->>'created_at')::timestamptz, (r->>'archived_at')::timestamptz
+  FROM installation_state s, jsonb_array_elements(s.value->'rows') r
+ WHERE s.key = 'archived_workspaces'
+ON CONFLICT (id) DO NOTHING;
