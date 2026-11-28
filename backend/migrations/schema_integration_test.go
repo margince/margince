@@ -274,7 +274,11 @@ func seedLedgerRowsForReversal(t *testing.T, conn *pgx.Conn) {
 	// A workspace first, because that is the only state these rows exist in:
 	// both ledgers are written inside a workspace-bound transaction, and the
 	// foreign key the rollback restores would have refused a row without one.
-	seedWorkspace(t, conn, "ledger-reversal")
+	// This schema is core only, so the workspace table exists, and the older
+	// down halves that restore a tenant column read the company from it.
+	if _, err := conn.Exec(ctx, `INSERT INTO workspace DEFAULT VALUES`); err != nil {
+		t.Fatalf("seeding the workspace row the reversal reads: %v", err)
+	}
 	if _, err := conn.Exec(ctx, `
 		INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id)
 		VALUES ('system', 'system:reversal-fixture', 'create', 'workspace', gen_random_uuid())`); err != nil {

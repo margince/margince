@@ -132,9 +132,9 @@ func preservedValue(t *testing.T, value ast.Expr) bool {
 	return false
 }
 
-// preservedKeyName resolves one map key. Most are string literals; a key may
-// also be a constant of the compose package, resolved by name so a rename fails
-// loudly here instead of silently dropping a table.
+// preservedKeyName resolves one map key. Most are string literals. A key may
+// also be a constant of the compose package, resolved by name. A rename then
+// fails here instead of silently dropping a table.
 func preservedKeyName(t *testing.T, key ast.Expr) string {
 	t.Helper()
 	switch k := key.(type) {

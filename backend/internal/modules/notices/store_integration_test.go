@@ -59,7 +59,7 @@ func setupNotices(t *testing.T) *noticeEnv {
 		t.Fatal(err)
 	}
 	e := &noticeEnv{owner: owner, ws: ids.NewV7(), recipient: ids.New[ids.UserKind](), other: ids.New[ids.UserKind]()}
-	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []ids.UserID{e.recipient, e.other} {

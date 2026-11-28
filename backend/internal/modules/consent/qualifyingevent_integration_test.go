@@ -68,7 +68,7 @@ func setupQualifying(t *testing.T) *qualifyingEnv {
 
 	e := &qualifyingEnv{owner: owner, ws: ids.NewV7(), user: ids.NewV7(), contact: ids.New[ids.ContactKind]()}
 	purposeID := ids.New[ids.PurposeKind]()
-	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,

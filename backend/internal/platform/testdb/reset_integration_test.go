@@ -147,7 +147,7 @@ func TestResetEmptiesEveryDataTableIncludingTheAppendOnlyOnes(t *testing.T) {
 
 	ws := "00000000-0000-7000-8000-0000000000aa"
 	if _, err := owner.Exec(ctx, `
-		INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
+		INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding the company: %v", err)
 	}
 	// audit_log carries a BEFORE DELETE trigger that raises unconditionally, so

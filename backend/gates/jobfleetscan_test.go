@@ -8,9 +8,8 @@ package gates
 // The installation's company is read in one place. The company id lives in the
 // installation_state row named by database.InstallationCompanyKey, and the
 // platform/database package owns the lookup behind it. A second spelling of
-// that row's name elsewhere is a second reader of the same fact: one that
-// answers differently on the day the row's shape changes, and one that skips the
-// proof every database handle takes before it runs a transaction.
+// that row's name elsewhere is a second reader of the same fact. It would skip
+// the proof every database handle takes before it runs a transaction.
 
 import (
 	"path/filepath"

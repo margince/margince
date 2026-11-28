@@ -199,10 +199,9 @@ func runInstallationPass(ctx context.Context, pool *pgxpool.Pool, run func(conte
 // to data, not to a live company: retention, trace and object cleanup and the
 // suppression journal.
 //
-// It runs once over the installation's tables, and it still runs when the
-// installation has no company, because what an earlier company stored is still
-// stored. No table carries a workspace id, so one run covers every row the
-// installation holds, an archived predecessor's included.
+// It runs once, and it still runs when the installation has no company,
+// because what an earlier company stored is still stored. No table carries a
+// workspace id, so one run covers every row, an archived predecessor's too.
 func runCleanupPass(ctx context.Context, pool *pgxpool.Pool, run func(context.Context) error) error {
 	watched, zones := storekit.WatchZones(ctx)
 	return errors.Join(run(watched), zonefault.Record(ctx, pool, zones))

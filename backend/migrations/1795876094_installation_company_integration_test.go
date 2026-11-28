@@ -27,8 +27,8 @@ const (
 )
 
 // migrateToBeforeInstallationCompany builds a database one core migration
-// before the one that names the company, with the custom migrations that
-// reference the workspace table already applied, as on a running install.
+// before the one that names the company. The custom migrations that reference
+// the workspace table are applied already, as on a running install.
 func migrateToBeforeInstallationCompany(t *testing.T) (context.Context, *pgx.Conn, dbmigrate.Namespace) {
 	t.Helper()
 	ownerDSN, _ := dsns(t)
@@ -60,7 +60,7 @@ func namespaceBeforeVersion(t *testing.T, ns dbmigrate.Namespace, version string
 	return dbmigrate.Namespace{}
 }
 
-func seedArchivedAndLiveCompany(t *testing.T, ctx context.Context, conn *pgx.Conn) {
+func seedArchivedAndLiveCompany(ctx context.Context, t *testing.T, conn *pgx.Conn) {
 	t.Helper()
 	for _, seed := range []string{
 		`INSERT INTO workspace (id, created_at, archived_at) VALUES
@@ -78,7 +78,7 @@ func seedArchivedAndLiveCompany(t *testing.T, ctx context.Context, conn *pgx.Con
 // live row with its id, and one archived row per archived predecessor.
 func TestTheCompanyIdMovesIntoInstallationStateAndTheTableGoes(t *testing.T) {
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
-	seedArchivedAndLiveCompany(t, ctx, conn)
+	seedArchivedAndLiveCompany(ctx, t, conn)
 	// The earlier migration that copied the stored-key id ran on an empty
 	// database, so this one must also write what that left out.
 	if _, err := dbmigrate.Up(ctx, conn, throughCore); err != nil {
@@ -173,8 +173,8 @@ func TestTwoLiveCompaniesStopTheUpgradeWithAMessage(t *testing.T) {
 	}
 }
 
-// With the table gone, the core migration has nothing to copy and nothing to
-// remove: rolling it back and applying it again leaves the company where it is.
+// With the table gone, the core migration has nothing to copy or remove.
+// Rolling it back and applying it again leaves the company where it is.
 func TestReplayingTheCoreMigrationAfterTheDropKeepsTheCompany(t *testing.T) {
 	ctx, conn, throughCore := migrateToBeforeInstallationCompany(t)
 	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ('`+liveCompany+`')`); err != nil {

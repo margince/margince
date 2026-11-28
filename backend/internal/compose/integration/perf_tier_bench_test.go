@@ -385,7 +385,7 @@ func seedBenchTier(t *testing.T, owner *pgx.Conn, ws ids.UUID, spec benchTierSpe
 	// run on the pool, not here.
 	exec(`SET jit = off`)
 
-	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws)
+	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws)
 
 	// Every ~97th contact carries the FTS token the canonical search
 	// query hits, so the query does real ranking work over a real

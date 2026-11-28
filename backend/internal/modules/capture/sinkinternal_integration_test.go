@@ -39,7 +39,7 @@ func bootstrapInternalMailWorkspace(t *testing.T, ownDomains ...string) (context
 
 	wsUUID := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, wsUUID); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, wsUUID); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	// Every tenant write from here on goes through the workspace transaction,

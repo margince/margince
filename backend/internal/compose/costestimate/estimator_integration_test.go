@@ -115,7 +115,7 @@ func (e *estEnv) seedWorkspace(t *testing.T) (ids.UUID, context.Context) {
 	ctx := context.Background()
 	ws := ids.NewV7()
 	if _, err := e.owner.Exec(ctx,
-		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
 	return ws, context.Background()

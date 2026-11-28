@@ -178,8 +178,7 @@ func (h Handlers) Middleware(next http.Handler) http.Handler {
 		case errors.Is(err, ErrNotBootstrapped):
 			// An availability state, not an authentication one: the
 			// installation cannot serve until an operator bootstraps it.
-			// Named plainly — the
-			// condition is operator-facing and discloses no tenant data.
+			// Named plainly, because the condition is operator-facing.
 			httperr.ServiceUnavailable(w, r, "installation not ready: "+err.Error())
 			return
 		case err != nil:

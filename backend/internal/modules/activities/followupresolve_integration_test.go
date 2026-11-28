@@ -64,7 +64,7 @@ func setupResolve(t *testing.T) *resolveEnv {
 	}
 	emptyDatabase(t)
 	e := &resolveEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), lead: ids.NewV7()}
-	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`,
 		e.rep, "rep-"+e.rep.String()+"@resolve.test")
 	e.exec(t, `INSERT INTO lead (id, full_name, status, source, captured_by, owner_id)

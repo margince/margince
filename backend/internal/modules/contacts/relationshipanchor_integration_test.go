@@ -98,7 +98,7 @@ func setupEdgeAnchor(t *testing.T) *edgeAnchorEnv {
 		theirPartner: ids.New[ids.CompanyKind](), theirProject: ids.New[ids.ProjectKind](),
 		theirHiddenContact: ids.New[ids.ContactKind](),
 	}
-	if _, err := conn.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	// No team_membership for either: the reps are on no shared team, so `own`

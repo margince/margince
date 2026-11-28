@@ -6,8 +6,7 @@
 package integration
 
 // The installation half of the harness: the settings rows that make the
-// fixture an installation rather than a bare company id, and the seam the
-// modules read them through.
+// fixture an installation, and the seam the modules read them through.
 
 import (
 	"context"

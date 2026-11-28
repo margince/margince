@@ -85,7 +85,7 @@ func (e *concurrentIngestEnv) seedBuiltProfile(t *testing.T) (context.Context, i
 	t.Helper()
 	ctx := context.Background()
 	workspace := ids.NewV7()
-	if _, err := e.owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, workspace); err != nil {
+	if _, err := e.owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, workspace); err != nil {
 		t.Fatal(err)
 	}
 	var owner ids.UUID

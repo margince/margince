@@ -143,7 +143,7 @@ func setupLinks(t *testing.T) *linkEnv {
 		owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), other: ids.NewV7(),
 		deal: ids.NewV7(), second: ids.NewV7(), project: ids.NewV7(),
 	}
-	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	for _, u := range []ids.UUID{e.rep, e.other} {
 		e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`, u, "rep-"+u.String()+"@chat.test")
 	}

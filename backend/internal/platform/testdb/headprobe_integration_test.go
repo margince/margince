@@ -301,7 +301,7 @@ func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 	ctx := context.Background()
 	owner := ownerConn(t)
 
-	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', gen_random_uuid()))`); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', gen_random_uuid())) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`); err != nil {
 		t.Fatalf("seeding a row: %v", err)
 	}
 	t.Cleanup(func() {
@@ -315,9 +315,9 @@ func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 		t.Fatalf("probing for rows: %v", err)
 	}
 	if reason == "" {
-		t.Fatal("the probe called a database holding a workspace row empty — EnsureSchema would baseline every table size over those rows")
+		t.Fatal("the probe called a database holding a company row empty — EnsureSchema would baseline every table size over those rows")
 	}
-	if !strings.Contains(reason, "public.workspace") {
+	if !strings.Contains(reason, "public.installation_state") {
 		t.Errorf("the refusal does not name what it found: %q", reason)
 	}
 	if !strings.Contains(reason, "PreservedReferenceTables") || strings.Contains(reason, "make test-db-up") {
@@ -336,7 +336,7 @@ func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 		if reusable {
 			t.Fatal("reusableClone offered the skip for a populated clone — EnsureSchema would baseline every table size over those rows")
 		}
-		if !strings.Contains(reason, "public.workspace") {
+		if !strings.Contains(reason, "public.installation_state") {
 			t.Errorf("the whole probe did not report what the emptiness step found: %q", reason)
 		}
 	}

@@ -75,7 +75,7 @@ func setupAutomationDB(t *testing.T) *autoFixture {
 	// lane's precondition); each run seeds its own workspace, and the users
 	// below are keyed by their own ids so reruns never collide on app_user's
 	// unique email.
-	fx.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, fx.ws)
+	fx.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, fx.ws)
 	fx.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep1')`, fx.rep1, "rep1-"+fx.rep1.String()+"@runs.test")
 	fx.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep2')`, fx.rep2, "rep2-"+fx.rep2.String()+"@runs.test")
 

@@ -187,9 +187,9 @@ func NewAcrossWorkspaces(pool *pgxpool.Pool) *DB {
 	return &DB{pool: pool}
 }
 
-// BindTo returns a handle pinned to one workspace id. Test setup uses it so a
-// fixture's handle names the id the fixture chose without a lookup, and so a
-// handle works before the fixture has written the company's row. The gate
+// BindTo returns a handle pinned to one workspace id. Test setup uses it, so a
+// fixture's handle names the id the fixture chose without a lookup. It works
+// before the fixture has written the company's row. The gate
 // TestNoProductionCodePinsADatabaseHandleToAWorkspace keeps production code on
 // ForInstallation.
 func BindTo(pool *pgxpool.Pool, ws ids.WorkspaceID) *DB {

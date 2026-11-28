@@ -57,7 +57,7 @@ func TestTheSubjectKeyRungNeedsNoSecondConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	ws := ids.New[ids.WorkspaceKind]()
-	if _, err := owner.Exec(context.Background(), `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws.UUID); err != nil {
+	if _, err := owner.Exec(context.Background(), `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws.UUID); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := pgxpool.ParseConfig(appDSN)

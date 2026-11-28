@@ -386,8 +386,8 @@ func TestGateRefusesARoleTheClusterHasWidened(t *testing.T) {
 		mustMention: "can read, write or trigger on public.",
 	}, {
 		// A cluster that grants REFERENCES on a core table lets a unit hang a
-		// foreign key off it, which takes a lock on core writes and can
-		// refuse a core delete forever after.
+		// foreign key off it. That takes a lock on core writes and can refuse
+		// a core delete forever after.
 		tag:         "widenref",
 		name:        "references on every core table",
 		setup:       `GRANT REFERENCES ON ALL TABLES IN SCHEMA public TO PUBLIC`,

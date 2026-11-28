@@ -83,7 +83,7 @@ func setupCapturePrivacy(t *testing.T) *privacyEnv {
 		owner: ids.NewV7(), teammate: ids.NewV7(), admin: ids.NewV7(),
 	}
 	if _, err := conn.Exec(ctx,
-		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := conn.Exec(ctx,

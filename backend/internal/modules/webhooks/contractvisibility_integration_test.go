@@ -71,7 +71,7 @@ func setupContractVis(t *testing.T) *contractVisEnv {
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, []any{e.ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, []any{e.ws}},
 		{
 			`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`,
 			[]any{e.user, "rep-" + e.user.String() + "@vis.test"},

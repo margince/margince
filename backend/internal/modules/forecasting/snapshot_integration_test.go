@@ -71,7 +71,7 @@ func setupSnapshot(t *testing.T) *snapshotEnv {
 	}
 	typed := ids.New[ids.WorkspaceKind]()
 	e := &snapshotEnv{owner: owner, ws: typed.UUID, wsTyped: typed, rep: ids.NewV7()}
-	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,

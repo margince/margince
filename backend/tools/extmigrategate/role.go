@@ -232,13 +232,10 @@ func (r *extRole) assertRestricted(ctx context.Context) error {
 	case createPublic:
 		return fmt.Errorf("role %s holds CREATE on schema public — the namespace wall is that it does not, and with it a migration can create a core-schema table that this gate would then have to detect rather than have refused", r.name)
 	case !usagePublic:
-		// Not a violation of the role's own shape, and no longer about a key a
-		// unit declares — none may, and assertNoForeignKeysOutOfExt refuses one.
-		// It is what makes the probes below MEAN anything: without USAGE the
-		// role cannot name a core object at all, so "this role cannot reference
-		// a core table" would be true of a cluster's schema permissions
-		// rather than of the grant surface this gate exists to police, and the
-		// gate would report a wall it never tested.
+		// Not a violation of the role's own shape. Without USAGE the role
+		// cannot name a core object at all. "This role cannot reference a core
+		// table" would then describe the cluster's schema permissions, and
+		// nothing about the grants this gate polices.
 		return fmt.Errorf("role %s cannot USE schema public, so this gate cannot tell a role that "+
 			"may not reach a core table from a cluster where nobody may — grant USAGE on public to PUBLIC "+
 			"here (CREATE stays revoked)", r.name)

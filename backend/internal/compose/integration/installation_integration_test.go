@@ -268,7 +268,7 @@ func TestSecondActiveWorkspaceTurnsTheSurfaceUnavailable(t *testing.T) {
 	// cached singleton) must answer 503 on every request — an operator
 	// condition, never an auth failure.
 	if _, err := e.Owner.Exec(context.Background(),
-		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`,
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
 		ids.NewV7()); err != nil {
 		t.Fatal(err)
 	}

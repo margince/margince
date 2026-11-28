@@ -70,7 +70,7 @@ func TestChannelRecordSkipsEveryMailDomainGate(t *testing.T) {
 	ctx := context.Background()
 	ws := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	// The workspace's own mail domain, so the T0 colleagues gate has something

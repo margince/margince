@@ -181,9 +181,8 @@ func (in InstallationBootstrap) underClaimedZone(ctx context.Context, tx pgx.Tx,
 	return in, nil
 }
 
-// insertCompany names the installation's company and records the facts the
-// installation keeps about it: the company id, the id stored keys use and the
-// trial start.
+// insertCompany names the installation's company and records its facts: the
+// company id, the id stored keys use and the trial start.
 func insertCompany(ctx context.Context, tx pgx.Tx) (ids.WorkspaceID, error) {
 	var wsID ids.WorkspaceID
 	var createdAt time.Time

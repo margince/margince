@@ -54,7 +54,7 @@ func TestAMaskedReaderIsListedNoFindingMoneyOnADealTheyCannotChange(t *testing.T
 
 	wsTyped := ids.New[ids.WorkspaceKind]()
 	mine, theirs := ids.NewV7(), ids.NewV7()
-	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid))`, wsTyped.UUID)
+	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, wsTyped.UUID)
 	for _, user := range []ids.UUID{mine, theirs} {
 		exec(`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`,
 			user, "rep-"+user.String()+"@mask.test")

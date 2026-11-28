@@ -16,16 +16,15 @@ import (
 )
 
 // Querier is the read surface this file needs, satisfied by *pgx.Conn,
-// *pgxpool.Pool and pgx.Tx alike — the three things a suite has in hand when it
+// *pgxpool.Pool and pgx.Tx alike. A suite has one of the three in hand when it
 // wants to name the installation's workspace.
 type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-// InstallationWorkspaceID resolves THE installation's workspace through the
-// lookup production uses, and fails the test when the fixture bootstrapped no
-// company, so an assertion keyed on this id is never about a row that is not
-// there.
+// InstallationWorkspaceID resolves the installation's workspace through the
+// lookup production uses. It fails the test when the fixture bootstrapped no
+// company, so no assertion is keyed on an id that is not there.
 func InstallationWorkspaceID(ctx context.Context, t *testing.T, q Querier) string {
 	t.Helper()
 	return InstallationWorkspaceUUID(ctx, t, q).String()
