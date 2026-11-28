@@ -13,6 +13,8 @@ package gates
 //
 // Not seen: state in a package variable or a closure, or behind a func field
 // the test fills. Nor a write through a pointer alias, or an unlisted store.
+// Promoted methods merge flat, so a method two embeddings declare at different
+// depths is judged by whichever was walked last.
 
 import (
 	"fmt"
@@ -291,10 +293,9 @@ func storedFromStatement(decl *ast.FuncDecl) map[string]bool {
 	ast.Inspect(decl.Body, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.AssignStmt:
-			fromSent := slices.ContainsFunc(node.Rhs, func(e ast.Expr) bool { return mentionsAny(e, sent) })
-			for _, target := range node.Lhs {
+			for i, target := range node.Lhs {
 				field, ok := assignedField(target, recv)
-				if ok && (fromSent || mentionsAny(target, sent)) {
+				if ok && (mentionsAny(sourceOf(node, i), sent) || mentionsAny(target, sent)) {
 					stored[field] = true
 				}
 			}
@@ -311,6 +312,15 @@ func storedFromStatement(decl *ast.FuncDecl) map[string]bool {
 		return true
 	})
 	return stored
+}
+
+// sourceOf is the expression target i of an assignment takes its value from:
+// its own right-hand side when the counts match, else the one call returning all.
+func sourceOf(node *ast.AssignStmt, i int) ast.Expr {
+	if len(node.Lhs) == len(node.Rhs) {
+		return node.Rhs[i]
+	}
+	return node.Rhs[0]
 }
 
 // sentValues answers the names in the method that hold what it was sent: its
@@ -341,7 +351,9 @@ func sentValues(decl *ast.FuncDecl) map[string]bool {
 		ast.Inspect(decl.Body, func(n ast.Node) bool {
 			switch node := n.(type) {
 			case *ast.AssignStmt:
-				taint(node.Lhs, node.Rhs...)
+				for i, target := range node.Lhs {
+					taint([]ast.Expr{target}, sourceOf(node, i))
+				}
 			case *ast.RangeStmt:
 				taint([]ast.Expr{node.Key, node.Value}, node.X)
 			case *ast.ValueSpec:
@@ -538,6 +550,12 @@ func (s *tx) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
 func (s *tx) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	s.sent = append(s.sent, sql)
 	s.args = append(s.args, args)
+	return pgconn.CommandTag{}, nil
+}
+func (s *tx) QueryRow(context.Context, string, ...any) pgx.Row { return row{s.answer} }`,
+		"a recording beside a scripted answer in one assignment": `type tx struct{ sent []any; answer []any }
+func (s *tx) Exec(_ context.Context, _ string, args ...any) (pgconn.CommandTag, error) {
+	s.sent, s.answer = args, []any{"scripted"}
 	return pgconn.CommandTag{}, nil
 }
 func (s *tx) QueryRow(context.Context, string, ...any) pgx.Row { return row{s.answer} }`,
