@@ -262,7 +262,7 @@ func TestAnInstallationWithNoCompanyTurnsTheSurfaceUnavailable(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 
-	// An installation with no company cannot serve. A server binding AFTER that
+	// An installation with no company cannot serve. A server binding after that
 	// point (fresh process, no cached proof) must answer 503 on every request,
 	// an operator condition and never an auth failure.
 	if _, err := e.Owner.Exec(context.Background(),
