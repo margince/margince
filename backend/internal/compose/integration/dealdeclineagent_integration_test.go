@@ -102,7 +102,7 @@ func TestAnAgentsDeclineTakesTheDealsProjectThroughBothDoors(t *testing.T) {
 func captureMailsOnDeal(t *testing.T, e *apptest.AppEnv, member, deal string, names ...string) []string {
 	t.Helper()
 	var ws ids.UUID
-	if err := e.Owner.QueryRow(t.Context(), `SELECT id FROM workspace ORDER BY created_at LIMIT 1`).Scan(&ws); err != nil {
+	if err := e.Owner.QueryRow(t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&ws); err != nil {
 		t.Fatalf("reading the workspace: %v", err)
 	}
 	user, err := ids.Parse(member)

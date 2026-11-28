@@ -932,7 +932,7 @@ func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price for 20 seats?")
 		c.settle(a)
-		if _, err := c.e.Owner.Exec(context.Background(), `UPDATE workspace SET archived_at = now() WHERE id = $1`, c.e.WS); err != nil {
+		if _, err := c.e.Owner.Exec(context.Background(), `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 			t.Fatal(err)
 		}
 		// A pool of its own. Handles on one pool trust a proof of the live

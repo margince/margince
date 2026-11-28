@@ -13,17 +13,11 @@ package integration
 // shut out of mutations, a second tenant sees nothing.
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type voiceProfileWire struct {
@@ -357,64 +351,5 @@ func TestAnAgentsVoiceProfileIsItsUsersOne(t *testing.T) {
 	}
 	if status := e.Call(t, "POST", "/v1/voice-profiles", AnyMap{}, nil, nil); status != http.StatusConflict {
 		t.Fatalf("the user creating a second voice profile → %d, want 409", status)
-	}
-}
-
-// ∅-query conformance (B-E07.4 acceptance): a second tenant neither
-// reads nor lists the first tenant's voice profile. HTTP can no longer
-// select a tenant (one installation serves one company,
-// A107/ADR-0061), so tenant B exists only as directly seeded rows and
-// the assertion runs through the store — the same RBAC + row-scope path
-// the HTTP surface drives.
-func TestVoiceProfileIsInvisibleAcrossTenants(t *testing.T) {
-	e := apptest.SetupApp(t)
-	e.BootstrapWorkspace(t)
-
-	var created voiceProfileWire
-	if status := e.Call(t, "POST", "/v1/voice-profiles", AnyMap{}, nil, &created); status != http.StatusCreated {
-		t.Fatalf("create → %d", status)
-	}
-
-	// Tenant B: a second workspace + user seeded past the boot invariant
-	// (which binds the process, not the schema — the store's own
-	// row-scope predicate is what isolates rows, not RLS).
-	ctx := context.Background()
-	wsB, userB := ids.NewV7(), ids.NewV7()
-	if _, err := e.Owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, wsB); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := e.Owner.Exec(ctx,
-		`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'bea@example.com', 'Bea Boss')`,
-		userB); err != nil {
-		t.Fatal(err)
-	}
-	ctxB := principal.WithCorrelationID(ctx, ids.NewV7())
-	ctxB = principal.WithActor(ctxB, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + userB.String(), UserID: userB,
-		Permissions: principal.Permissions{
-			RoleKeys: []string{"admin"},
-			Objects:  map[string]principal.ObjectGrant{"voice_profile": {Create: true, Read: true, Update: true, Delete: true}},
-			RowScope: principal.RowScopeAll,
-		},
-	})
-
-	// Tenant B asks through a store of its own: the workspace a read is scoped
-	// to is the handle's, so this tenant's store would answer this tenant's
-	// rows and the existence-hiding claim would be vacuous.
-	store := ai.NewVoiceStore(e.DBFor(wsB))
-	profileID, err := ids.Parse(created.ID)
-	if err != nil {
-		t.Fatalf("created profile id: %v", err)
-	}
-	if _, err := store.GetProfile(ctxB, profileID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("cross-tenant get err = %v, want ErrNotFound (existence hidden)", err)
-	}
-	page, err := store.ListProfiles(ctxB, nil, nil)
-	if err != nil {
-		t.Fatalf("cross-tenant list: %v", err)
-	}
-	if len(page.Items) != 0 {
-		t.Fatalf("tenant B lists %d foreign profiles, want 0", len(page.Items))
 	}
 }

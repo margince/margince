@@ -69,7 +69,7 @@ func setupIntro(t *testing.T) *introEnv {
 		requester: ids.NewV7(), introducer: ids.NewV7(), stranger: ids.NewV7(),
 		contact: ids.NewV7(), unseen: ids.NewV7(),
 	}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []ids.UUID{e.requester, e.introducer, e.stranger} {

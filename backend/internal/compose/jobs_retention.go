@@ -15,7 +15,6 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // IdempotencyRetentionArgs schedules one purge of replay claims past the
@@ -30,17 +29,13 @@ func (IdempotencyRetentionArgs) Kind() string { return "idempotency_retention" }
 // workspace, and walks them itself (jobs.FleetWide, ADR-0103).
 func (IdempotencyRetentionArgs) FleetWide() {}
 
-// idempotencyRetentionWorker sweeps every workspace, archived ones included:
-// archiving does not un-store the claim snapshots held under it.
+// idempotencyRetentionWorker sweeps the installation once, an archived
+// predecessor's claim snapshots included: no table carries a workspace id.
 type idempotencyRetentionWorker struct {
 	pool    *pgxpool.Pool
 	sweeper *IdempotencyRetentionSweeper
 }
 
 func (w *idempotencyRetentionWorker) Work(ctx context.Context, _ *river.Job[IdempotencyRetentionArgs]) error {
-	return jobs.FaultContext(ctx, runEveryWorkspacePass(ctx, w.pool, w.retainWorkspace))
-}
-
-func (w *idempotencyRetentionWorker) retainWorkspace(ctx context.Context, workspace ids.UUID) error {
-	return w.sweeper.SweepWorkspace(ctx)
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, w.sweeper.SweepWorkspace))
 }

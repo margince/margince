@@ -33,7 +33,7 @@ func bootstrapRawCaptureWorkspace(t *testing.T) context.Context {
 
 	wsUUID := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, wsUUID); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, wsUUID); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	return ctx

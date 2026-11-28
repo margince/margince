@@ -57,7 +57,7 @@ func installationEnv(t *testing.T) (*pgx.Conn, *pgxpool.Pool) {
 func addWorkspace(t *testing.T, owner *pgx.Conn) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	if _, err := owner.Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, id); err != nil {
+	if _, err := owner.Exec(context.Background(), `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, id); err != nil {
 		t.Fatal(err)
 	}
 	return id
@@ -82,7 +82,7 @@ func TestAHandleFollowsTheInstallationThroughAnArchiveAndAReplacement(t *testing
 		t.Fatalf("with A live, Tx = %v (body ran %d times)", err, ran)
 	}
 
-	if _, err := owner.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE id = $1`, a); err != nil {
+	if _, err := owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Workspace(ctx); !errors.Is(err, database.ErrNotBootstrapped) {

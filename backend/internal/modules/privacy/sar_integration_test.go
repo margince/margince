@@ -26,6 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -80,11 +81,7 @@ func setupSARIdentifiers(t *testing.T) *sarIdentifierEnv {
 
 	ws, user := ids.NewV7(), ids.NewV7()
 	contact := ids.New[ids.ContactKind]()
-	var created time.Time
-	if err := owner.QueryRow(ctx, `INSERT INTO workspace (id) VALUES ($1) RETURNING created_at`, ws).Scan(&created); err != nil {
-		t.Fatal(err)
-	}
-	if err := storekit.RecordInstallationTx(ctx, owner, ws, created); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,

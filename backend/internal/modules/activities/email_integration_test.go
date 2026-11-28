@@ -160,10 +160,6 @@ func setupSend(t *testing.T) *sendEnv {
 	emptyDatabase(t)
 
 	e := &sendEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), other: ids.NewV7()}
-	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
-		t.Fatal(err)
-	}
 	if err := storekit.RecordInstallationTx(ctx, owner, e.ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}

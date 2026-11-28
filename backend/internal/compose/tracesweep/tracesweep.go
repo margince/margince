@@ -14,7 +14,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -40,11 +39,11 @@ func ExpireForwards(ctx context.Context, pool *pgxpool.Pool, purge Destroyer) er
 // actorID names the sweep in whatever it touches.
 const actorID = "system:capture-trace-sweep"
 
-// Workspace sweeps one tenant. The system principal is bound here and assigned,
+// Installation sweeps the installation. The system principal is bound here and assigned,
 // because a queue carries no principal. No member decides whether an expired
 // diagnostic trace goes. The handle needs no live workspace, because the sweep
-// must still delete the traces of an archived one.
-func Workspace(ctx context.Context, pool *pgxpool.Pool, workspace ids.UUID, window time.Duration, purge Destroyer) error {
+// must still delete the traces an earlier company left.
+func Installation(ctx context.Context, pool *pgxpool.Pool, window time.Duration, purge Destroyer) error {
 	wsCtx := principal.SystemActing(ctx, actorID)
 	db := database.NewAcrossWorkspaces(pool)
 	if _, err := capture.NewTraceStore(db).SweepOlderThan(wsCtx, window); err != nil {

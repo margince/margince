@@ -73,12 +73,12 @@ func TestAnInstallationPassWithNoCompanyDoesNotRun(t *testing.T) {
 	}
 }
 
-// archiveEveryWorkspace leaves the installation with no live company. The
-// workspace row is the tenant boundary, which the app role may not write, so
-// the owner connection does it.
+// archiveEveryWorkspace leaves the installation with no company, the state an
+// installation waiting for a setup claim is in. The owner connection removes
+// the row that names the company.
 func archiveEveryWorkspace(t *testing.T) {
 	t.Helper()
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE workspace SET archived_at = now()`); err != nil {
+	if _, err := integration.OwnerConn(t).Exec(context.Background(), `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("archiving the workspace: %v", err)
 	}
 }
@@ -100,20 +100,20 @@ func TestTheStoredObjectReapStillCleansAnArchivedWorkspace(t *testing.T) {
 	}
 }
 
-func TestAnEveryWorkspacePassReachesAnArchivedWorkspaceAndSurvivesAFailure(t *testing.T) {
+func TestACleanupPassRunsOnceWithNoCompanyAndReturnsTheFailure(t *testing.T) {
 	e := integration.Setup(t)
 	archiveEveryWorkspace(t)
 
-	var seen []ids.UUID
-	failure := errors.New("one workspace failed")
-	err := runEveryWorkspacePass(context.Background(), e.Pool, func(_ context.Context, ws ids.UUID) error {
-		seen = append(seen, ws)
+	ran := 0
+	failure := errors.New("the cleanup failed")
+	err := runCleanupPass(context.Background(), e.Pool, func(context.Context) error {
+		ran++
 		return failure
 	})
-	if len(seen) != 1 || seen[0] != e.WS {
-		t.Fatalf("the pass ran for %v, want the archived %s", seen, e.WS)
+	if ran != 1 {
+		t.Fatalf("the pass ran %d times with no company, want once", ran)
 	}
 	if !errors.Is(err, failure) {
-		t.Fatalf("the pass returned %v, want the failure joined so the row fails", err)
+		t.Fatalf("the pass returned %v, want the failure returned so the job fails", err)
 	}
 }

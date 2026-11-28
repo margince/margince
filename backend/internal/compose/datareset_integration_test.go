@@ -229,6 +229,9 @@ func TestResetRunRestoresBootstrapState(t *testing.T) {
 	ctx := e.Admin()
 	e.SeedContact(t, "Alice", nil)
 	e.WsExec(t, `INSERT INTO installation_state (key, value) VALUES ('archived_predecessor', '{"archived_companies": 1}')`)
+	// An install that replaced its company has stored keys under an older id than
+	// the live company's, so the reset must keep the two apart.
+	storedBefore := e.WsScalar(t, `UPDATE installation_state SET value = jsonb_build_object('id', uuidv7()) WHERE key = 'stored_key_workspace' RETURNING value->>'id'`)
 	// A pre-reset staged event, marked by its stream so the seeders' own outbox
 	// writes cannot be mistaken for it: the run must leave nothing for the relay
 	// to ship into the streams it purges.
@@ -272,8 +275,14 @@ func TestResetRunRestoresBootstrapState(t *testing.T) {
 	if got := e.WsCount(t, `SELECT count(*) FROM event_outbox WHERE stream = 'pre-reset'`); got != 0 {
 		t.Errorf("pre-reset staged events = %d, want 0 — the relay would ship them into the streams the reset just purged", got)
 	}
-	if got := e.WsCount(t, `SELECT count(*) FROM installation_state WHERE key IN ('stored_key_workspace', 'installation_trial', 'archived_predecessor')`); got != 3 {
-		t.Errorf("installation facts after reset = %d, want 3 — stored keys, the trial start and the archived-company warning outlive a reset", got)
+	if got := e.WsCount(t, `SELECT count(*) FROM installation_state WHERE key IN ('installation_company', 'stored_key_workspace', 'installation_trial', 'archived_predecessor')`); got != 4 {
+		t.Errorf("installation facts after reset = %d, want 4 — the company, stored keys, the trial start and the archived-company warning outlive a reset", got)
+	}
+	if got := e.WsScalar(t, `SELECT value->>'id' FROM installation_state WHERE key = 'installation_company'`); got != e.WS.String() {
+		t.Errorf("company after reset = %s, want the id it had, %s", got, e.WS)
+	}
+	if got := e.WsScalar(t, `SELECT value->>'id' FROM installation_state WHERE key = 'stored_key_workspace'`); got != storedBefore {
+		t.Errorf("stored-key id after reset = %s, want the id it had, %s", got, storedBefore)
 	}
 }
 

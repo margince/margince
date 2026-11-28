@@ -147,8 +147,8 @@ func TestResetEmptiesEveryDataTableIncludingTheAppendOnlyOnes(t *testing.T) {
 
 	ws := "00000000-0000-7000-8000-0000000000aa"
 	if _, err := owner.Exec(ctx, `
-		INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-		t.Fatalf("seeding workspace: %v", err)
+		INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
+		t.Fatalf("seeding the company: %v", err)
 	}
 	// audit_log carries a BEFORE DELETE trigger that raises unconditionally, so
 	// this row is the one that proves the reset suppresses the append-only guards
@@ -256,7 +256,7 @@ func TestResetLeavesAnExtensionsOwnCfColumnAlone(t *testing.T) {
 	for _, statement := range []string{
 		`CREATE TABLE ext.ext_resetprobe_thing (
 			id uuid PRIMARY KEY,
-			workspace_id uuid NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+			workspace_id uuid NOT NULL,
 			cf_stage text)`,
 	} {
 		if _, err := owner.Exec(ctx, statement); err != nil {
@@ -297,19 +297,19 @@ func TestResetReclaimsStorageFromABulkSeededTable(t *testing.T) {
 		t.Fatalf("reset to a known-clean start: %v", err)
 	}
 	if _, err := owner.Exec(ctx, `
-		INSERT INTO workspace (id)
-		SELECT uuidv7() FROM generate_series(1, 20000)`); err != nil {
-		t.Fatalf("bulk-seeding workspace: %v", err)
+		INSERT INTO installation_state (key, value)
+		SELECT 'bulk_' || n, '{}'::jsonb FROM generate_series(1, 20000) n`); err != nil {
+		t.Fatalf("bulk-seeding installation_state: %v", err)
 	}
 
-	const table = `public.workspace`
+	const table = `public.installation_state`
 	baseline := *emptySizes.Load()
 	grown, err := tableSizes(ctx, owner)
 	if err != nil {
 		t.Fatalf("measuring table sizes: %v", err)
 	}
 	if grown[table] <= baseline[table]+reclaimSlack {
-		t.Fatalf("workspace only reached %d bytes against a %d-byte baseline (slack %d) — "+
+		t.Fatalf("installation_state only reached %d bytes against a %d-byte baseline (slack %d) — "+
 			"the seed is too small to exercise the reclaim path, so this test would pass vacuously",
 			grown[table], baseline[table], reclaimSlack)
 	}
@@ -328,7 +328,7 @@ func TestResetReclaimsStorageFromABulkSeededTable(t *testing.T) {
 		t.Fatalf("measuring table sizes: %v", err)
 	}
 	if after[table] > baseline[table]+reclaimSlack {
-		t.Errorf("workspace still holds %d bytes after Reset (baseline %d, slack %d) — "+
+		t.Errorf("installation_state still holds %d bytes after Reset (baseline %d, slack %d) — "+
 			"the storage was not reclaimed, so every later test pays for this bloat",
 			after[table], baseline[table], reclaimSlack)
 	}

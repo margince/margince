@@ -344,7 +344,7 @@ func (e *AppEnv) CallVerbatim(t *testing.T, method, path string, body any, heade
 // the A107 boot path — configuration-driven, exactly what cmd/api runs at
 // startup — and signs its admin in over HTTP. The arrange step every e2e
 // scenario shares. The login also primes the server's singleton-company
-// resolution before a test seeds any cross-tenant rows directly.
+// resolution before a test seeds rows directly.
 //
 // It lives here rather than with a suite because BootstrapWorkspace above calls
 // it, and a non-test file cannot reach a helper declared in a _test.go one.

@@ -13227,11 +13227,6 @@ public.worklist_snapshot.worklist_snapshot_pkey PRIMARY KEY (id)
 public.worklist_snapshot.worklist_snapshot_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.worklist_snapshot_by_reader CREATE INDEX worklist_snapshot_by_reader ON public.worklist_snapshot USING btree (reader_id, created_at DESC)
 public.worklist_snapshot_pkey CREATE UNIQUE INDEX worklist_snapshot_pkey ON public.worklist_snapshot USING btree (id)
-public.workspace acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.workspace.archived_at timestamp with time zone gen=- def=-
-public.workspace.created_at timestamp with time zone NOT NULL gen=- def=now()
-public.workspace.id uuid NOT NULL gen=- def=uuidv7()
-public.workspace.workspace_pkey PRIMARY KEY (id)
 public.workspace_email_domain acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.workspace_email_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.workspace_email_domain.domain text NOT NULL gen=- def=-
@@ -13246,7 +13241,6 @@ public.workspace_email_domain.workspace_email_domain_domain_one_spelling CHECK (
 public.workspace_email_domain.workspace_email_domain_pkey PRIMARY KEY (domain)
 public.workspace_email_domain.workspace_email_domain_source_check CHECK ((source = ANY (ARRAY['admin'::text, 'mailbox'::text])))
 public.workspace_email_domain_pkey CREATE UNIQUE INDEX workspace_email_domain_pkey ON public.workspace_email_domain USING btree (domain)
-public.workspace_pkey CREATE UNIQUE INDEX workspace_pkey ON public.workspace USING btree (id)
 public.write_stored_object_intent(requested_kind text, requested_key text, for_deletion boolean) secdef=false cfg=- acl=- BEGIN
     INSERT INTO stored_object_intent (storage_key, kind)
     VALUES (requested_key, requested_kind)

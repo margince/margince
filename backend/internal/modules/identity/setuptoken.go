@@ -117,11 +117,11 @@ func (s *Service) issueSetupToken(ctx context.Context, policy outstandingPolicy)
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		_, provisioned, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if len(existing) > 0 {
+		if provisioned {
 			return ErrAlreadyProvisioned
 		}
 		if policy == replaceOutstanding {
@@ -282,11 +282,11 @@ func (s *Service) ClaimInstallation(ctx context.Context, token string, in Instal
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		_, provisioned, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if len(existing) > 0 {
+		if provisioned {
 			return ErrAlreadyProvisioned
 		}
 		if err := consumeSetupToken(ctx, tx, token); err != nil {

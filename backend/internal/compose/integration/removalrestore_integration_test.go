@@ -43,20 +43,6 @@ func withGrant(p principal.Permissions, object string, grant principal.ObjectGra
 	return p
 }
 
-// otherTenant asks through a store bound to its own workspace, as a tenant would.
-func (f restoreFixture) otherTenant(t *testing.T) (context.Context, *collections.Store) {
-	t.Helper()
-	ws, user := ids.NewV7(), ids.NewV7()
-	if _, err := OwnerConn(t).Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-		t.Fatalf("seeding the second workspace: %v", err)
-	}
-	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
-	ctx = principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, Permissions: AdminPerms,
-	})
-	return ctx, collections.NewStore(f.e.DBFor(ws))
-}
-
 func (f restoreFixture) tag(t *testing.T, name string) ids.TagID {
 	t.Helper()
 	tag, err := f.store.NewTag(f.e.Admin(), name, "")
@@ -166,11 +152,6 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), otherTag, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("restoring a removal through another tag → %v, want ErrNotFound", err)
 	}
-	tenant, store := f.otherTenant(t)
-	if _, err := store.RestoreTagRemoval(tenant, tag, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring from another workspace → %v, want ErrNotFound", err)
-	}
-
 	archived := f.taggedByRep(t, tag, "Archived Since")
 	byRep := f.removeTag(f.rep, t, tag, archived)
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(archived), nil); err != nil {
@@ -319,11 +300,6 @@ func TestAMemberRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.RestoreMemberRemoval(f.e.Admin(), otherList, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("restoring a removal through another list → %v, want ErrNotFound", err)
 	}
-	tenant, store := f.otherTenant(t)
-	if _, err := store.RestoreMemberRemoval(tenant, list, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring from another workspace → %v, want ErrNotFound", err)
-	}
-
 	gone, member := f.shortlistByRep(t, "Member Archived Since")
 	byRep := f.removeMember(f.rep, t, gone, member)
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(member), nil); err != nil {

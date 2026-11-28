@@ -175,11 +175,10 @@ func (h Handlers) Middleware(next http.Handler) http.Handler {
 
 		_, err := h.svc.InstallationWorkspace(ctx)
 		switch {
-		case errors.Is(err, ErrNotBootstrapped), errors.Is(err, ErrMultipleWorkspaces):
+		case errors.Is(err, ErrNotBootstrapped):
 			// An availability state, not an authentication one: the
-			// installation cannot serve until an operator bootstraps it
-			// (or resolves the invariant violation). Named plainly — the
-			// condition is operator-facing and discloses no tenant data.
+			// installation cannot serve until an operator bootstraps it.
+			// Named plainly, because the condition is operator-facing.
 			httperr.ServiceUnavailable(w, r, "installation not ready: "+err.Error())
 			return
 		case err != nil:

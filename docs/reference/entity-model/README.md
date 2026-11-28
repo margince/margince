@@ -30,8 +30,8 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 368 |
-| Columns | 4497 |
+| Tables | 367 |
+| Columns | 4494 |
 | Foreign keys | 648 |
 | Owning areas | 40 |
 
@@ -120,7 +120,7 @@ erDiagram
 | [deals](deals.md) | 26 |
 | [finance](finance.md) | 5 |
 | [forecasting](forecasting.md) | 4 |
-| [identity](identity.md) | 22 |
+| [identity](identity.md) | 21 |
 | [initiatives](initiatives.md) | 5 |
 | [integrations](integrations.md) | 5 |
 | [introductions](introductions.md) | 1 |
@@ -508,5 +508,4 @@ erDiagram
 | [`worklist_done`](activities.md#worklist_done) | activities | 4 | 0 |
 | [`worklist_pin`](activities.md#worklist_pin) | activities | 4 | 0 |
 | [`worklist_snapshot`](compose.md#worklist_snapshot) | compose | 8 | 0 |
-| [`workspace`](identity.md#workspace) | identity | 3 | 0 |
 | [`workspace_email_domain`](capture.md#workspace_email_domain) | capture | 4 | 0 |

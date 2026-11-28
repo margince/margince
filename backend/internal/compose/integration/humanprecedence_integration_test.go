@@ -196,7 +196,7 @@ func TestAutomaticWorkOverwritesAHumanTypedFieldWithoutApproval(t *testing.T) {
 func automaticWork(t *testing.T, e *apptest.AppEnv) context.Context {
 	t.Helper()
 	var ws ids.UUID
-	if err := e.Owner.QueryRow(t.Context(), `SELECT id FROM workspace LIMIT 1`).Scan(&ws); err != nil {
+	if err := e.Owner.QueryRow(t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&ws); err != nil {
 		t.Fatalf("reading the workspace: %v", err)
 	}
 	colleague, err := ids.Parse(apptest.SessionUserID(t, e))

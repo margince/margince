@@ -59,13 +59,6 @@ func (e *reviewEnv) OpenableDocuments(_ context.Context, attachmentIDs []ids.UUI
 func setupReviewEnv(t *testing.T) *reviewEnv {
 	t.Helper()
 	e := &reviewEnv{configEnv: setupConfigEnv(t), reviewer: ids.NewV7()}
-	// The settings write names the installation's one live company, so this
-	// suite's workspace is the only one live in the shared test database.
-	if _, err := e.owner.Exec(t.Context(),
-		`UPDATE workspace SET archived_at = now() WHERE id <> $1 AND archived_at IS NULL`, e.ws); err != nil {
-		t.Fatal(err)
-	}
-	database.ForgetInstallationProofs()
 	if _, err := e.owner.Exec(t.Context(),
 		`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Lena Legal')`,
 		e.reviewer, "legal-"+e.reviewer.String()+"@config.test"); err != nil {
