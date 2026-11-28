@@ -3,6 +3,8 @@
 
 //gate:kind census H1
 
+//go:build !integration
+
 package gates
 
 // Every event type a mutation emits is read back by an integration test that
