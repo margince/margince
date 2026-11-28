@@ -11,10 +11,8 @@ package gates
 // A fake that records statements, or counts them to fail the Nth, passes. What
 // its Query hands back is what the test scripted. No fake is waived.
 //
-// Not seen: state in a package variable or a closure, or behind a func field
-// the test fills. Nor a write through a pointer alias, or an unlisted store.
-// Promoted methods merge flat, so a method two embeddings declare at different
-// depths is judged by whichever was walked last.
+// Not seen: state in a package variable, a closure or a func field. Nor a
+// pointer alias, an unlisted store, or a method promoted at two depths.
 
 import (
 	"fmt"
@@ -314,8 +312,8 @@ func storedFromStatement(decl *ast.FuncDecl) map[string]bool {
 	return stored
 }
 
-// sourceOf is the expression target i of an assignment takes its value from:
-// its own right-hand side when the counts match, else the one call returning all.
+// sourceOf is the expression target i of an assignment takes its value from.
+// That is its own right-hand side when the counts match, else the one call.
 func sourceOf(node *ast.AssignStmt, i int) ast.Expr {
 	if len(node.Lhs) == len(node.Rhs) {
 		return node.Rhs[i]
