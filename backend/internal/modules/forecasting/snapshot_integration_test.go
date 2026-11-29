@@ -171,9 +171,9 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A recheck, not a daily snapshot: the daily arbiter is global to the
-	// database, so a daily row here would collide with the arbiter test below
-	// and with this test's own next run.
+	// A recheck, not a daily snapshot. The daily arbiter is global to the
+	// database. A daily row here collides with the arbiter test and with this
+	// test's own next run.
 	period, err := ResolvePeriod(PeriodQuarter, time.Date(2026, time.February, 14, 12, 0, 0, 0, zone), 1, zone)
 	if err != nil {
 		t.Fatal(err)
