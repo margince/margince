@@ -229,7 +229,7 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 func TestACallCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
 	t.Parallel()
 	e := setupSnapshot(t)
-	period := quarterOf(t, time.Date(2036, time.May, 4, 12, 0, 0, 0, time.UTC))
+	period := quarterOf(t, time.Date(2025, time.May, 4, 12, 0, 0, 0, time.UTC))
 	call := callAt(t, e, e.as(), period, Scope{Kind: ScopeWorkspace}, 1_200_000)
 	e.assertForecastWriteReadsBack(t, "forecast_call", call.ID, "forecast.created", e.rep)
 }
