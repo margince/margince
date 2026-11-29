@@ -636,32 +636,17 @@ func TestCrawlReadsOneLanguagePerDocumentAndBoundsTheLegalCensus(t *testing.T) {
 	}
 }
 
-func TestNormalizeCandidateStripsTrackingParamsSoVariantsDedupe(t *testing.T) {
-	plain, ok := normalizeCandidate(seedURL + "/about")
-	if !ok {
-		t.Fatal("a plain URL failed to normalize")
-	}
-	tracked, ok := normalizeCandidate(seedURL + "/about?utm_source=nl&utm_campaign=x&fbclid=abc")
-	if !ok {
-		t.Fatal("a tracked URL failed to normalize")
-	}
-	if tracked != plain {
-		t.Fatalf("tracking variants did not collapse: %q vs %q", tracked, plain)
-	}
-	kept, ok := normalizeCandidate(seedURL + "/about?lang=de")
-	if !ok || kept != seedURL+"/about?lang=de" {
-		t.Fatalf("a real query parameter was mangled: %q", kept)
-	}
-}
-
-func TestNormalizeCandidateTreatsAHostOnlyURLAsTheRoot(t *testing.T) {
-	bare, ok := normalizeCandidate(seedURL)
-	if !ok {
-		t.Fatal("a host-only URL failed to normalize")
-	}
-	rooted, ok := normalizeCandidate(seedURL + "/")
-	if !ok || bare != rooted {
-		t.Fatalf("the landing page has two identities: %q vs %q", bare, rooted)
+func TestNormalizeCandidateGivesOnePageOneIdentity(t *testing.T) {
+	for want, spellings := range map[string][]string{
+		seedURL + "/about":         {seedURL + "/about", seedURL + "/about?utm_source=nl&utm_campaign=x&fbclid=abc"},
+		seedURL + "/about?lang=de": {seedURL + "/about?lang=de"},
+		seedURL + "/":              {seedURL, seedURL + "/"},
+	} {
+		for _, in := range spellings {
+			if got, ok := normalizeCandidate(in); !ok || got != want {
+				t.Errorf("normalizeCandidate(%q) = %q, want %q", in, got, want)
+			}
+		}
 	}
 }
 
