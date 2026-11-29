@@ -72,7 +72,7 @@ func (e *storeEnv) setSeatStatus(t *testing.T, user ids.UserID, status string) {
 	}
 }
 
-func (e *storeEnv) parkedFor(t *testing.T, reader context.Context) map[ids.UUID]ParkedSend {
+func (e *storeEnv) parkedFor(reader context.Context, t *testing.T) map[ids.UUID]ParkedSend {
 	t.Helper()
 	parked, err := e.store.ParkedSendsFor(reader, e.clockValue.Add(-7*24*time.Hour), 8)
 	if err != nil {
@@ -86,7 +86,7 @@ func (e *storeEnv) parkedFor(t *testing.T, reader context.Context) map[ids.UUID]
 }
 
 // ownScope is a rep who reads only what they own.
-func ownScope(ws ids.UUID, user ids.UserID, contactGrant bool) context.Context {
+func ownScope(user ids.UserID, contactGrant bool) context.Context {
 	return principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user.UUID,
 		Permissions: principal.Permissions{
@@ -103,17 +103,17 @@ func TestParkedMailOfALeftSenderShowsToTheContactOwnerOnly(t *testing.T) {
 	contact := e.contactOwnedBy(t, e.activity, successor)
 	id := e.parkForLeftSender(t, e.activity, "left-sender@example.com")
 
-	got, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]
+	got, onLane := e.parkedFor(ownScope(successor, true), t)[id]
 	if !onLane {
 		t.Fatal("the contact's owner does not see the send parked for the sender who left")
 	}
 	if got.Reason != leftSeatReason || got.ContactID != contact || got.Subject != "Re: pricing" {
 		t.Errorf("card = %+v, want the park reason, the contact and the subject line", got)
 	}
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, bystander, true))[id]; onLane {
+	if _, onLane := e.parkedFor(ownScope(bystander, true), t)[id]; onLane {
 		t.Error("a colleague who owns nothing of it sees the send")
 	}
-	if _, onLane := e.parkedFor(t, readerCtx(e.ws, e.user))[id]; !onLane {
+	if _, onLane := e.parkedFor(readerCtx(e.ws, e.user), t)[id]; !onLane {
 		t.Error("the sender's own lane lost the send")
 	}
 }
@@ -127,10 +127,10 @@ func TestParkedMailOfAnActiveSenderNeverShowsToTheContactOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; onLane {
+	if _, onLane := e.parkedFor(ownScope(successor, true), t)[id]; onLane {
 		t.Fatal("an active colleague's parked mail reached the owner of its contact")
 	}
-	if _, onLane := e.parkedFor(t, readerCtx(e.ws, e.user))[id]; !onLane {
+	if _, onLane := e.parkedFor(readerCtx(e.ws, e.user), t)[id]; !onLane {
 		t.Error("the active sender no longer sees their own send")
 	}
 }
@@ -143,7 +143,7 @@ func TestParkedMailOfALeftSenderStaysHiddenWhereTheContactIsNotTheCallers(t *tes
 	e.setSeatStatus(t, e.user, "active")
 	unfiled := e.parkForLeftSender(t, e.activity2, "no-contact@example.com")
 
-	view := e.parkedFor(t, ownScope(e.ws, successor, true))
+	view := e.parkedFor(ownScope(successor, true), t)
 	if _, onLane := view[filed]; onLane {
 		t.Error("a send filed under another member's contact reached a colleague who does not own it")
 	}
@@ -158,7 +158,7 @@ func TestParkedMailOfALeftSenderNeedsTheContactToBeReadable(t *testing.T) {
 	e.contactOwnedBy(t, e.activity, successor)
 	id := e.parkForLeftSender(t, e.activity, "unreadable@example.com")
 
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, false))[id]; onLane {
+	if _, onLane := e.parkedFor(ownScope(successor, false), t)[id]; onLane {
 		t.Error("a reader without the contact grant was shown a send through the contact they cannot read")
 	}
 }
@@ -202,7 +202,7 @@ func TestParkedMailOfALeftSenderKeepsTheActivityAudience(t *testing.T) {
 			e.contactOwnedBy(t, e.activity, successor)
 			id := e.parkForLeftSender(t, e.activity, "audience@example.com")
 			c.limit(t, e, successor)
-			if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; onLane != c.shown {
+			if _, onLane := e.parkedFor(ownScope(successor, true), t)[id]; onLane != c.shown {
 				t.Errorf("successor sees the send = %v, want %v", onLane, c.shown)
 			}
 		})
@@ -220,10 +220,10 @@ func TestParkedMailWithSeveralContactsHasOneSuccessor(t *testing.T) {
 	}
 	id := e.parkForLeftSender(t, e.activity, "two-contacts@example.com")
 
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, lowestOwner, true))[id]; !onLane {
+	if _, onLane := e.parkedFor(ownScope(lowestOwner, true), t)[id]; !onLane {
 		t.Error("the owner of the lowest-id contact does not see the send")
 	}
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, other, true))[id]; onLane {
+	if _, onLane := e.parkedFor(ownScope(other, true), t)[id]; onLane {
 		t.Error("the owner of a higher-id contact also sees the send, so it has two successors")
 	}
 }
@@ -235,7 +235,7 @@ func TestParkedMailOfAnArchivedSenderShowsToTheContactOwner(t *testing.T) {
 	id := e.parkForLeftSender(t, e.activity, "archived-seat@example.com")
 	e.exec(t, `UPDATE app_user SET archived_at = now() WHERE id = $1`, e.user)
 
-	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; !onLane {
+	if _, onLane := e.parkedFor(ownScope(successor, true), t)[id]; !onLane {
 		t.Error("the contact owner does not see the send of an archived seat")
 	}
 }
