@@ -88,9 +88,20 @@ func TestConfiguredSingleRungDoesNotFallBackAfterProviderError(t *testing.T) {
 
 func TestTheBudgetPolicyCanDemoteASingleRung(t *testing.T) {
 	order := []Tier{TierPremium}
-	got, degraded, err := budgetLadder(TaskAgentLoop, order, BandDegraded, time.Time{})
+	got, degraded, err := budgetLadder(TaskSiteExtract, order, BandDegraded, time.Time{})
 	if err != nil || !degraded || !slices.Equal(got, []Tier{TierCheapCloud}) {
 		t.Fatalf("budget degradation returned %v, %v, %v", got, degraded, err)
+	}
+}
+
+// The scheduled agent never drops to the cheap tier on a budget alone, and the
+// answer says no degradation happened.
+func TestTheScheduledAgentKeepsItsLadderWhileTheBudgetIsDegraded(t *testing.T) {
+	for _, order := range [][]Tier{{TierPremium}, {TierPremium, TierCheapCloud}} {
+		got, degraded, err := budgetLadder(TaskAgentLoop, order, BandDegraded, time.Time{})
+		if err != nil || degraded || !slices.Equal(got, order) {
+			t.Errorf("a degraded budget moved agent_loop from %v to %v, %v, %v", order, got, degraded, err)
+		}
 	}
 }
 
