@@ -400,6 +400,76 @@ export const Made = storyOf(true);
     ]);
   });
 
+  it("fails a factory that calls itself, directly or through another, as a cycle", () => {
+    const direct = `${META}function mk(n: number): object {
+  if (n > 0) return mk(n - 1);
+  return { play: async () => {} };
+}
+export const R = mk(2);
+`;
+    expect(planted(direct)).toEqual([
+      expect.stringMatching(/#R .*its play is a story built from a cycle/),
+    ]);
+    const mutual = `${META}function a(n: number): object {
+  if (n > 0) return b(n - 1);
+  return { play: async () => {} };
+}
+function b(n: number): object {
+  return a(n);
+}
+export const R = a(2);
+`;
+    expect(planted(mutual)).toEqual([
+      expect.stringMatching(/#R .*its play is a story built from a cycle/),
+    ]);
+  });
+
+  it("fails a play written through a parameter a story is passed to", () => {
+    const late = /a play assigned after its story/;
+    const decorate = `${META}export const Open = {};
+function decorate(s: { play?: unknown }) {
+  s.play = async () => {};
+}
+decorate(Open);
+`;
+    expect(planted(decorate)).toEqual([expect.stringMatching(late)]);
+    const each = `${META}export const A = {};
+export const B = {};
+[A, B].forEach((s: { play?: unknown }) => {
+  s.play = async () => {};
+});
+`;
+    expect(planted(each)).toEqual([expect.stringMatching(late)]);
+    const other = `${META}export const A = {};
+function decorate(s: { play?: unknown }) {
+  s.play = async () => {};
+}
+decorate({});
+`;
+    expect(planted(other)).toEqual([]);
+  });
+
+  it("passes a write under a string key when the value cannot be a play", () => {
+    const text = `${META}const Base = {};
+declare const k: string;
+(Base as Record<string, object>)[k] = {};
+export const S = { ...Base };
+`;
+    expect(planted(text)).toEqual([]);
+  });
+
+  it("fails a late write in a helper module a story reaches", () => {
+    expect(
+      onDisk({
+        "helper.ts":
+          "export const base = {};\n(base as { play?: unknown }).play = async () => {};\n",
+        "card.stories.tsx": `import { base } from "./helper";\n${META}export const S = { ...base };\n`,
+      }),
+    ).toEqual([
+      expect.stringMatching(/helper\.ts:2: a play assigned after its story/),
+    ]);
+  });
+
   it("fails a play written later onto anything a story or meta reaches", () => {
     const fn = "async () => {}";
     const late = /a play assigned after its story/;

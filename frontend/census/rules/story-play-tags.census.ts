@@ -193,7 +193,7 @@ export function playCensus(
   return {
     stories,
     unreached: members.filter((member) => !plays.reached.has(member)),
-    assigned: sources.flatMap((source) => plays.lateWrites(source)),
+    assigned: plays.lateWrites(sources),
     unread: plays.unread,
     missing: corpus
       .filter((file) => program.getSourceFile(file.path) === undefined)

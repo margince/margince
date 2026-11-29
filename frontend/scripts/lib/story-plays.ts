@@ -141,6 +141,12 @@ function returnsOf(body: ts.Block): ts.Expression[] {
   return found;
 }
 
+// The name a call is made by: `f` in `f()` and in `kit.f()`.
+const calleeName = (call: ts.CallExpression): ts.Node =>
+  ts.isPropertyAccessExpression(call.expression)
+    ? call.expression.name
+    : call.expression;
+
 // The methods that write a property by name: `Object.defineProperty` and
 // `Reflect.defineProperty`, under any alias the checker sees through.
 const DEFINERS = new Set(["ObjectConstructor", "Reflect"]);
@@ -281,10 +287,12 @@ export class StoryPlays {
       branchesOf(value) ??
       (ts.isCallExpression(value) ? this.returns(value) : undefined);
     if (branches !== undefined && branches.length > 0) {
-      return merged(
-        branches.map((branch) => this.valuePlay(branch, at, what)),
-        at,
-        what,
+      return this.following(value, unresolved(at, `${what} a cycle`), () =>
+        merged(
+          branches.map((branch) => this.valuePlay(branch, at, what)),
+          at,
+          what,
+        ),
       );
     }
     if (ts.isObjectLiteralExpression(value)) return this.playIn(value);
@@ -319,29 +327,30 @@ export class StoryPlays {
     );
   }
 
-  /** Writes of a play after the fact onto anything a story or meta reaches:
-   * an assignment, a key that may be `play`, or a define call. */
-  lateWrites(source: ts.SourceFile): ts.Node[] {
+  /**
+   * Writes of a play after the fact onto anything a story or meta reaches:
+   * an assignment, a key that may be `play`, or a define call. It reads the
+   * story files and every module that holds a node a story reached.
+   */
+  lateWrites(stories: readonly ts.SourceFile[]): ts.Node[] {
+    const sources = new Set(stories);
+    for (const node of this.touched) {
+      const source = node.getSourceFile();
+      if (!source.isDeclarationFile) sources.add(source);
+    }
+    this.scanned = [...sources];
+    this.callers = undefined;
     const found: ts.Node[] = [];
     const visit = (node: ts.Node) => {
       if (this.writesPlay(node)) found.push(node);
       ts.forEachChild(node, visit);
     };
-    visit(source);
+    for (const source of this.scanned) visit(source);
     return found;
   }
 
   private writesPlay(node: ts.Node): boolean {
-    if (ts.isCallExpression(node)) {
-      const [target, key] = node.arguments;
-      return (
-        target !== undefined &&
-        key !== undefined &&
-        this.defines(node) &&
-        this.mayBePlayKey(key) &&
-        this.reaches(target)
-      );
-    }
+    if (ts.isCallExpression(node)) return this.definesPlay(node);
     if (
       !ts.isBinaryExpression(node) ||
       !isAssignment(node.operatorToken.kind)
@@ -352,11 +361,35 @@ export class StoryPlays {
     if (ts.isPropertyAccessExpression(left)) {
       return left.name.text === "play" && this.reaches(left.expression);
     }
+    if (!ts.isElementAccessExpression(left)) return false;
+    // A key that is not "play" itself writes a play only with a function.
+    const exact = keyText(left.argumentExpression, this.checker) === "play";
     return (
-      ts.isElementAccessExpression(left) &&
-      this.mayBePlayKey(left.argumentExpression) &&
+      (exact ||
+        (this.mayBePlayKey(left.argumentExpression) &&
+          this.mayBeFunction(node.right))) &&
       this.reaches(left.expression)
     );
+  }
+
+  private mayBeFunction(node: ts.Expression): boolean {
+    const type = this.checker.getTypeAtLocation(node);
+    return (type.isUnion() ? type.types : [type]).some(
+      (part) =>
+        (part.flags & ANY_OR_UNKNOWN) !== 0 ||
+        part.getCallSignatures().length > 0,
+    );
+  }
+
+  // The cheap tests go first: this runs on every call in every file read.
+  private definesPlay(call: ts.CallExpression): boolean {
+    const [target, key] = call.arguments;
+    if (target === undefined || key === undefined) return false;
+    const literal = unwrap(key);
+    if (ts.isStringLiteralLike(literal) && literal.text !== "play") {
+      return false;
+    }
+    return this.reaches(target) && this.mayBePlayKey(key) && this.defines(call);
   }
 
   private defines(call: ts.CallExpression): boolean {
@@ -375,12 +408,81 @@ export class StoryPlays {
     );
   }
 
-  // Whether a write's target is, through consts and imports, a value some
-  // story or meta reached.
-  private reaches(target: ts.Expression): boolean {
+  // Whether a write's target is, through consts, imports, a list or the
+  // parameter a story is passed to, a value some story or meta reached.
+  private reaches(target: ts.Expression, seen = new Set<ts.Node>()): boolean {
     const steps = new Set<ts.Node>();
-    this.written(target, steps);
-    return [...steps].some((step) => this.touched.has(step));
+    const value = this.written(target, steps);
+    if ([...steps].some((step) => this.touched.has(step))) return true;
+    if (ts.isArrayLiteralExpression(value)) {
+      return value.elements.some(
+        (item) =>
+          !ts.isOmittedExpression(item) &&
+          this.reaches(ts.isSpreadElement(item) ? item.expression : item, seen),
+      );
+    }
+    const declared = ts.isIdentifier(value) ? this.declared(value) : undefined;
+    if (!declared || !ts.isParameter(declared) || seen.has(declared)) {
+      return false;
+    }
+    seen.add(declared);
+    return this.passedIn(declared, seen);
+  }
+
+  /** Whether a story reaches a parameter. It does as the argument in its
+   * place in a call, or as the list a callback is called over. */
+  private passedIn(
+    parameter: ts.ParameterDeclaration,
+    seen: Set<ts.Node>,
+  ): boolean {
+    const fn = parameter.parent;
+    const at = fn.parameters.indexOf(parameter);
+    const holder = fn.parent;
+    if (
+      ts.isCallExpression(holder) &&
+      holder.arguments.some((argument: ts.Node) => argument === fn)
+    ) {
+      const callee = holder.expression;
+      return (
+        ts.isPropertyAccessExpression(callee) &&
+        this.reaches(callee.expression, seen)
+      );
+    }
+    return this.callsOf(fn).some((call) => {
+      const argument = call.arguments[at];
+      return argument !== undefined && this.reaches(argument, seen);
+    });
+  }
+
+  // The scanned files' calls by callee name, built the first time a write
+  // through a parameter needs them.
+  private scanned: readonly ts.SourceFile[] = [];
+  private callers: Map<string, ts.CallExpression[]> | undefined;
+
+  private callsOf(fn: ts.SignatureDeclaration): ts.CallExpression[] {
+    const holder = fn.parent;
+    const name =
+      fn.name ?? (ts.isVariableDeclaration(holder) ? holder.name : undefined);
+    if (name === undefined || !ts.isIdentifier(name)) return [];
+    const target = this.declared(name);
+    return (this.callIndex().get(name.text) ?? []).filter(
+      (call) => this.declared(calleeName(call)) === target,
+    );
+  }
+
+  private callIndex(): Map<string, ts.CallExpression[]> {
+    if (this.callers) return this.callers;
+    const index = new Map<string, ts.CallExpression[]>();
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node)) {
+        const name = calleeName(node).getText();
+        index.set(name, [...(index.get(name) ?? []), node]);
+      }
+      ts.forEachChild(node, visit);
+    };
+    for (const source of this.scanned) visit(source);
+    this.callers = index;
+    return index;
   }
 
   private memberPlay(property: ts.ObjectLiteralElementLike): PlayOf {
