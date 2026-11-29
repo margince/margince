@@ -5,6 +5,7 @@ package compose
 
 import (
 	"github.com/margince/margince/backend/internal/compose/quietfilters"
+	"github.com/margince/margince/backend/internal/compose/singlecontact"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -38,6 +39,7 @@ func creditedSeatIsFilter() string {
 // filters. listPredicates matches each the way the list does.
 func withQuietFilters(spec reportSpec) reportSpec {
 	spec.filters, spec.scopeVia, spec.grants = quietfilters.Extend(spec.filters, spec.scopeVia, spec.grants)
+	spec.filters, spec.grants = singlecontact.Extend(spec.filters, spec.grants)
 	spec.thresholds = map[string]reportThreshold{
 		quietfilters.DaysAtLeast:        {clause: quietfilters.DaysAtLeastClause, optional: true},
 		quietfilters.CompanyDaysAtLeast: {clause: quietfilters.CompanyDaysAtLeastClause, optional: true},
