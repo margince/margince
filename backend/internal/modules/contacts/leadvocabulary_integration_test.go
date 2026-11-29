@@ -149,9 +149,10 @@ func TestEveryLeadVocabularyMutationPublishesItsChange(t *testing.T) {
 		t.Helper()
 		rows, err := e.store.db.Pool().Query(e.ctx, `
 			SELECT (o.envelope->'payload'->>'change') || ':' ||
-			       coalesce(o.envelope->'payload'->>'key', o.envelope->'payload'->>'label')
+			       coalesce(o.envelope->'payload'->>'key', o.envelope->'payload'->>'label'),
+			       a.id IS NULL
 			FROM event_outbox o
-			JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			LEFT JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
 			WHERE o.envelope->>'type' = $1`, eventType)
 		if err != nil {
 			t.Fatalf("read outbox: %v", err)
@@ -160,8 +161,12 @@ func TestEveryLeadVocabularyMutationPublishesItsChange(t *testing.T) {
 		var out []string
 		for rows.Next() {
 			var s string
-			if err := rows.Scan(&s); err != nil {
+			var unlinked bool
+			if err := rows.Scan(&s, &unlinked); err != nil {
 				t.Fatalf("scan: %v", err)
+			}
+			if unlinked {
+				t.Fatalf("the %s publication %q names no audit row", eventType, s)
 			}
 			out = append(out, s)
 		}

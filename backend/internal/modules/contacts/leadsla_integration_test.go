@@ -53,13 +53,17 @@ func (e *promoteConsentEnv) enableFirstResponseSLA(t *testing.T) {
 
 func (e *promoteConsentEnv) countEvents(t *testing.T, eventType string, entity ids.UUID) int {
 	t.Helper()
-	var n int
+	var n, unlinked int
 	if err := e.store.tx(context.Background(), func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
-			`SELECT count(*) FROM event_outbox o JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
-			  WHERE o.envelope->>'type' = $1 AND o.envelope->'entity'->>'id' = $2`, eventType, entity.String()).Scan(&n)
+			`SELECT count(*), count(*) FILTER (WHERE a.id IS NULL)
+			   FROM event_outbox o LEFT JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			  WHERE o.envelope->>'type' = $1 AND o.envelope->'entity'->>'id' = $2`, eventType, entity.String()).Scan(&n, &unlinked)
 	}); err != nil {
 		t.Fatalf("count %s events: %v", eventType, err)
+	}
+	if unlinked > 0 {
+		t.Fatalf("%d of %d %s events on %s name no audit row", unlinked, n, eventType, entity)
 	}
 	return n
 }
