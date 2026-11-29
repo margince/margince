@@ -28,6 +28,9 @@ package capture
 
 import (
 	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // meetingGuest is the external party on the meetings below.
@@ -36,10 +39,12 @@ const meetingGuest = "guest@partner.example"
 // syncMeeting uses the real provider normalizer and production capture registry.
 func syncMeeting(t *testing.T, env captureEnv, msgID string) {
 	t.Helper()
+	// A month back stays inside the guard's reply window at any date the drift lane picks.
+	start := clocktest.Now(t).AddDate(0, -1, 0).Truncate(time.Hour)
 	syncGcalEventsThrough(t, env.e, env.registry, captureOwner, []map[string]any{{
 		"id": msgID, "status": "confirmed", "visibility": "default", "summary": "Customer meeting",
-		"start":     map[string]string{"dateTime": "2026-06-05T10:00:00Z"},
-		"end":       map[string]string{"dateTime": "2026-06-05T11:00:00Z"},
+		"start":     map[string]string{"dateTime": start.Format(time.RFC3339)},
+		"end":       map[string]string{"dateTime": start.Add(time.Hour).Format(time.RFC3339)},
 		"organizer": map[string]any{"email": captureOwner, "self": true},
 		"attendees": []map[string]any{{"email": captureOwner, "self": true, "responseStatus": "accepted"}, {"email": meetingGuest, "displayName": "Guest Partner", "responseStatus": "accepted"}},
 	}})
