@@ -18,6 +18,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -155,6 +157,46 @@ func TestOwnerReassignmentEmitsOwnerChanged(t *testing.T) {
 	}
 	if _, leaked := rest["owner_id"]; leaked {
 		t.Error("deal.updated payload carries owner_id; the transition belongs to deal.owner_changed alone")
+	}
+	assertOwnerChangeWriteShape(t, ids.UUID(d.Id))
+}
+
+// assertOwnerChangeWriteShape reads the deal's two events of one reassigning
+// update, the audit rows their traces name and the deal row. One transaction
+// writes all of them, and both events follow the one audit row of the update.
+func assertOwnerChangeWriteShape(t *testing.T, deal ids.UUID) {
+	t.Helper()
+	rows, err := OwnerConn(t).Query(context.Background(), `
+		SELECT o.envelope->>'type', d.xmin::text, a.xmin::text, o.xmin::text, a.id::text, a.action
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN deal d ON d.id = a.entity_id AND a.entity_type = 'deal'
+		 WHERE o.envelope->>'type' IN ('deal.owner_changed', 'deal.updated')
+		   AND o.envelope #>> '{entity,id}' = $1::text
+		 ORDER BY o.seq`, deal)
+	if err != nil {
+		t.Fatalf("reading the update's events with their audit rows and the deal: %v", err)
+	}
+	type written struct{ eventType, rowXact, auditXact, eventXact, auditID, action string }
+	got, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (written, error) {
+		var w written
+		return w, row.Scan(&w.eventType, &w.rowXact, &w.auditXact, &w.eventXact, &w.auditID, &w.action)
+	})
+	if err != nil {
+		t.Fatalf("scanning the update's events: %v", err)
+	}
+	if len(got) != 2 || got[0].eventType != "deal.owner_changed" || got[1].eventType != "deal.updated" {
+		t.Fatalf("the reassigning update left %+v, want deal.owner_changed then deal.updated", got)
+	}
+	for _, w := range got {
+		if w.auditID != got[0].auditID || w.action != "update" {
+			t.Errorf("%s follows a %q audit row %s, want the update's one row %s",
+				w.eventType, w.action, w.auditID, got[0].auditID)
+		}
+		if w.auditXact != w.rowXact || w.eventXact != w.rowXact {
+			t.Errorf("%s: the deal, audit and event were written by transactions %s, %s and %s; they must be one",
+				w.eventType, w.rowXact, w.auditXact, w.eventXact)
+		}
 	}
 }
 

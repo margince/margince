@@ -77,3 +77,54 @@ func TestAContractPatchCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
 		t.Errorf("the event says %v changed, want only the title %q", payload.ChangedFields, retitled)
 	}
 }
+
+// Creating, activating and archiving a contract each commit the contract row,
+// the audit row that records the act and the event that announces it together.
+func TestEachContractLifecycleWriteCommitsItsAuditAndItsEventTogether(t *testing.T) {
+	e := Setup(t)
+	company := e.SeedCompany(t, "Acme", nil)
+	created, err := e.Contracts.CreateContract(e.Admin(), contracts.CreateContractInput{
+		CompanyID: ids.From[ids.CompanyKind](company), Title: "MSA 2027",
+		ValueBasis: contracts.BasisTotal, Source: "manual",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ids.From[ids.ContractKind](ids.UUID(created.Id))
+	assertContractWriteShape(t, id.UUID, "contract.created", "create")
+
+	if _, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil); err != nil {
+		t.Fatalf("activating: %v", err)
+	}
+	assertContractWriteShape(t, id.UUID, "contract.status_changed", "update")
+
+	if err := e.Contracts.ArchiveContract(e.Admin(), id); err != nil {
+		t.Fatalf("archiving: %v", err)
+	}
+	assertContractWriteShape(t, id.UUID, "contract.archived", "archive")
+}
+
+// assertContractWriteShape reads the contract's newest event of one type, the
+// audit row its trace names and the contract row. One transaction wrote all
+// three, and the audit row records the act on the contract.
+func assertContractWriteShape(t *testing.T, contract ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := OwnerConn(t).QueryRow(context.Background(), `
+		SELECT c.xmin::text, a.xmin::text, a.action, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN contract c ON c.id = a.entity_id AND a.entity_type = 'contract'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2::text
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, contract).Scan(
+		&rowXact, &auditXact, &auditAction, &eventXact); err != nil {
+		t.Fatalf("reading the %s event with its audit row and the contract: %v", eventType, err)
+	}
+	if auditAction != action {
+		t.Errorf("the audit row beside %s records %q, want %q", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the contract, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
