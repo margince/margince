@@ -20,11 +20,7 @@ import (
 
 func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
 	ctx, pool := laneEnv(t)
-	ws, err := database.InstallationWorkspace(ctx, pool)
-	if err != nil {
-		t.Fatalf("the installation has no workspace: %v", err)
-	}
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()
 	var saved context.Context
 	held, err := db.WithWorkLease(ctx, "test", id, slog.Default(), func(owned context.Context) error {
@@ -77,11 +73,7 @@ func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
 
 func TestWorkLeaseLossCannotOvertakeAClaimOrItsAdmittedWrite(t *testing.T) {
 	ctx, pool := laneEnv(t)
-	ws, err := database.InstallationWorkspace(ctx, pool)
-	if err != nil {
-		t.Fatalf("the installation has no workspace: %v", err)
-	}
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()
 	held, err := db.WithWorkLease(ctx, "test", id, slog.Default(), func(old context.Context) error {
 		if owned, err := db.WorkLeaseOwned(old, "test", id); err != nil || !owned {

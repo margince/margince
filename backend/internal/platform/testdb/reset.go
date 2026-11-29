@@ -47,7 +47,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/platform/database"
-
 	"github.com/margince/margince/backend/internal/platform/sweepreach"
 )
 

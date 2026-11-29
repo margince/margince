@@ -197,6 +197,7 @@ of them, and what fails each:
 |---|---|
 | `arch_test.go` | you break the import DAG (for example, a module imports a sibling) |
 | `writeshape_test.go` | an audited change does not also send an outbox event |
+| `eventreadback_test.go` | you emit a new event type and no integration test reads back its outbox and audit rows |
 | `tableownership_test.go` | a module writes SQL against a table it does not own |
 | `rbacgate_test.go` | an exported `*Store`/`*Service` method does not call the auth gate |
 | `updateguard_test.go` | an UPDATE of one row by id, on a table with a version, has no guard against two writers |
