@@ -144,8 +144,11 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # The whole-tree censuses, on one runner: one parse of the tree serves
-      # every rule, so a fe-unit shard would pay that parse again.
+      # every rule, so a fe-unit shard would pay that parse again. The base is
+      # the one the spacing gate reads; a waiver list is checked against it.
       - run: make fe-census
+        env:
+          CENSUS_BASE: ${{ steps.base.outputs.sha }}
 
   # FOUR shards, and the number comes from a measurement rather than from the
   # runner budget.

@@ -416,6 +416,7 @@ func TestMergingTheLinkedCompanyAwayMovesTheLead(t *testing.T) {
 	if _, err := e.store.MergeCompany(ctx, retired, survivor, nil); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "company", retired.UUID, "company.merged", "merge")
 	var linked ids.UUID
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT company_id FROM lead WHERE id = $1`, lead).Scan(&linked)

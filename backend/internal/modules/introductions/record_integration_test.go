@@ -40,6 +40,31 @@ func (e *introEnv) recorded(t *testing.T) ids.UUID {
 	return id
 }
 
+// assertIntroWriteReadsBack reads the newest eventType naming the introduction
+// and the audit row its trace names. The introduction row must share their transaction.
+func (e *introEnv) assertIntroWriteReadsBack(t *testing.T, intro ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT r.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM intro_request r
+		  JOIN audit_log a ON a.entity_type = 'intro_request' AND a.entity_id = r.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE r.id = $1 AND o.envelope->>'type' = $2
+		   AND o.envelope #>> '{payload,intro_request_id}' = r.id::text AND o.envelope #>> '{entity,id}' = r.contact_id::text
+		 ORDER BY o.seq DESC LIMIT 1`, intro, eventType).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on introduction %s with its audit row: %v", eventType, intro, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func countWhere(t *testing.T, e *introEnv, query string, args ...any) int {
 	t.Helper()
 	var n int
@@ -88,6 +113,7 @@ func TestEitherColleagueRecordsAnIntroductionInTheWriteShape(t *testing.T) {
 		if n := auditRowsFor(t, e, id); n != 1 {
 			t.Errorf("%d audit rows; want one", n)
 		}
+		e.assertIntroWriteReadsBack(t, id, "intro_request.recorded", "create")
 	}
 	if n := countWhere(t, e,
 		`SELECT count(*) FROM event_outbox WHERE envelope->>'type' = 'intro_request.recorded'`); n != 2 {

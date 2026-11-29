@@ -61,6 +61,29 @@ func attachmentEvents(t *testing.T, e *Env, parent string) []map[string]any {
 	return out
 }
 
+// assertAttachmentWriteReadsBack reads the newest eventType on the attachment and
+// the audit row its trace names. The attachment row must share their transaction.
+func assertAttachmentWriteReadsBack(t *testing.T, e *Env, attachment, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT f.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM attachment f
+		  JOIN audit_log a ON a.entity_type = 'attachment' AND a.entity_id = f.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE f.id = $1::uuid AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = f.id::text
+		 ORDER BY o.seq DESC LIMIT 1`, attachment, eventType).Scan(&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on attachment %s with its audit row: %v", eventType, attachment, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
 	e := Setup(t)
 	h := activities.NewHandlers(e.DB()).WithUploadLimit(uploadCeiling).WithBlobstore(blobstore.NewMemory())
@@ -89,6 +112,7 @@ func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
 	if got := events[0]["type"]; got != "attachment.created" {
 		t.Errorf("the upload staged %v, want attachment.created", got)
 	}
+	assertAttachmentWriteReadsBack(t, e, created.ID, "attachment.created", "create")
 
 	// The envelope answers who and which file, so the payload does not repeat
 	// them: entity is the attachment, actor is the uploader.
@@ -157,6 +181,7 @@ func TestEveryAttachmentMutationStatesItselfOnTheBus(t *testing.T) {
 		t.Fatalf("after an archive the bus holds %d event(s), ending %v — want 3 ending attachment.archived",
 			len(events), lastEventType(events))
 	}
+	assertAttachmentWriteReadsBack(t, e, created.ID, "attachment.archived", "archive")
 
 	// Archiving an archived file is refused before any write. The double-emit
 	// the row lock in ArchiveAttachment guards against is reachable only when
