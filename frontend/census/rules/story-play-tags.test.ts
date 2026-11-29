@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { stable } from "../../src/format/collate";
 import { type CensusFile, srcDir, treeOf } from "../tree";
 import {
+  baseList,
   playCensus,
   playFindings,
   readWaivers,
@@ -191,6 +192,40 @@ export const Built = storyOf(async () => {});
     ]);
   });
 
+  it("fails a waiver line its base lacks, so a swap at the same count fails", () => {
+    const text = `${META}export const Old = { play: async () => {} };\nexport const New = { play: async () => {} };\n`;
+    const tree = plantedTree({ "card.stories.tsx": text });
+    const census = playCensus(rule.corpus(tree), tree);
+    const base = {
+      kind: "list",
+      keys: new Set([`${KEY}#Old`]),
+      at: "abc1234567",
+    } as const;
+    expect(playFindings(census, `${KEY}#New\n`, 1, base)).toEqual([
+      `census/story-play-tags-waivers.txt:1 ${KEY}#New is not on the list at abc1234567; the list only shrinks, so tag the play instead`,
+      expect.stringMatching(/#Old .*make the play's first/),
+    ]);
+    expect(
+      playFindings(census, `${KEY}#New\n${KEY}#Old\n`, 2, { kind: "absent" }),
+    ).toEqual([]);
+  });
+
+  it("fails when the base cannot be read, and never passes in CI without one", () => {
+    const tree = plantedTree({ "card.stories.tsx": story("") });
+    const census = playCensus(rule.corpus(tree), tree);
+    const unread = baseList({ CI: "true" });
+    expect(unread.kind).toBe("unread");
+    expect(playFindings(census, `${KEY}#Open\n`, 1, unread)).toEqual([
+      expect.stringMatching(/CI runs the census without CENSUS_BASE/),
+    ]);
+    expect(
+      baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" }),
+    ).toEqual({
+      kind: "unread",
+      why: "CENSUS_BASE=0000000000000000000000000000000000000000 cannot be read in this clone; fetch it, or set CENSUS_BASE",
+    });
+  });
+
   it("fails a duplicate, an unsorted list and a line in another shape", () => {
     expect(
       readWaivers("# head\na.stories.tsx#A\na.stories.tsx#A\n").problems,
@@ -347,6 +382,59 @@ export const Picked = { play: pick(true) };
     ]);
     expect(
       planted(pick("// browser: keys", "// state: opened by hand")),
+    ).toEqual([]);
+  });
+
+  it("counts a bare return and a reachable end as no play", () => {
+    const head = `${META}const tagged = async () => {\n  // browser: keys\n};\n`;
+    expect(
+      planted(
+        `${head}function pick(flag: boolean) {\n  if (flag) return;\n  return tagged;\n}\nexport const Open = { play: pick(true) };\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*a value that picks between a play and none/,
+      ),
+    ]);
+    expect(
+      planted(
+        `${head}function pick(flag: boolean) {\n  if (flag) return tagged;\n}\nexport const Open = { play: pick(true) };\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*a value that picks between a play and none/,
+      ),
+    ]);
+    expect(
+      planted(
+        `${head}function pick(flag: boolean) {\n  if (flag) {\n    return tagged;\n  } else {\n    throw new Error("no");\n  }\n}\nexport const Open = { play: pick(true) };\n`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails a play reached through a let or var assigned again, and follows a const", () => {
+    const head = `${META}const tagged = async () => {\n  // browser: keys\n};\n`;
+    expect(
+      planted(
+        `${head}let run = tagged;\nrun = async () => {};\nexport const Open = { play: run };\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(/#Open .*a let or var assigned again later/),
+    ]);
+    expect(
+      planted(
+        `${head}var run = tagged;\n[run] = [async () => {}];\nexport const Open = { play: run };\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(/#Open .*a let or var assigned again later/),
+    ]);
+    expect(
+      planted(`${head}let run = tagged;\nexport const Open = { play: run };\n`),
+    ).toEqual([]);
+    expect(
+      planted(
+        `${head}const run = tagged;\nexport const Open = { play: run };\n`,
+      ),
     ).toEqual([]);
   });
 
@@ -625,6 +713,17 @@ m.set("play", ${fn});
     expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "7", "8"]);
   });
 
+  it("passes a set destructured from an object that is not the library's", () => {
+    const text = `${META}export const S = {};
+const api = { set: (target: object, key: string, value: unknown) => [target, key, value] };
+const { set } = api;
+set(S, "play", ${fn});
+const { assign } = Object;
+assign(S, { play: ${fn} });
+`;
+    expect(lines(planted(text))).toEqual(["7"]);
+  });
+
   it("fails the shapes a reachability walk missed", () => {
     const text = `${META}export const A = {};
 export const B = {};
@@ -749,6 +848,19 @@ describe("the floor", () => {
         `// play: no\n/* play: no */\nconst s = { play: a, play() {} };\nconst t = "Press play: now" + 'play: x' + \`play: \${1}\`;\nconst r = /play: x/;\nconst j = <p>Don't press play: now</p>;\n`,
       ),
     ).toBe(2);
+  });
+
+  it("counts no ordinary call to a function named play", () => {
+    expect(
+      scanOf(
+        `const play = async (c: unknown) => c;\nawait play(context);\nfoo(1, play);\n`,
+      ),
+    ).toBe(0);
+    expect(scanOf(`const s = { play, async play() {}, play: 1 };\n`)).toBe(2);
+    const text = `${META}const play = async (c: unknown) => c;
+export const Open = { play: async (c: unknown) => {\n  // browser: keys\n  await play(c);\n} };
+`;
+    expect(planted(text)).toEqual([]);
   });
 
   // A type member is no object literal member, so the walk misses it.

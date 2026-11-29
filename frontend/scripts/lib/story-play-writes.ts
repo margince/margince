@@ -4,6 +4,7 @@
 import ts from "typescript";
 import {
   ANY_OR_UNKNOWN,
+  isAssignment,
   keyText,
   mayBePlayKey,
   nameOf,
@@ -14,9 +15,6 @@ import {
 // it. Any later write of a member named play is refused, whatever its target.
 // That holds in a story file and in each module one imports, so no path to a
 // story needs tracing.
-
-const isAssignment = (kind: ts.SyntaxKind) =>
-  kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
 
 // The functions that write members by name, and where they find the name: a
 // key argument, or the members of the objects they copy in.
@@ -231,19 +229,45 @@ export class PlayWrites {
     if (ts.isVariableDeclaration(declared) && declared.initializer) {
       return this.writer(declared.initializer, seen);
     }
-    // `const { assign } = Object` binds the writer by its own name.
-    if (ts.isBindingElement(declared)) {
-      const bound = declared.propertyName ?? declared.name;
-      return ts.isIdentifier(bound) && WRITERS.has(bound.text)
-        ? WRITERS.get(bound.text)
-        : undefined;
-    }
+    if (ts.isBindingElement(declared)) return this.boundWriter(declared);
     const own = ts.getNameOfDeclaration(declared);
     return own !== undefined &&
       ts.isIdentifier(own) &&
       OWNERS.has(holderOf(declared) ?? "")
       ? WRITERS.get(own.text)
       : undefined;
+  }
+
+  // `const { assign } = Object` binds the writer by its own name, from the
+  // library's Object or Reflect alone.
+  private boundWriter(
+    declared: ts.BindingElement,
+  ): "key" | "members" | undefined {
+    const bound = declared.propertyName ?? declared.name;
+    const holder = declared.parent.parent;
+    const source =
+      ts.isVariableDeclaration(holder) && holder.initializer
+        ? unwrap(holder.initializer)
+        : undefined;
+    return ts.isIdentifier(bound) &&
+      WRITERS.has(bound.text) &&
+      source !== undefined &&
+      this.isLibraryOwner(source)
+      ? WRITERS.get(bound.text)
+      : undefined;
+  }
+
+  private isLibraryOwner(node: ts.Expression): boolean {
+    const found = ts.isIdentifier(node)
+      ? this.checker.getSymbolAtLocation(node)
+      : undefined;
+    return (
+      found !== undefined &&
+      OWNERS.has(found.name) &&
+      (found.declarations ?? []).some((declared) =>
+        this.program.isSourceFileDefaultLibrary(declared.getSourceFile()),
+      )
+    );
   }
 
   // A play the platform declares, as HTMLMediaElement's, is no story's.

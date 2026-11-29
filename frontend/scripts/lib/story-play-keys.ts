@@ -20,6 +20,9 @@ export function unwrap(node: ts.Expression): ts.Expression {
   return value;
 }
 
+export const isAssignment = (kind: ts.SyntaxKind) =>
+  kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
+
 export const ANY_OR_UNKNOWN = ts.TypeFlags.Any | ts.TypeFlags.Unknown;
 
 /** The text a key expression stands for: a literal, or a const the checker

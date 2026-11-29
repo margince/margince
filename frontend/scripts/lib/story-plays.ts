@@ -4,10 +4,12 @@
 import ts from "typescript";
 import {
   ANY_OR_UNKNOWN,
+  isAssignment,
   mayBePlayKey,
   nameOf,
   unwrap,
 } from "./story-play-keys.ts";
+import { assignedNames, branchesOf, returnsOf } from "./story-play-values.ts";
 
 // Which function each story's play runs. The checker follows a name, a spread,
 // a factory call or an import to the function. So a play many stories share is
@@ -42,22 +44,6 @@ const isPlayFunction = (node: ts.Node): node is PlayFunction =>
   ts.isFunctionDeclaration(node) ||
   ts.isMethodDeclaration(node);
 
-const LOGICAL = new Set([
-  ts.SyntaxKind.AmpersandAmpersandToken,
-  ts.SyntaxKind.BarBarToken,
-  ts.SyntaxKind.QuestionQuestionToken,
-]);
-
-/** The values an expression may evaluate to, when it picks between them. */
-function branchesOf(value: ts.Expression): ts.Expression[] | undefined {
-  if (ts.isConditionalExpression(value)) {
-    return [value.whenTrue, value.whenFalse];
-  }
-  return ts.isBinaryExpression(value) && LOGICAL.has(value.operatorToken.kind)
-    ? [value.left, value.right]
-    : undefined;
-}
-
 const runs = (fn: PlayFunction): PlayOf => ({ kind: "function", fns: [fn] });
 
 /**
@@ -81,20 +67,6 @@ function merged(
         at,
         `${what === undefined ? "" : `${what} `}a value that picks between a play and none`,
       );
-}
-
-/** The values a block returns, inner functions left out. */
-function returnsOf(body: ts.Block): ts.Expression[] {
-  const found: ts.Expression[] = [];
-  const visit = (node: ts.Node) => {
-    if (isPlayFunction(node) || ts.isClassLike(node)) return;
-    if (ts.isReturnStatement(node) && node.expression) {
-      found.push(node.expression);
-    }
-    ts.forEachChild(node, visit);
-  };
-  ts.forEachChild(body, visit);
-  return found;
 }
 
 /** Follows each story of a module to its play. It keeps every play member it
@@ -127,7 +99,9 @@ export class StoryPlays {
   }
 
   /** The values the function a call runs returns; undefined with no body. */
-  private returns(call: ts.CallExpression): ts.Expression[] | undefined {
+  private returns(
+    call: ts.CallExpression,
+  ): (ts.Expression | undefined)[] | undefined {
     const declared = this.checker.getResolvedSignature(call)?.declaration;
     if (!declared || !isPlayFunction(declared) || !declared.body) {
       return undefined;
@@ -154,7 +128,35 @@ export class StoryPlays {
         ? declared.initializer
         : undefined;
     if (declared === undefined || initializer === undefined) return value;
+    if (ts.isVariableDeclaration(declared) && this.rebound(declared)) {
+      return value;
+    }
     return this.following(declared, value, () => this.written(initializer));
+  }
+
+  // A let or var that a later assignment changes holds more than its
+  // initializer, so the walk stops there.
+  private rebound(declared: ts.VariableDeclaration): boolean {
+    const list = declared.parent;
+    if (ts.isVariableDeclarationList(list) && list.flags & ts.NodeFlags.Const) {
+      return false;
+    }
+    let found = false;
+    const visit = (node: ts.Node) => {
+      if (found) return;
+      if (
+        ts.isBinaryExpression(node) &&
+        isAssignment(node.operatorToken.kind) &&
+        assignedNames(node.left).some(
+          (name) => this.declared(name) === declared,
+        )
+      ) {
+        found = true;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(declared.getSourceFile());
+    return found;
   }
 
   /** The object literal an expression stands for, or why it cannot be read. */
@@ -214,7 +216,9 @@ export class StoryPlays {
     if (branches !== undefined && branches.length > 0) {
       return this.following(value, unresolved(at, `${what} a cycle`), () =>
         merged(
-          branches.map((branch) => this.valuePlay(branch, at, what)),
+          branches.map((branch) =>
+            branch === undefined ? undefined : this.valuePlay(branch, at, what),
+          ),
           at,
           what,
         ),
@@ -288,7 +292,9 @@ export class StoryPlays {
       unresolved(value, "a cycle"),
       () =>
         merged(
-          branches.map((branch) => this.play(branch)),
+          branches.map((branch) =>
+            branch === undefined ? NONE : this.play(branch),
+          ),
           value,
         ) ?? NONE,
     );
@@ -308,6 +314,9 @@ export class StoryPlays {
       return unresolved(at, "a name the checker cannot resolve");
     }
     if (isPlayFunction(declared)) return runs(declared);
+    if (ts.isVariableDeclaration(declared) && this.rebound(declared)) {
+      return unresolved(at, "a let or var assigned again later");
+    }
     const value =
       ts.isVariableDeclaration(declared) || ts.isPropertyAssignment(declared)
         ? declared.initializer

@@ -18,6 +18,7 @@ import {
   type CensusRule,
   type CensusTree,
   frontendRoot,
+  git,
   repoRoot,
 } from "../tree";
 
@@ -154,6 +155,56 @@ export function readWaivers(text: string): Waivers {
   return { lines, problems };
 }
 
+export type BaseList =
+  | Readonly<{ kind: "list"; keys: ReadonlySet<string>; at: string }>
+  | Readonly<{ kind: "absent" }>
+  | Readonly<{ kind: "unread"; why: string }>;
+
+const WAIVERS_FROM_REPO = `frontend/${WAIVER_FILE}`;
+
+/**
+ * The waiver list at the base a change is judged against: CENSUS_BASE, which
+ * CI sets, or else the merge base with origin/main. A list the base lacks is
+ * new, so every line passes. A base that cannot be read is a finding.
+ */
+export function baseList(env: NodeJS.ProcessEnv = process.env): BaseList {
+  const named = env.CENSUS_BASE;
+  if (!named && env.CI) {
+    return {
+      kind: "unread",
+      why: "CI runs the census without CENSUS_BASE; set it to the change's base commit",
+    };
+  }
+  try {
+    const base = named
+      ? git(["rev-parse", "--verify", `${named}^{commit}`]).trim()
+      : git(["merge-base", "origin/main", "HEAD"]).trim();
+    const listed = git([
+      "ls-tree",
+      "--name-only",
+      base,
+      "--",
+      WAIVERS_FROM_REPO,
+    ]);
+    if (listed.trim() === "") return { kind: "absent" };
+    const text = git(["show", `${base}:${WAIVERS_FROM_REPO}`]);
+    return {
+      kind: "list",
+      keys: new Set(readWaivers(text).lines.keys()),
+      at: base.slice(0, 10),
+    };
+  } catch (refused) {
+    if (!(refused instanceof Error)) throw refused;
+    const what = named
+      ? `CENSUS_BASE=${named}`
+      : "the merge base with origin/main";
+    return {
+      kind: "unread",
+      why: `${what} cannot be read in this clone; fetch it, or set CENSUS_BASE`,
+    };
+  }
+}
+
 export type PlayCensus = Readonly<{
   stories: readonly (StoryPlay & { key: string })[];
   /** Play members in the corpus that no story reached. */
@@ -256,6 +307,7 @@ export function playFindings(
   census: PlayCensus,
   waiverText: string,
   pinned = WAIVED_PLAYS,
+  base: BaseList = { kind: "absent" },
 ): string[] {
   const waivers = readWaivers(waiverText);
   const untagged = new Set(untaggedKeys(census));
@@ -270,6 +322,7 @@ export function playFindings(
     ...census.shortWalks,
     ...waivers.problems,
     ...pinFindings(waivers.lines.size, pinned),
+    ...newLines(waivers, base),
   ]);
   for (const { key, play } of census.stories) {
     if (play.kind === "unresolved") {
@@ -324,6 +377,23 @@ export function playFindings(
   return [...out];
 }
 
+// A line the base's list lacks would let a change swap a tagged play for an
+// untagged one at the same count.
+function newLines(waivers: Waivers, base: BaseList): string[] {
+  if (base.kind === "unread") {
+    return [
+      `${WAIVER_FILE}: ${base.why}, so the list cannot be checked against its base`,
+    ];
+  }
+  if (base.kind === "absent") return [];
+  return [...waivers.lines]
+    .filter(([key]) => !base.keys.has(key))
+    .map(
+      ([key, line]) =>
+        `${WAIVER_FILE}:${line} ${key} is not on the list at ${base.at}; the list only shrinks, so tag the play instead`,
+    );
+}
+
 function pinFindings(waived: number, pinned: number): string[] {
   if (waived > pinned) {
     return [
@@ -337,10 +407,12 @@ function pinFindings(waived: number, pinned: number): string[] {
     : [];
 }
 
-// Play members spelled `play:` or `play(` in code. The parser only marks
-// what is not code: comments, strings, templates, regexes and JSX text. A
-// regex then counts, so the scan does not lean on the walk it checks.
-const SCANNED_PLAY = /(?<![\w$.])play\s*[:(]/g;
+// Play members in code: a property `play:`, or a method `play(` after `{` or
+// `,`, never a call such as `play(context)`. The parser
+// only marks what is not code: comments, strings, templates, regexes and JSX
+// text. A regex then counts, so the scan does not lean on the walk it checks.
+const SCANNED_PLAY =
+  /(?<![\w$.?])play\s*:|[{,]\s*(?:async\s+)?\*?\s*play\s*\(/g;
 const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 
 const NOT_CODE = new Set([
@@ -380,7 +452,12 @@ export const rule: CensusRule = {
       ? []
       : ["a scan of the story files finds no play"],
   across: (corpus, tree) =>
-    playFindings(playCensus(corpus, tree), readFileSync(waiverPath, "utf8")),
+    playFindings(
+      playCensus(corpus, tree),
+      readFileSync(waiverPath, "utf8"),
+      WAIVED_PLAYS,
+      baseList(),
+    ),
   advice:
     "A story play's first body line says why it needs a browser. " +
     "frontend/AGENTS.md, Where a frontend test goes, holds the tags and the waiver list's rule.",
