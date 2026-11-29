@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -145,81 +146,153 @@ func TestTheSingleContactFilterIsNotOfferedWithoutItsGrants(t *testing.T) {
 	}
 }
 
+// singleContactReports are the four deal reports that carry the filter.
+var singleContactReports = []string{"deals-by-stage", "pipeline-current", "forecast", "open-deals-per-company"}
+
 // The drill-through opens the deals the count counted, for the asker's own
-// contact scope.
+// contact scope, on every report that carries the filter.
 func TestTheSingleContactDrillThroughOpensTheDealsTheCountCounted(t *testing.T) {
 	c := setupSingleContact(t)
-	query := analyticsquery.Query{
-		Entity: "deals-by-stage", Filters: []analyticsquery.Filter{
-			{Field: "status", Op: analyticsquery.OpEq, Value: "open"}, askSingleContact,
-		},
-		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+	seat := quietSeat(c.Env)
+	for _, report := range singleContactReports {
+		query := analyticsquery.Query{
+			Entity:   report,
+			Filters:  []analyticsquery.Filter{askSingleContact},
+			Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+		}
+		if report == "deals-by-stage" {
+			query.Filters = append(query.Filters, analyticsquery.Filter{Field: "status", Op: analyticsquery.OpEq, Value: "open"})
+		}
+		var counted, opened int
+		if err := database.WithTx(seat, c.Pool, func(tx pgx.Tx) error {
+			answer, err := compose.RunAnalyticsQuery(seat, tx, query, analyticsquery.Floor(1))
+			if err != nil {
+				return err
+			}
+			counted, _ = strconv.Atoi(fmt.Sprint(answer.Rows[0]["deals"]))
+			explained, err := compose.ExplainAnalyticsCell(seat, tx, analyticsquery.Explain{Query: query}, analyticsquery.Floor(1))
+			opened = len(explained.Rows)
+			return err
+		}); err != nil {
+			t.Fatalf("%s: %v", report, err)
+		}
+		if counted != 5 || opened != counted {
+			t.Errorf("%s: the count says %d deals and the drill-through opens %d, want both 5", report, counted, opened)
+		}
+	}
+}
+
+// A deal with one contact the asker sees and one they may not is not matched.
+// The deal has two contacts, so it does not depend on one. The non-match can show the asker that a hidden contact exists,
+// as the withheld-seat count already does, and a match never names or counts one.
+func TestADealWithAVisibleAndAHiddenContactDoesNotDependOnOne(t *testing.T) {
+	c := setupQuiet(t)
+	hidden := c.SeedContact(t, "Hidden", &c.Rep3)
+	c.MakeCapturePrivate(t, "contact", hidden, c.Rep3)
+	visible := c.SeedContact(t, "Visible", &c.Rep1)
+	deal, _ := c.deal(t, "Two contacts, one hidden", c.Rep1, nil)
+	c.seat(t, deal, visible)
+	c.seat(t, deal, hidden)
+	if got := c.mustOpenAmount(quietSeat(c.Env), t, askSingleContact); got != 0 {
+		t.Errorf("a deal with a hidden second contact matched for the rep (%d)", got)
+	}
+	c.WsExec(t, `DELETE FROM relationship WHERE deal_id = $1 AND contact_id = $2`, deal, visible)
+	if got := c.mustOpenAmount(quietSeat(c.Env), t, askSingleContact); got != 0 {
+		t.Errorf("a deal whose only contact is hidden matched for the rep (%d)", got)
+	}
+}
+
+// One contact seated under two roles is one contact, so the deal depends on it,
+// while the seat list keeps one entry per relationship row.
+func TestAContactSeatedUnderTwoRolesIsOneContact(t *testing.T) {
+	c := setupQuiet(t)
+	contact := c.SeedContact(t, "Two hats", &c.Rep1)
+	deal, amount := c.deal(t, "Two roles", c.Rep1, nil)
+	for _, role := range []string{"champion", "economic_buyer"} {
+		c.WsExec(t, `INSERT INTO relationship (kind, contact_id, deal_id, role, source, captured_by)
+			VALUES ('deal_stakeholder', $1, $2, $3, 'manual', 'human:x')`, contact, deal, role)
+	}
+	if got := c.mustOpenAmount(quietSeat(c.Env), t, askSingleContact); got != amount {
+		t.Errorf("a contact under two roles counts deals worth %d, want %d", got, amount)
 	}
 	seat := quietSeat(c.Env)
-	var counted, opened int
+	var seats map[ids.UUID][]deals.DealStakeholder
 	if err := database.WithTx(seat, c.Pool, func(tx pgx.Tx) error {
-		answer, err := compose.RunAnalyticsQuery(seat, tx, query, analyticsquery.Floor(1))
-		if err != nil {
-			return err
-		}
-		counted, _ = strconv.Atoi(fmt.Sprint(answer.Rows[0]["deals"]))
-		explained, err := compose.ExplainAnalyticsCell(seat, tx, analyticsquery.Explain{Query: query}, analyticsquery.Floor(1))
-		opened = len(explained.Rows)
+		var err error
+		seats, err = deals.StakeholderSeats(seat, tx, []ids.UUID{deal})
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if counted != 5 || opened != counted {
-		t.Errorf("the count says %d deals and the drill-through opens %d, want both 5", counted, opened)
+	if len(seats[deal]) != 2 {
+		t.Errorf("the seat list has %d entries, want one per relationship row (2)", len(seats[deal]))
 	}
 }
 
-// One answer on every door: the typed query and the report, over the route and
-// the tool.
+// The seat list never asked the contact grant, and keeps answering a seat
+// without it: only the filter owes that grant.
+func TestStakeholderSeatsStillAnswersASeatWithoutTheContactGrant(t *testing.T) {
+	c := setupQuiet(t)
+	contact := c.SeedContact(t, "Mine", &c.Rep1)
+	deal, _ := c.deal(t, "Seated", c.Rep1, nil)
+	c.seat(t, deal, contact)
+	seat := quietSeat(c.Env, "contact")
+	var seats map[ids.UUID][]deals.DealStakeholder
+	if err := database.WithTx(seat, c.Pool, func(tx pgx.Tx) error {
+		var err error
+		seats, err = deals.StakeholderSeats(seat, tx, []ids.UUID{deal})
+		return err
+	}); err != nil {
+		t.Fatalf("a seat without the contact grant was refused the seat list: %v", err)
+	}
+	if len(seats[deal]) != 1 {
+		t.Errorf("the seat list has %d entries, want 1", len(seats[deal]))
+	}
+}
+
+// One answer on every door, on every report that carries the filter: the typed
+// query and the report, over the route and the tool.
 func TestSingleContactDealsAreOneAnswerOnEveryDoor(t *testing.T) {
 	d := newTwoDoors(t, "single-contact-doors", "read")
 	stages := apptest.DiscoverSeededPipeline(t, d.e)
-	for i, seats := range []int{1, 2, 0} {
+	for _, seats := range []int{1, 2, 0} {
 		for n := range dealsPerAge {
 			deal := createdID(t, d.e, "/v1/deals", AnyMap{
 				"name": fmt.Sprint("Committee ", seats, " ", n), "pipeline_id": stages.PipelineID, "stage_id": stages.Open,
-				"source": "manual", "amount_minor": 1 << i, "currency": "EUR",
+				"source": "manual", "amount_minor": 100, "currency": "EUR",
 			})
 			for range seats {
 				seatContact(t, d, deal)
 			}
 		}
 	}
-	const want = dealsPerAge
-
-	query := map[string]any{
-		"entity": "deals-by-stage", "group_by": []any{"currency"}, "scope_kind": "workspace",
-		"measures": []any{map[string]any{"fn": "sum", "field": "amount_minor", "as": "amount"}},
-		"filters":  []any{map[string]any{"field": "single_contact", "op": "eq", "value": true}},
-	}
-	aggregates := []any{map[string]any{"fn": "sum", "field": "amount_minor", "as": "amount"}}
-	report := map[string]any{
-		"group_by": []any{"currency"}, "aggregates": aggregates, "filters": map[string]any{"single_contact": true},
-	}
-	toolReport := map[string]any{
-		"report": "deals-by-stage", "group_by": report["group_by"], "aggregates": aggregates, "filters": report["filters"],
-	}
-	got := map[string]json.RawMessage{
-		"analytics route": d.rest(t, "POST", "/v1/analytics/query", query),
-		"analytics tool":  d.tool(t, "run_analytics_query", query),
-		"report route":    d.rest(t, "POST", "/v1/reports/deals-by-stage", report),
-		"report tool":     d.tool(t, "run_report", toolReport),
-	}
-	for door, raw := range got {
-		var answer struct {
-			Rows []map[string]any `json:"rows"`
+	aggregates := []any{map[string]any{"fn": "count", "as": "deals"}}
+	filters := map[string]any{"single_contact": true}
+	for _, entity := range singleContactReports {
+		query := map[string]any{
+			"entity": entity, "scope_kind": "workspace",
+			"measures": []any{map[string]any{"fn": "count", "as": "deals"}},
+			"filters":  []any{map[string]any{"field": "single_contact", "op": "eq", "value": true}},
 		}
-		if err := json.Unmarshal(raw, &answer); err != nil || len(answer.Rows) != 1 {
-			t.Errorf("%s answered %s (%v), want one row", door, raw, err)
-			continue
+		report := map[string]any{"aggregates": aggregates, "filters": filters}
+		toolReport := map[string]any{"report": entity, "aggregates": aggregates, "filters": filters}
+		got := map[string]json.RawMessage{
+			"analytics route": d.rest(t, "POST", "/v1/analytics/query", query),
+			"analytics tool":  d.tool(t, "run_analytics_query", query),
+			"report route":    d.rest(t, "POST", "/v1/reports/"+entity, report),
+			"report tool":     d.tool(t, "run_report", toolReport),
 		}
-		if sum := fmt.Sprint(answer.Rows[0]["amount"]); sum != fmt.Sprint(want) {
-			t.Errorf("%s: deals on one contact sum to %s, want %d", door, sum, want)
+		for door, raw := range got {
+			var answer struct {
+				Rows []map[string]any `json:"rows"`
+			}
+			if err := json.Unmarshal(raw, &answer); err != nil || len(answer.Rows) != 1 {
+				t.Errorf("%s %s answered %s (%v), want one row", entity, door, raw, err)
+				continue
+			}
+			if n := fmt.Sprint(answer.Rows[0]["deals"]); n != fmt.Sprint(dealsPerAge) {
+				t.Errorf("%s %s: deals on one contact count %s, want %d", entity, door, n, dealsPerAge)
+			}
 		}
 	}
 }

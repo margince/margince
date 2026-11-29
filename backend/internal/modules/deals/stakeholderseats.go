@@ -18,9 +18,9 @@ import (
 
 // SeatBounds is the statement that finds a deal's current seats. From names the
 // tables. Where holds every live seat the caller is not barred from. Visible is
-// the narrower bound of what the caller may see of them. The list of seats and
-// the test "this deal rests on one contact" both read it, so they cannot
-// describe different people.
+// the narrower bound of what the caller may see of them. The seat list and the
+// single-contact test apply this one visibility rule. The list has one entry per
+// relationship row, and the test counts distinct contacts.
 type SeatBounds struct {
 	From, Where, Visible string
 }
@@ -28,13 +28,10 @@ type SeatBounds struct {
 // StakeholderSeatBounds builds SeatBounds for the deals dealBinding names, over
 // the relationship alias r and the contact alias p.
 //
-// It takes the gates itself, so a caller cannot count a seat it is refused
-// elsewhere. An agent is never told of a contact under a restriction of
-// processing: that contact is in neither bound.
+// It gates the edge and applies the contact row scope. The contact object grant
+// is the caller's to ask, because StakeholderSeats never has. A contact under a
+// restriction of processing is in neither bound, so an agent never learns of it.
 func StakeholderSeatBounds(ctx context.Context, dealBinding string, arg func(any) int) (SeatBounds, error) {
-	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
-		return SeatBounds{}, err
-	}
 	bound, err := edgeBound(ctx, "r", arg)
 	if err != nil {
 		return SeatBounds{}, err

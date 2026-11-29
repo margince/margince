@@ -230,7 +230,7 @@
       "persona": "rep",
       "question": "Which open deals depend on a single contact?",
       "tool": "run_analytics_query",
-      "expects": "The single_contact filter set to true on an open-deal population: the deal has exactly one live contact and the asker may see it. A deal with none, with several, or with only archived or merged-away contacts does not match, and neither does a deal with a contact the asker may not see, so the answer never tells the asker that a hidden contact exists."
+      "expects": "The single_contact filter set to true on an open-deal population: the deal has exactly one live contact and the asker may see it. A deal with none, with several, or with only archived or merged-away contacts does not match, and neither does a deal with a contact the asker may not see. A match never names or counts a hidden contact. A non-match can show that a hidden contact exists, as the withheld-seat count already does. A contact under a processing restriction never shows."
     }
   ]
 }

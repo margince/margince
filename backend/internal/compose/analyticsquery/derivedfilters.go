@@ -24,7 +24,7 @@ var derivedFilterMeaning = []struct{ name, meaning string }{
 	{FilterDaysSinceActivity, "whole days since the deal's last activity; a deal with no activity counts as longer than any number"},
 	{FilterMeetingAhead, "true when a meeting is still to come on the deal"},
 	{FilterCompanyDaysSinceActivity, "whole days since the deal's company's last activity; a company with none counts as longer than any number; a deal with no company matches nothing"},
-	{FilterSingleContact, "true when the open deal has exactly one live contact and you may see it; a deal with none, with several, or with one you may not see does not match"},
+	{FilterSingleContact, "true when the open deal has exactly one live contact and you may see it; a deal with none, with several, or with one you may not see does not match; a match never names or counts a hidden contact, and a non-match can show that one exists"},
 }
 
 // describeDerivedFilters names the derived filters the caller's seat holds.
