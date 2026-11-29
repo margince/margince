@@ -34,7 +34,7 @@ func SentAsText(carried []string, mediaType string) bool {
 
 // FileRejected reports whether a reading failed because of the file itself. A
 // read cut off by its context also carries ErrUnreadable. That is the caller's
-// deadline, not the file's fault, so it is retried rather than shown to a person.
+// deadline, not the file's fault, so it is retried rather than reported as a bad file.
 func FileRejected(err error) bool {
 	return errors.Is(err, ErrUnreadable) && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)
 }
