@@ -187,7 +187,7 @@ Everything below is the detail behind the two tables above: which tools each job
 | … some case requires as one of a set | 0 |
 | … **no case requires** | 6 |
 | … of those, permitted somewhere but never required | 1 |
-| Prompt tokens spent on tools no case requires | 3686 |
+| Prompt tokens spent on tools no case requires | 3708 |
 | Use cases | 83 |
 | Acceptance criteria the cases declare, each with a statement | 133 |
 
@@ -796,7 +796,7 @@ A tool in the `Permitted in` column is worse than one with nothing: a case is al
 | `change_record_parts` | 1017 | - | - | - | - |
 | `change_relationships` | 818 | - | - | - | - |
 | `schedule_meeting` | 526 | - | - | - | - |
-| `decide_approvals` | 464 | - | - | `case126_file_it_i_approve` | - |
+| `decide_approvals` | 486 | - | - | `case126_file_it_i_approve` | - |
 | `enrich` | 445 | - | - | - | - |
 | `annotate_brief` | 416 | `agent_loop` | `agent_loop` | - | `morning_brief` |
 
