@@ -7,7 +7,7 @@ Test each rule once, in the lowest layer that can see it.
 | What must hold | Where to test it |
 |---|---|
 | Code that works on inputs alone, including parsing, decisions and formatting | A unit test next to the code. |
-| Store SQL, transactions, rules the database holds, and the write that records the audit and outbox rows | An integration test on real Postgres. A fake transaction can return an error or fixed rows and record a call. It cannot use one statement to decide how to answer the next. |
+| Store SQL, transactions, rules the database holds, and the write that records the audit and outbox rows | An integration test on real Postgres. A fake transaction answers with the rows or errors its author set. It cannot show what Postgres does with the SQL, its rules or its locks. |
 | A rule about source files, including the path through `database.WithTx` | A gate. The transaction path is checked by [the store-path script](../../scripts/check-rls-store-path.sh). |
 | Migrations and data tasks | Their real-Postgres integration suites, using the real migration or task runner. |
 | Outbox delivery and relay | The event integration suite with the real outbox and relay. |

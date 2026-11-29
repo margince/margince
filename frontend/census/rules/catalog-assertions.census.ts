@@ -121,7 +121,9 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
     ts.forEachChild(node, inspect);
   };
   const body = assertionScope(assertion);
-  const visit = (node: ts.Node) => {
+  // A hook runs before each test wherever it is declared, so only the test
+  // body stops at the assertion.
+  const visit = (node: ts.Node, cutoff: number) => {
     if (node !== body && ts.isFunctionLike(node)) {
       const caller = node.parent;
       if (
@@ -131,7 +133,7 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
       )
         return;
     }
-    if (node.pos >= assertion.pos) return;
+    if (node.pos >= cutoff) return;
     if (
       ts.isCallExpression(node) &&
       ts.isIdentifier(node.expression) &&
@@ -139,9 +141,9 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
     ) {
       for (const argument of node.arguments) inspect(argument);
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, (child) => visit(child, cutoff));
   };
-  visit(body);
+  visit(body, assertion.pos);
   for (let scope = body.parent; scope; scope = scope.parent) {
     if (!ts.isBlock(scope) && !ts.isSourceFile(scope)) continue;
     for (const statement of scope.statements) {
@@ -152,7 +154,7 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
         ts.isIdentifier(call.expression) &&
         call.expression.text === "beforeEach"
       )
-        visit(call);
+        visit(call, Number.POSITIVE_INFINITY);
     }
   }
   return values;

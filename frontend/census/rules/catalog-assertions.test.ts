@@ -55,6 +55,13 @@ describe("rendered assertions follow the catalog", () => {
       ),
     ).toEqual([]);
   });
+  it("follows a shared setup render declared after its test", () => {
+    expect(
+      found(
+        'describe("fixture", () => { it("renders", () => { screen.getByText("Nothing here"); }); beforeEach(() => render(<Demo label="Nothing here"/>)); });',
+      ),
+    ).toEqual([]);
+  });
   it("reports assertions when a matching fixture is unused or belongs to another test", () => {
     expect(
       found(

@@ -195,7 +195,7 @@ var effectSentences = map[string]cardWords{
 	"create_deal_record": {
 		en: "Create the deal in the shown pipeline and stage, with its initial stage history.",
 		de: "Den Deal in der angezeigten Pipeline und Phase mit dem ersten Eintrag im Phasenverlauf erstellen.",
-		vi: "Tạo cơ hội trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
+		vi: "Tạo deal trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
 	},
 	"create_lead_record": {
 		en: "Authorizes the proposing caller to create this lead once with the displayed values. Creation checks current permissions and duplicate identities again.",
