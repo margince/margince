@@ -152,6 +152,9 @@ A pool allows a single miss, while the gates per scenario and the block above st
 - The record reads **`re-check pending`** when the prompt, a scenario, the grading rule or the check of a
   site changes. It does too when a judge other than the default graded it. A grade always describes the
   prompt that was measured, never a later one.
+- A PDF scenario has two prompts: one sends the file, and one sends its text to a model that cannot take
+  a PDF file. A run takes the one the product sends that model, and a change to either prompt makes the
+  record read `re-check pending`.
 
 ## When a feature fails: fix in this order
 
