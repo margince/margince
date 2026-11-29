@@ -161,11 +161,11 @@ Put each check in the lowest layer that can see it, and hold it there once.
 4. A visual state (loading, empty, error, dark, phone): a story with no `play`, reached through args or a fixture.
 5. A rule over the whole tree: a census rule. A value both sides of the wire must agree on: a gate in `backend/gates/`.
 6. A screen that needs the built bundle, routing, real layout or axe: Playwright in `e2e/` on the mocked API.
+   One that reads a mock fixture skips itself when `BASE_URL` is set.
 7. A path that needs the real API: a test for a live stack, which skips itself without `BASE_URL`.
 
 If two layers hold one check, the lower one keeps it, and the higher one keeps only the browser part.
-So `e2e/` does not check again what 1 or 2 proves. A `happy-dom` test may set a measure by hand to
-test the code around it; a `play` beside it proves the measure.
+So `e2e/` does not check again what 1 or 2 proves. A `happy-dom` test may set a measure by hand; a `play` proves it.
 
 A `play` body opens with its tag. A detail may follow a comma: `// browser: keys, Escape closes it`.
 A `play` that only opens a state says `// state: <why no prop reaches it>`. Each `<behavior>`:
@@ -176,7 +176,7 @@ A `play` that only opens a state says `// state: <why no prop reaches it>`. Each
 
 `census/rules/story-play-tags.census.ts` fails a `play` with no tag or a wrong one. Older plays wait
 in `census/story-play-tags-waivers.txt`, which only shrinks. Tag one you touch, or move its check
-down a layer, and remove its line.
+down a layer; remove its line and lower `WAIVED_PLAYS` by one.
 
 ## Build for the browsers in `.browserslistrc`
 

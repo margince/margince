@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import ts from "typescript";
-import { defaultExportObject } from "./story-title.ts";
 
 // Which function each story's play runs. The checker follows a name, a spread,
 // a factory call or an import to the function. So a play many stories share is
@@ -20,6 +19,9 @@ export type PlayOf =
   | Readonly<{ kind: "unresolved"; at: ts.Node; why: string }>;
 
 export type StoryPlay = Readonly<{ story: string; at: ts.Node; play: PlayOf }>;
+
+/** A part of a module the rule could not read, and why. */
+export type Unread = Readonly<{ at: ts.Node; why: string }>;
 
 const NONE: PlayOf = { kind: "none" };
 const unresolved = (at: ts.Node, why: string): PlayOf => ({
@@ -48,29 +50,55 @@ const isPlayFunction = (node: ts.Node): node is PlayFunction =>
   ts.isFunctionDeclaration(node) ||
   ts.isMethodDeclaration(node);
 
-function nameOf(property: ts.ObjectLiteralElementLike): string | undefined {
+const ANY_OR_UNKNOWN = ts.TypeFlags.Any | ts.TypeFlags.Unknown;
+
+/** The text a key expression stands for: a literal, or a const the checker
+ * types as one string. */
+function keyText(
+  key: ts.Expression,
+  checker: ts.TypeChecker | undefined,
+): string | undefined {
+  const inside = unwrap(key);
+  if (ts.isStringLiteralLike(inside)) return inside.text;
+  const type = checker?.getTypeAtLocation(inside);
+  return type?.isStringLiteral() ? type.value : undefined;
+}
+
+function nameOf(
+  property: ts.ObjectLiteralElementLike,
+  checker?: ts.TypeChecker,
+): string | undefined {
   const name = property.name;
   if (name === undefined) return undefined;
   if (ts.isIdentifier(name) || ts.isStringLiteralLike(name)) return name.text;
-  if (ts.isComputedPropertyName(name)) {
-    const inside = unwrap(name.expression);
-    return ts.isStringLiteralLike(inside) ? inside.text : undefined;
-  }
-  return undefined;
+  return ts.isComputedPropertyName(name)
+    ? keyText(name.expression, checker)
+    : undefined;
 }
 
-/** Whether a node is a `play` member of an object literal, in any spelling. */
-export const isPlayProperty = (node: ts.Node): boolean =>
+/** Whether a node is a `play` member of an object literal, in any spelling
+ * the checker can name. */
+export const isPlayProperty = (node: ts.Node, checker?: ts.TypeChecker) =>
   ts.isObjectLiteralElementLike(node) &&
   ts.isObjectLiteralExpression(node.parent) &&
-  nameOf(node) === "play";
+  nameOf(node, checker) === "play";
 
-/** Whether a node assigns a play after the story, as `Story.play = fn`. */
-export const assignsPlay = (node: ts.Node): boolean =>
-  ts.isBinaryExpression(node) &&
-  node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-  ts.isPropertyAccessExpression(node.left) &&
-  node.left.name.text === "play";
+const isAssignment = (kind: ts.SyntaxKind) =>
+  kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
+
+/** Whether a node assigns a play after the story: `Story.play = fn`, with
+ * `["play"]` or any assignment operator. */
+export function assignsPlay(node: ts.Node, checker?: ts.TypeChecker): boolean {
+  if (!ts.isBinaryExpression(node) || !isAssignment(node.operatorToken.kind)) {
+    return false;
+  }
+  const target = node.left;
+  if (ts.isPropertyAccessExpression(target)) return target.name.text === "play";
+  return (
+    ts.isElementAccessExpression(target) &&
+    keyText(target.argumentExpression, checker) === "play"
+  );
+}
 
 /** The values a block returns, inner functions left out. */
 function returnsOf(body: ts.Block): ts.Expression[] {
@@ -90,6 +118,7 @@ function returnsOf(body: ts.Block): ts.Expression[] {
  * passed, so a census can name the ones nothing reached. */
 export class StoryPlays {
   readonly reached = new Set<ts.Node>();
+  readonly unread: Unread[] = [];
   // The nodes being followed now; one met again is a cycle.
   private readonly open = new Set<ts.Node>();
 
@@ -153,21 +182,37 @@ export class StoryPlays {
       if (ts.isSpreadAssignment(property)) {
         const spread = this.spreadPlay(property);
         if (spread !== undefined) return spread;
-      } else if (nameOf(property) === "play") {
+      } else if (nameOf(property, this.checker) === "play") {
         this.reached.add(property);
         return this.memberPlay(property);
+      } else if (this.mayBePlay(property)) {
+        return unresolved(property, "a computed key the checker cannot name");
       }
     }
     return undefined;
   }
 
+  // A computed key typed as any string may be `play`.
+  private mayBePlay(property: ts.ObjectLiteralElementLike): boolean {
+    const name = property.name;
+    if (name === undefined || !ts.isComputedPropertyName(name)) return false;
+    const type = this.checker.getTypeAtLocation(name.expression);
+    return (type.flags & (ts.TypeFlags.String | ANY_OR_UNKNOWN)) !== 0;
+  }
+
   private spreadPlay(spread: ts.SpreadAssignment): PlayOf | undefined {
     const object = this.object(spread.expression);
     if (typeof object !== "string") return this.playIn(object);
-    const type = this.checker.getTypeAtLocation(spread.expression);
-    return type.getProperty("play")
+    return this.mayHoldPlay(spread.expression)
       ? unresolved(spread, `spread in from ${object}`)
       : undefined;
+  }
+
+  // A value the rule cannot read may still carry a play: its type says so,
+  // and any or unknown says nothing.
+  private mayHoldPlay(node: ts.Expression): boolean {
+    const type = this.checker.getTypeAtLocation(node);
+    return (type.flags & ANY_OR_UNKNOWN) !== 0 || !!type.getProperty("play");
   }
 
   private memberPlay(property: ts.ObjectLiteralElementLike): PlayOf {
@@ -205,35 +250,36 @@ export class StoryPlays {
   }
 
   private named(name: ts.Identifier): PlayOf {
-    return this.declaredPlay(name, this.declared(name));
+    const declared = this.declared(name);
+    if (declared === undefined && name.text === "undefined") return NONE;
+    return this.declaredPlay(name, declared);
   }
 
   private declaredPlay(
-    name: ts.Identifier,
+    at: ts.Node,
     declared: ts.Declaration | undefined,
   ): PlayOf {
     if (declared === undefined) {
-      return name.text === "undefined"
-        ? NONE
-        : unresolved(name, "a name the checker cannot resolve");
+      return unresolved(at, "a name the checker cannot resolve");
     }
-    if (ts.isFunctionDeclaration(declared)) {
-      return { kind: "function", fn: declared };
-    }
-    if (ts.isVariableDeclaration(declared) && declared.initializer) {
-      const initializer = declared.initializer;
-      return this.following(declared, unresolved(name, "a cycle"), () =>
-        this.play(initializer),
+    if (isPlayFunction(declared)) return { kind: "function", fn: declared };
+    const value =
+      ts.isVariableDeclaration(declared) || ts.isPropertyAssignment(declared)
+        ? declared.initializer
+        : undefined;
+    if (value !== undefined) {
+      return this.following(declared, unresolved(at, "a cycle"), () =>
+        this.play(value),
       );
     }
     if (ts.isParameter(declared)) {
-      return unresolved(name, "a parameter, which each caller fills");
+      return unresolved(at, "a parameter, which each caller fills");
     }
-    return unresolved(name, `a ${ts.SyntaxKind[declared.kind]}`);
+    return unresolved(at, `a ${ts.SyntaxKind[declared.kind]}`);
   }
 
-  // `Other.play` reads the play of the story it names; any other member is
-  // followed to the property the checker says it is.
+  // `Other.play` reads the play of the story it names. Any other member,
+  // a namespace import's too, is followed to what the checker says it is.
   private member(access: ts.PropertyAccessExpression): PlayOf {
     if (access.name.text === "play") {
       const object = this.object(access.expression);
@@ -245,79 +291,128 @@ export class StoryPlays {
         );
       }
     }
-    const declared = this.declared(access.name);
-    if (declared && ts.isPropertyAssignment(declared)) {
-      return this.play(declared.initializer);
-    }
-    if (declared && isPlayFunction(declared)) {
-      return { kind: "function", fn: declared };
-    }
-    return unresolved(access, "a member the checker cannot follow");
+    return this.declaredPlay(access, this.declared(access.name));
   }
 
   /** The play a story declaration runs; undefined when it holds none. */
   storyPlay(declared: ts.Declaration): PlayOf | undefined {
-    if (!ts.isVariableDeclaration(declared) || !declared.initializer) {
-      return undefined;
+    if (ts.isFunctionDeclaration(declared)) return undefined;
+    if (ts.isBindingElement(declared)) {
+      return unresolved(declared, "a story bound by destructuring");
     }
+    if (!ts.isVariableDeclaration(declared)) {
+      return unresolved(
+        declared,
+        `a story declared as a ${ts.SyntaxKind[declared.kind]}`,
+      );
+    }
+    if (declared.initializer === undefined) return undefined;
     const value = unwrap(declared.initializer);
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
       return undefined;
     }
     const object = this.object(value);
     if (typeof object !== "string") return this.playIn(object);
-    return unresolved(declared, `a story built from ${object}`);
+    return this.mayHoldPlay(value)
+      ? unresolved(declared, `a story built from ${object}`)
+      : undefined;
   }
 
-  /** Every story a CSF module exports, each with the play it runs. A story
-   * with no play of its own runs the one its meta holds. */
+  /** The meta a module default-exports, followed like a story, and its play. */
+  private meta(exports: readonly ts.Symbol[]): Readonly<{
+    object: ts.ObjectLiteralExpression | undefined;
+    play: PlayOf;
+  }> {
+    const exported = exports.find((symbol) => symbol.name === "default");
+    const declared = exported && this.aliased(exported).declarations?.[0];
+    if (declared === undefined) return { object: undefined, play: NONE };
+    const value = ts.isExportAssignment(declared)
+      ? declared.expression
+      : ts.isVariableDeclaration(declared)
+        ? (declared.initializer ?? declared.name)
+        : undefined;
+    if (
+      value === undefined ||
+      ts.isObjectBindingPattern(value) ||
+      ts.isArrayBindingPattern(value)
+    ) {
+      return { object: undefined, play: NONE };
+    }
+    const object = this.object(value);
+    if (typeof object !== "string") {
+      return { object, play: this.playIn(object) ?? NONE };
+    }
+    const play = this.mayHoldPlay(value)
+      ? unresolved(declared, `a meta built from ${object}`)
+      : NONE;
+    return { object: undefined, play };
+  }
+
+  private aliased(symbol: ts.Symbol): ts.Symbol {
+    return symbol.flags & ts.SymbolFlags.Alias
+      ? this.checker.getAliasedSymbol(symbol)
+      : symbol;
+  }
+
+  /** Every story a CSF module exports, each with the play it runs. Storybook
+   * runs the meta's play for a story whose own play is missing or undefined. */
   stories(source: ts.SourceFile): StoryPlay[] {
     const module = this.checker.getSymbolAtLocation(source);
     if (module === undefined) return [];
-    const meta = defaultExportObject(source);
-    const metaPlay = (meta && this.playIn(meta)) ?? NONE;
-    const isStory = storyFilter(meta);
-    return this.checker.getExportsOfModule(module).flatMap((exported) => {
-      const named =
-        exported.flags & ts.SymbolFlags.Alias
-          ? this.checker.getAliasedSymbol(exported)
-          : exported;
-      const declared = named.valueDeclaration;
+    const exports = this.checker.getExportsOfModule(module);
+    const meta = this.meta(exports);
+    const isStory = this.storyFilter(meta.object);
+    return exports.flatMap((exported) => {
+      const declared = this.aliased(exported).valueDeclaration;
       if (declared === undefined || !isStory(exported.name)) return [];
-      const play = this.storyPlay(declared) ?? metaPlay;
+      const own = this.storyPlay(declared);
+      const play = own === undefined || own.kind === "none" ? meta.play : own;
       return [{ story: exported.name, at: declared, play }];
     });
   }
+
+  // CSF's own rule: every named export is a story, but for the names the
+  // meta's includeStories and excludeStories leave out.
+  private storyFilter(
+    meta: ts.ObjectLiteralExpression | undefined,
+  ): (name: string) => boolean {
+    const listed = (key: string) => {
+      const property = meta?.properties.find(
+        (member) => nameOf(member, this.checker) === key,
+      );
+      if (property === undefined) return undefined;
+      const matcher = ts.isPropertyAssignment(property)
+        ? matcherOf(unwrap(property.initializer))
+        : undefined;
+      if (matcher === undefined) {
+        this.unread.push({
+          at: property,
+          why: `its ${key} is no list of names and no regex`,
+        });
+      }
+      return matcher;
+    };
+    const include = listed("includeStories");
+    const exclude = listed("excludeStories");
+    return (name) =>
+      name !== "default" &&
+      name !== "__namedExportsOrder" &&
+      (include?.(name) ?? true) &&
+      !(exclude?.(name) ?? false);
+  }
 }
 
-// CSF's own rule: every named export is a story, but for the names the meta's
-// includeStories and excludeStories leave out.
-function storyFilter(
-  meta: ts.ObjectLiteralExpression | undefined,
-): (name: string) => boolean {
-  const listed = (key: string) => {
-    const property = meta?.properties.find((member) => nameOf(member) === key);
-    return property && ts.isPropertyAssignment(property)
-      ? matcherOf(unwrap(property.initializer))
-      : undefined;
-  };
-  const include = listed("includeStories");
-  const exclude = listed("excludeStories");
-  return (name) =>
-    name !== "default" &&
-    name !== "__namedExportsOrder" &&
-    (include?.(name) ?? true) &&
-    !(exclude?.(name) ?? false);
-}
-
-function matcherOf(value: ts.Expression): (name: string) => boolean {
+function matcherOf(
+  value: ts.Expression,
+): ((name: string) => boolean) | undefined {
   if (ts.isRegularExpressionLiteral(value)) {
     const [, body = "", flags = ""] = /^\/(.*)\/(\w*)$/s.exec(value.text) ?? [];
     const pattern = new RegExp(body, flags);
     return (name) => pattern.test(name);
   }
-  const names = ts.isArrayLiteralExpression(value)
-    ? value.elements.filter(ts.isStringLiteralLike).map((item) => item.text)
-    : [];
-  return (name) => names.includes(name);
+  if (!ts.isArrayLiteralExpression(value)) return undefined;
+  const names = value.elements.filter(ts.isStringLiteralLike);
+  if (names.length !== value.elements.length) return undefined;
+  const texts = names.map((item) => item.text);
+  return (name) => texts.includes(name);
 }

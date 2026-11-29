@@ -1,7 +1,5 @@
-# Story plays whose first body line carries no tag yet, one
-# `<path from the repository root>#<story export>` per line, sorted. This list
-# only shrinks: tag the play, or move its check to a lower layer, and remove
-# its line. Never add a line.
+# Untagged story plays, `<path from the repository root>#<story export>`, sorted.
+# frontend/AGENTS.md, "Where a frontend test goes", says how the list shrinks.
 frontend/src/App.settings.stories.tsx#ReviewedWork
 frontend/src/App.views.stories.tsx#InitialAnalytics
 frontend/src/App.views.stories.tsx#InitialAnalyticsDark

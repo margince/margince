@@ -10,6 +10,7 @@ import {
   type PlayFunction,
   type StoryPlay,
   StoryPlays,
+  type Unread,
 } from "../../scripts/lib/story-plays";
 import { stable } from "../../src/format/collate";
 import {
@@ -38,9 +39,11 @@ const BEHAVIOR_SET: ReadonlySet<string> = new Set(BEHAVIORS);
 // A detail follows a comma and a space. The line's end is trimmed first, so
 // no detail is blank.
 const BROWSER = /^\/\/ browser: ([^,]*)(?:, .+)?$/;
-const STATE = /^\/\/ state:(.*)$/;
-// A first comment shaped like a tag but spelled wrong. `contract-fetch:allow`
-// has no space after its colon, so it reads as a plain comment.
+const STATE = /^\/\/ state:/;
+const STATE_TEXT = /^\/\/ state: .*\p{L}/u;
+// Any opening `// word: text` reads as a tag, so a misspelled keyword fails
+// rather than passing as prose. `contract-fetch:allow` has no space after its
+// colon, so it stays a plain comment.
 const LOOKS_LIKE_A_TAG =
   /^\/\/\s*(?:browser|state)\b|^\/\/\s*[a-z]+(?:-[a-z]+)*\s*:(?:\s|$)/i;
 
@@ -59,14 +62,18 @@ export function tagOf(comment: string | undefined): Tag {
       ? "tagged"
       : { problem: `names no browser behavior: ${SHAPE}` };
   }
-  const state = STATE.exec(comment);
-  if (state) {
-    return state[1]?.trim()
+  if (STATE.test(comment)) {
+    return STATE_TEXT.test(comment)
       ? "tagged"
-      : { problem: "says no state: write why no prop or arg reaches it" };
+      : {
+          problem:
+            "says no state: write `// state: <why no prop reaches it>`, a space after the colon",
+        };
   }
   return LOOKS_LIKE_A_TAG.test(comment)
-    ? { problem: `is no tag: ${SHAPE}` }
+    ? {
+        problem: `is shaped \`// word: text\`, so it reads as a tag, and it is no tag: ${SHAPE}; or reword the comment`,
+      }
     : "untagged";
 }
 
@@ -101,6 +108,10 @@ export const waiverPath = join(
 );
 const WAIVER_FILE = "census/story-play-tags-waivers.txt";
 const WAIVER_LINE = /^\S+\.stories\.tsx?#[A-Za-z_$][\w$]*$/;
+
+// The waiver list's length. It may only fall: a change that tags a play
+// removes its line and lowers this number with it.
+export const WAIVED_PLAYS = 2433;
 
 export type Waivers = Readonly<{
   lines: ReadonlyMap<string, number>;
@@ -140,6 +151,12 @@ export type PlayCensus = Readonly<{
   unreached: readonly ts.Node[];
   /** `Story.play = fn` statements, which sit outside every story object. */
   assigned: readonly ts.Node[];
+  /** Parts of a module the rule could not read, such as a story filter. */
+  unread: readonly Unread[];
+  /** Story files the checked program holds no source for. */
+  missing: readonly string[];
+  /** Story files where a text scan finds more play members than the walk. */
+  shortWalks: readonly string[];
 }>;
 
 /** Every story of the corpus with its play, and the play members it left. */
@@ -148,10 +165,22 @@ export function playCensus(
   tree: CensusTree,
 ): PlayCensus {
   const program = tree.checked();
-  const plays = new StoryPlays(program.getTypeChecker());
+  const checker = program.getTypeChecker();
+  const plays = new StoryPlays(checker);
+  const isPlay = (node: ts.Node) => isPlayProperty(node, checker);
   const sources = corpus.flatMap((file) => {
     const source = program.getSourceFile(file.path);
     return source ? [source] : [];
+  });
+  const shortWalks = corpus.flatMap((file) => {
+    const source = program.getSourceFile(file.path);
+    const scanned = scannedPlays(file.text);
+    const walked = source ? nodesIn(source, isPlay).length : 0;
+    return source && walked < scanned
+      ? [
+          `${fromRepo(file.path)}: a scan finds ${counted(scanned, "play member")} and the AST walk ${walked}, so the walk misses a shape`,
+        ]
+      : [];
   });
   const stories = sources.flatMap((source) =>
     plays.stories(source).map((story) => ({
@@ -159,11 +188,18 @@ export function playCensus(
       key: `${fromRepo(source.fileName)}#${story.story}`,
     })),
   );
-  const members = sources.flatMap((source) => nodesIn(source, isPlayProperty));
+  const members = sources.flatMap((source) => nodesIn(source, isPlay));
   return {
     stories,
     unreached: members.filter((member) => !plays.reached.has(member)),
-    assigned: sources.flatMap((source) => nodesIn(source, assignsPlay)),
+    assigned: sources.flatMap((source) =>
+      nodesIn(source, (node) => assignsPlay(node, checker)),
+    ),
+    unread: plays.unread,
+    missing: corpus
+      .filter((file) => program.getSourceFile(file.path) === undefined)
+      .map((file) => fromRepo(file.path)),
+    shortWalks,
   };
 }
 
@@ -189,22 +225,39 @@ export const untaggedKeys = (census: PlayCensus): string[] =>
     .map(({ key }) => key)
     .sort(stable);
 
+const counted = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 /** Every finding over a census, once the waiver list's text is applied. */
-export function playFindings(census: PlayCensus, waiverText: string): string[] {
+export function playFindings(
+  census: PlayCensus,
+  waiverText: string,
+  pinned = WAIVED_PLAYS,
+): string[] {
   const waivers = readWaivers(waiverText);
   const untagged = new Set(untaggedKeys(census));
-  // A wrong tag fails on its own; the waiver stays until the tag is right.
-  const misTagged = new Set<string>();
-  const out = new Set<string>(waivers.problems);
+  // A wrong tag or an unresolved play fails on its own; its waiver stays
+  // until the play is followed and tagged.
+  const held = new Set<string>();
+  const out = new Set<string>([
+    ...census.missing.map(
+      (path) =>
+        `${path}: the checked program holds no source for this story file`,
+    ),
+    ...census.shortWalks,
+    ...waivers.problems,
+    ...pinFindings(waivers.lines.size, pinned),
+  ]);
   for (const { key, play } of census.stories) {
     if (play.kind === "unresolved") {
+      held.add(key);
       out.add(
         `${key} (${where(play.at)}): its play is ${play.why}, which this rule cannot follow to a function; name the function, or a call that returns one`,
       );
     } else if (play.kind === "function") {
       const tag = tagOf(openingComment(play.fn));
       if (typeof tag === "object") {
-        misTagged.add(key);
+        held.add(key);
         out.add(`${where(play.fn)}: the play's first line ${tag.problem}`);
       } else if (tag === "untagged" && !waivers.lines.has(key)) {
         out.add(
@@ -219,7 +272,7 @@ export function playFindings(census: PlayCensus, waiverText: string): string[] {
       .map(({ key }) => key),
   );
   for (const [key, line] of waivers.lines) {
-    if (untagged.has(key) || misTagged.has(key)) continue;
+    if (untagged.has(key) || held.has(key)) continue;
     const state = played.has(key)
       ? "its play is tagged now"
       : "it has no play now";
@@ -237,17 +290,36 @@ export function playFindings(census: PlayCensus, waiverText: string): string[] {
       `${where(statement)}: a play assigned after its story is read by no rule; write it in the story object`,
     );
   }
+  for (const { at, why } of census.unread) {
+    out.add(
+      `${where(at)}: ${why}, so this rule cannot tell which exports are stories`,
+    );
+  }
   return [...out];
 }
 
-// Play members spelled `play:` or `play(` in code, comments left out. A
-// regex knows no syntax, so it counts what an AST walk that missed a shape
-// would not.
+function pinFindings(waived: number, pinned: number): string[] {
+  if (waived > pinned) {
+    return [
+      `${WAIVER_FILE} waives ${counted(waived, "play")} and the pin is ${pinned}; the list only shrinks, so tag the play instead`,
+    ];
+  }
+  return waived < pinned
+    ? [
+        `${WAIVER_FILE} waives ${counted(waived, "play")}; lower WAIVED_PLAYS in story-play-tags.census.ts to ${waived}`,
+      ]
+    : [];
+}
+
+// Play members spelled `play:` or `play(` in code. Comments and the inside
+// of strings and templates go first, read left to right in one pass. A regex
+// knows no syntax, so it counts what an AST walk that missed a shape would not.
 const SCANNED_PLAY = /(?<![\w$.])play\s*[:(]/g;
-const COMMENTS = /\/\*[\s\S]*?\*\/|(^|[^:"'`\w])\/\/.*$/gm;
+const NOT_CODE =
+  /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
 
 export const scannedPlays = (text: string): number =>
-  (text.replace(COMMENTS, "$1").match(SCANNED_PLAY) ?? []).length;
+  (text.replace(NOT_CODE, '""').match(SCANNED_PLAY) ?? []).length;
 
 const isStoryFile = (file: CensusFile) =>
   (file.area === "src" || file.area === "extensions") &&
@@ -256,28 +328,15 @@ const isStoryFile = (file: CensusFile) =>
 export const rule: CensusRule = {
   name: "story-play-tags",
   corpus: (tree) => tree.files.filter(isStoryFile),
-  floors: (corpus) => {
-    const scanned = corpus.reduce(
-      (sum, file) => sum + scannedPlays(file.text),
-      0,
-    );
-    const walked = corpus.reduce(
-      (sum, file) =>
-        sum + (file.source ? nodesIn(file.source, isPlayProperty).length : 0),
-      0,
-    );
-    if (scanned === 0) return ["a scan of the story files finds no play"];
-    return walked >= scanned
+  // A file whose walk falls short of its scan is a finding, shown beside the
+  // rest. The floor holds only that the scan sees a play.
+  floors: (corpus) =>
+    corpus.some((file) => scannedPlays(file.text) > 0)
       ? []
-      : [
-          `a scan finds ${scanned} play members and the AST walk ${walked}, so the walk misses a shape`,
-        ];
-  },
+      : ["a scan of the story files finds no play"],
   across: (corpus, tree) =>
     playFindings(playCensus(corpus, tree), readFileSync(waiverPath, "utf8")),
   advice:
-    "A story play runs in a real browser, so its first body line says why: " +
-    "`// browser: <behavior>` or `// state: <why no prop reaches it>` " +
-    "(frontend/AGENTS.md, Where a frontend test goes). The waiver list " +
-    `${WAIVER_FILE} only shrinks: never add a line.`,
+    "A story play's first body line says why it needs a browser. " +
+    "frontend/AGENTS.md, Where a frontend test goes, holds the tags and the waiver list's rule.",
 };

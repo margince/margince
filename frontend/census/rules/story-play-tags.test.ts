@@ -4,8 +4,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { srcDir, treeOf } from "../tree";
+import { describe, expect, it } from "vitest";
+import { type CensusFile, srcDir, treeOf } from "../tree";
 import {
   playCensus,
   playFindings,
@@ -30,10 +30,27 @@ const plantedTree = (
     })),
   );
 
-/** The rule's findings over planted story files, the waiver text applied. */
-function planted(text: string, waivers = "", dir?: string): string[] {
-  const tree = plantedTree({ "card.stories.tsx": text }, dir);
-  return playFindings(playCensus(rule.corpus(tree), tree), waivers);
+/** The rule's findings over planted story files, the waiver text applied
+ * and the pin set to its length. */
+function planted(text: string, waivers = ""): string[] {
+  const tree = plantedTree({ "card.stories.tsx": text });
+  const pinned = readWaivers(waivers).lines.size;
+  return playFindings(playCensus(rule.corpus(tree), tree), waivers, pinned);
+}
+
+/** The findings over story files written to a fresh directory, so the
+ * checker resolves their imports from disk. */
+function onDisk(files: Record<string, string>): string[] {
+  const dir = mkdtempSync(join(tmpdir(), "story-play-tags-"));
+  try {
+    for (const [name, text] of Object.entries(files)) {
+      writeFileSync(join(dir, name), text);
+    }
+    const tree = plantedTree(files, dir);
+    return playFindings(playCensus(rule.corpus(tree), tree), "", 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 const story = (play: string) =>
@@ -79,15 +96,28 @@ describe("a play's first line", () => {
       ),
     ]);
     expect(planted(story("  // brwser: keys"), waiver)).toEqual([
-      expect.stringMatching(/the play's first line is no tag/),
+      expect.stringMatching(
+        /the play's first line is shaped .* and it is no tag/,
+      ),
     ]);
   });
 
-  it("fails a state tag with no reason", () => {
+  it("fails a state tag with no reason, no space or no word", () => {
     expect(planted(story("  // state:"))).toEqual([
       expect.stringMatching(/the play's first line says no state/),
     ]);
     expect(planted(story("  // state:    "))).toHaveLength(1);
+    expect(planted(story("  // state:the menu is internal"))).toHaveLength(1);
+    expect(planted(story("  // state: 42 -"))).toHaveLength(1);
+  });
+
+  // A first comment in the shape `// word: text` is read as a tag attempt.
+  it("fails a prose comment shaped like a tag, and says why", () => {
+    expect(planted(story("  // Note: opens the menu"))).toEqual([
+      expect.stringMatching(
+        /so it reads as a tag, and it is no tag: .*; or reword the comment$/,
+      ),
+    ]);
   });
 
   it("counts a block comment or a comment after code as no tag", () => {
@@ -126,6 +156,26 @@ describe("the waiver list", () => {
     expect(
       planted(`${META}export const Open = {};\n`, `${KEY}#Open\n`),
     ).toHaveLength(1);
+  });
+
+  it("fails a waiver line the pin does not cover, and a pin above the list", () => {
+    const tree = plantedTree({ "card.stories.tsx": story("") });
+    const census = playCensus(rule.corpus(tree), tree);
+    expect(playFindings(census, `${KEY}#Open\n`, 0)).toEqual([
+      "census/story-play-tags-waivers.txt waives 1 play and the pin is 0; the list only shrinks, so tag the play instead",
+    ]);
+    expect(playFindings(census, `${KEY}#Open\n`, 2)).toEqual([
+      "census/story-play-tags-waivers.txt waives 1 play; lower WAIVED_PLAYS in story-play-tags.census.ts to 1",
+    ]);
+  });
+
+  it("keeps the waiver of a play it cannot follow, and says only that", () => {
+    const text = `${META}function storyOf(play: () => Promise<void>) {\n  return { play };\n}
+export const Built = storyOf(async () => {});
+`;
+    expect(planted(text, `${KEY}#Built\n`)).toEqual([
+      expect.stringMatching(/#Built .*its play is a parameter/),
+    ]);
   });
 
   it("fails a duplicate, an unsorted list and a line in another shape", () => {
@@ -167,16 +217,42 @@ export const C = { play: close };
     expect(untaggedIn(text)).toEqual([`${KEY}#C`]);
   });
 
+  // Storybook runs `story.play ?? meta.play`, so a play that comes out
+  // undefined runs the meta's.
   it("follows a spread, another story's play and a meta's play", () => {
     const text = `export default { title: "Planted", play: async () => {} };
 const Base = { args: {}, play: async () => {\n  // browser: layout\n} };
+const Empty = {};
 export const Spread = { ...Base };
 export const Borrowed = { play: Base.play };
 export const Overridden = { ...Base, play: async () => {} };
 export const FromMeta = {};
 export const NoPlay = { ...Base, play: undefined };
+export const BorrowedNone = { play: Empty.play };
 `;
-    expect(untaggedIn(text)).toEqual([`${KEY}#Overridden`, `${KEY}#FromMeta`]);
+    expect(untaggedIn(text)).toEqual([
+      `${KEY}#Overridden`,
+      `${KEY}#FromMeta`,
+      `${KEY}#NoPlay`,
+      `${KEY}#BorrowedNone`,
+    ]);
+  });
+
+  it("follows a meta built by a factory or named by a const", () => {
+    const factory = `function metaOf() {\n  return { title: "Planted", play: async () => {} };\n}
+const shared = metaOf();
+export default shared;
+export const FromMeta = {};
+`;
+    expect(untaggedIn(factory)).toEqual([`${KEY}#FromMeta`]);
+  });
+
+  it("follows a const key, and an export under another name", () => {
+    const text = `${META}const PLAY = "play";
+const Inner = { [PLAY]: async () => {} };
+export { Inner as Renamed };
+`;
+    expect(untaggedIn(text)).toEqual([`${KEY}#Renamed`]);
   });
 
   it("follows a factory of plays and a factory of stories", () => {
@@ -188,33 +264,45 @@ export const Built = storyOf();
     expect(untaggedIn(text)).toEqual([`${KEY}#Built`]);
   });
 
-  it("follows an export by another name, a computed key and the meta's excludeStories", () => {
+  it("follows a literal computed key and the meta's excludeStories", () => {
     const text = `export default { title: "Planted", excludeStories: ["helper"] };
-const Inner = { ["play"]: async () => {} };
+export const Inner = { ["play"]: async () => {} };
 export const helper = { play: async () => {} };
-export { Inner as Renamed };
 `;
-    const found = untaggedIn(text);
-    expect(found).toContain(`${KEY}#Renamed`);
-    expect(found.some((key) => key.endsWith("#helper"))).toBe(false);
+    expect(untaggedIn(text)).toEqual([`${KEY}#Inner`]);
   });
 
   describe("across modules", () => {
-    let dir = "";
-    afterEach(() => rmSync(dir, { recursive: true, force: true }));
-
     it("follows an import to the module that writes the play", () => {
-      dir = mkdtempSync(join(tmpdir(), "story-play-tags-"));
-      const kit = "export async function openView() {}\n";
-      writeFileSync(join(dir, "kit.ts"), kit);
-      const text = `import { openView } from "./kit";\n${META}export const Open = { play: openView };\n`;
-      writeFileSync(join(dir, "card.stories.tsx"), text);
-      const tree = treeOf([
-        { path: join(dir, "kit.ts"), area: "src", text: kit },
-        { path: join(dir, "card.stories.tsx"), area: "src", text },
-      ]);
-      const [finding] = playFindings(playCensus(rule.corpus(tree), tree), "");
+      const [finding] = onDisk({
+        "kit.ts": "export async function openView() {}\n",
+        "card.stories.tsx": `import { openView } from "./kit";\n${META}export const Open = { play: openView };\n`,
+      });
       expect(finding).toMatch(/#Open \(.*kit\.ts:1\)/);
+    });
+
+    it("follows a namespace import's member and a call through it", () => {
+      const findings = onDisk({
+        "kit.ts":
+          "export const open = async () => {};\nexport const opens = (title: string) => async () => {};\n",
+        "card.stories.tsx": `import * as P from "./kit";\n${META}export const Open = { play: P.open };\nexport const Opens = { play: P.opens("x") };\n`,
+      });
+      expect(findings).toEqual([
+        expect.stringMatching(/#Open \(.*kit\.ts:1\): make the play's first/),
+        expect.stringMatching(/#Opens \(.*kit\.ts:2\): make the play's first/),
+      ]);
+    });
+
+    it("follows a meta imported from another module", () => {
+      const findings = onDisk({
+        "meta.ts":
+          'export const meta = { title: "Planted", play: async () => {} };\n',
+        "card.stories.tsx":
+          'import { meta } from "./meta";\nexport default meta;\nexport const FromMeta = {};\n',
+      });
+      expect(findings).toEqual([
+        expect.stringMatching(/#FromMeta \(.*meta\.ts:1\)/),
+      ]);
     });
   });
 });
@@ -244,48 +332,116 @@ export const Picked = { play: pick(true) };
     const text = `${META}const loose = { play: async () => {} };
 export const Late = () => null;
 Late.play = async () => {};
+Late["play"] = async () => {};
+Late.play ??= async () => {};
 `;
     expect(planted(text)).toEqual([
       expect.stringMatching(/card\.stories\.tsx:2: no story reaches this play/),
       expect.stringMatching(
         /card\.stories\.tsx:4: a play assigned after its story/,
       ),
+      expect.stringMatching(
+        /card\.stories\.tsx:5: a play assigned after its story/,
+      ),
+      expect.stringMatching(
+        /card\.stories\.tsx:6: a play assigned after its story/,
+      ),
     ]);
   });
 
-  // The shapes it cannot see at all. One is a spread of an untraced value
-  // typed any. Another is a meta imported from another module. The last is a
-  // play under a computed key that is no literal.
-  it("sees no play through the shapes it cannot read", () => {
-    const text = `import meta from "./meta";\nexport default meta;
-const key = "play";
-export const FromAny = { ...(JSON.parse("{}") as any) };
-export const Computed = { [key]: async () => {} };
+  it("fails a spread typed any or unknown, a key typed string and a destructured story", () => {
+    const text = `${META}declare const anything: any;
+declare const something: unknown;
+declare const key: string;
+declare const source: { A: object };
+export const FromAny = { ...anything };
+export const FromUnknown = { ...(something as object), ...something };
+export const Keyed = { [key]: async () => {} };
+export const { A } = source;
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(
+        /#FromAny .*its play is spread in from a name with no value written/,
+      ),
+      expect.stringMatching(/#FromUnknown .*its play is spread in from/),
+      expect.stringMatching(/#Keyed .*a computed key the checker cannot name/),
+      expect.stringMatching(/#A .*a story bound by destructuring/),
+    ]);
+  });
+
+  it("fails a meta it cannot read whose type holds a play", () => {
+    const text = `type Meta = { title: string; play?: () => Promise<void> };
+declare const made: Meta;
+export default made;
+export const FromMeta = {};
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(
+        /#FromMeta .*its play is a meta built from a name with no value written/,
+      ),
+    ]);
+  });
+
+  it("fails a story filter that is no literal list", () => {
+    const text = `const names = ["A"];
+export default { title: "Planted", includeStories: names };
+export const A = {};
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(
+        /card\.stories\.tsx:2: its includeStories is no list of names and no regex/,
+      ),
+    ]);
+  });
+
+  it("fails a story file the checked program does not hold", () => {
+    const tree = plantedTree({ "card.stories.tsx": story("") });
+    const stray: CensusFile = {
+      path: join(srcDir, "planted", "stray.stories.tsx"),
+      rel: "src/planted/stray.stories.tsx",
+      area: "src",
+      text: "",
+      source: undefined,
+    };
+    const census = playCensus([...rule.corpus(tree), stray], tree);
+    expect(playFindings(census, `${KEY}#Open\n`, 1)).toEqual([
+      "frontend/src/planted/stray.stories.tsx: the checked program holds no source for this story file",
+    ]);
+  });
+
+  // What it still cannot see: a spread cast to a type with no play, whose
+  // value it cannot read. The cast is all the checker has.
+  it("sees no play through a cast that hides one", () => {
+    const text = `${META}declare const hidden: { play: () => Promise<void> };
+export const Cast = { ...(hidden as {}) };
 `;
     const tree = plantedTree({ "card.stories.tsx": text });
     const census = playCensus(rule.corpus(tree), tree);
-    expect(census.stories.map(({ play }) => play.kind)).toEqual([
-      "none",
-      "none",
-    ]);
+    expect(census.stories.map(({ play }) => play.kind)).toEqual(["none"]);
   });
 });
 
 describe("the floor", () => {
-  it("counts the plays written in code, and none in a comment", () => {
+  it("counts the plays written in code, and none in a comment, string or template", () => {
     expect(
       scannedPlays(
-        "// play: no\n/* play: no */\nconst s = { play: a, play() {} };\n",
+        `// play: no\n/* play: no */\nconst s = { play: a, play() {} };\nconst t = "Press play: now" + 'play: x' + \`play: \${1}\`;\n`,
       ),
     ).toBe(2);
   });
 
-  it("fails when a scan sees more plays than the AST walk", () => {
+  // A type member is no object literal member, so the walk misses it.
+  it("names each file whose walk sees fewer plays than its scan, beside the other findings", () => {
     const tree = plantedTree({
-      "card.stories.tsx": `${META}export const T = \`play: \${1}\`;\n`,
+      "card.stories.tsx": story(""),
+      "short.stories.tsx": `${META}type Shape = { play: () => void };\nexport const T: Shape | undefined = undefined;\n`,
     });
-    expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([
-      "a scan finds 1 play members and the AST walk 0, so the walk misses a shape",
+    expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([]);
+    expect(playFindings(playCensus(rule.corpus(tree), tree), "", 0)).toEqual([
+      "frontend/src/planted/short.stories.tsx: a scan finds 1 play member and the AST walk 0, so the walk misses a shape",
+      expect.stringMatching(
+        /^frontend\/src\/planted\/card\.stories\.tsx#Open .*make the play's first/,
+      ),
     ]);
   });
 });
