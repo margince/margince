@@ -21,6 +21,14 @@ async function open(page: Page, route: string, options: MockApiOptions) {
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
 
+// The link is the whole of what an advisory offers. It is read in the built
+// bundle: visible, and pointing at the screen that resolves it.
+async function expectWayOnward(page: Page, href: RegExp) {
+  const link = page.locator(BANNER).getByRole("link");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", href);
+}
+
 test.describe("the reindex advisory", () => {
   for (const width of WIDTHS) {
     test(`is drawn once, above the page, at ${width.name}`, async ({
@@ -34,6 +42,7 @@ test.describe("the reindex advisory", () => {
       // Once. It is mounted in the shell's content column rather than by a
       // screen, so a second copy would mean a screen had grown its own.
       await expect(page.locator(BANNER)).toHaveCount(1);
+      await expectWayOnward(page, /#\/settings\/maintenance$/);
       // Above the page's own heading, in flow. The column reaches UP behind the
       // top bar (`.main:not(:has(> .appbanner)) > .scroll`, app/shell.css) and a
       // banner has to turn that off; if it did not, the heading would start
@@ -91,6 +100,7 @@ test.describe("the licence advisory", () => {
       await open(page, ROUTE, { license: "rejected" });
 
       await expect(page.locator(BANNER)).toHaveCount(1);
+      await expectWayOnward(page, /#\/settings\/seats$/);
       const banner = await page.locator(BANNER).boundingBox();
       const heading = await page
         .getByRole("heading", { level: 1 })

@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { formatDateTime } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
+import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { linkedInReachFixture } from "../../testing/reachfixture";
@@ -252,19 +253,33 @@ it("asks before excluding a sender", async () => {
   );
 });
 
-// What survives is the half a reader cannot guess: a colleague's import stays.
-it("says what excluding destroys and what it leaves a colleague", async () => {
+// The privacy wording ships in German, so it is read in German. What survives
+// is the half a reader cannot guess: a colleague's own import stays theirs.
+it("says in German what excluding destroys and what it leaves a colleague", async () => {
   const user = userEvent.setup();
   stubRoutes([], [NEWSLETTER]);
-
-  await openList(user, en["senders.title"]);
-
-  const menu = await openRowMenu(user, NEWSLETTER.address);
-  await user.click(menu.getByRole("button", { name: en["senders.keepOut"] }));
-  const dialog = await screen.findByRole("dialog", {
-    name: en["senders.keepOutTitle"],
+  render(<ConnectionOutcomesCard />, "de");
+  await user.click(
+    await screen.findByRole("button", {
+      name: translate("de", "connectionOutcomes.viewNamed", {
+        name: de["senders.title"],
+      }),
+    }),
+  );
+  const drawer = await screen.findByRole("dialog", {
+    name: de["senders.title"],
   });
-  expect(within(dialog).getByText(en["senders.keepOutBody"])).toBeVisible();
+  await user.click(
+    within(drawer).getByRole("button", { name: de["senders.browse"] }),
+  );
+
+  const menu = await openRowMenu(user, NEWSLETTER.address, "de");
+  await user.click(menu.getByRole("button", { name: de["senders.keepOut"] }));
+  const dialog = await screen.findByRole("dialog", {
+    name: /dauerhaft ausschließen/,
+  });
+  expect(dialog).toHaveTextContent("vernichtet");
+  expect(dialog).toHaveTextContent("bleiben bei diesem Teammitglied");
 });
 
 it("lets the owner withdraw their own answer, and says it is theirs", async () => {

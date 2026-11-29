@@ -26,7 +26,7 @@ export type MockApiOptions = Readonly<{
   oidcProviders?: ReadonlyArray<{ key: string; label: string }>;
   // Which meeting brief the drawer gets. The default is the everyday one,
   // carrying a withheld source for the AC that reads it.
-  meetingBrief?: "rep" | "plan" | "manager" | "empty" | "withheld";
+  meetingBrief?: "plan" | "manager";
   // Where the acting human stands in the setup journey. "finished" (the
   // default) is described and complete. The shell lets every screen render.
   // "unstarted" has no company and no wizard row, which the onboarding AC
@@ -39,11 +39,10 @@ export type MockApiOptions = Readonly<{
   project?: "writable" | "read-only";
   // Whether the embedding index matches the bound model. "needed" is the
   // mismatch that raises the shell's standing advisory.
-  embedReindex?: "current" | "needed";
-  // What the licence resolved to. "valid" (the default) is the seat-count
-  // world of the Seats page, "absent" is every dev and demo stack, and
-  // "rejected" raises the shell's licence banner.
-  license?: "valid" | "absent" | "rejected";
+  embedReindex?: "needed";
+  // A refused licence, which raises the shell's licence banner. The default
+  // is a valid one, the seat-count world of the Seats page.
+  license?: "rejected";
   // The day's queue holds the two tasks on the called contact instead.
   callTasks?: true;
   // Qualify holds more deals than one board column reads at a time.

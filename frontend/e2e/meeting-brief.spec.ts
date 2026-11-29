@@ -203,6 +203,9 @@ test.describe("with a preparation plan", () => {
     // An outline plan ADDS to the brief. The watch-out a reader already had
     // must still be on the page, not buried behind it.
     await expect(page.locator(".panel-warning")).toBeVisible();
+    // Background is collapsed until the reader opens it, and then it shows.
+    await page.getByText(copy("contact.meeting.background")).click();
+    await expect(page.locator(".mb-background")).toBeVisible();
   });
 
   test("AC-meeting-brief-13: the three ways to close sit side by side", async ({

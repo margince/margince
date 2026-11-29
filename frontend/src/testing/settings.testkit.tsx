@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { expect, vi } from "vitest";
 import { SettingsRail } from "../app/shell";
 import { SettingsScreen, settingsAddress } from "../features/settings/settings";
-import { LocaleProvider, translate } from "../i18n";
+import { type Locale, LocaleProvider, translate } from "../i18n";
 import type { RbacObject } from "../lib/capability";
 import { SETTINGS_PAGES, type SettingsPageId } from "../lib/settingscatalog";
 import { type GrantSpec, meFixture } from "./mefixture";
@@ -44,14 +44,17 @@ export type SettingsRender = RenderResult & { client: QueryClient };
 // The client comes back with the render so a test can read a query's settled
 // state, not just the DOM: "the answer is in the cache" is the fact a nav
 // assertion about an absent tab has to stand on.
-export const render = (ui: ReactNode): SettingsRender => {
+export const render = (
+  ui: ReactNode,
+  locale: Locale = "en",
+): SettingsRender => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return {
     ...rtlRender(
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">
+        <LocaleProvider initial={locale}>
           <ReviewActionsProvider>{ui}</ReviewActionsProvider>
         </LocaleProvider>
       </QueryClientProvider>,

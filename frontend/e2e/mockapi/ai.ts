@@ -6,10 +6,9 @@ import { aiCallStats, aiRouting, aiUsage } from "./adminfixtures";
 import { installationLicense } from "./fixtures";
 import type { Handler } from "./server";
 
-// Neither a refusal nor an absence verifies a grant, so both drop the seat
-// cap the way the server does.
+// A refusal verifies no grant, so it drops the seat cap the way the server does.
 export const license: Handler = ({ json }, { options }) => {
-  if (options.license === "absent" || options.license === "rejected") {
+  if (options.license === "rejected") {
     return json({
       state: options.license,
       seats_used: installationLicense.seats_used,

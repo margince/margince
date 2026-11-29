@@ -2,17 +2,13 @@ import { expect, type Page, test } from "@playwright/test";
 import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
-// The mailbox-privacy surfaces, asserted in the language they ship in.
+// The mailbox-privacy surfaces in the built bundle, asserted in German.
+// Each string is a claim about who may read somebody's mail, so the words are
+// the product. Held here: the posture row on Connections and the senders list.
+// The German of the keep-out dialog, the connect notice, the history question
+// and the works-agreement warning is held by unit tests rendered in German.
 //
-// Every string here is a claim about who may read somebody's mail, so the words
-// are the product rather than decoration: "held until classified" and "shared
-// with the team" are the difference between a colleague seeing a message and
-// not. A screen whose German drifted would still pass a typecheck and still
-// render, and nobody would notice until a customer read it.
-//
-// The suite runs against the network-edge mock (`mockApi`), so it is hermetic
-// and runs in CI. Point BASE_URL at a live stack to run the same assertions
-// unmocked.
+// Point BASE_URL at a live stack to run the same assertions unmocked.
 
 test.beforeEach(async ({ page }) => {
   await mockApi(page);

@@ -127,6 +127,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
     expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: en["account.browserCard"] }),
+    ).toBeTruthy();
     // A segmented choice, so every option is on screen without opening it.
     expect(
       within(screen.getByRole("group", { name: "Appearance" }))
