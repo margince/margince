@@ -139,32 +139,22 @@ func enqueueDomainSplitTx(ctx context.Context, tx pgx.Tx, split DomainSplit, sou
 		split.RoutedTo.UUID, split.Rival.UUID, identityConflictConfidence, evidence, source, capturedBy)
 }
 
-// EnqueueIdentityConflict raises the identity review for one exact-lane
-// disagreement. It runs in its OWN transaction, never the caller's ensure
-// transaction: capture's contract is that an inbound message lands on the
-// timeline even when this write fails, and sharing a transaction would let a
-// fault here roll the message back with it — the caller logs a failure
-// rather than propagating it, exactly because this must never be the reason
-// a customer's message goes missing.
-//
-// Idempotent by construction: recordDedupeCandidate orders the pair
-// canonically and inserts ON CONFLICT DO NOTHING against dedupe_candidate's
-// own pair index (0096), which is NOT partial on disposition. So the SAME
-// conflicting identity messaging again — which will recur on every message
-// until a human resolves it — meets the existing row whether it is still
-// open or already carries a not_a_duplicate verdict, and proposes nothing a
-// second time. That is also design §7.3's warning honored: a dismissed pair
-// must not be re-raised.
+// EnqueueIdentityConflict uses the canonical pair index to keep repeated
+// disagreements idempotent, including pairs a human already dismissed.
 func (s *Store) EnqueueIdentityConflict(ctx context.Context, conflict LaneConflict, source, capturedBy string) (bool, error) {
 	var recorded bool
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		recorded, err = recordDedupeCandidate(ctx, tx, entityContact, conflict.RoutedTo.UUID, conflict.Rival.UUID,
-			identityConflictConfidence, laneConflictEvidence(conflict), source, capturedBy)
+		recorded, err = recordIdentityConflictTx(ctx, tx, conflict, source, capturedBy)
 		return err
 	})
 	if err != nil {
 		return false, fmt.Errorf("contacts: enqueueing identity conflict review: %w", err)
 	}
 	return recorded, nil
+}
+
+func recordIdentityConflictTx(ctx context.Context, tx pgx.Tx, conflict LaneConflict, source, capturedBy string) (bool, error) {
+	return recordDedupeCandidate(ctx, tx, entityContact, conflict.RoutedTo.UUID, conflict.Rival.UUID,
+		identityConflictConfidence, laneConflictEvidence(conflict), source, capturedBy)
 }

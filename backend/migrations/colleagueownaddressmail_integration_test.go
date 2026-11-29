@@ -15,7 +15,7 @@ import (
 const (
 	colleagueMailUnderOwnAddress     = "core/1791782100_a_colleagues_mail_is_ours_under_an_own_address.up.sql"
 	colleagueMailUnderOwnAddressDown = "core/1791782100_a_colleagues_mail_is_ours_under_an_own_address.down.sql"
-	connectionArchiveMarkDropped     = "core/1795852367_a_capture_connection_carries_no_archive_mark.down.sql"
+	connectionArchiveMarkDropped     = "core/1795898006_a_capture_connection_carries_no_archive_mark.down.sql"
 )
 
 // A colleague's copy whose address the capturing seat also claims was stored

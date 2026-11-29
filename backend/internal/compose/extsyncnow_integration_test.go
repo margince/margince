@@ -24,7 +24,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -60,7 +59,7 @@ func TestSyncNowQueuesTheUnitsOwnTickForTheCallersWorkspace(t *testing.T) {
 	}
 
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
 	decl := extension.JobDeclaration{Unit: syncNowUnit, Job: syncNowJob}
@@ -84,7 +83,7 @@ func TestSyncNowQueuesTheUnitsOwnTickForTheCallersWorkspace(t *testing.T) {
 	rt := &callRuntime{
 		unit:    syncNowUnit,
 		live:    true,
-		callCtx: principal.WithWorkspaceID(ctx, ws),
+		callCtx: ctx,
 		deps:    extensionRuntimeBinding{pool: pool},
 	}
 

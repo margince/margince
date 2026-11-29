@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// ChatHealth separates receipt from filing so accepted events are not mistaken for delivered History.
+type ChatHealth struct {
+	LastReceivedAt  *time.Time
+	LastProcessedAt *time.Time
+	LastErrorClass  *string
+}
+
+var chatHealthColumns = `,
+ (SELECT last_delivery_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ (SELECT last_success_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ coalesce((SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ CASE WHEN EXISTS (
+ SELECT 1 FROM river_job j JOIN raw_capture r ON r.id=(j.args->>'raw_capture_id')::uuid
+ WHERE j.state='discarded'
+ AND j.kind=CASE WHEN channel_connection.provider='telegram_business' THEN 'telegram_ingest' ELSE channel_connection.provider || '_ingest' END
+ AND j.args->>'connection_id'=coalesce(channel_connection.parent_connection_id, channel_connection.id)::text
+ AND (channel_connection.provider<>'telegram_business' OR j.args->>'business_link_id'=channel_connection.id::text)
+ ) OR EXISTS (
+ SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
+ WHERE r.held_connection=channel_connection.id AND r.ask_attempts>0 AND r.ask_sent_at IS NULL
+ AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
+ ) THEN 'retained_events' END)`
+
+// RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
+func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_delivery_at)
+ SELECT seat_id, now() FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET last_delivery_at=EXCLUDED.last_delivery_at`, pgx.NamedArgs{"id": connection})
+	return err
+}
+
+// RecordChatResultTx retains the last successful filing while failures remain visible.
+func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, failure error) error {
+	var class *string
+	if failure != nil {
+		value := string(classifySyncError(failure))
+		class = &value
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_success_at, last_synced_at, last_error_class, failing_since)
+ SELECT seat_id, CASE WHEN @class::text IS NULL THEN now() END, now(), @class,
+        CASE WHEN @class::text IS NOT NULL THEN now() END
+ FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET
+ last_synced_at=EXCLUDED.last_synced_at,
+ last_success_at=coalesce(EXCLUDED.last_success_at, capture_sync_state.last_success_at),
+ last_error_class=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class='forbidden'
+ THEN capture_sync_state.last_error_class ELSE EXCLUDED.last_error_class END,
+ failing_since=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class IS DISTINCT FROM 'forbidden' THEN NULL ELSE coalesce(capture_sync_state.failing_since, EXCLUDED.failing_since) END`,
+		pgx.NamedArgs{"id": connection, "class": class})
+	if err != nil {
+		return err
+	}
+	if errors.Is(failure, connector.ErrAuthRejected) {
+		return markChatCredentialRejectedTx(ctx, tx, connection)
+	}
+	return nil
+}
+
+func markChatCredentialRejectedTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
+	var provider, status string
+	err := tx.QueryRow(ctx, `SELECT provider, status FROM channel_connection WHERE id=@id AND archived_at IS NULL FOR UPDATE`, pgx.NamedArgs{"id": connection}).Scan(&provider, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil || status == channelStatusReauthRequired {
+		return err
+	}
+	// Zalo renewal decides whether its refresh grant is unusable. Telegram
+	// credential health belongs to the parent bot poller.
+	if provider != whatsapp.Provider {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE channel_connection SET status=@status WHERE id=@id`, pgx.NamedArgs{"id": connection, columnStatus: channelStatusReauthRequired}); err != nil {
+		return err
+	}
+	return auditLifecycle(ctx, tx, "update", channelConnectionObject, connection,
+		map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusReauthRequired})
+}

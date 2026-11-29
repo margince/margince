@@ -98,6 +98,8 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 		body, err := ref.Download(fetchCtx, connection, min(int64(extension.MaxInboundFileBytes), budget))
 		var refusal *Refusal
 		switch {
+		case errors.Is(err, connector.ErrAuthRejected):
+			return err
 		case errors.As(err, &refusal):
 			drops[refusal.Reason]++
 		case err != nil && lastAttempt:

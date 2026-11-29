@@ -31,6 +31,8 @@ const QUERY_KEY = ["me", "chat-identities"];
 function useChatIdentities() {
   return useQuery({
     queryKey: QUERY_KEY,
+    refetchInterval: (query) =>
+      query.state.data?.some((row) => row.expires_at) ? 3000 : false,
     queryFn: async () =>
       unwrap(await api.GET("/me/chat-identities")).data satisfies Identity[],
   });
@@ -88,10 +90,14 @@ function ChatIdentityRow({
   const start = useStart(network, setCode);
   const remove = useRemove(network, toast);
   const confirmed = identity?.account_hint !== undefined;
-  const waiting = code !== null || identity?.expires_at !== undefined;
+  const waiting =
+    !confirmed && (code !== null || identity?.expires_at !== undefined);
   const failure = start.error ?? remove.error;
-  let description = t("account.chatHelp", { network: name });
-  if (code !== null) {
+  let description =
+    confirmed && network === "zalo"
+      ? t("account.chatZaloSubmissionHelp")
+      : t("account.chatHelp", { network: name });
+  if (code !== null && !confirmed) {
     description = t("account.chatCode", { network: name, code });
   } else if (waiting) {
     description = t("account.chatWaiting", { network: name });

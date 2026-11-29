@@ -73,7 +73,7 @@ func migratedDatabase(t *testing.T, suffix string) string {
 		t.Fatalf("connecting to the copied installation: %v", err)
 	}
 	var workspaces int
-	err = conn.QueryRow(ctx, `SELECT count(*) FROM workspace`).Scan(&workspaces)
+	err = conn.QueryRow(ctx, `SELECT count(*) FROM installation_state WHERE key = 'installation_company'`).Scan(&workspaces)
 	if closeErr := conn.Close(ctx); closeErr != nil {
 		t.Fatalf("disconnecting from the copied installation: %v", closeErr)
 	}
@@ -343,15 +343,14 @@ func TestUpAppliesAnExtensionNamespaceAndTheRiverIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("deriving the probe namespace: %v", err)
 	}
-	// The tenant shape a real unit's migration declares, so the apply is
-	// exercised against SQL that references a core table rather than a
-	// standalone CREATE TABLE that could pass in an empty database.
+	// A table with a column of its own, so the apply runs a CREATE TABLE with
+	// more than the key.
 	probe := dbmigrate.Namespace{Name: namespace, Migrations: []dbmigrate.Migration{{
 		Version: "0001",
 		Name:    "probe",
 		UpSQL: `CREATE TABLE ext.ext_up_probe_probe (
 			id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			workspace_id uuid NOT NULL REFERENCES workspace(id) ON DELETE CASCADE)`,
+			owner_id uuid NOT NULL)`,
 		DownSQL: `DROP TABLE ext.ext_up_probe_probe`,
 	}}}
 
@@ -421,26 +420,22 @@ func TestWorkspaceExistsAnswersTheEntrypointsQuestion(t *testing.T) {
 		}
 	}()
 
-	var probeWS string
-	if err := conn.QueryRow(ctx, `INSERT INTO workspace DEFAULT VALUES RETURNING id`).Scan(&probeWS); err != nil {
-		t.Fatalf("seeding a workspace: %v", err)
+	if _, err := conn.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', uuidv7()))`); err != nil {
+		t.Fatalf("seeding a company: %v", err)
 	}
 	if out := mustMigrate(t, "workspace-exists", "--dsn", dsn); out != "true\n" {
 		t.Fatalf("workspace-exists against a bootstrapped installation printed %q, want %q", out, "true\n")
 	}
 
-	// By id, not table-wide: the probe archives the row it seeded. The database
-	// holds one today, so a bare UPDATE would pass — and would keep passing
-	// while quietly meaning something else the moment it holds two.
-	tag, err := conn.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE id = $1`, probeWS)
+	tag, err := conn.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`)
 	if err != nil {
-		t.Fatalf("archiving the workspace: %v", err)
+		t.Fatalf("removing the company: %v", err)
 	}
 	if tag.RowsAffected() != 1 {
-		t.Fatalf("archiving the seeded workspace touched %d rows, want 1", tag.RowsAffected())
+		t.Fatalf("removing the seeded company touched %d rows, want 1", tag.RowsAffected())
 	}
 	if out := mustMigrate(t, "workspace-exists", "--dsn", dsn); out != "false\n" {
-		t.Fatalf("workspace-exists counted an ARCHIVED workspace as present (printed %q); the api's boot count ignores it, so the two disagree", out)
+		t.Fatalf("workspace-exists counted a removed company as present (printed %q); the api's boot lookup finds none, so the two disagree", out)
 	}
 }
 

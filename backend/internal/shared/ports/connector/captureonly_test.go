@@ -4,7 +4,9 @@
 package connector
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"testing"
 )
 
@@ -28,5 +30,27 @@ func TestAReplyIntoACustomerBusinessConversationIsRefusedWhoeverReceivesIt(t *te
 	}
 	if err := AllowChannelSend(PurposeReply, "telegram", "telegram:123:456", false); err != nil {
 		t.Fatalf("a reply on an ordinary thread = %v", err)
+	}
+}
+
+func TestReplyPolicySharesItsThreadContractWithTheComposer(t *testing.T) {
+	payload, err := os.ReadFile("testdata/capture-only-threads.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		Provider    string
+		Thread      string
+		CaptureOnly bool
+	}
+	if err := json.Unmarshal(payload, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range cases {
+		var refusal *CaptureOnlyConversationError
+		err := RefuseCaptureOnlyThread(item.Provider, item.Thread)
+		if errors.As(err, &refusal) != item.CaptureOnly {
+			t.Errorf("reply policy for %s/%s = %v", item.Provider, item.Thread, err)
+		}
 	}
 }

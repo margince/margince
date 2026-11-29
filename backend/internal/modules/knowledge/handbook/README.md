@@ -246,3 +246,5 @@ Where the product refuses to do something, this handbook says so and says why.
 Where a number is stated here, it is the number the product uses. Where a
 screen in the app and this handbook disagree, the handbook says which one
 describes what you will get.
+
+- [Recover business messaging](business-messaging-recovery.md): finish setup, replace credentials and retry retained events.

@@ -23,7 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -81,13 +80,14 @@ func (c ChatSenders) For(ctx context.Context, provider string, connection ids.UU
 		}
 		return c.Bot(ctx, provider)
 	}
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok || c.Vault == nil {
+	company, err := c.DB.Workspace(ctx)
+	if err != nil || c.Vault == nil {
 		return nil, nil, ErrChannelWiringIncomplete
 	}
+	ws := company.UUID
 	var sender connector.MessageSender
 	var auth connector.Auth
-	err := c.DB.Tx(ctx, func(tx pgx.Tx) error {
+	err = c.DB.Tx(ctx, func(tx pgx.Tx) error {
 		acct, err := liveChatAccountTx(ctx, tx, connection)
 		if err != nil {
 			return err
@@ -106,7 +106,8 @@ func (c ChatSenders) For(ctx context.Context, provider string, connection ids.UU
 func liveChatAccountTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) (sendAccount, error) {
 	var acct sendAccount
 	err := tx.QueryRow(ctx, `SELECT provider, coalesce(account_id, ''), channel_id, credential_ref, parent_connection_id
-		  FROM channel_connection WHERE id = $1 AND status = $2 AND archived_at IS NULL`, connection, channelStatusConnected).
+		  FROM channel_connection WHERE id=@id AND status=@status AND archived_at IS NULL
+ AND (provider<>@business OR business_can_reply IS DISTINCT FROM false)`, pgx.NamedArgs{"id": connection, columnStatus: channelStatusConnected, "business": telegram.BusinessProvider}).
 		Scan(&acct.provider, &acct.account, &acct.channel, &acct.credential, &acct.parent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sendAccount{}, fmt.Errorf("capture: the chat account is not connected: %w", ErrNoConnection)

@@ -81,8 +81,6 @@ var appendOnlyLifecycle = gatekit.Waive(map[string]string{
 		"of the counter on list, not a counter of this row.",
 	"conversation_claim.archived_at": "A migration archived the duplicate claims the evidence index refused, and " +
 		"contacts.ArchivedClaimsDataTask deletes them. The column goes once a release guarantees that task ran.",
-	"workspace.archived_at": "An archived workspace row is a predecessor company merged in before the current " +
-		"code. The installation's workspace lookups skip it, and boot warns while one is stored.",
 })
 
 // lifecycleCatalog is what the head catalog says: the lifecycle columns of each

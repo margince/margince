@@ -19,6 +19,9 @@ import (
 // connection needs re-authorization; retrying does not help.
 var ErrAuth = errors.New("whatsapp: the access token was rejected")
 
+// ErrPermission marks missing Meta grants so renewal is not offered as a remedy.
+var ErrPermission = errors.New("whatsapp: grant whatsapp_business_messaging to send colleague questions")
+
 // ErrOutsideWindow marks a free-form message to a customer who has not written
 // in the last 24 hours (Graph code 131047). Only a template message can reach
 // them; retrying the same text never works.
@@ -63,7 +66,7 @@ const (
 
 var (
 	authCodes = map[int]bool{
-		190: true, 102: true, 463: true, 467: true, 10: true, 200: true,
+		190: true, 102: true, 463: true, 467: true,
 	}
 	rateLimitCodes = map[int]bool{
 		4: true, 17: true, 613: true, 80007: true, 130429: true, 131056: true, 133016: true,
@@ -82,6 +85,8 @@ func classify(status int, g GraphError, retryAfter time.Duration) error {
 	switch {
 	case status == http.StatusUnauthorized, authCodes[g.Code]:
 		kind = ErrAuth
+	case g.Code == 10 || g.Code == 200:
+		kind = ErrPermission
 	case g.Code == codeOutsideWindow:
 		kind = ErrOutsideWindow
 	case status == http.StatusTooManyRequests, rateLimitCodes[g.Code]:

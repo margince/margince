@@ -39,12 +39,14 @@ func TestTheSenderSaysWhatBecameOfASendInTheSharedVocabulary(t *testing.T) {
 		answer string
 		want   error
 	}{
-		"token refused":      {401, envelope(190), connector.ErrAuthRejected},
-		"outside the window": {400, envelope(131047), connector.ErrOutsideReplyWindow},
-		"recipient refused":  {400, envelope(131026), connector.ErrRecipientUnreachable},
-		"throttled":          {429, envelope(4), connector.ErrRateLimited},
-		"no usable answer":   {503, `oops`, connector.ErrSendOutcomeUnknown},
-		"accepted, no id":    {200, `{"messages":[]}`, connector.ErrSendOutcomeUnknown},
+		"messaging permission missing": {400, envelope(10), ErrPermission},
+		"permission denied":            {403, envelope(200), ErrPermission},
+		"token refused":                {401, envelope(190), connector.ErrAuthRejected},
+		"outside the window":           {400, envelope(131047), connector.ErrOutsideReplyWindow},
+		"recipient refused":            {400, envelope(131026), connector.ErrRecipientUnreachable},
+		"throttled":                    {429, envelope(4), connector.ErrRateLimited},
+		"no usable answer":             {503, `oops`, connector.ErrSendOutcomeUnknown},
+		"accepted, no id":              {200, `{"messages":[]}`, connector.ErrSendOutcomeUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
 			c, _ := sendServer(t, tc.status, tc.answer, nil)

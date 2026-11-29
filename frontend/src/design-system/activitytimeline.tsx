@@ -18,12 +18,14 @@ import {
   withWhom,
 } from "./participants";
 import {
+  activityRecordedByAgent,
   provenanceOf,
   withAgentOrigin,
   withControllerSend,
   withCreator,
 } from "./provenanceof";
 import { TIMELINE_KIND_LABEL, type TimelineEntry } from "./timelineentry";
+import { MeetingNotesText } from "./timelinetext";
 import { isTranscriptActivity, TranscriptReadCard } from "./transcriptread";
 import { TranscriptSummary } from "./transcriptsummary";
 
@@ -233,7 +235,7 @@ export function activityTimeline(
               activity.source,
               activity.imported_from,
             ),
-            activity.recorded_by_agent,
+            activityRecordedByAgent(activity),
           ),
           activity.created_by,
         ),
@@ -254,7 +256,11 @@ function transcriptSlots(
   activity: Activity,
 ): Pick<TimelineEntry, "detail" | "lead"> {
   if (!isTranscriptActivity(activity)) {
-    return {};
+    return activity.kind === "meeting" &&
+      activity.meeting_notes &&
+      activity.meeting_notes !== activity.body
+      ? { detail: <MeetingNotesText notes={activity.meeting_notes} /> }
+      : {};
   }
   return {
     detail: <TranscriptReadCard activityId={activity.id} />,

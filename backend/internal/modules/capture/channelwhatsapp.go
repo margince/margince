@@ -32,9 +32,9 @@ import (
 // whatsappRow selects the WhatsApp connections, each of which names its number.
 const whatsappRow = "provider = '" + whatsapp.Provider + "' AND account_id IS NOT NULL"
 
-const whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
+var whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)`
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
 
 // verifyTokenBytes is the size of the random verify token before encoding.
 const verifyTokenBytes = 32
@@ -52,6 +52,7 @@ type WhatsAppConnection struct {
 	SeatID     *ids.UUID
 	ReaderTeam *ids.UUID
 	Visibility *string
+	ChatHealth
 }
 
 // ConnectWhatsAppRequest is what the admin pastes from Meta.
@@ -70,7 +71,7 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility)
+	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
 	return c, err
 }
 
@@ -86,8 +87,7 @@ func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 }
 
 // ConnectWhatsApp seals the number's secrets and writes its live row, its seat
-// and its audit row. The verify token is made here and returned once, because
-// the admin must paste it into Meta and nothing reads it back.
+// and its audit row. The verify token is made here and returned for provider setup. A human admin can retrieve it again.
 func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, error) {
 	verifyToken, err := newVerifyToken()
 	if err != nil {
@@ -144,9 +144,9 @@ func (s *ChannelStore) DisconnectWhatsApp(ctx context.Context, id ids.UUID) erro
 
 // ChangeWhatsAppVisibility sets who may read the messages of a connected WhatsApp
 // number, as ChangeBusinessVisibility does for a Telegram Business account.
-func (s *ChannelStore) ChangeWhatsAppVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool) (WhatsAppConnection, error) {
+func (s *ChannelStore) ChangeWhatsAppVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool, readerTeam ids.UUID) (WhatsAppConnection, error) {
 	var out WhatsAppConnection
-	err := s.changeChatAccountVisibility(ctx, whatsapp.Provider, id, posture, confirmed, func(tx pgx.Tx) error {
+	err := s.changeChatAccountVisibility(ctx, whatsapp.Provider, id, posture, confirmed, readerTeam, func(tx pgx.Tx) error {
 		var err error
 		out, err = readWhatsApp(ctx, tx, id)
 		return err

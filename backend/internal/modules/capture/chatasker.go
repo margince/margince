@@ -127,7 +127,18 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 	if messageID != "" {
 		messageID = clarifyMessageKey(batch.Provider, batch.ThreadKey, messageID)
 	}
-	return a.settle(ctx, batch.ID, messageID, sendErr)
+	settleErr := a.settle(ctx, batch.ID, messageID, sendErr)
+	if sendErr != nil {
+		healthErr := a.DB.Tx(ctx, func(tx pgx.Tx) error { return RecordChatResultTx(ctx, tx, batch.Connection, sendErr) })
+		return errors.Join(settleErr, healthErr)
+	}
+	healthErr := a.DB.Tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE capture_sync_state SET last_error_class=NULL, failing_since=NULL
+ WHERE connection_id=(SELECT seat_id FROM channel_connection WHERE id=@connection)
+ AND last_error_class='forbidden'`, pgx.NamedArgs{sqlArgConnection: batch.Connection})
+		return err
+	})
+	return errors.Join(settleErr, healthErr)
 }
 
 // send transmits one text to a verified colleague through the account's sender.

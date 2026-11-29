@@ -166,7 +166,7 @@ func policyRefusals() []refusal {
 		// the stronger place for it, and the reason the grant was dropped.
 		tag: "corefk",
 		up: func(ns string) string {
-			return noteTable(ns, "", "owner_id uuid NOT NULL REFERENCES workspace(id)") + noteGrant(ns)
+			return noteTable(ns, "", "owner_id uuid NOT NULL REFERENCES app_user(id)") + noteGrant(ns)
 		},
 		down:        dropNote,
 		mustMention: []string{"permission denied"},
@@ -385,11 +385,9 @@ func TestGateRefusesARoleTheClusterHasWidened(t *testing.T) {
 		restore:     `REVOKE TRIGGER ON ALL TABLES IN SCHEMA public FROM PUBLIC`,
 		mustMention: "can read, write or trigger on public.",
 	}, {
-		// The gate grants REFERENCES on public.workspace(id) itself, so the
-		// verb cannot simply be refused — it is narrowed to that one column.
-		// A cluster that widened it anywhere else lets a unit hang a foreign
-		// key off a core table, which takes a lock on core writes and can
-		// refuse a core delete forever after.
+		// A cluster that grants REFERENCES on a core table lets a unit hang a
+		// foreign key off it. That takes a lock on core writes and can refuse
+		// a core delete forever after.
 		tag:         "widenref",
 		name:        "references on every core table",
 		setup:       `GRANT REFERENCES ON ALL TABLES IN SCHEMA public TO PUBLIC`,

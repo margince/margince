@@ -235,6 +235,7 @@ jobs:
               - 'backend/gates/marketingquestion_test.go'
               - 'backend/gates/testdata/servertrim.json'
               - 'backend/gates/testdata/sourcecensus.json'
+              - 'backend/internal/shared/ports/connector/testdata/capture-only-threads.json'
               - 'backend/internal/shared/kernel/*/testdata/*'
               - 'backend/internal/compose/approvalpreviewcoverage.go'
               - 'backend/internal/compose/approvalpreviewevidence.go'

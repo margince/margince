@@ -109,6 +109,8 @@ func (m Media) refs(msg whatsapp.Message) []chatedge.MediaRef {
 // unreachable host may pass, so they stay plain errors for River to retry.
 func refusal(err error) error {
 	switch {
+	case errors.Is(err, whatsapp.ErrAuth):
+		return errors.Join(connector.ErrAuthRejected, err)
 	case err == nil, whatsapp.IsRetryable(err):
 		return err
 	case errors.Is(err, whatsapp.ErrMediaTooLarge):

@@ -125,21 +125,27 @@ export function ApproveBusinessDialog({
 export function BusinessVisibilityDialog({
   owner,
   mailVisibility,
+  teams,
+  readerTeamId,
   patch,
   onClose,
   onDone,
 }: Readonly<{
   owner: string;
   mailVisibility?: BusinessConnection["mailVisibility"];
-  patch: (next: Visibility) => Promise<unknown>;
+  teams?: readonly Team[];
+  readerTeamId?: string | null;
+  patch: (next: Visibility, readerTeamId?: string) => Promise<unknown>;
   onClose: () => void;
   onDone: () => void;
 }>) {
   const t = useT();
   const current: Visibility = mailVisibility === "shared" ? "shared" : "held";
   const [visibility, setVisibility] = useState<Visibility>(current);
+  const [team, setTeam] = useState(readerTeamId ?? "");
   const change = useMutation({
-    mutationFn: (next: Visibility) => patch(next),
+    mutationFn: (next: { visibility: Visibility; team: string }) =>
+      patch(next.visibility, next.team || undefined),
     onSuccess: onDone,
   });
   return (
@@ -151,12 +157,15 @@ export function BusinessVisibilityDialog({
         owner,
       })}
       confirmLabel={t("connectors.tgbiz.visibilityConfirm")}
-      confirmDisabled={visibility === current}
+      confirmDisabled={visibility === current && team === (readerTeamId ?? "")}
       pending={change.isPending}
       error={change.isError ? problemMessageOf(change.error, t) : null}
-      onConfirm={() => change.mutate(visibility)}
+      onConfirm={() =>
+        change.mutate({ visibility, team: team === readerTeamId ? "" : team })
+      }
     >
       <div className="form-stack">
+        {teams && <TeamPicker teams={teams} value={team} onChange={setTeam} />}
         <VisibilityChoice
           value={visibility}
           onChange={setVisibility}

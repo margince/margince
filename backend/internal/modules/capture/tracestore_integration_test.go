@@ -29,7 +29,6 @@ import (
 // memberContext binds a human with no object grants at all — the ordinary seat
 // reading their own capture activity.
 func memberContext(ctx context.Context, ws, member ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type:        principal.PrincipalHuman,
 		ID:          "human:" + member.String(),
@@ -42,7 +41,6 @@ func memberContext(ctx context.Context, ws, member ids.UUID) context.Context {
 // managerContext binds a human holding capture_trace read — the shared-channel
 // operator view.
 func managerContext(ctx context.Context, ws, member ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type:   principal.PrincipalHuman,
 		ID:     "human:" + member.String(),
@@ -90,7 +88,7 @@ func traceReadWorkspace(t *testing.T) (context.Context, ids.UUID, *database.DB, 
 	ctx := context.Background()
 	ws := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
