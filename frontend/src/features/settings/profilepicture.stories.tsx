@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { PORTRAIT } from "../../testing/seatphotos";
 import { accountStory } from "./account-settings.stories";
@@ -66,6 +66,7 @@ async function openEdit({ canvasElement }: { canvasElement: HTMLElement }) {
 export const PictureMenuOpen: Story = {
   ...PictureUploaded,
   play: async (context) => {
+    // state: the Edit menu opens only on a press, and the row takes no prop that opens it
     await openEdit(context);
     await within(context.canvasElement.ownerDocument.body).findByRole(
       "button",
@@ -91,6 +92,7 @@ export const PictureMenuOpenPhone: Story = {
 export const PictureEmptyMenuOpen: Story = {
   render: accountStory(["rep"]),
   play: async (context) => {
+    // state: the Edit menu opens only on a press, and the row takes no prop that opens it
     await openEdit(context);
     await within(context.canvasElement.ownerDocument.body).findByRole(
       "button",
@@ -107,12 +109,15 @@ export const PictureUploading: Story = {
     "POST /me/avatar": () => new Promise<Response>(() => undefined),
   }),
   play: async (context) => {
+    // state: busy lasts only while a picked file's upload is out, and no arg picks one
     await pickPicture(PICTURE)(context);
-    await expect(
-      await within(context.canvasElement).findByRole("button", {
-        name: englishCopy["account.pictureEdit"],
-      }),
-    ).toHaveAttribute("aria-busy", "true");
+    await waitFor(async () =>
+      expect(
+        await within(context.canvasElement).findByRole("button", {
+          name: englishCopy["account.pictureEdit"],
+        }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
   },
 };
 
@@ -120,6 +125,7 @@ export const PictureUploading: Story = {
 export const PictureTooLarge: Story = {
   render: accountStory(["rep"]),
   play: async (context) => {
+    // state: the refusal answers only a picked file, and no arg picks one
     await pickPicture(
       new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.png", {
         type: "image/png",
@@ -134,6 +140,7 @@ export const PictureTooLarge: Story = {
 export const PictureWrongType: Story = {
   render: accountStory(["rep"]),
   play: async (context) => {
+    // state: the refusal answers only a picked file, and no arg picks one
     await pickPicture(new File(["gif"], "me.gif", { type: "image/gif" }))(
       context,
     );
@@ -155,6 +162,7 @@ export const PictureNoStorage: Story = {
     "POST /me/avatar": problem(501, "not_implemented"),
   }),
   play: async (context) => {
+    // state: the 501 answers only an upload, and no arg sends one
     await pickPicture(PICTURE)(context);
     await within(context.canvasElement).findByText(
       englishCopy["account.pictureNoStorage"],

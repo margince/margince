@@ -13,7 +13,8 @@ import {
 import { PipelinesCard } from "./settings.pipelines";
 
 // The second pipeline brings the catalog, which takes "New pipeline" off the
-// lone pipeline's head. Focus must not fall to <body>.
+// lone pipeline's head. Focus must not fall to <body>. The same server answers
+// the refused restore and the open exit criteria of a ladder.
 
 beforeEach(() => {
   globalThis.history.replaceState(null, "", "#/settings/pipelines");
@@ -53,10 +54,16 @@ const RETIRED: Pipeline = {
   stages: [],
 };
 
+type Answers = Readonly<{
+  criteria?: readonly unknown[];
+  restoreRefusal?: string;
+}>;
+
 // The catalog is state: a created pipeline is in the next read.
 function server(
   start: readonly Pipeline[],
   me: Readonly<{ allow?: GrantSpec; seat?: "full" | "read" }> = {},
+  answers: Answers = {},
 ) {
   let catalog = [...start];
   vi.stubGlobal(
@@ -76,8 +83,24 @@ function server(
         catalog = [...catalog, created];
         return jsonResponse(created, 201);
       }
+      if (path.endsWith("/restore") && answers.restoreRefusal) {
+        return jsonResponse(
+          {
+            title: "Restore refused",
+            status: 409,
+            detail: answers.restoreRefusal,
+          },
+          409,
+        );
+      }
       if (path.endsWith("/v1/pipelines")) {
         return jsonResponse({ data: catalog, page: { next_cursor: null } });
+      }
+      if (path.endsWith("/exit-criteria")) {
+        return jsonResponse({
+          data: answers.criteria ?? [],
+          page: { next_cursor: null },
+        });
       }
       return jsonResponse({ data: [], page: { next_cursor: null } });
     }),
@@ -332,5 +355,77 @@ describe("PipelinesCard: a new stage's refusals", () => {
     ).toBeTruthy();
     expect(form.queryByText(/`win_probability`/)).toBeNull();
     expect(posted).toHaveLength(1);
+  });
+});
+
+describe("PipelinesCard: a restore the server refuses", () => {
+  it("says the refusal's reason where the retired pipeline stands", async () => {
+    const user = userEvent.setup();
+    const reason = "A pipeline named Retired line is already in use.";
+    server([RETIRED], {}, { restoreRefusal: reason });
+    render(<PipelinesCard />);
+    await user.click(await screen.findByRole("button", { name: "Restore" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(reason);
+  });
+});
+
+const OPEN_STAGES = [
+  ["s1", "Discover", 1],
+  ["s2", "Propose", 2],
+].map(([id, name, position]) => ({
+  id,
+  pipeline_id: "pl",
+  name,
+  position,
+  semantic: "open",
+  win_probability: 25 * Number(position),
+  version: 1,
+  exit_criteria: { required: 1, optional: 0 },
+}));
+
+const CRITERION = {
+  id: "c1",
+  stage_id: "s1",
+  key: "budget_confirmed",
+  label: "Buyer confirmed the budget",
+  kind: "buyer_confirmed",
+  required: true,
+  position: 1,
+  version: 1,
+};
+
+describe("PipelinesCard: a ladder's open exit criteria", () => {
+  it("keeps one stage's criteria open at a time", async () => {
+    const user = userEvent.setup();
+    server([{ ...SALES, stages: OPEN_STAGES }]);
+    render(<PipelinesCard />);
+    const discover = await screen.findByRole("button", {
+      name: "Exit criteria for Discover",
+    });
+    const propose = screen.getByRole("button", {
+      name: "Exit criteria for Propose",
+    });
+    await user.click(discover);
+    await user.click(propose);
+    expect(propose).toHaveAttribute("aria-expanded", "true");
+    expect(discover).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("shows a reader each criterion and offers no verb to add or remove one", async () => {
+    const user = userEvent.setup();
+    server(
+      [{ ...SALES, stages: OPEN_STAGES }],
+      { allow: { pipeline: ["read"] } },
+      { criteria: [CRITERION] },
+    );
+    render(<PipelinesCard />);
+    await user.click(
+      await screen.findByRole("button", { name: "Exit criteria for Discover" }),
+    );
+    expect(await screen.findByText(CRITERION.label)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en["stage.criteria.add"] }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   });
 });

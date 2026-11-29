@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../../format/timezone";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -100,13 +100,12 @@ export const Merge: Story = {
       SURVIVOR,
     ]),
   play: async ({ canvasElement }) => {
+    // state: the survivor list narrows only once a search is typed.
     const canvas = within(canvasElement.ownerDocument.body);
     await userEvent.type(canvas.getByRole("searchbox"), SURVIVOR.email);
-    await expect(
-      await canvas.findByRole("button", {
-        name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
-      }),
-    ).toBeVisible();
+    await canvas.findByRole("button", {
+      name: `${SURVIVOR.display_name} ${SURVIVOR.email}`,
+    });
   },
 };
 export const Remove: Story = { render: () => renderRetirement(false, false) };

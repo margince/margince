@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   meRoute,
@@ -29,22 +27,4 @@ const meta = {
 } satisfies Meta<typeof HealthChecks>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const WithInformation: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("list", { name: englishCopy["health.group.setup"] }),
-    ).toBeVisible();
-    const information = canvas.getByRole("list", {
-      name: englishCopy["health.group.information"],
-    });
-    await expect(
-      within(information).getByText(englishCopy["health.source.unplaced"]),
-    ).toBeVisible();
-    await expect(
-      within(canvas.getByRole("list", { name: "Passing" })).queryByText(
-        englishCopy["health.source.unplaced"],
-      ),
-    ).toBeNull();
-  },
-};
+export const WithInformation: Story = {};

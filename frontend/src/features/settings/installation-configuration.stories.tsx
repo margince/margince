@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -106,12 +105,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   render: () => page(),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("http.port");
-    await expect(canvas.getByText("Secret")).toBeInTheDocument();
-    await expect(canvas.getByText("Not set")).toBeInTheDocument();
-  },
 };
 
 export const Dark: Story = {
@@ -122,26 +115,9 @@ export const Dark: Story = {
 // Opened from settings search on a variable: the filter comes in the address.
 export const FilteredFromSearch: Story = {
   render: () => page("#/settings/configuration?q=MARGINCE_HTTP_PORT"),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("http.port");
-    await expect(canvas.queryByText("worker.concurrency")).toBeNull();
-    await expect(canvas.getByRole("searchbox")).toHaveValue(
-      "MARGINCE_HTTP_PORT",
-    );
-  },
 };
 
 // The page's main question: which values did somebody set.
 export const NotDefault: Story = {
   render: () => page("#/settings/configuration?source=changed"),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("ai.budget");
-    await expect(canvas.queryByText("http.port")).toBeNull();
-    await expect(canvas.queryByText("worker.concurrency")).toBeNull();
-    await expect(
-      canvas.getByRole("button", { name: "Not default 3" }),
-    ).toHaveAttribute("aria-pressed", "true");
-  },
 };

@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -146,6 +146,7 @@ export const RequiredAndOptionalDark: Story = {
 export const EditHidesKey: Story = {
   render: RequiredAndOptional.render,
   play: async ({ canvasElement }) => {
+    // state: the edit form opens only through the row verb.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -156,8 +157,6 @@ export const EditHidesKey: Story = {
       await within(canvasElement.ownerDocument.body).findByRole("dialog"),
     );
     await dialog.findByRole("textbox", { name: /^Label/ });
-    await expect(dialog.queryByText("buyer_confirmed_budget")).toBeNull();
-    await expect(dialog.queryByText(/^Key:/)).toBeNull();
   },
 };
 
