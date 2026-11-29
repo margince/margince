@@ -319,7 +319,10 @@ export function scannedPlays(source: ts.SourceFile): number {
         ? node.expression
         : undefined;
     // A type's members are no object's, so types are blanked whole.
-    const typed = ts.isTypeNode(node) || ts.isInterfaceDeclaration(node);
+    // A heritage clause's expression is code: `extends mix({ play: 1 })`.
+    const typed =
+      (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) ||
+      ts.isInterfaceDeclaration(node);
     const hidden = NOT_CODE.has(node.kind) || typed ? node : called;
     if (hidden) text.fill(" ", hidden.getStart(source), hidden.getEnd());
     ts.forEachChild(node, blank);

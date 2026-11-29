@@ -819,6 +819,12 @@ export const Open = { play: async (c: unknown) => {\n  // browser: keys\n  await
         `type Shape = { play: () => void };\ninterface Kit { play(): void }\nconst s = { play: 1 };\n`,
       ),
     ).toBe(1);
+    // A heritage clause's expression is code; its type arguments are not.
+    expect(
+      scanOf(
+        `class A extends mix({ play: 1 }) implements Kit<{ play: 1 }> {}\n`,
+      ),
+    ).toBe(1);
     const text = `${META}type Shape = { play: () => void };
 export const Open = { play: async () => {\n  // browser: keys\n} };
 `;

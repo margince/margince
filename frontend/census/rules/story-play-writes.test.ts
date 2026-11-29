@@ -96,6 +96,17 @@ api[method](Open, "play", { value: ${fn} });
     expect(lines(planted(text))).toEqual(["4", "7", "10"]);
   });
 
+  it("reads a string key to defineProperty as Reflect.set reads it", () => {
+    const text = `${META}export const Open = {} as { play?: unknown };
+declare const key: string;
+Object.defineProperty(Open, key, { value: ${fn} });
+Reflect.defineProperty(Open, key, { value: ${fn} });
+const table: Record<string, unknown> = {};
+Object.defineProperty(table, key, { value: ${fn} });
+`;
+    expect(lines(planted(text))).toEqual(["4", "5"]);
+  });
+
   it("reads a key typed as a template that may be play", () => {
     const text = `${META}export const Open = {} as { play?: unknown };
 declare const near: \`pl\${string}\`;
