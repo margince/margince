@@ -201,7 +201,9 @@ const (
 	// state into the deal status input, which is unexported.
 	// Raised by 58 test lines for the crawl's unexported rank order under a
 	// sitemap nudge and the debug probe's refusal of an http vendor host.
-	composeRootTestLines = 364_327
+	// Raised by 24 test lines for the document copy's PDF text for open models,
+	// which drives unexported compose code.
+	composeRootTestLines = 364_351
 )
 
 // A read under these floors stopped early or read the wrong place, and would
