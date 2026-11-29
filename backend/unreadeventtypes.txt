@@ -16,34 +16,5 @@
 # its outbox row and the audit row its trace names, then delete the line.
 #
 # Sorted, one event type per line.
-commission.accrued
-commission.decided
 company.erased
-contract.archived
-contract.created
-contract.status_changed
 deal.erased
-deal.merged
-deal.owner_changed
-deal_room.archived
-deal_room.closed
-deal_room.opened
-deal_room.participant_credential_reissued
-deal_room.participant_invited
-deal_room.participant_revoked
-deal_room.paused
-deal_room.resumed
-deal_room.thread_resolved
-deal_room.updated
-deal_suggestion.accepted
-deal_suggestion.created
-deal_suggestion.dismissed
-deal_suggestion.superseded
-legal_review.decided
-legal_review.requested
-legal_review.withdrawn
-offer.accepted
-offer.created
-offer.rejected
-offer.superseded
-offer.updated
