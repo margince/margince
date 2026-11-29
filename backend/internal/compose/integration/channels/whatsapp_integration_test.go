@@ -626,7 +626,9 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 4 {
+	// One identity a run, so the runs the task needs depend on how many
+	// identities the other tests in this package left in the database.
+	for range c.count(t, `SELECT count(*) FROM contact_channel_identity`) + 2 {
 		if _, err := engine.Execute(ctx); err != nil {
 			t.Fatal(err)
 		}
