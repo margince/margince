@@ -131,6 +131,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		leadContactPairsDataTask(pool),
 		addressDomainFoldDataTask(),
 		deals.SeededStageNamesDataTask(),
+		deals.SeededLostStageTranslationDataTask(),
 		geocodePointsDataTask(),
 		signaturePhonesDataTask(),
 		lossMappingDataTask(pool),

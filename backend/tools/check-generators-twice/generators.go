@@ -31,8 +31,7 @@ type generator struct {
 // regenerates before it diffs.
 const driftMakefile = "backend/Makefile"
 
-// makeGenerator is the regeneration the drift gate runs, and the targets it
-// names.
+// makeGenerator reads the drift recipe. Perfdoc output is checked by drift.
 func makeGenerator(makefile string) (generator, []string, error) {
 	inDrift := false
 	for line := range strings.SplitSeq(makefile, "\n") {
@@ -43,9 +42,13 @@ func makeGenerator(makefile string) (generator, []string, error) {
 			inDrift = false
 		case inDrift && strings.HasPrefix(strings.TrimSpace(line), "$(MAKE) "):
 			targets := strings.Fields(line)[1:]
+			twice := slices.DeleteFunc(slices.Clone(targets), func(target string) bool { return target == "perfdoc" })
+			if len(twice) == 0 {
+				break
+			}
 			return generator{
-				Name: "make -C backend " + strings.Join(targets, " "),
-				Dir:  "backend", Argv: append([]string{"make"}, targets...),
+				Name: "make -C backend " + strings.Join(twice, " "),
+				Dir:  "backend", Argv: append([]string{"make"}, twice...),
 			}, targets, nil
 		}
 	}

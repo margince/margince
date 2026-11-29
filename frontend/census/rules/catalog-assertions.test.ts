@@ -41,12 +41,37 @@ describe("rendered assertions follow the catalog", () => {
       ),
     ).toEqual([]);
   });
-  it("keeps assertions on explicit fixture labels independent of catalog copy", () => {
+  it("keeps assertions on data passed into the same render", () => {
     expect(
       found(
-        'const fixture={name:"Nothing here"};screen.getByText("Nothing here");render(<Demo label="Sign out of Margince"/>);screen.getByText("Sign out of Margince");',
+        'it("fixture", () => { const fixture = {name:"Nothing here"}; render(<Demo fixture={fixture} label="Sign out of Margince"/>); screen.getByText("Nothing here"); screen.getByText("Sign out of Margince"); });',
       ),
     ).toEqual([]);
+  });
+  it("follows a shared setup render and a render inside act", () => {
+    expect(
+      found(
+        'describe("fixture", () => { beforeEach(() => render(<Demo label="Nothing here"/>)); it("renders", () => { act(() => render(<Demo label="Sign out of Margince"/>)); screen.getByText("Nothing here"); screen.getByText("Sign out of Margince"); }); });',
+      ),
+    ).toEqual([]);
+  });
+  it("reports assertions when a matching fixture is unused or belongs to another test", () => {
+    expect(
+      found(
+        'it("fixture", () => { render(<Demo label="Sign out of Margince"/>); }); it("copy", () => { const unused = {name:"Nothing here"}; render(<Demo/>); screen.getByText("Sign out of Margince"); screen.getByText("Nothing here"); });',
+      ),
+    ).toEqual(["Sign out of Margince", "Nothing here"]);
+  });
+  it("catches regex matchers and presence and absence queries", () => {
+    expect(
+      found(
+        'screen.getByText(/^Sign out of Margince$/); screen.queryByRole("button", {name: /sign out of margince/i}); expect(element).toMatch(/Sign out of Margince/);',
+      ),
+    ).toEqual([
+      "/^Sign out of Margince$/",
+      "/sign out of margince/i",
+      "/Sign out of Margince/",
+    ]);
   });
   it("hears a changed catalog value and rejects its new literal", () => {
     const changed = catalogAssertionValues(

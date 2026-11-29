@@ -11,10 +11,12 @@ var coverageWords = struct{ None, After, During langcopy.Phrase }{
 	During: langcopy.Phrase{En: "The first %s in this scope was recorded during this week. Only what happened from then on is counted.", De: "Der erste Eintrag vom Typ „%s“ im betrachteten Bereich wurde während dieser Woche erfasst. Gezählt wird nur, was seitdem geschehen ist.", Vi: "Bản ghi loại %s đầu tiên trong phạm vi này được ghi nhận trong tuần này. Chỉ tính những gì xảy ra từ thời điểm đó."},
 }
 
+const coverageDealNoun = "deal"
+
 var coverageNouns = map[string]langcopy.Phrase{
-	"deal":         {En: "deal", De: "Deal", Vi: "giao dịch"},
-	"task":         {En: "task", De: "Aufgabe", Vi: "công việc"},
-	"meeting":      {En: "meeting", De: "Besprechung", Vi: "cuộc họp"},
-	"inbound lead": {En: "inbound lead", De: "eingehender Lead", Vi: "khách hàng tiềm năng đến"},
-	planNoun:       {En: "weekly plan", De: "Wochenplan", Vi: "kế hoạch tuần"},
+	coverageDealNoun: {En: coverageDealNoun, De: "Deal", Vi: coverageDealNoun},
+	"task":           {En: "task", De: "Aufgabe", Vi: "công việc"},
+	"meeting":        {En: "meeting", De: "Besprechung", Vi: "cuộc họp"},
+	"inbound lead":   {En: "inbound lead", De: "eingehender Lead", Vi: "khách hàng tiềm năng đến"},
+	planNoun:         {En: "weekly plan", De: "Wochenplan", Vi: "kế hoạch tuần"},
 }
