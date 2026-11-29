@@ -109,6 +109,30 @@ func (e *snapshotEnv) as() context.Context {
 	})
 }
 
+// assertForecastWriteReadsBack reads the row a forecast write made, the audit
+// row filed against it and the event naming that audit row. All three must share one transaction.
+func (e *snapshotEnv) assertForecastWriteReadsBack(t *testing.T, table string, row ids.UUID, eventType string, subject ids.UUID) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, action, eventSubject string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT (SELECT xmin::text FROM `+pgx.Identifier{table}.Sanitize()+` WHERE id = $1),
+		       a.xmin::text, a.action, o.xmin::text, o.envelope #>> '{entity,id}'
+		  FROM audit_log a
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE a.entity_type = $2 AND a.entity_id = $1 AND o.envelope->>'type' = $3`,
+		row, table, eventType).Scan(&rowXact, &auditXact, &action, &eventXact, &eventSubject); err != nil {
+		t.Fatalf("reading back the %s row %s with its audit row and its %s event: %v", table, row, eventType, err)
+	}
+	if action != "create" || eventSubject != subject.String() {
+		t.Errorf("the %s write is audited as %q with an event on %s, want create with an event on %s",
+			table, action, eventSubject, subject)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 // A population carrying every shape the writer has to build a row for: priced
 // and converted, unpriced, and priced but unconvertible. Each pairs its columns
 // differently, and each is a row the table can refuse.
@@ -170,6 +194,7 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("taking the snapshot: %v — a shape the writer builds is one the table refuses", err)
 	}
+	e.assertForecastWriteReadsBack(t, "forecast_snapshot", id, "forecast.snapshot_created", id)
 
 	// Read it back through the real reader, so what is asserted is what a
 	// movement diff would actually see.
@@ -198,6 +223,15 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 		t.Errorf("the contributions read back sum to %d in open pipeline, want 100000 — "+
 			"a headline that does not equal its own rows cannot be drilled into", open)
 	}
+}
+
+// A call is filed against the call row and announced on its author.
+func TestACallCommitsItsRowItsAuditAndItsEventTogether(t *testing.T) {
+	t.Parallel()
+	e := setupSnapshot(t)
+	period := quarterOf(t, time.Date(2036, time.May, 4, 12, 0, 0, 0, time.UTC))
+	call := callAt(t, e, e.as(), period, Scope{Kind: ScopeWorkspace}, 1_200_000)
+	e.assertForecastWriteReadsBack(t, "forecast_call", call.ID, "forecast.created", e.rep)
 }
 
 // The daily arbiter, against the real index. Two daily snapshots for one

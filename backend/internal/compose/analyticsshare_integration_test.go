@@ -362,6 +362,30 @@ func TestASharesPlaintextTokenNeverReachesTheTable(t *testing.T) {
 	}
 }
 
+// assertShareWriteReadsBack reads the newest eventType on the share and the
+// audit row its trace names. The share row must share their transaction.
+func (e *forecastEnv) assertShareWriteReadsBack(t *testing.T, share ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT s.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM analytics_share s
+		  JOIN audit_log a ON a.entity_type = 'analytics_share' AND a.entity_id = s.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE s.id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = $1::text
+		 ORDER BY o.seq DESC LIMIT 1`, share, eventType).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on share %s with its audit row: %v", eventType, share, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func TestARevokedShareStopsServing(t *testing.T) {
 	e := setupForecast(t)
 	ctx := e.writerCtx(t)
@@ -369,6 +393,7 @@ func TestARevokedShareStopsServing(t *testing.T) {
 		Kind: shareKindLive, Target: "forecast",
 		Scope: forecasting.Scope{Kind: forecasting.ScopeWorkspace},
 	})
+	e.assertShareWriteReadsBack(t, share.ID, "forecast.share_issued", "create")
 
 	store := forecasting.NewStore(InstallationDB(e.Pool))
 	if err := store.InTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
@@ -383,6 +408,7 @@ func TestARevokedShareStopsServing(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("revoking: %v", err)
 	}
+	e.assertShareWriteReadsBack(t, share.ID, "forecast.share_revoked", "delete")
 
 	err := store.InTx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := e.shareStore(time.Now).Resolve(ctx, tx, token)

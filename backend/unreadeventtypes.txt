@@ -18,7 +18,6 @@
 # Sorted, one event type per line.
 activity.disposition_recorded
 activity.invitation_answered
-approval.preference_changed
 attachment.archived
 attachment.created
 attachment.restored
@@ -55,12 +54,6 @@ deal_suggestion.dismissed
 deal_suggestion.superseded
 existing_customer_notice.created
 existing_customer_notice.withdrawn
-forecast.assurance_created
-forecast.created
-forecast.exception_resolved
-forecast.share_issued
-forecast.share_revoked
-forecast.snapshot_created
 internal_mail_history.created
 intro_request.completed
 intro_request.decided
@@ -85,18 +78,10 @@ offer.rejected
 offer.superseded
 offer.updated
 onboarding.state_changed
-pipeline.archived
-pipeline.created
-pipeline.updated
 project.created
-record_assignment.archived
-record_assignment.created
-record_assignment.updated
 sales_initiative.updated
 sdr_handoff.created
 sdr_handoff.updated
-stage.archived
-stage.created
 tag_suggestion.dismissed
 tag_suggestion.superseded
 user.activated
@@ -106,9 +91,3 @@ user.password_link_issued
 user.reactivated
 user.updated
 user_delivery.changed
-voice.build_changed
-voice.corpus_changed
-voice.profile_archived
-voice.profile_created
-voice.profile_updated
-voice.version_changed

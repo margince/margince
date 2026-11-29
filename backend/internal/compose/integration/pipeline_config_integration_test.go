@@ -11,11 +11,50 @@ package integration
 // and the deal-scoped stakeholder view rides the relationship table.
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
+
+// configWrite is what one pipeline or stage change leaves. Its event names the
+// entity, and the audit row its trace names is filed against the row it wrote.
+type configWrite struct {
+	event, entity, action, auditEntity string
+}
+
+// assertConfigWriteReadsBack reads the newest w.event on w.entity and the audit
+// row its trace names. The row that audit row names must share their transaction.
+func assertConfigWriteReadsBack(t *testing.T, owner *pgx.Conn, w configWrite) {
+	t.Helper()
+	ctx := context.Background()
+	var eventXact, auditXact, action, entityType, entityID string
+	if err := owner.QueryRow(ctx, `
+		SELECT o.xmin::text, a.xmin::text, a.action, a.entity_type, a.entity_id::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2
+		 ORDER BY o.seq DESC LIMIT 1`, w.event, w.entity).Scan(
+		&eventXact, &auditXact, &action, &entityType, &entityID); err != nil {
+		t.Fatalf("reading back the %s event on %s with its audit row: %v", w.event, w.entity, err)
+	}
+	if action != w.action || entityType != w.auditEntity {
+		t.Fatalf("the %s event names an audit row of %s on %s, want %s on %s",
+			w.event, action, entityType, w.action, w.auditEntity)
+	}
+	var rowXact string
+	if err := owner.QueryRow(ctx, `SELECT xmin::text FROM `+pgx.Identifier{w.auditEntity}.Sanitize()+
+		` WHERE id = $1`, entityID).Scan(&rowXact); err != nil {
+		t.Fatalf("reading the %s row the %s audit names: %v", w.auditEntity, w.event, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			w.event, rowXact, auditXact, eventXact)
+	}
+}
 
 func TestPipelineStageConfigLifecycle(t *testing.T) {
 	e := apptest.SetupApp(t)
@@ -30,6 +69,7 @@ func TestPipelineStageConfigLifecycle(t *testing.T) {
 	}, nil, &second); status != http.StatusCreated {
 		t.Fatalf("create pipeline → %d", status)
 	}
+	assertConfigWriteReadsBack(t, e.Owner, configWrite{"pipeline.created", second.ID, "create", "pipeline"})
 
 	// Promoting the new pipeline demotes the seeded default in one tx.
 	if status := e.Call(t, "PATCH", "/v1/pipelines/"+second.ID, AnyMap{"is_default": true}, nil, nil); status != http.StatusOK {
@@ -43,6 +83,7 @@ func TestPipelineStageConfigLifecycle(t *testing.T) {
 	if defaults != 1 {
 		t.Fatalf("%d default pipelines after promotion, want exactly 1", defaults)
 	}
+	assertConfigWriteReadsBack(t, e.Owner, configWrite{"pipeline.updated", second.ID, "update", "pipeline"})
 
 	var stage struct {
 		ID             string `json:"id"`
@@ -62,6 +103,7 @@ func TestPipelineStageConfigLifecycle(t *testing.T) {
 	if stage.WinProbability != 100 {
 		t.Fatalf("won stage minted with probability %d, the terminal rule says 100", stage.WinProbability)
 	}
+	assertConfigWriteReadsBack(t, e.Owner, configWrite{"stage.created", stage.ID, "create", "stage"})
 
 	// Rename → stage.updated; reorder → ONE pipeline.updated.
 	if status := e.Call(t, "PATCH", "/v1/stages/"+stage.ID, AnyMap{"name": "Closed Won"}, nil, nil); status != http.StatusOK {
@@ -93,6 +135,26 @@ func TestPipelineStageConfigLifecycle(t *testing.T) {
 	if status := e.Call(t, "GET", "/v1/stages/"+stage.ID, nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("get stage → %d", status)
 	}
+
+	// Removing an empty open stage and retiring a pipeline that is not the
+	// default each commit their own row, audit and event.
+	var retiring struct {
+		ID string `json:"id"`
+	}
+	if status := e.Call(t, "POST", "/v1/pipelines", AnyMap{
+		"name": "Retiring", "stages": []AnyMap{{"name": "Scout", "position": 1}, {"name": "Pitch", "position": 2}},
+	}, nil, &retiring); status != http.StatusCreated {
+		t.Fatalf("create the pipeline to retire → %d", status)
+	}
+	pitch := readStages(t, e, retiring.ID)[1]
+	if status := e.Call(t, "DELETE", "/v1/stages/"+pitch.ID, nil, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("remove the empty %q stage → %d", pitch.Name, status)
+	}
+	assertConfigWriteReadsBack(t, e.Owner, configWrite{"stage.archived", pitch.ID, "archive", "stage"})
+	if status := e.Call(t, "DELETE", "/v1/pipelines/"+retiring.ID, nil, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("retire pipeline → %d", status)
+	}
+	assertConfigWriteReadsBack(t, e.Owner, configWrite{"pipeline.archived", retiring.ID, "archive", "pipeline"})
 }
 
 func TestDealStakeholdersView(t *testing.T) {
