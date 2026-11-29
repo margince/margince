@@ -1,4 +1,6 @@
 /** @vitest-environment happy-dom */
+
+import { QueryClient } from "@tanstack/react-query";
 import {
   cleanup,
   render,
@@ -415,11 +417,15 @@ describe("the left column's sections", () => {
       "GET /me": meRoute(allow, { seat: "full" }),
       "PATCH /contacts/p-1": patch,
     });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
-      <StoryProviders>
+      <StoryProviders client={client}>
         <Column page={{ ...view, contact: placed }} />
       </StoryProviders>,
     );
+    return client;
   }
 
   it("offers one Edit per section, and rests every value as a reading", async () => {
@@ -436,8 +442,10 @@ describe("the left column's sections", () => {
   });
 
   it("offers no Edit to a reader who may not change the contact", async () => {
-    showColumn({ contact: ["read"] });
+    const client = showColumn({ contact: ["read"] });
     await screen.findByText("Director");
+    // Director draws before the session answers; only the session read sets this.
+    await waitFor(() => expect(client.getQueryData(["me"])).toBeDefined());
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
@@ -476,6 +484,7 @@ describe("the left column's sections", () => {
     );
     expect(dialog.queryByRole("textbox", { name: "Job title" })).toBeNull();
     const city = dialog.getByRole("textbox", { name: "City" });
+    expect(city).toHaveValue("Berlin");
     await user.clear(city);
     await user.type(city, "Hamburg");
     await user.click(dialog.getByRole("button", { name: "Save" }));

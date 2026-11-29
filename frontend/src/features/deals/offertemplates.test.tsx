@@ -110,6 +110,19 @@ function postureLine() {
 }
 
 describe("OfferTemplatesAdmin", () => {
+  it("says an empty list in one line, with no table or sort controls", async () => {
+    vi.stubGlobal(
+      "fetch",
+      templatesStub({ allow: TEMPLATE_MANAGER, rows: [] }),
+    );
+    render(<OfferTemplatesAdmin />);
+
+    expect(await screen.findByText("No offer templates yet.")).toBeTruthy();
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Sort/ })).toBeNull();
+    expect(newButton()).toBeTruthy();
+  });
+
   it("names a template's language in words and badges only the default", async () => {
     vi.stubGlobal(
       "fetch",

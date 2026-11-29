@@ -85,6 +85,7 @@ export const ModelDraft: Story = {
     ],
   }),
   play: async ({ canvasElement }) => {
+    // state: the editor opens from the Write button, which no prop presses
     const body = within(canvasElement.ownerDocument.body);
     const dialog = within(await body.findByRole("dialog"));
     await userEvent.click(

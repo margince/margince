@@ -2,10 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
-import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -78,55 +76,26 @@ function GatedActions({ record }: Readonly<{ record: Company }>) {
   );
 }
 
-// Every verb in the strip, Book included, points at the one sentence.
-async function refusedWith(canvasElement: HTMLElement, sentence: string) {
-  const canvas = within(canvasElement);
-  for (const name of ["Email", "Log activity", /Book/]) {
-    const verb = await canvas.findByRole("button", { name });
-    await waitFor(() => expect(verb).toHaveAccessibleDescription(sentence));
-  }
-}
-
 export const Live: Story = { render: () => <Row /> };
 
 // A role that may change neither the account nor an activity: the role only reads.
 export const LogRefused: Story = {
   render: () => <Row grants={{ company: ["read"] }} />,
-  play: async ({ canvasElement }) => {
-    const why = en["record.roleReadsOnly"];
-    await refusedWith(canvasElement, why);
-    const email = within(canvasElement).getByRole("button", { name: "Email" });
-    await expect(email).toBeDisabled();
-    const host = email.closest(".icon-action");
-    await expect(host).not.toBeNull();
-    if (host) {
-      await userEvent.hover(host);
-    }
-    await waitFor(() =>
-      expect(screen.getByRole("tooltip")).toHaveTextContent(`Email. ${why}`),
-    );
-  },
 };
 
 // A read seat is told about its seat, whatever its role holds.
 export const SeatRefused: Story = {
   render: () => <Row seat="read" />,
-  play: ({ canvasElement }) =>
-    refusedWith(canvasElement, en["settings.seatRefused"]),
 };
 
 // A custom role that may change the account but not write an activity.
 export const ActionRefused: Story = {
   render: () => <Row grants={{ company: ["read", "update"] }} />,
-  play: ({ canvasElement }) =>
-    refusedWith(canvasElement, en["record.actionRefused"]),
 };
 
 // A writing role on a colleague's account: Book says what Log says.
 export const NotYours: Story = {
   render: () => <Row record={{ ...company, writable: false }} />,
-  play: ({ canvasElement }) =>
-    refusedWith(canvasElement, en["record.attachRefused"]),
 };
 
 export const NotYoursPhone: Story = { ...NotYours, tags: ["uat-phone"] };

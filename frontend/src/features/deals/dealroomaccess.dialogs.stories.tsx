@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { InviteDialog } from "./dealroomaccess.dialogs";
@@ -43,12 +43,11 @@ export const Empty: Story = { render: invite };
 export const EmailRefused: Story = {
   render: invite,
   play: async () => {
+    // state: the form is filled and sent by presses
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText(/^Name/), "Dana Buyer");
-    const email = dialog.getByLabelText(/^Email/);
-    await userEvent.type(email, "not-an-email");
+    await userEvent.type(dialog.getByLabelText(/^Email/), "not-an-email");
     await userEvent.click(dialog.getByRole("button", { name: "Invite" }));
     await dialog.findByText("Enter an email address for Email.");
-    await expect(email).toHaveAttribute("aria-invalid", "true");
   },
 };

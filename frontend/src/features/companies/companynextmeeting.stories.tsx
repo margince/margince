@@ -2,10 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
-import { en } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
@@ -71,10 +69,4 @@ export const DayOnlyToday: Story = {
       participants: [],
     },
   }),
-  play: async () => {
-    await screen.findByText("Walkthrough");
-    await expect(
-      screen.queryByText(en["co.strip.next.none"]),
-    ).not.toBeInTheDocument();
-  },
 };

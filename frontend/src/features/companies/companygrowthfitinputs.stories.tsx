@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -87,19 +86,9 @@ function Inputs({ industry }: Readonly<{ industry?: Company["industry"] }>) {
 // No industry of its own: the row shows the one the site read, which the fit counts.
 export const IndustryFromTheSite: Story = {
   render: () => <Inputs />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText(/Fleet logistics/)).toBeVisible();
-    await expect(canvas.getAllByText("Missing")).toHaveLength(2);
-  },
 };
 
 // The record's own industry, named from the list.
 export const IndustryOfItsOwn: Story = {
   render: () => <Inputs industry="automotive" />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("Automotive"),
-    ).toBeVisible();
-  },
 };

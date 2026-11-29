@@ -156,6 +156,7 @@ export const ReadOnly: Story = {
 export const DuplicateDomain: Story = {
   render: card(withSignatureCompany("Nordlicht Logistik GmbH")),
   play: async ({ canvasElement }) => {
+    // state: the duplicate answer comes back from pressing Create, which no prop does
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(

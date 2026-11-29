@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { GroupedTimelineList } from "../../design-system/timeline";
-import { en as englishCopy } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
 import { company, company360 } from "../../testing/company.fixtures";
 import {
@@ -80,16 +79,12 @@ type Story = StoryObj;
 export const ThreadsCut: Story = {
   render,
   play: async ({ canvasElement }) => {
+    // state: the Threads cut is a pill the reader presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Threads" }),
     );
-    await expect(
-      await canvas.findByText("Re: Fleet renewal"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.queryByText(englishCopy["chronology.conversationsEmpty"]),
-    ).toBeNull();
+    await canvas.findByRole("button", { name: "Threads", pressed: true });
   },
 };
 

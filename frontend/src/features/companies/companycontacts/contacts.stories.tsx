@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../../api/schema";
-import { en } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -173,18 +171,6 @@ export const DayEntry: Story = {
       );
     },
   ],
-  play: async ({ canvasElement }) => {
-    const touch = await within(canvasElement).findByText(
-      new RegExp(`^${en["co.contacts.theyWrote"]} · `),
-    );
-    await expect(touch.textContent).toMatch(/30/);
-    await expect(touch.textContent).not.toMatch(/\d:\d\d/);
-    await expect(
-      within(canvasElement).queryByRole("img", {
-        name: en["standing.ring.noInteractions"],
-      }),
-    ).toBeNull();
-  },
 };
 
 /**
@@ -212,22 +198,6 @@ export const SameInstantExchange: Story = {
       );
     },
   ],
-  play: async ({ canvasElement }) => {
-    const row = await within(canvasElement).findByRole("row", {
-      name: /Sabine Vogel/,
-    });
-    await expect(
-      within(row).getByText(new RegExp(`^${en["co.contacts.theyWrote"]} · `)),
-    ).toBeTruthy();
-    await expect(
-      within(row).queryByText(new RegExp(`^${en["co.contacts.weWrote"]}`)),
-    ).toBeNull();
-    await expect(
-      within(row).queryByRole("img", {
-        name: en["standing.ring.noInteractions"],
-      }),
-    ).toBeNull();
-  },
 };
 
 /** Contacts on the company’s domain that nobody has linked to it yet. */

@@ -74,7 +74,9 @@ export const Closed: Story = { render: story(GRAPH) };
 export const Opened: Story = {
   render: story(GRAPH),
   play: async ({ canvasElement }) => {
+    // state: the explorer opens from its button, which no prop presses
     await userEvent.setup().click(within(canvasElement).getByRole("button"));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -83,6 +85,8 @@ export const Opened: Story = {
 export const IncompleteGraph: Story = {
   render: story({ ...GRAPH, dropped_count: 12 }),
   play: async ({ canvasElement }) => {
+    // state: the explorer opens from its button, which no prop presses
     await userEvent.setup().click(within(canvasElement).getByRole("button"));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };

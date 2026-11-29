@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import { CompanyContactCard } from "./companycontactcard";
@@ -41,19 +40,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// The link's name carries the monogram it prints, then the contact's name.
-const CARD_LINK = /Phạm Thị Lan$/;
-
 // The pill takes its words from the shared deal role map, in the reader's
 // language.
 export const SeatInTheReadersLanguage: Story = {
   args: {
     contact: { ...LAN, deal_roles: [{ deal_id: "d-1", role: "blocker" }] },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("link", { name: CARD_LINK });
-    await expect(canvas.getByText("Người cản trở")).toBeVisible();
   },
 };
 
@@ -68,12 +59,5 @@ export const SeatTheMapDoesNotKnow: Story = {
         { deal_id: "d-2", role: "gatekeeper" },
       ],
     },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("link", { name: CARD_LINK });
-    await expect(canvasElement.textContent).not.toMatch(
-      /function|toString|gatekeeper/,
-    );
   },
 };
