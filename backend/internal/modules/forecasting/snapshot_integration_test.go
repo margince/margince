@@ -171,11 +171,9 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A different quarter from the arbiter test below, and deliberately so.
-	// An installation holds exactly ONE workspace (database.go says the
-	// workspace scopes nothing in SQL), so the daily arbiter is global to the
-	// database — two tests sharing a period and a local day collide on it, and
-	// that collision is the constraint working rather than a defect.
+	// A recheck, not a daily snapshot: the daily arbiter is global to the
+	// database, so a daily row here would collide with the arbiter test below
+	// and with this test's own next run.
 	period, err := ResolvePeriod(PeriodQuarter, time.Date(2026, time.February, 14, 12, 0, 0, 0, zone), 1, zone)
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +184,7 @@ func TestASnapshotWritesEveryContributionShapeTheTableAccepts(t *testing.T) {
 		var err error
 		id, err = e.store.TakeSnapshot(ctx, tx, NewSnapshot{
 			Period: period, Scope: Scope{Kind: ScopeWorkspace},
-			Trigger: TriggerDaily, BaseCurrency: "EUR",
+			Trigger: TriggerRecheck, BaseCurrency: "EUR",
 			Readings: mixedPopulation(t),
 			TakenAt:  time.Date(2026, time.February, 14, 12, 0, 0, 0, zone),
 		})
