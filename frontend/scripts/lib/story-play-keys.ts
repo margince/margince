@@ -44,9 +44,19 @@ export function mayBePlayKey(
   checker: ts.TypeChecker,
 ): boolean {
   const type = checker.getTypeAtLocation(key);
-  return (
-    (type.flags & ANY_OR_UNKNOWN) !== 0 ||
-    checker.isTypeAssignableTo(checker.getStringLiteralType("play"), type)
+  const play = checker.getStringLiteralType("play");
+  // A branded string such as `string & Brand` takes no plain literal, so a
+  // string part of an intersection is read on its own.
+  return (type.isUnion() ? type.types : [type]).some(
+    (part) =>
+      (part.flags & ANY_OR_UNKNOWN) !== 0 ||
+      checker.isTypeAssignableTo(play, part) ||
+      (part.isIntersection() &&
+        part.types.some(
+          (inner) =>
+            (inner.flags & ts.TypeFlags.StringLike) !== 0 &&
+            checker.isTypeAssignableTo(play, inner),
+        )),
   );
 }
 

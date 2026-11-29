@@ -59,7 +59,17 @@ function merged(
   const fns = plays.flatMap((play) =>
     play?.kind === "function" ? play.fns : [],
   );
-  if (fns.length === 0) return undefined;
+  if (fns.length === 0) {
+    // A play left out and one set to undefined differ in a spread: the second
+    // wipes what an earlier member wrote.
+    const none = plays.filter((play) => play?.kind === "none").length;
+    if (none === 0) return undefined;
+    if (none === plays.length) return NONE;
+    return unresolved(
+      at,
+      `${what === undefined ? "" : `${what} `}a value that may clear a play or leave it`,
+    );
+  }
   return plays.every((play) => play?.kind === "function")
     ? { kind: "function", fns: [...new Set(fns)] }
     : unresolved(
@@ -361,10 +371,10 @@ export class StoryPlays {
         `a story declared as a ${ts.SyntaxKind[declared.kind]}`,
       );
     }
-    if (declared.initializer === undefined) return undefined;
     if (this.rebound(declared)) {
       return unresolved(declared, "a story assigned again later");
     }
+    if (declared.initializer === undefined) return undefined;
     const value = this.written(declared.initializer);
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
       return undefined;

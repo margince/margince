@@ -160,15 +160,14 @@ export class PlayWrites {
     if (target === undefined || rest.length === 0) return false;
     const kind = this.writer(call.expression, new Set());
     if (kind === undefined || this.platform(target)) return false;
-    const [key, value] = rest;
+    const [key] = rest;
     if (kind === "members")
       return rest.some((source) => this.holdsPlay(source));
-    // A broad key writes a play into a target typed with one, as an element
-    // write does. A descriptor's value is not read, so define needs no function.
+    // A broad key writes a play into a target typed with one. Neither a
+    // descriptor nor a value Reflect.set clears the slot with need be a function.
     const broad =
       key !== undefined &&
       mayBePlayKey(key, this.checker) &&
-      (kind === "key" || value === undefined || this.mayBeFunction(value)) &&
       this.typedWithPlay(target);
     return key !== undefined && (this.namesPlay(key) || broad);
   }
@@ -256,6 +255,7 @@ export class PlayWrites {
     const own = ts.getNameOfDeclaration(declared);
     return own !== undefined &&
       ts.isIdentifier(own) &&
+      this.program.isSourceFileDefaultLibrary(declared.getSourceFile()) &&
       OWNERS.has(holderOf(declared) ?? "")
       ? WRITERS.get(own.text)
       : undefined;

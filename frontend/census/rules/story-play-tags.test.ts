@@ -217,6 +217,24 @@ export const Built = storyOf(async () => {});
       ).toBe("unread");
     });
 
+    it("fails a base that resolved but cannot be read, locally too", () => {
+      const run = (args: readonly string[]): string => {
+        if (args[0] === "merge-base") return "abc1234567890";
+        if (args[0] === "ls-tree")
+          return "frontend/census/story-play-tags-waivers.txt\n";
+        throw Object.assign(new Error("git show failed"), {
+          stderr: "fatal: bad object",
+        });
+      };
+      expect(baseList({}, run)).toEqual({
+        kind: "unread",
+        why: "the base abc1234567 cannot be read (fatal: bad object)",
+      });
+      const absent = (args: readonly string[]): string =>
+        args[0] === "merge-base" ? "abc1234567890" : "";
+      expect(baseList({}, absent)).toEqual({ kind: "absent" });
+    });
+
     it("refuses a base shaped like an option before git sees it", () => {
       const untouched = (args: readonly string[]): string => {
         throw new Error(`git ran with ${args.join(" ")}`);
@@ -516,6 +534,24 @@ export const Other = {};
     ]);
   });
 
+  it("keeps a labeled break that ends inside its case from leaving the switch", () => {
+    const text = `${META}const tagged = async () => {\n  // browser: keys\n};
+function pick(stop: boolean) {
+  switch (stop) {
+    case true:
+      local: {
+        if (stop) break local;
+      }
+      return tagged;
+    default:
+      return tagged;
+  }
+}
+export const Open = { play: pick(true) };
+`;
+    expect(planted(text)).toEqual([]);
+  });
+
   it("follows a switch and a try whose every branch returns", () => {
     const head = `${META}const tagged = async () => {\n  // browser: keys\n};\n`;
     const pick = (body: string) =>
@@ -708,6 +744,44 @@ ${META}export const Open = c ? A : B;
         /#Open .*card\.stories\.tsx:2\): make the play's first/,
       ),
     ]);
+  });
+
+  it("fails a branded string key, which no plain literal is assigned to", () => {
+    const text = `${META}const key = "play" as string & { readonly __brand: "StoryKey" };
+export const Keyed = { [key]: async () => {} };
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(/#Keyed .*a computed key the checker cannot name/),
+    ]);
+  });
+
+  it("fails a spread that may clear a play or leave it", () => {
+    const text = `export default { title: "Planted", play: async () => {} };
+declare const flag: boolean;
+const clear = (): undefined => undefined;
+const tagged = async () => {\n  // browser: keys\n};
+export const Open = { play: tagged, ...(flag ? { play: clear() } : {}) };
+`;
+    // The walk stops at the spread, so the member before it is named too.
+    expect(planted(text)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /#Open .*spread in from a value that may clear a play or leave it/,
+        ),
+      ]),
+    );
+  });
+
+  it("fails an export with no initializer that is assigned later", () => {
+    const head = `${META}declare const replacement: { play: () => Promise<void> };\n`;
+    expect(
+      planted(
+        `${head}export let Open: typeof replacement;\nOpen = replacement;\n`,
+      ),
+    ).toEqual([expect.stringMatching(/#Open .*a story assigned again later/)]);
+    expect(planted(`${head}export let Open: typeof replacement;\n`)).toEqual(
+      [],
+    );
   });
 
   it("fails a key typed as a union that holds play", () => {

@@ -135,10 +135,12 @@ export function baseList(
     };
   } catch (refused) {
     if (!(refused instanceof Error)) throw refused;
-    const why = `the base ${resolved.base.slice(0, 10)} cannot be read (${gitSaid(refused)})`;
-    return inCi(env)
-      ? { kind: "unread", why }
-      : skipped(`${why}; the waiver list's base check is skipped`);
+    // A base that resolved but cannot be read fails everywhere: only an
+    // implicit base that never resolved may skip.
+    return {
+      kind: "unread",
+      why: `the base ${resolved.base.slice(0, 10)} cannot be read (${gitSaid(refused)})`,
+    };
   }
 }
 

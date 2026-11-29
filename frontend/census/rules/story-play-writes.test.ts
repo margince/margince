@@ -93,7 +93,8 @@ Object[method](Open, "play", { value: ${fn} });
 const api = { defineProperty: (target: object, name: string, value: object) => [target, name, value] };
 api[method](Open, "play", { value: ${fn} });
 `;
-    expect(lines(planted(text))).toEqual(["4", "7", "10"]);
+    // Any value clears or replaces the slot, so line 8 counts too.
+    expect(lines(planted(text))).toEqual(["4", "7", "8", "10"]);
   });
 
   it("reads a string key to defineProperty as Reflect.set reads it", () => {
@@ -105,6 +106,20 @@ const table: Record<string, unknown> = {};
 Object.defineProperty(table, key, { value: ${fn} });
 `;
     expect(lines(planted(text))).toEqual(["4", "5"]);
+  });
+
+  it("fails Reflect.set clearing a play under a broad key, and passes a writer a user module declares", () => {
+    const text = `${META}export const Open = {} as { play?: unknown };
+declare const key: string;
+Reflect.set(Open, key, undefined);
+declare namespace Local {
+  interface ObjectConstructor { defineProperty(target: object, name: string, value: object): void }
+}
+declare const api: Local.ObjectConstructor;
+const method = "defineProperty";
+api[method]({}, "play", {});
+`;
+    expect(lines(planted(text))).toEqual(["4"]);
   });
 
   it("reads a key typed as a template that may be play", () => {

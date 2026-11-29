@@ -72,16 +72,27 @@ function switchExits(statement: ts.SwitchStatement): boolean {
 // switch nested inside owns its own unlabeled breaks.
 function breaksOut(clause: ts.CaseOrDefaultClause): boolean {
   let found = false;
-  const visit = (node: ts.Node, nested: boolean) => {
+  // `labels` holds the labels declared inside the clause: a break to one
+  // ends there and carries on in the clause.
+  const visit = (
+    node: ts.Node,
+    nested: boolean,
+    labels: ReadonlySet<string>,
+  ) => {
     if (found || ts.isFunctionLike(node) || ts.isClassLike(node)) return;
-    if (ts.isBreakStatement(node) && (node.label || !nested)) found = true;
+    if (ts.isBreakStatement(node)) {
+      found = node.label ? !labels.has(node.label.text) : !nested;
+    }
     const inner =
       nested ||
       ts.isIterationStatement(node, false) ||
       ts.isSwitchStatement(node);
-    ts.forEachChild(node, (child) => visit(child, inner));
+    const held = ts.isLabeledStatement(node)
+      ? new Set([...labels, node.label.text])
+      : labels;
+    ts.forEachChild(node, (child) => visit(child, inner, held));
   };
-  for (const statement of clause.statements) visit(statement, false);
+  for (const statement of clause.statements) visit(statement, false, new Set());
   return found;
 }
 
