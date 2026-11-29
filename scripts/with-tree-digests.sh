@@ -6,9 +6,9 @@
 # digests cannot be computed: a command that ran with none would replay stale passes.
 set -euo pipefail
 
-if [ -z "${CI:-}" ]; then
+if [[ -z "${CI:-}" ]]; then
 	digests="$("$(dirname "$0")/ci-stable-mtimes.sh" --export)"
-	[ -n "$digests" ] || { echo "with-tree-digests: ci-stable-mtimes.sh --export printed no digests" >&2; exit 1; }
+	[[ -n "$digests" ]] || { echo "with-tree-digests: ci-stable-mtimes.sh --export printed no digests" >&2; exit 1; }
 	while IFS= read -r line; do
 		export "$line"
 	done <<<"$digests"
