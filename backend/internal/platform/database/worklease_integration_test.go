@@ -16,16 +16,11 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
 	ctx, pool := laneEnv(t)
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		t.Fatal("workspace missing")
-	}
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()
 	var saved context.Context
 	held, err := db.WithWorkLease(ctx, "test", id, slog.Default(), func(owned context.Context) error {
@@ -78,11 +73,7 @@ func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
 
 func TestWorkLeaseLossCannotOvertakeAClaimOrItsAdmittedWrite(t *testing.T) {
 	ctx, pool := laneEnv(t)
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		t.Fatal("workspace missing")
-	}
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()
 	held, err := db.WithWorkLease(ctx, "test", id, slog.Default(), func(old context.Context) error {
 		if owned, err := db.WorkLeaseOwned(old, "test", id); err != nil || !owned {

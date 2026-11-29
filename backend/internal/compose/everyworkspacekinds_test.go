@@ -14,12 +14,15 @@ import (
 // The binding middleware leaves a kind unbound only if its worker reads every
 // workspace row itself. A worker that does so must be on the list. A listed kind
 // whose worker does not would run with no workspace bound.
-func TestEveryWorkspaceKindsRunTheEveryWorkspacePass(t *testing.T) {
+func TestCleanupKindsRunTheCleanupPass(t *testing.T) {
 	t.Parallel()
-	for kind := range everyWorkspaceKinds {
+	for kind := range cleanupKinds {
 		if _, declared := jobs.SpecFor(kind); !declared {
-			t.Errorf("%s is listed in everyWorkspaceKinds but api/jobs.yaml does not declare it", kind)
+			t.Errorf("%s is listed in cleanupKinds but api/jobs.yaml does not declare it", kind)
 		}
+	}
+	if cleanupKinds[ChatClarificationSweepArgs{}.Kind()] {
+		t.Error("chat clarification sends messages, so it must not run while no company is live")
 	}
 	entries, err := os.ReadDir(".")
 	if err != nil {
@@ -35,10 +38,10 @@ func TestEveryWorkspaceKindsRunTheEveryWorkspacePass(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		callers += strings.Count(string(src), "runEveryWorkspacePass(")
+		callers += strings.Count(string(src), "runCleanupPass(")
 	}
-	if callers != len(everyWorkspaceKinds) {
-		t.Fatalf("%d workers call runEveryWorkspacePass and %d kinds are listed in everyWorkspaceKinds; the two must match",
-			callers, len(everyWorkspaceKinds))
+	if callers != len(cleanupKinds) {
+		t.Fatalf("%d workers call runCleanupPass and %d kinds are listed in cleanupKinds; the two must match",
+			callers, len(cleanupKinds))
 	}
 }

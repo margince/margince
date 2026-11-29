@@ -26,8 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// channelIdentity is one (provider, channel_user_id) pair — the suppression key
-// the eraser has to hash before it deletes the row holding it.
+// channelIdentity names a customer within the provider account that saw them.
 type channelIdentity struct {
 	Provider      string
 	ChannelUserID string
@@ -67,27 +66,26 @@ func channelActivityKeys(identities []channelIdentity) []string {
 	return keys
 }
 
-// channelIdentityPairs splits the subject's accounts into the two parallel
-// arrays every (provider, account) match travels as, re-paired by unnest at the
-// far end.
-//
-// Two arrays rather than the composite key above, and the difference is not
-// style: a composite string matches a column that HOLDS one, and these callers
-// match two separate columns. Re-pairing is what stops a subject with accounts
-// on two providers matching a row that holds one provider's name beside the
-// other provider's account id.
-//
-// One splitter because two matchers need it — the rival probe and the
-// participant scrub — and a second spelling is how one of them comes to pair
-// them by position while the other pairs them by set.
+// Legacy rosters and payload hints have no account scope. Scoped customers
+// are reached by contact links and raw subject keys, never by a bare user ID.
 func channelIdentityPairs(identities []channelIdentity) (providers, accounts []string) {
-	providers = make([]string, 0, len(identities))
-	accounts = make([]string, 0, len(identities))
 	for _, identity := range identities {
+		if identity.AccountScope != "" {
+			continue
+		}
 		providers = append(providers, identity.Provider)
 		accounts = append(accounts, identity.ChannelUserID)
 	}
 	return providers, accounts
+}
+
+func channelIdentityScopes(identities []channelIdentity) (providers, accounts, scopes []string) {
+	for _, identity := range identities {
+		providers = append(providers, identity.Provider)
+		accounts = append(accounts, identity.ChannelUserID)
+		scopes = append(scopes, identity.AccountScope)
+	}
+	return providers, accounts, scopes
 }
 
 // channelIdentityLockKeys renders the subject's accounts as the lock keys the
@@ -105,25 +103,9 @@ func channelIdentityLockKeys(identities []channelIdentity) []storekit.ChannelIde
 	return keys
 }
 
-// eraseChannelIdentities removes the subject's channel identities and suppresses
-// them, returning how many were suppressed for the erasure tombstone's counts.
-// identities is the caller's OWN pre-erasure read (contactChannelIdentities) —
-// this function never re-queries, because the raw_capture purge in
-// purgeDerivedTraces needs the identical rows read at the identical moment;
-// two independent reads could observe different data under concurrent writes.
-// Runs inside the caller's single erasure transaction: a delete that committed
-// without its suppression row would leave the subject erasable-but-resurrectable,
-// which is indistinguishable from a working erasure until the next message
-// arrives.
-//
-// The delete resolves by ACCOUNT, not by contact_id. uq_contact_channel_identity
-// is partial on archived_at IS NULL, so the same provider account can be bound
-// by more than one Contact row once an earlier binding is archived — and every
-// one of those rows holds the erased human's account id and handle. Deleting
-// only the subject's own rows would suppress and purge on an identifier that a
-// sibling row goes on storing. refuseRivalIdentifierHolders (erasure_rivals.go)
-// is what keeps this from reaching a LIVE Contact's binding: this delete only
-// ever also covers rows hanging off already-archived duplicates.
+// Use the same pre-erasure identity snapshot as the raw purge. Rival checks
+// protect live holders; deleting by scoped account also removes archived copies.
+// Suppression commits with deletion so a delivery cannot recreate the subject.
 func eraseChannelIdentities(ctx context.Context, tx pgx.Tx, identities []channelIdentity) (int, error) {
 	for _, identity := range identities {
 		if _, err := tx.Exec(ctx,

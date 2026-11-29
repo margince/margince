@@ -12,13 +12,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
-	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
-	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -45,6 +44,9 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 	if err != nil || !connected {
 		return "", false, err
 	}
+	if err := RecordChatDeliveryTx(ctx, tx, linkID); err != nil {
+		return "", false, err
+	}
 	return linkID.String(), true, nil
 }
 
@@ -69,7 +71,7 @@ func connectedBusinessLinkTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, busin
 
 // chatLinkProviders are the providers whose approved account rows file a stored
 // message through a seat.
-const chatLinkProviders = `('` + telegram.BusinessProvider + `', '` + whatsapp.Provider + `', '` + zalo.Provider + `')`
+var chatLinkProviders = `('` + strings.Join(chatSeatProviderNames, "','") + `')`
 
 // LockLiveChatLinkTx reads the account and ownership of the connection a stored
 // message was admitted through. It holds the row FOR SHARE until the caller's
@@ -145,7 +147,11 @@ func FileThroughLiveChatLink(
 		} else if err != nil {
 			return err
 		}
-		return nil
+		return RecordChatResultTx(ctx, tx, id, nil)
 	})
-	return live, err
+	if err != nil {
+		healthErr := database.WithTx(ctx, pool, func(tx pgx.Tx) error { return RecordChatResultTx(ctx, tx, id, err) })
+		return live, errors.Join(err, healthErr)
+	}
+	return live, nil
 }

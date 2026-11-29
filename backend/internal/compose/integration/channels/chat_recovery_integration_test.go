@@ -487,13 +487,26 @@ func (c *telegramEnv) connectorAudit(t *testing.T) []string {
 	return out
 }
 
-// onlyTables keeps the counts of the named tables.
-func onlyTables(counts, tables map[string]int) map[string]int {
-	out := map[string]int{}
-	for table := range tables {
-		out[table] = counts[table]
+func (c *telegramEnv) assertFilingHealth(t *testing.T, account string, failed bool) {
+	t.Helper()
+	var processed, failingSince *time.Time
+	var failure *string
+	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `
+			SELECT s.last_success_at, s.last_error_class, s.failing_since
+			FROM capture_sync_state s JOIN channel_connection c ON c.seat_id = s.connection_id
+			WHERE c.account_id = @account AND c.archived_at IS NULL`,
+			pgx.NamedArgs{"account": account}).Scan(&processed, &failure, &failingSince)
+	}); err != nil {
+		t.Fatalf("reading the filing health: %v", err)
 	}
-	return out
+	if failed {
+		if processed != nil || failure == nil || failingSince == nil {
+			t.Fatal("a failed filing needs visible failure health without a successful processing time")
+		}
+	} else if processed == nil || failure != nil || failingSince != nil {
+		t.Fatal("a filed message needs a processing time and cleared failure health")
+	}
 }
 
 // failingFiling runs one stored message to its filing, with or without a fault
@@ -514,32 +527,32 @@ func failingFiling(t *testing.T, n webhookNetwork, fault bool) filingRows {
 		startTelegramWorker(t, runner)
 		awaitJobFailure(t, failed, n.job)
 		rows.mid = countDelta(c.tableCounts(t), before)
+		c.assertFilingHealth(t, acct.id, true)
 		lift()
 	} else {
 		startTelegramWorker(t, runner)
 	}
 	n.await(t, sub)
 	c.assertJobsCompleted(t, n.job, 1)
+	c.assertFilingHealth(t, acct.id, false)
 	rows.final = countDelta(c.tableCounts(t), before)
 	rows.audit = c.connectorAudit(t)
 	return rows
 }
 
-// assertRetryMatchesCleanRun compares a failed run and its retry with a clean
-// run. The tables a filing writes are the ones the clean run changed. The failed
-// run must have changed none of them, and the retry must have changed each by the
-// same count as the clean run.
-func assertRetryMatchesCleanRun(t *testing.T, clean, retried filingRows, storedBeforeRun ...string) {
+// A failed filing retains evidence and failure telemetry, but no domain effects.
+// After recovery every table must match a clean filing.
+func assertRetryMatchesCleanRun(t *testing.T, clean, retried filingRows, retainedOnFailure ...string) {
 	t.Helper()
 	if clean.final["activity"] != 1 {
 		t.Fatalf("a clean run added %d activities, want 1 (%v)", clean.final["activity"], clean.final)
 	}
-	for table, n := range onlyTables(retried.mid, clean.final) {
-		if n != 0 && !slices.Contains(storedBeforeRun, table) {
+	for table, n := range retried.mid {
+		if n != 0 && !slices.Contains(retainedOnFailure, table) {
 			t.Errorf("a failed run left %d rows in %s, want none", n, table)
 		}
 	}
-	if got := onlyTables(retried.final, clean.final); !maps.Equal(got, clean.final) {
+	if got := retried.final; !maps.Equal(got, clean.final) {
 		t.Errorf("a failed run and its retry added %v, but a clean run adds %v\nconnector audit rows, retried: %v, clean: %v",
 			got, clean.final, retried.audit, clean.audit)
 	}
@@ -674,10 +687,12 @@ func telegramFiling(t *testing.T, fault bool) filingRows {
 	if fault {
 		awaitJobFailure(t, failed, compose.TelegramIngestArgs{}.Kind())
 		rows.mid = countDelta(c.tableCounts(t), before)
+		c.assertFilingHealth(t, "880041", true)
 		lift()
 	}
 	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
 	c.assertJobsCompleted(t, compose.TelegramIngestArgs{}.Kind(), 1)
+	c.assertFilingHealth(t, "880041", false)
 	rows.final = countDelta(c.tableCounts(t), before)
 	rows.audit = c.connectorAudit(t)
 	return rows
@@ -687,7 +702,7 @@ func TestATelegramUpdateThatFailsMidFilingLeavesNothingAndItsRetryFilesOnce(t *t
 	var clean, retried filingRows
 	t.Run("clean", func(t *testing.T) { clean = telegramFiling(t, false) })
 	t.Run("faulty", func(t *testing.T) { retried = telegramFiling(t, true) })
-	assertRetryMatchesCleanRun(t, clean, retried, "raw_capture")
+	assertRetryMatchesCleanRun(t, clean, retried, "raw_capture", "capture_sync_state")
 }
 
 func TestATelegramUpdateRunByTwoWorkersAtOnceFilesOnce(t *testing.T) {

@@ -19,6 +19,16 @@ func body(b []byte, err error) MediaRef {
 	return MediaRef{Ordinal: 1, Name: "a.pdf", Download: func(context.Context, ids.UUID, int64) ([]byte, error) { return b, err }}
 }
 
+func TestRejectedCredentialsKeepMediaForRecoveryEvenOnTheLastAttempt(t *testing.T) {
+	for _, lastAttempt := range []bool{false, true} {
+		var message connector.ChatMessage
+		err := attach(context.Background(), ids.NewV7(), []MediaRef{body(nil, connector.ErrAuthRejected)}, lastAttempt, &message)
+		if !errors.Is(err, connector.ErrAuthRejected) || len(message.Parts) != 0 || len(message.PartDrops) != 0 {
+			t.Fatalf("last attempt %v: error=%v parts=%v drops=%v", lastAttempt, err, message.Parts, message.PartDrops)
+		}
+	}
+}
+
 func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 	pdf := []byte("%PDF-1.4 x")
 	refused := errors.New("404")

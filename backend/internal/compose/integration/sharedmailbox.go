@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -46,7 +45,7 @@ func ConnectSharedMailbox(t *testing.T, registry *capture.Registry, ws ids.UUID,
 			admin.Scopes = principal.NewScopeSet(d.Scopes...)
 		}
 	}
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), ws), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	id, err := registry.ConnectShared(principal.WithActor(ctx, admin), capture.SharedConnect{
 		Provider: box.Provider, Address: box.Address, ReaderTeam: box.ReaderTeam, Posture: box.Posture,
 		Auth: connector.Auth("shared-mailbox-token"),
@@ -69,7 +68,7 @@ func SharedMailboxRegistry(t *testing.T, pool *pgxpool.Pool, provider string) *c
 	if err != nil {
 		t.Fatalf("building the local vault: %v", err)
 	}
-	registry := capture.NewRegistry(database.Bind(pool, identity.NewService(pool).InstallationWorkspace), nil, nil, vault)
+	registry := capture.NewRegistry(database.ForInstallation(pool), nil, nil, vault)
 	registry.Register(unsyncedMailbox{name: provider})
 	return registry
 }

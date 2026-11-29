@@ -100,9 +100,6 @@ func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 	company := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, company); err != nil {
-		t.Fatal(err)
-	}
 	if err := storekit.RecordInstallationTx(ctx, owner, company, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -117,9 +114,7 @@ func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 	}
 	t.Cleanup(pool.Close)
 
-	db := database.Bind(pool, func(context.Context) (ids.WorkspaceID, error) {
-		return ids.From[ids.WorkspaceKind](company), nil
-	})
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](company))
 	return company, db, pool
 }
 

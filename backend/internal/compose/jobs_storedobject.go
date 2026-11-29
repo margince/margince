@@ -30,7 +30,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -50,17 +49,16 @@ func (StoredObjectReapArgs) FleetWide() {}
 const storedObjectReapBatch = 500
 
 // storedObjectReapDrainBudget bounds how long one run keeps taking batches,
-// over every workspace. It is under the job's 5-minute timeout, which must also
+// over the whole installation. It is under the job's 5-minute timeout, which must also
 // cover the batch still running when the budget is spent. It is checked
 // between batches only.
 const storedObjectReapDrainBudget = 4 * time.Minute
 
 // storedObjectReapWorker deletes the bytes of provisional objects past the
-// grace period, in every workspace.
+// grace period.
 //
-// Archived workspaces included: archiving a workspace does not un-store the
-// objects inside it, and an orphan there is exactly as unreachable to an
-// erasure as one anywhere else.
+// An archived predecessor's objects are included. The ledger names them like any
+// other, and an orphan there is as unreachable to an erasure as one anywhere else.
 type storedObjectReapWorker struct {
 	pool *pgxpool.Pool
 	blob blobstore.Store
@@ -72,25 +70,25 @@ type storedObjectReapWorker struct {
 
 func (w *storedObjectReapWorker) Work(ctx context.Context, _ *river.Job[StoredObjectReapArgs]) error {
 	stop := w.now().Add(storedObjectReapDrainBudget)
-	return jobs.FaultContext(ctx, runEveryWorkspacePass(ctx, w.pool, func(ctx context.Context, workspace ids.UUID) error {
-		return w.reapWorkspace(ctx, workspace, stop)
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, func(ctx context.Context) error {
+		return w.reap(ctx, stop)
 	}))
 }
 
-func (w *storedObjectReapWorker) reapWorkspace(ctx context.Context, workspace ids.UUID, stop time.Time) error {
+func (w *storedObjectReapWorker) reap(ctx context.Context, stop time.Time) error {
 	return storedobjectreap.Drain(ctx, func(ctx context.Context) (int, int, error) {
-		return w.reapBatch(ctx, workspace)
+		return w.reapBatch(ctx)
 	}, w.batch, stop, w.now)
 }
 
 // reapBatch answers how many keys it read and how many it settled: bytes
 // deleted, or an intent retired because a row names the key.
-func (w *storedObjectReapWorker) reapBatch(ctx context.Context, workspace ids.UUID) (listed, settled int, err error) {
+func (w *storedObjectReapWorker) reapBatch(ctx context.Context) (listed, settled int, err error) {
 	// The system principal, bound here rather than inherited: a queue carries
 	// no actor, and every read and write below is RBAC-gated. The pass is the
 	// installation's own bookkeeping, not any seat's.
-	ctx = principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), "stored_object_reap_worker")
-	db := database.BindTo(w.pool, ids.From[ids.WorkspaceKind](workspace))
+	ctx = principal.SystemActing(ctx, "stored_object_reap_worker")
+	db := database.NewAcrossWorkspaces(w.pool)
 	ledger := storedobjects.NewLedger(db)
 	before := w.now().UTC().Add(-storedobjects.ProvisionalObjectGrace)
 	provisional, err := ledger.ListProvisional(ctx, before, w.batch)
@@ -114,7 +112,7 @@ func (w *storedObjectReapWorker) reapBatch(ctx context.Context, workspace ids.UU
 		settled++
 	}
 	for _, orphan := range verdict.Orphans {
-		done, err := w.reapOrphan(ctx, ledger, db, pendingByKey[orphan], before, workspace)
+		done, err := w.reapOrphan(ctx, ledger, db, pendingByKey[orphan], before)
 		if err != nil {
 			return len(provisional), settled, err
 		}
@@ -126,7 +124,7 @@ func (w *storedObjectReapWorker) reapBatch(ctx context.Context, workspace ids.UU
 }
 
 // reapOrphan answers whether it settled the key.
-func (w *storedObjectReapWorker) reapOrphan(ctx context.Context, ledger *storedobjects.Ledger, db *database.DB, pending storedobjects.Provisional, before time.Time, workspace ids.UUID) (bool, error) {
+func (w *storedObjectReapWorker) reapOrphan(ctx context.Context, ledger *storedobjects.Ledger, db *database.DB, pending storedobjects.Provisional, before time.Time) (bool, error) {
 	claimed, err := ledger.Condemn(ctx, pending.Key, before, w.now())
 	if err != nil || !claimed {
 		return false, err
@@ -141,8 +139,7 @@ func (w *storedObjectReapWorker) reapOrphan(ctx context.Context, ledger *storedo
 	orphan := pending.Key
 	if err := w.blob.Delete(ctx, orphan); err != nil {
 		// The claim stays retryable; one unavailable object must not stop the batch.
-		w.log.ErrorContext(ctx, "an orphaned object could not be deleted",
-			"workspace", workspace, "err", err)
+		w.log.ErrorContext(ctx, "an orphaned object could not be deleted", "err", err)
 		return false, nil
 	}
 	return true, ledger.CompleteReap(ctx, orphan, w.now())

@@ -1,69 +1,50 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx backend/internal/modules/contacts/channelphone.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatmessage.go backend/internal/modules/capture/chatchange.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
 # Connecting WhatsApp and Zalo
 
-A company can connect one WhatsApp Business number or one Zalo account. What customers write to it shows in the
-**History** of the customer. So does what your team writes back in the WhatsApp Business app or in Zalo.
+WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
 
-An administrator opens **Settings → Integrations → Messaging accounts**. Each provider has its own panel.
-Press **Connect account**, enter the account credentials and choose the team that reads its messages.
-Credentials stay hidden after connecting. Both accounts start **Held**.
+### How do I connect WhatsApp Business?
+<!-- opens: settings/integrations -->
+To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. Your admin must first complete Meta onboarding. To keep using the Business app, that onboarding must support Coexistence. Enter the account credentials and reader team. Open **Setup guide** in the account's menu for the webhook URL, verification token and remaining checks.
+Also called: connect a company number, WhatsApp Coexistence.
 
-For WhatsApp, enter the WhatsApp Business Account ID, phone number ID, display number, access token and app secret.
-After connecting, copy the **Webhook verification token** into the provider's webhook settings before closing the dialog.
-It appears only once.
+### How do I connect a Zalo OA?
+<!-- opens: settings/integrations -->
+To connect a Zalo OA, have its administrator authorize the Zalo app. Open **Settings → Integrations → Messaging accounts**, choose **Connect account** in the Zalo panel, enter its credentials and choose the reader team. Open **Setup guide** in its menu and have your admin set up the webhook in Zalo. Other tools must not use the same refresh token.
+Also called: connect Zalo OA, Zalo customer chat.
 
-For Zalo, enter the OA ID, app ID, account name, access token, refresh token, app secret and OA secret key. An account whose access expired says **Needs reconnection**. Disconnect it and connect it again
-with new credentials.
-
-The setup steps cover provider webhook events in [connect-whatsapp.md](../how-to/connect-whatsapp.md)
-and [connect-zalo-oa.md](../how-to/connect-zalo-oa.md).
+### How do I check that setup worked?
+To check a business account, send a test message from a customer account and reply in the provider's app. Open that customer's **History** and check that both messages appear once on the correct contact. Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
+Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?
-At first, only the team the administrator chose when connecting. That is **Held**. A member outside that team does not
-see the messages.
+Business accounts start **Held**, so only their reader team reads the messages. A colleague outside that team may still see the contact and its phone numbers. **Shared** makes future messages follow the contact's sharing and needs the company's opt-in. Messages held before the change stay held. A reader-team handover also changes who may read held messages captured through that account.
+Also called: who sees WhatsApp chats, Zalo privacy, held messages.
 
-An administrator can change it to **Shared**. Then a message follows the sharing of the contact it belongs to, as an
-email does. **Shared** needs the company's opt-in. The change applies to messages that come in after it. Messages held
-before stay held.
-Also called: who sees WhatsApp chats, reader team, held and shared.
+### How do I change the reader team?
+<!-- opens: settings/integrations -->
+To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover.
+Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
-No. These chats are read-only in Margince. Reply in the WhatsApp Business app or in Zalo, and the reply shows in
-**History** a moment later. If you try to reply from Margince, it says so and sends nothing.
+WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
 Also called: reply to WhatsApp, reply to Zalo, read-only chat.
 
-### Which messages show in History?
-Text from the customer, and text your team types in the app. All of a customer's messages sit in one thread on one
-contact, even when the reply is the first thing Margince sees.
+### Which messages and files are kept?
+WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
+Also called: WhatsApp photos, Zalo documents, missing attachment.
 
-A photo, a file or a voice note is kept with the message, up to 25 MB for a file and 50 MB for a message. If a file
-is too big or cannot be fetched, the message still shows, with a note that the file was not kept. The words under it stay the
-message text. A reaction, a delivery tick and a "seen" mark add nothing.
-
-### What happens when a message is edited or deleted?
-When a customer edits a WhatsApp message, the text in **History** changes to the new text. When a message is deleted
-on a company number, Margince keeps the copy, because the whole team may delete there. Zalo has no edits.
-Also called: edited WhatsApp message, deleted message.
+### How does a message find an existing customer?
+A network account already linked to a contact finds that contact again. A phone-based WhatsApp sender can also match one existing contact by phone. If several contacts share that number, Margince creates a separate contact and raises an identity review instead of choosing an owner. Telegram and Zalo account IDs do not give a phone number, and a name alone does not prove two records are the same customer. Review possible duplicates when connecting a new network.
+Also called: duplicate WhatsApp customer, match a Zalo contact.
 
 ### Where is the customer's WhatsApp number?
-A phone-based WhatsApp account fills the customer's **Phone** field and gives the number for its **WhatsApp** chat link. Existing numbers stay, and a
-number already archived on the contact stays archived. A business-scoped user ID is not a phone number and fills
-no phone field. The background task also fills older accounts whose retained provider originals name the number.
-A number given only by a colleague in an answer does not prove a WhatsApp phone. Phone numbers follow the
-contact's visibility; holding a message limits its readers, not the contact's phone fields.
+A WhatsApp phone shown by a customer message fills **Phone** and the WhatsApp chat link. Existing numbers stay. A business-scoped user ID is not a phone number and fills no phone field. A number given only by a colleague does not prove the customer's WhatsApp phone. The contact's sharing controls phone visibility; the message's reader team controls its body.
+Also called: missing WhatsApp number, customer phone.
 
-### What if two numbers have the same customer?
-Each number or account has its own threads. A customer who writes to two of your numbers has two threads, and
-Margince never mixes them.
+### What happens to edits, deletions and old chats?
+WhatsApp edits update the filed text. Deleting a message on a company account keeps the CRM copy. Zalo gives no way to edit here. Capture starts after setup without importing earlier chats; disconnecting keeps filed History. Erasing the customer destroys retained originals and stops later messages from creating that customer.
+Also called: deleted WhatsApp message, import old Zalo chats.
 
-### What happens when I erase a customer?
-Erasing a contact also destroys the stored original of every WhatsApp or Zalo message of that contact. A message that
-arrives later from the same customer is not stored.
-See [Retention, exports and deletion](retention-exports-and-deletion.md).
-
-### What happens when the connection is removed?
-The administrator disconnects the number or account. Margince stops taking messages at once and deletes the stored
-keys. Everything already in **History** stays. If the same number is connected again, its threads carry on where they
-were.
-Also called: disconnect WhatsApp, remove Zalo account.
+For colleague forwards, see [Your chat accounts](chat-accounts.md). For errors and credential changes, see [Recover business messaging](business-messaging-recovery.md).

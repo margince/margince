@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -35,7 +34,7 @@ import (
 // sender 555 (the numbers normalize_test.go uses). Returns the job's ids.
 func telegramIngestFixture(t *testing.T, e *integration.Env) (connID, rawID ids.UUID) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	connID = ids.NewV7()
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
@@ -83,14 +82,14 @@ func TestIngestWorkerReestablishesWorkspaceContextFromArgs(t *testing.T) {
 	e := integration.Setup(t)
 	connID, rawID := telegramIngestFixture(t, e)
 
-	// No principal.WithWorkspaceID on the context: the worker itself must resolve
+	// No workspace on the context: the worker itself must resolve
 	// the tenant from job.Args, not from whatever the caller had bound.
 	workIngestArgs(t, newTelegramIngestWorker(e.Pool, CaptureConfig{}, quietTestLogger()),
 		TelegramIngestArgs{ConnectionID: connID.String(), BotID: "42", RawCaptureID: rawID.String()})
 
 	// Read back under the SAME workspace the args named — if the worker had
 	// resolved the wrong tenant (or none), this activity would not be here.
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	var id ids.UUID
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT id FROM activity WHERE source_system = 'telegram'`).Scan(&id)
@@ -157,7 +156,7 @@ func TestIngestWorkerReestablishesWorkspaceContextFromArgs(t *testing.T) {
 type uniqueViolationSink struct{}
 
 func (uniqueViolationSink) Upsert(context.Context, connector.NormalizedRecord) (datasource.EntityRef, error) {
-	return datasource.EntityRef{}, &pgconn.PgError{Code: "23505", ConstraintName: "uq_contact_channel_identity"}
+	return datasource.EntityRef{}, &pgconn.PgError{Code: "23505", ConstraintName: "uq_contact_channel_identity_scoped"}
 }
 
 // A unique violation during capture is retryable, never poison.
@@ -182,7 +181,7 @@ func TestIngestWorkerTreatsAUniqueViolationAsRetryable(t *testing.T) {
 		t.Errorf("got %v, want an error still classifiable as a unique violation (the worker rewrapped rather than propagated it)", err)
 	}
 	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "uq_contact_channel_identity" {
+	if !errors.As(err, &pgErr) || pgErr.ConstraintName != "uq_contact_channel_identity_scoped" {
 		t.Errorf("got %v, want the original constraint name preserved", err)
 	}
 }

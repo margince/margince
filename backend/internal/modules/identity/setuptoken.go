@@ -117,11 +117,11 @@ func (s *Service) issueSetupToken(ctx context.Context, policy outstandingPolicy)
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		_, provisioned, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if len(existing) > 0 {
+		if provisioned {
 			return ErrAlreadyProvisioned
 		}
 		if policy == replaceOutstanding {
@@ -274,7 +274,7 @@ func (s *Service) ClaimInstallation(ctx context.Context, token string, in Instal
 	// every other request behind a pool connection they hold for free. The
 	// authoritative check still happens under the lock below — this one only
 	// declines to pay for a question already answered.
-	if cached := s.installation.Load(); cached != nil {
+	if _, live, err := database.LiveWorkspace(ctx, s.db.Pool()); err == nil && live {
 		return ids.WorkspaceID{}, nil, ErrAlreadyProvisioned
 	}
 	ctx = setupTokenActor(ctx)
@@ -282,11 +282,11 @@ func (s *Service) ClaimInstallation(ctx context.Context, token string, in Instal
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		_, provisioned, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if len(existing) > 0 {
+		if provisioned {
 			return ErrAlreadyProvisioned
 		}
 		if err := consumeSetupToken(ctx, tx, token); err != nil {
@@ -298,7 +298,6 @@ func (s *Service) ClaimInstallation(ctx context.Context, token string, in Instal
 	if err != nil {
 		return ids.WorkspaceID{}, nil, err
 	}
-	s.installation.Store(&wsID)
 	return wsID, discarded, nil
 }
 

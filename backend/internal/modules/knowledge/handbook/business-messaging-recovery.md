@@ -1,0 +1,36 @@
+<!-- prose:plain -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go -->
+# Fix business messaging
+
+A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
+
+### How do I find the webhook settings again?
+<!-- opens: settings/integrations -->
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. The page shows the webhook URL. For WhatsApp, press **Show verification token** to read its token again. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
+Also called: lost verification token, webhook URL, finish setup.
+
+### Why does an account say Awaiting first event?
+**Awaiting first event** means no accepted event has reached that account. Saving credentials does not test provider access or turn webhook events on. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
+Also called: connected but no WhatsApp messages, Zalo not receiving.
+
+### Why does an account say Events received?
+**Events received** means the account received an event. Check **Last event received** and **Last event processed** separately, then check the customer conversation in **History**. A recent event does not prove that all earlier events were processed. A quiet account does not prove an outage either. An admin checks **System health** for failed background work.
+Also called: capture health, last event processed.
+
+### How do I replace expired credentials?
+<!-- opens: settings/integrations -->
+To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm. The account, readers, conversation keys and WhatsApp verification token stay. For Zalo, get a new access and refresh token pair together. Then send a test message and check History again.
+Also called: renew Zalo token, new WhatsApp credentials.
+
+### How do I retry failed events?
+<!-- opens: settings/integrations -->
+To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events for another attempt; it cannot fetch a message the provider never sent to it. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
+Also called: retry WhatsApp capture, recover a failed Zalo job.
+
+### Can Margince recover messages missed during an outage?
+Margince can retry events it retained. Events that never reached Margince depend on the provider's remaining delivery retries. There is no chat-history import to fill a gap after those retries end. Tell the admin when the problem started and check those conversations in the provider app. Record missing customer information on the contact before using its History for your work.
+Also called: missing chat messages, recover old messages, worker outage.
+
+### How do I replace a Telegram bot?
+Replacing the token of the same Telegram bot keeps its business links. Switching to a different bot removes the old bot's business links. Each owner must link the new bot in Telegram, and an admin must approve the account again. Messages before approval are not kept. Test the customer's message and the owner's reply from the Telegram app after approval.
+Also called: new BotFather token, change Telegram bot, relink business account.

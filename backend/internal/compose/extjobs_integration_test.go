@@ -126,7 +126,7 @@ func seedWorkspaces(t *testing.T, e *integration.Env, n int) []ids.UUID {
 	for range n {
 		ws := ids.NewV7()
 		if _, err := owner.Exec(ctx,
-			`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+			`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 			t.Fatalf("seeding workspace: %v", err)
 		}
 		live = append(live, ws)
@@ -308,46 +308,6 @@ func TestChildrenUseByArgsUniqueness(t *testing.T) {
 	startRunner(t, e.Pool)
 	if got := awaitRows(t, e.Pool, decl.ChildKind(), 1); got != 1 {
 		t.Fatalf("child rows: got %d, want one for the installation", got)
-	}
-}
-
-// TestHandlerSeesAPinnedWorkspace: the runner binds the installation's
-// workspace before the handler is entered, so a unit's tick can never see a
-// global scope. A tool call arrives on a request whose tenant authentication
-// already resolved. A tick has no caller at all.
-func TestHandlerSeesAPinnedWorkspace(t *testing.T) {
-	e := integration.Setup(t)
-	integration.ApplyRiverSchema(t)
-
-	decl := testJobDecl()
-	var mu sync.Mutex
-	pinned := map[ids.UUID]bool{}
-	unpinned := 0
-	composeJob(t, decl, func(ctx context.Context, _ extension.Runtime) error {
-		ws, ok := principal.WorkspaceID(ctx)
-		mu.Lock()
-		defer mu.Unlock()
-		if !ok || ws == (ids.UUID{}) {
-			unpinned++
-			return nil
-		}
-		pinned[ws] = true
-		return nil
-	})
-	_, sub := startRunner(t, e.Pool)
-	awaitKindCompleted(t, sub, decl.ChildKind())
-	waitUntil(t, func() bool {
-		mu.Lock()
-		defer mu.Unlock()
-		return len(pinned) == 1
-	}, "the tick to run under the installation's workspace")
-	mu.Lock()
-	defer mu.Unlock()
-	if unpinned != 0 {
-		t.Fatalf("%d tick(s) ran with no workspace bound — a handler must never see a global scope", unpinned)
-	}
-	if !pinned[e.WS] {
-		t.Fatalf("the tick ran under %v, want the installation's %s", pinned, e.WS)
 	}
 }
 

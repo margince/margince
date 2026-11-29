@@ -28,6 +28,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | CIMD | Client ID Metadata Document: an AI tool's ID that is the URL of a file describing it. |
 | CLDR | The Unicode Common Locale Data Repository, whose zone files map IANA zones to Windows zones. |
 | CLS | Cumulative Layout Shift: how far content moves on screen while a page loads. |
+| Coexistence | Meta’s setup that lets a WhatsApp Business app number also use the Cloud API. |
 | Compose | Docker Compose, which starts Postgres and Redis for local work. |
 | Conventional | Conventional Commits, a format for commit messages. |
 | Copilot | Microsoft's AI assistant, whose Copilot Studio builds agents that connect to Margince. |
@@ -87,6 +88,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | MCP | Model Context Protocol: how an AI agent connects to Margince's tools. |
 | mdy | The date order month, day, year, as a setting value. |
 | Messenger | The record action for messages sent through a connected personal account. |
+| Meta | The company that provides the WhatsApp Business API and its app console. |
 | Microsoft | The company behind Microsoft 365 mail and calendars. |
 | milestone | A GitHub group of issues planned for one month, named `YYYY-MM`. |
 | multi-select | A custom field type that holds several choices at once. |

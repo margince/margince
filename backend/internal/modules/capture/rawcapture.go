@@ -16,13 +16,20 @@ import (
 )
 
 const (
-	sqlArgIDs      = "ids"
-	sqlArgKeys     = "keys"
-	sqlArgObject   = "object"
-	sqlArgPayload  = "payload"
-	sqlArgProvider = "provider"
-	sqlArgSource   = "source"
-	sqlArgSystem   = "system"
+	sqlArgLabel      = "label"
+	sqlArgVersion    = "version"
+	sqlArgReply      = "reply"
+	sqlArgChannel    = "channel"
+	sqlArgConnection = "connection"
+	sqlArgParent     = "parent"
+	sqlArgEvents     = "events"
+	sqlArgIDs        = "ids"
+	sqlArgKeys       = "keys"
+	sqlArgObject     = "object"
+	sqlArgPayload    = "payload"
+	sqlArgProvider   = "provider"
+	sqlArgSource     = "source"
+	sqlArgSystem     = "system"
 )
 
 // RawRecord is one provider original waiting to be stored verbatim.

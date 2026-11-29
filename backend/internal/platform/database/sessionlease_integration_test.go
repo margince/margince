@@ -17,7 +17,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAnAdmittedTransactionKeepsItsSlotAfterTheLeaseBackendDies(t *testing.T) {
@@ -75,11 +74,7 @@ func TestAnAdmittedTransactionKeepsItsSlotAfterTheLeaseBackendDies(t *testing.T)
 
 func TestTransactionOwnershipIsCheckedOnSnapshotJoinsAndDetachedWrites(t *testing.T) {
 	ctx, pool := laneEnv(t)
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		t.Fatal("workspace not bound")
-	}
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))
+	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	lost := errors.New("execution no longer owns its slot")
 	checks := 0
 	permitted := true

@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -120,32 +121,6 @@ func LinkActivitySender(t *testing.T, owner *pgx.Conn, activity, contact ids.UUI
 	}
 }
 
-// SeedExtraWorkspace mints an additional tenant. archived names a workspace
-// nobody looks at any more, which still holds everything it held the day it was
-// archived — some passes are owed on it and some deliberately skip it, so a
-// fan-out suite states which by seeding one.
-//
-// Exported because the fan-out suites in sibling packages need a second tenant
-// too, and a workspace row is the one thing none of them can mint any other way:
-// workspace is outside RLS and no endpoint creates one.
-// label names the caller in the failure message and nothing else: the row has
-// no name and no slug to carry it, since ADR-0091 left `workspace` holding only
-// identity and lifecycle.
-func SeedExtraWorkspace(t *testing.T, owner *pgx.Conn, label string, archived bool) ids.UUID {
-	t.Helper()
-	ws := ids.NewV7()
-	archivedAt := "NULL"
-	if archived {
-		archivedAt = "now()"
-	}
-	if _, err := owner.Exec(context.Background(), `
-		INSERT INTO workspace (id, archived_at)
-		VALUES ($1, `+archivedAt+`)`, ws); err != nil {
-		t.Fatalf("seeding the %s workspace: %v", label, err)
-	}
-	return ws
-}
-
 // SeedRow inserts one row through the owner connection and returns its id.
 //
 // `args` fill $3 onwards. A fixture whose subject is a TIME must pass it here
@@ -221,15 +196,11 @@ func SeedBeforeSourceCheck(t *testing.T, owner *pgx.Conn, table, sql string, arg
 	return testdb.SeedBeforeSourceCheck(t, owner, table, sql, args...)
 }
 
-// seedCompany inserts the installation's company the way setup writes it: the
-// workspace row, and the facts installation_state keeps about it.
+// seedCompany records the installation's company the way setup writes it, as
+// the facts installation_state keeps about it.
 func seedCompany(ctx context.Context, t *testing.T, owner *pgx.Conn, ws ids.UUID) {
 	t.Helper()
-	var created time.Time
-	if err := owner.QueryRow(ctx, `INSERT INTO workspace (id) VALUES ($1) RETURNING created_at`, ws).Scan(&created); err != nil {
-		t.Fatal(err)
-	}
-	if err := storekit.RecordInstallationTx(ctx, owner, ws, created); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 }

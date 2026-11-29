@@ -58,8 +58,7 @@ func storePool(t *testing.T) *pgxpool.Pool {
 // writingAs binds what a request binds before it reaches a store. That is the
 // actor the audit row is filed under and the correlation id the event carries.
 func writingAs(correlation ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
-	ctx = principal.WithCorrelationID(ctx, correlation)
+	ctx := principal.WithCorrelationID(context.Background(), correlation)
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(),
 	})

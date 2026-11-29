@@ -414,7 +414,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json
 	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/nl_search/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "nl_search", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "current"},
+	{Task: "nl_search", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/nl_search/openai_compatible_mistralai_ministral-14b-2512_eu_hosted.json
 	{Task: "nl_search", Provider: "openai_compatible", Model: "mistralai/ministral-14b-2512", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "absent"},
 	// records/nl_search/openai_compatible_mistralai_mistral-medium-3-5_cloud_frontier.json
