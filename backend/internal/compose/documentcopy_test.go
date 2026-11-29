@@ -91,3 +91,20 @@ func TestDocumentLengthExplainsCharactersRatherThanBytes(t *testing.T) {
 		}
 	}
 }
+
+func TestALongPDFNamesTheBoundAndNoLengthNobodyCounted(t *testing.T) {
+	line := strings.Repeat("Delivery terms apply to every pallet. ", 3)
+	lines := make([]string, maxDocumentTextChars/len(line)+2)
+	for i := range lines {
+		lines[i] = line
+	}
+	raw := []byte(invoicePDFBytes(t, lines...))
+	for _, language := range []string{"en", "de", "vi"} {
+		reader := &DocumentExtractor{said: documentCopyFor(language), pdf: processPDFReader}
+		source, detail := reader.extractedSource(t.Context(), pdfAttachment(), raw)
+		if source.Text != "" || !strings.Contains(detail, fmt.Sprint(maxDocumentTextChars)) ||
+			strings.Contains(detail, fmt.Sprint(maxDocumentTextChars+1)) {
+			t.Fatalf("%s must name the bound and no counted length: %s", language, detail)
+		}
+	}
+}

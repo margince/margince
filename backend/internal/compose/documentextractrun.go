@@ -57,11 +57,8 @@ const maxDocumentBytes = 8 << 20
 const maxDocumentTextChars = activities.MaxReadableTranscriptChars
 
 // documentPDFMIME is the one media type the extraction lane below turns into
-// text. Written here rather than imported from the ai module: this is the
-// DOCUMENT side's question — what this reading can convert — and the wire side's
-// list of what an adapter carries is a different question that happens to spell
-// one entry the same way.
-const documentPDFMIME = "application/pdf"
+// text, which is the one the PDF reader reads.
+const documentPDFMIME = pdftext.MediaType
 
 // documentTextMIMEs are the media types whose bytes ARE their text, so no
 // parser stands between the file and the model.
@@ -280,6 +277,15 @@ func (d *DocumentExtractor) sourceFor(
 			maxDocumentBytes>>20,
 		), nil
 	}
+	return d.sourceOf(ctx, meta, mime, bytes, question)
+}
+
+// sourceOf picks the lane for a document already in hand. The certification
+// case calls it with a fixture's bytes. A scenario then takes the lane a stored
+// document of that type takes on the binding under test.
+func (d *DocumentExtractor) sourceOf(
+	ctx context.Context, meta crmcontracts.Attachment, mime string, bytes []byte, question documentQuestion,
+) (documentSource, string, error) {
 	if ai.CarriesImage(mime) {
 		return d.imageSource(meta, mime, bytes)
 	}
@@ -314,7 +320,7 @@ func (d *DocumentExtractor) laneFor(
 			Parent:   attachmentParent(meta),
 		}, ""
 	}
-	if mime == documentPDFMIME {
+	if pdftext.SentAsText(d.brain.AttachmentMIMEs(), mime) {
 		return d.extractedSource(ctx, meta, bytes)
 	}
 	if mime == "" {
@@ -336,7 +342,8 @@ func (d *DocumentExtractor) laneFor(
 func (d *DocumentExtractor) extractedSource(
 	ctx context.Context, meta crmcontracts.Attachment, raw []byte,
 ) (documentSource, string) {
-	text, err := d.pdf.Read(ctx, raw, maxDocumentTextChars)
+	text, err := d.pdf.ReadWhole(ctx, raw, maxDocumentTextChars)
+	var tooLong *pdftext.TooLongError
 	switch {
 	case errors.Is(err, pdftext.ErrNoTextLayer):
 		// A scan. Its pages are pictures, so there is no text to read and this
@@ -344,22 +351,12 @@ func (d *DocumentExtractor) extractedSource(
 		// is, because "cannot read a PDF" would send an operator to their model
 		// config when the answer is a different copy of the document.
 		return documentSource{}, documentWords.PDFNoText.In(d.said.Lang())
+	case errors.As(err, &tooLong):
+		// Held to the bound the text lane holds. The reading stops past it, so
+		// the detail names the bound and not a length nobody counted.
+		return documentSource{}, fmt.Sprintf(documentWords.PDFChars.In(d.said.Lang()), tooLong.Max)
 	case err != nil:
 		return documentSource{}, documentWords.PDFUnreadable.In(d.said.Lang())
-	}
-	// Held to the SAME bound the text lane holds, by the same words. Extract
-	// answers one rune past the budget precisely so this can tell a document
-	// that fits from one that was cut off, and a reading of the first 60,000
-	// characters of a contract reported as `done` is the outcome maxDocumentBytes'
-	// own comment refuses: nothing on the panel would say which part it saw.
-	if chars := utf8.RuneCountInString(text); chars > maxDocumentTextChars {
-		// Counted and REPORTED in the same unit. The comparison was always
-		// runes; a byte count in the sentence would tell a rep a German
-		// document was half again as long as it is.
-		return documentSource{}, fmt.Sprintf(
-			documentWords.Chars.In(d.said.Lang()),
-			chars, maxDocumentTextChars,
-		)
 	}
 	return documentSource{
 		Text: text, Filename: meta.Filename, ExtractedFrom: documentPDFMIME, Parent: attachmentParent(meta),

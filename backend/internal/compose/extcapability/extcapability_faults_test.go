@@ -23,6 +23,8 @@ var errBoundary = errors.New("boundary down")
 // failingLane answers every call with err.
 type failingLane struct{ err error }
 
+func (failingLane) AttachmentMIMEsFor(context.Context) []string { return nil }
+
 func (l failingLane) Complete(context.Context, model.Request) (model.Response, error) {
 	return model.Response{}, l.err
 }

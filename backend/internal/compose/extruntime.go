@@ -78,7 +78,7 @@ type extensionRuntimeBinding struct {
 	captureSink *capture.Sink
 	// models and blob are what a unit's Models and Objects reach, bound by
 	// BindExtensionModels and BindExtensionObjects; nil, the capability refuses by name.
-	models func(ai.Task) completer
+	models func(ai.Task) extensionLane
 	blob   blobstore.Store
 	// now is the clock a time-bound read asks; nil means the wall clock.
 	now func() time.Time
@@ -434,7 +434,7 @@ func (s callSecrets) DeleteUser(ctx context.Context, userID extension.UserID, ke
 
 // BindExtensionModels records how a unit's Models reach the lane of a declared
 // task; nil leaves it refusing.
-func BindExtensionModels(lane func(ai.Task) completer) {
+func BindExtensionModels(lane func(ai.Task) extensionLane) {
 	extensionRuntimeDeps.mu.Lock()
 	defer extensionRuntimeDeps.mu.Unlock()
 	extensionRuntimeDeps.models = lane

@@ -39,6 +39,8 @@ func laneFor(l extcapability.Lane) func(ai.Task) extcapability.Lane {
 // subjectLane records the subject the call ran under.
 type subjectLane struct{ subject ai.Subject }
 
+func (*subjectLane) AttachmentMIMEsFor(context.Context) []string { return nil }
+
 func (l *subjectLane) Complete(ctx context.Context, _ model.Request) (model.Response, error) {
 	l.subject, _ = ai.SubjectOf(ctx)
 	return model.Response{Text: "ok"}, nil

@@ -54,11 +54,11 @@ type CompleteRequest struct {
 	// Tier pins the request to one tier. A tier the installation has not bound
 	// a model to fails the call and does not fall back to the other.
 	Tier ModelTier
-	// Attachments are sent with the last user message, at most MaxAttachments
-	// and MaxAttachmentBytes each, so a multi-page scan fits. A file in an
-	// attachment is contact data when it is a filled-in form: name it through
-	// About like any text. A model that cannot read a file's type fails the
-	// call with ErrInvalid and never drops the file.
+	// Attachments ride the last user message, at most MaxAttachments of
+	// MaxAttachmentBytes each. A filled-in form is contact data: name it in About.
+	// A model that cannot read PDF files gets a PDF's text instead. A scan has
+	// none, so it fails the call with ErrInvalid, as any other file type the
+	// model cannot read does. No file is ever dropped.
 	Attachments []Attachment
 	// JSONSchema, when set, makes the model answer one JSON value of that
 	// schema. The answer is the bare JSON, with no code fence.

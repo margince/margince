@@ -119,11 +119,8 @@ seeds:
         routing:
           provider:
             require_parameters: true
-    # KNOWN GAP: like its sibling, this preset cannot serve document_extract.
-    # That task sends a PDF, and the OpenAI-compatible wire's declarable
-    # carriage is text and image only — the adapter refuses the attachment
-    # rather than dropping it, so a full certification run fails that one task
-    # loudly and correctly.
+    # Like its sibling, this preset hands a PDF to its models as the text this
+    # product reads out of it, and refuses a scanned PDF, which has none.
     embeddings:
       provider: openai_compatible
       model: mistralai/mistral-embed-2312

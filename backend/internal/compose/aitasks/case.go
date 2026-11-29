@@ -19,6 +19,15 @@ type Completer interface {
 	Complete(ctx context.Context, req model.Request) (model.Response, error)
 }
 
+// Carrier is a Completer that can say which media types the binding behind it
+// takes as an attachment, as a production lane can. A site that picks its lane
+// by carriage asks it; a Completer that cannot say leaves a case on its
+// fixture's own lane.
+type Carrier interface {
+	Completer
+	AttachmentMIMEs() []string
+}
+
 // CaseFactory binds one registered site to the production code that serves it.
 // It lives in the composition layer because that is where the private request
 // builders are, and because aicert imports compose — never the reverse.

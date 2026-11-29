@@ -113,9 +113,9 @@ not the second number after the point.
 
 ## 4. Gemma 4 `12B` on the whole corpus
 
-28 of the 29 tasks we ship were scored. `document_extract` has no result: it sends
-a PDF, and the chat wire of Ollama carries images only. So it fails by design under
-any Ollama binding. Latency is per model call, in seconds, with only the model on
+28 of the 29 tasks we ship were scored. `document_extract` has no result here. The
+chat wire of Ollama carries images and no PDF file. So the model gets the text
+Margince reads out of a PDF, and a run on this build measures that. Latency is per model call, in seconds, with only the model on
 the GPU (the judge was in the cloud). Sorted by pass rate.
 
 | task | pass rate | runs | median | `p95` | output tokens |

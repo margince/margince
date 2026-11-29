@@ -170,8 +170,8 @@ No record is committed for it, so the
 [certification page](../reference/ai-certification.md) shows it as not measured. To
 grade it on your own machine, start both servers and run
 `make e2e-ai ROUTING=config/presets/qwen3_local_vllm.yaml`.
-`document_extract` cannot pass on it: it sends a PDF, which this text-only
-binding does not carry.
+This text-only binding carries no file, so `document_extract` is measured on the
+text Margince reads out of each PDF. A scanned PDF holds no text and is refused.
 
 ## 6. What the product does for vLLM
 

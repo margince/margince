@@ -83,7 +83,7 @@ A unit that declares a task must also declare the `models` need, or the boot ref
 
 `Tier` pins a request to the cheap or the premium model. The installation still decides which model that is. A tier with no model bound fails the call.
 
-`Attachments` sends images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) or `application/pdf` files, up to 8 files of 20 MB each. A model that cannot read a file's type fails the call with `ErrInvalid`. It never drops the file. A filled-in form is contact data, so name its record in `About`.
+`Attachments` sends images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) or `application/pdf` files, up to 8 files of 20 MB each. A model that cannot read a PDF file gets the text of the PDF instead. A scan holds no text, so it fails the call with `ErrInvalid`. So does any other file type the model cannot read. A file is never dropped. A filled-in form is contact data, so name its record in `About`.
 
 `JSONSchema` makes the model answer one JSON value of that schema, and nothing around it.
 
