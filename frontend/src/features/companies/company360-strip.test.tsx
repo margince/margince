@@ -238,6 +238,23 @@ describe("the next-meeting cell", () => {
     expect(cellOf(plate).textContent).toContain("Walkthrough");
   });
 
+  // Read in the afternoon, a meeting known only by its day is still today's.
+  it("keeps a day-only meeting later today as the next one", async () => {
+    const plate = await renderFigures(
+      view({
+        as_of: "2026-08-13T15:00:00Z",
+        next_meeting: {
+          ...meeting,
+          starts_at: "2026-08-13T12:00:00Z",
+          occurred_precision: "day",
+        },
+      }),
+    );
+
+    expect(cellOf(plate).textContent).toContain("Walkthrough");
+    expect(cellOf(plate).textContent).not.toContain(en["co.strip.next.none"]);
+  });
+
   it("says none is booked when there is no meeting", async () => {
     const plate = await renderFigures(view());
 
@@ -322,6 +339,37 @@ describe("the last-contact cell", () => {
     );
 
     expect(within(cellOf(plate)).getByText(shown)).toBeTruthy();
+  });
+
+  it("names a day entry by its own date and counts from it, with no clock", async () => {
+    const plate = await renderFigures(
+      view({
+        as_of: "2026-08-14T09:00:00Z",
+        last_contact: {
+          at: "2026-08-13T12:00:00Z",
+          occurred_precision: "day",
+          kind: "meeting",
+          activity_id: "00000000-0000-4000-8000-0000000000aa",
+        },
+      }),
+      undefined,
+      "Pacific/Kiritimati",
+    );
+
+    const text = cellOf(plate).textContent ?? "";
+    expect(text).toContain("13 Aug 2026");
+    expect(text).toContain("1 d");
+    expect(text).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("says restricted when the reader may not see the last touch", async () => {
+    const plate = await renderFigures(
+      view({ sections_omitted: ["last_touch"] }),
+    );
+
+    expect(
+      within(cellOf(plate)).getByText(en["reading.restricted"]),
+    ).toBeTruthy();
   });
 
   it("says none when the server names no last contact", async () => {

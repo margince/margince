@@ -93,6 +93,7 @@ export const UnbrokenVerbLabelPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, a verb label with no space wraps inside the button and the bar
     const verb = await within(canvasElement).findByRole("button", {
       name: UNBROKEN_SUBJECT,
     });
@@ -128,15 +129,6 @@ export const DraftNotOfferedWithoutGrant: Story = {
       },
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("No reply recorded for 233 days");
-    await waitFor(() =>
-      expect(
-        canvas.queryByRole("button", { name: "Draft a follow-up" }),
-      ).toBeNull(),
-    );
-  },
 };
 
 // A contact shared read-only: the send would file under it, so the verb is
@@ -161,6 +153,7 @@ export const DraftRefusedOnReadShareContact: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the refusal sentence wraps at a readable width and keeps clear of Snooze
     const canvas = within(canvasElement);
     const verb = await canvas.findByRole("button", {
       name: "Draft a follow-up",

@@ -125,6 +125,7 @@ export const CandidatesPhoneDark: Story = {
 export const TickByKeyboard: Story = {
   render: arrival(),
   play: async () => {
+    // browser: keys, Tab reaches the row and Space ticks it
     const user = userEvent.setup();
     const dialog = await screen.findByRole("dialog");
     const anja = await within(dialog).findByRole("checkbox", { name: /Anja/ });
@@ -159,6 +160,7 @@ export const TruncatedPhone: Story = { ...Truncated, ...phone };
 export const LinkFailed: Story = {
   render: arrival({ link: () => problem(500, { detail: "" }) }),
   play: async () => {
+    // state: the refusal comes back from pressing Link, which no prop does
     const dialog = await tickAndLink(/Anja/, "Link 1 contact");
     await expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
   },
@@ -184,6 +186,7 @@ export const ListChanged: Story = {
       }),
   }),
   play: async () => {
+    // state: the refusal comes back from pressing Link, which no prop does
     const dialog = await tickAndLink(/Anja/, "Link 1 contact");
     await expect(
       await within(dialog).findByText(/The list changed/),
@@ -208,6 +211,7 @@ export const CalloutReadFailed: Story = {
 export const CalloutOpensDialog: Story = {
   render: callout(),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the Review button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {

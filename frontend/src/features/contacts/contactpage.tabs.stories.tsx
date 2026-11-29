@@ -45,6 +45,7 @@ function InPane() {
 export const PressedOutOfView: Story = {
   render: () => <InPane />,
   play: async ({ canvasElement }) => {
+    // browser: layout, pressing a tab scrolls its strip to the top of the pane
     const canvas = within(canvasElement);
     const history = await canvas.findByRole("button", { name: /^History/ });
     const pane = canvas.getByTestId("pane");

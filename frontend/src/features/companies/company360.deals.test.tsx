@@ -100,6 +100,15 @@ describe("DealsCard: the account's deals as one table", () => {
     expect(within(rowOf("Phase one licence")).getByText("Thắng")).toBeTruthy();
   });
 
+  it("prints a status this build has no word for as the server sent it", () => {
+    const skewed: Company360Deal[] = JSON.parse(
+      JSON.stringify([{ ...DEALS[0], status: "on_hold" }]),
+    );
+    renderCard(skewed);
+
+    expect(within(rowOf("Fleet retrofit")).getByText("on_hold")).toBeTruthy();
+  });
+
   it("draws no table for an account with no deals", () => {
     renderCard([]);
 

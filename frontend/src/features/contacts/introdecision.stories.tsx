@@ -79,6 +79,7 @@ const meta: Meta<typeof IntroDecisionDrawer> = {
   title: "Records/Contact 360/Network/Intro decision",
   component: IntroDecisionDrawer,
   play: async () => {
+    // state: the drawer is a modal portalled to the body, so it mounts after the story root
     const drawer = within(await screen.findByRole("dialog"));
     await drawer.findByText(englishCopy["contact.intro.noteLabel"]);
   },

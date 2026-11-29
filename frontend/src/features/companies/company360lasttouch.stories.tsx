@@ -2,13 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
-import { en } from "../../i18n/en";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
-import { WITHHELD_READING } from "./company360health";
 import { LastTouchStat } from "./company360lasttouch";
 
 type Company360 = components["schemas"]["Company360"];
@@ -74,25 +71,10 @@ export const DayOnly: Story = {
       kind: "meeting",
     },
   },
-  play: async ({ canvasElement }) => {
-    const label = await within(canvasElement).findByText(
-      en["co.strip.lastTouch"],
-    );
-    const tile = label.closest(".stat-card");
-    await expect(tile).not.toBeNull();
-    await expect(tile?.textContent).toMatch(/13 Aug 2026/);
-    await expect(tile?.textContent).toMatch(/1 d/);
-    await expect(tile?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };
 
 export const Never: Story = { args: {} };
 
 export const Withheld: Story = {
   args: { lastContact: call, withheld: true },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(en[WITHHELD_READING]),
-    ).toBeVisible();
-  },
 };

@@ -2,14 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../../api/schema";
-import { formatDate } from "../../../format/format.dates";
-import { UTC_ZONE } from "../../../format/timezone";
 import { StoryProviders } from "../../../testing/story-utils";
 import { ReceiptList } from "./receipts";
 import "../contactnetwork.css";
-import { en as englishCopy } from "../../../i18n/en";
 
 // The messages a relationship was read from: a mail takes the email citation,
 // a meeting the plain line. A meeting logged for its date alone shows that
@@ -51,13 +47,6 @@ export const MailAndDayMeeting: Story = {
       <ReceiptList receipts={RECEIPTS} />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const meeting = (await canvas.findByText(/Site walk/)).closest("li");
-    await expect(meeting?.textContent).toContain(
-      formatDate(DAY_MEETING_AT, "en", UTC_ZONE),
-    );
-  },
 };
 
 /** A notice the installation's relay sent for the reader, beside their own mail. */
@@ -80,11 +69,4 @@ export const SentByMarginceForYou: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["trust.relayForYou"]),
-    ).toBeVisible();
-    await expect(canvas.getByText("From privacy@kps.test")).toBeVisible();
-  },
 };

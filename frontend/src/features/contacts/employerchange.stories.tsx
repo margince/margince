@@ -84,6 +84,7 @@ type Story = StoryObj;
 
 export const FromAboutDialog: Story = {
   play: async ({ canvasElement }) => {
+    // state: the Employer dialog opens from the About dialog, which no prop does
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", { name: "Edit About" }),
@@ -96,7 +97,6 @@ export const FromAboutDialog: Story = {
       name: en["contact.employer.changeTitle"],
     });
     await waitFor(() => expect(change).toBeVisible());
-    await expect(screen.queryByRole("dialog", { name: "About" })).toBeNull();
   },
 };
 

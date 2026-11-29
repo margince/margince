@@ -294,6 +294,13 @@ describe("who may read a closed company", () => {
     await waitFor(() => expect(visibleText()).toBe("Mira Voss · 100+ shares"));
   });
 
+  it("says You when the reader owns the closed company", async () => {
+    stubShares(2);
+    renderRail({ ...COMPANY, owner_id: "u-reader", visibility: "owner" });
+
+    await waitFor(() => expect(visibleText()).toBe("You · 2 shares"));
+  });
+
   it("names the owner alone while nobody holds a share", async () => {
     stubShares(0);
     renderRail({ ...COMPANY, visibility: "owner" });
