@@ -49,6 +49,7 @@ func TestRevokingACarriedVouchAnnouncesEveryRowItTookBack(t *testing.T) {
 	recorded := plantOverride(t, e, e.contact, string(commsauthz.LevelAdmin))
 	carryOverrides(t, e, e.contact, survivor)
 	copied := liveOverrideID(t, e, survivor)
+	assertCarriedOverrideReadsBack(t, e, survivor, copied)
 
 	if err := e.store.RevokeOverride(e.ctx, RevokeOverrideInput{
 		ContactID: e.contact, OverrideID: recorded, Reason: "the buyer changed their mind",
@@ -244,6 +245,32 @@ func liveOverridesOn(t *testing.T, e *channelConsentEnv, contact ids.ContactID) 
 		t.Fatalf("counting live overrides: %v", err)
 	}
 	return n
+}
+
+// assertCarriedOverrideReadsBack reads the consent.override_recorded naming the
+// copied row and the audit row its trace names. The copy must share their transaction.
+func assertCarriedOverrideReadsBack(t *testing.T, e *channelConsentEnv, survivor ids.ContactID, copied ids.UUID) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, auditEntity string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT c.xmin::text, a.xmin::text, o.xmin::text, a.action, a.entity_id::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN communication_override c ON c.id::text = o.envelope #>> '{payload,override_id}'
+		 WHERE o.envelope->>'type' = 'consent.override_recorded' AND c.id = $1
+		   AND o.envelope #>> '{entity,id}' = a.entity_id::text
+		 ORDER BY o.seq DESC LIMIT 1`, copied).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction, &auditEntity); err != nil {
+		t.Fatalf("reading back the carried override %s with its audit row: %v", copied, err)
+	}
+	if auditAction != "update" || auditEntity != survivor.UUID.String() {
+		t.Errorf("the carry names an audit row of %s on %s, want update on the survivor %s",
+			auditAction, auditEntity, survivor.UUID)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the copy, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
 }
 
 // liftedOverrideStreams reads every staged consent.override_lifted back as

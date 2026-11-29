@@ -220,6 +220,30 @@ func TestABouncedNoticeDeletesTheLeadAndLeavesARecordNamingNobody(t *testing.T) 
 		  FROM lead_privacy_notice n WHERE n.approval_id = $1`, id); got != "failed/bounced/true/true" {
 		t.Fatalf("the record of the failed notice = %q, want failed/bounced naming no lead or delivery", got)
 	}
+	assertFailedNoticeReadsBack(t, e, id)
+}
+
+// assertFailedNoticeReadsBack reads the lead_privacy_notice.failed event whose
+// audit row names the approval's notice. The notice row must share their transaction.
+func assertFailedNoticeReadsBack(t *testing.T, e *integration.Env, approval ids.ApprovalID) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, action string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT n.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM lead_privacy_notice n
+		  JOIN audit_log a ON a.entity_type = 'lead_privacy_notice' AND a.entity_id = n.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE n.approval_id = $1 AND o.envelope->>'type' = 'lead_privacy_notice.failed'
+		 ORDER BY o.seq DESC LIMIT 1`, approval).Scan(&rowXact, &auditXact, &eventXact, &action); err != nil {
+		t.Fatalf("reading back the failed notice of approval %s with its audit row: %v", approval, err)
+	}
+	if action != "update" {
+		t.Errorf("the failed notice names an audit row of %s, want update", action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the notice, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
 }
 
 func TestAWebsiteLeadWithoutAPublishedAddressIsNeverKept(t *testing.T) {

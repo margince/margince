@@ -56,8 +56,8 @@ func (e *promoteConsentEnv) countEvents(t *testing.T, eventType string, entity i
 	var n int
 	if err := e.store.tx(context.Background(), func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
-			`SELECT count(*) FROM event_outbox
-			  WHERE envelope->>'type' = $1 AND envelope->'entity'->>'id' = $2`, eventType, entity.String()).Scan(&n)
+			`SELECT count(*) FROM event_outbox o JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			  WHERE o.envelope->>'type' = $1 AND o.envelope->'entity'->>'id' = $2`, eventType, entity.String()).Scan(&n)
 	}); err != nil {
 		t.Fatalf("count %s events: %v", eventType, err)
 	}
@@ -90,6 +90,7 @@ func TestSLAScanEscalatesEachBreachOnce(t *testing.T) {
 	if n := e.countEvents(t, "lead.sla_breached", overdue.UUID); n != 1 {
 		t.Errorf("lead.sla_breached events = %d, want 1", n)
 	}
+	assertRecordWriteReadsBack(t, e.store, "lead", overdue.UUID, "lead.sla_breached", "update")
 
 	again, err := e.store.ScanLeadSLA(e.ctx, now.Add(time.Hour))
 	if err != nil {
@@ -514,6 +515,7 @@ func TestFirstResponseFromHumanStatusChangeAndDisposition(t *testing.T) {
 	if err != nil {
 		t.Fatalf("disqualify: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "lead", dropped.UUID, "lead.disqualified", "archive")
 	if closed.FirstResponseAt == nil {
 		t.Error("disqualifying is an explicit disposition and must stamp first_response_at")
 	}
