@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -37,7 +38,11 @@ func requireVocabularyGrants(ctx context.Context, spec reportSpec, names []strin
 // asks unrecorded: a missing grant only narrows the vocabulary, so it must not
 // hide the tool from a role that lacks it.
 func vocabularyGranted(ctx context.Context, spec reportSpec, name string) bool {
+	availability := corefeatures.FromContext(ctx)
 	for _, object := range vocabularyObjects(spec, name) {
+		if !availability.RecordEnabled(object) {
+			return false
+		}
 		if _, err := auth.Unrecorded(ctx, object, principal.ActionRead); err != nil {
 			return false
 		}

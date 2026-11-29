@@ -43,13 +43,31 @@ func reportAvailable(availability corefeatures.Availability, spec reportSpec) bo
 	if !availability.Enabled(crmcontracts.CoreFeatureAnalytics) || !availability.RecordEnabled(string(spec.entity)) {
 		return false
 	}
-	for _, dependencies := range []map[string]string{spec.referenceScopes, spec.filterScopes, spec.grants} {
+	for _, dependencies := range []map[string]string{spec.referenceScopes, spec.filterScopes} {
 		for _, recordTypes := range dependencies {
-			for _, recordType := range strings.Fields(recordTypes) {
-				if !availability.RecordEnabled(recordType) {
-					return false
-				}
+			if !recordTypesEnabled(availability, recordTypes) {
+				return false
 			}
+		}
+	}
+	// A filter that reads another record type is withdrawn from the vocabulary
+	// when that type is off (vocabularyGranted). Only a dimension or a measure
+	// takes the whole report with it.
+	for name, recordTypes := range spec.grants {
+		_, dimension := spec.dimensions[name]
+		_, measure := spec.measures[name]
+		if (dimension || measure) && !recordTypesEnabled(availability, recordTypes) {
+			return false
+		}
+	}
+	return true
+}
+
+// recordTypesEnabled says whether every record type in a space-separated list is on.
+func recordTypesEnabled(availability corefeatures.Availability, recordTypes string) bool {
+	for recordType := range strings.FieldsSeq(recordTypes) {
+		if !availability.RecordEnabled(recordType) {
+			return false
 		}
 	}
 	return true
