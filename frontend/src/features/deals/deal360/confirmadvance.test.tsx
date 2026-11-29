@@ -442,3 +442,21 @@ it("does not look for a contract when the deal is going to a lost stage", async 
     );
   expect(reads.some((url) => url.includes("/win-evidence"))).toBe(false);
 });
+
+it.each([
+  ["Closed lost", LOST, "lost"],
+  ["Closed won", WON, "won"],
+])(
+  "says a move to %s closes the deal as %s and changes nothing until confirmed",
+  async (_name, stage, status) => {
+    openOn(stage, async () => undefined, true);
+
+    expect(
+      await screen.findByText(
+        new RegExp(
+          `closes the deal as ${status}. Nothing changes until you confirm`,
+        ),
+      ),
+    ).toBeTruthy();
+  },
+);

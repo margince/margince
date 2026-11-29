@@ -205,6 +205,7 @@ const writer = meFixture({ allow: { deal: ["read", "update", "delete"] } });
 export const HeaderMenu: Story = {
   name: "Header overflow, open",
   play: async ({ canvasElement }) => {
+    // state: the overflow menu opens on a press
     const canvas = within(canvasElement);
     // FOUND, not got: the screen renders its pending skeleton first, so a
     // synchronous read runs against a `role="status"` with no verbs in it.

@@ -18,8 +18,9 @@ import type { components } from "../../../api/schema";
 import { BulkUndoProvider } from "../../../components/bulkchange";
 import { pickOption } from "../../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../../design-system/toast";
-import { LocaleProvider } from "../../../i18n";
+import { type Locale, LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
+import { systemTask } from "../../../testing/systemtext.fixture";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 
 // Closing a deal with open tasks asks what happens to them. Complete all runs
@@ -148,13 +149,13 @@ function stubServer(server: Server = {}) {
   return sent;
 }
 
-function renderClose(onConfirm: () => Promise<unknown>) {
+function renderClose(onConfirm: () => Promise<unknown>, locale: Locale = "en") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={locale}>
         <ToastProvider>
           <BulkUndoProvider>
             <ConfirmAdvanceModal
@@ -176,7 +177,9 @@ async function answer(
 ) {
   const dialog = within(screen.getByRole("dialog"));
   await giveReason(user);
-  await user.click(dialog.getByRole("radio", { name: new RegExp(choice) }));
+  const radio = dialog.getByRole("radio", { name: new RegExp(choice) });
+  await user.click(radio);
+  expect(radio).toBeChecked();
   await user.click(dialog.getByRole("button", { name: "Confirm" }));
 }
 
@@ -448,4 +451,15 @@ it("prints a task's chosen clock and names its zone when it is not the reader's"
   expect(within(question).getByRole("listitem")).toHaveTextContent(
     /Call the buyerDue .*\(Asia\/Tokyo\)/,
   );
+});
+
+it("reads a task the product filed in the reader's language", async () => {
+  stubServer({
+    activities: () => json({ data: [systemTask], page: { has_more: false } }),
+  });
+  renderClose(async () => ({ id: "deal-1", version: 4 }), "vi");
+
+  expect(
+    await screen.findByText(systemTask.system_display?.subject ?? ""),
+  ).toBeVisible();
 });

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -61,9 +61,8 @@ type Story = StoryObj;
 export const Editable: Story = {
   render: () => <Served writable />,
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("Warehouse renewal"),
-    ).toBeInTheDocument();
+    // state: the links arrive from the stubbed read
+    await within(canvasElement).findByText("Warehouse renewal");
   },
 };
 
