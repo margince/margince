@@ -16,7 +16,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 // A demoted candidate or judge cannot certify the binding named by the record.
@@ -479,21 +478,4 @@ func traceSpentCalls(ctx context.Context, trace *payloadTrace, role string, task
 		return
 	}
 	traceCalls(ctx, trace, role, task, sc, run, attempt, made, log)
-}
-
-// routedCompleter hands a prepared case the one model call it may make,
-// bound to the task under certification. A case names no task and no router:
-// it knows the request its site sends, and the harness decides which candidate
-// binding answers it.
-type routedCompleter struct {
-	router *ai.Router
-	task   ai.Task
-}
-
-func (c routedCompleter) Complete(ctx context.Context, req model.Request) (model.Response, error) {
-	resp, _, err := c.router.Complete(ctx, c.task, req)
-	if err != nil {
-		return model.Response{}, fmt.Errorf("aicert: %s: %w", c.task, err)
-	}
-	return resp, nil
 }

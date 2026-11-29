@@ -51,9 +51,9 @@
 #
 # The 31B is absent: it does not fit a 24GB machine at 4 bits.
 #
-# `document_extract` cannot be served: it sends a PDF and the Ollama wire carries
-# images only (internal/modules/ai/carriage.go). That task fails under this
-# preset by design; see README.md.
+# The Ollama wire carries images and no PDF file (internal/modules/ai/carriage.go),
+# so a PDF reaches Gemma 4 as the text this product reads out of it, and a PDF
+# with no text layer is refused; see README.md.
 #
 # Not loaded automatically — see README.md.
 version: 1

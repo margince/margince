@@ -68,9 +68,11 @@ is `mistral-small-2603`, so the fallback of `premium` reaches some other upstrea
 lane, embeddings included, names an EU-region endpoint in `only:`. An unpinned lane, or a `routing:
 {}`, lets the broker serve the model from any region.
 
-`openrouter_cloud.yaml` cannot serve `document_extract`. That task sends a PDF, and the wire that is
-compatible with OpenAI can declare only text and image. A full certification run under it fails that
-one task by design. If you need it, bind its tier to a provider whose wire carries PDFs.
+No wire that is compatible with OpenAI, and not the Ollama wire, carries a PDF file. A model on one of
+them gets the text Margince reads out of the PDF instead. That holds in `document_extract`, in an
+extension's request and in a certification run alike. A PDF with no text layer, such as a page scanned
+as an image, is refused with that reason. To read scans like these, bind the tier to a provider whose
+wire carries PDFs.
 
 `consumer_class_brokered.yaml` is a **stand-in for a posture**. The weights are ones a customer could
 run on a single 24GB card, and the host that runs the model belongs to a third party. It files under
@@ -79,8 +81,8 @@ the product before anyone buys a GPU.
 
 The sovereign Ollama binding of the same weights is
 [`gemma4_local_ollama.yaml`](gemma4_local_ollama.yaml). It is a separate measurement under a separate
-profile, and the two must not share a record file name. It cannot serve `document_extract` either,
-for the reason given above for `openrouter_cloud.yaml`.
+profile, and the two must not share a record file name. Its PDFs reach the model as their text, for
+the reason given above.
 
 `gemma4_local_ollama.yaml` and `qwen3_local_vllm.yaml` are `sovereign`. A certification run holds
 the candidate to that profile. The judge is exempt: it is the lane's own grader, and it gets only the

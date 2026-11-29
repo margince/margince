@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 62,
+    "sites_best_current": 61,
     "sites_best_partial": 0,
-    "sites_best_stale": 2,
+    "sites_best_stale": 3,
     "sites_absent": 0,
     "scenarios": 356,
     "records": 472,
@@ -402,7 +402,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "abandoned": 0,
           "runs": 24,
           "passed": 24,
@@ -1590,7 +1590,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "abandoned": 0,
           "runs": 24,
           "passed": 24,
@@ -10489,7 +10489,7 @@
       "usable_with_care": 6,
       "not_reliable_yet": 0,
       "too_few_runs": 18,
-      "recheck_pending": 5,
+      "recheck_pending": 6,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10527,9 +10527,9 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 50,
+          "sites_current": 49,
           "sites_partial": 0,
-          "sites_stale": 4,
+          "sites_stale": 5,
           "runs": 1044,
           "passed": 1041,
           "reliability": 0.9971264367816092,
@@ -10862,7 +10862,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 12,
           "passed": 12,
           "records": 1,
@@ -15322,9 +15322,9 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 50,
+      "sites_current": 49,
       "sites_partial": 0,
-      "sites_stale": 4,
+      "sites_stale": 5,
       "runs": 1044,
       "passed": 1041,
       "reliability": 0.9971264367816092,
@@ -25135,24 +25135,8 @@
       "key": "document_extract/fields",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "certified",
-        "runs": 12,
-        "passed": 12,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.879604,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "attached_document_states_none_of_them",
@@ -25211,8 +25195,10 @@
             "grader_changed": [
               "attached_document_states_none_of_them",
               "order_form_states_all_four",
-              "pdf_agreement_read_as_a_document_part",
               "quote_states_money_but_no_close_date"
+            ],
+            "unattributable": [
+              "pdf_agreement_read_as_a_document_part"
             ]
           }
         },
@@ -25252,14 +25238,15 @@
             "prompt_changed": [
               "attached_document_states_none_of_them",
               "order_form_states_all_four",
-              "pdf_agreement_read_as_a_document_part",
               "quote_states_money_but_no_close_date"
             ],
             "grader_changed": [
               "attached_document_states_none_of_them",
               "order_form_states_all_four",
-              "pdf_agreement_read_as_a_document_part",
               "quote_states_money_but_no_close_date"
+            ],
+            "unattributable": [
+              "pdf_agreement_read_as_a_document_part"
             ]
           }
         },
@@ -25295,14 +25282,15 @@
             "prompt_changed": [
               "attached_document_states_none_of_them",
               "order_form_states_all_four",
-              "pdf_agreement_read_as_a_document_part",
               "quote_states_money_but_no_close_date"
             ],
             "grader_changed": [
               "attached_document_states_none_of_them",
               "order_form_states_all_four",
-              "pdf_agreement_read_as_a_document_part",
               "quote_states_money_but_no_close_date"
+            ],
+            "unattributable": [
+              "pdf_agreement_read_as_a_document_part"
             ]
           }
         },
@@ -25313,10 +25301,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 4,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 12,
           "passed": 12,
@@ -25333,7 +25321,17 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "4 scenarios it scored have changed since (how a run is graded): attached_document_states_none_of_them, order_form_states_all_four, pdf_agreement_read_as_a_document_part, quote_states_money_but_no_close_date",
+          "stale_cause": {
+            "grader_changed": [
+              "attached_document_states_none_of_them",
+              "order_form_states_all_four",
+              "quote_states_money_but_no_close_date"
+            ],
+            "unattributable": [
+              "pdf_agreement_read_as_a_document_part"
+            ]
+          }
         }
       ]
     },

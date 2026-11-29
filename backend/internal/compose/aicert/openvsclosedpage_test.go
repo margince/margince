@@ -224,9 +224,9 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 		"[ai-certification.md](ai-certification.md) names the judge of each result. Trust \"tries right\" there " +
 		"most, because a mechanical check decides it.\n")
 	p.WriteString("- A feature with no price is left out of the total, and the table says how many.\n")
-	p.WriteString("- \"Not measured\" means no test ran. It is not a failed test. " +
-		"Gemma 4 document extraction reads so because the binding declares no attachment input, " +
-		"and the runner refuses the test before it calls a model.\n")
+	p.WriteString("- \"Not measured\" means no test ran. It is not a failed test. A feature reads so until a record " +
+		"of it is committed for that setup. A model that cannot take a PDF file is tested on the PDF's text, " +
+		"which is what the product sends it.\n")
 	p.WriteString("- A grade belongs to the setup that was tested: this model, served through the broker with its " +
 		"own routing. The same model on a host you run yourself needs its own measurement.\n")
 	return []byte(p.String())
