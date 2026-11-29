@@ -32,6 +32,7 @@ import {
 // platform's exemption. A plain string key counts only with a function into a
 // target typed with a play. A mocked .play on a non-DOM object in a module a
 // story imports is a finding. Type the mock as the element, or keep it out.
+// No story in the tree is written so, and each would cost a second walk.
 
 export const BEHAVIORS = [
   "layout",

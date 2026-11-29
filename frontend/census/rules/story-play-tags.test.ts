@@ -664,6 +664,53 @@ install(A);
     ).toEqual([]);
   });
 
+  describe("the limits the rule's header states", () => {
+    it("does not follow a dynamic import()", () => {
+      expect(
+        onDisk({
+          "late.ts": `export const thing = {} as { play?: unknown };\nthing.play = ${fn};\n`,
+          "card.stories.tsx": `${META}export const Open = {};\nvoid import("./late");\n`,
+        }),
+      ).toEqual([]);
+    });
+
+    it("sees no play built through Object.fromEntries", () => {
+      const text = `${META}export const Built = Object.fromEntries([["play", ${fn}]]);\n`;
+      const tree = plantedTree({ "card.stories.tsx": text });
+      const census = playCensus(rule.corpus(tree), tree);
+      expect(census.stories.map(({ play }) => play.kind)).toEqual(["none"]);
+      expect(playFindings(census, "", 0)).toEqual([]);
+    });
+
+    it("exempts a target cast to a DOM type", () => {
+      const text = `${META}export const S = {};\n(S as unknown as HTMLMediaElement).play = ${fn};\n`;
+      expect(planted(text)).toEqual([]);
+    });
+
+    it("counts a plain string key only with a function into a target typed with a play", () => {
+      const head = `${META}export const T = {} as { play?: unknown };\ndeclare const key: string;\n`;
+      expect(planted(`${head}T[key] = {};\n`)).toEqual([]);
+      expect(lines(planted(`${head}T[key] = ${fn};\n`))).toEqual(["4"]);
+    });
+
+    it("fails a mocked play on a non-DOM object in an imported module, and passes one typed as the element", () => {
+      const story = `import { player } from "./mock";\n${META}export const Open = { args: { player } };\n`;
+      const mocked = (declared: string) =>
+        onDisk({
+          "mock.ts": `${declared}\nplayer.play = async () => {};\n`,
+          "card.stories.tsx": story,
+        });
+      expect(
+        mocked("export const player = { paused: true } as { play?: unknown };"),
+      ).toEqual([
+        expect.stringMatching(/mock\.ts:2: a play written after its story/),
+      ]);
+      expect(mocked("export const player = {} as HTMLVideoElement;")).toEqual(
+        [],
+      );
+    });
+  });
+
   it("passes a key that cannot be play, a string key with no function, and a map", () => {
     const text = `${META}const Base: Record<string, unknown> = {};
 declare const k: "args" | "render";
