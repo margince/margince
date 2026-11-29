@@ -210,19 +210,60 @@ export const Built = storyOf(async () => {});
     ).toEqual([]);
   });
 
-  it("fails when the base cannot be read, and never passes in CI without one", () => {
-    const tree = plantedTree({ "card.stories.tsx": story("") });
-    const census = playCensus(rule.corpus(tree), tree);
-    const unread = baseList({ CI: "true" });
-    expect(unread.kind).toBe("unread");
-    expect(playFindings(census, `${KEY}#Open\n`, 1, unread)).toEqual([
-      expect.stringMatching(/CI runs the census without CENSUS_BASE/),
-    ]);
-    expect(
-      baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" }),
-    ).toEqual({
-      kind: "unread",
-      why: "CENSUS_BASE=0000000000000000000000000000000000000000 cannot be read in this clone; fetch it, or set CENSUS_BASE",
+  describe("the base", () => {
+    // git is the boundary here: each stub plays a clone that cannot resolve a base.
+    const refuses =
+      (said: string) =>
+      (args: readonly string[]): string => {
+        throw Object.assign(new Error(`git ${args[0]} failed`), {
+          stderr: `${said}\nmore`,
+        });
+      };
+    const noOrigin = refuses("fatal: Not a valid object name origin/main");
+
+    it("skips the base comparison outside CI when no base resolves, and fails in CI", () => {
+      const local = baseList({}, noOrigin);
+      expect(local).toEqual({
+        kind: "skipped",
+        notice:
+          "no base to compare with (fatal: Not a valid object name origin/main); the waiver list's base check is skipped",
+      });
+      expect(baseList({ CI: "false" }, noOrigin).kind).toBe("skipped");
+      expect(baseList({ CI: "0" }, noOrigin).kind).toBe("skipped");
+      const ci = baseList({ CI: "true" }, noOrigin);
+      expect(ci.kind).toBe("unread");
+      const tree = plantedTree({ "card.stories.tsx": story("") });
+      const census = playCensus(rule.corpus(tree), tree);
+      expect(playFindings(census, `${KEY}#Open\n`, 1, local)).toEqual([]);
+      expect(playFindings(census, `${KEY}#Open\n`, 1, ci)).toEqual([
+        "census/story-play-tags-waivers.txt: no base to compare with (fatal: Not a valid object name origin/main); set CENSUS_BASE to the commit this change is judged against, so the list cannot be checked against its base",
+      ]);
+    });
+
+    it("fails a named base that is no commit, everywhere, and never hands git an option", () => {
+      expect(
+        baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" }),
+      ).toEqual({
+        kind: "unread",
+        why: "CENSUS_BASE=0000000000000000000000000000000000000000 is not a commit in this clone (fatal: Needed a single revision); fetch it before the census",
+      });
+      const untouched = (args: readonly string[]): string => {
+        throw new Error(`git ran with ${args.join(" ")}`);
+      };
+      expect(baseList({ CENSUS_BASE: "--output=x" }, untouched)).toEqual({
+        kind: "unread",
+        why: "CENSUS_BASE=--output=x is not a commit name",
+      });
+    });
+
+    it("names what failed when git itself does not run", () => {
+      const missing = (): string => {
+        throw new Error("spawnSync git ENOENT");
+      };
+      expect(baseList({ CI: "true" }, missing)).toEqual({
+        kind: "unread",
+        why: "no base to compare with (spawnSync git ENOENT); set CENSUS_BASE to the commit this change is judged against",
+      });
     });
   });
 
@@ -410,6 +451,34 @@ export const Picked = { play: pick(true) };
         `${head}function pick(flag: boolean) {\n  if (flag) {\n    return tagged;\n  } else {\n    throw new Error("no");\n  }\n}\nexport const Open = { play: pick(true) };\n`,
       ),
     ).toEqual([]);
+  });
+
+  it("follows a switch and a try whose every branch returns", () => {
+    const head = `${META}const tagged = async () => {\n  // browser: keys\n};\n`;
+    const pick = (body: string) =>
+      planted(
+        `${head}function pick(flag: string) {\n${body}\n}\nexport const Open = { play: pick("a") };\n`,
+      );
+    expect(
+      pick(
+        `  switch (flag) {\n    case "a":\n    case "b":\n      return tagged;\n    default:\n      throw new Error(flag);\n  }`,
+      ),
+    ).toEqual([]);
+    expect(
+      pick(`  try {\n    return tagged;\n  } catch {\n    return tagged;\n  }`),
+    ).toEqual([]);
+    expect(
+      pick(
+        `  try {\n    if (flag) throw new Error(flag);\n  } finally {\n    return tagged;\n  }`,
+      ),
+    ).toEqual([]);
+    expect(
+      pick(`  switch (flag) {\n    case "a":\n      return tagged;\n  }`),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*a value that picks between a play and none/,
+      ),
+    ]);
   });
 
   it("fails a play reached through a let or var assigned again, and follows a const", () => {
@@ -857,6 +926,9 @@ describe("the floor", () => {
       ),
     ).toBe(0);
     expect(scanOf(`const s = { play, async play() {}, play: 1 };\n`)).toBe(2);
+    expect(
+      scanOf(`foo(a, play(b));\nif (ready) { play(); }\nplay?.(c);\n`),
+    ).toBe(0);
     const text = `${META}const play = async (c: unknown) => c;
 export const Open = { play: async (c: unknown) => {\n  // browser: keys\n  await play(c);\n} };
 `;

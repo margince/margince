@@ -158,51 +158,97 @@ export function readWaivers(text: string): Waivers {
 export type BaseList =
   | Readonly<{ kind: "list"; keys: ReadonlySet<string>; at: string }>
   | Readonly<{ kind: "absent" }>
+  | Readonly<{ kind: "skipped"; notice: string }>
   | Readonly<{ kind: "unread"; why: string }>;
 
 const WAIVERS_FROM_REPO = `frontend/${WAIVER_FILE}`;
 
+// CI=false or CI=0 is a local run, as check-ds-spacing.sh reads it.
+const inCi = (env: NodeJS.ProcessEnv) =>
+  !!env.CI && env.CI !== "false" && env.CI !== "0";
+
+/** The first line git wrote, or the error itself when git never ran. */
+function gitSaid(refused: Error): string {
+  const stderr: unknown = Reflect.get(refused, "stderr");
+  const text =
+    typeof stderr === "string" && stderr.trim() !== ""
+      ? stderr
+      : refused.message;
+  return text.trim().split("\n")[0] ?? "";
+}
+
+type Resolved =
+  | Readonly<{ base: string }>
+  | Readonly<{ unread: string }>
+  | Readonly<{ skip: string }>;
+
+// No base outside CI skips the comparison with a notice, and in CI fails, as
+// check-ds-spacing.sh does. A named base must be a commit everywhere.
+function resolveBase(env: NodeJS.ProcessEnv, run: typeof git): Resolved {
+  const named = env.CENSUS_BASE;
+  if (named?.startsWith("-")) {
+    return { unread: `CENSUS_BASE=${named} is not a commit name` };
+  }
+  try {
+    return named
+      ? { base: run(["rev-parse", "--verify", `${named}^{commit}`]).trim() }
+      : { base: run(["merge-base", "origin/main", "HEAD"]).trim() };
+  } catch (refused) {
+    if (!(refused instanceof Error)) throw refused;
+    const said = gitSaid(refused);
+    if (named) {
+      return {
+        unread: `CENSUS_BASE=${named} is not a commit in this clone (${said}); fetch it before the census`,
+      };
+    }
+    const why = `no base to compare with (${said})`;
+    return inCi(env)
+      ? {
+          unread: `${why}; set CENSUS_BASE to the commit this change is judged against`,
+        }
+      : { skip: `${why}; the waiver list's base check is skipped` };
+  }
+}
+
 /**
  * The waiver list at the base a change is judged against: CENSUS_BASE, which
  * CI sets, or else the merge base with origin/main. A list the base lacks is
- * new, so every line passes. A base that cannot be read is a finding.
+ * new, so every line passes.
  */
-export function baseList(env: NodeJS.ProcessEnv = process.env): BaseList {
-  const named = env.CENSUS_BASE;
-  if (!named && env.CI) {
-    return {
-      kind: "unread",
-      why: "CI runs the census without CENSUS_BASE; set it to the change's base commit",
-    };
-  }
+export function baseList(
+  env: NodeJS.ProcessEnv = process.env,
+  run: typeof git = git,
+): BaseList {
+  const resolved = resolveBase(env, run);
+  if ("unread" in resolved) return { kind: "unread", why: resolved.unread };
+  if ("skip" in resolved) return skipped(resolved.skip);
   try {
-    const base = named
-      ? git(["rev-parse", "--verify", `${named}^{commit}`]).trim()
-      : git(["merge-base", "origin/main", "HEAD"]).trim();
-    const listed = git([
+    const listed = run([
       "ls-tree",
       "--name-only",
-      base,
+      resolved.base,
       "--",
       WAIVERS_FROM_REPO,
     ]);
     if (listed.trim() === "") return { kind: "absent" };
-    const text = git(["show", `${base}:${WAIVERS_FROM_REPO}`]);
+    const text = run(["show", `${resolved.base}:${WAIVERS_FROM_REPO}`]);
     return {
       kind: "list",
       keys: new Set(readWaivers(text).lines.keys()),
-      at: base.slice(0, 10),
+      at: resolved.base.slice(0, 10),
     };
   } catch (refused) {
     if (!(refused instanceof Error)) throw refused;
-    const what = named
-      ? `CENSUS_BASE=${named}`
-      : "the merge base with origin/main";
-    return {
-      kind: "unread",
-      why: `${what} cannot be read in this clone; fetch it, or set CENSUS_BASE`,
-    };
+    const why = `the base ${resolved.base.slice(0, 10)} cannot be read (${gitSaid(refused)})`;
+    return inCi(env)
+      ? { kind: "unread", why }
+      : skipped(`${why}; the waiver list's base check is skipped`);
   }
+}
+
+function skipped(notice: string): BaseList {
+  console.warn(`story-play-tags: ${notice}`);
+  return { kind: "skipped", notice };
 }
 
 export type PlayCensus = Readonly<{
@@ -385,7 +431,7 @@ function newLines(waivers: Waivers, base: BaseList): string[] {
       `${WAIVER_FILE}: ${base.why}, so the list cannot be checked against its base`,
     ];
   }
-  if (base.kind === "absent") return [];
+  if (base.kind !== "list") return [];
   return [...waivers.lines]
     .filter(([key]) => !base.keys.has(key))
     .map(
@@ -428,9 +474,13 @@ const NOT_CODE = new Set([
 export function scannedPlays(source: ts.SourceFile): number {
   const text = source.text.split("");
   const blank = (node: ts.Node) => {
-    if (NOT_CODE.has(node.kind)) {
-      text.fill(" ", node.getStart(source), node.getEnd());
-    }
+    // A function called by name is no member, `play(context)` included.
+    const called =
+      ts.isCallExpression(node) && ts.isIdentifier(node.expression)
+        ? node.expression
+        : undefined;
+    const hidden = NOT_CODE.has(node.kind) ? node : called;
+    if (hidden) text.fill(" ", hidden.getStart(source), hidden.getEnd());
     ts.forEachChild(node, blank);
   };
   blank(source);

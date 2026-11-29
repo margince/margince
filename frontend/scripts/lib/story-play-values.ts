@@ -34,10 +34,36 @@ function exits(statement: ts.Statement | undefined): boolean {
   if (ts.isBlock(statement)) {
     return exits(statement.statements[statement.statements.length - 1]);
   }
+  if (ts.isTryStatement(statement)) {
+    const handled =
+      statement.catchClause === undefined || exits(statement.catchClause.block);
+    return (
+      (exits(statement.tryBlock) && handled) ||
+      (statement.finallyBlock !== undefined && exits(statement.finallyBlock))
+    );
+  }
+  if (ts.isSwitchStatement(statement)) return switchExits(statement);
   return (
     ts.isIfStatement(statement) &&
     exits(statement.thenStatement) &&
     exits(statement.elseStatement)
+  );
+}
+
+// A switch leaves when it has a default and every clause with statements
+// leaves. An empty clause falls into the next, so the last may not be empty.
+function switchExits(statement: ts.SwitchStatement): boolean {
+  const clauses = statement.caseBlock.clauses;
+  const last = clauses[clauses.length - 1];
+  return (
+    clauses.some(ts.isDefaultClause) &&
+    last !== undefined &&
+    last.statements.length > 0 &&
+    clauses.every(
+      (clause) =>
+        clause.statements.length === 0 ||
+        exits(clause.statements[clause.statements.length - 1]),
+    )
   );
 }
 
