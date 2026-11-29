@@ -39,7 +39,7 @@ const meetingGuest = "guest@partner.example"
 // syncMeeting uses the real provider normalizer and production capture registry.
 func syncMeeting(t *testing.T, env captureEnv, msgID string) {
 	t.Helper()
-	// A month back stays inside the guard's reply window at any date the drift lane picks.
+	// A month back is past and inside the guard's reply window at any clock the drift lane moves.
 	start := clocktest.Now(t).AddDate(0, -1, 0).Truncate(time.Hour)
 	syncGcalEventsThrough(t, env.e, env.registry, captureOwner, []map[string]any{{
 		"id": msgID, "status": "confirmed", "visibility": "default", "summary": "Customer meeting",
