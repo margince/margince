@@ -240,19 +240,20 @@ function forwardedHeaderEnd(lines: readonly string[], header: number): number {
 // The line the forwarded mail's header block opens on, or -1 when there is
 // none. An inline reply in the note is the note's own text.
 function forwardedHeader(lines: readonly string[]): number {
-  for (let i = 0; i < lines.length; i += 1) {
+  let i = 0;
+  while (i < lines.length) {
     if (!startsQuote(lines, i) && !opensReplyHeader(lines, i)) {
+      i += 1;
       continue;
     }
     const after = markedRunEnd(lines, i);
-    if (after >= 0) {
-      if (isBlankFrom(lines, after)) {
-        return -1;
-      }
-      i = after - 1;
-      continue;
+    if (after < 0) {
+      return headerAt(lines, i);
     }
-    return headerAt(lines, i);
+    if (isBlankFrom(lines, after)) {
+      return -1;
+    }
+    i = after;
   }
   return -1;
 }
@@ -328,8 +329,10 @@ function readOwnText(
     blocks.push({ header, body: start });
     enclosedSubject = forwardedSubject(lines, header, start);
   }
-  for (let i = start; i < lines.length; i += 1) {
+  let i = start;
+  while (i < lines.length) {
     if (!startsQuote(lines, i)) {
+      i += 1;
       continue;
     }
     const header =
@@ -338,7 +341,7 @@ function readOwnText(
       const end = forwardedHeaderEnd(lines, header);
       blocks.push({ header, body: end });
       enclosedSubject = forwardedSubject(lines, header, end);
-      i = end - 1;
+      i = end;
       continue;
     }
     const after = markedRunEnd(lines, i);
@@ -348,7 +351,7 @@ function readOwnText(
     if (isBlankFrom(lines, after)) {
       return { end: attributedStart(lines, i), blocks };
     }
-    i = after - 1;
+    i = after;
   }
   return { end: lines.length, blocks };
 }

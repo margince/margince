@@ -16,7 +16,6 @@
 # its outbox row and the audit row its trace names, then delete the line.
 #
 # Sorted, one event type per line.
-approval.preference_changed
 commission.accrued
 commission.decided
 company.erased
@@ -40,12 +39,6 @@ deal_suggestion.accepted
 deal_suggestion.created
 deal_suggestion.dismissed
 deal_suggestion.superseded
-forecast.assurance_created
-forecast.created
-forecast.exception_resolved
-forecast.share_issued
-forecast.share_revoked
-forecast.snapshot_created
 legal_review.decided
 legal_review.requested
 legal_review.withdrawn
@@ -54,17 +47,3 @@ offer.created
 offer.rejected
 offer.superseded
 offer.updated
-pipeline.archived
-pipeline.created
-pipeline.updated
-record_assignment.archived
-record_assignment.created
-record_assignment.updated
-stage.archived
-stage.created
-voice.build_changed
-voice.corpus_changed
-voice.profile_archived
-voice.profile_created
-voice.profile_updated
-voice.version_changed
