@@ -4,12 +4,15 @@
 package aicert
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/go-pdf/fpdf"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -124,5 +127,41 @@ func TestAPDFScenarioIsStampedOnBothLanesAndATextScenarioOnOne(t *testing.T) {
 	}
 	if !slices.Contains(slices.Collect(maps.Values(lanes)), true) || !slices.Contains(slices.Collect(maps.Values(lanes)), false) {
 		t.Fatalf("the corpus must hold a PDF and a text fixture on document_extract/fields for this test to say anything, got %v", lanes)
+	}
+}
+
+func TestAScanScenarioIsStampedByTheTextLanesRefusal(t *testing.T) {
+	census, err := compose.NewTaskCensus()
+	if err != nil {
+		t.Fatalf("building the task census: %v", err)
+	}
+	scenarios, err := LoadCorpus("corpus", census)
+	if err != nil {
+		t.Fatalf("loading the corpus: %v", err)
+	}
+	at := slices.IndexFunc(scenarios, func(sc Scenario) bool {
+		return sc.Task == string(ai.TaskDocumentExtract) && strings.Contains(string(sc.Fixture), "application/pdf")
+	})
+	if at < 0 {
+		t.Fatal("the corpus holds no PDF scenario on document_extract to turn into a scan")
+	}
+	scan := fpdf.New("P", "mm", "A4", "")
+	scan.AddPage()
+	scan.Rect(20, 20, 80, 40, "F")
+	var raw bytes.Buffer
+	if err := scan.Output(&raw); err != nil {
+		t.Fatalf("building the scan: %v", err)
+	}
+	sc := scenarios[at]
+	if sc.Fixture, err = json.Marshal(map[string]any{"mime": "application/pdf", "bytes": raw.Bytes(), "filename": "scan.pdf"}); err != nil {
+		t.Fatalf("encoding the scan fixture: %v", err)
+	}
+
+	stamps, err := ScenarioStamps(t.Context(), []Scenario{sc}, census)
+	if err != nil {
+		t.Fatalf("a scan the text lane refuses must still be stamped, got %v", err)
+	}
+	if stamps[sc.Name] == "" {
+		t.Errorf("the scan scenario has no stamp")
 	}
 }

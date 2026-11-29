@@ -59,7 +59,7 @@ seeds:
         routing: {}
     # The models take file input, but the OpenAI-compatible wire here declares
     # only text and image, so a PDF reaches them as the text this product reads
-    # out of it, and a scanned PDF, which has none, is refused. Bind that tier to
+    # out of it, and a PDF with no text layer is refused. Bind that tier to
     # a provider whose wire carries PDFs if a deployment must read scans.
     #
     # The embed lane takes no serving preferences. text-embedding-3-large is

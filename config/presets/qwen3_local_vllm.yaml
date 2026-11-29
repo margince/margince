@@ -51,7 +51,7 @@
 #
 # A vllm binding carries only what its `input:` declares, which for this
 # text-only model is nothing. A PDF reaches it as the text this product reads
-# out of it; a scanned PDF, which has none, is refused, and so is every image.
+# out of it; a PDF with no text layer is refused, and so is every image.
 #
 # Not loaded automatically — see README.md.
 version: 1

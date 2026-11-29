@@ -56,8 +56,8 @@ type CompleteRequest struct {
 	Tier ModelTier
 	// Attachments ride the last user message, at most MaxAttachments of
 	// MaxAttachmentBytes each. A filled-in form is contact data: name it in About.
-	// A model that cannot read PDF files gets a PDF's text instead. A scan has
-	// none, so it fails the call with ErrInvalid, as any other file type the
+	// A model that cannot read PDF files gets a PDF's text instead. A PDF with no
+	// text layer fails the call with ErrInvalid, as any other file type the
 	// model cannot read does. No file is ever dropped.
 	Attachments []Attachment
 	// JSONSchema, when set, makes the model answer one JSON value of that

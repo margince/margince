@@ -70,8 +70,9 @@ lane, embeddings included, names an EU-region endpoint in `only:`. An unpinned l
 
 No wire that is compatible with OpenAI, and not the Ollama wire, carries a PDF file. A model on one of
 them gets the text Margince reads out of the PDF instead. That holds in `document_extract`, in an
-extension's request and in a certification run alike. A scanned PDF holds no text, so it is refused
-with that reason. To read scans, bind the tier to a provider whose wire carries PDFs.
+extension's request and in a certification run alike. A PDF with no text layer, such as a page scanned
+as an image, is refused with that reason. To read scans like these, bind the tier to a provider whose
+wire carries PDFs.
 
 `consumer_class_brokered.yaml` is a **stand-in for a posture**. The weights are ones a customer could
 run on a single 24GB card, and the host that runs the model belongs to a third party. It files under

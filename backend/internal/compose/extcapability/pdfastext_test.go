@@ -203,3 +203,17 @@ func TestThePDFsOfOneRequestShareOneTextBound(t *testing.T) {
 		t.Errorf("a refused request reached the lane %d times", l.calls)
 	}
 }
+
+func TestAPDFAfterTheBudgetIsSpentIsRefusedAsInvalidInput(t *testing.T) {
+	pdf := &budgetPDF{text: strings.Repeat("a", 60_000)}
+	l := &lane{}
+	raw := []byte("%PDF-1.4")
+
+	_, err := modelsOver(l, pdf).Complete(t.Context(), askTask, withFiles(pdfFile(raw), pdfFile(raw)))
+	if !errors.Is(err, extension.ErrInvalid) || !strings.Contains(err.Error(), "attachment 2") {
+		t.Fatalf("a PDF with no budget left must be refused as invalid input, got %v", err)
+	}
+	if len(pdf.asked) != 1 {
+		t.Errorf("the engine must not be asked to read within a spent budget, got bounds %v", pdf.asked)
+	}
+}

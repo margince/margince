@@ -171,7 +171,8 @@ No record is committed for it, so the
 grade it on your own machine, start both servers and run
 `make e2e-ai ROUTING=config/presets/qwen3_local_vllm.yaml`.
 This text-only binding carries no file, so `document_extract` is measured on the
-text Margince reads out of each PDF. A scanned PDF holds no text and is refused.
+text Margince reads out of each PDF. A PDF with no text layer is refused, such as
+a page scanned as an image. So is a PDF with more text than one reading takes.
 
 ## 6. What the product does for vLLM
 

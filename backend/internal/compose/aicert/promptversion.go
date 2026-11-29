@@ -191,9 +191,14 @@ func (textCarrier) AttachmentMIMEs() []string { return nil }
 // textLaneDigest is the digest of the request sc's case builds for a binding
 // that carries no attachment. It is empty when onFixtureLane digests that same
 // request. A PDF fixture goes as a file to one binding and as its text to
-// another, and the stamp must move when either request does.
+// another, and the stamp must move when either request does. A fixture the
+// text lane refuses, such as a PDF with no text layer, is stamped by its refusal.
 func textLaneDigest(ctx context.Context, sc Scenario, census *aitasks.Registry, onFixtureLane string) (string, error) {
 	request, err := firstBuiltRequestOn(ctx, sc, census, textCarrier{&stampCompleter{}})
+	if errors.Is(err, aitasks.ErrNotGiven) {
+		refusal := sha256.Sum256([]byte(err.Error()))
+		return hex.EncodeToString(refusal[:]), nil
+	}
 	if err != nil {
 		return "", err
 	}

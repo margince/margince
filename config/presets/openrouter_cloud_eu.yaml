@@ -120,7 +120,7 @@ seeds:
           provider:
             require_parameters: true
     # Like its sibling, this preset hands a PDF to its models as the text this
-    # product reads out of it, and refuses a scanned PDF, which has none.
+    # product reads out of it, and refuses a PDF with no text layer.
     embeddings:
       provider: openai_compatible
       model: mistralai/mistral-embed-2312

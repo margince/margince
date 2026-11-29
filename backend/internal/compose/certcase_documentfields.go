@@ -220,7 +220,7 @@ func (c *documentFieldsCase) sourceOn(ctx context.Context, completer aitasks.Com
 	case err != nil:
 		return documentSource{}, fmt.Errorf("document_extract/fields: %w", err)
 	case refused != "":
-		return documentSource{}, fmt.Errorf("document_extract/fields: the binding under test is not given this document: %s", refused)
+		return documentSource{}, fmt.Errorf("document_extract/fields: %w: %s", aitasks.ErrNotGiven, refused)
 	}
 	// The fixture hangs on no record; the engine's parent for a bare filename
 	// would name an activity the scenario never had.

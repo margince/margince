@@ -76,6 +76,9 @@ func readPDFText(ctx context.Context, pdf PDFReader, position int, raw []byte, b
 		return "", fmt.Errorf("%w: attachment %d is a PDF, and neither the model for this tier nor this process reads PDF files",
 			extension.ErrInvalid, position)
 	}
+	if budget <= 0 {
+		return "", errPastTextBound(position)
+	}
 	text, err := pdf.ReadWhole(ctx, raw, budget)
 	var tooLong *pdftext.TooLongError
 	switch {
@@ -85,8 +88,7 @@ func readPDFText(ctx context.Context, pdf PDFReader, position int, raw []byte, b
 		return "", fmt.Errorf("%w: attachment %d is a PDF with no text in it, such as a scan, and the model for this tier "+
 			"cannot read PDF files; send its pages as images or ask for another tier", extension.ErrInvalid, position)
 	case errors.As(err, &tooLong):
-		return "", fmt.Errorf("%w: attachment %d brings the text of this request's PDFs past %d characters, more than one request "+
-			"gives the model for this tier", extension.ErrInvalid, position, maxPDFTextChars)
+		return "", errPastTextBound(position)
 	case errors.Is(err, pdftext.ErrUnreadable):
 		return "", fmt.Errorf("%w: attachment %d could not be opened as a PDF", extension.ErrInvalid, position)
 	}
@@ -104,4 +106,11 @@ func appendToLastUserTurn(messages []model.Message, text string) []model.Message
 		}
 	}
 	return append(out, model.Message{Role: roleUser, Content: text})
+}
+
+// errPastTextBound refuses the PDF at position for the request's text bound. It
+// serves a PDF that overflows the budget and one that arrives once it is spent.
+func errPastTextBound(position int) error {
+	return fmt.Errorf("%w: attachment %d brings the text of this request's PDFs past %d characters, more than one request "+
+		"gives the model for this tier", extension.ErrInvalid, position, maxPDFTextChars)
 }
