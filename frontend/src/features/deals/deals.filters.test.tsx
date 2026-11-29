@@ -54,6 +54,18 @@ describe("DealsScreen filters", () => {
     );
   });
 
+  it("offers View no Pipeline row while the workspace has one pipeline", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", stubBackend([deal({})]));
+    render(<DealsScreen />);
+    await screen.findByText("Fleet retrofit");
+    expect(await screen.findByText("1 deal in Sales")).toBeInTheDocument();
+    const panel = within(await openView(user));
+
+    expect(panel.getByRole("button", { name: "Table" })).toBeInTheDocument();
+    expect(panel.queryByRole("button", { name: /^Pipeline,/ })).toBeNull();
+  });
+
   it("marks the Pipeline row while a pipeline other than the default shows", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
@@ -63,11 +75,13 @@ describe("DealsScreen filters", () => {
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
     const panel = within(await openView(user));
-    expect(
-      panel.getByRole("button", { name: "Pipeline, Sales" }),
-    ).toBeInTheDocument();
+    for (const name of ["Board", "Table", "Pipeline, Sales"]) {
+      expect(panel.getByRole("button", { name })).toBeInTheDocument();
+    }
 
     const step = within(await openViewStep(user, "Pipeline"));
+    expect(step.getByRole("radio", { name: "Sales" })).toBeChecked();
+    expect(step.getByRole("radio", { name: "Renewals" })).toBeVisible();
     await user.click(step.getByRole("radio", { name: "Renewals" }));
     await user.click(step.getByRole("button", { name: /^Pipeline/ }));
 

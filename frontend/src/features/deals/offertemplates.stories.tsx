@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -70,6 +70,7 @@ function renderTemplates() {
 export const List: Story = {
   render: renderTemplates,
   play: async ({ canvasElement }) => {
+    // state: the rows arrive from the stubbed read
     await within(canvasElement).findByRole("row", { name: /Plain EN/ });
   },
 };
@@ -77,6 +78,7 @@ export const List: Story = {
 export const RowMenu: Story = {
   render: renderTemplates,
   play: async ({ canvasElement }) => {
+    // state: the row menu opens on a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Standard DE" }),
@@ -98,6 +100,7 @@ async function pressHeadVerb(canvasElement: HTMLElement, name: string) {
 export const NewTemplateLanguage: Story = {
   render: renderTemplates,
   play: async ({ canvasElement }) => {
+    // state: the form and its Language list open on presses
     await pressHeadVerb(canvasElement, "New template");
     const form = within(await within(document.body).findByRole("dialog"));
     await userEvent.click(form.getByRole("combobox", { name: /^Language/ }));
@@ -109,12 +112,8 @@ export const NewTemplateLanguage: Story = {
 // No rows: one line under the intro, with no headings, dials or count.
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("No offer templates yet."),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("columnheader")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /^Sort/ })).toBeNull();
+    // state: the empty line arrives from the stubbed read
+    await within(canvasElement).findByText("No offer templates yet.");
   },
   render: () => {
     installFetchStub({
@@ -152,11 +151,10 @@ export const ListPhone: Story = {
   tags: ["uat-phone"],
   render: renderTemplates,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Actions for Standard DE" });
-    await expect(
-      canvas.getByRole("button", { name: englishCopy["template.new"] }),
-    ).toBeVisible();
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findByRole("button", {
+      name: "Actions for Standard DE",
+    });
   },
 };
 

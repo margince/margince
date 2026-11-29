@@ -323,4 +323,43 @@ describe("the buying committee, drawn", () => {
     expect(screen.getByText(en["deal.standing.committee.none"])).toBeTruthy();
     expect(screen.getByText("Lena Fischer")).toBeTruthy();
   });
+
+  it("counts a seat the reader may not name, without naming it", () => {
+    const [dana, ines] = coverage().stakeholders;
+    draw({
+      coverage: coverage({
+        stakeholders: [dana, { ...ines, contact_name: null }],
+      }),
+      withheld: false,
+      pending: false,
+    });
+    const theirs = within(side(en["deal.committee.theirTeam"]));
+    expect(theirs.getAllByRole("listitem")).toHaveLength(2);
+    expect(theirs.queryByText("Ines Kraft")).toBeNull();
+  });
+
+  it("says a seat with no role and no touch has none set and is not engaged", () => {
+    draw({
+      coverage: coverage({
+        stakeholders: [
+          {
+            contact_id: "01a03000-0000-7000-8000-0000000000b3",
+            contact_name: "Ines Kraft",
+            role: "",
+            engaged: false,
+          },
+        ],
+      }),
+      withheld: false,
+      pending: false,
+    });
+    expect(
+      screen.getByText(
+        translate("en", "deal.committee.seatSub", {
+          role: en["deal.committee.noRole"],
+          engagement: en["deal.committee.legendQuiet"],
+        }),
+      ),
+    ).toBeTruthy();
+  });
 });

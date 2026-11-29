@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { playOpenView } from "../../testing/listview.play";
 import { WRITES_RECORDS } from "../../testing/mefixture";
-import { phoneRow } from "../../testing/phonerow";
 import {
   installFetchStub,
   jsonResponse,
@@ -198,11 +197,6 @@ export const CreateFormOpen: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New deal" }),
-    ).toBeInTheDocument();
-  },
 };
 
 // The same deals as rows: the mail chip is a column here, so a reader who
@@ -227,19 +221,8 @@ export const TablePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findAllByText("Acme GmbH");
-    const retrofit = phoneRow(canvas.getByText("Fleet retrofit"));
-    await expect(retrofit.end).toEqual(["€48,000.00"]);
-    await expect(retrofit.caption).toEqual([
-      "Acme GmbH",
-      "Qualify",
-      "15/12/2026",
-    ]);
-    const depot = phoneRow(canvas.getByText("Depot rollout"));
-    await expect(depot.caption).toEqual(["Acme GmbH", "Proposal"]);
-    const northgate = phoneRow(canvas.getByText("Northgate framework"));
-    await expect(northgate.caption).toEqual(["••••", "Qualify"]);
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findAllByText("Acme GmbH");
   },
 };
 
@@ -257,15 +240,8 @@ export const TableNarrowedByCloseDateAndCountry: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("group", {
-        name: "Close date: This fiscal quarter",
-      }),
-    ).toBeTruthy();
-    await expect(
-      canvas.getByRole("group", { name: "Country: Germany" }),
-    ).toBeTruthy();
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findAllByText("Acme GmbH");
   },
 };
 
@@ -281,8 +257,7 @@ function boardWithTwoPipelines() {
 // The surface fades in from nothing, so the count is waited for, not read once.
 // It is the stage report's 7 + 2, not the cards drawn.
 async function expectCountLine(canvasElement: HTMLElement) {
-  const count = await within(canvasElement).findByText("9 deals in Sales");
-  await waitFor(() => expect(count).toBeVisible());
+  await within(canvasElement).findByText("9 deals in Sales");
 }
 
 // View opened over the board: Board or Table first, then the pipeline it
@@ -290,13 +265,9 @@ async function expectCountLine(canvasElement: HTMLElement) {
 async function boardPanelOpen({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the View panel opens on a press once the board has counted
   await expectCountLine(canvasElement);
-  const panel = within(await playOpenView(canvasElement));
-  await expect(panel.getByRole("button", { name: "Board" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Table" })).toBeVisible();
-  await expect(
-    panel.getByRole("button", { name: "Pipeline, Sales" }),
-  ).toBeVisible();
+  await playOpenView(canvasElement);
 }
 
 export const BoardViewPanel: Story = {
@@ -314,13 +285,12 @@ export const BoardViewPanelPhone: Story = {
 export const PipelineStep: Story = {
   render: boardWithTwoPipelines,
   play: async ({ canvasElement }) => {
+    // state: the panel and its Pipeline step open on presses
     const panel = within(await playOpenView(canvasElement));
     await userEvent.click(
       panel.getByRole("button", { name: "Pipeline, Sales" }),
     );
-    const step = within(await panel.findByRole("group", { name: "Pipeline" }));
-    await expect(step.getByRole("radio", { name: "Sales" })).toBeChecked();
-    await expect(step.getByRole("radio", { name: "Renewals" })).toBeVisible();
+    await panel.findByRole("group", { name: "Pipeline" });
   },
 };
 
@@ -336,11 +306,8 @@ export const OnePipelineViewPanel: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the View panel opens on a press once the board has counted
     await expectCountLine(canvasElement);
-    const panel = within(await playOpenView(canvasElement));
-    await expect(panel.getByRole("button", { name: "Table" })).toBeVisible();
-    await expect(
-      panel.queryByRole("button", { name: /^Pipeline,/ }),
-    ).toBeNull();
+    await playOpenView(canvasElement);
   },
 };

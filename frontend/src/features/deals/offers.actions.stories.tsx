@@ -103,6 +103,7 @@ export const RegenerateRefused: Story = {
     return <Actions offer={sentOffer} />;
   },
   play: async () => {
+    // state: Regenerate is a press and the refusal follows the write
     await userEvent.click(
       await screen.findByRole("button", { name: /Regenerate revision/ }),
     );
@@ -137,6 +138,7 @@ export const SendLapsed: Story = {
     return <Actions offer={draftOffer} />;
   },
   play: async () => {
+    // state: Send is two presses and the refusal follows the write
     await userEvent.click(await screen.findByTestId("send-offer"));
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Send" }));
