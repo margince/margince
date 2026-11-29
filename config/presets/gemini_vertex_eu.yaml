@@ -44,13 +44,13 @@ seeds:
     # The same tasks as gemini_cloud.yaml answer on premium first, where
     # Flash grades above Flash-Lite. Each pays premium tokens.
     task_ladders:
-      agent_loop: [premium, cheap_cloud]
+      agent_loop: [premium]
       nl_search: [premium, cheap_cloud]
-      voice_build: [premium, cheap_cloud]
-      rewrite: [premium, cheap_cloud]
+      voice_build: [premium]
+      rewrite: [premium]
       growth_fit: [premium, cheap_cloud]
-      draft_reply: [premium, cheap_cloud]
-      summarize: [premium, cheap_cloud]
+      draft_reply: [premium]
+      summarize: [premium]
     # The width is asked of the model as outputDimensionality, as on gemini.
     # The embedder keeps a location of its own, which overrides the provider's
     # for this lane alone.

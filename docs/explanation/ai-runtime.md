@@ -79,7 +79,7 @@ tasks:
 - **`execution_mode`** names who is waiting: `interactive` (a human, in the middle of work) or
   `background` (a worker job). It also decides what the workspace's monthly model budget does as it
   runs out (`budgetLadder` in `routeplan.go`). From 80% every task's ladder moves one tier down,
-  background or not: `site_extract`, whose ladder is `premium` alone, runs on `cheap_cloud`. From 100%
+  background or not, except `agent_loop`, which keeps its own ladder. `site_extract`, whose ladder is `premium` alone, runs on `cheap_cloud`. From 100%
   an `interactive` task is pinned to `local_small`, not blocked, and a `background` task waits.
 - A background wait is a **typed refusal**. The Router returns `BudgetDeferralError` (which wraps
   `ErrBudgetDeferred`) with `NextAttemptAt`, the next budget window. It does so **before any provider
@@ -199,7 +199,7 @@ limits serves every part that asks "how are we doing". Those parts are the routi
 status screen, and the cost preview.
 
 - `normal`: under 80%.
-- `degraded`: 80% up to 100%; every task's ladder moves one tier down.
+- `degraded`: 80% up to 100%; every task's ladder moves one tier down, except for `agent_loop`.
 - `queued`: 100% or over, or the budget itself is zero or less. A wrong setting fails closed, never
   open.
 

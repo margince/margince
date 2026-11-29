@@ -5,7 +5,7 @@
 
 package integration
 
-// The cross-record questions X01 to X03 of the canonical corpus. Each is a
+// The cross-record questions X01 to X04 of the canonical corpus. Each is a
 // filter on a deal report, not a second record kind in the query. The corpus
 // file is the one spelling of each question. The root compose census leaves the
 // X ids to the census here. So a question cannot be added without a proof, or
@@ -265,6 +265,7 @@ var quietProofs = map[string]func(*testing.T){
 	"X01": proveX01OpenDealsWithNoActivityInThirtyDays,
 	"X02": proveX02OpenDealsWithNoMeetingBooked,
 	"X03": proveX03PipelineAtCompaniesQuietSixtyDays,
+	"X04": proveX04OpenDealsThatDependOnASingleContact,
 }
 
 func TestQuietDealQuestionsAnswerThroughDerivedFilters(t *testing.T) {

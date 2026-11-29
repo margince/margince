@@ -243,13 +243,13 @@ var plainCaps = map[string]int{
 	"docs/how-to/plain-words.txt":      1363,
 	"docs/explanation/plain-words.txt": 1635,
 	"docs/handbook/plain-words.txt":    1381,
-	"docs/reference/plain-words.txt":   1711,
+	"docs/reference/plain-words.txt":   1710,
 	plainProjectFile:                   1767,
 }
 
 // glossaryLegacyMax is how many names may still lack a meaning: the names pages
 // used before they joined the bar. It must equal that count, so it only goes down.
-const glossaryLegacyMax = 410
+const glossaryLegacyMax = 409
 
 const glossaryLegacyHeading = "## Names without a meaning yet"
 

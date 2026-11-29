@@ -9791,6 +9791,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.field.meeting_ahead": "Termin geplant",
   "analytics.field.company_days_since_activity":
     "Tage seit der letzten Aktivität des Unternehmens",
+  "analytics.field.single_contact": "Hängt von einem einzigen Kontakt ab",
   "analytics.field.owner_id": "Verantwortlich",
   "analytics.field.partner_company_id": "Partnerunternehmen",
   "analytics.field.partner_sourced": "Von Partnern vermittelt",
