@@ -22,11 +22,13 @@ const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 function mount(
   provider: BusinessProvider,
   options: {
+    retryCount?: number;
     denied?: boolean;
     createOnly?: boolean;
     failure?: boolean;
     notConfigured?: boolean;
     accounts?: unknown[];
+    teams?: (typeof team)[];
   } = {},
 ) {
   const writes: unknown[] = [];
@@ -55,7 +57,10 @@ function mount(
                 },
           }),
         );
-      if (path.endsWith("/teams")) return json({ data: [team], page: {} });
+      if (path.endsWith("/teams"))
+        return json({ data: options.teams ?? [team], page: {} });
+      if (path.endsWith("/verification"))
+        return json({ connection: {}, verifyToken: "demo-verification-once" });
       if (request.method === "GET") {
         reads.push(path);
         if (options.notConfigured)
@@ -72,10 +77,14 @@ function mount(
       writes.push(
         request.method === "DELETE"
           ? { method: "DELETE", path }
-          : await request.json(),
+          : request.body
+            ? await request.json()
+            : { method: request.method, path },
       );
       if (request.method === "DELETE")
         return new Response(null, { status: 204 });
+      if (path.endsWith("/retry"))
+        return json({ retried: options.retryCount ?? 0 });
       if (options.failure)
         return json({ status: 409, code: "conflict", title: "Conflict" }, 409);
       return json(
@@ -184,28 +193,13 @@ describe("business account setup", () => {
             exact: false,
           }),
         ).not.toBeInTheDocument();
-        await user.keyboard("{Escape}");
-        const discard = await screen.findByRole("dialog", {
-          name: en["unsaved.title"],
-        });
-        expect(discard).toHaveTextContent(
-          en["connectors.business.tokenDiscard"],
-        );
-        await user.click(
-          within(discard).getByRole("button", { name: "Cancel" }),
-        );
-        expect(
-          screen.getByRole("textbox", {
-            name: en["connectors.business.verifyToken"],
-          }),
-        ).toHaveTextContent("demo-verification-once");
-        await user.click(
-          screen.getByRole("button", { name: en["connectors.business.done"] }),
-        );
-      } else
-        await waitFor(() =>
-          expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-        );
+      }
+      await user.click(
+        screen.getByRole("button", { name: en["connectors.business.done"] }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
     },
   );
   it("keeps credentials in the form when connecting is refused", async () => {
@@ -260,7 +254,7 @@ describe("business account setup", () => {
       screen.queryByRole("button", { name: en["connectors.business.connect"] }),
     ).not.toBeInTheDocument();
   });
-  it("keeps an account status from a newer server neutral", async () => {
+  it("withholds reader controls for an account status from a newer server", async () => {
     mount("whatsapp", {
       accounts: [
         {
@@ -273,7 +267,7 @@ describe("business account setup", () => {
       ],
     });
     expect(
-      await screen.findByText(en["common.unknownValue"]),
+      await screen.findByText(en["connectors.business.attention"]),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
@@ -306,7 +300,10 @@ describe("business account setup", () => {
       }),
     );
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0]).toEqual({ mail_visibility: "shared", confirm: true });
+    expect(writes[0]).toEqual({
+      mail_visibility: "shared",
+      confirm: true,
+    });
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -325,7 +322,7 @@ describe("business account setup", () => {
     });
     const user = userEvent.setup({ delay: null });
     expect(
-      await screen.findByText(en["connectors.business.reauth"]),
+      await screen.findByText(en["connectors.business.attention"]),
     ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", {
@@ -354,3 +351,114 @@ describe("business account setup", () => {
     );
   });
 });
+
+it("can retrieve the webhook token again from an existing account's setup guide", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "existing",
+        displayPhoneNumber: "+49 170 1234567",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+        webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(
+    screen.getByRole("textbox", { name: en["connectors.business.webhookUrl"] }),
+  ).toHaveTextContent("https://crm.example/v1/channel-events/whatsapp");
+  await user.click(
+    screen.getByRole("button", {
+      name: en["connectors.business.showVerifyToken"],
+    }),
+  );
+  expect(
+    await screen.findByRole("textbox", {
+      name: en["connectors.business.verifyToken"],
+    }),
+  ).toHaveTextContent("demo-verification-once");
+});
+
+it("sends a newly chosen reader team without changing the account's visibility", async () => {
+  const nextTeam = {
+    id: "018f3a1b-0000-7000-8000-0000000000e2",
+    name: "Customer care",
+  };
+  const writes = mount("whatsapp", {
+    teams: [team, nextTeam],
+    accounts: [
+      {
+        id: "wa-demo",
+        displayPhoneNumber: "+49 170 1234567",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", {
+      name: en["connectors.tgbiz.changeReaders"],
+    }),
+  );
+  await pickOption(
+    user,
+    screen.getByRole("combobox", {
+      name: new RegExp(en["sharedMailboxes.readerTeam"]),
+    }),
+    nextTeam.name,
+  );
+  await user.click(
+    screen.getByRole("button", {
+      name: en["connectors.tgbiz.visibilityConfirm"],
+    }),
+  );
+  await waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0]).toEqual({
+    mail_visibility: "held",
+    confirm: true,
+    readerTeamId: nextTeam.id,
+  });
+});
+
+it.each([
+  { count: 1, message: /^Queued 1 retained event for another attempt\./ },
+  { count: 2, message: /^Queued 2 retained events for another attempt\./ },
+])(
+  "uses the right word for $count queued business events",
+  async ({ count, message }) => {
+    mount("whatsapp", {
+      retryCount: count,
+      accounts: [
+        {
+          id: "wa-demo",
+          displayPhoneNumber: "+49 170 1234567",
+          status: "connected",
+          readerTeamId: team.id,
+          mailVisibility: "held",
+        },
+      ],
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Actions for +49 170 1234567",
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.business.retryEvents"],
+      }),
+    );
+    expect(await screen.findByText(message)).toBeVisible();
+  },
+);

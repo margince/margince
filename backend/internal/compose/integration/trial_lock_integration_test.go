@@ -26,12 +26,12 @@ func postureOf(state licensecheck.State) func() licensecheck.Posture {
 }
 
 // workspaceCreated is the instant the trial counts from, read rather than
-// assumed. Every clock below is dated from the row, none from the wall.
+// assumed. Every clock below is dated from the stored row, none from the wall.
 func workspaceCreated(t *testing.T, pool *pgxpool.Pool) time.Time {
 	t.Helper()
 	var created time.Time
-	// pool-exempt: test fixture reads the installation's workspace row.
-	if err := pool.QueryRow(context.Background(), `SELECT min(created_at) FROM workspace`).Scan(&created); err != nil {
+	// pool-exempt: test fixture reads the installation's trial start.
+	if err := pool.QueryRow(context.Background(), `SELECT (value->>'started_at')::timestamptz FROM installation_state WHERE key = 'installation_trial'`).Scan(&created); err != nil {
 		t.Fatal(err)
 	}
 	return created

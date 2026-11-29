@@ -60,7 +60,7 @@ func TestAFindingIsVisibleExactlyWhereItsDealIs(t *testing.T) {
 	wsTyped := ids.New[ids.WorkspaceKind]()
 	ws := wsTyped.UUID
 	mine, theirs := ids.NewV7(), ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
 	for _, user := range []ids.UUID{mine, theirs} {
@@ -118,7 +118,7 @@ func TestAFindingIsVisibleExactlyWhereItsDealIs(t *testing.T) {
 	testdb.AssertPoolsQuiesced(t)
 
 	// A rep who may read only their OWN deals.
-	repCtx := principal.WithWorkspaceID(context.Background(), ws)
+	repCtx := context.Background()
 	repCtx = principal.WithCorrelationID(repCtx, ids.NewV7())
 	repCtx = principal.WithActor(repCtx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + mine.String(), UserID: mine,
@@ -185,7 +185,7 @@ func TestAFindingIsVisibleExactlyWhereItsDealIs(t *testing.T) {
 	//
 	// RowScopeAll deliberately: it is the configuration that makes the row half
 	// above a no-op, so a pass here cannot be the row scope doing the work.
-	noDealCtx := principal.WithWorkspaceID(context.Background(), ws)
+	noDealCtx := context.Background()
 	noDealCtx = principal.WithCorrelationID(noDealCtx, ids.NewV7())
 	noDealCtx = principal.WithActor(noDealCtx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + mine.String(), UserID: mine,

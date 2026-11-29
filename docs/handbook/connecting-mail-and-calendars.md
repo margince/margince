@@ -252,8 +252,9 @@ To replace the bot token, choose **Replace token** in the bot's **…** (**Actio
 1. Open **Settings**, then **Integrations**.
 2. In the **Telegram bot** card, open the bot's **…** (**Actions**) menu and choose **Replace token**.
 3. Paste the new token into **Bot token** in **Replace bot token**, and press **Replace token**.
-The connection stays, with all captured chats and contacts. You can even point it at a different bot.
-Replacing the token keeps the status. A bot in **Needs reconnect** or **Sync error** needs **Disconnect**, then connecting again.
+The connection keeps its chats and contacts. Switching to a different bot removes its business links. Each owner must then link again and wait for approval.
+
+Reading starts again once Margince checks the new token. For **Sync error**, first stop the other program reading the bot, then replace the token.
 Also called: change the bot token, new BotFather token, change the bot.
 
 ### How do I disconnect the Telegram bot?
@@ -269,18 +270,18 @@ Also called: remove the Telegram bot, stop Telegram capture, unlink Telegram.
 **Sync error** on the bot means another program reads the same bot's messages. Telegram allows only one reader per bot.
 
 Find that program and stop it. It may be a second Margince, a test installation, or another tool using the same token.
-Margince does not try again on its own. Once the other reader is gone, press **Disconnect**, then connect the bot again.
+Margince does not try again on its own. Once the other reader is gone, choose **Replace token** and enter the valid token again.
 Also called: Telegram not syncing, bot stopped capturing.
 
 ### How do I link a Telegram Business account?
 To capture a company's Telegram Business account, its owner links the company's bot inside the Telegram app, and an administrator then approves it in Margince. The **Telegram Business** card appears on **Settings → Integrations** once the Telegram bot is connected. Only an administrator or operations user sees it.
-1. The account owner opens Telegram, then **Settings**, then **Telegram Business**, then **Chatbots**.
+1. The bot owner first enables Business Mode in BotFather. The account owner opens Telegram, then **Settings**, then **Telegram Business**, then **Chatbots**.
 2. The owner enters the bot's name from the **Telegram Business** card and chooses which chats the bot may see.
 3. In Margince, open **Settings**, then **Integrations**. The account appears in the **Telegram Business** card as **Waiting for approval**.
 4. Press **Approve as company account**, choose the team that reads the account's messages, and confirm.
-Nothing from the account is captured until you approve it. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
+Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
 
-A new account starts as **Held**: only the team you chose can read its messages. Check with the owner which chats they selected before you approve. The team is required the first time. An account that comes back to the seat it had keeps that team.
+A new account starts as **Held**: only the team you chose can read its messages. Check with the owner which chats they selected before you approve. A change reported by Telegram returns the account to approval. The card warns when the bot cannot ask colleagues who wrote a forward. A team is required the first time; an account that comes back to its seat keeps that team.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?
@@ -288,7 +289,7 @@ Each approved account shows **Read by** its team and either **Held** or **Shared
 - **Held** means only the reader team can read the messages.
 - **Shared** means a message follows the sharing of the contact it is filed on.
 
-To change it, press **Change who reads** on the row, pick **Held** or **Shared**, and confirm with **Change visibility**. The change applies to messages the account captures after it. Messages held before stay held. It works the same way as for a shared mailbox.
+To change it, press **Change who reads** on the row, choose the reader team and **Held** or **Shared**, then confirm with **Change access**. Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.
 
 **Shared** needs the company's opt-in. Without it the dialog says so and nothing changes. An account that belongs to a single member shows **each chat is held** and has no team to change.
 Also called: Telegram Business visibility, who sees business chats, reader team.
@@ -375,3 +376,6 @@ Errors still appear after you dismiss this warning. Margince sends no email abou
 
 Admins and operations can see connections needing attention in **System health**, including
 the member, mailbox and last good sync. They see no subjects or message contents there.
+
+Telegram Business attachments appear as file notes; their files are not downloaded. Earlier chats are not imported.
+For capture errors and changing bots, see [Recover business messaging](business-messaging-recovery.md).

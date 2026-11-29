@@ -241,7 +241,7 @@ export const en = {
   "timeline.chatSummary.sourceHelp":
     "Connect your own messaging account from Messenger on this record, check that you can open the channel there, then check source access again.",
   "channelInstall.slackReader":
-    "Shared channel installation also asks the installing account for read-only channel history. That account must belong to the linked private channels. It grants no direct-message access or personal sending permission.",
+    "The shared Slack bot reads channel history and replies using its own permissions. Add the bot to each linked channel. Personal Messenger consent is separate.",
   "channelProfile.distribution": "Slack app distribution",
   "channelProfile.declaration":
     "Choose how this app is distributed. Margince records your declaration and the documented history limits when you install or reconnect it.",
@@ -252,9 +252,9 @@ export const en = {
   "channelProfile.missing":
     "History limits have not been confirmed for this installation.",
   "channelProfile.reconnect":
-    "Ask an administrator to reconnect Slack in Shared channel connections, confirm the app distribution and approve read-only channel history. The installing account must belong to the linked private channels. Complete summaries remain paused until access and limits are confirmed.",
+    "Ask an administrator to reconnect the shared Slack bot, confirm the app distribution and approve the listed bot permissions. Add the bot to each linked channel. Complete summaries need confirmed access and supported history limits.",
   "channelProfile.unsupported":
-    "This distribution allows only one history and one thread request per minute, with 15 messages per page. Complete channel summaries are unavailable. Personal Messenger and CRM updates to Slack remain separate.",
+    "This app has reduced history limits. Complete automatic summaries and immediate outcome drafts are unavailable. Personal Messenger reads must wait between requests; permitted sends remain available.",
   "channelProfile.limits":
     "History: {history} requests/minute, {historyPage} messages/page. Threads: {replies} requests/minute, {repliesPage} messages/page.",
   "channelProfile.provenance":
@@ -274,14 +274,14 @@ export const en = {
   "channelInstall.adminRequired":
     "An administrator with channel connection access must approve this connection.",
   "channelInstall.teamsSteps":
-    "Register the Microsoft bot with the event address below. Upload the app package to Teams and add it to the intended team, approve its team permissions, then refresh and approve that team here.",
+    "Register the Microsoft bot with the event address below. Upload the app package to Teams, add it to each intended team and approve its permissions, then approve those teams here. Add the app separately to each private or shared channel you want to link.",
   "channelInstall.teamsApp": "Microsoft app {app}, tenant {tenant}",
   "channelInstall.refresh": "Refresh installed teams",
   "channelInstall.noTeams":
     "No verified team installation yet. Check the bot registration and add the app to your team, then refresh.",
   "channelInstall.team": "Verified installed team",
   "channelInstall.approval":
-    "Only this team will be connected. Existing links keep their destination; connecting another team requires disconnecting the current connection first.",
+    "Approve this team for the Teams connection. You can approve several teams from the same Microsoft directory; existing links keep their destination.",
   "channelInstall.approve": "Approve team connection",
   "channelInstall.connected":
     "Team connected. You can now link its channels from a company, deal or project.",
@@ -2903,6 +2903,7 @@ export const en = {
   "history.field.invitation_status": "Invitation status",
   "history.field.attendees": "Invited attendees",
   "history.field.proposal_status": "Meeting proposal status",
+  "history.field.meeting_notes": "Internal meeting notes",
   "history.field.meeting_status": "Meeting outcome",
   "history.field.meeting_intent": "Meeting start (local time)",
   "history.field.candidate_company_key": "Matched company",
@@ -8599,7 +8600,7 @@ export const en = {
   "log.recordOfMeetingRecorded":
     "{subject} is already recorded as held. Saving again adds only what did not save.",
   "log.recordOfMeetingManaged":
-    "The calendar invitation keeps the subject and notes of that meeting. Your notes are saved as a note here, and the meeting is marked held.",
+    "The calendar invitation keeps its title and description. Your internal notes are saved on this meeting, and the meeting is marked held.",
   "log.recordOfMeetingTranscript":
     "The transcript is saved as its own entry, and the meeting is marked held.",
   "log.asTranscript": "This text is a transcript",
@@ -13729,6 +13730,36 @@ export const en = {
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
   "connectors.provTelegram": "Telegram",
+  "connectors.business.retryEvents": "Retry failed events",
+  "connectors.business.retryResult_one":
+    "Queued {count} retained event for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.retryResult_other":
+    "Queued {count} retained events for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.setup": "Setup guide",
+  "connectors.business.webhookUrl": "Webhook URL",
+  "connectors.business.publicUrlMissing":
+    "Ask your operator to configure the public API address before subscribing the webhook.",
+  "connectors.business.whatsappSetup":
+    "First complete Meta Coexistence onboarding to keep using the Business app. In Meta, subscribe this app to the WhatsApp Business Account, configure the webhook URL and verification token, and subscribe messages and smb_message_echoes.",
+  "connectors.business.zaloSetup":
+    "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+  "connectors.business.testSetup":
+    "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
+  "connectors.business.historyLimit":
+    "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
+  "connectors.business.showVerifyToken": "Show verification token",
+  "connectors.business.replaceCredentials": "Replace credentials",
+  "connectors.business.replaceHelp":
+    "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.awaiting": "Awaiting first event",
+  "connectors.business.receiving": "Events received",
+  "connectors.business.attention": "Needs attention",
+  "connectors.business.permissionHelp":
+    "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
+  "connectors.business.processingError":
+    "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
+  "connectors.business.lastReceived": "Last event received {date}",
+  "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -13751,12 +13782,9 @@ export const en = {
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.verifyToken": "Webhook verification token",
   "connectors.business.verifyHelp":
-    "Copy this token into Meta’s webhook settings before closing. It appears only once.",
-  "connectors.business.tokenDiscard":
-    "The verification token appears only once. Close without copying it?",
-  "connectors.business.reauth": "Needs reconnection",
+    "Copy this token into Meta’s webhook settings. You can retrieve it again from Setup guide.",
   "connectors.business.reauthHelp":
-    "Access expired. Disconnect the account and connect it again with fresh credentials.",
+    "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
@@ -13787,21 +13815,24 @@ export const en = {
   "connectors.telegramConnectedAs": "Connected as @{username}.",
   "connectors.telegramConnectFailed": "Bot not connected",
 
+  "connectors.tgbiz.replyPermissionMissing":
+    "The bot cannot ask colleagues who wrote a forward. Allow replies in Telegram and approve the changed link again.",
+  "connectors.tgbiz.approveBeforeTest":
+    "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
-    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram.",
+    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Opens Telegram, then Settings, then Telegram Business, then Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
-    "The account then shows here as Waiting for approval. Nothing from it is captured until an admin approves it.",
+    "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusConnected": "Connected",
   "connectors.tgbiz.statusOff": "Switched off in Telegram",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -13817,12 +13848,12 @@ export const en = {
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",
   "connectors.tgbiz.visibilityWarning":
-    "This applies to messages the account captures after the change. Messages held before stay held.",
+    "Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.",
   "connectors.tgbiz.visibilityHeldHint":
     "Only the reader team can read a message.",
   "connectors.tgbiz.visibilitySharedHint":
     "A message follows the sharing of the contact it is filed on.",
-  "connectors.tgbiz.visibilityConfirm": "Change visibility",
+  "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
     "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
@@ -13856,7 +13887,7 @@ export const en = {
   "channelLink.identityReviewBody":
     "Confirm this channel again to bind its permanent identity. Unlink it, then choose it from the channel list. Saved History stays on the record.",
   "channelLink.privateTeamsReadOnly":
-    "Teams supports incoming recaps in private channels. Use a standard channel to send CRM updates as the bot.",
+    "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
   "channelLink.chooseConversation": "Conversation to link",
   "channelLink.specificConversation":
     "Link one conversation in a shared channel",
@@ -13864,6 +13895,8 @@ export const en = {
   "channelLink.none": "No channel yet",
   "channelLink.noneSub":
     "A private channel keeps the team up to date on this record.",
+  "channelLink.createInTeams":
+    "Create the channel and manage its members in Teams, then link it here.",
   "channelLink.create": "Create a channel",
   "channelLink.linkExisting": "Link an existing channel",
   "channelLink.linkCta": "Link channel",
@@ -15687,6 +15720,7 @@ export const en = {
   "audit.kind.capture_personal_sweep": "Private mail cleanup",
   "audit.kind.company_domain_disposition": "Company domain decision",
   "audit.kind.capture_settings": "Capture settings",
+  "audit.kind.chat_service": "Team messaging service",
   "audit.kind.chat_link": "Chat link",
   "audit.kind.commission": "Commission",
   "audit.kind.communication_instruction": "Communication instruction",
@@ -16041,7 +16075,7 @@ export const en = {
   "sharedMailboxes.address": "Mailbox address",
   "sharedMailboxes.readerTeam": "Team that reads it",
   "sharedMailboxes.readerTeamPlaceholder": "Choose a team",
-  "sharedMailboxes.visibility": "Mail visibility",
+  "sharedMailboxes.visibility": "Message visibility",
   "sharedMailboxes.visibilityHeld": "Held",
   "sharedMailboxes.visibilityShared": "Shared",
   "sharedMailboxes.visibilityHeldHint":
@@ -18519,6 +18553,8 @@ export const en = {
   "account.chatWhatsapp": "WhatsApp account",
   "account.chatTelegram": "Telegram account",
   "account.chatZalo": "Zalo account",
+  "account.chatZaloSubmissionHelp":
+    "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
   "account.chatHelp":
     "Confirm your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":
@@ -23018,7 +23054,7 @@ export const en = {
   "worklist.verb.meetingReading": "Loading meeting…",
   "worklist.verb.meetingWhatHappened": "What happened",
   "worklist.verb.meetingBodyHint":
-    "Discussion and next steps. Calendar notes can be edited here.",
+    "Discussion and next steps. Notes stay inside Margince.",
   "worklist.verb.meetingHeld": "It happened",
   "worklist.verb.meetingNoShow": "No-show",
   "worklist.verb.meetingCanceled": "Did not happen",
@@ -23033,8 +23069,17 @@ export const en = {
   "worklist.verb.meetingCanceledFor": "Did not happen: {subject}",
   "worklist.verb.meetingCancelInCalendar":
     "The calendar invitation keeps this meeting. Cancel it through the invitation.",
+  "meeting.transcripts": "Notes and transcripts",
+  "meeting.readOnly":
+    "You can read this meeting, but your access does not allow editing it.",
+  "meeting.transcriptText": "Transcript text",
+  "meeting.transcriptFileRetry":
+    "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
+  "meeting.internalNotes": "Internal meeting notes",
+  "meeting.internalNotesHelp":
+    "Anyone who can read the content of this meeting can read these notes. They are not added to the calendar invitation.",
   "worklist.verb.meetingCalendarManaged":
-    "The calendar invitation keeps the subject, notes and date. Only the outcome is saved here.",
+    "The title and date follow the calendar invitation. Notes stay inside Margince.",
   "worklist.verb.retry": "Run again",
   "worklist.verb.retryStarted": "Rerunning rule…",
   "worklist.verb.retryFailed": "Rule was not rerun. Retry.",
@@ -25493,9 +25538,8 @@ export const en = {
   "messenger.dispactOpen": "Open Dispact",
   "messenger.loadLater": "Load later replies",
   "messenger.verb": "Messenger",
-  "messenger.provider": "Messaging provider",
 
-  "messenger.channels": "Channels",
+  "messenger.channels": "Conversations",
   "messenger.people": "People",
 
   "messenger.change": "Change conversation",
@@ -25520,10 +25564,43 @@ export const en = {
   "messenger.loadEarlier": "Load earlier messages",
   "messenger.newMessages": "Jump to latest messages",
   "messenger.empty": "No messages in this conversation yet.",
+  "messenger.incompleteContent":
+    "Some content or attachment contents were not read.",
+  "messenger.openSource": "Open in messaging app",
+  "messenger.replyCount_one": "View reply ({count}+)",
+  "messenger.replyCount_other": "View replies ({count}+)",
+  "messenger.serviceTitle": "Team messaging service",
+  "messenger.oneService":
+    "Use one service for your company: Dispact, Slack or Teams. Messenger and channel links use the same service.",
+  "messenger.chooseService":
+    "An administrator selects the service below. Messenger and channel links then use that choice.",
+  "messenger.serviceConflict":
+    "Older connections to several services remain. Confirm the service to keep; the other accounts and channel links will be disconnected.",
+  "messenger.switchService": "Change service",
+  "messenger.disconnectService": "Disconnect service",
+  "messenger.switchServiceBody":
+    "Use {name} for your company. Other shared connections and personal accounts will be disconnected, and their channel links will end. History stays. Link channels again from their records and connect personal accounts to this service.",
+  "channelInstall.downloadSlack": "Download Slack app setup",
+  "messenger.draftOutcome": "Draft outcome from these messages",
+  "messenger.draftLimited":
+    "This Slack connection reads history slowly. Write the outcome yourself, or open Slack to review it. Automatic outcome drafts need a supported history plan.",
+  "messenger.draftConsent":
+    "This sends up to 100 displayed messages to the configured summary model. Private messages stay out of History until you review and save the outcome.",
+  "messenger.reviewOutcomeDraft":
+    "Review and edit the draft before saving. Check decisions, conditions, owners and dates.",
+  "messenger.useService": "Use this service",
   "messenger.reply": "Reply in thread",
   "messenger.back": "Back to conversation",
   "messenger.deleted": "Message deleted",
   "messenger.edited": "Edited",
+  "messenger.lastChecked": "Messages checked {at}",
+  "messenger.failureAccess":
+    "Check conversation access and app permissions in your messaging app. An administrator may need to renew consent.",
+  "messenger.slackPlan":
+    "Confirm how your Slack app is distributed. This reading plan also applies to personal Messenger without a shared bot.",
+  "messenger.chooseSlackPlan": "Choose the actual app distribution",
+  "messenger.disconnectServiceBody":
+    "Disconnect this service and its personal accounts, and end its channel links. History stays. Choose a service before connecting again.",
   "messenger.loading": "Loading conversation…",
   "messenger.loadProblem": "Conversation unavailable",
   "messenger.searchPeople": "Find people",
@@ -25579,7 +25656,7 @@ export const en = {
     "An administrator needs to complete app setup before accounts can connect.",
   "messenger.participantScopes": "Required participant permissions",
   "messenger.teamsTenant":
-    "Pin the Microsoft app to your directory ID and grant the listed delegated permissions in Entra.",
+    "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
   "messenger.editDraft": "Edit draft",
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",

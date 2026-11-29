@@ -12,8 +12,8 @@ and `/channel-events/whatsapp`).
 - A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number.
 - The WhatsApp Business Account id, the phone number id, and the number in display form.
 - A system-user access token for the account, and the app secret from the app's settings. The token
-  needs the `whatsapp_business_messaging` permission as well as the one that reads messages. Without it the number
-  still receives, but it cannot ask a member who wrote the messages they forwarded (see below).
+  needs the provider permissions for the account operations, media reads and colleague questions. Check
+  `whatsapp_business_management` and `whatsapp_business_messaging` for those operations.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
 - `--public-base-url` set, so Meta can reach `<public_base_url>/v1/channel-events/whatsapp`.
@@ -30,14 +30,36 @@ call to Meta. It does four things in one transaction:
 4. It writes one `channel_connection` row with `provider = whatsapp`, the phone number id in `account_id`, and the
    status `connected`, together with its audit row. The admin is the approver, so there is no waiting state.
 
-The answer carries the verify token once. Nothing reads it back, and neither secret is returned or written to the
-audit row. Connecting a number that already has a live connection answers `409`. Only a human admin can connect,
+The answer carries the verification token. A human admin can retrieve it again through
+`GET /v1/channel-connections/whatsapp/{id}/verification`. The response is not cached. The access token and app
+secret are never returned or written to the audit row. Connecting a number that already has a live connection answers `409`. Only a human admin can connect,
 list, change the visibility of or disconnect a number.
 
 A number that the Business app also uses (Coexistence) is onboarded through Meta's Embedded Signup, in version 4 or
 5. Margince does not run Embedded Signup. Whichever way the number was onboarded, the admin pastes the same values:
-the account id, the phone number id and a system-user token. Neither version has been tried against this
-installation (see the end of this page).
+the account id, the phone number id and a system-user token. Qualify the actual onboarding flow before relying
+on capture (see the end of this page).
+
+## Complete Meta onboarding
+
+Follow Meta's [Business app onboarding](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users).
+Keeping the existing Business app requires Coexistence onboarding. Complete the supported Embedded Signup flow
+under the app that will sign deliveries to Margince. Check Meta's provider-program requirements and account
+eligibility before promising a connection. A number merely registered with Cloud API does not establish Coexistence.
+
+The app owner must finish required verification, app review and permission grants. A test number proves less
+than a live customer-owned business number. Do not ask a business to paste another provider's private app secret.
+An external onboarding provider must arrange delivery compatible with Margince's signature verification under
+an app the operator controls, or this credential flow cannot connect that setup.
+
+After onboarding, subscribe the app to the WhatsApp Business Account through
+[the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
+Use the current supported Graph version, the account ID and an authorized access token. Check the subscription
+with GET after creating it with POST. Configuring webhook fields in the app dashboard is a separate step.
+
+Meta's [pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
+sets provider charges. Check current account restrictions and native-client coverage with the owner.
+Margince does not quote or collect those charges through the connector.
 
 ## Who reads the messages
 
@@ -46,6 +68,9 @@ with `mail_visibility: shared` and `confirm: true` makes the next message follow
 filed on, as for a shared mailbox. Sharing needs the workspace setting `capture.shared_posture_allowed`, and
 `classified` is refused. Messages filed before the change keep their audience. The shared-mailbox routes answer `404`
 for this seat, so the visibility route is the only way to change it.
+
+An optional `readerTeamId` on the visibility request moves the account to another reader team through the shared
+mailbox handover. It affects that seat's held history too. Omit it to keep the current team.
 
 ## Subscribe the webhook in Meta
 
@@ -105,6 +130,16 @@ builds a chat record, writes its activity row or calls a provider's send API.
 - A job that runs twice, or at the same moment in two workers, files the message once. A job that fails after part of
   its work leaves nothing, and its retry files the message once.
 
+## Observe and recover
+
+The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
+until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
+coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
+
+`PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
+It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
+events after fixing the cause. No old-chat import consumes the ignored `history` field.
+
 ## Disconnect
 
 `DELETE /v1/channel-connections/whatsapp/{id}` archives the connection, ends its seat and destroys the sealed secrets.
@@ -144,5 +179,6 @@ asks "Who wrote this?" in the member's chat with the number, and the member answ
 text, so Meta allows it only within 24 hours after the member last wrote. After that the batch stays held until it
 expires. The number sends nothing to a customer, and a reply into a customer's conversation is still refused.
 
-`whatsapp_business_messaging` must be on the token. A token without it answers the question with an error that
-Margince treats as a refused credential. The batch then stays held, and the question is tried again after a pause.
+`whatsapp_business_messaging` must be on the token. A refusal leaves the batch held. Have the app owner grant
+the required permission, then replace the credentials. Known unsent questions are rearmed after replacement; a
+question with an uncertain delivery outcome is not repeated. Check the question and answer before relying on filing.

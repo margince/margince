@@ -59,7 +59,7 @@ func EscapeLikeSQL(expr string) string {
 // policy and core 0255 dropped erasure_suppression.workspace_id outright,
 // so the list is installation-wide by construction. What makes that the
 // right scope is ADR-0061 — one installation serves one company,
-// and the server refuses to start holding more than one live workspace.
+// and an installation holds one company for good.
 // Naming the guarantee matters here more than most places: this is an
 // erasure gate, and the expensive mistake is a later reader assuming
 // something narrower already scoped it.

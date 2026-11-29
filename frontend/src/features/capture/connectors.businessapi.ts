@@ -10,7 +10,14 @@ import { channelConnectionsNotConfigured } from "./channelconfiguration";
 export type BusinessProvider = "whatsapp" | "zalo-oa";
 export type BusinessAccount = Pick<
   components["schemas"]["ZaloOAConnection"],
-  "id" | "status" | "readerTeamId" | "mailVisibility"
+  | "id"
+  | "status"
+  | "readerTeamId"
+  | "mailVisibility"
+  | "webhookUrl"
+  | "lastReceivedAt"
+  | "lastProcessedAt"
+  | "lastErrorClass"
 > & { name: string };
 export type BusinessDraft =
   components["schemas"]["CreateWhatsAppConnectionRequest"] &
@@ -110,7 +117,7 @@ async function readBusinessAccounts(
 export async function createBusinessAccount(
   provider: BusinessProvider,
   draft: BusinessDraft,
-): Promise<string | null> {
+): Promise<{ verifyToken?: string; webhookUrl?: string }> {
   if (provider === "whatsapp") {
     const {
       readerTeamId,
@@ -132,7 +139,10 @@ export async function createBusinessAccount(
         },
       }),
     );
-    return created.verifyToken;
+    return {
+      verifyToken: created.verifyToken,
+      webhookUrl: created.connection.webhookUrl,
+    };
   }
   const {
     readerTeamId,
@@ -144,7 +154,7 @@ export async function createBusinessAccount(
     appSecret,
     oaSecretKey,
   } = draft;
-  unwrap(
+  const created = unwrap(
     await api.POST("/channel-connections/zalo-oa", {
       body: {
         readerTeamId,
@@ -158,7 +168,7 @@ export async function createBusinessAccount(
       },
     }),
   );
-  return null;
+  return { webhookUrl: created.webhookUrl };
 }
 
 export async function disconnectBusinessAccount(
@@ -181,6 +191,7 @@ export async function changeBusinessVisibility(
   provider: BusinessProvider,
   id: string,
   mail_visibility: "held" | "shared",
+  readerTeamId?: string,
 ) {
   unwrap(
     await api.PATCH(
@@ -189,8 +200,34 @@ export async function changeBusinessVisibility(
         : "/channel-connections/zalo-oa/{id}/visibility",
       {
         params: { path: { id } },
-        body: { mail_visibility, confirm: true },
+        body: { mail_visibility, confirm: true, readerTeamId },
       },
     ),
+  );
+}
+
+export async function replaceBusinessCredentials(
+  provider: BusinessProvider,
+  id: string,
+  draft: BusinessDraft,
+) {
+  if (provider === "whatsapp") {
+    return unwrap(
+      await api.PATCH("/channel-connections/whatsapp/{id}/credentials", {
+        params: { path: { id } },
+        body: { accessToken: draft.accessToken, appSecret: draft.appSecret },
+      }),
+    );
+  }
+  return unwrap(
+    await api.PATCH("/channel-connections/zalo-oa/{id}/credentials", {
+      params: { path: { id } },
+      body: {
+        accessToken: draft.accessToken,
+        refreshToken: draft.refreshToken,
+        appSecret: draft.appSecret,
+        oaSecretKey: draft.oaSecretKey,
+      },
+    }),
   );
 }

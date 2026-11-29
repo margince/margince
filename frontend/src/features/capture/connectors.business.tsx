@@ -4,19 +4,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
+import { api } from "../../api/client";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime, formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { statusLabel, statusTone } from "../../lib/connector-status";
 import { labelFor } from "../../lib/labelfor";
-import { problemMessageOf } from "../../lib/problem";
+import { problemMessageOf, unwrap } from "../../lib/problem";
+import { useViewerZone } from "../../lib/viewerzone";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -25,14 +28,22 @@ import {
   listBusinessAccounts,
 } from "./connectors.businessapi";
 import {
+  BusinessCredentialsDialog,
   BusinessReadersDialog,
   ConnectBusinessDialog,
 } from "./connectors.businessdialogs";
+import {
+  businessAccountProgress,
+  businessAccountState,
+} from "./connectors.businesshealth";
+import { BusinessSetupDialog } from "./connectors.businesssetup";
 
 export function BusinessAccountsPanel({
   provider,
 }: Readonly<{ provider: BusinessProvider }>) {
   const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
   const qc = useQueryClient();
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
@@ -42,11 +53,25 @@ export function BusinessAccountsPanel({
   const query = useQuery({
     queryKey,
     enabled: allowed,
+    refetchInterval: 15000,
     queryFn: () => listBusinessAccounts(provider),
   });
   const roster = useRoster("team", allowed);
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
+  const retry = useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST("/channel-connections/{id}/retry", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey });
+    },
+  });
+  const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
+  const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
     null,
@@ -92,33 +117,72 @@ export function BusinessAccountsPanel({
               <EmptyState>{t("connectors.business.empty")}</EmptyState>
             )}
           <ProviderList>
-            {(query.data?.data ?? []).map((account) => (
-              <BusinessAccountRow
-                key={account.id}
-                account={account}
-                teamName={
-                  teams.find((team) => team.id === account.readerTeamId)
-                    ?.name ?? t("sharedMailboxes.unknownTeam")
-                }
-                onReaders={
-                  canChange && account.status === "connected"
-                    ? () => setChanging(account)
-                    : undefined
-                }
-                onDisconnect={
-                  canDisconnect && account.status !== "disconnected"
-                    ? () => {
-                        disconnect.reset();
-                        setDisconnecting(account);
-                      }
-                    : undefined
-                }
-              />
-            ))}
+            {(query.data?.data ?? []).map((account) => {
+              const canManage =
+                canChange &&
+                ["connected", "reauth_required"].includes(account.status);
+              return (
+                <BusinessAccountRow
+                  key={account.id}
+                  account={account}
+                  onSetup={() => setSettingUp(account)}
+                  onRetry={
+                    canManage ? () => retry.mutate(account.id) : undefined
+                  }
+                  retrying={retry.isPending && retry.variables === account.id}
+                  onCredentials={
+                    canManage ? () => setReplacing(account) : undefined
+                  }
+                  teamName={
+                    teams.find((team) => team.id === account.readerTeamId)
+                      ?.name ?? t("sharedMailboxes.unknownTeam")
+                  }
+                  onReaders={canManage ? () => setChanging(account) : undefined}
+                  onDisconnect={
+                    canDisconnect && account.status !== "disconnected"
+                      ? () => {
+                          disconnect.reset();
+                          setDisconnecting(account);
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })}
           </ProviderList>
         </QueryStates>
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
+      {retry.isError && (
+        <PanelBody>
+          <ErrorLine error={retry.error} />
+        </PanelBody>
+      )}
+      {retry.data && (
+        <PanelBody>
+          {plural("connectors.business.retryResult", retry.data.retried, {
+            count: formatNumber(retry.data.retried, locale),
+          })}
+        </PanelBody>
+      )}
+      {settingUp && (
+        <BusinessSetupDialog
+          provider={provider}
+          account={settingUp}
+          onClose={() => setSettingUp(null)}
+        />
+      )}
+      {replacing && (
+        <BusinessCredentialsDialog
+          provider={provider}
+          account={replacing}
+          onClose={() => setReplacing(null)}
+          onDone={() => {
+            setReplacing(null);
+            refresh();
+          }}
+        />
+      )}
       {connecting && (
         <ConnectBusinessDialog
           provider={provider}
@@ -135,6 +199,7 @@ export function BusinessAccountsPanel({
       )}
       {changing && (
         <BusinessReadersDialog
+          teams={teams}
           provider={provider}
           account={changing}
           onClose={() => setChanging(null)}
@@ -171,36 +236,38 @@ function BusinessAccountRow({
   teamName,
   onReaders,
   onDisconnect,
+  onSetup,
+  onRetry,
+  retrying,
+  onCredentials,
 }: Readonly<{
   account: BusinessAccount;
   teamName: string;
   onReaders?: () => void;
   onDisconnect?: () => void;
+  onSetup: () => void;
+  onRetry?: () => void;
+  retrying: boolean;
+  onCredentials?: () => void;
 }>) {
   const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const status = businessAccountState(account);
   return (
     <ProviderRow
       mark={<MessageCircle />}
       name={account.name}
-      status={{
-        tone: statusTone(account.status) ?? "default",
-        label: t(
-          account.status === "reauth_required"
-            ? "connectors.business.reauth"
-            : statusLabel(account.status),
-        ),
-      }}
+      status={{ tone: status.tone, label: t(status.label) }}
       facts={t("sharedMailboxes.readBy", {
         team: teamName,
         visibility: t(
           labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
         ),
       })}
-      reason={
-        account.status === "reauth_required"
-          ? t("connectors.business.reauthHelp")
-          : undefined
-      }
+      reason={businessAccountProgress(account, t, (instant) =>
+        formatDateTime(instant, locale, zone),
+      )}
       action={
         onReaders ? (
           <Button aria-haspopup="dialog" onClick={onReaders}>
@@ -209,13 +276,26 @@ function BusinessAccountRow({
         ) : undefined
       }
       menu={
-        onDisconnect ? (
-          <OverflowMenu label={t("table.rowActions", { name: account.name })}>
+        <OverflowMenu label={t("table.rowActions", { name: account.name })}>
+          <Button aria-haspopup="dialog" onClick={onSetup}>
+            {t("connectors.business.setup")}
+          </Button>
+          {onRetry && (
+            <Button pending={retrying} onClick={onRetry}>
+              {t("connectors.business.retryEvents")}
+            </Button>
+          )}
+          {onCredentials && (
+            <Button aria-haspopup="dialog" onClick={onCredentials}>
+              {t("connectors.business.replaceCredentials")}
+            </Button>
+          )}
+          {onDisconnect && (
             <Button aria-haspopup="dialog" onClick={onDisconnect}>
               {t("connectors.disconnect")}
             </Button>
-          </OverflowMenu>
-        ) : undefined
+          )}
+        </OverflowMenu>
       }
     />
   );

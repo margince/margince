@@ -69,7 +69,7 @@ func setupFacts(t *testing.T) *factsEnv {
 	}
 	emptyDatabase(t)
 	e := &factsEnv{owner: owner, ws: ids.NewV7(), user: ids.NewV7()}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`, e.user, "rep-"+e.user.String()+"@facts.test")
 	pool, err := testdb.Pool(ctx, appDSN)
 	if err != nil {
@@ -92,7 +92,7 @@ func (e *factsEnv) exec(t *testing.T, sql string, args ...any) {
 }
 
 func (e *factsEnv) as() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,
@@ -277,7 +277,7 @@ func TestReadingPipelineFactsTakesTheRowScopeNotJustTheGrant(t *testing.T) {
 
 	asUser := func(userID ids.UUID, scope principal.RowScope) context.Context {
 		return principal.WithActor(
-			principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()),
+			principal.WithCorrelationID(context.Background(), ids.NewV7()),
 			principal.Principal{
 				Type: principal.PrincipalHuman, ID: "human:" + userID.String(), UserID: userID,
 				Permissions: principal.Permissions{
@@ -306,7 +306,7 @@ func TestReadingPipelineFactsTakesTheActivityGate(t *testing.T) {
 	e := setupFacts(t)
 	id := e.seed(t, capturedRow{kind: "email"})
 	ungranted := principal.WithActor(
-		principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()),
+		principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,
 			Permissions: principal.Permissions{RoleKeys: []string{"rep"}, RowScope: principal.RowScopeAll},

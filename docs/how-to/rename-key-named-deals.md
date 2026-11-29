@@ -45,7 +45,7 @@ The worker reads its database from `MARGINCE_DSN`, like any other worker run.
 return it. Read it from that database and pass it as it is:
 
 ```
-SELECT id, slug FROM workspace WHERE archived_at IS NULL;
+SELECT value->>'id' FROM installation_state WHERE key = 'installation_company';
 ```
 
 Do a dry run first. It writes nothing:

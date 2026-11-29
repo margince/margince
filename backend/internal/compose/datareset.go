@@ -31,9 +31,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// objectWorkspace names the installation's own row. It is one string doing the
-// two jobs this repo keeps aligned on purpose: the table, and the audit/RBAC
-// object that operations on the installation itself are recorded against.
+// objectWorkspace is the audit/RBAC object that operations on the installation
+// itself are recorded against.
 const objectWorkspace = "workspace"
 
 // errResetConfirmationMismatch means the caller's typed confirmation did not
@@ -99,10 +98,11 @@ const resetFinishTimeout = 2 * time.Minute
 // confirmation, then hand the rest to runQuiesced, which does the work with the
 // job fleet held down.
 func (h dataResetHandlers) run(ctx context.Context, confirmation string) (resetCounts, error) {
-	wsID, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return resetCounts{}, database.ErrNoWorkspace
+	company, err := database.ProvenWorkspace(ctx, h.pool)
+	if err != nil {
+		return resetCounts{}, err
 	}
+	wsID := company.UUID
 	// Read BEFORE anything is paused or purged: a typo must cost the
 	// installation nothing, and quiescing the job fleet is not nothing. The
 	// sweep re-checks inside its own transaction — one row read that closes
@@ -212,8 +212,7 @@ func (h dataResetHandlers) runQuiesced(ctx context.Context, wsID ids.UUID, clear
 // company's name.
 func confirmResetCompanyName(ctx context.Context, tx pgx.Tx, confirmation string) error {
 	// The SETTING, because that is the name the operator is reading off the
-	// screen when they type it — and, since the workspace row's copy was
-	// dropped, the only name there is.
+	// screen when they type it, and the only name there is.
 	companyName, err := identity.NameOf(ctx, tx)
 	if err != nil {
 		return err
@@ -253,7 +252,7 @@ func (h dataResetHandlers) sweepAndReseed(ctx context.Context, wsID ids.UUID, co
 		// and it double-counted them. Deleted.
 		counts.secretRefs = secretRefs
 
-		// The sweep clears installation_state. Three facts outlive a reset, so
+		// The sweep clears installation_state. Four facts outlive a reset, so
 		// they are written back.
 		kept, err := storekit.KeptInstallationFactsTx(ctx, tx)
 		if err != nil {
@@ -272,12 +271,9 @@ func (h dataResetHandlers) sweepAndReseed(ctx context.Context, wsID ids.UUID, co
 		// by exclusion now, so they are ordinary targets.
 		counts.TablesCleared = len(tables)
 
-		// The workspace row itself carries nothing to reset. ADR-0090 moved its
-		// identity into `setting`, leaving id and the lifecycle timestamps —
-		// which a reset preserves by definition, since it wipes an
-		// installation's DATA and does not re-create the installation.
-		// identity.ResetWorkspaceConfig retired with the last column it had to
-		// restore.
+		// The company's own facts survive a reset by definition: it wipes an
+		// installation's DATA and does not re-create the installation. They
+		// were written back above.
 
 		// The same obligation for the settings that no longer live on that row
 		// (ADR-0090/A135). `setting` carries no workspace_id, so the table
@@ -297,7 +293,7 @@ func (h dataResetHandlers) sweepAndReseed(ctx context.Context, wsID ids.UUID, co
 		// Re-seed under a system principal + a fresh correlation id, exactly as
 		// bootstrap does (identity/installation.go), so the seeders' own
 		// audit+outbox writes trace to one originating operation.
-		seedCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, wsID), "system")
+		seedCtx := principal.SystemActing(ctx, "system")
 		// The reset's own discard list, reported here rather than dropped. It
 		// is not empty on this path. ai.Routing survives a data reset, so
 		// ResetConfig spares its row, and ON CONFLICT refuses the re-seed. That

@@ -16,13 +16,15 @@ import (
 )
 
 const (
-	sqlArgSubject = "subject"
-	sqlArgEmail   = "email"
-	sqlArgEmails  = "emails"
-	sqlArgLead    = "lead"
-	sqlArgKey     = "key"
-	sqlArgContact = "contact"
-	sqlArgKind    = "kind"
+	sqlArgProviders = "providers"
+	sqlArgAccounts  = "accounts"
+	sqlArgSubject   = "subject"
+	sqlArgEmail     = "email"
+	sqlArgEmails    = "emails"
+	sqlArgLead      = "lead"
+	sqlArgKey       = "key"
+	sqlArgContact   = "contact"
+	sqlArgKind      = "kind"
 	// sqlArgSubjectKeys carries the raw subject keys of a contact's identities.
 	sqlArgSubjectKeys = "subject_keys"
 )
@@ -79,6 +81,9 @@ func externalOriginalCandidateSQL(scope rawSubjectScope, args pgx.NamedArgs) str
 		`payload_object @> ` + bind(originalHintQuery{MatchedSubjects: []string{scope.contact.String()}}),
 	}
 	for _, channel := range scope.channels {
+		if channel.AccountScope != "" {
+			continue
+		}
 		name := fmt.Sprintf("original_provider_%d", len(args))
 		args[name] = channel.Provider
 		pattern := originalHintQuery{Subjects: &originalSubjectPattern{Version: originalstore.SubjectHintVersion, ChannelIDs: []string{channel.ChannelUserID}}}

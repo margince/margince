@@ -106,7 +106,7 @@ func newConnectedRuleWithScope(t *testing.T, scope string) *connectedRule {
 		t.Fatalf("the agent enabling its rule → %d", status)
 	}
 	var workspace ids.UUID
-	if err := o.Owner.QueryRow(t.Context(), `SELECT id FROM workspace`).Scan(&workspace); err != nil {
+	if err := o.Owner.QueryRow(t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&workspace); err != nil {
 		t.Fatal(err)
 	}
 	db := database.BindTo(o.Pool, ids.From[ids.WorkspaceKind](workspace))
@@ -231,13 +231,12 @@ func TestStoredWorkFollowsItsAgentsConnection(t *testing.T) {
 	access, refresh := o.connect(t)
 	ctx := context.Background()
 	var workspace, first, connection ids.UUID
-	if err := o.Owner.QueryRow(ctx, `SELECT id FROM workspace`).Scan(&workspace); err != nil {
+	if err := o.Owner.QueryRow(ctx, `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&workspace); err != nil {
 		t.Fatal(err)
 	}
 	if err := o.Owner.QueryRow(ctx, `SELECT id, oauth_grant_id FROM passport WHERE token_hash = $1`, sha256Hex(access)).Scan(&first, &connection); err != nil {
 		t.Fatal(err)
 	}
-	ctx = principal.WithWorkspaceID(ctx, workspace)
 	live, err := identity.NewService(o.Pool).AuthenticateAgentByID(ctx, ids.From[ids.PassportKind](first))
 	if err != nil {
 		t.Fatal(err)

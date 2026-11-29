@@ -66,9 +66,7 @@ func TestARunningInstallationWithAnEmptyLadderGetsTheRiskDayWindow(t *testing.T)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
 	rewindRiskDayMigration(t, conn)
-	if _, err := conn.Exec(context.Background(), `INSERT INTO workspace DEFAULT VALUES`); err != nil {
-		t.Fatal(err)
-	}
+	legacyWorkspaceTable(t, conn, true)
 
 	replayRiskDayMigration(t, conn)
 
@@ -84,6 +82,7 @@ func TestTheRiskDayWindowIsPlantedOnlyWhereNothingDecidedIt(t *testing.T) {
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
 	rewindRiskDayMigration(t, conn)
+	legacyWorkspaceTable(t, conn, false)
 
 	replayRiskDayMigration(t, conn)
 	if got := riskDayWindow(t, conn); got != -1 {
@@ -92,7 +91,7 @@ func TestTheRiskDayWindowIsPlantedOnlyWhereNothingDecidedIt(t *testing.T) {
 
 	rewindRiskDayMigration(t, conn)
 	if _, err := conn.Exec(context.Background(), `
-		INSERT INTO workspace DEFAULT VALUES;
+		INSERT INTO workspace (id) VALUES (uuidv7());
 		INSERT INTO retention_policy (object_type, category, retain_days, action)
 		VALUES ('deal_risk_day', NULL, 30, 'erase')`); err != nil {
 		t.Fatal(err)

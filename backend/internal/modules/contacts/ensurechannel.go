@@ -124,13 +124,8 @@ func (s *Store) EnsureChannelCounterparty(ctx context.Context, in EnsureChannelC
 // message never leaves behind a contact nobody is bound to or a binding no
 // message points at.
 func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput) (EnsureChannelCounterpartyResult, error) {
-	// The probe below is a READ COMMITTED read followed by a dependent write, so
-	// it needs the lock the eraser holds across its whole purge: without it this
-	// transaction can pass the probe and then bind a LIVE identity to a new
-	// contact while the erasure destroys the old one. uq_contact_channel_identity
-	// is partial on archived_at IS NULL, so nothing in the database refuses that
-	// second binding — and the erasure writes by contact_id, so the rival it
-	// never named keeps the erased human's account and name for good.
+	// The subject lock keeps a new binding out of an erasure between the
+	// suppression probe and the write. A partial identity index cannot do that.
 	if err := storekit.LockSubjectKeys(ctx, tx,
 		channelKeysOf(in.Identity),
 		// The address is locked too, and it is the half that covers the subject
@@ -196,7 +191,7 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 	// human, so the contact holds both and an erasure suppresses both.
 	// One another contact already holds stays with that contact.
 	if alias := in.Identity.Alias; alias != nil {
-		if _, err := ResolveOrCreateChannelIdentity(ctx, tx, res.ContactID, *alias); err != nil && !errors.Is(err, ErrChannelIdentityInOtherScope) {
+		if _, err := ResolveOrCreateChannelIdentity(ctx, tx, res.ContactID, *alias); err != nil {
 			return EnsureChannelCounterpartyResult{}, err
 		}
 	}
@@ -214,20 +209,18 @@ func (s *Store) resolveChannelContact(ctx context.Context, tx pgx.Tx, in EnsureC
 		return err
 	}
 	name := channelCounterpartyName(in.DisplayName, in.Identity)
-	match, err := DedupeContact(ctx, tx, channelCandidate(in, name))
+	candidate := channelCandidate(in, name)
+	if err := lockPhoneLane(ctx, tx, candidate.Phones); err != nil {
+		return err
+	}
+	match, err := DedupeContact(ctx, tx, candidate)
 	if err != nil {
 		return err
 	}
-	if match.Decision == DecisionExactCollision && match.MatchedLane == LaneEmail {
-		// The address found a human the channel lane could not, which means
-		// they exist from mail capture and hold no binding for this account
-		// yet. Routing alone would leave them unbound — unreachable for a
-		// reply, invisible to a channel-keyed erasure, and re-resolved by
-		// address on every later message. Adopting them is what makes the two
-		// captures one contact rather than one contact and one alias.
-		return s.adoptEmailRoutedIncumbent(ctx, tx, in, match, res)
+	if match.Decision == DecisionExactCollision && (match.MatchedLane == LaneEmail || (match.MatchedLane == lanePhone && match.Conflict == nil)) {
+		return s.adoptAddressRoutedIncumbent(ctx, tx, in, match, res)
 	}
-	if match.Decision == DecisionExactCollision {
+	if match.Decision == DecisionExactCollision && match.MatchedLane != lanePhone {
 		// A live binding already names this human; every later message from the
 		// same sender takes this branch. Conflict rides along unread here —
 		// routing is this function's whole job, and design §7.3/D8 puts the
@@ -376,10 +369,14 @@ func channelContactEmails(email string) []ContactEmailInput {
 	}}
 }
 
-// recordChannelDedupeCandidate stores the fuzzy pair the review queue renders,
-// with the detection-time snapshot of the incumbent (DH-N-8) — never re-derived
-// later. A decision other than fuzzy review records nothing.
+// The review keeps the evidence that caused a separate channel contact to be
+// created, rather than choosing an owner of an ambiguous phone number.
 func (s *Store) recordChannelDedupeCandidate(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput, name string, id ids.ContactID, match ContactResolution) (bool, error) {
+	if match.Decision == DecisionExactCollision && match.MatchedLane == lanePhone {
+		return recordIdentityConflictTx(ctx, tx, LaneConflict{
+			RoutedTo: id, Rival: match.ContactID, RoutedLane: laneChannelIdentity, RivalLane: lanePhone,
+		}, in.Source, in.CapturedBy)
+	}
 	if match.Decision != DecisionFuzzyReview {
 		return false, nil
 	}

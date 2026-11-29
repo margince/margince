@@ -378,9 +378,12 @@ func (c *clarifyCase) requireNoColleagueContact() {
 	}
 }
 
-func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase)) {
+func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase), names ...string) {
 	t.Helper()
-	for _, name := range []string{"whatsapp", "telegram", "zalo"} {
+	if len(names) == 0 {
+		names = []string{"whatsapp", "telegram", "zalo"}
+	}
+	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			e := newCaptureEnv(t).e
 			sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -468,6 +471,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			msg := c.n.message(c.n.askID(1), "A colleague's own message", clocktest.Now(t))
 			msg.ConversationID, msg.Direction = "another-chat", connector.DirectionOutbound
+			msg.Counterparty.UserID = msg.ConversationID
 			msg.StoredOriginal = storeOriginal(t, c.e, fmt.Sprintf("%s-other-chat-%t", c.n.name, legacy))
 			sink := compose.NewCaptureSink(c.e.Pool, compose.CaptureConfig{})
 			consumed, err := sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
@@ -479,6 +483,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			if legacy {
 				msg.ConversationID = c.n.colleague
+				msg.Counterparty.UserID = c.n.colleague
 				consumed, err = sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
 				if err != nil || !consumed {
 					t.Fatalf("legacy echo in its own chat: consumed=%v, err=%v", consumed, err)
@@ -710,6 +715,16 @@ func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *
 
 func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		if c.n.provider == "zalo_oa" {
+			if err := c.reply("t1", "", "customer submission", nil); err != nil {
+				t.Fatal(err)
+			}
+			if count := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE kind='message' AND audience='participants'`); count != 1 {
+				t.Fatalf("held submissions = %d, want 1", count)
+			}
+			c.requireNoColleagueContact()
+			return
+		}
 		if err := c.reply("t1", "", "thanks!", nil); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing a colleague's plain text = %v, want it consumed", err)
 		}
@@ -924,4 +939,27 @@ func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
 	if got := wsScalar(t, e, `SELECT (ask_next_at > now() + interval '290 seconds')::text || '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true/1" {
 		t.Fatalf("next try later than the provider said and attempts = %s, want true/1", got)
 	}
+}
+
+// A due question is not sent once the company is archived. The clarification
+// sweep sends messages, so it needs a live installation like any other pass.
+func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		a := c.forward("f1", "price for 20 seats?")
+		c.settle(a)
+		if _, err := c.e.Owner.Exec(context.Background(), `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
+			t.Fatal(err)
+		}
+		// A pool of its own. Handles on one pool trust a proof of the live
+		// company for a short window, and this pool has just been used.
+		sweep := c.n.sweep(c.e, c.n.vault)
+		sweep.Pool = integration.SchemaPool(t)
+		err := sweep.Workspace(context.Background(), c.e.WS)
+		if !errors.Is(err, database.ErrNotBootstrapped) {
+			t.Fatalf("sweep with no live company = %v, want ErrNotBootstrapped", err)
+		}
+		if got, calls := c.n.provider2.messages(), c.n.provider2.callCount(); len(got) != 0 || calls != 0 {
+			t.Fatalf("a question went out for an archived company: %v (%d calls)", got, calls)
+		}
+	})
 }

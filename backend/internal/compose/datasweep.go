@@ -52,7 +52,7 @@ var preservedResetTables = map[string]bool{
 	"consent_text_version": true,
 	"tax_rate":             true,
 	// identity and auth; an AI tool's connection stays with its passports (passport_grant_fkey is RESTRICT)
-	objectWorkspace: true, "app_user": true, "role": true, "role_assignment": true,
+	"app_user": true, "role": true, "role_assignment": true,
 	"team": true, "team_membership": true,
 	"session": true, "passport": true, "auth_token": true, "oauth_client": true, "oauth_grant": true, "oauth_refresh_token": true,
 	// append-only ledgers

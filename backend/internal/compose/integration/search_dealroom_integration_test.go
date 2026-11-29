@@ -38,7 +38,7 @@ func roomSeats(read bool) map[string]principal.ObjectGrant {
 }
 
 func (e *SearchEnv) asSeat(user, team ids.UUID, scope principal.RowScope, objects map[string]principal.ObjectGrant) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -163,7 +163,7 @@ func TestASeatWithoutRoomReadFindsNoDealRoom(t *testing.T) {
 func TestABuyerSearchingForARoomGetsTheAnswerOfAQueryThatMatchesNothing(t *testing.T) {
 	e := SetupSearch(t)
 	seedRooms(t, e)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalBuyer, ID: "buyer:" + ids.NewV7().String(),
 		Permissions: principal.Permissions{Objects: roomSeats(true), RowScope: principal.RowScopeAll},
@@ -288,7 +288,7 @@ func TestARoomPartReadWithoutDealReadAnswersTheSameForAMissingAndAnExistingId(t 
 	participant := e.SeedID(t, `INSERT INTO deal_room_participant (id, room_id, email, full_name, source, captured_by)
 	                            VALUES ($1, $2, 'buyer@room.test', 'Buyer', 'manual', 'human:x')`, f.first)
 	attachment := e.SeedID(t, `INSERT INTO attachment (id, entity_type, entity_id, filename, storage_key, source, captured_by)
-	                           VALUES ($1, 'deal_room', $2, 'terms.pdf', 'k/terms', 'manual', 'human:x')`, f.first)
+	                           VALUES ($1, 'deal', (SELECT deal_id FROM deal_room WHERE id=$2), 'terms.pdf', 'k/terms', 'manual', 'human:x')`, f.first)
 	document := e.SeedID(t, `INSERT INTO deal_room_document (id, room_id, attachment_id, group_key, title, source, captured_by)
 	                         VALUES ($1, $2, $3, 'commercial', 'Terms', 'manual', 'human:x')`, f.first, attachment)
 

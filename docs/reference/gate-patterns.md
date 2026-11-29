@@ -217,7 +217,7 @@ not match. What you scan is the weaker of the two; the regex case is below.
 **Use when** the right answer is "in no place" or "only here":
 
 - no River job register by hand;
-- no `SELECT id FROM workspace` inside a module;
+- no spelling of the `installation_company` key outside `platform/database`;
 - no flag default read from the environment;
 - no credential in a log field.
 

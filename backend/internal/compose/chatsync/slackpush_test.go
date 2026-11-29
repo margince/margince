@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type recordedRootNotice struct {
@@ -46,7 +45,7 @@ func TestSlackSignedDeletionIsBoundToInstallationAndNativeRoot(t *testing.T) {
 	e := newPushEnv(t)
 	roots := rootNoticeBoundary{}
 	receiver := SlackReceiver{Receiver: e.receiver, Roots: &roots}
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	delivery := signedSlack(t, `{"type":"event_callback","team_id":"team-ours","event_id":"Ev-root-removed","event":{"type":"message","subtype":"message_deleted","channel":"C-one","deleted_ts":"123.000001","ts":"999.000001"}}`, pushNow)
 	got, err := receiver.Receive(ctx, delivery)
 	if err != nil || statusOf(got) != "pull_queued" || len(roots) != 1 || len(e.pulls) != 1 {
@@ -81,7 +80,7 @@ func TestSlackRejectsForgedStaleAndForeignInstallationNotices(t *testing.T) {
 			case "another team":
 				delivery = signedSlack(t, `{"type":"event_callback","team_id":"foreign-team","event_id":"Ev-message","event":{"type":"message","channel":"C-one","ts":"123.000001"}}`, pushNow)
 			}
-			_, err := receiver.Receive(principal.WithWorkspaceID(context.Background(), ids.NewV7()), delivery)
+			_, err := receiver.Receive(context.Background(), delivery)
 			if !errors.Is(err, chatlinks.ErrEventRejected) || len(roots) != 0 || len(e.pulls) != 0 || len(e.replays) != 0 {
 				t.Fatalf("rejected notice took effect: %v roots=%+v pulls=%v replays=%v", err, roots, e.pulls, e.replays)
 			}
@@ -98,5 +97,18 @@ func TestDispactNoticeUsesPermanentIdentityAfterChannelRename(t *testing.T) {
 	got, err := e.receive(signed(t, pushSecret, "notice-delete", pushNow, body))
 	if err != nil || statusOf(got) != "pull_queued" || len(roots) != 1 || roots[0].root.ID != "immutable-root" || !roots[0].root.Deleted {
 		t.Fatalf("immutable deletion notice lost after rename: %+v %v roots=%+v", got, err, roots)
+	}
+}
+
+func TestSlackSetupChallengeDoesNotRequireAnInstalledBotButStillChecksSignature(t *testing.T) {
+	receiver := SlackReceiver{Receiver: &Receiver{Now: func() time.Time { return pushNow }}, SigningSecret: func(context.Context) (string, error) { return pushSecret, nil }}
+	delivery := signedSlack(t, `{"type":"url_verification","challenge":"setup-proof"}`, pushNow)
+	receipt, err := receiver.Receive(context.Background(), delivery)
+	if err != nil || receipt.Challenge == nil || *receipt.Challenge != "setup-proof" {
+		t.Fatalf("setup challenge refused: %+v %v", receipt, err)
+	}
+	delivery.Signature = "forged"
+	if _, err := receiver.Receive(context.Background(), delivery); !errors.Is(err, chatlinks.ErrEventRejected) {
+		t.Fatalf("unsigned setup accepted: %v", err)
 	}
 }

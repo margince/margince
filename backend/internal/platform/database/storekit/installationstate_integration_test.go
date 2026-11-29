@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type sweepPlace struct {
@@ -39,7 +38,7 @@ func stateUnderTest(t *testing.T, pool *pgxpool.Pool) storekit.InstallationState
 
 func inTx(t *testing.T, pool *pgxpool.Pool, fn func(ctx context.Context, tx pgx.Tx) error) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error { return fn(ctx, tx) }); err != nil {
 		t.Fatal(err)
 	}
@@ -127,4 +126,64 @@ func TestAStateThatDoesNotFitItsShapeIsAnErrorNotAZeroShape(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// The test rolls its transaction back, because a reset clears every row of a table other tests share.
+var errRolledBack = errors.New("rolled back on purpose")
+
+// The company key survives a reset whether or not the stored-key row exists,
+// and each kept row comes back as it was stored.
+func TestAResetKeepsTheCompanyKeyWhateverElseIsMissing(t *testing.T) {
+	pool := storePool(t)
+	company := `{"id":"00000000-0000-7000-8000-000000000002","created_at":"2025-06-01T00:00:00Z"}`
+	archived := `{"rows":[{"id":"00000000-0000-7000-8000-000000000001"}]}`
+	ctx := context.Background()
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM installation_state`); err != nil {
+			return err
+		}
+		for key, value := range map[storekit.InstallationStateKey]string{
+			storekit.StateCompany:            company,
+			storekit.StateArchivedWorkspaces: archived,
+			"a_pass_under_test":              `{}`,
+		} {
+			if _, err := tx.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ($1, $2::jsonb)`, string(key), value); err != nil {
+				return err
+			}
+		}
+		kept, err := storekit.KeptInstallationFactsTx(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM installation_state`); err != nil {
+			return err
+		}
+		if err := kept.RestoreTx(ctx, tx); err != nil {
+			return err
+		}
+		var keys []string
+		rows, err := tx.Query(ctx, `SELECT key FROM installation_state ORDER BY key`)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var key string
+			if err := rows.Scan(&key); err != nil {
+				return err
+			}
+			keys = append(keys, key)
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		want := []string{string(storekit.StateArchivedWorkspaces), string(storekit.StateCompany)}
+		if len(keys) != len(want) || keys[0] != want[0] || keys[1] != want[1] {
+			t.Errorf("after a reset the rows are %v, want only the kept %v and no stored-key row or pass bookkeeping", keys, want)
+		}
+		return errRolledBack
+	})
+	if !errors.Is(err, errRolledBack) {
+		t.Fatalf("the reset check ended with %v, want the deliberate rollback", err)
+	}
 }

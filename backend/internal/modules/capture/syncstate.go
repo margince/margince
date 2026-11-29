@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -86,7 +87,7 @@ func classifySyncError(err error) errorClass {
 		return classUnreachable
 	case errors.Is(err, connector.ErrCursorGone):
 		return classHistoryGone
-	case errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, whatsapp.ErrPermission):
 		return classForbidden
 	default:
 		return classInternal

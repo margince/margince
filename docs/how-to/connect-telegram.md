@@ -101,8 +101,8 @@ entry itself when another write takes the unique index first.
 | **Disconnected** | `disconnected` | Archived, and not in the list. |
 
 Margince does not poll either stopped status again. The scan for due rows picks only `connected` rows,
-and that ends the retry loop. Rotating the token leaves the status as it is, and only connect writes
-`connected`. So a stopped binding comes back only by disconnect and connect again. The audit log records
+and that ends the retry loop. A checked new token writes `connected` and resumes polling.
+For a other reader, stop that reader before replacing the token. The audit log records
 the reason in `poll_stopped_because`, because the row itself has no column for it.
 
 ## Rotate the token
@@ -230,7 +230,7 @@ the handbook page. This section is for the operator.
 - A thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
   team answers in Telegram. The staging check of an agent refuses it in the same way.
 - The account sends one kind of message into a thread: a question to a confirmed
-  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply.
+  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
   `connector.AllowChannelSend` allows that and nothing else.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
   every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
@@ -258,6 +258,22 @@ These need a live Telegram Business account and a bot before you trust them:
 - The real shape of each business update, because the tests use the one the Bot API documents.
 - Telegram sends the replies the owner types in the Telegram app to the bot.
 - What Telegram does when an owner links the bot twice, or removes it while updates wait.
+
+## Prepare a Business account
+
+Before the account owner links the bot, enable its Business Mode in BotFather. Telegram calls the current bot
+capability **Secretary Mode** in its [bot features](https://core.telegram.org/bots/features#business-bots).
+Follow the current [connected business bot rules](https://core.telegram.org/api/bots/connected-business-bots)
+instead of using the rules for another Telegram Business feature.
+
+The account owner chooses the chats the bot may see in Telegram. Grant reply permission if colleague author
+questions must work. Margince does not grant itself that permission. An admin checks the selection,
+approves the company account and chooses its reader team. Messages before approval are not kept or queued.
+No Bot API history endpoint can recover them.
+
+Every provider-reported business connection change returns the account to approval. The card warns when Telegram reports that the bot cannot reply to colleagues. Switching to another bot removes the old bot's
+business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
+file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 
 ## Limits
 

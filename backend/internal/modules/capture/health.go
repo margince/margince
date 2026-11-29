@@ -176,7 +176,7 @@ func classifyConnection(view *ConnectionView, now time.Time) {
 }
 
 func syncStalled(view ConnectionView, now time.Time) bool {
-	return view.Status == statusConnected && !view.ConnectedAt.IsZero() &&
+	return !isChatSeatProvider(view.Provider) && view.Status == statusConnected && !view.ConnectedAt.IsZero() &&
 		now.Sub(view.ConnectedAt) > firstSyncGrace &&
 		(view.LastSuccessAt == nil || now.Sub(*view.LastSuccessAt) > stalledAfter)
 }

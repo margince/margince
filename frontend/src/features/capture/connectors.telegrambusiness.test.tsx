@@ -73,6 +73,7 @@ const admin = meFixture({
 });
 
 type StubOpts = {
+  retryCount?: number;
   bots?: ChannelConnection[];
   accounts?: BusinessConnection[];
   me?: components["schemas"]["MeResponse"];
@@ -98,13 +99,19 @@ function stubApi(opts: StubOpts) {
       if (pathname.endsWith("/teams")) {
         return jsonResponse({ data: [team, otherTeam], page: {} });
       }
-      if (request.method !== "GET" && request.method !== "DELETE") {
+      if (
+        request.method !== "GET" &&
+        request.method !== "DELETE" &&
+        request.body
+      ) {
         bodies[key] = await request.clone().json();
       }
       calls.push(key);
       if (key === "GET /telegram-business") {
         return jsonResponse({ data: opts.accounts ?? [] });
       }
+      if (key.endsWith("/retry"))
+        return jsonResponse({ retried: opts.retryCount ?? 0 });
       if (key.endsWith("/approve")) {
         if (opts.approveStatus === 409) {
           return jsonResponse(
@@ -212,7 +219,9 @@ describe("the Telegram Business panel", () => {
       }),
     ).toBeVisible();
 
-    expect(within(rows[1]).getByText("Connected")).toBeVisible();
+    expect(
+      within(rows[1]).getByText(englishCopy["connectors.business.awaiting"]),
+    ).toBeVisible();
     expect(
       within(rows[1]).queryByRole("button", {
         name: englishCopy["connectors.tgbiz.approve"],
@@ -457,3 +466,24 @@ describe("the Telegram Business panel", () => {
     expect(calls).not.toContain("GET /telegram-business");
   });
 });
+
+it.each([
+  { count: 1, message: /^Queued 1 retained event for another attempt\./ },
+  { count: 2, message: /^Queued 2 retained events for another attempt\./ },
+])(
+  "uses the right word for $count queued Telegram events",
+  async ({ count, message }) => {
+    stubApi({ accounts: [live], retryCount: count });
+    render();
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Jonas Weiss" }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    );
+    expect(await screen.findByText(message)).toBeVisible();
+  },
+);

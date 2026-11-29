@@ -59,7 +59,11 @@ func handleClarification(ctx context.Context, sink connector.Sink, binding conne
 // and then the caller files nothing.
 func (s *Sink) HandleClarification(ctx context.Context, binding connector.ChatBinding, msg connector.ChatMessage) (bool, error) {
 	if msg.Direction == connector.DirectionOutbound {
-		return s.consumeEcho(ctx, binding, msg)
+		consumed, err := s.consumeEcho(ctx, binding, msg)
+		if err != nil || consumed || s.members == nil || binding.Ownership != connector.ChatOwnedByWorkspace {
+			return consumed, err
+		}
+		return s.consumeOwnMessage(ctx, binding, msg)
 	}
 	if msg.Forward != nil || s.members == nil || binding.Ownership != connector.ChatOwnedByWorkspace {
 		return false, nil
@@ -67,6 +71,12 @@ func (s *Sink) HandleClarification(ctx context.Context, binding connector.ChatBi
 	if identity, name, named := customerNamedBy(binding, msg); named && s.channelEnsurer != nil {
 		if answered, err := s.consumeAnswer(ctx, binding, msg, identity, name); err != nil || answered {
 			return answered, err
+		}
+	}
+	if binding.Provider == zalo.Provider && msg.SharedContact == nil {
+		quoted, err := s.quotesClarification(ctx, binding, msg)
+		if err != nil || !quoted {
+			return false, err
 		}
 	}
 	return s.consumeOwnMessage(ctx, binding, msg)
@@ -84,8 +94,10 @@ func (s *Sink) consumeOwnMessage(ctx context.Context, binding connector.ChatBind
 			return err
 		}
 		member = true
-		if err := noteHintOwedTx(ctx, tx, who, binding.Connection); err != nil {
-			return err
+		if msg.Direction != connector.DirectionOutbound {
+			if err := noteHintOwedTx(ctx, tx, who, binding.Connection); err != nil {
+				return err
+			}
 		}
 		return deleteReply(ctx, tx, msg.StoredOriginal)
 	})

@@ -29,9 +29,9 @@ import (
 // is bound as $1 where this is used.
 const zaloRow = chatAccountRow
 
-const zaloColumns = `id, account_id, channel_id, channel_label, status, created_at, seat_id,
+var zaloColumns = `id, account_id, channel_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)`
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
 
 // ZaloOAConnection is one connected Official Account as an admin reads it.
 type ZaloOAConnection struct {
@@ -46,6 +46,7 @@ type ZaloOAConnection struct {
 	SeatID     *ids.UUID
 	ReaderTeam *ids.UUID
 	Visibility *string
+	ChatHealth
 }
 
 // ConnectZaloOARequest is what the admin pastes from the Zalo developer console.
@@ -73,7 +74,7 @@ type zaloSecrets struct {
 
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
-	err := r.Scan(&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility)
+	err := r.Scan(&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
 	return c, err
 }
 
@@ -138,9 +139,9 @@ func (s *ChannelStore) DisconnectZaloOA(ctx context.Context, id ids.UUID) error 
 
 // ChangeZaloOAVisibility sets who may read the messages of a connected OA, as
 // ChangeWhatsAppVisibility does for a WhatsApp number.
-func (s *ChannelStore) ChangeZaloOAVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool) (ZaloOAConnection, error) {
+func (s *ChannelStore) ChangeZaloOAVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool, readerTeam ids.UUID) (ZaloOAConnection, error) {
 	var out ZaloOAConnection
-	err := s.changeChatAccountVisibility(ctx, zalo.Provider, id, posture, confirmed, func(tx pgx.Tx) error {
+	err := s.changeChatAccountVisibility(ctx, zalo.Provider, id, posture, confirmed, readerTeam, func(tx pgx.Tx) error {
 		var err error
 		out, err = readZaloOA(ctx, tx, id)
 		return err

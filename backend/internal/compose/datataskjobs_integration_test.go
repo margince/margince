@@ -91,7 +91,7 @@ func TestTwoCorrectionReconcilersShareOneRiverJob(t *testing.T) {
 
 func TestMissingInstallationKeepsAnErrorContext(t *testing.T) {
 	e := integration.Setup(t)
-	e.WsExec(t, `DELETE FROM workspace`)
+	e.WsExec(t, `DELETE FROM installation_state WHERE key = 'installation_company'`)
 	ctx, engine, err := dataTaskJobEngine(t.Context(), e.Pool)
 	if err == nil || ctx == nil || engine != nil {
 		t.Fatalf("unconfigured worker=%v %v %v", ctx, engine, err)

@@ -102,11 +102,7 @@ func matchingExternalOriginalsTx(ctx context.Context, tx pgx.Tx, scope rawSubjec
 		return originalMatches{}, err
 	}
 	out := originalMatches{refs: make(map[ids.UUID]originalstore.Reference, len(originals))}
-	var providers, accounts []string
-	for _, channel := range scope.channels {
-		providers = append(providers, channel.Provider)
-		accounts = append(accounts, channel.ChannelUserID)
-	}
+	providers, accounts := channelIdentityPairs(scope.channels)
 	args := pgx.NamedArgs{sqlArgEmails: scope.emails, "providers": providers, "accounts": accounts}
 	for _, original := range originals {
 		out.refs[original.id] = original.ref
@@ -224,7 +220,7 @@ func originalChannelMatch(original externalOriginal, scope rawSubjectScope) bool
 		return false
 	}
 	for _, channel := range scope.channels {
-		if channel.Provider == original.source && slices.Contains(original.ref.Subjects.ChannelIDs, channel.ChannelUserID) {
+		if channel.AccountScope == "" && channel.Provider == original.source && slices.Contains(original.ref.Subjects.ChannelIDs, channel.ChannelUserID) {
 			return true
 		}
 	}
