@@ -16,7 +16,7 @@ for candidate in origin/main origin/develop; do
 	git rev-parse --verify -q "$candidate" >/dev/null || continue
 	fork="$(git merge-base "$candidate" HEAD 2>/dev/null)" || continue
 	ahead="$(git rev-list --count "$fork..HEAD")"
-	if [ -z "$fewest" ] || [ "$ahead" -lt "$fewest" ]; then
+	if [[ -z "$fewest" ]] || [[ "$ahead" -lt "$fewest" ]]; then
 		nearest="$candidate"
 		fewest="$ahead"
 	fi

@@ -84,6 +84,8 @@ func TestABuyerEntersTheRoomReadsTheReleaseAndSpeaks(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	room := openRoomWithABuyer(t, e)
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.opened", "create", "deal_room")
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.participant_invited", "invite", "deal_room_participant")
 
 	var peek AnyMap
 	if status := publicCall(t, e, "POST", "/v1/public/rooms/peek", AnyMap{"credential": room.credential}, nil, &peek); status != http.StatusOK || peek["exchangeable"] != true {
@@ -123,6 +125,7 @@ func TestABuyerEntersTheRoomReadsTheReleaseAndSpeaks(t *testing.T) {
 	if status := e.Call(t, "PATCH", "/v1/deal-rooms/"+room.roomID, AnyMap{"title": "Renamed live"}, nil, &patched); status != http.StatusOK {
 		t.Fatalf("patch = %d %v", status, patched)
 	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.updated", "update", "deal_room")
 	if status := publicCall(t, e, "GET", "/v1/public/rooms/me", nil, bearer(token), &me); status != http.StatusOK {
 		t.Fatalf("me after rename = %d", status)
 	}
@@ -157,6 +160,7 @@ func TestABuyerEntersTheRoomReadsTheReleaseAndSpeaks(t *testing.T) {
 	if status := e.Call(t, "POST", "/v1/deal-rooms/"+room.roomID+"/pause", AnyMap{}, nil, nil); status != http.StatusOK {
 		t.Fatalf("pause = %d", status)
 	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.paused", "pause", "deal_room")
 	// A fresh map: decoding into the one above would keep its old "room" key.
 	var paused AnyMap
 	if status := publicCall(t, e, "GET", "/v1/public/rooms/me", nil, bearer(token), &paused); status != http.StatusOK || paused["access"] != "paused" || paused["room"] != nil {
@@ -182,8 +186,77 @@ func TestABuyerEntersTheRoomReadsTheReleaseAndSpeaks(t *testing.T) {
 	if status := e.Call(t, "POST", "/v1/deal-rooms/"+room.roomID+"/participants/"+participantID+"/revoke", AnyMap{}, nil, nil); status != http.StatusOK {
 		t.Fatalf("revoke = %d", status)
 	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.participant_revoked", "revoke", "deal_room_participant")
 	if status := publicCall(t, e, "GET", "/v1/public/rooms/me", nil, bearer(token), nil); status != http.StatusUnauthorized {
 		t.Fatalf("me after revoke = %d, want 401", status)
+	}
+}
+
+// Resuming, handing a seat a new link, closing and archiving each change a row.
+// That row, its audit row and the room's event commit in one transaction.
+func TestEachRoomLifecycleWriteCommitsItsAuditAndItsEventTogether(t *testing.T) {
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	room := openRoomWithABuyer(t, e)
+	path := "/v1/deal-rooms/" + room.roomID
+
+	if status := e.Call(t, "POST", path+"/pause", AnyMap{}, nil, nil); status != http.StatusOK {
+		t.Fatalf("pause = %d", status)
+	}
+	if status := e.Call(t, "POST", path+"/resume", AnyMap{}, nil, nil); status != http.StatusOK {
+		t.Fatalf("resume = %d", status)
+	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.resumed", "resume", "deal_room")
+
+	// The buyer's ask for a link is what the resend answers on the seat's own
+	// row, so that row is one the resend writes.
+	if status := publicCall(t, e, "POST", "/v1/public/rooms/link-request",
+		AnyMap{"email": room.email}, nil, nil); status != http.StatusAccepted {
+		t.Fatalf("link request = %d, want 202", status)
+	}
+	if status := e.Call(t, "POST", path+"/participants/"+participantOf(t, e, room)+"/resend",
+		AnyMap{}, nil, nil); status != http.StatusCreated {
+		t.Fatalf("resend = %d, want 201", status)
+	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.participant_credential_reissued", "invite", "deal_room_participant")
+
+	if status := e.Call(t, "POST", path+"/close", AnyMap{}, nil, nil); status != http.StatusOK {
+		t.Fatalf("close = %d", status)
+	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.closed", "close", "deal_room")
+
+	if status := e.Call(t, "DELETE", path, nil, nil, nil); status != http.StatusOK {
+		t.Fatalf("archive = %d", status)
+	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.archived", "archive", "deal_room")
+}
+
+// assertRoomWriteShape reads the room's newest event of one type, the audit row
+// its trace names and the row that audit row records. One transaction wrote all
+// three. A room's events follow the room, while the audit row records the room,
+// the seat or the thread the act changed.
+func assertRoomWriteShape(t *testing.T, e *apptest.AppEnv, roomID, eventType, action, auditedType string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, auditType string
+	if err := e.Owner.QueryRow(context.Background(), `
+		SELECT COALESCE((SELECT xmin::text FROM deal_room WHERE id = a.entity_id),
+		                (SELECT xmin::text FROM deal_room_participant WHERE id = a.entity_id),
+		                (SELECT xmin::text FROM deal_room_thread WHERE id = a.entity_id), 'no row'),
+		       a.xmin::text, a.action, a.entity_type, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, roomID).Scan(
+		&rowXact, &auditXact, &auditAction, &auditType, &eventXact); err != nil {
+		t.Fatalf("reading the room's %s event with its audit row: %v", eventType, err)
+	}
+	if auditAction != action || auditType != auditedType {
+		t.Errorf("the audit row beside %s records %q on a %s, want %q on a %s",
+			eventType, auditAction, auditType, action, auditedType)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the changed row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
 	}
 }
 
@@ -552,6 +625,7 @@ func TestTheConversationFlowsBothWaysAndADocumentIsNeverConfirmed(t *testing.T) 
 	if status := e.Call(t, "POST", "/v1/deal-rooms/"+room.roomID+"/threads/"+requiredID+"/resolve", nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("resolve = %d", status)
 	}
+	assertRoomWriteShape(t, e, room.roomID, "deal_room.thread_resolved", "resolve", "deal_room_thread")
 	// A resolved thread takes no more replies — a conflict with the thread's
 	// state rather than a fault in the reply, and answered as one.
 	if status := publicCall(t, e, "POST", "/v1/public/rooms/threads/"+requiredID+"/comments", AnyMap{"body": "one more"}, bearer(rita), nil); status != http.StatusConflict {

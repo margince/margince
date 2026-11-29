@@ -337,6 +337,7 @@ func TestAnAccrualIsApprovedThenPaid(t *testing.T) {
 		t.Fatalf("ledger after the win: %v %+v", err, page.Data)
 	}
 	entry := ids.From[ids.CommissionEntryKind](ids.UUID(page.Data[0].Id))
+	assertCommissionWriteShape(t, entry.UUID, "commission.accrued", "accrue")
 
 	approved, err := fx.ledger.Decide(admin, entry, commissions.DecideInput{Decision: commissions.DecisionApprove})
 	if err != nil {
@@ -345,6 +346,7 @@ func TestAnAccrualIsApprovedThenPaid(t *testing.T) {
 	if string(approved.Status) != commissions.StatusApproved {
 		t.Fatalf("status after approve = %q, want approved", approved.Status)
 	}
+	assertCommissionWriteShape(t, entry.UUID, "commission.decided", "approve")
 	paid, err := fx.ledger.Decide(admin, entry, commissions.DecideInput{Decision: commissions.DecisionPay})
 	if err != nil {
 		t.Fatalf("paying the approved accrual: %v", err)
@@ -352,8 +354,35 @@ func TestAnAccrualIsApprovedThenPaid(t *testing.T) {
 	if string(paid.Status) != commissions.StatusPaid {
 		t.Errorf("status after pay = %q, want paid", paid.Status)
 	}
+	assertCommissionWriteShape(t, entry.UUID, "commission.decided", "pay")
 	// Paying an entry twice is refused by the lifecycle, not by the row gate.
 	if _, err := fx.ledger.Decide(admin, entry, commissions.DecideInput{Decision: commissions.DecisionPay}); err == nil {
 		t.Error("paying an already-paid entry succeeded")
+	}
+}
+
+// assertCommissionWriteShape reads the entry's newest event of one type, the
+// audit row its trace names and the entry row. One transaction wrote all three,
+// and the audit row records the act on the entry.
+func assertCommissionWriteShape(t *testing.T, entry ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := OwnerConn(t).QueryRow(context.Background(), `
+		SELECT c.xmin::text, a.xmin::text, a.action, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN commission_entry c ON c.id = a.entity_id AND a.entity_type = 'commission'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2::text
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, entry).Scan(
+		&rowXact, &auditXact, &auditAction, &eventXact); err != nil {
+		t.Fatalf("reading the %s event with its audit row and the entry: %v", eventType, err)
+	}
+	if auditAction != action {
+		t.Errorf("the audit row beside %s records %q, want %q", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the entry, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
 	}
 }
