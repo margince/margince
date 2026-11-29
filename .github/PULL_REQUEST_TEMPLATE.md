@@ -14,6 +14,10 @@
      `make test-integration` if this touches tenant data, workspace isolation or the write shape.
      Name the manual flow you drove if the change has a runtime surface. -->
 
+<!-- Work in a draft PR, and mark it ready only after `make check` passes locally. A push to a
+     draft runs no gate. Each push to a ready PR starts a full CI run that the next push cancels. -->
+
+- [ ] I worked in draft, and marked this PR ready only after `make check` passed locally
 - [ ] `make check` is green
 - [ ] `make test-integration` is green (or: this change does not touch tenant data, workspace isolation or the write shape)
 - [ ] `make craft-static` reports no new `BLOCKER` findings

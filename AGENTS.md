@@ -168,8 +168,8 @@ because the sandbox may not see the host's key store. Every mutation on GitHub n
 Commands that only read (`git status`, `diff`, `log`) can run in the sandbox.
 
 1. Branch off `main`: `git switch -c <type>/<slug> origin/main`.
-2. Open a draft PR at your first push, so its `Closes #N` shows your claim, and push as you go. A
-   push to a draft skips every gate (its green `ci` proves nothing) and needs no local one.
+2. Work in a draft PR, opened at your first push so its `Closes #N` shows your claim. A draft push
+   skips every gate. Each push to a ready PR starts a CI run, and the next push cancels it.
 3. Before you mark the PR ready, run `make check`, `frontend/` and `craft static --strict` included.
    With write access, `gh workflow run ci.yml --ref <branch>` runs the same gate on GitHub instead.
    It tests the branch head, so merge `origin/main` first. `check` does not reach the integration
