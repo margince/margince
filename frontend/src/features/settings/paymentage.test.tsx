@@ -3,17 +3,14 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
-import {
-  installFetchStub,
-  jsonResponse,
-  StoryProviders,
-} from "../../testing/story-utils";
+import { render } from "../../testing/settings.testkit";
+import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { PaymentAgeSettings } from "./paymentage";
 
 type Settings = Pick<
@@ -51,11 +48,7 @@ function mount(writable: boolean, locks: Settings["locks"] = []) {
       return jsonResponse(settings);
     },
   });
-  render(
-    <StoryProviders>
-      <PaymentAgeSettings />
-    </StoryProviders>,
-  );
+  render(<PaymentAgeSettings />);
   return patches;
 }
 

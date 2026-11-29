@@ -138,18 +138,14 @@ function story(
   };
 }
 
-// Opens the custom role, so its drawer is what the frame shows.
-async function openFieldSales({
-  canvasElement,
-}: Readonly<{ canvasElement: HTMLElement }>) {
-  const canvas = within(canvasElement);
-  await userEvent.click(
-    await canvas.findByRole("button", { name: "Field sales" }),
+// The open role rides the address, so the drawer is what the frame shows.
+const openFieldSalesByAddress = () => {
+  globalThis.history.replaceState(
+    null,
+    "",
+    "#/settings/roles?role=custom_field_sales",
   );
-  await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-    name: "Field sales",
-  });
-}
+};
 
 const meta = {
   title: "Settings/People/Roles and permissions/Roles",
@@ -165,10 +161,7 @@ type Story = StoryObj<typeof meta>;
 export const RoleList: Story = { render: story(ROLE_ADMIN, ["admin"]) };
 
 export const RoleOpen: Story = {
-  play: async (context) => {
-    // state: RolesSettings takes no prop for the open role; a row press opens it
-    await openFieldSales(context);
-  },
+  beforeEach: openFieldSalesByAddress,
   render: story(ROLE_ADMIN, ["admin"]),
 };
 
@@ -176,32 +169,20 @@ export const RoleOpen: Story = {
 // stay apart or collapse into one grey.
 export const RoleOpenDark: Story = {
   globals: { theme: "dark" },
-  play: async (context) => {
-    // state: RolesSettings takes no prop for the open role; a row press opens it
-    await openFieldSales(context);
-  },
+  beforeEach: openFieldSalesByAddress,
   render: story(ROLE_ADMIN, ["admin"]),
 };
 
 // A reader holding only the read: every switch legible and none pressable,
 // no rename, no archive, no new role.
 export const ReadOnly: Story = {
-  play: async (context) => {
-    // state: RolesSettings takes no prop for the open role; a row press opens it
-    await openFieldSales(context);
-  },
+  beforeEach: openFieldSalesByAddress,
   render: story({ role_admin: ["read"] }, ["ops"]),
 };
 
 // A link that names a role opens its drawer on arrival.
 export const OpenFromLink: Story = {
-  beforeEach: () => {
-    globalThis.history.replaceState(
-      null,
-      "",
-      "#/settings/roles?role=custom_field_sales",
-    );
-  },
+  beforeEach: openFieldSalesByAddress,
   render: story(ROLE_ADMIN, ["admin"]),
 };
 
@@ -261,9 +242,6 @@ export const PhoneList: Story = {
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async (context) => {
-    // state: RolesSettings takes no prop for the open role; a row press opens it
-    await openFieldSales(context);
-  },
+  beforeEach: openFieldSalesByAddress,
   render: story(ROLE_ADMIN, ["admin"], MORE_ROLES),
 };

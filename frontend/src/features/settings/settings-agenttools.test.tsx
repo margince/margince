@@ -1,4 +1,7 @@
 /** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -66,9 +69,9 @@ function served(tools: readonly { name: string; title: string }[]) {
 it("names every tool by its Vietnamese catalog title once its group is open", async () => {
   const user = userEvent.setup();
   served(KEYS.map((name) => ({ name, title: `Source title of ${name}` })));
-  await user.click(
-    await screen.findByText(vietnameseCopy["passport.scope.read"]),
-  );
+  const group = await screen.findByText(vietnameseCopy["passport.scope.read"]);
+  await user.click(group);
+  expect(group.closest("summary")).toHaveAttribute("aria-expanded", "true");
   for (const key of KEYS) {
     expect(
       screen.getByText(vietnameseCopy[`tools.name.${key}`]),

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
 import { vi as vietnameseCopy } from "../../i18n/vi";
@@ -86,12 +86,21 @@ type Story = StoryObj<typeof AgentToolsCard>;
 // The groups at rest: one summary per permission, each with its count.
 export const Tools: Story = { render: story() };
 
+// The group's body is in the DOM while its <details> is shut, so only the
+// summary's own state says the press has landed.
+const expectGroupOpen = (canvasElement: HTMLElement, label: string) =>
+  waitFor(() =>
+    expect(
+      within(canvasElement).getByText(label).closest("summary"),
+    ).toHaveAttribute("aria-expanded", "true"),
+  );
+
 const openSendGroup = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
-  await userEvent.click(
-    await within(canvasElement).findByText(englishCopy["passport.scope.send"]),
-  );
+  const label = englishCopy["passport.scope.send"];
+  await userEvent.click(await within(canvasElement).findByText(label));
+  await expectGroupOpen(canvasElement, label);
 };
 
 export const ToolsDark: Story = {
@@ -157,7 +166,9 @@ export const SearchNarrows: Story = {
       }),
       "mail",
     );
-    await canvas.findByText("Send email");
+    await waitFor(() =>
+      expect(canvas.queryByText("Search records")).toBeNull(),
+    );
   },
 };
 
@@ -284,7 +295,7 @@ export const VietnameseTools: Story = {
     await userEvent.click(
       await canvas.findByText(vietnameseCopy["passport.scope.read"]),
     );
-    await canvas.findByText(vietnameseCopy["tools.name.change_my_settings"]);
+    await expectGroupOpen(canvasElement, vietnameseCopy["passport.scope.read"]);
   },
 };
 export const VietnameseSearch: Story = {
@@ -310,9 +321,12 @@ export const VietnameseSearch: Story = {
         ),
       }),
     );
-    await canvas.findByText(
-      `${vietnameseCopy["tools.sourceTitle"]}: Find records`,
-      { exact: true },
-    );
+    await canvas.findByRole("button", {
+      name: vietnameseCopy["tools.descriptionToggle"].replace(
+        "{tool}",
+        vietnameseCopy["tools.name.find_records"],
+      ),
+      expanded: true,
+    });
   },
 };

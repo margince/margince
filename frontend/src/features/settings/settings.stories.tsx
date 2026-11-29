@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { use } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
 import type { Route } from "../../lib/router";
@@ -238,16 +238,17 @@ const aiAccessRoutes = {
 
 async function openDevelopers(canvasElement: HTMLElement, tab?: string) {
   const canvas = within(canvasElement);
-  await userEvent.click(
-    await canvas.findByText(englishCopy["aiAccess.dev.title"]),
+  const title = await canvas.findByText(englishCopy["aiAccess.dev.title"]);
+  await userEvent.click(title);
+  // The section's body is in the DOM while it is shut, so the summary's own
+  // state is what says the press landed.
+  await waitFor(() =>
+    expect(title.closest("summary")).toHaveAttribute("aria-expanded", "true"),
   );
   if (tab !== undefined) {
     await userEvent.click(await canvas.findByRole("button", { name: tab }));
-    return;
+    await canvas.findByRole("button", { name: tab, pressed: true });
   }
-  await canvas.findByRole("button", {
-    name: englishCopy["aiAccess.dev.tab.passports"],
-  });
 }
 
 export const AiAccess: Story = {

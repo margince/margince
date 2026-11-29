@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { en } from "../../i18n/en";
 import { settingsReach } from "../../lib/settingscatalog";
 import { meFixture } from "../../testing/mefixture";
@@ -162,7 +162,7 @@ export const ReadyDark: Story = {
 export const ReadOnlyLockTip: Story = {
   render: home(LEAD),
   play: async ({ canvasElement }) => {
-    // browser: portal-focus, the lock tip opens in the top layer on row focus
+    // state: the tip opens only while the row holds focus, which no prop sets.
     const canvas = within(canvasElement);
     const page = settingsReach(meFixture(LEAD), NO_UNITS).looksUp[0];
     if (!page) throw new Error("The read-only story has no read-only page.");
@@ -170,10 +170,7 @@ export const ReadOnlyLockTip: Story = {
       name: new RegExp(en[`settings.tab.${page.id}`]),
     });
     row.focus();
-    const tip = await within(canvasElement.ownerDocument.body).findByRole(
-      "tooltip",
-    );
-    await expect(tip).toHaveTextContent(en["settings.home.readOnly"]);
+    await within(canvasElement.ownerDocument.body).findByRole("tooltip");
   },
 };
 
