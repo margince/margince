@@ -4,11 +4,13 @@
 package ai
 
 import (
+	"errors"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -65,12 +67,39 @@ func TestTheRouterWalksTheConfigsOrder(t *testing.T) {
 	}
 }
 
+func TestConfiguredSingleRungDoesNotFallBackAfterProviderError(t *testing.T) {
+	cfg, err := ParseRouting([]byte(strings.Replace(reorderedRouting, "[premium, cheap_cloud]", "[premium]", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := &fakeCallStore{}
+	router := assembleRouter(map[Tier]model.Client{
+		TierPremium:    stubClient{err: errors.New("premium down")},
+		TierCheapCloud: stubClient{resp: model.Response{Text: "cheap answer"}},
+	}, nil, ProfileCloudFrontier, stubMeter{}, unlimitedBudget{}, calls, nil, false, nil)
+	router.install(router.binding().withConfig(cfg, nil))
+	_, _, err = router.Complete(wsContext(t), TaskAgentLoop, model.Request{
+		Subjects: model.AboutNoContact("a scheduled run"), Messages: []model.Message{{Role: "user", Content: "hi"}},
+	})
+	if err == nil || len(calls.recorded) != 1 || calls.recorded[0].Tier != TierPremium {
+		t.Fatalf("premium-only task must fail on the sole attempt, got %v with %+v", err, calls.recorded)
+	}
+}
+
+func TestTheBudgetPolicyCanDemoteASingleRung(t *testing.T) {
+	order := []Tier{TierPremium}
+	got, degraded, err := budgetLadder(TaskAgentLoop, order, BandDegraded, time.Time{})
+	if err != nil || !degraded || !slices.Equal(got, []Tier{TierCheapCloud}) {
+		t.Fatalf("budget degradation returned %v, %v, %v", got, degraded, err)
+	}
+}
+
 // An order naming no task, or other than the task's own rungs, is refused.
-func TestATaskLadderOrderMustReorderARealTasksOwnRungs(t *testing.T) {
+func TestATaskLadderRequiresDistinctRungsFromARealTask(t *testing.T) {
 	for name, order := range map[string]string{
 		"an unknown task":    "  no_such_task: [premium, cheap_cloud]",
 		"a rung it lacks":    "  agent_loop: [frontier, cheap_cloud]",
-		"a rung left out":    "  agent_loop: [premium]",
+		"no rungs":           "  agent_loop: []",
 		"a rung named twice": "  agent_loop: [premium, premium, cheap_cloud]",
 	} {
 		raw := strings.Replace(reorderedRouting, "  agent_loop: [premium, cheap_cloud]", order, 1)
@@ -128,11 +157,8 @@ func TestAStockBindingAdoptsItsPresetsTaskOrderAndACustomOneDoesNot(t *testing.T
 	installed := stock
 	installed.TaskLadders = nil
 	adopted, ok := installed.WithStockTaskLadders()
-	premiumFirst := []Tier{TierPremium, TierCheapCloud}
-	for _, task := range premiumFirstTasks {
-		if !ok || !slices.Equal(adopted.Ladder(task), premiumFirst) {
-			t.Errorf("a stock Gemini install walks %s %v after adopting (%v), want %v", task, adopted.Ladder(task), ok, premiumFirst)
-		}
+	if !ok || !maps.EqualFunc(adopted.TaskLadders, stock.TaskLadders, slices.Equal) {
+		t.Fatalf("stock Gemini adopted %v (%v), want %v", adopted.TaskLadders, ok, stock.TaskLadders)
 	}
 
 	vertex, err := ParsePreset([]byte(stockPresets["gemini_vertex_eu.yaml"]))
@@ -161,7 +187,7 @@ func TestAStockBindingAdoptsItsPresetsTaskOrderAndACustomOneDoesNot(t *testing.T
 	ordered := stock
 	ordered.TaskLadders = map[Task][]Tier{TaskAgentLoop: TaskLadder(TaskAgentLoop)}
 	got, ok := ordered.WithStockTaskLadders()
-	if ok || slices.ContainsFunc(premiumFirstTasks, func(task Task) bool { return !slices.Equal(got.Ladder(task), TaskLadder(task)) }) {
+	if ok || !maps.EqualFunc(got.TaskLadders, ordered.TaskLadders, slices.Equal) {
 		t.Errorf("an install ordering one task itself was given %v; it adopts no part of the stock order", got.TaskLadders)
 	}
 }
@@ -182,7 +208,7 @@ func TestTheLeadTierAndTheCallFlowReadTheRoutersOrder(t *testing.T) {
 	steps := []FlowStep{{Tier: TierCheapCloud}, {Tier: TierPremium}, {Decision: true}}
 	slices.SortStableFunc(steps, func(a, b FlowStep) int { return routeOrder(order, a) - routeOrder(order, b) })
 	if !steps[0].Decision || steps[1].Tier != TierPremium || steps[2].Tier != TierCheapCloud {
-		t.Errorf("the call flow reads %+v, want the decision, then premium, then cheap_cloud", steps)
+		t.Errorf("the flow %v must put the removed fallback last", steps)
 	}
 	router := assembleRouter(map[Tier]model.Client{}, NewFakeClient(), ProfileCloudFrontier, &memMeter{}, StaticBudget(100),
 		&fakeCallStore{}, map[Tier]routeMeta{}, false, nil)
@@ -225,9 +251,6 @@ func TestAnAmbiguousOrEmptyStockOrderIsNotAdopted(t *testing.T) {
 		t.Errorf("a binding shared with a preset that orders nothing adopted %v", got.TaskLadders)
 	}
 }
-
-// premiumFirstTasks are the tasks the Gemini presets order premium first.
-var premiumFirstTasks = []Task{TaskAgentLoop, TaskNlSearch, TaskVoiceBuild}
 
 // taskLaddersBlock is a preset's task_ladders key and every rung order under it.
 var taskLaddersBlock = regexp.MustCompile(`(?m)^ *task_ladders:\n(?: {6}\w+: \[[a-z_, ]+\]\n)+`)

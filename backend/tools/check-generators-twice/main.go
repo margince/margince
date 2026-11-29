@@ -213,7 +213,12 @@ func details(p plan, out *log.Logger) {
 		out.Printf("  NOT RUN, no pnpm or frontend/node_modules: %s\n", g.Name)
 	}
 	for _, output := range slices.Sorted(maps.Keys(p.verified)) {
-		out.Printf("  not rewritten, named by tools/%s: %s\n", p.verified[output], output)
+		tool := p.verified[output]
+		if tool == "gen-perfdoc" {
+			out.Printf("  checked by contract drift: %s\n", output)
+			continue
+		}
+		out.Printf("  not rewritten, named by tools/%s: %s\n", tool, output)
 	}
 	for _, output := range slices.Sorted(maps.Keys(p.unrun)) {
 		out.Printf("  not checked, a tagged test writes it: %s\n", output)

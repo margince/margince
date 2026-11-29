@@ -532,6 +532,7 @@ describe("SettingsScreen RBAC surfaces", () => {
   });
 
   it("never re-discloses a passport's token on the Agents tab", async () => {
+    await SETTINGS_PAGE_VIEWS.agents.drawn({ tab: "" });
     render(<SettingsScreen route={settingsHref("agents")} />);
     await waitFor(() => expect(screen.getByText("Scout")).toBeTruthy());
     expect(screen.queryByText(/mgp_/)).toBeNull();
@@ -774,6 +775,7 @@ describe("SettingsScreen restructured pages", () => {
         },
       }),
     );
+    await SETTINGS_PAGE_VIEWS.privacy.drawn({ tab: "" });
     renderSettings("privacy");
     await waitFor(() =>
       expect(
