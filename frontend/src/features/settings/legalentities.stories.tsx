@@ -108,6 +108,7 @@ export const TwoEntitiesDark: Story = {
 export const NewEntityRefused: Story = {
   render: story(ADMIN, [DEFAULT]),
   play: async ({ canvasElement }) => {
+    // state: the field errors appear only after a submit; no arg reaches them.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", {

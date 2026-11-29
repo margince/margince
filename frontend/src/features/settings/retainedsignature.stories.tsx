@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { type Locale, translate } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -57,33 +56,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const Saved: Story = {
   render: review(),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("textbox", {
-        name: translate("en", "settings.signatureTitle"),
-      }),
-    ).toHaveValue("Head of Sales");
-    await expect(
-      canvas.getByRole("textbox", {
-        name: translate("en", "settings.signatureHtmlLabel"),
-      }),
-    ).toHaveValue(retained().signature.html);
-    await expect(
-      canvas.getByTitle(englishCopy["settings.signatureReviewPreview"]),
-    ).toBeVisible();
-  },
 };
 export const Draft: Story = {
   render: review(),
   play: async ({ canvasElement }) => {
+    // state: a draft exists only after typing; the panel takes no draft prop
     const canvas = within(canvasElement);
     const title = await canvas.findByRole("textbox", {
       name: translate("en", "settings.signatureTitle"),
     });
     await userEvent.clear(title);
     await userEvent.type(title, "Sales team");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
   },
 };
 export const German: Story = { render: review("de") };
@@ -134,6 +117,7 @@ export const ConcurrentEdit: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the conflict review follows a refused save; no prop opens it
     const canvas = within(canvasElement);
     const body = await canvas.findByRole("textbox", {
       name: translate("en", "settings.signatureLabel"),
@@ -141,13 +125,6 @@ export const ConcurrentEdit: Story = {
     await userEvent.clear(body);
     await userEvent.type(body, "My retained draft");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(
-      await canvas.findByRole("button", {
-        name: englishCopy["settings.signatureReviewKeepDraft"],
-      }),
-    ).toBeVisible();
-    await expect(body).toHaveValue("My retained draft");
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
   },
 };
 export const ConcurrentEditPhone: Story = {

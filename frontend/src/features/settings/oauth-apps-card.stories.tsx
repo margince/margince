@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { screen, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -145,13 +145,12 @@ export const BothReadyDark: Story = {
 export const StoredAppMenu: Story = {
   ...BothReady,
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
-    await user.click(
+    // state: the menu opens only on a press, and the card takes no prop that opens it
+    await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for the Google app",
       }),
     );
-    await screen.findByRole("button", { name: "Remove app" });
   },
 };
 

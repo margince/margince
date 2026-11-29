@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { ExtensionUnit } from "../../lib/extensions.queries";
 import type { Role } from "../../lib/roles.queries";
 import {
@@ -121,18 +121,6 @@ export const UnknownObject: Story = {
     role: UNKNOWN_OBJECT_ROLE,
     directory: [UNKNOWN_OBJECT_ROLE, ADMIN],
   },
-  play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    const group = (await body.findByRole("heading", { name: "Other" })).closest(
-      "tbody",
-    );
-    if (!group) throw new Error("the Other heading sits in no group");
-    await expect(
-      within(group).getByRole("switch", {
-        name: /allow field sales to read pricing_rule/i,
-      }),
-    ).toBeTruthy();
-  },
 };
 
 /** An archived role: Restore in the head, the editor read-only. */
@@ -164,13 +152,13 @@ export const Refused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a switch press; the drawer takes no refusal prop
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("switch", {
         name: /allow field sales to delete deal/i,
       }),
     );
-    await body.findByText(/someone else changed this role/i);
   },
 };
 

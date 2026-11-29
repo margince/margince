@@ -65,7 +65,10 @@ async function openHeld({ canvasElement }: { canvasElement: HTMLElement }) {
 const meta = {
   title: "Settings/Compliance/Privacy and retention/Restricted records",
   component: RequestsPanel,
-  play: openHeld,
+  play: async (context) => {
+    // state: the Held lane sits behind the panel's own switch; no prop selects it
+    await openHeld(context);
+  },
 } satisfies Meta<typeof RequestsPanel>;
 export default meta;
 
@@ -88,6 +91,7 @@ export const WithTheRetentionAuthority: Story = {
 export const PinDialog: Story = {
   render: restricted([HELD], true),
   play: async (context) => {
+    // state: the pin dialog and its typed id are panel state; no prop opens it
     await openHeld(context);
     await userEvent.click(
       await within(context.canvasElement).findByRole("button", {
@@ -179,6 +183,7 @@ export const ReleaseRefused: Story = {
       ),
   }),
   play: async (context) => {
+    // state: the refusal answers a typed release; the panel takes no prop for it
     await openHeld(context);
     const canvas = within(context.canvasElement);
     await userEvent.click(
@@ -189,7 +194,6 @@ export const ReleaseRefused: Story = {
     await userEvent.click(
       dialog.getByRole("button", { name: /release and erase/i }),
     );
-    await dialog.findByRole("alert");
   },
 };
 

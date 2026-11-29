@@ -166,6 +166,26 @@ it("shows each colleague's counts per kind and flags only a share the server fla
   expect(within(waiting).getByText("Ada Rep")).toBeInTheDocument();
 });
 
+it("marks a colleague who is no longer active beside their name", async () => {
+  stubRoutes({
+    "GET /admin/automatic-work-health": () =>
+      jsonResponse({
+        ...HEALTH,
+        colleagues: [{ ...HEALTH.colleagues[0], status: "deactivated" }],
+      }),
+  });
+
+  render(<AutomaticWorkHealthCard />);
+
+  const table = await screen.findByRole("table", {
+    name: englishCopy["settings.automaticWork"],
+  });
+  expect(within(table).getAllByText("Ada Rep (not active)")).not.toHaveLength(
+    0,
+  );
+  expect(within(table).queryByText("Ada Rep")).toBeNull();
+});
+
 it("asks for thirty days when the reader picks them", async () => {
   const sent = stubRoutes();
   const user = userEvent.setup();

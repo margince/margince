@@ -44,6 +44,7 @@ function searchPage(hits: readonly unknown[]) {
 }
 
 async function lookUpSender({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the lookup is a mutation with no auto-run, so only a submitted sender reaches its answer
   const canvas = within(canvasElement);
   const user = userEvent.setup();
   await user.type(canvas.getByLabelText(/^Sender/), "bettina@brandt.example");

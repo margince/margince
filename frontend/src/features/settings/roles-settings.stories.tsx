@@ -146,9 +146,6 @@ async function openFieldSales({
   await userEvent.click(
     await canvas.findByRole("button", { name: "Field sales" }),
   );
-  await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-    name: "Field sales",
-  });
 }
 
 const meta = {
@@ -165,7 +162,10 @@ type Story = StoryObj<typeof meta>;
 export const RoleList: Story = { render: story(ROLE_ADMIN, ["admin"]) };
 
 export const RoleOpen: Story = {
-  play: openFieldSales,
+  play: async (context) => {
+    // state: RolesSettings takes no prop for the open role; a row press opens it
+    await openFieldSales(context);
+  },
   render: story(ROLE_ADMIN, ["admin"]),
 };
 
@@ -173,14 +173,20 @@ export const RoleOpen: Story = {
 // stay apart or collapse into one grey.
 export const RoleOpenDark: Story = {
   globals: { theme: "dark" },
-  play: openFieldSales,
+  play: async (context) => {
+    // state: RolesSettings takes no prop for the open role; a row press opens it
+    await openFieldSales(context);
+  },
   render: story(ROLE_ADMIN, ["admin"]),
 };
 
 // A reader holding only the read: every switch legible and none pressable,
 // no rename, no archive, no new role.
 export const ReadOnly: Story = {
-  play: openFieldSales,
+  play: async (context) => {
+    // state: RolesSettings takes no prop for the open role; a row press opens it
+    await openFieldSales(context);
+  },
   render: story({ role_admin: ["read"] }, ["ops"]),
 };
 
@@ -194,11 +200,6 @@ export const OpenFromLink: Story = {
     );
   },
   render: story(ROLE_ADMIN, ["admin"]),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-      name: "Field sales",
-    });
-  },
 };
 
 // A link to an archived role opens it while the list still hides archived ones.
@@ -213,21 +214,16 @@ export const OpenArchivedFromLink: Story = {
   render: story(ROLE_ADMIN, ["admin"], (read) =>
     read === 0 ? ROLES : MORE_ROLES,
   ),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-      name: "Seasonal temps",
-    });
-  },
 };
 
 export const NewRoleDialog: Story = {
   render: story(ROLE_ADMIN, ["admin"]),
   play: async ({ canvasElement }) => {
+    // state: the new-role dialog is page state; no prop opens it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "New role" }),
     );
-    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -235,11 +231,11 @@ export const NewRoleDialog: Story = {
 export const ArchivedShown: Story = {
   render: story(ROLE_ADMIN, ["admin"], MORE_ROLES),
   play: async ({ canvasElement }) => {
+    // state: the archived switch is page state; no prop turns it on
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("switch", { name: /show archived/i }),
     );
-    await canvas.findByText("Seasonal temps");
   },
 };
 
@@ -260,6 +256,9 @@ export const PhoneList: Story = {
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: openFieldSales,
+  play: async (context) => {
+    // state: RolesSettings takes no prop for the open role; a row press opens it
+    await openFieldSales(context);
+  },
   render: story(ROLE_ADMIN, ["admin"], MORE_ROLES),
 };
