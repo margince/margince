@@ -337,7 +337,6 @@ reach features/settings/settings.privacy.tsx features/privacy/privacy.correction
 reach features/settings/settings.privacy.tsx features/privacy/privacy.purposes.tsx
 reach features/settings/settings.privacy.tsx features/privacy/privacy.tsx
 reach features/settings/settings.privacy.tsx features/privacy/retention.tsx
-reach features/settings/settings.test.tsx app/account.tsx
 reach features/settings/settings.test.tsx features/mail/composesignoff.tsx
 reach features/settings/settings.tsx features/ai/ai-admin.tsx
 reach features/settings/settings.tsx features/ai/ai-price-sync.tsx

@@ -3,22 +3,20 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AccountMenu } from "../../app/account";
 import { pickOption } from "../../design-system/select-testing";
 import { LOCALES, localeNameKey, translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import { settingsHref } from "../../lib/settingsrouting";
 import {
   pressProfileSave,
-  profileSave,
   render,
   settingsBackend,
 } from "../../testing/settings.testkit";
 import { SettingsScreen } from "./settings";
 
 // The Account tab's appearance and language: the two choices that change how
-// every other screen reads. Identity and sign-in on the same tab are in
-// settings.test.tsx.
+// every other screen reads. Identity and sign-in are in settings.test.tsx, and
+// the theme the account menu shares is in app/account.settings.test.tsx.
 
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
@@ -49,35 +47,6 @@ describe("the Account tab's appearance and language", () => {
         .getAllByRole("button")
         .map((option) => option.textContent),
     ).toEqual(["Light", "Dark", "System"]);
-  });
-
-  // One state with two faces, so both are on screen. Reading localStorage alone
-  // would pass for a row that writes the key and notifies nobody. So the real
-  // account menu is mounted beside the screen, and the check is that it follows.
-  it("shares the clicked theme with the account menu, with no Save", async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <SettingsScreen route={settingsHref("account")} />
-        <AccountMenu />
-      </>,
-    );
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    await user.click(
-      within(screen.getByRole("group", { name: "Appearance" })).getByRole(
-        "button",
-        { name: "Dark" },
-      ),
-    );
-    expect(profileSave()).toBeNull();
-
-    // The menu's own radio, read through the menu rather than through the store
-    // underneath it. `setThemeChoice` publishes to `useSyncExternalStore`
-    // subscribers, and this is one of them.
-    await user.click(screen.getByRole("button", { name: /account$/i }));
-    await user.click(await screen.findByRole("menuitem", { name: "Theme" }));
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
   });
 
   it("switches the language from the Account tab once the page is saved", async () => {
