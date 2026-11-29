@@ -78,11 +78,13 @@ export const ReadOnly: Story = {
 /** The drawer over the record: the reason, what is on record, the question. */
 export const Drawer: Story = {
   play: async ({ canvasElement }) => {
+    // state: the drawer opens from the Review button, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["notice.source.review"],
       }),
     );
+    await screen.findByRole("dialog");
   },
 };
 
@@ -154,6 +156,7 @@ export const ConfirmedNotice: Story = {
     },
   ],
   play: async ({ canvasElement }) => {
+    // state: the toast follows confirming a source review, which no prop does
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["notice.source.review"],

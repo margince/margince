@@ -23,12 +23,15 @@ import "slices"
 // ladder never names that rung. A certification report built from the ladder
 // alone would call the task covered with its degrade path unmeasured — an answer
 // a real deployment can reach, from a model nothing graded.
+func ServableTiers(task Task) []Tier { return servableFrom(taskLadders[task]) }
+
+// servableFrom is ServableTiers for an explicit ladder, such as the one rung a
+// pinned call is served from.
 //
 // Deterministic order: ladder rungs first, in ladder order, then the rungs only
 // the closure reaches, in AllTiers order. A caller printing this gets the same
 // row twice running.
-func ServableTiers(task Task) []Tier {
-	ladder := taskLadders[task]
+func servableFrom(ladder []Tier) []Tier {
 	if len(ladder) == 0 {
 		return nil
 	}

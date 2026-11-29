@@ -157,4 +157,38 @@ describe("How it stands", () => {
     expect(screen.getByText("Budget frozen")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("offers the latest word's History door only when the page can open it", () => {
+    const open = vi.fn();
+    const latest = {
+      byMargince: true,
+      kind: "Note",
+      when: "11 Aug",
+      text: "Win probability set to 40%",
+    };
+    const { rerender } = render(
+      <HowItStands
+        date="13 Aug"
+        verdict={{ word: "On track", tone: "success" }}
+        latest={{ ...latest, onOpen: open }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy["standing.latest.open"] }),
+    );
+    expect(open).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <HowItStands
+        date="13 Aug"
+        verdict={{ word: "On track", tone: "success" }}
+        latest={latest}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["standing.latest.open"],
+      }),
+    ).toBeNull();
+  });
 });

@@ -59,6 +59,7 @@ export const MODEL_SETUPS = {
       tiers: {
         cheap_cloud: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
@@ -70,6 +71,7 @@ export const MODEL_SETUPS = {
         },
         frontier: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
@@ -81,6 +83,7 @@ export const MODEL_SETUPS = {
         },
         local_small: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-26b-a4b-it",
           provider: "openai_compatible",
           routing: {
@@ -92,6 +95,7 @@ export const MODEL_SETUPS = {
         },
         premium: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {

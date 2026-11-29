@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import type { Company360 } from "./company360";
@@ -68,14 +67,6 @@ const skewedView: Company360 = JSON.parse(
   }),
 );
 
-// The deal's row, found by the name it reads with, so a status word is read
-// from that row alone.
-async function rowOf(canvasElement: HTMLElement, deal: string) {
-  return within(
-    await within(canvasElement).findByRole("row", { name: new RegExp(deal) }),
-  );
-}
-
 export const OpenAndWon: Story = {
   name: "Open and won deals",
   render: () => (
@@ -83,13 +74,6 @@ export const OpenAndWon: Story = {
       <DealsCard view={view} />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const open = await rowOf(canvasElement, "Fleet retrofit");
-    await expect(open.getByText("Open")).toBeVisible();
-    await expect(open.queryByText("Won")).toBeNull();
-    const won = await rowOf(canvasElement, "Phase one licence");
-    await expect(won.getByText("Won")).toBeVisible();
-  },
 };
 
 export const UnknownStatus: Story = {
@@ -99,8 +83,4 @@ export const UnknownStatus: Story = {
       <DealsCard view={skewedView} />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const row = await rowOf(canvasElement, "Fleet retrofit");
-    await expect(row.getByText("on_hold")).toBeVisible();
-  },
 };

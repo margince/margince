@@ -32,6 +32,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -188,6 +189,11 @@ type documentFieldsCase struct {
 // request in the shape-retry when the brain supports one, and a case that did
 // too would certify the answer a model gives after being told to try again.
 func (c *documentFieldsCase) Run(ctx context.Context, completer aitasks.Completer) (aitasks.Trace, error) {
+	src, err := c.sourceOn(ctx, completer)
+	if err != nil {
+		return aitasks.Trace{}, err
+	}
+	c.src = src
 	req := documentExtractRequest(c.src)
 	trace := aitasks.Trace{Requests: []model.Request{req}}
 	resp, err := completer.Complete(ctx, req)
@@ -196,6 +202,30 @@ func (c *documentFieldsCase) Run(ctx context.Context, completer aitasks.Complete
 	}
 	trace.Output = resp.Text
 	return trace, nil
+}
+
+// sourceOn is the source this case reads on the binding under test. A fixture's
+// bytes take the lane the engine gives a stored document of that type. So a
+// binding that cannot carry a PDF is measured on the text it would be sent. A
+// completer that cannot say what it carries keeps the fixture's own lane.
+func (c *documentFieldsCase) sourceOn(ctx context.Context, completer aitasks.Completer) (documentSource, error) {
+	carrier, ok := completer.(aitasks.Carrier)
+	if !ok || c.src.onTextLane() {
+		return c.src, nil
+	}
+	engine := DocumentExtractor{brain: carrier, pdf: processPDFReader}
+	meta := crmcontracts.Attachment{Filename: c.src.Filename}
+	src, refused, err := engine.sourceOf(ctx, meta, c.src.Part.MIME, c.src.Part.Bytes, dealFactsQuestion())
+	switch {
+	case err != nil:
+		return documentSource{}, fmt.Errorf("document_extract/fields: %w", err)
+	case refused != "":
+		return documentSource{}, fmt.Errorf("document_extract/fields: %w: %s", aitasks.ErrNotGiven, refused)
+	}
+	// The fixture hangs on no record; the engine's parent for a bare filename
+	// would name an activity the scenario never had.
+	src.Parent = c.src.Parent
+	return src, nil
 }
 
 // Evaluate applies the engine's own checks in the engine's own order — the

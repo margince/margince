@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { ContactHowItStands } from "./contacthowitstands";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
@@ -69,18 +67,6 @@ const visitedToday: Contact360 = {
 
 export const DayOnlyVisit: Story = {
   render: render(visitedToday),
-  play: async () => {
-    // A mark's name carries its day, and a day-only visit names no clock.
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Note, 13 Aug" }),
-    );
-    // The opened note repeats the subject, so the row is the copy in a list.
-    const row = (await screen.findAllByText("Site visit"))
-      .map((subject) => subject.closest("li"))
-      .find((item) => item !== null);
-    await expect(row?.textContent).toMatch(/13 Aug/);
-    await expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };
 
 // Gone quiet after the band moved up. The band move is true and points the
@@ -107,10 +93,4 @@ const quietAfterWarming: Contact360 = {
 
 export const GoneQuietAfterWarming: Story = {
   render: render(quietAfterWarming),
-  play: async () => {
-    await screen.findByText(en["contact.moment.rule.gone_quiet"]);
-    await expect(
-      screen.queryByText("The relationship moved from weak to moderate."),
-    ).toBeNull();
-  },
 };

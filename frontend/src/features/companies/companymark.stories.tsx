@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
@@ -80,6 +80,7 @@ export const BothMarksPhone: Story = {
 export const WideLogoMenuOpen: Story = {
   ...BothMarks,
   play: async ({ canvasElement }) => {
+    // state: the menu opens from the Edit pill, which no prop presses
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: englishCopy["settings.companyMarkEditWide"],
@@ -110,6 +111,7 @@ export const SquareIconUploading: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the upload goes in flight from choosing a file, which no prop does
     const region = await within(canvasElement).findByRole("region", {
       name: "Square icon",
     });
@@ -120,6 +122,9 @@ export const SquareIconUploading: Story = {
     await userEvent.upload(
       tile,
       new File(["png"], "icon.png", { type: "image/png" }),
+    );
+    await waitFor(() =>
+      expect(region.querySelector("[aria-busy=true]")).not.toBeNull(),
     );
   },
 };
@@ -198,6 +203,7 @@ export const TheServerRefusesTheWideLogo: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
       englishCopy["settings.companyMarkUploadFailedWide"],
@@ -216,6 +222,7 @@ export const TheServerRefusesTheSquareIcon: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Square icon");
     await within(canvasElement).findByText(
       englishCopy["settings.companyMarkUploadFailedIcon"],
@@ -234,6 +241,7 @@ export const TheServerRefusesBothImages: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Square icon");
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
@@ -263,6 +271,7 @@ export const TheServerRefusesAnSvgWithLiveText: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
       englishCopy["settings.companyMarkSvgText"],
@@ -287,6 +296,7 @@ export const TheServerRefusesAnSvgItCannotDraw: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
       englishCopy["settings.companyMarkSvgNotDrawable"],

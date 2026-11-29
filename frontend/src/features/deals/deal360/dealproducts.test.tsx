@@ -76,6 +76,25 @@ describe("the deal's products", () => {
     expect(await screen.findByText(/No products yet/)).toBeTruthy();
   });
 
+  it("says an emptied list takes the products from an accepted offer", async () => {
+    installFetchStub({
+      "GET /products": () =>
+        jsonResponse({ data: [], next_cursor: null, has_more: false }),
+      [`GET ${ROUTE}`]: () => jsonResponse({ data: [], tag: "empty" }),
+    });
+    show();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: englishCopy["deal.products.edit"],
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(englishCopy["deal.products.emptyTakesOffer"]),
+    ).toBeTruthy();
+  });
+
   it("tells a reader who may not see the products so, rather than showing none", async () => {
     installFetchStub({ [`GET ${ROUTE}`]: () => permissionDenied() });
     show();

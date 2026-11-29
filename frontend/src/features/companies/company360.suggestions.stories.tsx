@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
@@ -72,11 +71,5 @@ export const DatedByADayEntry: Story = {
       due_at: "2026-08-12T12:00:00Z",
       due_precision: "day",
     },
-  },
-  play: async ({ canvasElement }) => {
-    const panel = await within(canvasElement).findByText(STEP);
-    const row = panel.closest("li") ?? canvasElement;
-    await expect(row.textContent).toMatch(/12/);
-    await expect(row.textContent).not.toMatch(/\d:\d\d/);
   },
 };

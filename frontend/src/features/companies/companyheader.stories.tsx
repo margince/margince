@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { en as englishCopy } from "../../i18n/en";
@@ -239,11 +239,16 @@ export const CustomerAndPartner: Story = {
 export const MenuOpen: Story = {
   render: () => <Header view={withWayIn} />,
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to document.body, so it is reached through `screen`.
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["record.moreActions"],
       }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("company-full-history")).toBeVisible(),
     );
   },
 };
@@ -262,12 +267,17 @@ export const ArchivedAccount: Story = {
     />
   ),
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to document.body, so it is reached through `screen`
     // rather than a canvas-scoped query that would find nothing.
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["record.moreActions"],
       }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("company-full-history")).toBeVisible(),
     );
   },
 };

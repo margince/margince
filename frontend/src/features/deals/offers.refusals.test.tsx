@@ -175,6 +175,7 @@ describe("a line's cells", () => {
     expect(
       await screen.findByText("Discount % must be from 0% to 100%."),
     ).toBeTruthy();
+    expect(discount.getAttribute("aria-invalid")).toBe("true");
     expect(patched).toEqual([]);
   });
 });

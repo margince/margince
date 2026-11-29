@@ -116,6 +116,7 @@ export const MoreRoomsThanWeList: Story = {
 export const RevokingASeat: Story = {
   render: card(rooms([room()])),
   play: async () => {
+    // state: the confirmation opens from the Revoke button, which no prop presses
     await userEvent.click(
       await screen.findByRole("button", { name: englishCopy["access.revoke"] }),
     );

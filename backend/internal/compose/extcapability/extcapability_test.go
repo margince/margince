@@ -18,13 +18,20 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// lane is the model boundary: it records that it was reached.
-type lane struct{ calls int }
+// lane is the model boundary: it records that it was reached, and what with.
+type lane struct {
+	calls   int
+	carried []string
+	got     model.Request
+}
 
-func (l *lane) Complete(context.Context, model.Request) (model.Response, error) {
+func (l *lane) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	l.calls++
+	l.got = req
 	return model.Response{Text: "ok"}, nil
 }
+
+func (l *lane) AttachmentMIMEsFor(context.Context) []string { return l.carried }
 
 var oneMessage = extension.CompleteRequest{
 	Messages: []extension.Message{{Role: "user", Text: "hello"}}, NoContactData: "a fixed greeting",

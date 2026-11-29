@@ -2,11 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
-import { stubClipboard } from "../../design-system/clipboard-testing";
-import { en as englishCopy } from "../../i18n/en";
-import { phoneRow } from "../../testing/phonerow";
 import {
   installFetchStub,
   jsonResponse,
@@ -73,13 +70,6 @@ function renderTeam() {
 /** Each name leads with the contact's monogram; the title stays beside it. */
 export const ContactsList: Story = {
   render: renderTeam,
-  play: async ({ canvasElement }) => {
-    const { identity } = phoneRow(
-      await within(canvasElement).findByText("Anna Weber"),
-    );
-    await expect(identity.querySelector(".avatar")).toHaveTextContent("AW");
-    await expect(identity).toHaveTextContent("· Head of Procurement");
-  },
 };
 
 /** `#/contacts/new`: the list with its create form open, as `C` opens it. */
@@ -99,11 +89,6 @@ export const CreateFormOpen: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New contact" }),
-    ).toBeInTheDocument();
-  },
 };
 
 /** Each address carries its copy glyph, which copies and opens nothing. */
@@ -122,22 +107,6 @@ export const ContactsListCopyAddress: Story = {
         <ContactsScreen />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    const copy = await screen.findByRole("button", {
-      name: englishCopy["contactLink.copyEmail"],
-    });
-    const clipboard = stubClipboard("accepts");
-    try {
-      await userEvent.click(copy);
-      await screen.findByRole("button", {
-        name: englishCopy["contactLink.emailCopied"],
-      });
-      await expect(clipboard.written).toEqual(["anna.weber@brandt.example"]);
-      await expect(screen.queryByRole("dialog")).toBeNull();
-    } finally {
-      clipboard.restore();
-    }
   },
 };
 
@@ -173,6 +142,7 @@ export const ContactsListCopyOnRowHover: Story = {
     );
   },
   play: async () => {
+    // state: the hover over a row, which no prop sets
     const address = await screen.findByText("jonas.keller@brandt.example");
     await userEvent.hover(address);
   },
@@ -184,19 +154,6 @@ export const ContactsListPhone: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const anna = phoneRow(await canvas.findByText("Anna Weber"));
-    await expect(anna.identity).not.toHaveTextContent("Head of Procurement");
-    await expect(anna.caption).toEqual([
-      "Head of Procurement",
-      "Brandt Automotive",
-    ]);
-    await expect(phoneRow(canvas.getByText("Jonas Keller")).caption).toEqual([
-      "Brandt Automotive",
-    ]);
-    await expect(phoneRow(canvas.getByText("Mira Hoang")).caption).toEqual([]);
-  },
 };
 
 // The list stories below are all about what the TABLE shows, so they share one

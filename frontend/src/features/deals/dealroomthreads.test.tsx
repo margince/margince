@@ -12,7 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { ProblemError } from "../../lib/problem";
 import {
@@ -439,5 +439,40 @@ describe("a conversation the buyer can no longer see", () => {
     expect(
       screen.getAllByText(englishCopy["threads.hiddenFromBuyer"]),
     ).toHaveLength(1);
+  });
+});
+
+describe("the room panel's count", () => {
+  it.each([
+    ["en", "1,204"],
+    ["de", "1.204"],
+  ] as const)("is written in the reader's notation (%s)", (locale, count) => {
+    const roomThreads = Array.from({ length: 1204 }, (_, index) =>
+      thread({
+        id: `thread-${index}`,
+        document_id: null,
+        state: "resolved",
+        comments: [],
+      }),
+    );
+    render(
+      <LocaleProvider initial={locale}>
+        <DocumentBoard
+          title="Documents"
+          groups={[{ key: "contract", label: "Contract" }]}
+          documents={[DOCUMENT]}
+          threads={roomThreads}
+          empty="No documents yet"
+          verbs={{ mayRequireChange: false }}
+        />
+      </LocaleProvider>,
+    );
+
+    const room = screen.getByRole("region", {
+      name: translate(locale, "threads.roomTitle"),
+    });
+    expect(
+      within(room).getByText(count).closest(".panel-head .badge"),
+    ).not.toBeNull();
   });
 });

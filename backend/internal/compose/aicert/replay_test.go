@@ -26,6 +26,8 @@ func (a fixedAnswer) Complete(context.Context, model.Request) (model.Response, e
 	return model.Response{Text: string(a)}, nil
 }
 
+func (fixedAnswer) AttachmentMIMEs() []string { return nil }
+
 // journaledAnswer is a journal line for one run of sc on the widget site. Its
 // candidate said answer and its judge gave score, and it carries the evidence a
 // live run files.

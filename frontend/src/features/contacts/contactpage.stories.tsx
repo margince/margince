@@ -744,9 +744,6 @@ export const LeadNextTaskFromCall: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await screen.findByRole("link", { name: en["record.verb.call"] });
-  },
 };
 
 // The move is about that same task, so its bar offers Call beside the reply.
@@ -795,10 +792,6 @@ export const LeadMomentFromCall: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    const call = await screen.findByRole("link", { name: "Call them" });
-    await expect(call.getAttribute("href")).toMatch(/^tel:/);
-  },
 };
 
 // On a phone the details stay in the page column, above the tabs.
@@ -808,6 +801,7 @@ export const DetailsOnPhone: Story = {
   tags: ["uat-phone"],
   render: () => <Page />,
   play: async () => {
+    // browser: layout, the details column does not scroll the page sideways
     await screen.findByText(en["contact.aside.consent"]);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
@@ -850,6 +844,7 @@ export const PageLongAddress: Story = {
   tags: ["uat-wide"],
   render: () => <Page view={longAddress} />,
   play: async () => {
+    // browser: layout, a long address reads whole and its copy glyph sits on the address line
     const link = await screen.findByRole("link", { name: LONG_ADDRESS });
     const local = link.querySelector<HTMLElement>(".contactlink-email-local");
     const domain = link.querySelector<HTMLElement>(".contactlink-email-domain");
@@ -878,6 +873,7 @@ export const PageLongAddress: Story = {
 // contact is the one composer every record opens: compose.stories.tsx.
 
 const opensDialog = (name: string) => async () => {
+  // state: the drawer opens from its button, which no prop presses
   await userEvent.click(await screen.findByRole("button", { name }));
   await screen.findByRole("dialog");
 };

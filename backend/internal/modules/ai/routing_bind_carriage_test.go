@@ -139,3 +139,43 @@ func TestARungOnlyTheDegradePathReachesStillVetoesCarriage(t *testing.T) {
 			"handed to this task is refused the month the guardrail moves the call", got)
 	}
 }
+
+// A call pinned to one rung is served from that rung and the rungs it degrades
+// to. A sibling rung the pin excludes must not veto its carriage.
+func TestAPinnedCallCarriesWhatItsOwnRungCarries(t *testing.T) {
+	const twoRung = TaskRateExtract
+	if !slices.Equal(TaskLadder(twoRung), []Tier{TierPremium, TierCheapCloud}) {
+		t.Fatalf("this test needs the ladder [premium cheap_cloud]; %s has %v", twoRung, TaskLadder(twoRung))
+	}
+	router, err := NewRouter(RoutingConfig{
+		Profile: ProfileCloudFrontier,
+		Tiers: map[Tier]ProviderConfig{
+			TierPremium:    {Provider: providerOpenAICompatible, BaseURL: "https://x", Model: "text-only"},
+			TierCheapCloud: {Provider: providerAnthropic, Model: "c"},
+		},
+		Embeddings: EmbeddingsConfig{
+			ProviderConfig: ProviderConfig{Provider: providerGemini, Model: "e"},
+			Dimensions:     defaultEmbedDimensions,
+		},
+	}.WithKeys(allCloudKeys(t)), nil, nil, nil, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := map[string]struct {
+		pin  Tier
+		want []string
+	}{
+		"unpinned, the text-only rung vetoes":  {"", nil},
+		"pinned to the rung that carries PDFs": {TierCheapCloud, anthropicCarries},
+		"pinned to the text-only rung":         {TierPremium, nil},
+		"pinned to a rung the ladder lacks":    {TierFrontier, nil},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			ctx := WithTierPin(t.Context(), string(tc.pin))
+			if got := router.AttachmentMIMEsFor(ctx, twoRung); !slices.Equal(got, tc.want) {
+				t.Errorf("AttachmentMIMEsFor = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

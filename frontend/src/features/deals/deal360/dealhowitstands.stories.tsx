@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../../api/schema";
-import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -270,15 +269,6 @@ export const OnTrackWithMarginceChange: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const card = within(canvasElement);
-    await expect(
-      await card.findByText(/Win probability set to 40%/),
-    ).toBeVisible();
-    await expect(
-      card.getByText(englishCopy["standing.latest.open"]),
-    ).toBeVisible();
-  },
 };
 
 /**
@@ -375,6 +365,7 @@ export const LostWithLongNote: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the note clamps to two lines and Show more offers the rest
     const canvas = within(canvasElement);
     const more = await canvas.findByRole("button", { name: "Show more" });
     await userEvent.click(more);

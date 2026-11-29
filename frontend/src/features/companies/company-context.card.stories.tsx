@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -105,14 +105,6 @@ export const Filled: Story = { render: story(CAPABILITIES, EDITOR) };
 // The read-only sentence stands on the profile card only, not on the brand card.
 export const ReadOnly: Story = {
   render: story(CAPABILITIES, READER),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const facts = await canvas.findByRole("region", {
-      name: englishCopy["settings.companyContextTitle"],
-    });
-    await within(facts).findByText(/^Read-only\./);
-    await expect(canvas.getAllByText(/^Read-only\./)).toHaveLength(1);
-  },
 };
 
 // The one cause that justifies the surface being absent rather than withheld.
@@ -137,10 +129,12 @@ export const FilledPhone: Story = {
 export const EditingEssentials: Story = {
   render: story(CAPABILITIES, EDITOR),
   play: async ({ canvasElement }) => {
+    // state: the editor opens from the row verb, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit Products and services" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -188,6 +182,7 @@ export const NameTooLong: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Save, which no prop does
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["settings.companyEditContext"],

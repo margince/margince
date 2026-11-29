@@ -81,9 +81,11 @@ export const Correctable: Story = { render: fields(MAY_CORRECT) };
 export const Editing: Story = {
   render: fields(MAY_CORRECT),
   play: async ({ canvasElement }) => {
+    // state: the editor opens from the Edit button, which no prop presses
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(await canvas.findByRole("button", { name: "Edit" }));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -93,9 +95,11 @@ export const EditingDark: Story = {
   globals: { theme: "dark" },
   render: fields(MAY_CORRECT),
   play: async ({ canvasElement }) => {
+    // state: the editor opens from the Edit button, which no prop presses
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(await canvas.findByRole("button", { name: "Edit" }));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

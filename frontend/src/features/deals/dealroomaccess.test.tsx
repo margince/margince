@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { type WriteTo, WriteToProvider } from "../../lib/writeto";
@@ -242,6 +243,50 @@ describe("the invite form", () => {
 
     await user.type(email, "@example.com");
     expect(screen.queryByText("Enter an email address for Email.")).toBeNull();
+  });
+
+  it("says the one-time link was not copied when the clipboard is missing", async () => {
+    const user = userEvent.setup();
+    drawInvite(() =>
+      jsonResponse({
+        participant: {
+          id: "part-2",
+          room_id: ROOM.id,
+          full_name: "Dana Buyer",
+          email: "dana.buyer@brandt-automotive.example",
+          capability: "read",
+          delivery_state: "sent",
+          has_signed_in: false,
+          source: "manual",
+          captured_by: "u-me",
+          created_at: "2026-08-22T09:10:00Z",
+          updated_at: "2026-08-22T09:10:00Z",
+        },
+        credential: "one-time-credential",
+        queued: true,
+      }),
+    );
+    await user.type(screen.getByLabelText(/^Name/), "Dana Buyer");
+    await user.type(
+      screen.getByLabelText(/^Email/),
+      "dana.buyer@brandt-automotive.example",
+    );
+    await user.click(screen.getByRole("button", { name: "Invite" }));
+
+    const clipboard = stubClipboard("absent");
+    try {
+      await user.click(
+        await screen.findByRole("button", { name: "Copy link" }),
+      );
+      expect(
+        await screen.findByText(englishCopy["clipboard.copyFailedTitle"]),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(englishCopy["access.issued.copyFailed"]),
+      ).toBeTruthy();
+    } finally {
+      clipboard.restore();
+    }
   });
 
   it("says which empty field Invite needs", async () => {
