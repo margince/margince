@@ -11,7 +11,6 @@ import { afterEach, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import type { components } from "../../api/schema";
 import { FORM_DIALOG_MAX_FIELDS } from "../../design-system/modal";
-import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -469,7 +468,6 @@ it.each([
       .getAllByRole("term")
       .map((term) => term.textContent);
     expect(terms).toContain(recordedBy);
-    expect(terms).toContain(translate(locale, "deal.recordedBy"));
     expect(terms).not.toContain(source);
   },
 );

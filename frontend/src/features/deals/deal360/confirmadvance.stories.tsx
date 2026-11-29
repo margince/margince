@@ -231,8 +231,9 @@ const winWithoutContract = advance({
   signed: false,
 });
 
-// A win on a deal with no signed contract. The question is there from the
-// start, and Confirm waits for the answer instead of being refused for it.
+// A win on a deal with no signed contract. The question appears once the
+// contract read answers, and Confirm waits for the answer instead of being
+// refused for it.
 async function askedBeforeConfirm() {
   // state: the question arrives once the contract read answers
   const dialog = within(await screen.findByRole("dialog"));

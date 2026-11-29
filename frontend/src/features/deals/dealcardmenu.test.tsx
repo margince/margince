@@ -15,6 +15,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { askedToClose } from "./deal360/confirmadvance.testkit";
 import { DealsScreen } from "./deals";
 import {
+  backendWith,
   deal,
   dropOnStage,
   jsonResponse,
@@ -331,12 +332,14 @@ describe("deal card menu on the deals board", () => {
 function withColleague(
   backend: ReturnType<typeof stubBackend>,
   refusal?: Record<string, unknown>,
+  roster?: Response,
 ) {
   return (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : null;
     const url = request ? request.url : String(input);
     const method = request?.method ?? init?.method ?? "GET";
     if (method === "GET" && url.includes("/users")) {
+      if (roster) return Promise.resolve(roster.clone());
       return Promise.resolve(
         jsonResponse({
           data: [
@@ -706,23 +709,9 @@ describe("changing a deal's close date from its card", () => {
 
 // Answers a write with no answer, so the control that sent it shows its wait.
 function holdingPatch(backend: ReturnType<typeof stubBackend>) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const method = input instanceof Request ? input.method : init?.method;
-    return method === "PATCH"
-      ? new Promise<Response>(() => undefined)
-      : backend(input, init);
-  });
-}
-
-// Serves the colleague list the way the test says: a refusal or nobody.
-function withRoster(backend: ReturnType<typeof stubBackend>, answer: Response) {
-  return (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : String(input);
-    const method = input instanceof Request ? input.method : init?.method;
-    return (method ?? "GET") === "GET" && url.includes("/users")
-      ? Promise.resolve(answer.clone())
-      : backend(input, init);
-  };
+  return backendWith(backend, (_url, method) =>
+    method === "PATCH" ? new Promise<Response>(() => undefined) : undefined,
+  );
 }
 
 async function openOwnerList(user: ReturnType<typeof userEvent.setup>) {
@@ -833,8 +822,9 @@ describe("the owner list and close date dialog while a write is out", () => {
   it("says why the colleague list could not be read, not that it is empty", async () => {
     vi.stubGlobal(
       "fetch",
-      withRoster(
+      withColleague(
         stubBackend([deal({ owner_id: "u-me" })]),
+        undefined,
         jsonResponse(
           {
             title: "Forbidden",
@@ -857,8 +847,9 @@ describe("the owner list and close date dialog while a write is out", () => {
   it("says No match when nobody can be handed the deal", async () => {
     vi.stubGlobal(
       "fetch",
-      withRoster(
+      withColleague(
         stubBackend([deal({ owner_id: "u-me" })]),
+        undefined,
         jsonResponse({ data: [], page: { next_cursor: null } }),
       ),
     );

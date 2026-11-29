@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../../api/schema";
 import {
   installFetchStub,
@@ -124,7 +124,11 @@ export const LoggingRefused: Story = {
     if (host) {
       await userEvent.hover(host);
     }
-    await screen.findByRole("tooltip");
+    await waitFor(() =>
+      expect(screen.getByRole("tooltip")).toHaveTextContent(
+        englishCopy["record.roleReadsOnly"],
+      ),
+    );
   },
 };
 
@@ -142,7 +146,11 @@ export const ReadOnlyDeal: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await screen.findByRole("button", { name: "Add task" });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Add task" }),
+      ).toHaveAccessibleDescription(englishCopy["record.attachRefused"]),
+    );
   },
 };
 
@@ -156,7 +164,11 @@ export const ArchiveRefusedNotYours: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(screen.getByTestId("archive-record")).toHaveAccessibleDescription(
+        englishCopy["record.archiveRefused"],
+      ),
+    );
   },
 };
 

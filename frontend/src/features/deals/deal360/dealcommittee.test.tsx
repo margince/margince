@@ -335,6 +335,7 @@ describe("the buying committee, drawn", () => {
     });
     const theirs = within(side(en["deal.committee.theirTeam"]));
     expect(theirs.getAllByRole("listitem")).toHaveLength(2);
+    expect(theirs.queryByText("Ines Kraft")).toBeNull();
   });
 
   it("says a seat with no role and no touch has none set and is not engaged", () => {
