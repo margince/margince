@@ -6,15 +6,22 @@ import "@testing-library/jest-dom/vitest";
 import { composeStories } from "@storybook/react-vite";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import * as stories from "./contacthowitstands.stories";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const { DayOnlyVisit, GoneQuietAfterWarming } = composeStories(stories);
 
+// Fourteen hours ahead of UTC, so the stored noon is already the next day for
+// this reader. A day entry still reads its own date.
 it("names a visit logged by its day without a clock", async () => {
+  pretendReaderZone("Pacific/Kiritimati");
   render(<DayOnlyVisit />);
 
   await userEvent.click(

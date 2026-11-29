@@ -4,14 +4,18 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { company360 } from "../../testing/company.fixtures";
+import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { StoryProviders } from "../../testing/story-utils";
 import { ProposedNextSteps } from "./company360.suggestions";
 
 type Suggestion = components["schemas"]["Company360Suggestion"];
 
+// Fourteen hours ahead of UTC, so the stored noon is already the next day for
+// this reader. A day entry still reads its own date.
+beforeEach(() => pretendReaderZone("Pacific/Kiritimati"));
 afterEach(cleanup);
 
 const STEP = 'Agree the next step on "PIM rollout Phase 2"';
@@ -51,6 +55,6 @@ it("dates a step fired on a day entry by that day and shows no clock", async () 
   );
 
   await screen.findByText(STEP);
-  expect(container.textContent).toMatch(/12/);
+  expect(container.textContent).toMatch(/12\/08\/2026/);
   expect(container.textContent).not.toMatch(/\d:\d\d/);
 });

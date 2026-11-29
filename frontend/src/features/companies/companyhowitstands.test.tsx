@@ -4,10 +4,11 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import { company, company360 } from "../../testing/company.fixtures";
+import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -19,7 +20,10 @@ import { CompanyHowItStands } from "./companyhowitstands";
 type Company360 = components["schemas"]["Company360"];
 type Activity = components["schemas"]["Activity"];
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const written = {
   source: "manual",
@@ -87,7 +91,10 @@ function show(read: Company360, finance: Record<string, unknown> = paying) {
   );
 }
 
+// Fourteen hours ahead of UTC, so the stored noon is already the next day for
+// this reader. A day entry still reads its own date.
 it("names a visit logged by its day without a clock", async () => {
+  pretendReaderZone("Pacific/Kiritimati");
   show(
     view([
       wrote,
