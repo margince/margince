@@ -452,9 +452,7 @@ export function backendWith(
   ) => Promise<Response | undefined> | undefined,
 ) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = input instanceof Request ? input : null;
-    const url = new URL(request ? request.url : String(input), "https://t.l");
-    const method = request ? request.method : (init?.method ?? "GET");
-    return (await waits(url, method)) ?? base(input, init);
+    const { url, method } = new Request(input, init);
+    return (await waits(new URL(url), method)) ?? base(input, init);
   });
 }
