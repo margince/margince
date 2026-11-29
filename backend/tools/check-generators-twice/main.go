@@ -215,7 +215,7 @@ func details(p plan, out *log.Logger) {
 	for _, output := range slices.Sorted(maps.Keys(p.verified)) {
 		tool := p.verified[output]
 		if tool == "gen-perfdoc" {
-			out.Printf("  checked by contract drift: %s\n", output)
+			out.Printf("  not checked here, make drift checks it: %s\n", output)
 			continue
 		}
 		out.Printf("  not rewritten, named by tools/%s: %s\n", tool, output)

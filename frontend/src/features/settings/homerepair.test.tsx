@@ -226,6 +226,10 @@ it("shows the exact classification change and submits its server review token", 
       "Current: Requests action. Proposed: Information only.",
     ),
   ).toBeInTheDocument();
+  expect(await screen.findByText("Prepare account review")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Inspect" })).toBeEnabled(),
+  );
   fireEvent.click(
     screen.getByRole("button", { name: "Apply 1 reviewed change" }),
   );

@@ -55,12 +55,40 @@ describe("rendered assertions follow the catalog", () => {
       ),
     ).toEqual([]);
   });
+  it("follows a shared setup render declared after its test", () => {
+    expect(
+      found(
+        'describe("fixture", () => { it("renders", () => { screen.getByText("Nothing here"); }); beforeEach(() => render(<Demo label="Nothing here"/>)); });',
+      ),
+    ).toEqual([]);
+  });
   it("reports assertions when a matching fixture is unused or belongs to another test", () => {
     expect(
       found(
         'it("fixture", () => { render(<Demo label="Sign out of Margince"/>); }); it("copy", () => { const unused = {name:"Nothing here"}; render(<Demo/>); screen.getByText("Sign out of Margince"); screen.getByText("Nothing here"); });',
       ),
     ).toEqual(["Sign out of Margince", "Nothing here"]);
+  });
+  it("follows fixture text through a JSX expression and a scalar reference", () => {
+    expect(
+      found(
+        'it("a", () => { render(<Demo label={"Nothing here"}/>); screen.getByText("Nothing here"); }); it("b", () => { const label = "Nothing here"; render(<Demo label={label}/>); screen.getByText("Nothing here"); });',
+      ),
+    ).toEqual([]);
+  });
+  it("keeps an unrelated unused literal reportable next to a scalar fixture", () => {
+    expect(
+      found(
+        'it("a", () => { const label = "Nothing here"; const other = "Sign out of Margince"; render(<Demo label={label}/>); screen.getByText("Sign out of Margince"); });',
+      ),
+    ).toEqual(["Sign out of Margince"]);
+  });
+  it("stops at a destructured binding that shadows the outer fixture", () => {
+    expect(
+      found(
+        'const fixture = {name:"Nothing here"}; it("a", () => { const {fixture} = load(); render(<Demo item={fixture}/>); screen.getByText("Nothing here"); });',
+      ),
+    ).toEqual(["Nothing here"]);
   });
   it("catches regex matchers and presence and absence queries", () => {
     expect(

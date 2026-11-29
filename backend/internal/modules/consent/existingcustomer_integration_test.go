@@ -128,6 +128,30 @@ func (e *resolveEnv) declare(t *testing.T, entity ids.UUID, from time.Time, unti
 	return n
 }
 
+// assertNoticeWriteReadsBack reads the newest eventType on the notice and the
+// audit row its trace names. The notice row must share their transaction.
+func (e *resolveEnv) assertNoticeWriteReadsBack(t *testing.T, notice ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT n.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM existing_customer_notice n
+		  JOIN audit_log a ON a.entity_type = 'existing_customer_notice' AND a.entity_id = n.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE n.id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = n.id::text
+		 ORDER BY o.seq DESC LIMIT 1`, notice, eventType).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on notice %s with its audit row: %v", eventType, notice, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 // customerEnv is a contact under the route who bought from the default entity
 // two years ago, and a newsletter purpose, with nothing declared yet.
 func customerEnv(t *testing.T) (*resolveEnv, ids.UUID, time.Time) {
@@ -338,9 +362,11 @@ func TestADeclarationStatesAPastPeriodAndMarketingPurposes(t *testing.T) {
 	}
 
 	n := e.declare(t, e.defaultEntity(t), now.Add(-5*year), nil, newsletter)
+	e.assertNoticeWriteReadsBack(t, n.ID, "existing_customer_notice.created", "create")
 	if _, err := e.store.WithdrawCustomerNotice(e.consentAdminCtx(), n.ID, "wrong period"); err != nil {
 		t.Fatalf("withdrawing: %v", err)
 	}
+	e.assertNoticeWriteReadsBack(t, n.ID, "existing_customer_notice.withdrawn", "update")
 	if _, err := e.store.WithdrawCustomerNotice(e.consentAdminCtx(), n.ID, "again"); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a second withdrawal: err = %v, want not found", err)
 	}

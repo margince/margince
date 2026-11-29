@@ -352,6 +352,7 @@ func TestAMergedContactKeepsWhoClosedItsPromise(t *testing.T) {
 	if _, err := f.e.store.MergeContact(f.ctx, ids.From[ids.ContactKind](f.holder), ids.From[ids.ContactKind](survivor), nil); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
+	assertRecordWriteReadsBack(t, f.e.store, "contact", f.holder, "contact.merged", "merge")
 	var claims []crmcontracts.ConversationClaim
 	if err := f.e.store.tx(f.ctx, func(tx pgx.Tx) error {
 		var err error

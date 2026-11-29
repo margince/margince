@@ -423,7 +423,7 @@
   "approval.preview.billingMonths": "Kỳ thanh toán (tháng)",
   "approval.preview.createProject": "Tạo dự án, liên kết công ty được hiển thị làm khách hàng và ghi lại giai đoạn ban đầu.",
   "approval.preview.assignProjectKey": "Cấp mã dự án khi tạo dự án.",
-  "approval.preview.createDeal": "Tạo cơ hội trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
+  "approval.preview.createDeal": "Tạo deal trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
   "approval.preview.createCompany": "Cho phép bên đề xuất tạo công ty này một lần với các giá trị hiển thị. Quyền hiện tại và danh tính trùng được kiểm tra lại.",
   "approval.preview.workspaceVisible": "Bản ghi mới hiển thị trong tổ chức theo quyền truy cập bản ghi.",
   "approval.preview.geocodeConditional": "Nếu tính năng mã hóa địa lý được bật, hệ thống sẽ xếp hàng tra cứu tọa độ cho địa chỉ hiển thị.",

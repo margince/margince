@@ -68,6 +68,7 @@ it("requires an explicit reviewed workspace switch and preserves the service on 
   await user.click(change);
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(/History stays/)).toBeVisible();
+  expect(within(dialog).getByText(/Use Slack for your company/)).toBeVisible();
   await user.click(
     within(dialog).getByRole("button", { name: en["messenger.useService"] }),
   );

@@ -984,7 +984,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tạo dự án, liên kết công ty được hiển thị làm khách hàng và ghi lại giai đoạn ban đầu.",
   "approval.preview.assignProjectKey": "Cấp mã dự án khi tạo dự án.",
   "approval.preview.createDeal":
-    "Tạo cơ hội trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
+    "Tạo deal trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
   "approval.preview.createCompany":
     "Cho phép bên đề xuất tạo công ty này một lần với các giá trị hiển thị. Quyền hiện tại và danh tính trùng được kiểm tra lại.",
   "approval.preview.workspaceVisible":
@@ -12838,7 +12838,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.manualOptional": "Không bắt buộc. Để trống để bổ sung sau.",
   "ob.manual.display_name": "Khách hàng biết công ty bạn qua tên nào?",
   "ob.manual.display_nameHint":
-    "Tên quen thuộc hoặc tên deal, hiển thị khắp Margince.",
+    "Tên quen thuộc hoặc tên giao dịch, hiển thị khắp Margince.",
   "ob.manual.legal_name": "Tên pháp lý đầy đủ đã đăng ký là gì?",
   "ob.manual.legal_nameHint":
     "Ghi kèm loại hình pháp lý nếu có, ví dụ GmbH, Ltd, Inc. hoặc AG.",

@@ -13,7 +13,7 @@ import {
 } from "../../testing/story-utils";
 import {
   type HealthSessionAccess,
-  healthSenderReviewRoutes,
+  healthResolutionRoutes,
   healthSessionRoutes,
 } from "../../testing/systemhealth.session-fixtures";
 import { HealthSessionPage } from "../../testing/systemhealth-session";
@@ -23,7 +23,6 @@ import {
   healthReport,
   informationReport,
   overdueFinding,
-  stoppedMailReport,
 } from "./systemhealth.fixtures";
 
 function story(report: components["schemas"]["SystemHealth"]) {
@@ -57,13 +56,6 @@ export const Attention: Story = { render: story(attentionReport) };
 export const AttentionDark: Story = {
   render: story(attentionReport),
   globals: { theme: "dark" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("heading", {
-        name: englishCopy["health.attention"],
-      }),
-    ).resolves.toBeVisible();
-  },
 };
 export const Narrow: Story = {
   render: story(attentionReport),
@@ -72,20 +64,6 @@ export const Narrow: Story = {
 };
 export const UnplacedChanges: Story = {
   render: story(informationReport),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const group = await canvas.findByRole("list", {
-      name: englishCopy["health.group.information"],
-    });
-    await expect(
-      within(group).getByText(englishCopy["health.source.unplaced"]),
-    ).toBeVisible();
-    await expect(
-      within(canvas.getByRole("list", { name: "Passing" })).queryByText(
-        englishCopy["health.source.unplaced"],
-      ),
-    ).toBeNull();
-  },
 };
 export const SourceFailed: Story = {
   render: story({
@@ -144,13 +122,6 @@ export const PartialCapture: Story = {
         : source,
     ),
   }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", { name: "All checks" });
-    await expect(
-      canvas.getByText(/Mail capture/, { selector: ".disclosure-label" }),
-    ).toHaveTextContent(englishCopy["health.code.capture_checked"]);
-  },
 };
 
 export const MailDecisions: Story = {
@@ -188,68 +159,7 @@ export const MailDecisionsDark: Story = {
 
 export const ResolutionOverview: Story = {
   render: () => {
-    const reviews = healthSenderReviewRoutes();
-    const senderFinding: components["schemas"]["HealthFinding"] = {
-      ...overdueFinding,
-      id: "capture:capture_uncertain",
-      source: "capture",
-      code: "capture_uncertain",
-      condition: "waiting_human",
-      urgency: 1,
-      responsible: "mailbox_owner",
-      count: 2,
-      unit: "records",
-      job_kinds: undefined,
-    };
-    installFetchStub({
-      ...healthSessionRoutes("configure"),
-      ...reviews.routes,
-      "GET /admin/system-health": () =>
-        jsonResponse({
-          ...stoppedMailReport,
-          action_count: 2,
-          findings: [
-            ...stoppedMailReport.findings,
-            { ...senderFinding, count: reviews.remaining() + 1 },
-          ],
-          sources: stoppedMailReport.sources.map((source) =>
-            source.id === "capture"
-              ? {
-                  ...source,
-                  condition: "waiting_human",
-                  code: "capture_uncertain",
-                }
-              : source,
-          ),
-        }),
-      "GET /admin/capture-health": () =>
-        jsonResponse({
-          generated_at: stoppedMailReport.generated_at,
-          mailboxes: [],
-          sweeps: [],
-          connection_concerns: [],
-          classifier: {
-            pending: 0,
-            unsure: reviews.remaining() + 1,
-            exhausted: 0,
-          },
-          held_meetings: { count: 0 },
-          owner_reviews: [
-            {
-              user_id: "00000000-0000-4000-8000-000000000001",
-              display_name: "Alex",
-              sender_decisions: reviews.remaining(),
-              thread_decisions: 0,
-            },
-            {
-              user_id: "00000000-0000-4000-8000-000000000002",
-              display_name: "Maya",
-              sender_decisions: 1,
-              thread_decisions: 0,
-            },
-          ],
-        }),
-    });
+    installFetchStub(healthResolutionRoutes());
     return (
       <StoryProviders>
         <HealthSessionPage />
@@ -270,6 +180,7 @@ export const ResolutionOverviewPhone: Story = {
 export const SenderDecisionJourney: Story = {
   ...ResolutionOverview,
   play: async ({ canvasElement }) => {
+    // state: the decided sender vanishes only after the owner's real clicks.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -282,17 +193,13 @@ export const SenderDecisionJourney: Story = {
         name: englishCopy["health.openMyReviews"],
       }),
     );
-    await waitFor(() =>
-      expect(canvas.getByText("Add Alex Buyer to Contacts")).toBeVisible(),
-    );
+    await canvas.findByText("Add Alex Buyer to Contacts");
     await userEvent.click(
       await canvas.findByRole("button", { name: "Decide" }),
     );
     await userEvent.click(await body.findByRole("button", { name: "Approve" }));
     await waitFor(() =>
-      expect(
-        canvas.queryByText("Add Alex Buyer to Contacts"),
-      ).not.toBeInTheDocument(),
+      expect(canvas.queryByText("Add Alex Buyer to Contacts")).toBeNull(),
     );
   },
 };

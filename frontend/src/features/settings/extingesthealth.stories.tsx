@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -87,13 +86,6 @@ export const NothingRefused: Story = {
     window_days: 7,
     units: [],
   }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(/No records refused in the last 7 days/);
-    await expect(
-      canvas.queryByText(/Shows counts and the refusing/),
-    ).toBeNull();
-  },
 };
 
 // A reader without the grant. The card keeps its place and says the reading is

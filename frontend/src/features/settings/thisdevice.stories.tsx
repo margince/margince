@@ -38,6 +38,7 @@ export const Available: Story = { render: story(AVAILABLE) };
 export const Pending: Story = {
   render: story(AVAILABLE),
   play: async ({ canvasElement }) => {
+    // state: the pending install follows a press of Install; no arg sets it.
     const install = await within(canvasElement).findByRole("button", {
       name: en["settings.installAppAction"],
     });

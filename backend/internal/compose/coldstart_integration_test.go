@@ -362,6 +362,20 @@ func TestColdStartAcceptWritesProfileOntoCompany(t *testing.T) {
 	if _, err := svc.Decide(e.As(e.Rep2, nil, integration.AdminPerms), ids.From[ids.ApprovalKind](ids.UUID(proposal2.ProposalId)), false, nil); err != nil {
 		t.Fatalf("reject: %v", err)
 	}
+	var approvalXact, auditXact, eventXact string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT p.xmin::text, a.xmin::text, o.xmin::text
+		  FROM approval p
+		  JOIN audit_log a ON a.entity_type = 'approval' AND a.entity_id = p.id AND a.action = 'reject'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE p.id = $1 AND o.envelope->>'type' = 'coldstart.rejected' AND o.envelope #>> '{entity,id}' = p.id::text`,
+		ids.UUID(proposal2.ProposalId)).Scan(&approvalXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the rejection with its audit row: %v", err)
+	}
+	if auditXact != approvalXact || eventXact != approvalXact {
+		t.Errorf("the approval, audit and event were written by transactions %s, %s and %s; they must be one",
+			approvalXact, auditXact, eventXact)
+	}
 	var companies int
 	err = database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT count(*) FROM company`).Scan(&companies)

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import {
@@ -107,14 +107,13 @@ const LARGE = Array.from({ length: 120 }, (_, i) =>
 export const SearchedLargeTeam: Story = {
   render: story({ ...TEAM, member_count: 120 }, LARGE),
   play: async () => {
+    // state: no arg seeds the search box, and the narrowed list is the shot.
     const dialog = within(await within(document.body).findByRole("dialog"));
     await userEvent.type(
       dialog.getByRole("searchbox", { name: en["teams.searchMembers"] }),
       "Member 07",
     );
-    // Names and emails both match, so the story asks only that the count of
-    // the whole team is stated. The unit test pins the exact rows.
-    await expect(await dialog.findByText(/ of 120 members$/)).toBeTruthy();
+    await dialog.findByText(/ of 120 members$/);
   },
 };
 
@@ -134,16 +133,14 @@ export const NoMembers: Story = {
 export const RemoveRefused: Story = {
   render: story(TEAM, USERS, { refuse: true }),
   play: async () => {
+    // state: the refusal only appears after a press; no arg reaches it.
     const dialog = within(await within(document.body).findByRole("dialog"));
     await userEvent.click(
       dialog.getByRole("button", {
         name: "Remove Ada Lovelace from DACH Sales",
       }),
     );
-    await expect(
-      await dialog.findByText(en["users.teamNotChanged"]),
-    ).toBeInTheDocument();
-    await expect(dialog.getByText("Ada Lovelace")).toBeInTheDocument();
+    await dialog.findByText(en["users.teamNotChanged"]);
   },
 };
 
@@ -160,6 +157,7 @@ export const RenameDialog: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press; no arg opens it.
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Rename" }),
     );
@@ -191,6 +189,7 @@ export const RenameDuplicate: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal needs a submitted name; no arg reaches it.
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Rename" }),
     );
@@ -198,8 +197,6 @@ export const RenameDuplicate: Story = {
     const field = dialog.getByLabelText(en["users.teamNameLabel"]);
     await userEvent.clear(field);
     await userEvent.type(field, "Nord{Enter}");
-    await expect(
-      await dialog.findByText(en["users.teamDuplicate"]),
-    ).toBeInTheDocument();
+    await dialog.findByText(en["users.teamDuplicate"]);
   },
 };

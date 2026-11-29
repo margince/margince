@@ -4,7 +4,10 @@
 package main
 
 import (
+	"bytes"
+	"log"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -75,6 +78,14 @@ func TestAToolNamesAnOutputByAnyTrailingPartOfItsPath(t *testing.T) {
 		if _, got := namedBy(output, named); got != want {
 			t.Errorf("namedBy(%s) = %v, want %v", output, got, want)
 		}
+	}
+}
+
+func TestTheReportLeavesThePerfdocPageToTheDriftGate(t *testing.T) {
+	var report bytes.Buffer
+	details(plan{verified: map[string]string{"docs/reference/benchmark.md": "gen-perfdoc"}}, log.New(&report, "", 0))
+	if got := report.String(); !strings.Contains(got, "not checked here, make drift checks it: docs/reference/benchmark.md") {
+		t.Errorf("the report reads %q; it must say this run did not check the page", got)
 	}
 }
 
