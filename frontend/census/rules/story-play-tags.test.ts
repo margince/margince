@@ -331,13 +331,104 @@ export const Built = storyOf(async () => {});
     ]);
   });
 
-  it("fails a call whose function returns more than one value", () => {
-    const text = `${META}const pick = (a: boolean) => {\n  if (a) return async () => {};\n  return async () => {};\n};
+  it("checks each play a call may return on its own", () => {
+    const pick = (first: string, second: string) =>
+      `${META}const pick = (a: boolean) => {\n  if (a) return async () => {\n${first}\n  };\n  return async () => {\n${second}\n  };\n};
+export const Picked = { play: pick(true) };
+`;
+    expect(planted(pick("", ""))).toEqual([
+      expect.stringMatching(
+        /#Picked .*card\.stories\.tsx:3\): make the play's first/,
+      ),
+      expect.stringMatching(
+        /#Picked .*card\.stories\.tsx:6\): make the play's first/,
+      ),
+    ]);
+    expect(
+      planted(pick("// browser: keys", "// state: opened by hand")),
+    ).toEqual([]);
+  });
+
+  it("fails a call that may return a play or none", () => {
+    const text = `${META}const pick = (a: boolean) => {\n  if (a) return async () => {};\n  return undefined;\n};
 export const Picked = { play: pick(true) };
 `;
     expect(planted(text)).toEqual([
-      expect.stringMatching(/#Picked .*a call that returns no one function/),
+      expect.stringMatching(
+        /#Picked .*a value that picks between a play and none/,
+      ),
     ]);
+  });
+
+  it("follows each value a factory returns, past a type that drops the play", () => {
+    const text = `${META}type S = { args?: object; play?: () => Promise<void> };
+function storyOf(a: boolean): Omit<S, "play"> {
+  if (a) return { play: async () => {} };
+  return { play: async () => {} } as { args?: object };
+}
+export const Made = storyOf(true);
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(
+        /#Made .*card\.stories\.tsx:4\): make the play's first/,
+      ),
+      expect.stringMatching(
+        /#Made .*card\.stories\.tsx:5\): make the play's first/,
+      ),
+    ]);
+  });
+
+  it("fails a spread of a parameter or of a value typed by a type parameter", () => {
+    const findings = onDisk({
+      "merge.ts":
+        "export function merge<P, Q>(a: P, b: Q): P & Q {\n  return { ...a, ...b };\n}\n",
+      "card.stories.tsx": `import { merge } from "./merge";\n${META}export const Merged = merge({ args: {} }, { args: {} });\n`,
+    });
+    expect(findings).toEqual([
+      expect.stringMatching(
+        /#Merged .*its play is spread in from a parameter, which each caller fills/,
+      ),
+    ]);
+    expect(
+      planted(
+        `${META}function wrap<T extends object>(value: () => T) {\n  return { ...value() };\n}\nexport const Wrapped = wrap(() => ({}));\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /#Wrapped .*spread in from a value typed by a type parameter/,
+      ),
+    ]);
+  });
+
+  it("fails a play written later onto anything a story or meta reaches", () => {
+    const fn = "async () => {}";
+    const late = /a play assigned after its story/;
+    expect(
+      planted(
+        `${META}const Base = {};\nBase.play = ${fn};\nexport const S = { ...Base };\n`,
+      ),
+    ).toEqual([expect.stringMatching(late)]);
+    expect(
+      planted(
+        `${META}export const Open = {};\nconst ref = Open;\nref.play = ${fn};\n`,
+      ),
+    ).toEqual([expect.stringMatching(late)]);
+    expect(
+      planted(
+        `const base = {};\nbase.play = ${fn};\nexport default { title: "P", ...base };\nexport const A = {};\n`,
+      ),
+    ).toEqual([expect.stringMatching(late)]);
+    expect(
+      planted(
+        `${META}const def = Object.defineProperty;\nexport const S = {};\ndef(S, "play", { value: ${fn} });\n`,
+      ),
+    ).toEqual([expect.stringMatching(late)]);
+    expect(
+      onDisk({
+        "shared.ts": "export const shared = {};\n",
+        "card.stories.tsx": `import { shared } from "./shared";\n${META}shared.play = ${fn};\nexport const S = { ...shared };\n`,
+      }),
+    ).toEqual([expect.stringMatching(late)]);
   });
 
   it("fails a play no story reaches, and one assigned after its story", () => {
@@ -400,25 +491,39 @@ const Z = {};
 `;
     expect(planted(`${head}${META}export const Open = c ? A : Z;\n`)).toEqual([
       expect.stringMatching(
-        /#Open .*a story built from a value that picks between plays/,
+        /#Open .*a story built from a value that picks between a play and none/,
       ),
     ]);
     expect(
       planted(`${head}${META}export const Open = { ...(c ? A : Z) };\n`),
     ).toEqual([
       expect.stringMatching(
-        /#Open .*spread in from a value that picks between plays/,
+        /#Open .*spread in from a value that picks between a play and none/,
       ),
     ]);
     expect(
       planted(`${head}export default c ? A : Z;\nexport const Open = {};\n`),
     ).toEqual([
       expect.stringMatching(
-        /#Open .*a meta built from a value that picks between plays/,
+        /#Open .*a meta built from a value that picks between a play and none/,
       ),
     ]);
     expect(planted(`${head}${META}export const Same = c ? A : A;\n`)).toEqual([
       expect.stringMatching(/#Same .*make the play's first/),
+    ]);
+  });
+
+  it("checks each play of a value that picks between two on its own", () => {
+    const pair = (a: string, b: string) => `declare const c: boolean;
+const A = { play: async () => {\n${a}\n} };
+const B = { play: async () => {\n${b}\n} };
+${META}export const Open = c ? A : B;
+`;
+    expect(planted(pair("// browser: keys", "// browser: drag"))).toEqual([]);
+    expect(planted(pair("", "// browser: drag"))).toEqual([
+      expect.stringMatching(
+        /#Open .*card\.stories\.tsx:2\): make the play's first/,
+      ),
     ]);
   });
 

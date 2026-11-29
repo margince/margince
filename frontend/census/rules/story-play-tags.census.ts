@@ -219,7 +219,7 @@ export const untaggedKeys = (census: PlayCensus): string[] =>
     .filter(
       ({ play }) =>
         play.kind === "function" &&
-        tagOf(openingComment(play.fn)) === "untagged",
+        play.fns.some((fn) => tagOf(openingComment(fn)) === "untagged"),
     )
     .map(({ key }) => key)
     .sort(stable);
@@ -254,14 +254,17 @@ export function playFindings(
         `${key} (${where(play.at)}): its play is ${play.why}, which this rule cannot follow to a function; name the function, or a call that returns one`,
       );
     } else if (play.kind === "function") {
-      const tag = tagOf(openingComment(play.fn));
-      if (typeof tag === "object") {
-        held.add(key);
-        out.add(`${where(play.fn)}: the play's first line ${tag.problem}`);
-      } else if (tag === "untagged" && !waivers.lines.has(key)) {
-        out.add(
-          `${key} (${where(play.fn)}): make the play's first body line \`// browser: <behavior>\` or \`// state: <why>\`, or move its check to a lower layer`,
-        );
+      // Each function a story may run is checked on its own.
+      for (const fn of play.fns) {
+        const tag = tagOf(openingComment(fn));
+        if (typeof tag === "object") {
+          held.add(key);
+          out.add(`${where(fn)}: the play's first line ${tag.problem}`);
+        } else if (tag === "untagged" && !waivers.lines.has(key)) {
+          out.add(
+            `${key} (${where(fn)}): make the play's first body line \`// browser: <behavior>\` or \`// state: <why>\`, or move its check to a lower layer`,
+          );
+        }
       }
     }
   }
