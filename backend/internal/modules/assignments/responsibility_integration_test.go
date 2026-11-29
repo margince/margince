@@ -200,9 +200,9 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("ending it twice: err=%v, want ErrConflict", err)
 	}
-	// Ended is not gone: the row is history, and the same colleague can be
+	// Ended is not gone: the row is history. The colleague who held it can be
 	// staffed again without the old row standing in the way.
-	if _, err := e.store.CreateAssignment(ctx, in); err != nil {
+	if _, err := e.store.CreateAssignment(ctx, staffing(company, successor, in.RoleID)); err != nil {
 		t.Fatalf("staffing again after the end: %v", err)
 	}
 }

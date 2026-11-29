@@ -20,8 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
 
-// configWrite is what one pipeline or stage change leaves. Its event names the
-// entity, and the audit row its trace names is filed against the row it wrote.
+// configWrite is what one pipeline or stage change leaves. Its event and the
+// audit row its trace names are both filed against the row it wrote.
 type configWrite struct {
 	event, entity, action, auditEntity string
 }
@@ -41,9 +41,9 @@ func assertConfigWriteReadsBack(t *testing.T, owner *pgx.Conn, w configWrite) {
 		&eventXact, &auditXact, &action, &entityType, &entityID); err != nil {
 		t.Fatalf("reading back the %s event on %s with its audit row: %v", w.event, w.entity, err)
 	}
-	if action != w.action || entityType != w.auditEntity {
-		t.Fatalf("the %s event names an audit row of %s on %s, want %s on %s",
-			w.event, action, entityType, w.action, w.auditEntity)
+	if action != w.action || entityType != w.auditEntity || entityID != w.entity {
+		t.Fatalf("the %s event names an audit row of %s on %s %s, want %s on %s %s",
+			w.event, action, entityType, entityID, w.action, w.auditEntity, w.entity)
 	}
 	var rowXact string
 	if err := owner.QueryRow(ctx, `SELECT xmin::text FROM `+pgx.Identifier{w.auditEntity}.Sanitize()+
