@@ -93,7 +93,11 @@ jobs:
           unlinked=$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/commits" \
             --jq '.[] | select(.author.login == null and (.commit.author.name | IN(env.AUTHOR_NAMES | split(" ")[]))) | .sha')
           unlisted=$(grep -vxF -f <(tr ' ' '\n' <<<"$STAFF_COMMITS") <<<"$unlinked" || true)
-          if [ -n "$unlinked" ] && [ -z "$unlisted" ]; then
+          # The action matches one name list against linked logins too, so a
+          # stranger whose login spells a staff name must not ride on the entry.
+          clash=$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/commits" \
+            --jq '.[] | select(.author.login != null and (.author.login | ascii_downcase | IN(env.AUTHOR_NAMES | ascii_downcase | split(" ")[]))) | .sha')
+          if [ -n "$unlinked" ] && [ -z "$unlisted" ] && [ -z "$clash" ]; then
             echo "names=,${AUTHOR_NAMES// /,}" >> "$GITHUB_OUTPUT"
           fi
       # The link a contributor reads is the commit that last changed CLA.md, never
