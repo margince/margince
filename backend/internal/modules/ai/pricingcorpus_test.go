@@ -26,8 +26,7 @@ func shippedRoutingConfigPaths(root string) ([]string, error) {
 	command.Env = pricingGitEnvironment()
 	out, err := command.Output()
 	if err != nil {
-		var failed *exec.ExitError
-		if errors.As(err, &failed) {
+		if failed, ok := errors.AsType[*exec.ExitError](err); ok {
 			return nil, fmt.Errorf("list shipped configurations: %w: %s", err, strings.TrimSpace(string(failed.Stderr)))
 		}
 		return nil, fmt.Errorf("list shipped configurations: %w", err)
