@@ -24,8 +24,24 @@ const WRITERS = new Map<string, "key" | "members">([
   ["defineProperty", "key"],
   ["assign", "members"],
   ["defineProperties", "members"],
+  ["set", "key"],
 ]);
 const OWNERS = new Set(["ObjectConstructor", "Reflect", "Object"]);
+
+/** The places a destructuring assignment writes to. */
+function targetsOf(
+  pattern: ts.ArrayLiteralExpression | ts.ObjectLiteralExpression,
+): ts.Expression[] {
+  if (ts.isArrayLiteralExpression(pattern)) {
+    return pattern.elements.map((item) =>
+      ts.isSpreadElement(item) ? item.expression : item,
+    );
+  }
+  return pattern.properties.flatMap((member) => {
+    if (ts.isPropertyAssignment(member)) return [member.initializer];
+    return ts.isSpreadAssignment(member) ? [member.expression] : [];
+  });
+}
 
 /** The interface or namespace a library declaration sits in. */
 function holderOf(declared: ts.Node): string | undefined {
@@ -94,7 +110,22 @@ export class PlayWrites {
     ) {
       return false;
     }
-    const left = node.left;
+    return this.writesInto(node.left, node.right);
+  }
+
+  // `value` is undefined inside a destructuring, where any value may land.
+  private writesInto(
+    left: ts.Expression,
+    value: ts.Expression | undefined,
+  ): boolean {
+    if (
+      ts.isArrayLiteralExpression(left) ||
+      ts.isObjectLiteralExpression(left)
+    ) {
+      return targetsOf(left).some((target) =>
+        this.writesInto(target, undefined),
+      );
+    }
     if (ts.isPropertyAccessExpression(left)) {
       return left.name.text === "play" && !this.platform(left.expression);
     }
@@ -105,7 +136,7 @@ export class PlayWrites {
     // must also be typed with a play, which a map such as a route table is not.
     return (
       mayBePlayKey(key, this.checker) &&
-      this.mayBeFunction(node.right) &&
+      (value === undefined || this.mayBeFunction(value)) &&
       this.typedWithPlay(left.expression)
     );
   }
@@ -174,13 +205,19 @@ export class PlayWrites {
       if (!WRITERS.has(value.name.text)) return undefined;
       return this.declaredWriter(value.name, seen);
     }
+    if (ts.isElementAccessExpression(value)) {
+      const name = keyText(value.argumentExpression, this.checker);
+      return name !== undefined && WRITERS.has(name)
+        ? this.declaredWriter(value.argumentExpression, seen)
+        : undefined;
+    }
     return ts.isIdentifier(value)
       ? this.declaredWriter(value, seen)
       : undefined;
   }
 
   private declaredWriter(
-    name: ts.Identifier | ts.MemberName,
+    name: ts.Node,
     seen: Set<ts.Node>,
   ): "key" | "members" | undefined {
     const found = this.checker.getSymbolAtLocation(name);

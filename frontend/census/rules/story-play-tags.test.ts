@@ -611,6 +611,20 @@ assign(S, { args: {}, play: ${fn} });
     expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "8", "10"]);
   });
 
+  it("fails Reflect.set, a destructuring target and a computed writer", () => {
+    const text = `${META}export const S = {} as { play?: unknown; args?: unknown };
+Reflect.set(S, "play", ${fn});
+[S.play] = [${fn}];
+({ a: S.play } = { a: ${fn} });
+[...S["play"]] = [];
+Object["defineProperty"](S, "play", { value: ${fn} });
+Reflect["set"](S, "play", ${fn});
+const m = new Map<string, unknown>();
+m.set("play", ${fn});
+`;
+    expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "7", "8"]);
+  });
+
   it("fails the shapes a reachability walk missed", () => {
     const text = `${META}export const A = {};
 export const B = {};

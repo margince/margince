@@ -27,6 +27,12 @@ import {
 // The tag is the first comment of the body, blank lines before it allowed. A
 // play that wraps another function is tagged once, and owns the reason for all.
 
+// The later-write check does not follow a dynamic import(), nor see a play
+// built through Object.fromEntries. A target cast to a DOM type gets the
+// platform's exemption. A plain string key counts only with a function into a
+// target typed with a play. A mocked .play on a non-DOM object in a module a
+// story imports is a finding. Type the mock as the element, or keep it out.
+
 export const BEHAVIORS = [
   "layout",
   "portal-focus",
