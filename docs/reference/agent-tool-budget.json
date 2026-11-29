@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54164,
+    "tokens": 54161,
     "median_tool_tokens": 807,
-    "mean_tool_tokens": 1128
+    "mean_tool_tokens": 1127
   },
   "agents": [
     {
@@ -204,7 +204,7 @@
     },
     {
       "name": "decide_approvals",
-      "tokens": 490
+      "tokens": 486
     },
     {
       "name": "list_approvals",

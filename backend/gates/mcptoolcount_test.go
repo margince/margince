@@ -132,9 +132,9 @@ const publishedToolCeiling = 48
 // update_record's why, change_compliance's routes and the sweep's text. Raised
 // to 250,900 for the link suggestion queue's three actions, which an agent
 // reads and decides for its colleague. Raised to 251,000 for pipeline_ids.
-// Raised to 251,400 for merge_alternative, which every approval result shape
-// carries, and one sentence of decide_approvals text.
-const publishedCatalogByteCeiling = 251_400
+// Raised to 251,150 for read_approval's merge_alternative and one sentence of
+// decide_approvals text.
+const publishedCatalogByteCeiling = 251_150
 
 type mcpInfoFile struct {
 	Totals struct {

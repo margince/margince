@@ -48,8 +48,7 @@ var decideApprovalCopy = toolCopy{
 		"rejection cannot be taken back. You may approve your own " +
 		"proposal only when it is a change that would have gone straight through but for a human's " +
 		"earlier edit (no deal close, no relink, no tag merge, no schema change, no send); the rest " +
-		"is theirs to release in the CRM. Approving a vCard card creates a separate contact " +
-		"even if it offers a merge; leave it for the colleague. An item already answered, or lapsed, is reported as such " +
+		"is theirs to release in the CRM. An item already answered, or lapsed, is reported as such " +
 		"and nothing is written.",
 	Instead: "read_approval when they have not seen what it holds; decide_approval_bundle for every " +
 		"proposal one act staged.",
@@ -80,8 +79,7 @@ var decideApprovalsCopy = toolCopy{
 		"rejection cannot be taken back. You may approve your own " +
 		"proposal only when it is a change that would have gone straight through but for a human's " +
 		"earlier edit (no deal close, no relink, no tag merge, no schema change, no send); the rest " +
-		"is theirs to release in the CRM. Approving a vCard card creates a separate contact " +
-		"even if it offers a merge; leave it for the colleague. An item already answered, or lapsed, is reported as such " +
+		"is theirs to release in the CRM. A vCard card approved here becomes a separate contact; leave it to the colleague to merge. An item already answered, or lapsed, is reported as such " +
 		"and nothing is written; each bundle member is answered and reported on its own, and a " +
 		"bundle holding none of theirs reads as not found.",
 	Instead: "read_approval when they have not seen what it holds; list_approvals is where both " +

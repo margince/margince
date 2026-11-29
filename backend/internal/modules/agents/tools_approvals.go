@@ -98,10 +98,9 @@ type StagedApproval struct {
 	// sentence for one that is not ready, such as who must decide it instead.
 	PreviewState string `json:"preview_state,omitempty"`
 	PreviewNote  string `json:"preview_note,omitempty"`
-	// MergeAlternative is set on a waiting vcard_create card whose import saw
-	// a contact it resembles that this caller may read. It is a fact for the
-	// reader: only the colleague can choose the merge, an agent cannot.
-	MergeAlternative *MergeAlternative `json:"merge_alternative,omitempty"`
+	// MergeCandidate is what read_approval turns into merge_alternative. It
+	// stays off the wire here so the other approval results do not carry it.
+	MergeCandidate *MergeAlternative `json:"-"`
 	// Preview is the card's preview as the engine answered it, which
 	// read_approval puts in words.
 	Preview *crmcontracts.ApprovalPreview `json:"-"`
@@ -301,7 +300,7 @@ func (t readApprovalTool) Spec() mcp.ToolSpec {
 		InputSchema: schema(`{"type":"object","required":["staged_action_id"],"properties":{
 			"staged_action_id":{"type":"string","format":"uuid","description":"From list_approvals."}},
 			"additionalProperties":false}`),
-		OutputSchema: schemaFor[StagedApproval](),
+		OutputSchema: schemaFor[readApprovalResult](),
 		// The card is the second renderer of a queue answer the text already
 		// gives; model-only, because the tools it acts through are named in
 		// apps/actions.json and reading the queue is not one of them.
@@ -322,13 +321,10 @@ func (t readApprovalTool) Handle(ctx context.Context, in json.RawMessage) (json.
 	staged.Changes, staged.Details, staged.Effects = reading.Changes, reading.Details, reading.Effects
 	staged.PreviewState, staged.PreviewNote = reading.State, reading.Note
 	staged.Conflicts, staged.Files, staged.ImportRows = reading.Conflicts, reading.Files, reading.ImportRows
-	if staged.MergeAlternative != nil {
-		staged.MergeAlternative.Note = mergeAlternativeNote
-	}
 	if staged.OnBehalfOf != nil {
 		staged.OnBehalfOf = t.nameSeat(ctx, staged.OnBehalfOf.ID)
 	}
-	return json.Marshal(staged)
+	return json.Marshal(withMergeAlternative(staged))
 }
 
 // nameSeat names the seat an approval was proposed for. A failed lookup

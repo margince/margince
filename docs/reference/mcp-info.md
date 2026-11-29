@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.5 KB |
+| Tool catalog | 245.2 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64241 |
+| Approx. wire tokens | 64186 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -32,7 +32,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
-| Output schemas | 34.1 KB | 13% | **No**: a result's shape, never listed to a model |
+| Output schemas | 33.9 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
 | Input schemas | 148.6 KB | 60% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
@@ -84,7 +84,7 @@ descriptions and input schemas are what each step pays for.
 | [`check_availability`](#check_availability) | Check calendar availability | yes |  | 375 |
 | [`commit_import`](#commit_import) | Commit an import |  |  | 274 |
 | [`create_record`](#create_record) | Create a record |  | [`ui://margince/create-followups.html`](#create_followups_view) | 892 |
-| [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 490 |
+| [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
 | [`find_records`](#find_records) | Find records | yes |  | 2117 |
@@ -2995,13 +2995,13 @@ now, including sending a message that was only drafted. Approving a call an agen
 that agent repeat it: the item then reads awaiting_agent and nothing has changed until it does. A
 rejection cannot be taken back. You may approve your own proposal only when it is a change that
 would have gone straight through but for a human's earlier edit (no deal close, no relink, no tag
-merge, no schema change, no send); the rest is theirs to release in the CRM. Approving a vCard card
-creates a separate contact even if it offers a merge; leave it for the colleague. An item already
-answered, or lapsed, is reported as such and nothing is written; each bundle member is answered and
-reported on its own, and a bundle holding none of theirs reads as not found. read_approval when they
-have not seen what it holds; list_approvals is where both ids come from. If the proposal is your OWN
-refused call, approving does not perform it: re-issue that same call with approval_id set. (Ask the
-user first.)
+merge, no schema change, no send); the rest is theirs to release in the CRM. A vCard card approved
+here becomes a separate contact; leave it to the colleague to merge. An item already answered, or
+lapsed, is reported as such and nothing is written; each bundle member is answered and reported on
+its own, and a bundle holding none of theirs reads as not found. read_approval when they have not
+seen what it holds; list_approvals is where both ids come from. If the proposal is your OWN refused
+call, approving does not perform it: re-issue that same call with approval_id set. (Ask the user
+first.)
 ```
 
 <details><summary>Input schema</summary>
@@ -4191,26 +4191,6 @@ Renders its result in [`ui://margince/approval-queue.html`](#approval_queue_view
               },
               "kind": {
                 "type": "string"
-              },
-              "merge_alternative": {
-                "properties": {
-                  "contact_id": {
-                    "format": "uuid",
-                    "type": "string"
-                  },
-                  "contact_name": {
-                    "type": "string"
-                  },
-                  "note": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "contact_id",
-                  "contact_name",
-                  "note"
-                ],
-                "type": "object"
               },
               "on_behalf_of": {
                 "properties": {

@@ -245,14 +245,14 @@ func TestATargetListNamingNoRecordIsRefused(t *testing.T) {
 func TestReadApprovalSaysAnAgentCannotChooseTheMerge(t *testing.T) {
 	contact := ids.NewV7()
 	inbox := &fakeInbox{one: StagedApproval{
-		Kind:             "vcard_create",
-		MergeAlternative: &MergeAlternative{ContactID: contact, ContactName: "Anna Weber"},
+		Kind:           "vcard_create",
+		MergeCandidate: &MergeAlternative{ContactID: contact, ContactName: "Anna Weber"},
 	}}
 	out, err := readApprovalTool{inbox: inbox}.Handle(context.Background(), json.RawMessage(`{"staged_action_id":"`+ids.NewV7().String()+`"}`))
 	if err != nil {
 		t.Fatalf("Handle: %v", err)
 	}
-	var got StagedApproval
+	var got readApprovalResult
 	if err := json.Unmarshal(out, &got); err != nil {
 		t.Fatal(err)
 	}
@@ -276,9 +276,8 @@ func TestACardWithNoMergeAlternativeCarriesNoMergeField(t *testing.T) {
 }
 
 func TestDecideApprovalsCopyWarnsThatApprovingAVCardCardCreatesASeparateContact(t *testing.T) {
-	for name, copy := range map[string]toolCopy{"decide_approvals": decideApprovalsCopy, "decide_approval": decideApprovalCopy} {
-		if !strings.Contains(copy.Limits, "creates a separate contact") || !strings.Contains(copy.Limits, "leave it for the colleague") {
-			t.Errorf("%s limits do not warn about the vCard merge: %q", name, copy.Limits)
-		}
+	limits := decideApprovalsCopy.Limits
+	if !strings.Contains(limits, "becomes a separate contact") || !strings.Contains(limits, "to merge") {
+		t.Errorf("decide_approvals limits do not warn about the vCard merge: %q", limits)
 	}
 }

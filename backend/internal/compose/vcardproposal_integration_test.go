@@ -13,13 +13,16 @@ package compose
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // The existing contact's address and the card's: SAME name, different
@@ -488,24 +491,119 @@ func seedResembledContact(t *testing.T, e *integration.Env) ids.ContactID {
 	return ids.From[ids.ContactKind](ids.UUID(created.Id))
 }
 
-func TestReadApprovalNamesTheContactAVCardCardCouldMergeInto(t *testing.T) {
+// candidateAgent is an agent acting for the importing member, with the given
+// permissions: the reader the candidate rules are written for.
+func candidateAgent(t *testing.T, e *integration.Env, perms principal.Permissions) context.Context {
+	t.Helper()
+	return e.AgentFor(t, e.Rep1, nil, perms)
+}
+
+func vcardInbox(e *integration.Env) approvalInbox {
+	return approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
+}
+
+// A card names the contact it resembles only to a caller who may read that
+// contact. Otherwise the card reads as one with no candidate: no
+// alternative, and no id left in the staged change.
+func TestReadApprovalShowsAVCardCandidateOnlyToACallerWhoMayReadIt(t *testing.T) {
+	cases := []struct {
+		name  string
+		hide  string
+		shown bool
+	}{
+		{name: "readable", shown: true},
+		{
+			name: "restricted",
+			hide: `INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
+				VALUES ($1, 'processing_restriction', 'test', 'human:test', 'subject')`,
+		},
+		{
+			name: "a colleague's capture-private contact",
+			hide: `UPDATE contact SET visibility = 'owner', owner_id = $2 WHERE id = $1`,
+		},
+		{name: "archived or merged away", hide: `UPDATE contact SET archived_at = now() WHERE id = $1`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := integration.Setup(t)
+			member := importerSeat(t, e)
+			existing := seedResembledContact(t, e)
+			id := stagedCardFor(member, t, e, &existing)
+			if tc.hide != "" {
+				args := []any{existing.UUID}
+				if strings.Contains(tc.hide, "$2") {
+					args = append(args, e.Rep2)
+				}
+				e.WsExec(t, tc.hide, args...)
+			}
+			reader := candidateAgent(t, e, integration.AdminPerms)
+			read, err := vcardInbox(e).ReadApproval(reader, id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			named := strings.Contains(string(read.ProposedChange), existing.String())
+			if tc.shown {
+				want := agents.MergeAlternative{ContactID: existing.UUID, ContactName: "Anna Weber"}
+				if read.MergeCandidate == nil || *read.MergeCandidate != want || !named {
+					t.Fatalf("candidate = %+v, id kept = %v, want %+v and the id kept", read.MergeCandidate, named, want)
+				}
+				return
+			}
+			if read.MergeCandidate != nil || named {
+				t.Errorf("%s: candidate = %+v, id in the staged change = %v, want neither", tc.name, read.MergeCandidate, named)
+			}
+		})
+	}
+}
+
+func TestReadApprovalOffersNoMergeForACardWithNoCandidate(t *testing.T) {
+	e := integration.Setup(t)
+	member := importerSeat(t, e)
+	id := stagedCardFor(member, t, e, nil)
+
+	read, err := vcardInbox(e).ReadApproval(member, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.MergeCandidate != nil {
+		t.Errorf("merge candidate = %+v, want none for a card resembling no contact", read.MergeCandidate)
+	}
+}
+
+func TestReadApprovalFailsWhenTheCandidateCannotBeLookedUp(t *testing.T) {
 	e := integration.Setup(t)
 	member := importerSeat(t, e)
 	existing := seedResembledContact(t, e)
 	id := stagedCardFor(member, t, e, &existing)
-	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
-
-	read, err := inbox.ReadApproval(member, id)
+	dead, err := testdb.OwnPool(member, e.Pool.Config().ConnString())
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := agents.MergeAlternative{ContactID: existing.UUID, ContactName: "Anna Weber"}
-	if read.MergeAlternative == nil || *read.MergeAlternative != want {
-		t.Fatalf("merge alternative = %+v, want %+v", read.MergeAlternative, want)
-	}
+	dead.Close()
+	inbox := vcardInbox(e)
+	inbox.contacts = newContactsStore(InstallationDB(dead))
 
-	if _, err := inbox.DecideApproval(member, id, true, ""); err != nil {
+	if read, err := inbox.ReadApproval(member, id); err == nil {
+		t.Fatalf("read answered %+v, want the lookup failure rather than a card with no merge option", read)
+	}
+}
+
+// Approving through the tool still creates the separate contact, and the
+// decision's answer carries no candidate the caller may not read.
+func TestApprovingAVCardCardThroughTheToolCreatesASeparateContact(t *testing.T) {
+	e := integration.Setup(t)
+	member := importerSeat(t, e)
+	existing := seedResembledContact(t, e)
+	id := stagedCardFor(member, t, e, &existing)
+	e.WsExec(t, `INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
+		VALUES ($1, 'processing_restriction', 'test', 'human:test', 'subject')`, existing.UUID)
+
+	decided, err := vcardInbox(e).DecideApproval(candidateAgent(t, e, integration.AdminPerms), id, true, "")
+	if err != nil {
 		t.Fatalf("approving through the tool: %v", err)
+	}
+	if strings.Contains(string(decided.ProposedChange), existing.String()) {
+		t.Errorf("the decision's answer names a restricted candidate: %s", decided.ProposedChange)
 	}
 	var withCardAddress, total int
 	if err := e.Pool.QueryRow(e.Admin(), `SELECT count(*) FROM contact_email WHERE lower(email) = $1`, reviewedCardEmail).Scan(&withCardAddress); err != nil {
@@ -516,37 +614,5 @@ func TestReadApprovalNamesTheContactAVCardCardCouldMergeInto(t *testing.T) {
 	}
 	if withCardAddress != 1 || total != 2 {
 		t.Errorf("after approving: contacts holding the card's address = %d, Anna Weber contacts = %d, want 1 and 2 (a separate contact)", withCardAddress, total)
-	}
-}
-
-func TestReadApprovalOffersNoMergeForACardWithNoCandidate(t *testing.T) {
-	e := integration.Setup(t)
-	member := importerSeat(t, e)
-	id := stagedCardFor(member, t, e, nil)
-	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
-
-	read, err := inbox.ReadApproval(member, id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if read.MergeAlternative != nil {
-		t.Errorf("merge alternative = %+v, want none for a card resembling no contact", read.MergeAlternative)
-	}
-}
-
-func TestReadApprovalDoesNotNameAContactTheCallerCannotRead(t *testing.T) {
-	e := integration.Setup(t)
-	member := importerSeat(t, e)
-	existing := seedResembledContact(t, e)
-	id := stagedCardFor(member, t, e, &existing)
-	e.WsExec(t, `UPDATE contact SET visibility = 'owner', owner_id = $1 WHERE id = $2`, e.Rep2, existing.UUID)
-	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
-
-	read, err := inbox.ReadApproval(member, id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if read.MergeAlternative != nil {
-		t.Errorf("merge alternative = %+v, want none: the caller cannot read that contact", read.MergeAlternative)
 	}
 }
