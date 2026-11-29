@@ -3,12 +3,14 @@ import {
   type RenderResult,
   render as rtlRender,
   screen,
+  within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, vi } from "vitest";
 import { SettingsRail } from "../app/shell";
 import { SettingsScreen, settingsAddress } from "../features/settings/settings";
 import { type Locale, LocaleProvider, translate } from "../i18n";
+import { en } from "../i18n/en";
 import type { RbacObject } from "../lib/capability";
 import { SETTINGS_PAGES, type SettingsPageId } from "../lib/settingscatalog";
 import { type GrantSpec, meFixture } from "./mefixture";
@@ -62,6 +64,21 @@ export const render = (
     client,
   };
 };
+
+// The page's save bar Save, which exists only while a name differs from what
+// was saved.
+export function profileSave(): HTMLElement | null {
+  const bar = screen.queryByRole("region", {
+    name: en["saveBar.unsaved"],
+  });
+  return bar && within(bar).queryByRole("button", { name: "Save" });
+}
+
+export function pressProfileSave(): HTMLElement {
+  const save = profileSave();
+  if (save === null) throw new Error("the page offers no Save");
+  return save;
+}
 
 // A settings route renders in two halves, and the sidebar owns one of them: the
 // tabs are the shell's SECOND NAVIGATION LEVEL, fed by the section this screen
