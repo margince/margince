@@ -170,6 +170,9 @@ The question reads only what the proxy already holds, so the check does not reco
 recorded the version at another commit, the run refuses. Leave the moved tag alone in that case, and tag the next
 version, such as `v1.0.1`, with `VERSION` and `LICENSE` set to it.
 
+In that same stamp PR, add a `retract` line for the version Go recorded to the root `go.mod`. Go then hides it from
+`go list -m -versions`, and `go get` warns a client that asks for it.
+
 It is safe to run a failed run again after the release was created. The publish step replaces the notes
 on the release. Run **all** jobs again. To run only the failed jobs again leaves the job
 that read the tag not run. GitHub drops the values of a job that did not run, so the publish has no
