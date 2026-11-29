@@ -486,6 +486,12 @@ describe("NotificationSettingsCard", () => {
       "“Automations that ran” was not saved",
     );
     expect(notice?.textContent).toContain("coaching cannot be switched off");
+    // A row outside the refused write must not point at its notice.
+    expect(
+      screen
+        .getByRole("combobox", { name: /Approvals waiting on you/i })
+        .getAttribute("aria-describedby") ?? "",
+    ).not.toContain(notice?.id);
     expect(
       alerts.some((alert) =>
         alert.textContent?.includes("coaching cannot be switched off"),

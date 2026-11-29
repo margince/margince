@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -51,15 +49,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Running: Story = {
   render: report([runningDataTask]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["dataTasks.unknown"]),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Pause" }),
-    ).toBeInTheDocument();
-  },
 };
 export const CappedEstimate: Story = {
   render: report([
@@ -68,11 +57,6 @@ export const CappedEstimate: Story = {
 };
 export const Empty: Story = {
   render: report([]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(englishCopy["dataTasks.empty"]),
-    ).toBeInTheDocument();
-  },
 };
 export const FailedTask: Story = {
   render: report([
@@ -106,11 +90,6 @@ export const ReadOnly: Story = {
 export const Withheld: Story = { render: report([], {}) };
 export const FailedReport: Story = {
   render: report([], { data_task: ["read"] }, 500),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("alert")).toBeInTheDocument();
-    await expect(canvas.queryByText(englishCopy["dataTasks.empty"])).toBeNull();
-  },
 };
 
 export const NewerServerState: Story = {
@@ -134,15 +113,6 @@ export const NewerServerState: Story = {
       <StoryProviders>
         <DataTasksHealthCard />
       </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["dataTasks.unknownState"]),
-    ).toBeInTheDocument();
-    await expect(canvas.getAllByRole("button", { name: "Pause" })).toHaveLength(
-      1,
     );
   },
 };

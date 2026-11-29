@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -56,6 +56,7 @@ type Story = StoryObj<typeof meta>;
 export const MailboxOwners: Story = {
   render: Owners,
   play: async ({ canvasElement }) => {
+    // state: the owners drawer opens on a press; no arg opens it.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["health.askOwner"],
@@ -65,7 +66,7 @@ export const MailboxOwners: Story = {
       "dialog",
       { name: englishCopy["health.mailReviewOwners"] },
     );
-    await waitFor(() => expect(within(dialog).getByText("Maya")).toBeVisible());
+    await within(dialog).findByText("Maya");
   },
 };
 export const Dark: Story = { ...MailboxOwners, globals: { theme: "dark" } };

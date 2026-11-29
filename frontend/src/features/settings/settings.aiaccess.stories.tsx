@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { AGENT_RULES_SUBPAGE } from "../../lib/settingsrouting";
 import {
   installFetchStub,
@@ -53,19 +51,11 @@ function settings(subpage?: string) {
   );
 }
 // Your agent stands open on the page, so the mutes need no section opened.
-async function showMutes({ canvasElement }: { canvasElement: HTMLElement }) {
-  const canvas = within(canvasElement);
-  (
-    await canvas.findByText(englishCopy["approvalPreferences.title"])
-  ).scrollIntoView();
-}
 export const PersonalReview: Story = {
   render: () => settings(),
-  play: showMutes,
 };
 export const PersonalReviewDark: Story = {
   render: () => settings(),
-  play: showMutes,
   globals: { theme: "dark" },
 };
 // Arrived on Agent rules' own address: For developers open on that tab.
