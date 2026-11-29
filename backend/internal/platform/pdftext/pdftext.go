@@ -135,13 +135,13 @@ func (r *Reader) Close() error {
 // shows would have its whole reading refused for quoting the document
 // correctly.
 func (r *Reader) Read(ctx context.Context, raw []byte, maxChars int) (string, error) {
-	text, _, err := r.read(ctx, raw, maxChars)
+	text, _, err := r.readCounted(ctx, raw, maxChars)
 	return text, err
 }
 
-// read is Read that also reports whether every page was read. A reading can
+// readCounted is Read that also reports whether every page was read. A reading can
 // stop past the bound and still shrink under normalisation to fit it.
-func (r *Reader) read(ctx context.Context, raw []byte, maxChars int) (string, bool, error) {
+func (r *Reader) readCounted(ctx context.Context, raw []byte, maxChars int) (string, bool, error) {
 	if maxChars <= 0 {
 		return "", false, fmt.Errorf("pdftext: maxChars must be positive, got %d", maxChars)
 	}

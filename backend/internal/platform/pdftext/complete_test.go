@@ -37,10 +37,10 @@ func TestAReadingThatStopsBeforeTheLastPageSaysSo(t *testing.T) {
 	})
 	raw := twoPages(t, "Supply Agreement between the parties", "Total: EUR 14,875.00")
 
-	if _, complete, err := reader.read(t.Context(), raw, 10); err != nil || complete {
+	if _, complete, err := reader.readCounted(t.Context(), raw, 10); err != nil || complete {
 		t.Errorf("a bound inside page one must stop the reading incomplete, got complete=%v, %v", complete, err)
 	}
-	if _, complete, err := reader.read(t.Context(), raw, 100_000); err != nil || !complete {
+	if _, complete, err := reader.readCounted(t.Context(), raw, 100_000); err != nil || !complete {
 		t.Errorf("a bound past both pages must read them all, got complete=%v, %v", complete, err)
 	}
 }
