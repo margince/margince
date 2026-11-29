@@ -654,6 +654,17 @@ func TestNormalizeCandidateStripsTrackingParamsSoVariantsDedupe(t *testing.T) {
 	}
 }
 
+func TestNormalizeCandidateTreatsAHostOnlyURLAsTheRoot(t *testing.T) {
+	bare, ok := normalizeCandidate(seedURL)
+	if !ok {
+		t.Fatal("a host-only URL failed to normalize")
+	}
+	rooted, ok := normalizeCandidate(seedURL + "/")
+	if !ok || bare != rooted {
+		t.Fatalf("the landing page has two identities: %q vs %q", bare, rooted)
+	}
+}
+
 func waveFixtureSite() *fakeSite {
 	site := &fakeSite{pages: seedOnly("/blog", "/pricing")}
 	site.sitemap = []string{seedURL + "/cases"}

@@ -230,6 +230,12 @@ func normalizeCandidate(rawURL string) (string, bool) {
 		return "", false
 	}
 	parsed.Fragment = ""
+	// A host-only URL and the same host with "/" name one document. A sitemap
+	// lists the root with the slash and a typed seed leaves it off, so without
+	// this the landing page is read twice.
+	if parsed.Path == "" {
+		parsed.Path = "/"
+	}
 	if parsed.RawQuery != "" {
 		query := parsed.Query()
 		stripped := false
