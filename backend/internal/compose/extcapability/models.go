@@ -34,6 +34,9 @@ var ErrModelsUnwired = errors.New("extension: this process has no AI model bound
 // text can name a provider, a model or a budget figure.
 var ErrModelFailed = errors.New("extension: the installation's model could not answer")
 
+// roleUser is the conversation role of the turns a unit writes and a file rides.
+const roleUser = "user"
+
 // Lane is the one model call a unit's request reaches, and what it carries for
 // a call made under ctx, which may pin one tier.
 type Lane interface {
@@ -173,7 +176,7 @@ func Request(req extension.CompleteRequest) (model.Request, error) {
 	}
 	messages := make([]model.Message, 0, len(req.Messages))
 	for _, msg := range req.Messages {
-		if msg.Role != "user" && msg.Role != "assistant" {
+		if msg.Role != roleUser && msg.Role != "assistant" {
 			return model.Request{}, fmt.Errorf("%w: a message role is user or assistant, not %q", extension.ErrInvalid, msg.Role)
 		}
 		messages = append(messages, model.Message{Role: msg.Role, Content: msg.Text})

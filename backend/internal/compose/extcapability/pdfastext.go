@@ -98,10 +98,10 @@ func readPDFText(ctx context.Context, pdf PDFReader, position int, raw []byte, b
 func appendToLastUserTurn(messages []model.Message, text string) []model.Message {
 	out := append([]model.Message(nil), messages...)
 	for i := len(out) - 1; i >= 0; i-- {
-		if out[i].Role == "user" {
+		if out[i].Role == roleUser {
 			out[i].Content += "\n\n" + text
 			return out
 		}
 	}
-	return append(out, model.Message{Role: "user", Content: text})
+	return append(out, model.Message{Role: roleUser, Content: text})
 }
