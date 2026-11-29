@@ -7,7 +7,7 @@ import type { ListColumn } from "./listcolumn";
 
 type PhonePlace = "title" | "end" | "menu" | "caption";
 
-/** Draws one phone cell; the grid owns the `<td>` markup and its explicit roles. */
+/** Draws one phone cell. The `<td>` markup stays in the grid, the one file whose explicit table roles the a11y waivers cover. */
 export type PhoneCell = (
   key: string,
   place: PhonePlace | undefined,
