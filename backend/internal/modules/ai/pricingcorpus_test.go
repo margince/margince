@@ -4,6 +4,7 @@
 package ai
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,10 +20,16 @@ func shippedRoutingConfigPaths(root string) ([]string, error) {
 	if err := gatekit.DeclareInputs(os.Getenv, filepath.Join(root, "config")); err != nil {
 		return nil, err
 	}
-	command := exec.Command("git", "-C", root, "ls-files", "-z", "--", ":(glob)config/margince*.yaml")
+	// safe.directory is set on the command line because the global config is
+	// ignored below, and a checkout owned by another user is refused without it.
+	command := exec.Command("git", "-c", "safe.directory=*", "-C", root, "ls-files", "-z", "--", ":(glob)config/margince*.yaml")
 	command.Env = pricingGitEnvironment()
 	out, err := command.Output()
 	if err != nil {
+		var failed *exec.ExitError
+		if errors.As(err, &failed) {
+			return nil, fmt.Errorf("list shipped configurations: %w: %s", err, strings.TrimSpace(string(failed.Stderr)))
+		}
 		return nil, fmt.Errorf("list shipped configurations: %w", err)
 	}
 	if len(out) == 0 {
