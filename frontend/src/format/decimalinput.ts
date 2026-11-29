@@ -25,7 +25,7 @@ export type ParsedDecimal =
  */
 export function parseTypedDecimal(text: string, locale: Locale): ParsedDecimal {
   const trimmed = text.trim();
-  if (/^[-+]?(\d+[.,]?\d*|[.,]\d+)$/.test(trimmed)) {
+  if (/^[-+]?(\d+([.,]\d*)?|[.,]\d+)$/.test(trimmed)) {
     const grouped = /^[-+]?\d+([.,])\d{3}$/.exec(trimmed);
     if (grouped && grouped[1] === groupingSign(locale)) {
       return { refused: "ambiguousGrouping" };

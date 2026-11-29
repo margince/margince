@@ -20,5 +20,8 @@ export function addMinor(
 
 /** The exact sum of amounts, or undefined once it passes the exact range. */
 export function sumMinor(amounts: readonly number[]): number | undefined {
-  return amounts.reduce<number | undefined>(addMinor, 0);
+  return amounts.reduce<number | undefined>(
+    (total, amount) => addMinor(total, amount),
+    0,
+  );
 }

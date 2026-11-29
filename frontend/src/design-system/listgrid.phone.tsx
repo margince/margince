@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// biome-ignore-all lint/a11y/noRedundantRoles: display:block drops implicit table roles
-
 import { Fragment, type ReactNode, useMemo } from "react";
 import { useFoldedViewport } from "../lib/viewport";
 import type { ListColumn } from "./listcolumn";
 
 type PhonePlace = "title" | "end" | "menu" | "caption";
+
+/** Draws one phone cell; the grid owns the `<td>` markup and its explicit roles. */
+export type PhoneCell = (
+  key: string,
+  place: PhonePlace | undefined,
+  content: ReactNode,
+  className?: string,
+) => ReactNode;
 
 function phonePlace<Row>(column: ListColumn<Row>): PhonePlace | undefined {
   if (column.fixed) {
@@ -69,6 +75,7 @@ export function phoneCells<Row>(
   row: Row,
   shown: readonly ListColumn<Row>[],
   identity: (column: ListColumn<Row>) => ReactNode,
+  cell: PhoneCell,
 ): ReactNode[] {
   const cells: ReactNode[] = [];
   const facts: ReactNode[] = [];
@@ -88,24 +95,11 @@ export function phoneCells<Row>(
         </Fragment>,
       );
     } else {
-      cells.push(
-        <td
-          key={column.key}
-          role="cell"
-          className={cellClass(column)}
-          data-phone={place}
-        >
-          {content}
-        </td>,
-      );
+      cells.push(cell(column.key, place, content, cellClass(column)));
     }
   }
   if (facts.length > 0) {
-    cells.push(
-      <td key="caption" role="cell" data-phone="caption">
-        {facts}
-      </td>,
-    );
+    cells.push(cell("caption", "caption", facts));
   }
   return cells;
 }
