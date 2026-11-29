@@ -263,7 +263,7 @@ func assertCarriedOverrideReadsBack(t *testing.T, e *channelConsentEnv, survivor
 		&rowXact, &auditXact, &eventXact, &auditAction, &auditEntity); err != nil {
 		t.Fatalf("reading back the carried override %s with its audit row: %v", copied, err)
 	}
-	if auditAction != "update" || auditEntity != survivor.UUID.String() {
+	if auditAction != "update" || auditEntity != survivor.String() {
 		t.Errorf("the carry names an audit row of %s on %s, want update on the survivor %s",
 			auditAction, auditEntity, survivor.UUID)
 	}
