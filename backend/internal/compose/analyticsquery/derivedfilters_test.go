@@ -25,8 +25,8 @@ func derivedFilterSchema(names ...string) Schema {
 // the seat holds is named there with what it means.
 func TestTheVocabularyNamesTheDerivedFiltersASeatHolds(t *testing.T) {
 	t.Parallel()
-	doc := DescribeSchema(derivedFilterSchema(FilterDaysSinceActivity, FilterMeetingAhead))
-	for _, want := range []string{FilterDaysSinceActivity, FilterMeetingAhead, "longer than any number"} {
+	doc := DescribeSchema(derivedFilterSchema(FilterDaysSinceActivity, FilterMeetingAhead, FilterSingleContact))
+	for _, want := range []string{FilterDaysSinceActivity, FilterMeetingAhead, FilterSingleContact, "longer than any number", "one you may not see"} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the vocabulary omits %q:\n%s", want, doc)
 		}

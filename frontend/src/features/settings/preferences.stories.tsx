@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -79,10 +80,12 @@ export const Dirty: Story = {
     "GET /public/preferences/tok-123": () => jsonResponse(CENTER),
   }),
   play: async ({ canvasElement }) => {
+    // state: a staged toggle lives in the screen's draft, which no arg or fixture seeds
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: /product news/i }),
     );
+    await canvas.findByRole("button", { name: /save preferences/i });
   },
 };
 
@@ -95,11 +98,13 @@ export const OneClickLanding: Story = {
       jsonResponse({ unsubscribed: ["marketing_email"] }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the landing shows only after the press answers, and no arg or fixture holds it
     const canvas = within(canvasElement);
     await userEvent.click(
       // The name is the i18n copy: `prefs.unsubscribeAll`.
       await canvas.findByRole("button", { name: /stop all marketing/i }),
     );
+    await canvas.findByText(/You are unsubscribed from this sender/);
   },
 };
 
@@ -130,12 +135,13 @@ export const PartialSave: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the partial-save banner answers only a saved draft, and no arg saves one
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: /product news/i }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: /save preferences/i }),
+      canvas.getByRole("button", { name: en["prefs.save"] }),
     );
     await canvas.findByText(/some of your choices may have been saved/i);
   },

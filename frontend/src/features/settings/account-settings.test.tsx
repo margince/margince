@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
@@ -60,6 +60,12 @@ it("says so on the save bar and under the field when the account refuses the new
   for (const alert of alerts) {
     expect(alert).toHaveTextContent("The language could not be saved.");
   }
+  const bar = screen.getByRole("region", {
+    name: englishCopy["saveBar.unsaved"],
+  });
+  expect(within(bar).getByRole("alert")).toHaveTextContent(
+    "The language could not be saved.",
+  );
   // The field names its own refusal beside the bar's summary.
   const named = (language.getAttribute("aria-describedby") ?? "").split(" ");
   expect(alerts.some((alert) => named.includes(alert.id))).toBe(true);

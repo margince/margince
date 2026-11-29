@@ -335,6 +335,7 @@ describe("connecting a shared mailbox", () => {
     expect(
       within(dialog).getByText("Enter a whole number for Port."),
     ).toBeVisible();
+    expect(port).toHaveAttribute("aria-invalid", "true");
     expect(within(dialog).getByText("IMAP server is required.")).toBeVisible();
     expect(
       within(dialog).getByText("Team that reads it is required."),

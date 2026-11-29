@@ -40,9 +40,11 @@ export default meta;
 
 type Story = StoryObj;
 
+const UNDOABLE = { undoable: true };
+
 const band = (
   grants: Parameters<typeof meRoute>[0],
-  undoable: Record<string, unknown> = { undoable: true },
+  undoable: Record<string, unknown> = UNDOABLE,
 ) => {
   installFetchStub({
     "GET /me": meRoute(grants),

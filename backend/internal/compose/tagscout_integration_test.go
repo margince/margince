@@ -40,6 +40,27 @@ func setupTagScout(t *testing.T) *tagScoutEnv {
 	return &tagScoutEnv{Env: e, tags: collections.NewStore(e.DB())}
 }
 
+// assertTagSuggestionReadsBack reads the eventType whose audit row moved the
+// suggestion to state. The suggestion row must share their transaction.
+func (e *tagScoutEnv) assertTagSuggestionReadsBack(t *testing.T, suggestion, eventType, state string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT s.xmin::text, a.xmin::text, o.xmin::text
+		  FROM tag_suggestion s
+		  JOIN audit_log a ON a.entity_type = 'tag_suggestion' AND a.entity_id = s.id
+		   AND a.action = 'update' AND a.after->>'state' = $3
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE s.id = $1::uuid AND o.envelope->>'type' = $2`, suggestion, eventType, state).Scan(
+		&rowXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the %s suggestion %s with its audit row: %v", state, suggestion, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 // tag coins a word with a description, suggestible or not.
 func (e *tagScoutEnv) tag(t *testing.T, name, description string, suggestible bool) ids.TagID {
 	t.Helper()
@@ -178,6 +199,7 @@ func TestADismissedTagSuggestionReturnsOnlyOnNewerEvidence(t *testing.T) {
 	if _, err := e.tags.DismissTagSuggestion(rep1, open[0].ID); err != nil {
 		t.Fatalf("dismissing: %v", err)
 	}
+	e.assertTagSuggestionReadsBack(t, open[0].ID.String(), "tag_suggestion.dismissed", "dismissed")
 	if pass := e.pass(t, time.Now()); pass.Raised != 0 {
 		t.Fatalf("the dismissed evidence raised %d suggestions again", pass.Raised)
 	}
@@ -309,6 +331,8 @@ func TestATagSuggestionCitingRestrictedMailIsRetiredAndFreesTheRecord(t *testing
 	if pass := e.pass(t, time.Now()); pass.Superseded != 1 {
 		t.Fatalf("the pass retired %d suggestions, want the one citing restricted mail", pass.Superseded)
 	}
+	retired := e.WsScalar(t, `SELECT id::text FROM tag_suggestion WHERE contact_id = $1 AND state = 'superseded'`, dana)
+	e.assertTagSuggestionReadsBack(t, retired, "tag_suggestion.superseded", "superseded")
 	e.note(e.Admin(), t, "meeting", "Wants Product X pricing for 40 seats.", dana, time.Now())
 	if pass := e.pass(t, time.Now().Add(time.Minute)); pass.Raised != 1 {
 		t.Fatalf("new evidence raised %d suggestions, want 1", pass.Raised)

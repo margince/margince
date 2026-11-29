@@ -146,8 +146,10 @@ func TestMailFromAMailboxConnectedBeforeTheScopeCountsForItsOwnersCompany(t *tes
 	c := twoCompanies(t)
 	e := c.e
 	old, fresh := partnerContact(t, e, oldMailAuthor), partnerContact(t, e, newMailAuthor)
+	// A month back is past and inside the guard's reply window at any clock the drift lane moves.
+	sent := clocktest.Now(t).AddDate(0, -1, 0).Truncate(time.Hour)
 
-	c.sync(t, email(oldMailAuthor, "Olivia", captureOwner, "old-mail@partner.example", ""))
+	c.sync(t, emailAt(oldMailAuthor, "Olivia", captureOwner, "old-mail@partner.example", "", sent))
 	if got := importCompany(t, e, old); got != nil {
 		t.Fatalf("the old connection scoped its import to %s", got)
 	}
@@ -162,7 +164,7 @@ func TestMailFromAMailboxConnectedBeforeTheScopeCountsForItsOwnersCompany(t *tes
 		t.Fatalf("the reconnected mailbox has company %v, want the owner's %s", connection, c.defaultEntity)
 	}
 
-	c.sync(t, email(newMailAuthor, "Nina", captureOwner, "new-mail@partner.example", ""))
+	c.sync(t, emailAt(newMailAuthor, "Nina", captureOwner, "new-mail@partner.example", "", sent))
 	if got := importCompany(t, e, fresh); got == nil || *got != c.defaultEntity {
 		t.Fatalf("mail captured after the reconnect has company %v, want %s", got, c.defaultEntity)
 	}

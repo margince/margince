@@ -29,6 +29,42 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// memberRow and newestTokenRow find the row a member write changed: the member
+// itself, or the set-password link it minted.
+const (
+	memberRow      = `SELECT xmin::text FROM app_user WHERE id = $1`
+	newestTokenRow = `SELECT xmin::text FROM auth_token WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`
+)
+
+// assertMemberWriteReadsBack reads the newest eventType on the member and the
+// audit row its trace names. The row rowQuery finds must share their transaction.
+func (e *revocationEnv) assertMemberWriteReadsBack(t *testing.T, member ids.UUID, eventType, action, rowQuery string) {
+	t.Helper()
+	ctx := context.Background()
+	var auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(ctx, `
+		SELECT a.xmin::text, o.xmin::text, a.action
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2
+		   AND a.entity_type = 'user' AND a.entity_id = $3
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, member.String(), member).Scan(
+		&auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on member %s with its audit row: %v", eventType, member, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	var rowXact string
+	if err := e.owner.QueryRow(ctx, rowQuery, member).Scan(&rowXact); err != nil {
+		t.Fatalf("reading the row the %s write changed: %v", eventType, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 // The roster read decides the management view from the user_admin grant, and
 // the wire mapping withholds the keys again for a caller who does not hold it.
 // Those are two independent defences, so the HTTP deny arm would pass even with
@@ -200,6 +236,7 @@ func TestInviteUserCreatesInvitedMemberWithRoleTokenAndEvent(t *testing.T) {
 	if envs[0].Trace.AuditLogID.IsZero() {
 		t.Error("user.invited carries no audit_log_id — the write shape demands the linked audit row")
 	}
+	e.assertMemberWriteReadsBack(t, userID.UUID, "user.invited", "create", memberRow)
 
 	// A duplicate email refuses; an unknown role is a 404; a non-admin cannot invite.
 	if _, _, err := e.svc.InviteUser(e.wsCtx(e.admin), e.admin, InviteUserInput{
@@ -275,6 +312,7 @@ func TestReactivateUserRestoresActiveAndEmits(t *testing.T) {
 	if len(envs) != 1 {
 		t.Fatalf("user.reactivated staged %d times, want once", len(envs))
 	}
+	e.assertMemberWriteReadsBack(t, e.member.UserID.UUID, "user.reactivated", "update", memberRow)
 
 	// Idempotent on an already-active member: no error, no duplicate event.
 	if err := e.svc.ReactivateUser(e.wsCtx(e.admin), e.admin, e.member.UserID); err != nil {
@@ -419,6 +457,7 @@ func TestRedeemingAnInvitationActivatesTheMemberAndEmitsIt(t *testing.T) {
 	if err := e.svc.RedeemPasswordReset(e.wsCtx(e.admin), rawToken, "a-password-they-chose-1"); err != nil {
 		t.Fatalf("redeem invitation: %v", err)
 	}
+	e.assertMemberWriteReadsBack(t, userID.UUID, "user.activated", "update", memberRow)
 
 	member, err := e.svc.GetUser(e.wsCtx(e.admin), e.admin, userID)
 	if err != nil {
@@ -473,6 +512,7 @@ func TestAnExpiredInvitationIsRecoveredByAnAdminIssuedLink(t *testing.T) {
 	if err != nil {
 		t.Fatalf("an admin cannot re-issue a set-password link to an invited member, so the account is stranded: %v", err)
 	}
+	e.assertMemberWriteReadsBack(t, userID.UUID, "user.password_link_issued", "password_link_issued", newestTokenRow)
 	if err := e.svc.RedeemPasswordReset(e.wsCtx(e.admin), token, "recovered-password-9"); err != nil {
 		t.Fatalf("redeem re-issued link: %v", err)
 	}

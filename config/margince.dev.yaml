@@ -69,13 +69,13 @@ seeds:
     # As gemini_cloud.yaml: the tasks where Flash grades above Flash-Lite
     # answer on premium first.
     task_ladders:
-      agent_loop: [premium, cheap_cloud]
+      agent_loop: [premium]
       nl_search: [premium, cheap_cloud]
-      voice_build: [premium, cheap_cloud]
-      rewrite: [premium, cheap_cloud]
+      voice_build: [premium]
+      rewrite: [premium]
       growth_fit: [premium, cheap_cloud]
-      draft_reply: [premium, cheap_cloud]
-      summarize: [premium, cheap_cloud]
+      draft_reply: [premium]
+      summarize: [premium]
     # The embed lane rides the SAME provider as the tiers above, so a dev
     # stack needs one credential (GEMINI_API_KEY) rather than two.
     #

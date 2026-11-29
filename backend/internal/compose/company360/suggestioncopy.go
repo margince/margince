@@ -39,8 +39,8 @@ var suggestionWords = struct {
 	Live                langcopy.Phrase
 	Customer            langcopy.Phrase
 }{
-	OriginStalledDeal:   langcopy.Phrase{En: "Open deal, last worked", De: "Offener Deal, zuletzt bearbeitet", Vi: "Giao dịch đang mở, lần xử lý gần nhất"},
-	OriginOpenDeal:      langcopy.Phrase{En: "Open deal", De: "Offener Deal", Vi: "Giao dịch đang mở"},
+	OriginStalledDeal:   langcopy.Phrase{En: "Open deal, last worked", De: "Offener Deal, zuletzt bearbeitet", Vi: "Deal đang mở, lần xử lý gần nhất"},
+	OriginOpenDeal:      langcopy.Phrase{En: "Open deal", De: "Offener Deal", Vi: "Deal đang mở"},
 	OriginContractEnded: langcopy.Phrase{En: "Read from their correspondence", De: "Aus ihrer Korrespondenz", Vi: "Trích từ thư trao đổi của họ"},
 	OriginLastActivity:  langcopy.Phrase{En: "Last activity with this company", De: "Letzte Aktivität mit diesem Unternehmen", Vi: "Hoạt động gần nhất với công ty này"},
 	DormantReason:       langcopy.Phrase{En: "Nothing has happened with this company for %d days.", De: "Mit diesem Unternehmen ist seit %d Tagen nichts passiert.", Vi: "Không có hoạt động nào với công ty này trong %d ngày."},
@@ -49,13 +49,13 @@ var suggestionWords = struct {
 	NoReplyReason:       langcopy.Phrase{En: "You reached out %d days ago and nobody has come back.", De: "Ihr letzter Kontakt liegt %d Tage zurück, ohne Antwort.", Vi: "Bạn đã liên hệ cách đây %d ngày nhưng chưa nhận được phản hồi."},
 	NoReplyTitle:        langcopy.Phrase{En: "Follow up: no reply in %d days", De: "Nachfassen: seit %d Tagen keine Antwort", Vi: "Theo dõi: chưa có phản hồi sau %d ngày"},
 	StalledReason:       langcopy.Phrase{En: "“%s” has had no activity long enough to count as stalled.", De: "Bei „%s“ gab es so lange keine Aktivität, dass der Deal als festgefahren gilt.", Vi: "“%s” không có hoạt động trong thời gian đủ lâu để được coi là đình trệ."},
-	StalledTitle:        langcopy.Phrase{En: "Move “%s” — stalled", De: "Festgefahrenen Deal „%s“ voranbringen", Vi: "Thúc đẩy giao dịch đang đình trệ “%s”"},
+	StalledTitle:        langcopy.Phrase{En: "Move “%s” — stalled", De: "Festgefahrenen Deal „%s“ voranbringen", Vi: "Thúc đẩy deal đang đình trệ “%s”"},
 	ConflictReason:      langcopy.Phrase{En: "Their correspondence says the contract ended, but this company is still filed as %s.", De: "Laut Korrespondenz ist der Vertrag beendet, aber dieses Unternehmen wird noch als %s geführt.", Vi: "Thư trao đổi cho biết hợp đồng đã kết thúc, nhưng công ty này vẫn được ghi nhận là %s."},
 	ConflictTitle:       langcopy.Phrase{En: "Check the stage against what they wrote", De: "Den Status mit der Korrespondenz abgleichen", Vi: "Đối chiếu trạng thái với nội dung trao đổi"},
-	NextSingle:          langcopy.Phrase{En: "One deal is open here and no task says what happens next.", De: "Hier ist ein Deal offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có một giao dịch đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
-	NextCount:           langcopy.Phrase{En: "%d deals are open here and no task says what happens next.", De: "Hier sind %d Deals offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có %d giao dịch đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
+	NextSingle:          langcopy.Phrase{En: "One deal is open here and no task says what happens next.", De: "Hier ist ein Deal offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có một deal đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
+	NextCount:           langcopy.Phrase{En: "%d deals are open here and no task says what happens next.", De: "Hier sind %d Deals offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có %d deal đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
 	NextOne:             langcopy.Phrase{En: "%s is open and no task says what happens next.", De: "%s ist offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "%s đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
-	NextSome:            langcopy.Phrase{En: "%d deals are open here, including %s, and no task says what happens next.", De: "Hier sind %d Deals offen, darunter %s, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có %d giao dịch đang mở, gồm %s, nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
+	NextSome:            langcopy.Phrase{En: "%d deals are open here, including %s, and no task says what happens next.", De: "Hier sind %d Deals offen, darunter %s, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "Có %d deal đang mở, gồm %s, nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
 	NextAll:             langcopy.Phrase{En: "%s are open and no task says what happens next.", De: "%s sind offen, aber keine Aufgabe beschreibt den nächsten Schritt.", Vi: "%s đang mở nhưng chưa có nhiệm vụ nào nêu bước tiếp theo."},
 	NextDeal:            langcopy.Phrase{En: "Agree the next step on “%s”", De: "Den nächsten Schritt für „%s“ vereinbaren", Vi: "Thống nhất bước tiếp theo cho “%s”"},
 	NextAccount:         langcopy.Phrase{En: "Agree the next step with this company", De: "Den nächsten Schritt mit diesem Unternehmen vereinbaren", Vi: "Thống nhất bước tiếp theo với công ty này"},

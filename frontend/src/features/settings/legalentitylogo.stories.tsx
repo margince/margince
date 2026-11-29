@@ -68,6 +68,7 @@ export const Stored: Story = {
 export const StoredMenuOpen: Story = {
   render: slot({ ...VIENNA, logo_url: WORDMARK }),
   play: async ({ canvasElement }) => {
+    // state: the logo menu opens on a press of Edit logo; no arg opens it.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Edit logo" }),

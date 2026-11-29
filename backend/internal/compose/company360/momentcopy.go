@@ -38,6 +38,6 @@ var momentWords = struct {
 	NothingDue:     langcopy.Phrase{En: "No promise to this company is open or coming due.", De: "Keine Zusage gegenüber diesem Unternehmen ist offen oder wird demnächst fällig.", Vi: "Không có cam kết nào với công ty này đang mở hoặc sắp đến hạn."},
 	Log:            langcopy.Phrase{En: "Log something", De: "Aktivität erfassen", Vi: "Ghi lại hoạt động"},
 	OpenContact:    langcopy.Phrase{En: "Open the contact", De: "Kontakt öffnen", Vi: "Mở liên hệ"},
-	OpenDeal:       langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở giao dịch"},
+	OpenDeal:       langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở deal"},
 	OpenTaskList:   langcopy.Phrase{En: "Open it from the task list", De: "Über die Aufgabenliste öffnen", Vi: "Mở từ danh sách nhiệm vụ"},
 }

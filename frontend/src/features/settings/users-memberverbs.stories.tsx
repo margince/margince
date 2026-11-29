@@ -40,11 +40,16 @@ function verbs(who: User) {
 }
 
 const open = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  // state: the actions menu opens only on a press of its trigger.
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: "Actions for Dana Kessler",
     }),
   );
+  await within(canvasElement).findByRole("button", {
+    name: "Actions for Dana Kessler",
+    expanded: true,
+  });
 };
 
 const meta: Meta<typeof MemberVerbs> = {

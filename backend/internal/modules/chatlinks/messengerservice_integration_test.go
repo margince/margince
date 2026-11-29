@@ -12,10 +12,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/teamchat"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -31,6 +34,29 @@ func providerAccounts(e *linkEnv) {
 	e.store.WithMessenger(func() keyvault.Vault { return vault }, func(_ context.Context, grant MemberGrant, _ []byte) (messaging.Client, error) {
 		return identityClient{identity: messaging.Identity{Workspace: grant.Workspace, Member: messaging.Member{ID: grant.Member, Name: grant.Member, Active: true}}}, nil
 	})
+}
+
+// assertChatWriteReadsBack reads the newest eventType on the row and the audit
+// row its trace names. The row in table must share their transaction.
+func (e *linkEnv) assertChatWriteReadsBack(t *testing.T, table string, id ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT r.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM `+pgx.Identifier{table}.Sanitize()+` r
+		  JOIN audit_log a ON a.entity_type = $3 AND a.entity_id = r.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE r.id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = r.id::text
+		 ORDER BY o.seq DESC LIMIT 1`, id, eventType, table).Scan(&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on %s %s with its audit row: %v", eventType, table, id, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
 }
 
 func TestSharedServicePreventsPersonalConsentForAnotherProvider(t *testing.T) {
@@ -116,6 +142,11 @@ func TestServiceDisconnectRequiresAdministrationAndRevokesEveryPersonalGrant(t *
 	if err := e.owner.QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE entity_type='chat_member_grant' AND action='update'`).Scan(&audits); err != nil || audits != 2 {
 		t.Fatalf("revocation audit=%d %v", audits, err)
 	}
+	var grant ids.UUID
+	if err := e.owner.QueryRow(context.Background(), `SELECT id FROM chat_member_grant WHERE user_id=$1`, e.rep).Scan(&grant); err != nil {
+		t.Fatal(err)
+	}
+	e.assertChatWriteReadsBack(t, "chat_member_grant", grant, "chat_member_grant.disconnected", "update")
 }
 
 func TestAdministrativeSelectionPersistsBeforeConsentAndRejectsOldCallbacks(t *testing.T) {
@@ -245,6 +276,7 @@ func TestServiceSwitchEndsLinksAndRetainsThemForRetryUntilCleanupCompletes(t *te
 	if err := e.store.EndProviderLinks(admin, "dispact", selected); err != nil {
 		t.Fatal(err)
 	}
+	e.assertChatWriteReadsBack(t, "chat_link", linked.Link.ID, "chat_link.status_changed", "archive")
 	var ended bool
 	if err := e.owner.QueryRow(context.Background(), `SELECT archived_at IS NOT NULL FROM chat_link WHERE id=$1`, linked.Link.ID).Scan(&ended); err != nil || !ended {
 		t.Fatalf("old record occupied: %v %v", ended, err)

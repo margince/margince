@@ -78,30 +78,36 @@ type Story = StoryObj<typeof WebhooksCard>;
 export const NewSubscription: Story = {
   render: cardStory(),
   play: async () => {
+    // state: the create drawer opens only on a press of its button.
     await userEvent.click(
       await screen.findByTestId("new-webhook-subscription"),
     );
+    await screen.findByRole("dialog");
   },
 };
 
 export const EditWithHeadersAndTemplate: Story = {
   render: cardStory(),
   play: async () => {
+    // state: the edit drawer opens only on a press of the row verb.
     await userEvent.click(
       await screen.findByTestId("edit-webhook-subscription"),
     );
+    await screen.findByRole("dialog");
   },
 };
 
 export const EventPickerOpen: Story = {
   render: cardStory(),
   play: async () => {
+    // state: the picker opens only inside an open drawer, on a press.
     await userEvent.click(
       await screen.findByTestId("edit-webhook-subscription"),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: "Add events" }),
     );
+    await screen.findByRole("button", { name: "Add events", expanded: true });
   },
 };
 
@@ -127,11 +133,13 @@ export const ReservedHeaderRefused: Story = {
       ),
   }),
   play: async () => {
+    // state: the refusal shows only after the drawer is saved.
     await userEvent.click(
       await screen.findByTestId("edit-webhook-subscription"),
     );
     await userEvent.click(
       await screen.findByTestId("save-webhook-subscription"),
     );
+    await screen.findByText(/Webhook-Signature is reserved/);
   },
 };

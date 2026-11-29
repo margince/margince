@@ -160,6 +160,7 @@ func TestInternalHistoryNeedsAdministratorScopeAndSeparateOwnerConsent(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertInternalHistoryReadsBack(t, f, authorized.ID)
 	f.complete(t, authorized)
 	if len(f.captured) != 1 {
 		t.Fatalf("captured %d messages, want only the one within the approved bounds", len(f.captured))
@@ -231,5 +232,28 @@ func assertInternalHistoryWrites(t *testing.T, f *internalHistoryFixture, runs, 
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// assertInternalHistoryReadsBack reads the internal_mail_history.created naming
+// the run and the audit row its trace names. The run row must share their transaction.
+func assertInternalHistoryReadsBack(t *testing.T, f *internalHistoryFixture, run ids.UUID) {
+	t.Helper()
+	var runXact, auditXact, eventXact string
+	if err := database.WithTx(f.admin, f.pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(f.admin, `
+			SELECT b.xmin::text, a.xmin::text, o.xmin::text
+			  FROM event_outbox o
+			  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			  JOIN capture_backfill b ON b.id::text = o.envelope #>> '{payload,backfill_id}'
+			 WHERE o.envelope->>'type' = 'internal_mail_history.created' AND b.id = $1
+			   AND a.action = 'update' AND a.entity_type = 'capture_connection' AND a.entity_id = b.connection_id
+			   AND o.envelope #>> '{entity,id}' = a.entity_id::text`, run).Scan(&runXact, &auditXact, &eventXact)
+	}); err != nil {
+		t.Fatalf("reading back the authorized history run with its audit row: %v", err)
+	}
+	if auditXact != runXact || eventXact != runXact {
+		t.Errorf("the run, audit and event were written by transactions %s, %s and %s; they must be one",
+			runXact, auditXact, eventXact)
 	}
 }

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { UTC_ZONE } from "../../format/timezone";
 import {
   installFetchStub,
@@ -60,9 +60,8 @@ type Story = StoryObj<typeof HandoverSummary>;
 export const OwnsRecordsAndWebhooks: Story = {
   render: renderSummary,
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/2 webhooks/),
-    ).toBeVisible();
+    // state: the counts arrive from a fetch; the shot waits for them.
+    await within(canvasElement).findByText(/2 webhooks/);
   },
 };
 
