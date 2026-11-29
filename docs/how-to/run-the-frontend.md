@@ -28,7 +28,8 @@ make bench-mobile     # the perceived-perf budget, sampled on Fast-3G
 ```
 
 By default, the `e2e` tests run without a live backend, against a stand-in that serves seed data.
-To run the same tests against a live backend that holds seed data:
+A test that needs the real API skips itself then. To run the tests against a live backend that holds
+seed data:
 
 ```sh
 BASE_URL=http://localhost:8080 make frontend-e2e
