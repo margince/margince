@@ -162,3 +162,80 @@ func TestParkedMailOfALeftSenderNeedsTheContactToBeReadable(t *testing.T) {
 		t.Error("a reader without the contact grant was shown a send through the contact they cannot read")
 	}
 }
+
+func (e *storeEnv) exec(t *testing.T, sql string, args ...any) {
+	t.Helper()
+	if _, err := e.owner.Exec(context.Background(), sql, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestParkedMailOfALeftSenderKeepsTheActivityAudience(t *testing.T) {
+	cases := []struct {
+		name  string
+		limit func(t *testing.T, e *storeEnv, successor ids.UserID)
+		shown bool
+	}{
+		{"participants only", func(t *testing.T, e *storeEnv, _ ids.UserID) {
+			e.exec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, e.activity)
+		}, false},
+		{"selected audience without the successor", func(t *testing.T, e *storeEnv, _ ids.UserID) {
+			other := e.member(t, "D")
+			e.exec(t, `UPDATE activity SET audience = 'selected' WHERE id = $1`, e.activity)
+			e.exec(t, `INSERT INTO activity_audience_member (activity_id, subject_type, subject_id, created_by) VALUES ($1, 'user', $2, 'human:x')`, e.activity, other)
+		}, false},
+		{"selected audience naming the successor", func(t *testing.T, e *storeEnv, successor ids.UserID) {
+			e.exec(t, `UPDATE activity SET audience = 'selected' WHERE id = $1`, e.activity)
+			e.exec(t, `INSERT INTO activity_audience_member (activity_id, subject_type, subject_id, created_by) VALUES ($1, 'user', $2, 'human:x')`, e.activity, successor)
+		}, true},
+		{"restricted activity", func(t *testing.T, e *storeEnv, _ ids.UserID) {
+			e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+				VALUES ($1, 'controller_pin', now(), 'Controller', 'hold')`, e.activity)
+			e.exec(t, `UPDATE activity SET archived_at = now(), retention_class = 'commercial_correspondence', retention_class_at = now(),
+				restricted_at = now(), restricted_reason = 'hold', restricted_until = now() + interval '1 year' WHERE id = $1`, e.activity)
+		}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := setupStore(t)
+			successor := e.member(t, "B")
+			e.contactOwnedBy(t, e.activity, successor)
+			id := e.parkForLeftSender(t, e.activity, "audience@example.com")
+			c.limit(t, e, successor)
+			if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; onLane != c.shown {
+				t.Errorf("successor sees the send = %v, want %v", onLane, c.shown)
+			}
+		})
+	}
+}
+
+func TestParkedMailWithSeveralContactsHasOneSuccessor(t *testing.T) {
+	e := setupStore(t)
+	alice, bob := e.member(t, "Alice"), e.member(t, "Bob")
+	first := e.contactOwnedBy(t, e.activity, alice)
+	second := e.contactOwnedBy(t, e.activity, bob)
+	lowestOwner, other := alice, bob
+	if second.String() < first.String() {
+		lowestOwner, other = bob, alice
+	}
+	id := e.parkForLeftSender(t, e.activity, "two-contacts@example.com")
+
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, lowestOwner, true))[id]; !onLane {
+		t.Error("the owner of the lowest-id contact does not see the send")
+	}
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, other, true))[id]; onLane {
+		t.Error("the owner of a higher-id contact also sees the send, so it has two successors")
+	}
+}
+
+func TestParkedMailOfAnArchivedSenderShowsToTheContactOwner(t *testing.T) {
+	e := setupStore(t)
+	successor := e.member(t, "B")
+	e.contactOwnedBy(t, e.activity, successor)
+	id := e.parkForLeftSender(t, e.activity, "archived-seat@example.com")
+	e.exec(t, `UPDATE app_user SET archived_at = now() WHERE id = $1`, e.user)
+
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; !onLane {
+		t.Error("the contact owner does not see the send of an archived seat")
+	}
+}
