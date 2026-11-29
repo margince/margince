@@ -125,5 +125,6 @@ export const NewEntityRefused: Story = {
         name: englishCopy["legalEntities.addConfirm"],
       }),
     );
+    await dialog.findByText("Name is required.");
   },
 };

@@ -67,6 +67,7 @@ export const Draft: Story = {
     });
     await userEvent.clear(title);
     await userEvent.type(title, "Sales team");
+    await canvas.findByDisplayValue("Sales team");
   },
 };
 export const German: Story = { render: review("de") };
@@ -125,6 +126,9 @@ export const ConcurrentEdit: Story = {
     await userEvent.clear(body);
     await userEvent.type(body, "My retained draft");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await canvas.findByRole("button", {
+      name: translate("en", "settings.signatureReviewKeepDraft"),
+    });
   },
 };
 export const ConcurrentEditPhone: Story = {

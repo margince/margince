@@ -96,5 +96,7 @@ export const WithKeys: Story = {
         name: englishCopy["roles.showKeys"],
       }),
     );
+    await canvas.findByRole("rowheader", { name: /Audit log/ });
+    await canvas.findAllByText(/audit_log/);
   },
 };

@@ -218,6 +218,7 @@ export const SetRateDialog: Story = {
   play: async ({ canvasElement }) => {
     // state: the sheet holds its dialog's open state; no prop opens it
     await openDialog(canvasElement, "Set rate");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
   render: () => {
     installFetchStub({
@@ -252,6 +253,7 @@ export const SetRateRefused: Story = {
       "1.17",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await dialog.findByText(englishCopy["settings.rates.pastDate"]);
   },
   render: () => {
     installFetchStub({
@@ -294,6 +296,7 @@ export const ModelPriceDialog: Story = {
   play: async ({ canvasElement }) => {
     // state: the sheet holds its dialog's open state; no prop opens it
     await openDialog(canvasElement, "Add model rate");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
   render: () => {
     installFetchStub({

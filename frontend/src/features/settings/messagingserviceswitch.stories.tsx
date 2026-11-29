@@ -57,5 +57,6 @@ export const ConfirmSwitch: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: en["messenger.switchService"] }),
     );
+    await within(document.body).findByRole("dialog");
   },
 };

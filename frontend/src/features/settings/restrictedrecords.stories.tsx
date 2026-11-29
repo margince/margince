@@ -68,6 +68,9 @@ const meta = {
   play: async (context) => {
     // state: the Held lane sits behind the panel's own switch; no prop selects it
     await openHeld(context);
+    await within(context.canvasElement).findByText(
+      englishCopy["restricted.sub"],
+    );
   },
 } satisfies Meta<typeof RequestsPanel>;
 export default meta;
@@ -103,6 +106,7 @@ export const PinDialog: Story = {
       dialog.getByRole("textbox", { name: /Record ID/ }),
       "not-a-record",
     );
+    await dialog.findByDisplayValue("not-a-record");
   },
 };
 
@@ -194,6 +198,7 @@ export const ReleaseRefused: Story = {
     await userEvent.click(
       dialog.getByRole("button", { name: /release and erase/i }),
     );
+    await dialog.findByRole("alert");
   },
 };
 

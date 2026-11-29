@@ -159,6 +159,7 @@ export const Refused: Story = {
         name: /allow field sales to delete deal/i,
       }),
     );
+    await body.findByText(/someone else changed this role/i);
   },
 };
 

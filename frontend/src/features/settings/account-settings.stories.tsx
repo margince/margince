@@ -100,6 +100,7 @@ export const LanguageRefused: Story = {
     );
     await userEvent.click(await page.findByRole("option", { name: "Deutsch" }));
     await userEvent.click(await page.findByRole("button", { name: "Save" }));
+    await page.findAllByRole("alert");
   },
 };
 

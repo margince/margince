@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -151,6 +151,7 @@ export const StoredAppMenu: Story = {
         name: "More actions for the Google app",
       }),
     );
+    await screen.findByRole("button", { name: "Remove app" });
   },
 };
 

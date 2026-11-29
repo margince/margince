@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { PORTRAIT } from "../../testing/seatphotos";
 import { accountStory } from "./account-settings.stories";
@@ -68,6 +68,12 @@ export const PictureMenuOpen: Story = {
   play: async (context) => {
     // state: the Edit menu opens only on a press, and the row takes no prop that opens it
     await openEdit(context);
+    await within(context.canvasElement.ownerDocument.body).findByRole(
+      "button",
+      {
+        name: englishCopy["account.pictureRemove"],
+      },
+    );
   },
 };
 
@@ -88,6 +94,12 @@ export const PictureEmptyMenuOpen: Story = {
   play: async (context) => {
     // state: the Edit menu opens only on a press, and the row takes no prop that opens it
     await openEdit(context);
+    await within(context.canvasElement.ownerDocument.body).findByRole(
+      "button",
+      {
+        name: englishCopy["account.pictureAdd"],
+      },
+    );
   },
 };
 
@@ -99,6 +111,13 @@ export const PictureUploading: Story = {
   play: async (context) => {
     // state: busy lasts only while a picked file's upload is out, and no arg picks one
     await pickPicture(PICTURE)(context);
+    await waitFor(async () =>
+      expect(
+        await within(context.canvasElement).findByRole("button", {
+          name: englishCopy["account.pictureEdit"],
+        }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
   },
 };
 
@@ -112,6 +131,9 @@ export const PictureTooLarge: Story = {
         type: "image/png",
       }),
     )(context);
+    await within(context.canvasElement).findByText(
+      englishCopy["account.pictureTooLarge"],
+    );
   },
 };
 
@@ -121,6 +143,9 @@ export const PictureWrongType: Story = {
     // state: the refusal answers only a picked file, and no arg picks one
     await pickPicture(new File(["gif"], "me.gif", { type: "image/gif" }))(
       context,
+    );
+    await within(context.canvasElement).findByText(
+      englishCopy["account.pictureWrongType"],
     );
   },
 };
@@ -139,6 +164,9 @@ export const PictureNoStorage: Story = {
   play: async (context) => {
     // state: the 501 answers only an upload, and no arg sends one
     await pickPicture(PICTURE)(context);
+    await within(context.canvasElement).findByText(
+      englishCopy["account.pictureNoStorage"],
+    );
   },
 };
 

@@ -133,6 +133,7 @@ export const Report: Story = {
   play: async ({ canvasElement }) => {
     // state: the report is the answer to a press, and the hook holds it, not a prop
     await press(canvasElement);
+    await within(canvasElement).findAllByText(/prices? written/);
   },
 };
 export const Refused: Story = {
@@ -143,5 +144,6 @@ export const Refused: Story = {
   play: async ({ canvasElement }) => {
     // state: the refusal is the answer to a press, and the hook holds it, not a prop
     await press(canvasElement);
+    await within(canvasElement).findByRole("alert");
   },
 };

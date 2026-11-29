@@ -84,6 +84,7 @@ export const Dirty: Story = {
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: /product news/i }),
     );
+    await canvas.findByRole("button", { name: /save preferences/i });
   },
 };
 
@@ -102,6 +103,7 @@ export const OneClickLanding: Story = {
       // The name is the i18n copy: `prefs.unsubscribeAll`.
       await canvas.findByRole("button", { name: /stop all marketing/i }),
     );
+    await canvas.findByText(/You are unsubscribed from this sender/);
   },
 };
 
@@ -140,6 +142,7 @@ export const PartialSave: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: /save preferences/i }),
     );
+    await canvas.findByText(/some of your choices may have been saved/i);
   },
 };
 

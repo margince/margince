@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentType } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";
 import {
@@ -81,5 +81,6 @@ export const SchedulesOpenRefused: Story = {
     );
     await userEvent.clear(box);
     await userEvent.type(box, "59{Enter}");
+    await waitFor(() => expect(box).toHaveAttribute("aria-invalid", "true"));
   },
 };

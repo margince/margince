@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -145,6 +146,7 @@ export const AddingSource: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: "New source" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -158,6 +160,7 @@ export const RenamingSource: Story = {
     );
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(page.getByRole("button", { name: "Rename" }));
+    await page.findByRole("dialog");
   },
 };
 
@@ -170,6 +173,7 @@ const addADuplicate: Story["play"] = async ({ canvasElement }) => {
   const page = within(canvasElement.ownerDocument.body);
   const dialog = within(await page.findByRole("dialog"));
   await userEvent.type(dialog.getByLabelText("Label"), "Partner{Enter}");
+  await dialog.findByText(englishCopy["acqSources.duplicate"]);
 };
 
 // The server refuses a name whose key is taken: the dialog says so on the field.
@@ -195,5 +199,6 @@ export const RefusedSwitch: Story = {
         name: "Referral can be chosen on a deal",
       }),
     );
+    await canvas.findByText(englishCopy["leadSources.notSaved"]);
   },
 };

@@ -155,6 +155,7 @@ export const SaveRefused: Story = {
     // The page writes through the save bar, so the choice alone drafts and
     // refuses nothing. The notice answers the write.
     await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await canvas.findAllByRole("alert");
   },
 };
 

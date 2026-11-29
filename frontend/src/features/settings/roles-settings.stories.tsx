@@ -146,6 +146,9 @@ async function openFieldSales({
   await userEvent.click(
     await canvas.findByRole("button", { name: "Field sales" }),
   );
+  await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+    name: "Field sales",
+  });
 }
 
 const meta = {
@@ -224,6 +227,7 @@ export const NewRoleDialog: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: "New role" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -236,6 +240,7 @@ export const ArchivedShown: Story = {
     await userEvent.click(
       await canvas.findByRole("switch", { name: /show archived/i }),
     );
+    await canvas.findByText("Seasonal temps");
   },
 };
 
