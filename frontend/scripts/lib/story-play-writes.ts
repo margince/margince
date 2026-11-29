@@ -18,11 +18,12 @@ import {
 
 // The functions that write members by name, and where they find the name: a
 // key argument, or the members of the objects they copy in.
-const WRITERS = new Map<string, "key" | "members">([
+type WriterKind = "key" | "set" | "members" | undefined;
+const WRITERS = new Map<string, NonNullable<WriterKind>>([
   ["defineProperty", "key"],
   ["assign", "members"],
   ["defineProperties", "members"],
-  ["set", "key"],
+  ["set", "set"],
 ]);
 const OWNERS = new Set(["ObjectConstructor", "Reflect", "Object"]);
 
@@ -102,6 +103,13 @@ export class PlayWrites {
 
   private writes(node: ts.Node): boolean {
     if (ts.isCallExpression(node)) return this.writesByCall(node);
+    // `for (Open.play of plays)` writes through its head; a declared head binds.
+    if (
+      (ts.isForOfStatement(node) || ts.isForInStatement(node)) &&
+      !ts.isVariableDeclarationList(node.initializer)
+    ) {
+      return this.writesInto(node.initializer, undefined);
+    }
     if (
       !ts.isBinaryExpression(node) ||
       !isAssignment(node.operatorToken.kind)
@@ -152,9 +160,17 @@ export class PlayWrites {
     if (target === undefined || rest.length === 0) return false;
     const kind = this.writer(call.expression, new Set());
     if (kind === undefined || this.platform(target)) return false;
-    if (kind === "key") {
-      const [key] = rest;
-      return key !== undefined && this.namesPlay(key);
+    const [key, value] = rest;
+    if (kind === "key") return key !== undefined && this.namesPlay(key);
+    // Reflect.set reads its key as an element write does.
+    if (kind === "set") {
+      return (
+        key !== undefined &&
+        (this.namesPlay(key) ||
+          (mayBePlayKey(key, this.checker) &&
+            (value === undefined || this.mayBeFunction(value)) &&
+            this.typedWithPlay(target)))
+      );
     }
     return rest.some((source) => this.holdsPlay(source));
   }
@@ -194,36 +210,45 @@ export class PlayWrites {
 
   /** Which way a callee writes members, followed through aliases; undefined
    * for anything but the library's writers. */
-  private writer(
-    callee: ts.Expression,
-    seen: Set<ts.Node>,
-  ): "key" | "members" | undefined {
+  private writer(callee: ts.Expression, seen: Set<ts.Node>): WriterKind {
     const value = unwrap(callee);
     if (ts.isPropertyAccessExpression(value)) {
       if (!WRITERS.has(value.name.text)) return undefined;
       return this.declaredWriter(value.name, seen);
     }
+    // `Object[method]` names its writer on the receiver's type, not in the key.
     if (ts.isElementAccessExpression(value)) {
       const name = keyText(value.argumentExpression, this.checker);
-      return name !== undefined && WRITERS.has(name)
-        ? this.declaredWriter(value.argumentExpression, seen)
-        : undefined;
+      if (name === undefined || !WRITERS.has(name)) return undefined;
+      const member = this.checker
+        .getTypeAtLocation(value.expression)
+        .getProperty(name);
+      return this.classify(
+        member?.valueDeclaration ?? member?.declarations?.[0],
+        seen,
+      );
     }
     return ts.isIdentifier(value)
       ? this.declaredWriter(value, seen)
       : undefined;
   }
 
-  private declaredWriter(
-    name: ts.Node,
-    seen: Set<ts.Node>,
-  ): "key" | "members" | undefined {
+  private declaredWriter(name: ts.Node, seen: Set<ts.Node>): WriterKind {
     const found = this.checker.getSymbolAtLocation(name);
     const symbol =
       found && found.flags & ts.SymbolFlags.Alias
         ? this.checker.getAliasedSymbol(found)
         : found;
-    const declared = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+    return this.classify(
+      symbol?.valueDeclaration ?? symbol?.declarations?.[0],
+      seen,
+    );
+  }
+
+  private classify(
+    declared: ts.Declaration | undefined,
+    seen: Set<ts.Node>,
+  ): WriterKind {
     if (declared === undefined || seen.has(declared)) return undefined;
     seen.add(declared);
     if (ts.isVariableDeclaration(declared) && declared.initializer) {
@@ -240,9 +265,7 @@ export class PlayWrites {
 
   // `const { assign } = Object` binds the writer by its own name, from the
   // library's Object or Reflect alone.
-  private boundWriter(
-    declared: ts.BindingElement,
-  ): "key" | "members" | undefined {
+  private boundWriter(declared: ts.BindingElement): WriterKind {
     const bound = declared.propertyName ?? declared.name;
     const holder = declared.parent.parent;
     const source =

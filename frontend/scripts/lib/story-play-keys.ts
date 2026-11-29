@@ -37,17 +37,16 @@ export function keyText(
   return type?.isStringLiteral() ? type.value : undefined;
 }
 
-/** Whether a key, typed as any string or as a union that holds "play", may
- * be `play`. */
+/** Whether a key may be `play`: its type takes the literal "play", as any
+ * string, a union holding it or a template such as `pl${string}` does. */
 export function mayBePlayKey(
   key: ts.Expression,
   checker: ts.TypeChecker,
 ): boolean {
   const type = checker.getTypeAtLocation(key);
-  return (type.isUnion() ? type.types : [type]).some(
-    (part) =>
-      (part.flags & (ts.TypeFlags.String | ANY_OR_UNKNOWN)) !== 0 ||
-      (part.isStringLiteral() && part.value === "play"),
+  return (
+    (type.flags & ANY_OR_UNKNOWN) !== 0 ||
+    checker.isTypeAssignableTo(checker.getStringLiteralType("play"), type)
   );
 }
 

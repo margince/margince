@@ -4,12 +4,11 @@
 import ts from "typescript";
 import {
   ANY_OR_UNKNOWN,
-  isAssignment,
   mayBePlayKey,
   nameOf,
   unwrap,
 } from "./story-play-keys.ts";
-import { assignedNames, branchesOf, returnsOf } from "./story-play-values.ts";
+import { branchesOf, returnsOf, writtenNames } from "./story-play-values.ts";
 
 // Which function each story's play runs. The checker follows a name, a spread,
 // a factory call or an import to the function. So a play many stories share is
@@ -144,13 +143,7 @@ export class StoryPlays {
     let found = false;
     const visit = (node: ts.Node) => {
       if (found) return;
-      if (
-        ts.isBinaryExpression(node) &&
-        isAssignment(node.operatorToken.kind) &&
-        assignedNames(node.left).some(
-          (name) => this.declared(name) === declared,
-        )
-      ) {
+      if (writtenNames(node).some((name) => this.declared(name) === declared)) {
         found = true;
       }
       ts.forEachChild(node, visit);
@@ -172,6 +165,14 @@ export class StoryPlays {
   /** The play an object literal holds, the last one written winning;
    * undefined when it holds none. */
   playIn(object: ts.ObjectLiteralExpression): PlayOf | undefined {
+    return this.following(
+      object,
+      unresolved(object, "an object that spreads itself, a cycle"),
+      () => this.playInOnce(object),
+    );
+  }
+
+  private playInOnce(object: ts.ObjectLiteralExpression): PlayOf | undefined {
     for (const property of [...object.properties].reverse()) {
       if (ts.isSpreadAssignment(property)) {
         const spread = this.valuePlay(
@@ -259,8 +260,12 @@ export class StoryPlays {
   private memberPlay(property: ts.ObjectLiteralElementLike): PlayOf {
     if (ts.isMethodDeclaration(property)) return runs(property);
     if (ts.isShorthandPropertyAssignment(property)) {
-      const value = this.checker.getShorthandAssignmentValueSymbol(property);
-      return this.declaredPlay(property.name, value?.valueDeclaration);
+      const found = this.checker.getShorthandAssignmentValueSymbol(property);
+      const value = found && this.aliased(found);
+      return this.declaredPlay(
+        property.name,
+        value?.valueDeclaration ?? value?.declarations?.[0],
+      );
     }
     if (ts.isPropertyAssignment(property)) {
       return this.play(property.initializer);
@@ -338,11 +343,7 @@ export class StoryPlays {
     if (access.name.text === "play") {
       const object = this.object(access.expression);
       if (typeof object !== "string") {
-        return this.following(
-          object,
-          unresolved(access, "a cycle"),
-          () => this.playIn(object) ?? NONE,
-        );
+        return this.playIn(object) ?? NONE;
       }
     }
     return this.declaredPlay(access, this.declared(access.name));
@@ -361,6 +362,9 @@ export class StoryPlays {
       );
     }
     if (declared.initializer === undefined) return undefined;
+    if (this.rebound(declared)) {
+      return unresolved(declared, "a story assigned again later");
+    }
     const value = this.written(declared.initializer);
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
       return undefined;
@@ -453,7 +457,8 @@ function matcherOf(
   if (ts.isRegularExpressionLiteral(value)) {
     const [, body = "", flags = ""] = /^\/(.*)\/(\w*)$/s.exec(value.text) ?? [];
     const pattern = new RegExp(body, flags);
-    return (name) => pattern.test(name);
+    // Storybook matches with String.match, which a /g flag leaves stateless.
+    return (name) => name.match(pattern) !== null;
   }
   if (!ts.isArrayLiteralExpression(value)) return undefined;
   const names = value.elements.filter(ts.isStringLiteralLike);

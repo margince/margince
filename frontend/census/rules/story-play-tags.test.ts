@@ -1,62 +1,25 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stable } from "../../src/format/collate";
-import { type CensusFile, srcDir, treeOf } from "../tree";
+import { type CensusFile, srcDir } from "../tree";
 import {
-  baseList,
   playCensus,
   playFindings,
-  readWaivers,
   rule,
   scannedPlays,
   tagOf,
 } from "./story-play-tags.census";
-
-const KEY = "frontend/src/planted/card.stories.tsx";
-const META = 'export default { title: "Planted" };\n';
-
-const plantedTree = (
-  files: Record<string, string>,
-  dir = join(srcDir, "planted"),
-) =>
-  treeOf(
-    Object.entries(files).map(([name, text]) => ({
-      path: join(dir, name),
-      area: "src" as const,
-      text,
-    })),
-  );
-
-/** The rule's findings over planted story files, the waiver text applied
- * and the pin set to its length. */
-function planted(text: string, waivers = ""): string[] {
-  const tree = plantedTree({ "card.stories.tsx": text });
-  const pinned = readWaivers(waivers).lines.size;
-  return playFindings(playCensus(rule.corpus(tree), tree), waivers, pinned);
-}
-
-/** The findings over story files written to a fresh directory, so the
- * checker resolves their imports from disk. */
-function onDisk(files: Record<string, string>): string[] {
-  const dir = mkdtempSync(join(tmpdir(), "story-play-tags-"));
-  try {
-    for (const [name, text] of Object.entries(files)) {
-      writeFileSync(join(dir, name), text);
-    }
-    const tree = plantedTree(files, dir);
-    return playFindings(playCensus(rule.corpus(tree), tree), "", 0);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-const story = (play: string) =>
-  `${META}export const Open = { play: async () => {\n${play}\n  await Promise.resolve();\n} };\n`;
+import {
+  KEY,
+  META,
+  onDisk,
+  planted,
+  plantedTree,
+  story,
+} from "./story-play-tags.testkit";
+import { baseList, readWaivers } from "./story-play-waivers";
 
 describe("a play's first line", () => {
   it("fails a play that opens with no tag and is on no waiver line", () => {
@@ -242,11 +205,19 @@ export const Built = storyOf(async () => {});
 
     it("fails a named base that is no commit, everywhere, and never hands git an option", () => {
       expect(
-        baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" }),
+        baseList({ CENSUS_BASE: "abc" }, refuses("fatal: bad revision")),
       ).toEqual({
         kind: "unread",
-        why: "CENSUS_BASE=0000000000000000000000000000000000000000 is not a commit in this clone (fatal: Needed a single revision); fetch it before the census",
+        why: "CENSUS_BASE=abc is not a commit in this clone (fatal: bad revision); fetch it before the census",
       });
+      // Real git, in whatever language it speaks: only the verdict is pinned.
+      expect(
+        baseList({ CENSUS_BASE: "0000000000000000000000000000000000000000" })
+          .kind,
+      ).toBe("unread");
+    });
+
+    it("refuses a base shaped like an option before git sees it", () => {
       const untouched = (args: readonly string[]): string => {
         throw new Error(`git ran with ${args.join(" ")}`);
       };
@@ -370,6 +341,16 @@ export const helper = { play: async () => {} };
       expect(finding).toMatch(/#Open \(.*kit\.ts:1\)/);
     });
 
+    it("follows an imported play written as a shorthand member", () => {
+      expect(
+        onDisk({
+          "kit.ts":
+            "export const play = async () => {\n  // browser: keys\n};\n",
+          "card.stories.tsx": `import { play } from "./kit";\n${META}export const Open = { play };\n`,
+        }),
+      ).toEqual([]);
+    });
+
     it("follows a namespace import's member and a call through it", () => {
       const findings = onDisk({
         "kit.ts":
@@ -451,6 +432,88 @@ export const Picked = { play: pick(true) };
         `${head}function pick(flag: boolean) {\n  if (flag) {\n    return tagged;\n  } else {\n    throw new Error("no");\n  }\n}\nexport const Open = { play: pick(true) };\n`,
       ),
     ).toEqual([]);
+  });
+
+  it("counts a break out of a switch as falling through, and a finally's return alone", () => {
+    const head = `${META}const tagged = async () => {\n  // browser: keys\n};\nconst untagged = async () => {};\n`;
+    const pick = (body: string) =>
+      planted(
+        `${head}function pick(stop: boolean) {\n${body}\n}\nexport const Open = { play: pick(true) };\n`,
+      );
+    expect(
+      pick(
+        `  switch (stop) {\n    case true:\n      if (stop) break;\n      return tagged;\n    default:\n      return tagged;\n  }`,
+      ),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*a value that picks between a play and none/,
+      ),
+    ]);
+    expect(
+      pick(
+        `  switch (stop) {\n    case true:\n      for (;;) break;\n      return tagged;\n    default:\n      return tagged;\n  }`,
+      ),
+    ).toEqual([]);
+    expect(
+      pick(
+        `  try {\n    return untagged;\n  } finally {\n    return tagged;\n  }`,
+      ),
+    ).toEqual([]);
+    expect(
+      pick(
+        `  try {\n    return untagged;\n  } finally {\n    if (stop) return tagged;\n  }`,
+      ),
+    ).toEqual([expect.stringMatching(/#Open .*make the play's first/)]);
+  });
+
+  it("stops on an object that spreads itself, and keeps an object two stories share", () => {
+    const text = `${META}function build(): object {\n  return { ...build() };\n}
+const shared = { play: async () => {\n  // browser: keys\n} };
+export const Open = false ? build() : {};
+export const A = { ...shared };
+export const B = { ...shared };
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(/#Open .*an object that spreads itself, a cycle/),
+    ]);
+  });
+
+  it("fails a loop head that rebinds a let, and a story export assigned again", () => {
+    const head = `${META}const tagged = async () => {\n  // browser: keys\n};\ndeclare const others: (() => Promise<void>)[];\n`;
+    expect(
+      planted(
+        `${head}let run = tagged;\nfor (run of others) {}\nexport const Open = { play: run };\n`,
+      ),
+    ).toEqual([
+      expect.stringMatching(/#Open .*a let or var assigned again later/),
+    ]);
+    expect(
+      planted(
+        `${head}let run = tagged;\nfor (const run of others) run;\nexport const Open = { play: run };\n`,
+      ),
+    ).toEqual([]);
+    // The new object is reached by no story, so its play is named too.
+    expect(
+      planted(
+        `${head}export let Open = { play: tagged };\nOpen = { play: others[0] };\n`,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/#Open .*a story assigned again later/),
+      ]),
+    );
+    expect(planted(`${head}export let Open = { play: tagged };\n`)).toEqual([]);
+  });
+
+  it("reads includeStories as Storybook does, a /g regex included", () => {
+    const text = `export default { title: "Planted", includeStories: /^Open/g, play: async () => {} };
+export const OpenA = {};
+export const OpenB = {};
+export const Other = {};
+`;
+    expect(planted(text, `${KEY}#OpenA\n`)).toEqual([
+      expect.stringMatching(/#OpenB .*make the play's first/),
+    ]);
   });
 
   it("follows a switch and a try whose every branch returns", () => {
@@ -719,191 +782,6 @@ export const Typed = { ...hidden };
   });
 });
 
-describe("a play written later", () => {
-  const late =
-    /a play written after its story; declare a story's play in the story object/;
-  const fn = "async () => {}";
-  // A line number for each write finding, and any other finding whole.
-  const lines = (findings: readonly string[]) =>
-    findings.map((finding) =>
-      late.test(finding) ? /:(\d+): /.exec(finding)?.[1] : finding,
-    );
-
-  it("fails a play no story reaches", () => {
-    expect(planted(`${META}const loose = { play: async () => {} };\n`)).toEqual(
-      [
-        expect.stringMatching(
-          /card\.stories\.tsx:2: no story reaches this play/,
-        ),
-      ],
-    );
-  });
-
-  it("fails every assignment, whatever its target", () => {
-    const text = `${META}export const Late = () => null;
-Late.play = ${fn};
-Late["play"] = ${fn};
-Late.play ??= ${fn};
-declare const k: "play" | "args";
-Late[k] = 1;
-declare const key: string;
-(Late as { play?: unknown })[key] = ${fn};
-const loose = {} as { play?: unknown };
-loose.play ||= ${fn};
-`;
-    expect(lines(planted(text))).toEqual(["3", "4", "5", "7", "9", "11"]);
-  });
-
-  it("fails the library writers, under any alias", () => {
-    const text = `${META}export const S = {};
-Object.defineProperty(S, "play", { value: ${fn} });
-Reflect.defineProperty(S, "play", { value: ${fn} });
-Object.defineProperties(S, { play: { value: ${fn} } });
-Object.assign(S, { play: ${fn} });
-const def = Object.defineProperty;
-def(S, "play", { value: ${fn} });
-const { assign } = Object;
-assign(S, { args: {}, play: ${fn} });
-`;
-    expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "8", "10"]);
-  });
-
-  it("fails Reflect.set, a destructuring target and a computed writer", () => {
-    const text = `${META}export const S = {} as { play?: unknown; args?: unknown };
-Reflect.set(S, "play", ${fn});
-[S.play] = [${fn}];
-({ a: S.play } = { a: ${fn} });
-[...S["play"]] = [];
-Object["defineProperty"](S, "play", { value: ${fn} });
-Reflect["set"](S, "play", ${fn});
-const m = new Map<string, unknown>();
-m.set("play", ${fn});
-`;
-    expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "7", "8"]);
-  });
-
-  it("passes a set destructured from an object that is not the library's", () => {
-    const text = `${META}export const S = {};
-const api = { set: (target: object, key: string, value: unknown) => [target, key, value] };
-const { set } = api;
-set(S, "play", ${fn});
-const { assign } = Object;
-assign(S, { play: ${fn} });
-`;
-    expect(lines(planted(text))).toEqual(["7"]);
-  });
-
-  it("fails the shapes a reachability walk missed", () => {
-    const text = `${META}export const A = {};
-export const B = {};
-const all = { A, B };
-for (const s of [A, B] as { play?: unknown }[]) s.play = ${fn};
-[A, B].forEach((s: { play?: unknown }) => { s.play = ${fn}; });
-Object.values(all).forEach((s: { play?: unknown }) => { s.play = ${fn}; });
-function install(...stories: { play?: unknown }[]) { stories[0].play = ${fn}; }
-function decorate({ s }: { s: { play?: unknown } }) { s.play = ${fn}; }
-const dress = decorate;
-dress({ s: A });
-install(A);
-`;
-    expect(lines(planted(text))).toEqual(["5", "6", "7", "8", "9"]);
-  });
-
-  it("fails a write in a module a story file imports, a side-effect import too", () => {
-    const findings = onDisk({
-      "kit.ts": `export function install(s: { play?: unknown }) {\n  s.play = ${fn};\n}\n`,
-      "helper.ts": `export const base = {};\nObject.assign(base, { play: ${fn} });\n`,
-      "side.ts": `import { base } from "./helper";\n(base as { play?: unknown }).play = ${fn};\n`,
-      "card.stories.tsx": `import { install } from "./kit";\nimport "./side";\n${META}export const Open = {};\ninstall(Open);\n`,
-    });
-    expect(
-      findings
-        .map((finding) => finding.replace(/^.*\/([\w.]+:\d+):.*$/, "$1"))
-        .sort(stable),
-    ).toEqual(["helper.ts:2", "kit.ts:2", "side.ts:2"]);
-  });
-
-  it("passes a module no story file imports", () => {
-    expect(
-      onDisk({
-        "loose.ts": `export const thing = {} as { play?: unknown };\nthing.play = ${fn};\n`,
-        "card.stories.tsx": `${META}export const Open = {};\n`,
-      }),
-    ).toEqual([]);
-  });
-
-  describe("the limits the rule's header states", () => {
-    it("does not follow a dynamic import()", () => {
-      expect(
-        onDisk({
-          "late.ts": `export const thing = {} as { play?: unknown };\nthing.play = ${fn};\n`,
-          "card.stories.tsx": `${META}export const Open = {};\nvoid import("./late");\n`,
-        }),
-      ).toEqual([]);
-    });
-
-    it("sees no play built through Object.fromEntries", () => {
-      const text = `${META}export const Built = Object.fromEntries([["play", ${fn}]]);\n`;
-      const tree = plantedTree({ "card.stories.tsx": text });
-      const census = playCensus(rule.corpus(tree), tree);
-      expect(census.stories.map(({ play }) => play.kind)).toEqual(["none"]);
-      expect(playFindings(census, "", 0)).toEqual([]);
-    });
-
-    it("exempts a target cast to a DOM type", () => {
-      const text = `${META}export const S = {};\n(S as unknown as HTMLMediaElement).play = ${fn};\n`;
-      expect(planted(text)).toEqual([]);
-    });
-
-    it("counts a plain string key only with a function into a target typed with a play", () => {
-      const head = `${META}export const T = {} as { play?: unknown };\ndeclare const key: string;\n`;
-      expect(planted(`${head}T[key] = {};\n`)).toEqual([]);
-      expect(lines(planted(`${head}T[key] = ${fn};\n`))).toEqual(["4"]);
-    });
-
-    it("fails a mocked play on a non-DOM object in an imported module, and passes one typed as the element", () => {
-      const story = `import { player } from "./mock";\n${META}export const Open = { args: { player } };\n`;
-      const mocked = (declared: string) =>
-        onDisk({
-          "mock.ts": `${declared}\nplayer.play = async () => {};\n`,
-          "card.stories.tsx": story,
-        });
-      expect(
-        mocked("export const player = { paused: true } as { play?: unknown };"),
-      ).toEqual([
-        expect.stringMatching(/mock\.ts:2: a play written after its story/),
-      ]);
-      expect(mocked("export const player = {} as HTMLVideoElement;")).toEqual(
-        [],
-      );
-    });
-  });
-
-  it("passes a key that cannot be play, a string key with no function, and a map", () => {
-    const text = `${META}const Base: Record<string, unknown> = {};
-declare const k: "args" | "render";
-Base[k] = () => null;
-declare const key: string;
-Base[key] = {};
-Base[key] = () => null;
-const routes: Record<string, () => null> = {};
-routes[key] = () => null;
-export const S = { ...Base };
-`;
-    expect(planted(text)).toEqual([]);
-  });
-
-  // The platform's play is a method of the media element, no story's.
-  it("passes a write onto a DOM type that declares play", () => {
-    const text = `${META}HTMLMediaElement.prototype.play = async () => {};
-declare const video: HTMLVideoElement;
-video.play = async () => {};
-export const Open = {};
-`;
-    expect(planted(text)).toEqual([]);
-  });
-});
-
 describe("the floor", () => {
   const scanOf = (text: string) => {
     const tree = plantedTree({ "card.stories.tsx": text });
@@ -935,11 +813,23 @@ export const Open = { play: async (c: unknown) => {\n  // browser: keys\n  await
     expect(planted(text)).toEqual([]);
   });
 
-  // A type member is no object literal member, so the walk misses it.
+  it("counts no type member, and still counts an object's", () => {
+    expect(
+      scanOf(
+        `type Shape = { play: () => void };\ninterface Kit { play(): void }\nconst s = { play: 1 };\n`,
+      ),
+    ).toBe(1);
+    const text = `${META}type Shape = { play: () => void };
+export const Open = { play: async () => {\n  // browser: keys\n} };
+`;
+    expect(planted(text)).toEqual([]);
+  });
+
+  // A class method is no object literal member, so the walk misses it.
   it("names each file whose walk sees fewer plays than its scan, beside the other findings", () => {
     const tree = plantedTree({
       "card.stories.tsx": story(""),
-      "short.stories.tsx": `${META}type Shape = { play: () => void };\nexport const T: Shape | undefined = undefined;\n`,
+      "short.stories.tsx": `${META}class Player { play() {} }\nvoid Player;\n`,
     });
     expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([]);
     expect(playFindings(playCensus(rule.corpus(tree), tree), "", 0)).toEqual([
