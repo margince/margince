@@ -105,8 +105,11 @@ func TestAPDFTheEngineRejectsIsADetailAndAnEngineFaultIsRetried(t *testing.T) {
 	if _, detail, err := rejected.extractedSource(t.Context(), pdfAttachment(), nil); err != nil || detail == "" {
 		t.Errorf("a file the engine rejects must close the reading with a detail, got %q, %v", detail, err)
 	}
-	broken := &DocumentExtractor{pdf: failingPDFEngine{errors.New("wasm: no engine instance free")}}
-	if _, detail, err := broken.extractedSource(t.Context(), pdfAttachment(), nil); err == nil || detail != "" {
-		t.Errorf("an engine fault must be returned for a retry, not shown as a detail, got %q, %v", detail, err)
+	cutOff := fmt.Errorf("%w: the reading did not finish in time: %w", pdftext.ErrUnreadable, context.DeadlineExceeded)
+	for _, fault := range []error{errors.New("wasm: no engine instance free"), cutOff} {
+		broken := &DocumentExtractor{pdf: failingPDFEngine{fault}}
+		if _, detail, err := broken.extractedSource(t.Context(), pdfAttachment(), nil); err == nil || detail != "" {
+			t.Errorf("%v must be returned for a retry, not shown as a detail, got %q, %v", fault, detail, err)
+		}
 	}
 }

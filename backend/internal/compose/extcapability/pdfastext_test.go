@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -215,5 +216,20 @@ func TestAPDFAfterTheBudgetIsSpentIsRefusedAsInvalidInput(t *testing.T) {
 	}
 	if len(pdf.asked) != 1 {
 		t.Errorf("the engine must not be asked to read within a spent budget, got bounds %v", pdf.asked)
+	}
+}
+
+func TestACancelledPDFReadHandsTheUnitItsOwnCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	l := &lane{}
+	pdf := stubPDF{fmt.Errorf("%w: late: %w", pdftext.ErrUnreadable, context.Canceled)}
+
+	_, err := modelsOver(l, pdf).Complete(ctx, askTask, withFiles(pdfFile([]byte("%PDF-1.4"))))
+	if !errors.Is(err, context.Canceled) || errors.Is(err, extension.ErrInvalid) {
+		t.Fatalf("a cancelled read is the caller's cancellation, not a bad file, got %v", err)
+	}
+	if l.calls != 0 {
+		t.Errorf("a cancelled request reached the lane %d times", l.calls)
 	}
 }

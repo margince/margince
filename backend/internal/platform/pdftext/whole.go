@@ -5,6 +5,7 @@ package pdftext
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"unicode/utf8"
 
@@ -29,6 +30,13 @@ func (e *TooLongError) Error() string {
 // wires spell a PDF alike, so a binding that does not carry the file gets its words.
 func SentAsText(carried []string, mediaType string) bool {
 	return mediaType == MediaType && !model.CarriesMIME(carried, mediaType)
+}
+
+// FileRejected reports whether a reading failed because of the file itself. A
+// read cut off by its context also carries ErrUnreadable. That is the caller's
+// deadline, not the file's fault, so it is retried rather than shown to a person.
+func FileRejected(err error) bool {
+	return errors.Is(err, ErrUnreadable) && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded)
 }
 
 // ReadWhole returns all the text of a PDF of at most maxChars runes, and refuses

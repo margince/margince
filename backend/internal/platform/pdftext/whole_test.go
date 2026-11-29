@@ -4,7 +4,9 @@
 package pdftext_test
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -74,5 +76,22 @@ func TestAPDFIsSentAsTextOnlyToABindingThatDoesNotCarryOne(t *testing.T) {
 				t.Errorf("SentAsText(%v, %q) = %v, want %v", tc.carried, tc.mediaType, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestOnlyAFileTheEngineRejectsIsTheFilesFault(t *testing.T) {
+	cases := map[string]struct {
+		err  error
+		want bool
+	}{
+		"rejected file":   {fmt.Errorf("%w: bad xref", pdftext.ErrUnreadable), true},
+		"deadline passed": {fmt.Errorf("%w: late: %w", pdftext.ErrUnreadable, context.DeadlineExceeded), false},
+		"caller gave up":  {fmt.Errorf("%w: late: %w", pdftext.ErrUnreadable, context.Canceled), false},
+		"engine fault":    {errors.New("wasm: no engine instance free"), false},
+	}
+	for name, tc := range cases {
+		if got := pdftext.FileRejected(tc.err); got != tc.want {
+			t.Errorf("%s: FileRejected = %v, want %v", name, got, tc.want)
+		}
 	}
 }

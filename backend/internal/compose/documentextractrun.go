@@ -347,7 +347,7 @@ func (d *DocumentExtractor) extractedSource(
 		// Held to the bound the text lane holds. The reading stops past it, so
 		// the detail names the bound and not a length nobody counted.
 		return documentSource{}, fmt.Sprintf(documentWords.PDFChars.In(d.said.Lang()), tooLong.Max), nil
-	case errors.Is(err, pdftext.ErrUnreadable):
+	case pdftext.FileRejected(err):
 		return documentSource{}, documentWords.PDFUnreadable.In(d.said.Lang()), nil
 	case err != nil:
 		return documentSource{}, "", fmt.Errorf("read the PDF's text: %w", err)

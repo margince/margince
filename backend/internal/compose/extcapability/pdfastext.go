@@ -89,8 +89,10 @@ func readPDFText(ctx context.Context, pdf PDFReader, position int, raw []byte, b
 			"cannot read PDF files; send its pages as images or ask for another tier", extension.ErrInvalid, position)
 	case errors.As(err, &tooLong):
 		return "", errPastTextBound(position)
-	case errors.Is(err, pdftext.ErrUnreadable):
+	case pdftext.FileRejected(err):
 		return "", fmt.Errorf("%w: attachment %d could not be opened as a PDF", extension.ErrInvalid, position)
+	case ctx.Err() != nil:
+		return "", ctx.Err()
 	}
 	return "", fmt.Errorf("%w: attachment %d: %w", errPDFEngine, position, err)
 }
