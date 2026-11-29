@@ -4,6 +4,8 @@
 package compose
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/platform/pdftext"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -92,19 +95,18 @@ func TestDocumentLengthExplainsCharactersRatherThanBytes(t *testing.T) {
 	}
 }
 
-func TestALongPDFNamesTheBoundAndNoLengthNobodyCounted(t *testing.T) {
-	line := strings.Repeat("Delivery terms apply to every pallet. ", 3)
-	lines := make([]string, maxDocumentTextChars/len(line)+2)
-	for i := range lines {
-		lines[i] = line
+// failingPDFEngine fails as the PDF engine can, which the real one will not on demand.
+type failingPDFEngine struct{ err error }
+
+func (f failingPDFEngine) ReadWhole(context.Context, []byte, int) (string, error) { return "", f.err }
+
+func TestAPDFTheEngineRejectsIsADetailAndAnEngineFaultIsRetried(t *testing.T) {
+	rejected := &DocumentExtractor{pdf: failingPDFEngine{fmt.Errorf("%w: bad xref", pdftext.ErrUnreadable)}}
+	if _, detail, err := rejected.extractedSource(t.Context(), pdfAttachment(), nil); err != nil || detail == "" {
+		t.Errorf("a file the engine rejects must close the reading with a detail, got %q, %v", detail, err)
 	}
-	raw := []byte(invoicePDFBytes(t, lines...))
-	for _, language := range []string{"en", "de", "vi"} {
-		reader := &DocumentExtractor{said: documentCopyFor(language), pdf: processPDFReader}
-		source, detail := reader.extractedSource(t.Context(), pdfAttachment(), raw)
-		if source.Text != "" || !strings.Contains(detail, fmt.Sprint(maxDocumentTextChars)) ||
-			strings.Contains(detail, fmt.Sprint(maxDocumentTextChars+1)) {
-			t.Fatalf("%s must name the bound and no counted length: %s", language, detail)
-		}
+	broken := &DocumentExtractor{pdf: failingPDFEngine{errors.New("wasm: no engine instance free")}}
+	if _, detail, err := broken.extractedSource(t.Context(), pdfAttachment(), nil); err == nil || detail != "" {
+		t.Errorf("an engine fault must be returned for a retry, not shown as a detail, got %q, %v", detail, err)
 	}
 }

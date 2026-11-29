@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -144,5 +146,15 @@ func TestACertifiedScanIsRefusedBeforeABindingThatCannotCarryIt(t *testing.T) {
 	}
 	if binding.got != nil {
 		t.Errorf("a refused case reached the binding")
+	}
+}
+
+func TestALongCertifiedPDFIsRefusedNamingTheBoundAndNoLength(t *testing.T) {
+	line := strings.Repeat("Delivery terms apply to every pallet. ", 3)
+	raw := invoicePDF(t, slices.Repeat([]string{line}, 60_000/len(line)+2)...)
+
+	_, err := preparedPDFCase(t, raw).Run(t.Context(), &bindingUnderTest{})
+	if !errors.Is(err, aitasks.ErrNotGiven) || !strings.Contains(err.Error(), "60000") || strings.Contains(err.Error(), "60001") {
+		t.Fatalf("a PDF past the bound must be refused naming the bound and no counted length, got %v", err)
 	}
 }
