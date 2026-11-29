@@ -43,11 +43,11 @@ func FileRejected(err error) bool {
 // a longer one with a *TooLongError. A model handed the first pages of a
 // contract as if they were the whole of it answers for pages it never saw.
 func (r *Reader) ReadWhole(ctx context.Context, raw []byte, maxChars int) (string, error) {
-	text, err := r.Read(ctx, raw, maxChars)
+	text, complete, err := r.read(ctx, raw, maxChars)
 	if err != nil {
 		return "", err
 	}
-	if utf8.RuneCountInString(text) > maxChars {
+	if !complete || utf8.RuneCountInString(text) > maxChars {
 		return "", &TooLongError{Max: maxChars}
 	}
 	return text, nil
