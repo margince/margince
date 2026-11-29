@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -20,8 +20,13 @@ it("tells a seat without installation_settings:read that the schedules are withh
     "fetch",
     vi.fn(async () => jsonResponse(meFixture({ roles: [], allow: {} }))),
   );
-  render(<Configuration />);
-  expect(
-    await screen.findByText(en["health.configurationWithheld"]),
-  ).toBeVisible();
+  const { client } = render(<Configuration />);
+  // Withheld is also what shows while /me is pending, so only the settled
+  // answer proves the grant decided it.
+  await waitFor(() =>
+    expect(client.getQueryState(["me"])?.status).toBe("success"),
+  );
+  expect(screen.getByText(en["health.configurationWithheld"])).toBeVisible();
+  expect(screen.queryByText(en["operations.schedules.title"])).toBeNull();
+  expect(screen.queryByText(en["operations.pacing.title"])).toBeNull();
 });
