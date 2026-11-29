@@ -147,11 +147,15 @@ func TestAProbeBindsTheTiersItsTaskCanAskFor(t *testing.T) {
 		if len(ladder) == 0 {
 			t.Fatalf("%s declares no ladder, so this test cannot say what it should bind", task)
 		}
+		t.Setenv("GEMINI_BASE_URL", "https://example.test")
 		cfg, err := pinnedModelRouting("gemini:probe-model", task)
 		if err != nil {
 			t.Fatalf("%s: %v", task, err)
 		}
 		for _, tier := range ladder {
+			if got := cfg.Tiers[tier].BaseURL; got != "https://example.test" {
+				t.Errorf("%s: tier %s reads host %q, want the one <PROVIDER>_BASE_URL names", task, tier, got)
+			}
 			if _, ok := cfg.Tiers[tier]; !ok {
 				t.Errorf("%s: ladder names tier %s, which the probe left unbound — the call fails with \"no bound tier can serve\"", task, tier)
 			}
