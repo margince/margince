@@ -143,29 +143,20 @@ func TestMigrations_applyReverseReapply(t *testing.T) {
 	}
 }
 
-// seedWorkspace inserts a workspace.
-//
-// It writes no column at all: the row is identity and lifecycle now, every
-// value on it defaulted. It used to probe the catalog for `workspace.name`,
-// then wrote `slug` once that column was the last writable one — ADR-0091
-// retired that too, and the whole INSERT went with it.
-//
-// label names the caller in the failure message, which is the only thing left
-// distinguishing these seeds from one another.
-func seedWorkspace(t *testing.T, conn *pgx.Conn, label string) string {
+// seedWorkspace records the installation's company, the row a running
+// installation always has. label names the caller in the failure message.
+func seedWorkspace(t *testing.T, conn *pgx.Conn, label string) {
 	t.Helper()
-	var id string
-	if err := conn.QueryRow(context.Background(),
-		`INSERT INTO workspace DEFAULT VALUES RETURNING id`).Scan(&id); err != nil {
+	if _, err := conn.Exec(context.Background(),
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', uuidv7()))`); err != nil {
 		t.Fatalf("seeding workspace %s: %v", label, err)
 	}
-	return id
 }
 
-// inTx runs fn inside ONE transaction, which is the shape the production
-// database.WithWorkspaceTx seam gives a caller: every statement a module issues
-// addresses the transaction rather than the bare pool. It binds no session
-// setting, because there is none left to bind.
+// inTx runs fn inside one transaction, the shape the production database.WithTx
+// seam gives a caller. Every statement a module issues addresses the
+// transaction rather than the bare pool. It binds no session setting, because
+// none is left to bind.
 func inTx(t *testing.T, conn *pgx.Conn, fn func(pgx.Tx) error) error {
 	t.Helper()
 	ctx := context.Background()
@@ -283,7 +274,11 @@ func seedLedgerRowsForReversal(t *testing.T, conn *pgx.Conn) {
 	// A workspace first, because that is the only state these rows exist in:
 	// both ledgers are written inside a workspace-bound transaction, and the
 	// foreign key the rollback restores would have refused a row without one.
-	seedWorkspace(t, conn, "ledger-reversal")
+	// This schema is core only, so the workspace table exists, and the older
+	// down halves that restore a tenant column read the company from it.
+	if _, err := conn.Exec(ctx, `INSERT INTO workspace DEFAULT VALUES`); err != nil {
+		t.Fatalf("seeding the workspace row the reversal reads: %v", err)
+	}
 	if _, err := conn.Exec(ctx, `
 		INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id)
 		VALUES ('system', 'system:reversal-fixture', 'create', 'workspace', gen_random_uuid())`); err != nil {

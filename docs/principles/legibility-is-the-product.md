@@ -31,6 +31,11 @@ Postgres and a real Redis. A stand-in on both sides of a line between two parts 
 that line. The integration lane fails without a database instead of skipping, so a
 missing security gate cannot pass as a green one.
 
+A test stand-in for Postgres may script what a query answers, or fail a statement. It may not keep
+what one statement sent and answer a later query from it, because then it is a second database.
+`backend/gates/statefulfake_test.go` fails such a stand-in when it keeps that state in its own fields.
+The gate's header lists the shapes it cannot see.
+
 **The two size limits count lines differently.** Both measure what a reader must hold at once: 80
 code lines per function and 500 per file for product code, 160 and 1000 for tests. The **function**
 limit in `craft static` does not count a line that is only a comment, because an explanation makes

@@ -59,7 +59,7 @@ func threadMail(to, messageID, at, inReplyTo string, references ...string) []byt
 }
 
 func threadConnectorCtx(e *integration.Env, owner ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail",
@@ -83,14 +83,14 @@ func threadConnectorCtx(e *integration.Env, owner ids.UUID) context.Context {
 func seatAddress(t *testing.T, e *integration.Env, seat ids.UUID) string {
 	t.Helper()
 	addr := "seat-" + seat.String() + "@ws.example"
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
-			WITH adopted AS (UPDATE capture_connection SET account_label = $2, archived_at = NULL
+			WITH adopted AS (UPDATE capture_connection SET account_label = $2
 			   WHERE user_id = $1 AND provider = 'gmail' AND account_label IS NULL AND NOT EXISTS (SELECT 1 FROM capture_connection
 			     WHERE user_id = $1 AND provider = 'gmail' AND lower(account_label) = lower($2)) RETURNING id)
 			INSERT INTO capture_connection (user_id, provider, status, credential_ref, account_label)
 			SELECT $1, 'gmail', 'connected', 'vault:test', $2 WHERE NOT EXISTS (SELECT 1 FROM adopted)
-			ON CONFLICT (user_id, provider, lower(account_label)) WHERE user_id IS NOT NULL DO UPDATE SET account_label = $2, archived_at = NULL`, seat, addr)
+			ON CONFLICT (user_id, provider, lower(account_label)) WHERE user_id IS NOT NULL DO UPDATE SET account_label = $2`, seat, addr)
 		return err
 	}); err != nil {
 		t.Fatalf("connecting the seat's mailbox: %v", err)
@@ -113,7 +113,7 @@ func captureThreadMail(t *testing.T, e *integration.Env, owner ids.UUID, raw []b
 func threadKeyOfMessage(t *testing.T, e *integration.Env, messageID string) string {
 	t.Helper()
 	var key string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT a.thread_key FROM activity a
 			  JOIN activity_identity i ON i.activity_id = a.id
@@ -130,7 +130,7 @@ func threadKeyOfMessage(t *testing.T, e *integration.Env, messageID string) stri
 func TestEveryThreadKeyedTableIsMerged(t *testing.T) {
 	e := integration.Setup(t)
 	var tables []string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `
 			SELECT c.table_name FROM information_schema.columns c
 			  JOIN information_schema.tables tb
@@ -265,7 +265,7 @@ func TestAMailboxTakingOverAnImportJoinsItsThread(t *testing.T) {
 		if err != nil {
 			t.Fatalf("mapping the import: %v", err)
 		}
-		ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+		ctx := context.Background()
 		ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 		ctx = principal.WithActor(ctx, principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:" + owner.String(),
@@ -307,7 +307,7 @@ func TestAMailboxTakingOverAnImportJoinsItsThread(t *testing.T) {
 func TestAMergedThreadKeepsTheHoldEitherHalfCarried(t *testing.T) {
 	e := integration.Setup(t)
 	seat := e.Rep1
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO capture_thread_verdict (thread_key, user_id, status)
@@ -320,7 +320,7 @@ func TestAMergedThreadKeepsTheHoldEitherHalfCarried(t *testing.T) {
 		t.Fatalf("merging: %v", err)
 	}
 	var statuses []string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `
 			SELECT thread_key || ':' || status FROM capture_thread_verdict
 			 WHERE user_id = $1 AND thread_key IN ('held-half', 'open-half')`, seat)

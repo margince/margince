@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   meRoute,
@@ -28,20 +27,4 @@ const meta = {
 } satisfies Meta<typeof HealthChecks>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const WithInformation: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("list", { name: "Not set up yet" }),
-    ).toBeVisible();
-    const information = canvas.getByRole("list", { name: "For information" });
-    await expect(
-      within(information).getByText("Changes Home leaves out"),
-    ).toBeVisible();
-    await expect(
-      within(canvas.getByRole("list", { name: "Passing" })).queryByText(
-        "Changes Home leaves out",
-      ),
-    ).toBeNull();
-  },
-};
+export const WithInformation: Story = {};

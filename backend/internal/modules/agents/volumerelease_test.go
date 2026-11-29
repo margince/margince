@@ -7,11 +7,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -49,7 +51,7 @@ func steppedUpRegistry(t *testing.T, quota crossedQuota, scope principal.Scope, 
 		spec.Name = "send_email"
 	}
 	r.Register(&servingTool{spec: spec, records: 1})
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:t", OnBehalfOf: ids.NewV7(),
 		PassportID: ids.NewV7(), Scopes: principal.NewScopeSet(scope),
@@ -69,6 +71,11 @@ func TestACrossedWriteThresholdPutsTheQuestionToTheConnectingHuman(t *testing.T)
 
 	if _, ok := errors.AsType[*StepUpStagedError](err); !ok {
 		t.Fatalf("a write past its threshold → %v, want a staged step-up", err)
+	}
+	header := httptest.NewRecorder().Header()
+	ratelimit.SetRefusalHeaders(header, err)
+	if header.Get("RateLimit-Limit") != "200" || header.Get("RateLimit-Remaining") != "0" || header.Get("Retry-After") == "" || header.Get("RateLimit-Reset") != header.Get("Retry-After") {
+		t.Fatalf("the staged refusal lost its pacing headers: %v", header)
 	}
 	if !errors.Is(err, apperrors.ErrBudgetExceeded) {
 		t.Error("a staged step-up no longer reads as a budget refusal; every budget-aware caller would miss it")
@@ -204,7 +211,7 @@ func TestACallerWithNoPassportIsRefusedWithoutAskingAnyone(t *testing.T) {
 	staging := &recordingApprovals{}
 	r := NewRegistry(staging, auth.NewGate(fullSeatAuthority{}, auth.WithVolumeMeter(quota)))
 	r.Register(&servingTool{spec: writeToolSpec("update_record"), records: 1})
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:passportless", OnBehalfOf: ids.NewV7(),
 		Scopes: principal.NewScopeSet(principal.ScopeWrite),
@@ -227,7 +234,7 @@ func TestASurfaceWithNoInboxStillRefusesOnTheQuota(t *testing.T) {
 	quota := crossedQuota{counter: agentvolume.Writes, observed: 241, limit: 200, bucket: 42}
 	r := NewRegistry(nil, auth.NewGate(fullSeatAuthority{}, auth.WithVolumeMeter(quota)))
 	r.Register(&servingTool{spec: writeToolSpec("update_record"), records: 1})
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:t", OnBehalfOf: ids.NewV7(),
 		PassportID: ids.NewV7(), Scopes: principal.NewScopeSet(principal.ScopeWrite),
@@ -309,7 +316,7 @@ func TestASpentBudgetShareWarnsOnTheAnswerAndWithholdsNothing(t *testing.T) {
 	}}
 	r := NewRegistry(nil, auth.NewGate(fullSeatAuthority{}), WithCostShare(share))
 	r.Register(&servingTool{spec: readToolSpec("search_records"), records: 1})
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:t", OnBehalfOf: ids.NewV7(),
 		PassportID: ids.NewV7(), Scopes: principal.NewScopeSet(principal.ScopeRead),
@@ -333,7 +340,7 @@ func TestAnAnswerUnderTheBudgetShareSaysNothingAboutIt(t *testing.T) {
 	share := &spentShare{reading: agentvolume.Reading{Counter: agentvolume.Cost, Observed: 10, Limit: 40_000}}
 	r := NewRegistry(nil, auth.NewGate(fullSeatAuthority{}), WithCostShare(share))
 	r.Register(&servingTool{spec: readToolSpec("search_records"), records: 1})
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:t", OnBehalfOf: ids.NewV7(),
 		PassportID: ids.NewV7(), Scopes: principal.NewScopeSet(principal.ScopeRead),

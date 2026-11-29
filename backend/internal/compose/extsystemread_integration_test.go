@@ -31,7 +31,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -132,8 +131,8 @@ func (s *systemReadEnv) seat(t *testing.T, email, status string, agent bool) ids
 
 func (s *systemReadEnv) read(t *testing.T, fn func(context.Context, pgx.Tx) error) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), s.WS)
-	if err := database.WithWorkspaceTx(ctx, s.Pool, func(tx pgx.Tx) error { return fn(ctx, tx) }); err != nil {
+	ctx := context.Background()
+	if err := database.WithTx(ctx, s.Pool, func(tx pgx.Tx) error { return fn(ctx, tx) }); err != nil {
 		t.Fatalf("reading the fixture's tables: %v", err)
 	}
 }
@@ -146,8 +145,10 @@ func (s *systemReadEnv) onDelivery(t *testing.T, fn func(context.Context, extens
 	sub := ComposedSubscription{Unit: "dealmirror", Version: "1.0.0", Sub: extension.Subscription{
 		Name: "mirror", Events: []string{string(crmcontracts.DealUpdated)},
 		Handle: func(ctx context.Context, rt extension.Runtime, d extension.Delivery) error {
-			if rt.Caller() != (extension.Caller{}) {
-				return fmt.Errorf("the delivery runs as %+v, want nobody", rt.Caller())
+			// The fixture's unit may hold a service member, and then the delivery
+			// names it. The system reads below stay unattended either way.
+			if caller := rt.Caller(); caller.Type != extension.CallerSystem && caller.Type != extension.CallerHuman {
+				return fmt.Errorf("the delivery runs as %+v, want nobody or the service member", caller)
 			}
 			return fn(ctx, rt)
 		},
@@ -618,8 +619,7 @@ func TestAModelCallNamesTheUnitInTheAuditTrail(t *testing.T) {
 func TestARemovedUnitsObjectsAreSweptByALaterBootIfTheFirstHadNoStore(t *testing.T) {
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	raw, _ := principal.WorkspaceID(ctx)
-	ws := ids.From[ids.WorkspaceKind](raw)
+	ws := ids.From[ids.WorkspaceKind](e.WS)
 	store := blobstore.NewMemory()
 	previous := boundExtensionRuntime().blob
 	t.Cleanup(func() { BindExtensionObjects(previous) })

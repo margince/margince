@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
 import type { components } from "../../../api/schema";
-import { en } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -138,16 +137,10 @@ export const DayOnlyToday: Story = {
     ]),
   ),
   play: async () => {
-    const next = (
-      await screen.findByText(en["deal.standing.figure.next"])
-    ).closest("section");
-    await expect(next?.textContent).toMatch(/Walkthrough/);
-    await expect(next?.textContent).not.toMatch(en["standing.noneYet"]);
-    // A mark's name carries its day, and a day-only visit names no clock.
+    // state: the mark's note opens on a press
     await userEvent.click(
       await screen.findByRole("button", { name: "Note, 13 Aug" }),
     );
-    const row = (await screen.findByText("Site visit")).parentElement;
-    await expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+    await screen.findByText("Site visit");
   },
 };

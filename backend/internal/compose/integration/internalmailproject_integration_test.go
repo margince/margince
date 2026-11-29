@@ -27,14 +27,14 @@ import (
 // project, so only the internal-mail rule keeps the ladder away.
 type projectFilingAuthority struct{ internalMailAuthority }
 
-func (projectFilingAuthority) EffectiveRBAC(context.Context, ids.UUID, ids.UUID) (authz.RBAC, error) {
+func (projectFilingAuthority) EffectiveRBAC(context.Context, ids.UUID) (authz.RBAC, error) {
 	return authz.RBAC{Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{
 		"activity": {Create: true, Read: true, Update: true}, "contact": {Create: true}, "lead": {Create: true}, "project": {Read: true},
 	}}}, nil
 }
 
-func (r projectFilingAuthority) AdmittedAuthority(ctx context.Context, ws, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
-	return authztest.AdmittedFromPair(ctx, ws, human, r.EffectiveRBAC, r.SeatType)
+func (r projectFilingAuthority) AdmittedAuthority(ctx context.Context, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
+	return authztest.AdmittedFromPair(ctx, human, r.EffectiveRBAC, r.SeatType)
 }
 
 // everyKeyMatcher answers one live project for any bracketed key.
@@ -64,7 +64,7 @@ func TestAdmittedInternalMailIsFiledUnderNoProject(t *testing.T) {
 	admin := principal.WithActor(ctx, actor)
 	seedInternalMailAnchor(admin, t, pool, actor.UserID)
 	project := ids.NewV7()
-	if err := database.WithWorkspaceTx(admin, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(admin, `INSERT INTO project (id, name, key, source, captured_by)
 			VALUES ($1, 'Payroll', 'OPS-1', 'manual', $2)`, project, actor.ID)
 		return err
@@ -102,13 +102,13 @@ func TestAdmittedInternalMailIsFiledUnderNoProject(t *testing.T) {
 		captured = ref.ID
 		return err
 	}})
-	if err := reg.SyncOnce(principal.WithWorkspaceID(context.Background(), ws.UUID), connection); err != nil {
+	if err := reg.SyncOnce(context.Background(), connection); err != nil {
 		t.Fatal(err)
 	}
 
 	var internal bool
 	var links int
-	if err := database.WithWorkspaceTx(admin, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(admin, `SELECT a.internal_mail_authorization IS NOT NULL,
 			(SELECT count(*) FROM activity_link l WHERE l.activity_id = a.id AND l.entity_type = 'project')
 			FROM activity a WHERE a.id = $1`, captured).Scan(&internal, &links)

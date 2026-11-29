@@ -3,10 +3,6 @@
 
 package ai
 
-// A routing config may reorder one task's ladder: the same rungs the contract
-// gives the task, walked in another order. A preset uses it to put a task on a
-// stronger rung first without rebinding a tier every other task also reads.
-
 import (
 	"fmt"
 	"maps"
@@ -14,8 +10,7 @@ import (
 	"slices"
 )
 
-// Ladder is the rungs task walks under cfg: the config's own order when it
-// reorders the task, the contract's otherwise.
+// Ladder uses the configured rungs when present and the contract otherwise.
 func (cfg RoutingConfig) Ladder(task Task) []Tier {
 	if order, reordered := cfg.TaskLadders[task]; reordered {
 		return slices.Clone(order)
@@ -23,8 +18,6 @@ func (cfg RoutingConfig) Ladder(task Task) []Tier {
 	return TaskLadder(task)
 }
 
-// validateTaskLadders refuses an order that names a task the contract does not
-// declare, or that is not a reordering of that task's own rungs.
 func (cfg RoutingConfig) validateTaskLadders() error {
 	for _, task := range slices.Sorted(maps.Keys(cfg.TaskLadders)) {
 		contract, known := taskLadders[task]
@@ -32,8 +25,13 @@ func (cfg RoutingConfig) validateTaskLadders() error {
 			return fmt.Errorf("ai: routing config: task_ladders names %q, which is no task", task)
 		}
 		order := cfg.TaskLadders[task]
-		if !slices.Equal(slices.Sorted(slices.Values(order)), slices.Sorted(slices.Values(contract))) {
-			return fmt.Errorf("ai: routing config: task_ladders.%s is %v; it must reorder the task's own rungs %v", task, order, contract)
+		if len(order) == 0 {
+			return fmt.Errorf("ai: routing config: task_ladders.%s needs at least one rung from %v", task, contract)
+		}
+		for i, tier := range order {
+			if !slices.Contains(contract, tier) || slices.Contains(order[:i], tier) {
+				return fmt.Errorf("ai: routing config: task_ladders.%s is %v; use distinct rungs from %v", task, order, contract)
+			}
 		}
 	}
 	return nil
@@ -58,17 +56,19 @@ func (cfg RoutingConfig) withoutRetiredTaskLadders() RoutingConfig {
 	return cfg
 }
 
-// WithStockTaskLadders gives a stored binding that reorders no task the task
-// order of the committed preset it binds tier for tier. Tier for tier means the
-// provider, model and thinking level match on every tier; location may differ. A binding an
-// operator chose for themselves answers false and is left as it is.
+// WithStockTaskLadders refreshes a preset only when the saved binding still
+// matches its stock models and has no ladder or the former stock Gemini order.
 func (cfg RoutingConfig) WithStockTaskLadders() (RoutingConfig, bool) {
-	if len(cfg.TaskLadders) > 0 {
+	refreshingGemini := len(cfg.TaskLadders) > 0
+	if refreshingGemini && !formerGeminiLadders(cfg.TaskLadders) {
 		return cfg, false
 	}
 	var adopt map[Task][]Tier
 	matched := false
 	for _, name := range slices.Sorted(maps.Keys(stockPresets)) {
+		if refreshingGemini && name != "gemini_cloud.yaml" && name != "gemini_vertex_eu.yaml" {
+			continue
+		}
 		stock, err := ParsePreset([]byte(stockPresets[name]))
 		if err != nil || !sameTierModels(cfg.Tiers, stock.Tiers) {
 			continue
@@ -85,6 +85,13 @@ func (cfg RoutingConfig) WithStockTaskLadders() (RoutingConfig, bool) {
 	}
 	cfg.TaskLadders = maps.Clone(adopt)
 	return cfg, true
+}
+
+func formerGeminiLadders(ladders map[Task][]Tier) bool {
+	tasks := []Task{TaskAgentLoop, TaskNlSearch, TaskVoiceBuild, TaskRewrite, TaskGrowthFit, TaskDraftReply, TaskSummarize}
+	return len(ladders) == len(tasks) && !slices.ContainsFunc(tasks, func(task Task) bool {
+		return !slices.Equal(ladders[task], []Tier{TierPremium, TierCheapCloud})
+	})
 }
 
 func sameTierModels(a, b map[Tier]ProviderConfig) bool {

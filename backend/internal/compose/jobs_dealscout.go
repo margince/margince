@@ -54,10 +54,10 @@ type scoutWorker struct {
 // scoutWorkspace runs w's pass as actor, the scout's own system principal, so
 // every suggestion reads as the scout's claim rather than a colleague's.
 func scoutWorkspace(ctx context.Context, w *scoutWorker, actor string, workspace ids.UUID) error {
-	wsCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), actor)
+	wsCtx := principal.SystemActing(ctx, actor)
 	if err := w.report(ctx, wsCtx, func() (scoutTally, error) {
 		var pass scoutTally
-		err := database.WithWorkspaceTx(wsCtx, w.pool, func(tx pgx.Tx) error {
+		err := database.WithTx(wsCtx, w.pool, func(tx pgx.Tx) error {
 			var err error
 			pass, err = w.run(wsCtx, tx, w.now())
 			return err
@@ -90,7 +90,7 @@ func (w *scoutWorker) report(ctx, wsCtx context.Context, run func() (scoutTally,
 type dealScoutWorker struct{ scoutWorker }
 
 func (w *dealScoutWorker) Work(ctx context.Context, _ *river.Job[DealScoutArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, func(ctx context.Context, workspace ids.UUID) error {
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, workspace ids.UUID) error {
 		return scoutWorkspace(ctx, &w.scoutWorker, "system:deal-scout", workspace)
 	}))
 }

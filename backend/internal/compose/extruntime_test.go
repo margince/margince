@@ -365,14 +365,16 @@ func TestBoundExtensionRuntimeDepsReachTheHandler(t *testing.T) {
 
 type countingLane struct{ calls int }
 
+func (*countingLane) AttachmentMIMEsFor(context.Context) []string { return nil }
+
 func (c *countingLane) Complete(context.Context, model.Request) (model.Response, error) {
 	c.calls++
 	return model.Response{Text: "ok"}, nil
 }
 
 // laneOf serves one completer for every extension task.
-func laneOf(c completer) func(ai.Task) completer {
-	return func(ai.Task) completer { return c }
+func laneOf(c extensionLane) func(ai.Task) extensionLane {
+	return func(ai.Task) extensionLane { return c }
 }
 
 // The tasks the "summaries" fixture unit declares: one interactive, one background.
@@ -402,7 +404,7 @@ func composeNeeds(t *testing.T, deps extensionRuntimeBinding, needs ...extension
 	setComposedExtensions([]extension.Extension{{Name: "summaries", Version: "1.0.0", Needs: needs}})
 	t.Cleanup(func() { setComposedExtensions(nil) })
 	registerSummariesTasks(t)
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	deps.pool = &pgxpool.Pool{}
 	rt := runtimeFor(ctx, "summaries", "1.0.0", "tool/probe", deps)
 	t.Cleanup(rt.release)
@@ -451,7 +453,8 @@ func TestAnUnattendedRuntimeRefusesInteractiveAndUndeclaredTasks(t *testing.T) {
 }
 
 func TestADeclaredCapabilityGrantsOnlyItselfAndRemovingItCutsAccess(t *testing.T) {
-	rt, ctx := composeNeeds(t, extensionRuntimeBinding{models: laneOf(&countingLane{}), blob: blobstore.NewMemory()},
+	rt, ctx := composeNeeds(t, extensionRuntimeBinding{models: laneOf(&countingLane{}), blob: blobstore.NewMemory(),
+		objectsWorkspace: func(context.Context) (ids.WorkspaceID, error) { return ids.New[ids.WorkspaceKind](), nil }},
 		extension.Need{Capability: extension.CapabilityObjects, Reason: "Keeps generated files."})
 	if _, err := rt.Models().Complete(ctx, askTask, oneMessage); !errors.Is(err, extension.ErrNotDeclared) {
 		t.Errorf("Complete with only Objects declared: err = %v, want ErrNotDeclared", err)

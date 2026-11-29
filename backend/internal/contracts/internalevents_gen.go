@@ -8,6 +8,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for InternalEventConsentPurposeChangedAction.
+const (
+	Archived InternalEventConsentPurposeChangedAction = "archived"
+	Created  InternalEventConsentPurposeChangedAction = "created"
+	Renamed  InternalEventConsentPurposeChangedAction = "renamed"
+)
+
+// Valid indicates whether the value is a known member of the InternalEventConsentPurposeChangedAction enum.
+func (e InternalEventConsentPurposeChangedAction) Valid() bool {
+	switch e {
+	case Archived:
+		return true
+	case Created:
+		return true
+	case Renamed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InternalEventLeadPrivacyNoticeCreatedFailure.
 const (
 	LeadNoticeCollision InternalEventLeadPrivacyNoticeCreatedFailure = "collision"
@@ -178,6 +199,23 @@ type InternalEventCaptureSettingsUpdated struct {
 	ChangedKeys []string `json:"changed_keys"`
 }
 
+// InternalEventChatLinkStatusChanged A linked channel changed its local availability status.
+type InternalEventChatLinkStatusChanged struct{}
+
+// InternalEventChatMemberGrantDisconnected Personal team-messaging consent was withdrawn.
+type InternalEventChatMemberGrantDisconnected struct{}
+
+// InternalEventChatServiceSelected The workspace team-messaging service changed.
+type InternalEventChatServiceSelected struct{}
+
+// InternalEventConsentPurposeChanged A human created, renamed or archived a consent purpose.
+type InternalEventConsentPurposeChanged struct {
+	Action InternalEventConsentPurposeChangedAction `json:"action"`
+}
+
+// InternalEventConsentPurposeChangedAction defines model for InternalEventConsentPurposeChanged.Action.
+type InternalEventConsentPurposeChangedAction string
+
 // InternalEventDealSuggestionAccepted A rep accepted a suggestion and a deal was opened from it. The deal publishes its own deal.created; this records the decision.
 type InternalEventDealSuggestionAccepted struct{}
 
@@ -200,6 +238,12 @@ type InternalEventExistingCustomerNoticeCreated struct {
 
 // InternalEventExistingCustomerNoticeWithdrawn An administrator withdrew a collection-notice declaration.
 type InternalEventExistingCustomerNoticeWithdrawn struct{}
+
+// InternalEventIdentifierSpellingChanged A stored identifier was given its canonical spelling; no identity, ownership or consent changed.
+type InternalEventIdentifierSpellingChanged struct {
+	// Column The email
+	Column string `json:"column"`
+}
 
 // InternalEventInstructionWordingCorrected The original approver attested that a wording correction preserves meaning.
 type InternalEventInstructionWordingCorrected struct{}
@@ -328,6 +372,24 @@ func (InternalEventCaptureSettingsUpdated) EventType() string { return "capture_
 
 func (InternalEventCaptureSettingsUpdated) EntityType() string { return "capture_settings" }
 
+func (InternalEventChatLinkStatusChanged) EventType() string { return "chat_link.status_changed" }
+
+func (InternalEventChatLinkStatusChanged) EntityType() string { return "chat_link" }
+
+func (InternalEventChatMemberGrantDisconnected) EventType() string {
+	return "chat_member_grant.disconnected"
+}
+
+func (InternalEventChatMemberGrantDisconnected) EntityType() string { return "chat_member_grant" }
+
+func (InternalEventChatServiceSelected) EventType() string { return "chat_service.selected" }
+
+func (InternalEventChatServiceSelected) EntityType() string { return "chat_service" }
+
+func (InternalEventConsentPurposeChanged) EventType() string { return "consent_purpose.changed" }
+
+func (InternalEventConsentPurposeChanged) EntityType() string { return "consent_purpose" }
+
 func (InternalEventDealSuggestionAccepted) EventType() string { return "deal_suggestion.accepted" }
 
 func (InternalEventDealSuggestionAccepted) EntityType() string { return "" }
@@ -359,6 +421,12 @@ func (InternalEventExistingCustomerNoticeWithdrawn) EventType() string {
 func (InternalEventExistingCustomerNoticeWithdrawn) EntityType() string {
 	return "existing_customer_notice"
 }
+
+func (InternalEventIdentifierSpellingChanged) EventType() string {
+	return "identifier.spelling_changed"
+}
+
+func (InternalEventIdentifierSpellingChanged) EntityType() string { return "dynamic" }
 
 func (InternalEventInstructionWordingCorrected) EventType() string {
 	return "communication_instruction.updated"

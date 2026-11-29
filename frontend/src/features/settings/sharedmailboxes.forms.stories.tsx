@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
   type RouteMap,
@@ -41,20 +42,21 @@ export const Opened: Story = { render: dialog() };
 export const FieldsRefused: Story = {
   render: dialog(),
   play: async () => {
+    // state: refusals exist only after a typed form is submitted.
     const box = within(await screen.findByRole("dialog"));
     await userEvent.type(
-      box.getByRole("textbox", { name: "Mailbox address" }),
+      box.getByRole("textbox", {
+        name: englishCopy["sharedMailboxes.address"],
+      }),
       "not-an-email",
     );
     const port = box.getByRole("textbox", { name: "Port" });
     await userEvent.clear(port);
     await userEvent.type(port, "abc");
     await userEvent.click(
-      box.getByRole("button", { name: "Connect a shared mailbox" }),
+      box.getByRole("button", { name: englishCopy["sharedMailboxes.connect"] }),
     );
-    const sentence = await box.findByText("Enter a whole number for Port.");
-    await waitFor(() => expect(sentence).toBeVisible());
-    await expect(port).toHaveAttribute("aria-invalid", "true");
+    await box.findByText("Enter a whole number for Port.");
   },
 };
 
@@ -73,9 +75,12 @@ export const LoginRefused: Story = {
       ),
   }),
   play: async () => {
+    // state: the refusal exists only after a filled form is submitted.
     const box = within(await screen.findByRole("dialog"));
     await userEvent.type(
-      box.getByRole("textbox", { name: "Mailbox address" }),
+      box.getByRole("textbox", {
+        name: englishCopy["sharedMailboxes.address"],
+      }),
       "sales@acme.example",
     );
     await userEvent.click(
@@ -89,17 +94,20 @@ export const LoginRefused: Story = {
       "imap.acme.example",
     );
     await userEvent.type(
-      box.getByRole("textbox", { name: "Email address" }),
+      box.getByRole("textbox", {
+        name: englishCopy["connectors.imapUsername"],
+      }),
       "sales@acme.example",
     );
     await userEvent.type(
-      box.getByLabelText("App password", { exact: false }),
+      box.getByLabelText(englishCopy["connectors.imapSecret"], {
+        exact: false,
+      }),
       "app-password",
     );
     await userEvent.click(
-      box.getByRole("button", { name: "Connect a shared mailbox" }),
+      box.getByRole("button", { name: englishCopy["sharedMailboxes.connect"] }),
     );
-    const sentence = await box.findByText(/rejected these credentials/);
-    await waitFor(() => expect(sentence).toBeVisible());
+    await box.findByText(/rejected these credentials/);
   },
 };

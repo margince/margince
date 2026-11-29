@@ -57,7 +57,7 @@ func TestTheSubjectKeyRungNeedsNoSecondConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	ws := ids.New[ids.WorkspaceKind]()
-	if _, err := owner.Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, ws.UUID); err != nil {
+	if _, err := owner.Exec(context.Background(), `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws.UUID); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err := pgxpool.ParseConfig(appDSN)
@@ -78,7 +78,7 @@ func TestTheSubjectKeyRungNeedsNoSecondConnection(t *testing.T) {
 	// A deadline rather than waiting for the suite's: a deadlock here is the
 	// FINDING, and a test that reports it as "the package timed out" sends the
 	// reader to the wrong place.
-	reader := principal.WithActor(principal.WithWorkspaceID(context.Background(), ws.UUID),
+	reader := principal.WithActor(context.Background(),
 		principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:probe", UserID: ids.NewV7(),
 			Permissions: principal.Permissions{

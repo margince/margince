@@ -97,7 +97,7 @@ func (h WhatsAppEventHandlers) ReceiveWhatsAppWebhook(w http.ResponseWriter, r *
 }
 
 // CreateWhatsAppConnection connects a WhatsApp Business number and returns its
-// verify token once.
+// webhook verification token.
 func (h ChannelHandlers) CreateWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
 	if !h.composed(w, r) {
 		return
@@ -115,7 +115,7 @@ func (h ChannelHandlers) CreateWhatsAppConnection(w http.ResponseWriter, r *http
 		return
 	}
 	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.WhatsAppConnectionCreated{
-		Connection: wireWhatsAppConnection(conn), VerifyToken: verifyToken,
+		Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken,
 	})
 }
 
@@ -131,7 +131,7 @@ func (h ChannelHandlers) ListWhatsAppConnections(w http.ResponseWriter, r *http.
 	}
 	data := make([]crmcontracts.WhatsAppConnection, 0, len(conns))
 	for _, c := range conns {
-		data = append(data, wireWhatsAppConnection(c))
+		data = append(data, h.wireWhatsAppConnection(c))
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppConnectionListResponse{Data: data})
 }
@@ -148,14 +148,16 @@ func (h ChannelHandlers) DisconnectWhatsAppConnection(w http.ResponseWriter, r *
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func wireWhatsAppConnection(c WhatsAppConnection) crmcontracts.WhatsAppConnection {
+func (h ChannelHandlers) wireWhatsAppConnection(c WhatsAppConnection) crmcontracts.WhatsAppConnection {
 	return crmcontracts.WhatsAppConnection{
-		Id:                 openapi_types.UUID(c.ID),
+		Id:             openapi_types.UUID(c.ID),
+		LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		WabaId:             c.WABAID,
 		PhoneNumberId:      c.PhoneNumberID,
 		DisplayPhoneNumber: c.DisplayPhone,
 		Status:             crmcontracts.WhatsAppConnectionStatus(c.Status),
 		ConnectedAt:        c.ConnectedAt,
+		WebhookUrl:         h.webhookURL("/v1/channel-events/whatsapp"),
 		SeatId:             optionalUUID(c.SeatID),
 		ReaderTeamId:       optionalUUID(c.ReaderTeam),
 		MailVisibility:     optionalWhatsAppVisibility(c.Visibility),
@@ -179,10 +181,10 @@ func (h ChannelHandlers) UpdateWhatsAppConnectionVisibility(w http.ResponseWrite
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	conn, err := h.store.ChangeWhatsAppVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm)
+	conn, err := h.store.ChangeWhatsAppVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm, requestedReaderTeam(req.ReaderTeamId))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, wireWhatsAppConnection(conn))
+	httperr.WriteJSON(w, http.StatusOK, h.wireWhatsAppConnection(conn))
 }

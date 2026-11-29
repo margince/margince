@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -89,40 +90,33 @@ function editor(state: DealCommercial, typedAmount: string | null) {
   );
 }
 
-const opens = async () => {
-  await screen.findByRole("dialog", { name: "Products and services" });
-};
-
 /** The deal's own lines, open for a change. */
 export const Lines: Story = {
   render: () => editor(PRICED, null),
-  play: opens,
 };
 
 export const LinesDark: Story = {
   globals: { theme: "dark" },
   render: () => editor(PRICED, null),
-  play: opens,
 };
 
 /** The first line replaces a value someone typed, and the dialog says so. */
 export const ReplacesTypedValue: Story = {
   render: () => editor(ESTIMATE, "€1,000.00"),
-  play: opens,
 };
 
 /** Enter in the custom item field keeps the dialog open with the text typed. */
 export const EnterInCustomItem: Story = {
   render: () => editor(PRICED, null),
   play: async () => {
+    // state: the typed text and the Enter key reach the open dialog
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Products and services" }),
+      await screen.findByRole("dialog", {
+        name: englishCopy["deal.lines.editTitle"],
+      }),
     );
     const custom = dialog.getByRole("textbox", { name: "Custom item" });
     await userEvent.type(custom, "Ripening{Enter}");
-    await expect(
-      screen.getByRole("dialog", { name: "Products and services" }),
-    ).toBeVisible();
-    await expect(custom).toHaveValue("Ripening");
+    await waitFor(() => expect(custom).toHaveValue("Ripening"));
   },
 };

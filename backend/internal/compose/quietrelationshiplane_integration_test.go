@@ -24,7 +24,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // quietLaneNow is the fixed read instant; every exchange is dated from it.
@@ -78,8 +77,8 @@ func insertQuietExchange(t *testing.T, owner *pgx.Conn, sender, copied, contact 
 // foldQuietExchanges folds mails into the projection through its real writer.
 func foldQuietExchanges(t *testing.T, e *integration.Env, folded []ids.UUID) {
 	t.Helper()
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	wsCtx := context.Background()
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(wsCtx, tx, folded)
 	}); err != nil {
 		t.Fatalf("folding the exchange into the projection: %v", err)
@@ -361,8 +360,8 @@ func TestAFutureMeetingIsNotATouch(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	wsCtx := context.Background()
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(wsCtx, tx, []ids.UUID{meeting})
 	}); err != nil {
 		t.Fatal(err)

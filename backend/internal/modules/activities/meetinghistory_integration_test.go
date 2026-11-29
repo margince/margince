@@ -66,7 +66,7 @@ func historyOf(t *testing.T, e *sendEnv, activityID ids.ActivityID) []meetingHis
 
 // meetingCtx binds a rep who may write activities.
 func meetingCtx(e *sendEnv) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
@@ -619,7 +619,7 @@ func TestKeepingTheCreditOfAMeetingBornHeldAddsItsGuestList(t *testing.T) {
 		VALUES ($1, $2, 'attendee', 'born@snapshot.test')`, id.UUID, e.other); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.WithWorkspaceTx(meetingCtx(e), e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(meetingCtx(e), e.pool, func(tx pgx.Tx) error {
 		kept, err := storekit.KeepMeetingCreditTx(meetingCtx(e), tx, id.UUID)
 		if err == nil && !kept {
 			t.Error("no held transition took the guest list")

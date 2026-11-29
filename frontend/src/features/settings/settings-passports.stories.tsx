@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { busyUsage } from "../../testing/agentallowances.fixtures";
 import {
   installFetchStub,
@@ -109,6 +110,7 @@ export const NoPassports: Story = { render: story([]) };
 export const RevokeConfirm: Story = {
   render: story(PASSPORTS),
   play: async ({ canvasElement }) => {
+    // state: the revoke confirm opens only through the row menu.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -128,6 +130,7 @@ export const RevokeConfirm: Story = {
 export const RevokedShown: Story = {
   render: story(PASSPORTS),
   play: async ({ canvasElement }) => {
+    // state: the revoked row shows only once its toggle is pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show 1 revoked passport" }),
@@ -140,6 +143,7 @@ export const RevokedShown: Story = {
 export const UsageOpen: Story = {
   render: story(PASSPORTS),
   play: async ({ canvasElement }) => {
+    // state: the usage meters show only once the row is opened.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -158,6 +162,7 @@ export const OneAreaRole: Story = { render: story(PASSPORTS, ["business"]) };
 export const ChangeAreas: Story = {
   render: story(PASSPORTS),
   play: async ({ canvasElement }) => {
+    // state: the drawer needs a row menu, an area choice and a ticked box.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -183,13 +188,20 @@ export const ChangeAreas: Story = {
 export const NewPassportWithAreas: Story = {
   render: story(PASSPORTS),
   play: async ({ canvasElement }) => {
+    // state: the mint drawer opens through its button, then the area choice.
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "New passport" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["settings.mintOpen"],
+      }),
     );
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("radio", { name: /Choose areas/ }),
     );
+    await body.findByRole("radio", {
+      name: englishCopy["workArea.mode.custom"],
+      checked: true,
+    });
   },
 };

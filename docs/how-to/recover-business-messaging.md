@@ -1,0 +1,37 @@
+# Recover business messaging
+
+Keep the account connected while diagnosing capture. Disconnecting rejects new events and destroys credentials. It withdraws capture rather than diagnosing a failure.
+
+## Locate the failed boundary
+
+1. Compare **Last event received** with **Last event processed**. These observations do not attest complete history.
+2. If nothing arrived, check the public URL, provider subscription, account and app IDs, signing secret and delivery log. For Telegram, check the poller and approved business link.
+3. If events arrived but History is missing, check **System health** for failed or queued ingest jobs. Check the worker, database, vault and object storage.
+4. Check customer identity, duplicates and reader-team membership before assuming a message is absent.
+5. Record the possible missing interval. A later successful event does not prove that an earlier failed job recovered.
+
+## Replace credentials in place
+
+Choose **Replace credentials** in the WhatsApp or Zalo account's menu. Supply fresh credentials for the same account. Margince preserves the account, seat, conversation keys and WhatsApp verification token. Configure a changed signing secret in the provider console too.
+
+For Zalo, obtain a fresh access and refresh token pair together. Do not spend its single-use refresh token in another tool. If renewal fails after the provider issued a replacement but before it was stored, obtain a fresh grant. Reusing the old pair cannot repair that failure.
+
+For WhatsApp, **Setup guide → Show verification token** retrieves the token again. This read requires a human administrator and returns no access token or app secret. The response must not be cached.
+
+## Retry retained failures
+
+After correcting the cause, choose **Retry failed events** in the connection's menu. The route is `POST /v1/channel-connections/{id}/retry`. It retries up to 100 discarded ingest jobs whose originals remain retained. Repeat when more remain. Running, completed and already queued jobs stay untouched. Unsent author questions refused before delivery are rearmed too. A question whose delivery outcome is unknown is not repeated.
+
+Retrying a Telegram Business account selects only its retained failures. Retrying the parent bot skips business links waiting for approval or switched off. Normal admission, erasure, idempotency and reader checks still apply. Missing or erased originals are not recreated.
+
+The response counts queued attempts, not successful filing. Check jobs and customer History after the worker completes them. A permanently unavailable file can remain missing even when its text was filed.
+
+## Recover a provider delivery gap
+
+Keep the public endpoint stable and restore it promptly. Provider retries can replay events that the endpoint failed to accept. Once those retries end, this connector has no general history import to fill the gap.
+
+Compare affected native-app conversations with History. Record missing customer information on the contact. Do not infer a complete interval from a later successful webhook or a green readiness check.
+
+## Replace a Telegram bot
+
+Rotating a token for the same bot preserves business links. Switching bots retires them. Each owner links the replacement, selects allowed chats and waits for approval. Messages before approval are discarded. Complete the two-direction test again.

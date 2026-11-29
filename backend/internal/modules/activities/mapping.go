@@ -192,6 +192,7 @@ func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int6
 		DealFiling:   req.DealFiling,
 		Subject:      req.Subject,
 		Body:         req.Body,
+		MeetingNotes: req.MeetingNotes,
 		OccurredAt:   req.OccurredAt,
 		// Checked by the store, which also decides what a new time alone means.
 		OccurredPrecision: (*string)(req.OccurredPrecision),
@@ -245,7 +246,7 @@ func LogActivityInputFrom(req crmcontracts.CreateActivityRequest) (LogActivityIn
 }
 
 // LogActivityInputFromImporter is LogActivityInputFrom for a declared
-// importer: a human holding import_run:create, decided by
+// importer: a human holding import_run:create and :delete, decided by
 // auth.DeclaredImporter at the HANDLER and nowhere else.
 //
 // Handler-only is the whole boundary. provider.go, handlers_task.go and

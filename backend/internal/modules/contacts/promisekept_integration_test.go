@@ -47,7 +47,7 @@ func (f looksKeptFixture) sweep(t *testing.T) {
 
 func (f looksKeptFixture) sweepWith(t *testing.T, seats KeptSeats) {
 	t.Helper()
-	writer := principal.SystemActing(principal.WithWorkspaceID(context.Background(), f.e.ws), PromiseKeptActor)
+	writer := principal.SystemActing(context.Background(), PromiseKeptActor)
 	var claims []ids.UUID
 	if err := f.e.store.tx(writer, func(tx pgx.Tx) error {
 		var err error
@@ -352,6 +352,7 @@ func TestAMergedContactKeepsWhoClosedItsPromise(t *testing.T) {
 	if _, err := f.e.store.MergeContact(f.ctx, ids.From[ids.ContactKind](f.holder), ids.From[ids.ContactKind](survivor), nil); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
+	assertRecordWriteReadsBack(t, f.e.store, "contact", f.holder, "contact.merged", "merge")
 	var claims []crmcontracts.ConversationClaim
 	if err := f.e.store.tx(f.ctx, func(tx pgx.Tx) error {
 		var err error

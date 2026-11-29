@@ -33,15 +33,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const UnknownDates: Story = {
   play: async () => {
+    // state: the refusal comes back from pressing Save, which no prop does
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Save" }));
     const refusal = await screen.findByText("Employment status is required.");
     await waitFor(() => expect(refusal).toBeVisible());
-    await user.click(
-      screen.getByRole("combobox", { name: "Employment status" }),
-    );
-    expect(screen.queryByRole("option", { name: "Status unknown" })).toBeNull();
-    expect(screen.getAllByRole("option")).toHaveLength(2);
   },
 };
 export const UnknownDatesDark: Story = {

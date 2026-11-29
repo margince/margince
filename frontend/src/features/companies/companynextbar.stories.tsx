@@ -122,8 +122,10 @@ const unbroken: Story = {
       })}
     />
   ),
-  play: ({ canvasElement }) =>
-    expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT),
+  play: ({ canvasElement }) => {
+    // browser: layout, a subject with no space wraps inside the bar and clear of its verbs
+    return expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+  },
 };
 export const UnbrokenSubjectPhone: Story = {
   ...unbroken,
@@ -156,6 +158,7 @@ export const UnbrokenVerbLabelPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, a verb label with no space wraps inside the button and the bar
     const verb = await within(canvasElement).findByRole("button", {
       name: UNBROKEN_SUBJECT,
     });

@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import {
   attentionReport,
   HEALTH_AT,
+  overdueFinding,
   stoppedMailReport,
 } from "../features/settings/systemhealth.fixtures";
 import { decisionRow, proposal, wholeDecisions } from "./brief.fixtures";
@@ -265,5 +266,72 @@ export function healthSenderReviewRoutes(): {
           data: [{ id: subject.requested_decider_id, display_name: "Alex" }],
         }),
     },
+  };
+}
+
+// The overview with two owners holding sender decisions, answered the way the
+// server would while one of them is decided.
+export function healthResolutionRoutes(): RouteMap {
+  const reviews = healthSenderReviewRoutes();
+  const senderFinding: components["schemas"]["HealthFinding"] = {
+    ...overdueFinding,
+    id: "capture:capture_uncertain",
+    source: "capture",
+    code: "capture_uncertain",
+    condition: "waiting_human",
+    urgency: 1,
+    responsible: "mailbox_owner",
+    count: 2,
+    unit: "records",
+    job_kinds: undefined,
+  };
+  return {
+    ...healthSessionRoutes("configure"),
+    ...reviews.routes,
+    "GET /admin/system-health": () =>
+      jsonResponse({
+        ...stoppedMailReport,
+        action_count: 2,
+        findings: [
+          ...stoppedMailReport.findings,
+          { ...senderFinding, count: reviews.remaining() + 1 },
+        ],
+        sources: stoppedMailReport.sources.map((source) =>
+          source.id === "capture"
+            ? {
+                ...source,
+                condition: "waiting_human",
+                code: "capture_uncertain",
+              }
+            : source,
+        ),
+      }),
+    "GET /admin/capture-health": () =>
+      jsonResponse({
+        generated_at: stoppedMailReport.generated_at,
+        mailboxes: [],
+        sweeps: [],
+        connection_concerns: [],
+        classifier: {
+          pending: 0,
+          unsure: reviews.remaining() + 1,
+          exhausted: 0,
+        },
+        held_meetings: { count: 0 },
+        owner_reviews: [
+          {
+            user_id: "00000000-0000-4000-8000-000000000001",
+            display_name: "Alex",
+            sender_decisions: reviews.remaining(),
+            thread_decisions: 0,
+          },
+          {
+            user_id: "00000000-0000-4000-8000-000000000002",
+            display_name: "Maya",
+            sender_decisions: 1,
+            thread_decisions: 0,
+          },
+        ],
+      }),
   };
 }

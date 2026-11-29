@@ -63,7 +63,7 @@ func (c *interruptedConnector) BackfillPage(ctx context.Context, auth connector.
 // touch: the connection's watermark and the sidecar's health verdict.
 func readConnectionSyncState(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (status string, cursor []byte, lastSynced *time.Time) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
 			SELECT c.status, c.sync_cursor, s.last_synced_at
 			FROM capture_connection c
@@ -94,7 +94,7 @@ func TestASyncDisconnectedMidFlightCommitsNothing(t *testing.T) {
 		}
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	// Nothing failed — the work was superseded — so the caller is not told a
 	// sync went wrong. It simply did not count.
 	if err := registry.SyncOnce(wsCtx, connID); err != nil {
@@ -134,7 +134,7 @@ func TestABackfillPageDisconnectedMidFlightCommitsNothing(t *testing.T) {
 		}
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	done, completed, retryAfter, err := registry.RunBackfillStep(wsCtx, run.ID)
 	if err != nil {
 		t.Fatalf("RunBackfillStep over a disconnected connection: %v, want a clean return", err)

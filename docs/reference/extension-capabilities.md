@@ -1,8 +1,8 @@
 <!-- prose:plain -->
-<!-- describes: backend/pkg/extension/need.go backend/pkg/extension/models.go backend/pkg/extension/objects.go backend/internal/compose/extcapability backend/internal/compose/extruntime.go -->
+<!-- describes: backend/pkg/extension/members.go backend/internal/compose/extmembers.go backend/pkg/extension/need.go backend/pkg/extension/models.go backend/pkg/extension/objects.go backend/internal/compose/extcapability backend/internal/compose/extruntime.go -->
 # What an extension can use from the core
 
-An extension can use the core's AI models and its file store, but only after it says so in its declaration. This page is for the author of an extension and for the admin who installs one. It lists the two capability names, the refusals, and where each limit lives in the code.
+An extension can use the core's AI models, its file store and the list of its members. It must say so in its declaration first. This page is for the author of an extension and for the admin who installs one. It lists the three capability names, the refusals, and where each limit lives in the code.
 
 ## Declare what you need
 
@@ -19,10 +19,20 @@ Needs: []extension.Need{
 |---|---|---|
 | `models` | `Runtime.Models().Complete` | [models.go](../../backend/pkg/extension/models.go) |
 | `objects` | `Runtime.Objects().Put`, `Get` and `Delete` | [objects.go](../../backend/pkg/extension/objects.go) |
+| `members` | `tx.Core().Members().List` | [members.go](../../backend/pkg/extension/members.go) |
 
 The boot refuses a need with an unknown capability, a reason that is empty or runs over one line, or a capability listed twice. The core reads the declaration again on each call. A unit that stops declaring a need loses it on its next call.
 
 The declared needs are in `manifest.generated.json` and in the `needs` list that `GET /v1/extensions` returns. Settings, Extensions shows them under "Uses from the core", each with the unit's reason, to the admin who installs the unit.
+
+## Read who holds a role
+
+`tx.Core().Members().List(ctx, extension.MemberQuery{Role: "admin"})` answers the active members who hold the role: `ID`, `DisplayName` and `IsAgent`, which is always false because agent seats are not listed. An empty `Role` lists every active member. The list is sorted by name and ends at `extension.MaxRosterMembers`. A service member is not listed, because nobody signs in as it, and neither is an agent seat, which cannot take a task. The answer carries no email and no roles.
+
+| Case | Answer |
+|---|---|
+| The unit did not declare `members` | `ErrNotDeclared` |
+| A scheduled job, or a delivery with no service member | `ErrForbidden` |
 
 ## Use the models
 
@@ -73,7 +83,7 @@ A unit that declares a task must also declare the `models` need, or the boot ref
 
 `Tier` pins a request to the cheap or the premium model. The installation still decides which model that is. A tier with no model bound fails the call.
 
-`Attachments` sends images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) or `application/pdf` files, up to 8 files of 20 MB each. A model that cannot read a file's type fails the call with `ErrInvalid`. It never drops the file. A filled-in form is contact data, so name its record in `About`.
+`Attachments` sends images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) or `application/pdf` files, up to 8 files of 20 MB each. A model that cannot read a PDF file gets the text of the PDF instead. For such a model, a PDF with no text layer, such as a page scanned as an image, fails the call with `ErrInvalid`. So does any other file type the model cannot read. A file is never dropped. A filled-in form is contact data, so name its record in `About`.
 
 `JSONSchema` makes the model answer one JSON value of that schema, and nothing around it.
 

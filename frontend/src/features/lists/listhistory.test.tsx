@@ -25,8 +25,6 @@ import {
 } from "../../testing/story-utils";
 import { ListHistoryPanel } from "./listhistory";
 
-const historyZone = "UTC";
-
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -42,7 +40,7 @@ function panel(rows: readonly ListHistoryEntry[]) {
   });
   render(
     <StoryProviders>
-      <ViewerZoneProvider zone={historyZone}>
+      <ViewerZoneProvider zone="UTC">
         <ListHistoryPanel list={liveList} />
       </ViewerZoneProvider>
     </StoryProviders>,
@@ -62,7 +60,7 @@ describe("ListHistoryPanel", () => {
     panel(liveHistory);
     expect(
       await screen.findByText(
-        formatDateTimeAbbrev(liveHistory[0].occurred_at, "en", historyZone),
+        formatDateTimeAbbrev(liveHistory[0].occurred_at, "en", "UTC"),
       ),
     ).toBeInTheDocument();
   });

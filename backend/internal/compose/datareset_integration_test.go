@@ -56,6 +56,8 @@ func TestSweepWorkspaceDataClearsDomainKeepsIdentity(t *testing.T) {
 	}
 
 	contact := e.SeedContact(t, "Alice", nil)
+	e.WsExec(t, `INSERT INTO attachment(entity_type,entity_id,filename,storage_key,source,captured_by)
+ VALUES('contact',$1,'reset.txt','reset/attachment','manual','human:test')`, contact)
 	direction, subject := "inbound", "Signature source"
 	mail, _, err := e.Activities.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Direction: &direction, Subject: &subject, Source: "manual",
@@ -80,7 +82,7 @@ func TestSweepWorkspaceDataClearsDomainKeepsIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		tables, err := resetTargetTables(ctx, tx)
 		if err != nil {
 			return err
@@ -91,6 +93,12 @@ func TestSweepWorkspaceDataClearsDomainKeepsIdentity(t *testing.T) {
 		t.Fatalf("sweep: %v", err)
 	}
 
+	if got := e.WsCount(t, "SELECT count(*) FROM attachment"); got != 0 {
+		t.Fatalf("reset kept file rows: %d", got)
+	}
+	if got := e.WsCount(t, "SELECT count(*) FROM stored_object_intent WHERE kind='attachment' AND storage_key='reset/attachment'"); got != 1 {
+		t.Fatalf("reset lost the file's cleanup intent: %d", got)
+	}
 	if got := e.WsCount(t, "SELECT count(*) FROM stored_object_intent WHERE kind = 'raw_original'"); got != 1 {
 		t.Fatalf("reset lost the original object's cleanup authority: %d", got)
 	}
@@ -147,7 +155,7 @@ func TestSweepWorkspaceDataClearsDomainKeepsIdentity(t *testing.T) {
 func TestPreserveSetIntegrity(t *testing.T) {
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT table_name FROM information_schema.tables
 			WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`)
@@ -200,7 +208,7 @@ func TestClearWorkspaceOutboxEmptiesTheStagedEvents(t *testing.T) {
 	ctx := e.Admin()
 	e.WsExec(t, `INSERT INTO event_outbox (stream, envelope) VALUES ('t', jsonb_build_object('type', 'x'))`)
 
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return clearWorkspaceOutbox(ctx, tx)
 	}); err != nil {
 		t.Fatalf("clear: %v", err)
@@ -220,6 +228,10 @@ func TestResetRunRestoresBootstrapState(t *testing.T) {
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	e.SeedContact(t, "Alice", nil)
+	e.WsExec(t, `INSERT INTO installation_state (key, value) VALUES ('archived_predecessor', '{"archived_companies": 1}')`)
+	// An install that replaced its company has stored keys under an older id than
+	// the live company's, so the reset must keep the two apart.
+	storedBefore := e.WsScalar(t, `UPDATE installation_state SET value = jsonb_build_object('id', uuidv7()) WHERE key = 'stored_key_workspace' RETURNING value->>'id'`)
 	// A pre-reset staged event, marked by its stream so the seeders' own outbox
 	// writes cannot be mistaken for it: the run must leave nothing for the relay
 	// to ship into the streams it purges.
@@ -262,6 +274,15 @@ func TestResetRunRestoresBootstrapState(t *testing.T) {
 	}
 	if got := e.WsCount(t, `SELECT count(*) FROM event_outbox WHERE stream = 'pre-reset'`); got != 0 {
 		t.Errorf("pre-reset staged events = %d, want 0 — the relay would ship them into the streams the reset just purged", got)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM installation_state WHERE key IN ('installation_company', 'stored_key_workspace', 'installation_trial', 'archived_predecessor')`); got != 4 {
+		t.Errorf("installation facts after reset = %d, want 4 — the company, stored keys, the trial start and the archived-company warning outlive a reset", got)
+	}
+	if got := e.WsScalar(t, `SELECT value->>'id' FROM installation_state WHERE key = 'installation_company'`); got != e.WS.String() {
+		t.Errorf("company after reset = %s, want the id it had, %s", got, e.WS)
+	}
+	if got := e.WsScalar(t, `SELECT value->>'id' FROM installation_state WHERE key = 'stored_key_workspace'`); got != storedBefore {
+		t.Errorf("stored-key id after reset = %s, want the id it had, %s", got, storedBefore)
 	}
 }
 
@@ -329,6 +350,7 @@ const replySettledClear = "clears the reply-settled stamps on the deleted rows' 
 const strengthDatesRecompute = "recomputes the stored strength dates of the contacts the deleted rows reached, and refuses no delete; `contact` is not preserved, so the sweep deletes those rows too and the recompute is discarded with them"
 
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
+	"attachment attachment_deleted_object":     "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
 	"raw_capture raw_original_object_retired":  "records retired object keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
 	"activity reopen_deleted_signature_source": "Maintains signature read requests and refuses no delete. Reset removes the contacts and their requests by cascade; TestSweepWorkspaceDataClearsDomainKeepsIdentity proves it with an actual mail source and read watermark.",
 	// Not a guard: the trigger counts fact writes and refuses no delete. Its
@@ -409,7 +431,7 @@ func TestSweepTargetsCarryNoDeleteBlockingTrigger(t *testing.T) {
 	defer deleteGuardedSweepTargets.AssertAllMatched(t)
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		targets, err := resetTargetTables(ctx, tx)
 		if err != nil {
 			return err
@@ -562,10 +584,10 @@ func TestResetKeepsTheDeploymentCredentialsSealedBeforeIt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sealing the credential under test: %v", err)
 	}
-	if err := settings.Set(bootCtx(context.Background(), e.WS, secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef, string(sealed)); err != nil {
+	if err := settings.Set(bootCtx(context.Background(), secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef, string(sealed)); err != nil {
 		t.Fatalf("recording the credential under test: %v", err)
 	}
-	ref, err := settings.Get(bootCtx(context.Background(), e.WS, secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef)
+	ref, err := settings.Get(bootCtx(context.Background(), secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef)
 	if err != nil {
 		t.Fatalf("reading the recorded ref: %v", err)
 	}
@@ -581,7 +603,7 @@ func TestResetKeepsTheDeploymentCredentialsSealedBeforeIt(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 
-	after, err := settings.Get(bootCtx(context.Background(), e.WS, secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef)
+	after, err := settings.Get(bootCtx(context.Background(), secretSealActor), NewSettingsStore(e.Pool), identity.LicenseTokenRef)
 	if err != nil {
 		t.Fatalf("reading the ref after the reset: %v", err)
 	}
@@ -599,7 +621,7 @@ func TestResetKeepsTheDeploymentCredentialsSealedBeforeIt(t *testing.T) {
 func TestAResetKeepsAConnectedAITool(t *testing.T) {
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO oauth_client (client_id, client_name, redirect_uris, created_via)
 			VALUES ('reset-kept', 'Gemini', ARRAY['https://x.example/cb'], 'admin')`); err != nil {
 			return err
@@ -689,7 +711,7 @@ func TestAResetLeavesNoFactRevision(t *testing.T) {
 	if got := e.WsCount(t, "SELECT count(*) FROM company_fact_revision"); got == 0 {
 		t.Fatal("the lookup left no fact revision to clear; the fixture proves nothing")
 	}
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		tables, err := resetTargetTables(ctx, tx)
 		if err != nil {
 			return err
@@ -711,8 +733,8 @@ func TestAResetClearsADirectedSendAndKeepsItsAuditRow(t *testing.T) {
 	conn := integration.OwnerConn(t)
 	var review ids.UUID
 	if err := conn.QueryRow(context.Background(), `
-		INSERT INTO communication_review (state, kind, reason_code, refusals, initiated_by)
-		VALUES ('needs_repair', 'single', 'no_marketing_consent',
+		INSERT INTO communication_review (state, reason_code, refusals, initiated_by)
+		VALUES ('needs_repair', 'no_marketing_consent',
 		        '[{"address": "anna@example.test", "reason_code": "no_marketing_consent"}]', $1)
 		RETURNING id`, e.Rep1).Scan(&review); err != nil {
 		t.Fatalf("seeding the refused send: %v", err)
@@ -738,7 +760,7 @@ func TestAResetClearsADirectedSendAndKeepsItsAuditRow(t *testing.T) {
 	}
 
 	ctx := e.Admin()
-	err = database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		tables, err := resetTargetTables(ctx, tx)
 		if err != nil {
 			return err

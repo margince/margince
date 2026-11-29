@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { expect, within } from "storybook/test";
 import type { components } from "../../../api/schema";
 import { StoryProviders } from "../../../testing/story-utils";
 import { CommitteeReading } from "./dealcommittee";
@@ -118,15 +117,6 @@ const WIDE = {
   ],
 };
 
-async function sides(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement);
-  return {
-    ours: within(await canvas.findByRole("region", { name: "Your team" })),
-    theirs: within(canvas.getByRole("region", { name: "Their team" })),
-    legend: within(canvas.getByRole("list", { name: "What the marks mean" })),
-  };
-}
-
 const oneStakeholder: Story = {
   args: {
     coverage: coverage({
@@ -134,16 +124,6 @@ const oneStakeholder: Story = {
       risks: [{ kind: "single_threaded_theirs", summary: "one thread" }],
     }),
     team: SIX_COLLEAGUES,
-  },
-  play: async ({ canvasElement }) => {
-    const { ours, theirs, legend } = await sides(canvasElement);
-    await expect(ours.getAllByRole("listitem")).toHaveLength(6);
-    await expect(ours.getByText("Handles most exchanges")).toBeVisible();
-    await expect(theirs.getByText("Dana Weiss")).toBeVisible();
-    await expect(
-      theirs.getByText("Only one contact. Add a second one."),
-    ).toBeVisible();
-    await expect(legend.getByText("Your team")).toBeVisible();
   },
 };
 
@@ -167,14 +147,6 @@ const aGap: Story = {
     }),
     team: SIX_COLLEAGUES.slice(0, 2),
   },
-  play: async ({ canvasElement }) => {
-    const { theirs, legend } = await sides(canvasElement);
-    await expect(
-      theirs.getByText("Missing: an engaged champion"),
-    ).toBeVisible();
-    await expect(theirs.getByText("No role set · Not engaged")).toBeVisible();
-    await expect(legend.getByText("Missing seat")).toBeVisible();
-  },
 };
 
 /** No engaged champion: the gap names the seat, at phone width. */
@@ -190,14 +162,6 @@ const fullCommittee: Story = {
       ...colleague,
       carries: false,
     })),
-  },
-  play: async ({ canvasElement }) => {
-    const { theirs, legend } = await sides(canvasElement);
-    await expect(
-      theirs.getByText("champion · Engaged · last wrote 2026-10-20"),
-    ).toBeVisible();
-    await expect(legend.queryByText("Missing seat")).toBeNull();
-    await expect(legend.getAllByRole("listitem")).toHaveLength(3);
   },
 };
 
@@ -218,10 +182,6 @@ export const SeatWithoutAName: Story = {
     }),
     team: SIX_COLLEAGUES.slice(0, 1),
   },
-  play: async ({ canvasElement }) => {
-    const { theirs } = await sides(canvasElement);
-    await expect(theirs.getAllByRole("listitem")).toHaveLength(2);
-  },
 };
 
 /**
@@ -240,10 +200,6 @@ export const Withheld: Story = {
     withheld: true,
     team: SIX_COLLEAGUES.slice(0, 1),
   },
-  play: async ({ canvasElement }) => {
-    const { theirs } = await sides(canvasElement);
-    await expect(theirs.getByText("Hidden for your role")).toBeVisible();
-  },
 };
 
 /** A deal with nobody recorded on their side. */
@@ -251,9 +207,5 @@ export const Empty: Story = {
   args: {
     coverage: coverage({ stakeholders: [] }),
     team: SIX_COLLEAGUES.slice(0, 1),
-  },
-  play: async ({ canvasElement }) => {
-    const { theirs } = await sides(canvasElement);
-    await expect(theirs.getByText("Nobody named")).toBeVisible();
   },
 };

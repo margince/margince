@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -52,7 +52,6 @@ const review = (over: Record<string, unknown>) => ({
   template_version: 1,
   questions,
   answers: { why: "Price and the migration plan." },
-  revision: 1,
   created_at: "2026-09-12T10:00:00Z",
   updated_at: "2026-09-12T10:00:00Z",
   ...over,
@@ -158,11 +157,8 @@ export const Vietnamese: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("Vì sao thắng deal này?"),
-    ).toBeVisible();
-    await expect(canvas.getByText("Ai còn trong danh sách?")).toBeVisible();
+    // state: the review arrives from the stubbed read
+    await within(canvasElement).findByText("Ai còn trong danh sách?");
   },
 };
 

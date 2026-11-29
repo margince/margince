@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
 // contactCreateFrom builds the create input for one mapped row.
@@ -47,6 +48,7 @@ func contactCreateFrom(fields map[string]string, typed map[string]any, sourceSys
 	in.FirstName = importString(fields, fieldFirstName)
 	in.LastName = importString(fields, fieldLastName)
 	in.Title = importString(fields, fieldTitle)
+	in.Salutation = importSalutation(fields)
 	in.Employer = contacts.EmployerChoice{CompanyName: importString(fields, csvEmployerName), Role: in.Title, Source: source}
 	in.Address = addressFrom(fields)
 	in.Emails = contactEmailsFrom(fields)
@@ -65,6 +67,7 @@ func contactUpdateFrom(changed map[string]string, typed map[string]any) contacts
 		FirstName:    importString(changed, fieldFirstName),
 		LastName:     importString(changed, fieldLastName),
 		Title:        importString(changed, fieldTitle),
+		Salutation:   importSalutation(changed),
 		OwnerID:      ownerFrom(changed, typed),
 		Address:      addressFrom(changed),
 		CustomFields: customFieldsFrom(changed, typed),
@@ -300,7 +303,7 @@ func emailsMergedOnto(current []byte, mapped []contacts.ContactEmailInput) ([]co
 	if err := json.Unmarshal(current, &record); err != nil {
 		return nil, false, fmt.Errorf("import: reading the stored emails: %w", err)
 	}
-	incoming := strings.ToLower(strings.TrimSpace(mapped[0].Email))
+	incoming := correspondence.Fold(mapped[0].Email)
 	merged := append([]contacts.ContactEmailInput(nil), mapped...)
 	merged[0].Position = 1
 	merged[0].IsPrimary = true

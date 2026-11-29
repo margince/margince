@@ -66,6 +66,10 @@ var undeliveredLane = sendLane{
 	// The bounce lane beside it stays mail-only, for its own reason. A channel
 	// send has no delivery report to come back hard.
 	only: "o.parked_at IS NOT NULL",
+	// A send parked for a sender who has left shows to whoever now owns its
+	// contact, so a deactivated seat's failed mail is not stranded. The bounce
+	// lane keeps to the sender: a bounce needs the sender's own resend.
+	takesOverDeparted: true,
 }
 
 // ParkedSendsFor answers the calling contact's own abandoned sends since

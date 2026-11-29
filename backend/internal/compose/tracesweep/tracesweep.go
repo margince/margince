@@ -14,7 +14,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -28,7 +27,7 @@ type Destroyer interface {
 // executor, which is what every selected purge goes through.
 func ExpireForwards(ctx context.Context, pool *pgxpool.Pool, purge Destroyer) error {
 	var subject capture.PurgeSubject
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) (err error) {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) (err error) {
 		subject, err = capture.SelectExpiredForwardsTx(ctx, tx)
 		return err
 	}); err != nil {
@@ -40,14 +39,13 @@ func ExpireForwards(ctx context.Context, pool *pgxpool.Pool, purge Destroyer) er
 // actorID names the sweep in whatever it touches.
 const actorID = "system:capture-trace-sweep"
 
-// Workspace sweeps one tenant. The system principal is bound here and assigned,
+// Installation sweeps the installation. The system principal is bound here and assigned,
 // because a queue carries no principal. No member decides whether an expired
-// diagnostic trace goes. The handle is bound to the job's workspace, not to the
-// installation's. The installation resolver fails once a database holds two
-// live tenants, and the sweep would then delete nothing.
-func Workspace(ctx context.Context, pool *pgxpool.Pool, workspace ids.UUID, window time.Duration, purge Destroyer) error {
-	wsCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), actorID)
-	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](workspace))
+// diagnostic trace goes. The handle needs no live workspace, because the sweep
+// must still delete the traces an earlier company left.
+func Installation(ctx context.Context, pool *pgxpool.Pool, window time.Duration, purge Destroyer) error {
+	wsCtx := principal.SystemActing(ctx, actorID)
+	db := database.NewAcrossWorkspaces(pool)
 	if _, err := capture.NewTraceStore(db).SweepOlderThan(wsCtx, window); err != nil {
 		return err
 	}

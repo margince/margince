@@ -9,6 +9,8 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
+
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/identity/internal/password"
@@ -65,7 +67,9 @@ func (s *Service) ChangePassword(ctx context.Context, current, next string) (str
 	if err := passwordRuleError("new_password", next); err != nil {
 		return "", err
 	}
-	if _, ok := workspaceFrom(ctx); !ok {
+	if _, live, err := s.liveCompany(ctx); err != nil {
+		return "", err
+	} else if !live {
 		return "", apperrors.ErrNotFound
 	}
 	// Minted before the transaction, the way Login mints it: the raw value
@@ -300,7 +304,7 @@ func (h Handlers) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	// revokes every prior session, so the one it issues is the ONLY row the
 	// session list will show, and a blank device there would be this account's
 	// whole history.
-	token, err := h.svc.ChangePassword(withUserAgent(r.Context(), r.UserAgent()), req.CurrentPassword, req.NewPassword)
+	token, err := h.svc.ChangePassword(httpserver.WithRequestOrigin(r.Context(), r), req.CurrentPassword, req.NewPassword)
 	if h.writePasswordProofRefusal(w, r, err) {
 		return
 	}
@@ -345,7 +349,7 @@ func (h Handlers) admitPasswordProof(w http.ResponseWriter, r *http.Request, cur
 		return false
 	}
 	if caller, ok := callerUserID(r.Context()); ok && h.changeFailures.Blocked(caller.String()) {
-		httperr.Write(w, r, apperrors.ErrBudgetExceeded)
+		httperr.Write(w, r, ratelimit.Refused(h.changeFailures))
 		return false
 	}
 	return true

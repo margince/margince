@@ -49,7 +49,7 @@ func (f *flakyConnector) BackfillPage(ctx context.Context, auth connector.Auth, 
 // must not lose across a transient fault.
 func readBackfillRetryState(t *testing.T, e *integration.SearchEnv, id ids.UUID) (status string, failures int, errClass *string, cursor []byte) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
 			SELECT status, consecutive_failures, last_error_class, cursor
 			FROM capture_backfill WHERE id = $1`, id).
@@ -81,7 +81,7 @@ func startFlakyBackfill(t *testing.T, e *integration.SearchEnv, faults []error) 
 func TestBackfillSurvivesATransientProviderFault(t *testing.T) {
 	e := integration.SetupSearch(t)
 	registry, runID := startFlakyBackfill(t, e, []error{&connector.RateLimitedError{}})
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 
 	done, completed, retryAfter, err := registry.RunBackfillStep(wsCtx, runID)
 	if err == nil {
@@ -159,7 +159,7 @@ func TestABackfillPageWhoseJobContextDiedNeverWedgesTheRun(t *testing.T) {
 	// Each step runs on a fresh job context the page then kills, exactly as a
 	// River delivery whose timeout fires mid-page does.
 	step := func() (bool, time.Duration, error) {
-		jobCtx, killJob := context.WithCancel(principal.WithWorkspaceID(context.Background(), e.WS))
+		jobCtx, killJob := context.WithCancel(context.Background())
 		defer killJob()
 		fake.killJob = killJob
 		done, _, retryAfter, err := registry.RunBackfillStep(jobCtx, run.ID)
@@ -212,7 +212,7 @@ func TestABackfillPageWhoseJobContextDiedNeverWedgesTheRun(t *testing.T) {
 func TestBackfillEndsOnAFaultNoRetryCanFix(t *testing.T) {
 	e := integration.SetupSearch(t)
 	registry, runID := startFlakyBackfill(t, e, []error{connector.ErrAuthRejected})
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 
 	done, completed, retryAfter, err := registry.RunBackfillStep(wsCtx, runID)
 	if err == nil || completed {
@@ -261,7 +261,7 @@ func TestBackfillPageWithARefusedMessageCommitsAndMovesOn(t *testing.T) {
 		t.Fatalf("StartBackfill: %v", err)
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if done, _, _, err := registry.RunBackfillStep(wsCtx, run.ID); err != nil || done {
 		t.Fatalf("the page: done=%v err=%v, want a committed page of a live run", done, err)
 	}
@@ -271,7 +271,7 @@ func TestBackfillPageWithARefusedMessageCommitsAndMovesOn(t *testing.T) {
 	}
 	_, scanned, captured, _ := readBackfillRow(t, e, run.ID)
 	var failed int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `SELECT failed FROM capture_backfill WHERE id = $1`, run.ID).Scan(&failed)
 	}); err != nil {
 		t.Fatal(err)

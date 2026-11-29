@@ -55,7 +55,6 @@ import (
 // re-delivery of one update resolves to the same raw row and therefore the same
 // bot.
 type TelegramIngestArgs struct {
-	Workspace ids.UUID `json:"workspace_id"`
 	// ConnectionID names which connection read the update. The worker resolves
 	// nothing from it — that is the point of BotID — but it is the operational link
 	// between a queued job and the connection an operator is looking at, and the
@@ -71,9 +70,6 @@ type TelegramIngestArgs struct {
 
 // Kind names this job to River.
 func (TelegramIngestArgs) Kind() string { return "telegram_ingest" }
-
-// WorkspaceID binds this raw capture's ingest to its tenant (jobs.WorkspaceScoped).
-func (a TelegramIngestArgs) WorkspaceID() ids.UUID { return a.Workspace }
 
 // telegramIngestWorker consumes TelegramIngestArgs: args → raw
 // payload → Normalize → Sink. sink is the connector.Sink SEAM, not the
@@ -115,13 +111,10 @@ func (w *telegramIngestWorker) Work(ctx context.Context, job *river.Job[Telegram
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_ingest: raw capture id: %w", err))
 	}
 
-	wsCtx, err := workspaceJobCtx(ctx, job.Args)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	wsCtx := ctx
 
 	var payload []byte
-	err = database.WithWorkspaceTx(wsCtx, w.pool, func(tx pgx.Tx) error {
+	err = database.WithTx(wsCtx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		payload, err = capture.GetRawCapturePayloadTx(wsCtx, tx, rawID)
 		return err
@@ -271,7 +264,7 @@ func (w *telegramIngestWorker) applyMembership(actorCtx context.Context, botID s
 		w.log.Warn("telegram_ingest: unhandled my_chat_member status", "status", m.Status)
 		return nil
 	}
-	err := database.WithWorkspaceTx(actorCtx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(actorCtx, w.pool, func(tx pgx.Tx) error {
 		// The account lock and the update watermark answer two different
 		// questions and neither substitutes for the other: the lock keeps this
 		// write from interleaving with an erasure of the same human, the

@@ -79,7 +79,7 @@ func (f dealRefileFixture) enqueue(t *testing.T, eventType string, entity ids.UU
 	t.Helper()
 	e := f.o.e
 	var envelope events.Envelope
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(t.Context(), `SELECT envelope FROM event_outbox WHERE envelope->>'type'=$1 AND envelope->'entity'->>'id'=$2 ORDER BY seq DESC LIMIT 1`, eventType, entity.String()).Scan(&envelope)
 	}); err != nil {
 		t.Fatal(err)
@@ -132,7 +132,7 @@ func (f dealRefileFixture) runPaged(t *testing.T, args CapturedDealRefileArgs, p
 	}
 	production := newCapturedDealRefileWorker(f.o.e.Pool, topic)
 	production.page = page
-	worker := rivertest.NewWorker(t, riverpgxv5.New(f.o.e.Pool), &river.Config{}, jobs.Govern(production, spec))
+	worker := rivertest.NewWorker(t, riverpgxv5.New(f.o.e.Pool), bindingConfig(f.o.e.Pool), jobs.Govern(production, spec))
 	var row *rivertype.JobRow
 	for pass := range 10 {
 		tx, err := f.o.e.Pool.Begin(t.Context())
@@ -141,7 +141,7 @@ func (f dealRefileFixture) runPaged(t *testing.T, args CapturedDealRefileArgs, p
 		}
 		var result *rivertest.WorkResult
 		if row == nil {
-			result, err = worker.Work(t.Context(), t, tx, args, nil)
+			result, err = worker.Work(boundBackground(t), t, tx, args, nil)
 		} else {
 			result, err = worker.WorkJob(t.Context(), t, tx, row)
 		}
@@ -296,12 +296,12 @@ func TestTheRecoverySweepQueuesTheSameFiniteReconsideration(t *testing.T) {
 	if !ok {
 		t.Fatal("missing recovery declaration")
 	}
-	worker := rivertest.NewWorker(t, riverpgxv5.New(f.o.e.Pool), &river.Config{}, jobs.Govern(&capturedDealRefileSweepWorker{pool: f.o.e.Pool, now: func() time.Time { return f.o.now }}, spec))
+	worker := rivertest.NewWorker(t, riverpgxv5.New(f.o.e.Pool), bindingConfig(f.o.e.Pool), jobs.Govern(&capturedDealRefileSweepWorker{pool: f.o.e.Pool, now: func() time.Time { return f.o.now }}, spec))
 	tx, err := f.o.e.Pool.Begin(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := worker.Work(t.Context(), t, tx, CapturedDealRefileSweepArgs{}, nil)
+	result, err := worker.Work(boundBackground(t), t, tx, CapturedDealRefileSweepArgs{}, nil)
 	if err != nil {
 		if rollback := tx.Rollback(t.Context()); rollback != nil {
 			t.Error(rollback)

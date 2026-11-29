@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -41,7 +42,7 @@ import (
 // the pass in the refs the request showed each activity, stage and criterion by.
 func dealVerdictRefs(lane completer) completer {
 	return inRefs{inner: lane, shown: []shownBy{
-		{key: "activity_id", query: `SELECT left(body, 40) FROM activity WHERE id = $1`},
+		{key: "activity_id", query: `SELECT left(` + meetingoutcome.RecordBodySQL("a") + `, 40) FROM activity a WHERE id = $1`},
 		{key: "stage_id", query: `SELECT 'Later stage: ' || name || ' (' FROM stage WHERE id = $1`},
 		{key: "criterion_id", query: `SELECT ': ' || label || ' (criterion_id' FROM stage_exit_criterion WHERE id = $1`},
 	}}
@@ -173,7 +174,7 @@ func (v *dealVerdictEnv) outcomes(t *testing.T) string {
 func (v *dealVerdictEnv) undo(t *testing.T, correction string) {
 	t.Helper()
 	var id ids.UUID
-	err := database.WithWorkspaceTx(v.Admin(), v.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(v.Admin(), v.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(v.Admin(), `SELECT id FROM deal_correction
 			WHERE deal_id = $1 AND correction = $2 AND reversed_at IS NULL`, v.deal, correction).Scan(&id)
 	})
@@ -368,7 +369,7 @@ func verdictAfterTheOwnerLeft(t *testing.T, revoke, wantOutcome string) {
 	ctx := principal.SystemActing(v.Admin(), closeDateSweepActor)
 	c := verdictCandidate{deal: v.deal, owner: v.Rep1}
 	var read dealVerdictRead
-	if err := database.WithWorkspaceTx(ctx, v.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, v.Pool, func(tx pgx.Tx) error {
 		var err error
 		read, err = readDealVerdict(ctx, tx, v.deal, nil, v.now, v.now)
 		return err
@@ -475,7 +476,7 @@ func TestAnAgentsNoteIsNotDealVerdictEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	var read dealVerdictRead
-	if err := database.WithWorkspaceTx(v.Admin(), v.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(v.Admin(), v.Pool, func(tx pgx.Tx) error {
 		return readVerdictActivities(v.Admin(), tx, v.deal, &read)
 	}); err != nil {
 		t.Fatal(err)
@@ -502,7 +503,7 @@ func TestAnInboundCopyFromASeatIsMarkedAsOurWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	var read dealVerdictRead
-	if err := database.WithWorkspaceTx(v.Admin(), v.Pool, func(tx pgx.Tx) error { return readVerdictActivities(v.Admin(), tx, v.deal, &read) }); err != nil {
+	if err := database.WithTx(v.Admin(), v.Pool, func(tx pgx.Tx) error { return readVerdictActivities(v.Admin(), tx, v.deal, &read) }); err != nil {
 		t.Fatal(err)
 	}
 	for _, activity := range read.in.Activities {

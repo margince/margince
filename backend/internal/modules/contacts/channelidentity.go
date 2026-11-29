@@ -28,13 +28,6 @@ import (
 // a human reading the trail and a human reading the record see one name.
 const fieldReachability = "reachability"
 
-// ErrChannelIdentityInOtherScope reports that the channel user is already bound to
-// a contact through another account scope. The older (provider, channel_user_id)
-// index still lets one user id bind once across scopes. So the call neither binds
-// nor adopts a contact seen through a different account. It is an ErrConflict, and
-// the caller leaves the message unlinked for the reconcile sweep.
-var ErrChannelIdentityInOtherScope = fmt.Errorf("this chat user is already linked to a contact through another account: %w", apperrors.ErrConflict)
-
 // ResolveOrCreateChannelIdentity binds ci to contactID and returns the contact
 // the identity ACTUALLY belongs to once the dust settles — contactID when this
 // call created the binding, the incumbent's contact when one already existed.
@@ -50,9 +43,6 @@ var ErrChannelIdentityInOtherScope = fmt.Errorf("this chat user is already linke
 // returned id different from contactID as having lost the race: its own contact
 // row is speculative and must not survive the transaction, or the human ends
 // up on two records with the conversation on one of them.
-//
-// It returns ErrChannelIdentityInOtherScope when the user id is bound under a
-// different account scope, which the older unique index still refuses.
 //
 // The row carries no audit entry of its own, by the same rule as contact_email
 // and contact_phone: it is a satellite of the contact write that encloses it,
@@ -83,18 +73,14 @@ func ResolveOrCreateChannelIdentity(ctx context.Context, tx pgx.Tx, contactID id
 		return contactID, nil
 	}
 
-	// Zero rows means a live binding already exists — either it predates this
-	// call or the concurrent winner has now committed. Without a conflict target
-	// the insert yields to either unique index, so it may be another scope's.
-	// A fresh statement takes
-	// a fresh snapshot under READ COMMITTED, so this read sees it.
+	// A fresh statement sees the scoped binding that won the insert race.
 	var winner ids.ContactID
 	err = tx.QueryRow(ctx, `
 		SELECT contact_id FROM contact_channel_identity
 		WHERE provider = $1 AND channel_user_id = $2 AND account_scope = $3 AND archived_at IS NULL`,
 		ci.Provider, ci.ChannelUserID, ci.AccountScope).Scan(&winner)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ids.ContactID{}, ErrChannelIdentityInOtherScope
+		return ids.ContactID{}, apperrors.ErrVersionSkew
 	}
 	if err != nil {
 		return ids.ContactID{}, fmt.Errorf("contacts: reading the channel identity that won the bind: %w", err)
@@ -195,40 +181,8 @@ func reachabilityImage(provider string, reachable bool) map[string]any {
 	}}
 }
 
-// auditChannelIdentityChange puts a channel-identity mutation on the CONTACT's
-// write trail: domain row + audit row + outbox event in the caller's one
-// transaction.
-//
-// The contact is the right subject, not the satellite. Both mutations this
-// serves change what the RECORD says — reachability is projected onto the
-// contact read (contact_children.go), and it decides whether a rep is offered
-// the reply box at all — so an auditor asking "why can this contact no longer
-// be messaged, and since when" must find the answer on the contact's history,
-// exactly as a contact_profile_field write is audited as a contact update
-// (enrichsignature.go).
-//
-// The bind path needs none of this: it is enclosed by the contact create whose
-// audit row already covers it. These two writes have no enclosing contact
-// mutation — they reach a Contact who already exists.
-//
-// Every genuine change gets a row, and there is no per-identity budget on top
-// of that. The counterpart decides how often they flip, so the question is what
-// bounds the trail, and the answer is where the bound belongs rather than here:
-//
-//   - Repetition costs nothing. Both callers guard on the CURRENT stored state,
-//     so a redelivered my_chat_member and a message repeating the handle we
-//     already hold reach no row and write nothing — which covers everything
-//     Telegram generates on its own.
-//   - What is left is one row per state a human actually changed, and a human
-//     who can change state can already send messages, each of which costs an
-//     activity, an audit row and an event of its own. A budget here would cap a
-//     constant factor on a path that is unbounded by design, and the real bound
-//     on both is the same one: the workspace disconnects the bot.
-//   - A capped trail would be worse than a long one. Reachability decides
-//     whether a rep is offered the reply box at all, so a flip recorded nowhere
-//     leaves an auditor asking "since when can we not message this contact" with
-//     a record that changed and a history that does not say so — and a trail
-//     silently truncated by a budget reads exactly like a complete one.
+// A channel account or derived number changes what the contact itself says.
+// Its audit and outbox entries belong on the contact's trail in the same transaction.
 func auditChannelIdentityChange(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, before, after map[string]any) error {
 	// Binding an account to a contact who had none replaces nothing: the
 	// question an auditor brings is which account reaches this human, and

@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/singlecontact"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -196,8 +197,8 @@ func reportScopeHoldsDeals(ctx context.Context, tx pgx.Tx, spec reportSpec, requ
 // withReportSnapshot runs one report read in one `REPEATABLE READ` snapshot, so
 // the small-group floor and the figures it guards read the same instant.
 func withReportSnapshot(ctx context.Context, pool *pgxpool.Pool, fn func(pgx.Tx) error) error {
-	return database.WithWorkspaceSnapshot(ctx, pool, func(ctx context.Context) error {
-		return database.WithWorkspaceTx(ctx, pool, fn)
+	return database.WithSnapshot(ctx, pool, func(ctx context.Context) error {
+		return database.WithTx(ctx, pool, fn)
 	})
 }
 
@@ -403,6 +404,9 @@ func bindReportTokens(
 		return "", nil, err
 	}
 	if err := bindScope(reportDealScopeToken, func() (string, error) { return auth.ScopeClauseFor(ctx, tableDeal, "d", arg) }); err != nil {
+		return "", nil, err
+	}
+	if err := bindScope(singlecontact.Token, func() (string, error) { return singlecontact.Clause(ctx, arg) }); err != nil {
 		return "", nil, err
 	}
 	if err := bindScope(reportDealMaskToken, func() (string, error) {

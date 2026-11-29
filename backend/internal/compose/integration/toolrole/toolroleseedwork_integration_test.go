@@ -30,8 +30,7 @@ import (
 // systemContext is a background pass's principal in the installation's
 // workspace: the scouts and notifiers that raise what a user then decides.
 func (s sweepSeed) systemContext(actor string) context.Context {
-	ws := apptest.InstallationWorkspaceUUID(context.Background(), s.t, s.e.Pool)
-	return principal.SystemActing(principal.WithWorkspaceID(context.Background(), ws), actor)
+	return principal.SystemActing(context.Background(), actor)
 }
 
 // ownerScalar reads one value as the database owner, for an id no route lists.
@@ -328,7 +327,7 @@ func linkSuggestion(s sweepSeed) string {
 	})
 	deal := s.create["deal"]()
 	ctx := s.systemContext("system:role-sweep")
-	if err := database.WithWorkspaceTx(ctx, s.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, s.e.Pool, func(tx pgx.Tx) error {
 		_, err := activities.ProposeLinkSuggestionTx(ctx, tx, activities.LinkSuggestionInput{
 			ActivityID: ids.From[ids.ActivityKind](ids.MustParse(email)), EntityType: "deal", EntityID: ids.MustParse(deal),
 			Unit: "role-sweep", Reason: "Role sweep", Score: 0.5,
@@ -353,7 +352,7 @@ func tagSuggestion(s sweepSeed) string {
 		"links":       []integration.AnyMap{{"entity_type": "contact", "entity_id": contact}},
 	})
 	ctx := s.systemContext("system:tag-scout")
-	if err := database.WithWorkspaceTx(ctx, s.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, s.e.Pool, func(tx pgx.Tx) error {
 		_, err := compose.RunTagScout(ctx, tx, clocktest.Now(s.t))
 		return err
 	}); err != nil {

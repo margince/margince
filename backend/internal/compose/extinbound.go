@@ -177,13 +177,21 @@ func (h *inboundHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Both budgets, both spent, before any work: everything below costs the
 	// installation a body read, a secret decrypt and an HMAC.
 	admitted := true
+	var refused *ratelimit.Limiter
 	if limiter := h.perIP[key]; limiter != nil && !limiter.Allow(httpserver.ClientIP(r)) {
 		admitted = false
+		if refused == nil || limiter.RetryAfterSeconds() > refused.RetryAfterSeconds() {
+			refused = limiter
+		}
 	}
 	if limiter := h.perSlug[key]; limiter != nil && !limiter.Allow(key) {
 		admitted = false
+		if refused == nil || limiter.RetryAfterSeconds() > refused.RetryAfterSeconds() {
+			refused = limiter
+		}
 	}
 	if !admitted {
+		ratelimit.SetHeaders(w.Header(), refused.Limit(), refused.RetryAfterSeconds())
 		h.log.WarnContext(r.Context(), "inbound: over the metered rate", "unit", unit, "slug", slug)
 		w.WriteHeader(http.StatusTooManyRequests)
 		return
@@ -208,14 +216,13 @@ func (h *inboundHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// carry it: a slug that named the workspace would let an anonymous caller
 	// choose which tenant its own request ran in.
 	//
-	// InstallationWorkspace CACHES a successful lookup, so a second workspace
-	// appearing later keeps serving the cached one. That is a property of the
-	// resolver and not of this edge, stated here because a reader tracing an
-	// anonymous request's tenant will want to know it.
+	// A handle trusts a successful lookup for a short window
+	// (database.InstallationRecheck), so a company that went away is noticed
+	// within that window. That is a property of the handle, stated here because
+	// a reader tracing an anonymous request's tenant will want to know it.
 	//
-	// Both failures — not bootstrapped, and more than one workspace — answer
-	// ONE opaque 500. They are indistinguishable deployment faults to a caller,
-	// and naming which one it is tells a stranger the shape of the installation.
+	// Every failure answers one opaque 500. They are deployment faults to a
+	// caller, and naming which one tells a stranger the shape of the installation.
 	ws, err := h.resolve(r.Context())
 	if err != nil {
 		h.log.ErrorContext(r.Context(), "inbound: resolving the installation's workspace",
@@ -244,7 +251,6 @@ func (h *inboundHandler) invoke(
 	endpoint extension.InboundEndpoint,
 	req extension.InboundRequest,
 ) (extension.InboundOutcome, error) {
-	ctx = principal.WithWorkspaceID(ctx, ws.UUID)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector,
 		ID:   "connector:ext:" + string(u.name),

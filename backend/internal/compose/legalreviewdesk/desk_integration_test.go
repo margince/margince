@@ -68,7 +68,7 @@ func (d deskEnv) grant(t *testing.T, user ids.UUID, permissions string) {
 }
 
 func (d deskEnv) ctx() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), d.e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: "system:test"})
 }
@@ -84,7 +84,7 @@ func (d deskEnv) inTx(t *testing.T, fn func(context.Context, pgx.Tx) error) {
 func (d deskEnv) query(t *testing.T, sql string, scan func(pgx.Rows) error) {
 	t.Helper()
 	ctx := d.ctx()
-	if err := database.WithWorkspaceTx(ctx, d.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, d.e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, sql)
 		if err != nil {
 			return err

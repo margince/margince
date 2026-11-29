@@ -25,18 +25,19 @@ func (s *Store) FloorDraft(ctx context.Context, anchor ids.UUID, activity crmcon
 	recipient := s.floorRecipient(ctx, id, covers)
 	first, last := recipient.GreetingNames()
 	answering := DraftContext{
-		Language:  chosen,
-		Band:      convstate.BandFresh,
-		Threaded:  IsMailThread(activity.Kind, activity.Direction),
-		Recipient: first,
-		LastName:  last,
-		Formal:    recipient.GreetingRegister == greetingregister.Formal,
+		Language:   chosen,
+		Band:       convstate.BandFresh,
+		Threaded:   IsMailThread(activity.Kind, activity.Direction),
+		Recipient:  first,
+		LastName:   last,
+		Salutation: recipient.Salutation,
+		Formal:     recipient.GreetingRegister == greetingregister.Formal,
 	}
 	if activity.Subject != nil {
 		answering.Topic = *activity.Subject
 	}
-	if activity.Body != nil {
-		answering.Body = *activity.Body
+	if record := MeetingRecordBody(activity); record != nil {
+		answering.Body = *record
 	}
 	subject, body = DeterministicEmailDraft(answering)
 	return subject, body, answering.language()

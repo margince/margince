@@ -11,6 +11,7 @@ import {
 } from "../../testing/story-utils";
 import { IntroDrawer } from "./introdrawer";
 import "./contactnetwork.css";
+import { en as englishCopy } from "../../i18n/en";
 
 // The requester's side of an introduction: pick the route, say why, write the
 // note.
@@ -57,8 +58,9 @@ const meta: Meta<typeof IntroDrawer> = {
   title: "Records/Contact 360/Network/Intro ask",
   component: IntroDrawer,
   play: async () => {
+    // state: the drawer is a modal portalled to the body, so it mounts after the story root
     const drawer = within(await screen.findByRole("dialog"));
-    await drawer.findByText("Reason for request");
+    await drawer.findByText(englishCopy["contact.intro.reasonLabel"]);
   },
 };
 export default meta;

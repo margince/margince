@@ -52,17 +52,17 @@ func TestOlderHistoricalMailCanFillATitleAfterANewerMailWasAlreadyRead(t *testin
 		if _, err := newCaptureSink(b.env.Pool, CaptureConfig{}).Upsert(source, parsed.ToRecord("gmail", raw)); err != nil {
 			t.Fatal(err)
 		}
-		repair := principal.SystemActing(principal.WithWorkspaceID(context.Background(), b.env.WS), "system:contact_cohort_repair")
+		repair := principal.SystemActing(context.Background(), "system:contact_cohort_repair")
 		if err := NewConfidentialityVerdictEngine(b.env.Pool, &answerEveryThreadBrain{}, b.handlers.log).RunWorkspace(repair, 10); err != nil {
 			t.Fatal(err)
 		}
-		if err := database.WithWorkspaceTx(repair, b.env.Pool, func(tx pgx.Tx) error { _, err := b.env.Contacts.PromoteContactCohortTx(repair, tx, id); return err }); err != nil {
+		if err := database.WithTx(repair, b.env.Pool, func(tx pgx.Tx) error { _, err := b.env.Contacts.PromoteContactCohortTx(repair, tx, id); return err }); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write(-1, "Best regards,\nAlice Buyer")
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), b.env.WS), "agent:enrich")
-	if err := database.WithWorkspaceTx(system, b.env.Pool, func(tx pgx.Tx) error { return contacts.QueueSignatureWorkTx(system, tx, []ids.ContactID{id}, nil) }); err != nil {
+	system := principal.SystemActing(context.Background(), "agent:enrich")
+	if err := database.WithTx(system, b.env.Pool, func(tx pgx.Tx) error { return contacts.QueueSignatureWorkTx(system, tx, []ids.ContactID{id}, nil) }); err != nil {
 		t.Fatal(err)
 	}
 	// The newer mail states no title, so the model finds none in it.

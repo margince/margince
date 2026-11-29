@@ -83,12 +83,12 @@ type ModelPath struct {
 	// its floor abstains, because grading is not a restatement of recorded
 	// values (DOSS-PARAM-7).
 	GrowthFit       completer
-	DraftReply      completer               // activity-anchored email reply drafting
-	Rewrite         completer               // the rewrite verbs over a rep's own words, premium first
-	ExtensionTasks  func(ai.Task) completer // one task a unit declared in api/ai-tasks.yaml, for Runtime.Models
-	ChatSummary     completer               // judges and summarises a linked chat channel's talk
-	ChatTaskReading completer               // reads a filed chat screenshot against its record's open tasks
-	OfferDraft      completer               // the offer regenerate-from-signal drafting call
+	DraftReply      completer                   // activity-anchored email reply drafting
+	Rewrite         completer                   // the rewrite verbs over a rep's own words, premium first
+	ExtensionTasks  func(ai.Task) extensionLane // one task a unit declared in api/ai-tasks.yaml, for Runtime.Models
+	ChatSummary     completer                   // judges and summarises a linked chat channel's talk
+	ChatTaskReading completer                   // reads a filed chat screenshot against its record's open tasks
+	OfferDraft      completer                   // the offer regenerate-from-signal drafting call
 	// CaptureClassify is the §2.8 batched mail-label lane (ADR-0063) —
 	// the highest-volume, cheapest task, routed L-S with the C-C solo
 	// re-ask riding the same ladder.
@@ -360,7 +360,7 @@ func modelPathForRouter(router *ai.Router, companyContext *companyContextProvide
 		GrowthFit:                     brain(ai.TaskGrowthFit),
 		DraftReply:                    brain(ai.TaskDraftReply),
 		Rewrite:                       brain(ai.TaskRewrite),
-		ExtensionTasks:                func(task ai.Task) completer { return brain(task) },
+		ExtensionTasks:                func(task ai.Task) extensionLane { return brain(task) },
 		ChatSummary:                   brain(ai.TaskChatSummary),
 		ChatTaskReading:               brain(ai.TaskChatTaskReading),
 		OfferDraft:                    brain(ai.TaskOfferDraft),
@@ -425,6 +425,19 @@ type routerBrain struct {
 // what every bound rung of the task's ladder declares it carries. A lane whose
 // task is never handed one simply never asks.
 func (b routerBrain) AttachmentMIMEs() []string { return b.router.AttachmentMIMEs(b.task) }
+
+// AttachmentMIMEsFor is AttachmentMIMEs for a call made under ctx, whose tier
+// pin narrows the rungs that may serve it.
+func (b routerBrain) AttachmentMIMEsFor(ctx context.Context) []string {
+	return b.router.AttachmentMIMEsFor(ctx, b.task)
+}
+
+// extensionLane is the lane a unit's declared task reaches: a completer that
+// says what it carries for the call in hand.
+type extensionLane interface {
+	completer
+	AttachmentMIMEsFor(ctx context.Context) []string
+}
 
 func (b routerBrain) Complete(ctx context.Context, req model.Request) (model.Response, error) {
 	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, b.task, req)

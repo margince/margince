@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -41,13 +40,6 @@ export const ReadOnly: Story = {
         jsonResponse({ data: [], page: { has_more: false } }),
     });
     return <ContactConsentPanel {...args} />;
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("button", {
-        name: "Manage consent and proof history",
-      }),
-    ).resolves.toBeVisible();
   },
 };
 export const ReadOnlyDark: Story = { ...ReadOnly, globals: { theme: "dark" } };

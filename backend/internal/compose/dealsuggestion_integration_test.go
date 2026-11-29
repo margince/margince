@@ -61,10 +61,12 @@ func TestADismissalHidesTheSuggestionFromEveryoneAndIsAudited(t *testing.T) {
 	e.pass(t)
 	rep1 := e.rep(e.Rep1, e.Team1)
 	suggestion := e.onlySuggestion(rep1, t, acme)
+	assertSuggestionWriteShape(t, "deal_suggestion.created", suggestion.ID, "create")
 
 	if _, err := e.decider().DismissSuggestion(rep1, suggestion.ID); err != nil {
 		t.Fatalf("dismissing: %v", err)
 	}
+	assertSuggestionWriteShape(t, "deal_suggestion.dismissed", suggestion.ID, "update")
 	for name, reader := range map[string]context.Context{"the dismisser": rep1, "a colleague": e.rep(e.Rep3, e.Team2), "an admin": e.Admin()} {
 		if shown := e.suggestions(reader, t, acme); len(shown) != 0 {
 			t.Errorf("%s is still shown %d suggestions after the dismissal", name, len(shown))
@@ -138,6 +140,7 @@ func TestAcceptingOpensTheDealWithTheRepsCorrections(t *testing.T) {
 	if err != nil {
 		t.Fatalf("accepting: %v", err)
 	}
+	assertSuggestionWriteShape(t, "deal_suggestion.accepted", suggestion.ID, "update")
 	deal, err := e.Deals.GetDeal(e.Admin(), ids.From[ids.DealKind](out.DealID), storekit.LiveOnly)
 	if err != nil {
 		t.Fatalf("reading the deal: %v", err)
@@ -243,7 +246,7 @@ func TestASuggestionWhoseEvidenceIsArchivedIsHiddenAndThenRetired(t *testing.T) 
 	meeting := e.meeting(e.Admin(), t, "Scoping workshop", &dana, e.daysAgo(3))
 	e.buyerPair(t, acme, e.daysAgo(6))
 	e.pass(t)
-	e.onlySuggestion(e.signalReader(), t, acme)
+	suggestion := e.onlySuggestion(e.signalReader(), t, acme)
 
 	if _, err := e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](meeting), nil); err != nil {
 		t.Fatalf("archiving the meeting: %v", err)
@@ -257,6 +260,7 @@ func TestASuggestionWhoseEvidenceIsArchivedIsHiddenAndThenRetired(t *testing.T) 
 	if n := e.stored(t, acme, deals.SuggestionSuperseded); n != 1 {
 		t.Fatalf("%d superseded suggestions stored, want 1", n)
 	}
+	assertSuggestionWriteShape(t, "deal_suggestion.superseded", suggestion.ID, "update")
 }
 
 func TestAnOpenDealSupersedesTheSuggestion(t *testing.T) {
@@ -311,5 +315,31 @@ func TestASuggestionFromSignalsIsHiddenWhenAMessageTheyCiteIsLimited(t *testing.
 	}
 	if shown := e.suggestions(rep3, t, acme); len(shown) != 0 {
 		t.Fatalf("a colleague who may not read the cited mail is shown %d suggestions", len(shown))
+	}
+}
+
+// assertSuggestionWriteShape reads the newest event of one type that follows an
+// audit row on the suggestion, and the suggestion row. A suggestion's events
+// name no entity, so the audit row is what ties the event to it; one
+// transaction writes all three.
+func assertSuggestionWriteShape(t *testing.T, eventType string, suggestion ids.UUID, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := integration.OwnerConn(t).QueryRow(context.Background(), `
+		SELECT s.xmin::text, a.xmin::text, a.action, o.xmin::text
+		  FROM audit_log a
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		  JOIN deal_suggestion s ON s.id = a.entity_id
+		 WHERE a.entity_type = 'deal_suggestion' AND a.entity_id = $2 AND o.envelope->>'type' = $1
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, suggestion).Scan(
+		&rowXact, &auditXact, &auditAction, &eventXact); err != nil {
+		t.Fatalf("reading the %s event with its audit row and the suggestion: %v", eventType, err)
+	}
+	if auditAction != action {
+		t.Errorf("the audit row beside %s records %q, want %q", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the suggestion, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
 	}
 }

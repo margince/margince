@@ -123,29 +123,29 @@ export function ApproveBusinessDialog({
 
 /** Changes who reads an approved company account's messages. */
 export function BusinessVisibilityDialog({
-  connection,
+  owner,
+  mailVisibility,
+  teams,
+  readerTeamId,
+  patch,
   onClose,
   onDone,
 }: Readonly<{
-  connection: BusinessConnection;
+  owner: string;
+  mailVisibility?: BusinessConnection["mailVisibility"];
+  teams?: readonly Team[];
+  readerTeamId?: string | null;
+  patch: (next: Visibility, readerTeamId?: string) => Promise<unknown>;
   onClose: () => void;
   onDone: () => void;
 }>) {
   const t = useT();
-  const current: Visibility =
-    connection.mailVisibility === "shared" ? "shared" : "held";
+  const current: Visibility = mailVisibility === "shared" ? "shared" : "held";
   const [visibility, setVisibility] = useState<Visibility>(current);
+  const [team, setTeam] = useState(readerTeamId ?? "");
   const change = useMutation({
-    mutationFn: async (next: Visibility) =>
-      unwrap(
-        await api.PATCH(
-          "/channel-connections/telegram-business/{id}/visibility",
-          {
-            params: { path: { id: connection.id } },
-            body: { mail_visibility: next, confirm: true },
-          },
-        ),
-      ),
+    mutationFn: (next: { visibility: Visibility; team: string }) =>
+      patch(next.visibility, next.team || undefined),
     onSuccess: onDone,
   });
   return (
@@ -154,15 +154,18 @@ export function BusinessVisibilityDialog({
       intent="form"
       onClose={onClose}
       title={t("connectors.tgbiz.visibilityTitle", {
-        owner: connection.ownerLabel,
+        owner,
       })}
       confirmLabel={t("connectors.tgbiz.visibilityConfirm")}
-      confirmDisabled={visibility === current}
+      confirmDisabled={visibility === current && team === (readerTeamId ?? "")}
       pending={change.isPending}
       error={change.isError ? problemMessageOf(change.error, t) : null}
-      onConfirm={() => change.mutate(visibility)}
+      onConfirm={() =>
+        change.mutate({ visibility, team: team === readerTeamId ? "" : team })
+      }
     >
       <div className="form-stack">
+        {teams && <TeamPicker teams={teams} value={team} onChange={setTeam} />}
         <VisibilityChoice
           value={visibility}
           onChange={setVisibility}

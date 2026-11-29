@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { CompanyFactsCard } from "./companycontextfacts";
 
@@ -98,13 +99,15 @@ export const AllSet: Story = {
 export const GroupOpen: Story = {
   args: { company: loaded(ALL_SET), form: ALL_SET },
   play: async ({ canvasElement }) => {
+    // state: the group opens from its heading, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByText("Identity and legal details"),
+      await canvas.findByText(englishCopy["settings.companyIdentity"]),
     );
-    await expect(
-      await canvas.findByRole("button", { name: "Edit Company history" }),
-    ).toBeVisible();
+    const edit = await canvas.findByRole("button", {
+      name: "Edit Company history",
+    });
+    await waitFor(() => expect(edit).toBeVisible());
   },
 };
 

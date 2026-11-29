@@ -140,7 +140,7 @@ Three programs, all put together in `internal/compose`: `cmd/api`, `cmd/worker`,
 
 Commands and settings: [docs/reference/make-targets.md](docs/reference/make-targets.md).
 The config and endpoints: [docs/reference/configuration.md](docs/reference/configuration.md).
-CI: [docs/explanation/ci-pipeline.md](docs/explanation/ci-pipeline.md).
+[CI pipeline](docs/explanation/ci-pipeline.md) and [where to put backend tests](docs/reference/test-placement.md).
 
 ## One dev stack per worktree
 
@@ -234,10 +234,10 @@ package name is not enough.
   can use a migration if `backend/migrationrewrites.txt` states its size and why the work fits when
   the API starts. Keep each shipped task in the code for every supported upgrade. See
   [docs/how-to/add-a-data-task.md](docs/how-to/add-a-data-task.md).
-- **The `database.WithWorkspaceTx` contract**: every tenant query goes through it, and no path
-  reaches tenant data without it. `scripts/check-rls-store-path.sh` holds this. No table has
-  row-level security: a unit table declares no `workspace_id` and no policy, and `extmigrategate`
-  refuses one that does.
+- **The `database.WithTx` contract**: every module statement runs in the transaction that also writes
+  its audit and outbox rows. `scripts/check-rls-store-path.sh` holds this; its only waiver is a
+  `// pool-exempt: <reason>` line. No table has row-level security: a unit table declares no
+  `workspace_id` and no policy, and `extmigrategate` refuses one that does.
 - **`internal/shared/apperrors`**: a fixed list of error values. Add to it only together with a
   change to the error contract it serves, never for one call site.
 
@@ -250,8 +250,8 @@ it. `captured_by` comes from the signed-in user or agent, never the request body
 The HTTP code makes one `correlation_id` for each request, and `Emit` links it to the audit row ID.
 So the domain change, audit entry and event of one request can be followed as one trace. Events
 always go out through the outbox (`platform/events.Relay`), and domain code never sends an XADD of
-its own. Event handlers run through `events.Dedupe`, because the bus may send an event more than
-once.
+its own. Event handlers run behind the dedupe that `events.NewSubscriber` applies, because the bus
+may send an event more than once.
 
 Every store entry point has an RBAC gate (`auth.Require`, `auth.EnsureVisible`, and the list scope
 filters in `platform/auth`). An object denial returns `apperrors.ErrPermissionDenied` (403). A

@@ -20,7 +20,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -158,8 +160,7 @@ func setupSend(t *testing.T) *sendEnv {
 	emptyDatabase(t)
 
 	e := &sendEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), other: ids.NewV7()}
-	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, e.ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	for _, user := range []ids.UUID{e.rep, e.other} {
@@ -192,7 +193,7 @@ func (e *sendEnv) store(linker UnsubscribeLinker) *Store {
 // as binds an authenticated rep at the given row scope. Sending is a human
 // act: the delivery's sending identity is derived from this principal.
 func (e *sendEnv) as(scope principal.RowScope) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
@@ -229,7 +230,7 @@ func (e *sendEnv) seedAnchor(t *testing.T, sourceID, threadKey string) ids.Activ
 // readOnly binds the same rep with the anchor readable but no create grant —
 // the caller who may look at the conversation and may not answer it.
 func (e *sendEnv) readOnly() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,

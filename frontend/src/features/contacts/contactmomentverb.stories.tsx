@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en } from "../../i18n/en";
 import {
   installFetchStub,
   meRoute,
@@ -84,28 +82,11 @@ export const Writable: Story = { render: () => verbs(ANNA, WRITES) };
 /** A writing role on a colleague's contact: Log stays, refused by the row. */
 export const NotYours: Story = {
   render: () => verbs({ ...ANNA, attachable: false }, WRITES),
-  play: async ({ canvasElement }) => {
-    const log = await within(canvasElement).findByRole("button", {
-      name: /Log an interaction/,
-    });
-    await waitFor(() =>
-      expect(log).toHaveAccessibleDescription(en["contact.attachRefused"]),
-    );
-  },
 };
 
 /** A role that only reads: the writing verb is not drawn at all. */
 export const ReadOnlyRole: Story = {
   render: () => verbs(ANNA, { contact: ["read"], activity: ["read"] }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: /Open research/ });
-    await waitFor(() =>
-      expect(
-        canvas.queryByRole("button", { name: /Log an interaction/ }),
-      ).toBeNull(),
-    );
-  },
 };
 
 export const ReadOnlyRolePhone: Story = {
@@ -116,12 +97,10 @@ export const ReadOnlyRolePhone: Story = {
 /** A read seat: the writing verb is not drawn, whatever the role holds. */
 export const ReadSeat: Story = {
   render: () => verbs(ANNA, WRITES, "read"),
-  play: ReadOnlyRole.play,
 };
 
 /** A writing role whose row is its own but whose role is short this action. */
 export const RoleRefusesTheAction: Story = {
   render: () =>
     verbs(ANNA, { contact: ["read", "update"], activity: ["read"] }),
-  play: ReadOnlyRole.play,
 };

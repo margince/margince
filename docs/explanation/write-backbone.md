@@ -18,7 +18,7 @@ Read those first if you want the short version.
 HTTP request / agent run / bus consumer
         │  (middleware binds actor + workspace + correlation_id onto ctx)
         ▼
-  module Handler ──► Store.tx(ctx, fn)  ==  database.WithWorkspaceTx(ctx, pool, fn)
+  module Handler ──► Store.tx(ctx, fn)  ==  database.WithTx(ctx, pool, fn)
                           │  (refused before any SQL if no workspace is bound)
                           ▼
         ┌───────────────── ONE transaction ─────────────────┐
@@ -33,7 +33,7 @@ HTTP request / agent run / bus consumer
                           ── UPDATE event_outbox SET published_at = now()
                           ▼
    consumer groups (cg:context-graph, cg:overnight-agent, …)
-                          └─ each handler wrapped in events.Dedupe(event_id)
+                          └─ events.NewSubscriber runs each handler behind dedupe(event_id)
 ```
 
 **Why three rows, one transaction.** The domain change, the proof it happened, and the event that
@@ -250,7 +250,8 @@ already committed:
   again after about `200ms`.
 - **Where it runs:** inside `cmd/api` by default (`--inline-relay=true`), so one process is a
   complete install. It can also run alone in `cmd/worker` when a team splits the setup. Domain code
-  **never** calls `XADD` itself.
+  **never** calls `XADD` itself, and `backend/gates/streamwriter_test.go` fails one outside
+  `platform/events`.
 - Delivery happens **one or more times** by design: a crash after `XADD`, before the `published_at` mark,
   sends the row again. The count of waiting rows and of sent rows show on `/metrics`
   (`margince_outbox_unpublished`, `margince_relay_published_total`). When the relay runs inside the
@@ -318,10 +319,12 @@ Effects are a **closed** set of actions
 seam from growing into a builder that can do anything. `compose.NewWorkflowEngine` adds the shipped
 starter workflows plus the system ones (lead routes and scores).
 
-Every handler runs inside `events.Dedupe`:
+`events.NewSubscriber` runs every handler inside the package's `dedupe`, and `WithBatch` runs every
+batch handler inside `dedupeBatch`. Code outside the package cannot call either one, so every
+subscriber has them:
 
 ```go
-func Dedupe(rdb, group, next) Handler   // key = "gw:dedupe:<group>:<event_id>", TTL 96h
+func dedupe(rdb, group, next) Handler   // key = "gw:dedupe:<group>:<event_id>", TTL 96h
 ```
 
 The order is **run, then mark**. Say the mark goes in *before* the effect, and a crash comes between
@@ -329,14 +332,14 @@ them. The mark would stay as a claim with no effect: the next delivery would be 
 event would never come. Marking *after* means a crash can only lead to a second run.
 
 The layer that really decides takes that second run and does nothing. Effects write by a key the
-data already has (`uq_activity_source` and others of the same kind). `Dedupe` only saves work over
+data already has (`uq_activity_source` and others of the same kind). `dedupe` only saves work over
 that layer, and never stands in for it. The `96h` TTL is set above how long the stream is expected
 to keep events. The stream is capped by a count (`MAXLEN ~`), not by a time, so at a low write
 rate an event can stay longer. A consumer that takes it back after its dedupe entry timed out runs the
 handler again, and the key layer makes that run do nothing.
 
 A group may declare the event types its handler acts on (`Group.Types`). The subscriber acks every
-other entry before `Dedupe` runs, in one `XACK` for each read, so such an entry leaves no mark. The
+other entry before `dedupe` runs, in one `XACK` for each read, so such an entry leaves no mark. The
 handler tests its input against the same set. `TestEveryHandlerIgnoresTheTypesItsGroupLeavesOut` in
 `backend/gates/consumergrouptypes_test.go` feeds each handler every type its group leaves out. A
 group with no list gets every type on its streams.
@@ -384,6 +387,7 @@ You do not have to track these; a fitness test fails your PR if you break one (s
 | Rule | Gate |
 |---|---|
 | Every audited write also emits an outbox event (in the same function) | `writeshape_test.go` |
+| An integration test reads back the outbox and audit rows of each event type, or the type is in `backend/unreadeventtypes.txt` | `eventreadback_test.go` |
 | `audit_log` / `event_outbox` are written only through `storekit` | `tableownership_test.go` |
 | A by-id UPDATE of a row with a version carries a version check | `updateguard_test.go` |
 | A by-id write of a row that can be archived refuses an archived one, or says why it may touch one | `writeliveness_test.go` |
@@ -395,17 +399,17 @@ You do not have to track these; a fitness test fails your PR if you break one (s
 
 ## 8. The read side: one snapshot for a composed read
 
-`WithWorkspaceTx` gives a write one transaction for all its work. A read built from many statements has the mirror
+`WithTx` gives a write one transaction for all its work. A read built from many statements has the mirror
 problem. Without a shared snapshot, every store opens its own transaction and answers from its own
 point in time. A page built from 20 lanes would cost 20 transactions and answer from 20 points in
 time.
 
-`WithWorkspaceSnapshot` opens one `REPEATABLE READ` transaction (read-write; see below) and binds it
-to the context. Every `WithWorkspaceTx` below it **joins** that transaction and does not open its
+`WithSnapshot` opens one `REPEATABLE READ` transaction (read-write; see below) and binds it
+to the context. Every `WithTx` below it **joins** that transaction and does not open its
 own:
 
 ```go
-err := database.WithWorkspaceSnapshot(ctx, pool, func(ctx context.Context) error {
+err := database.WithSnapshot(ctx, pool, func(ctx context.Context) error {
     // every store called with this ctx reads from one snapshot
     return assemble(ctx)
 })
@@ -432,7 +436,7 @@ safe to skip", and the page fails two lanes later in some other place.
 The `attention` walk freeze is the worked case: it may fail by design, so it owns its transaction.
 It costs a second connection, so it should be used only when needed.
 
-**Both openers join.** `WithWorkspaceTx` works on the pool. `DB.transact` is the seam on the
+**Both openers join.** `WithTx` works on the pool. `DB.transact` is the seam on the
 handle, and most module stores use it. Each one checks for the snapshot of the current request.
 
 A join written in only one of them would leave most lanes opening their own transactions *and*
@@ -440,7 +444,7 @@ holding a second connection per request. `DB.transact` also skips its statement 
 `BoundStatement` is `SET LOCAL`, so a limit per handle would change the time limit of every later
 lane in someone else's snapshot without a word.
 
-**Stores do not need to know.** Nothing about a store changes: it calls `WithWorkspaceTx` or `db.Tx`
+**Stores do not need to know.** Nothing about a store changes: it calls `WithTx` or `db.Tx`
 as before, and the reader types a composed page uses stay the same.
 
 Held by `worklistsnapshot_integration_test.go`. It measures a composed page against a small route
@@ -473,7 +477,7 @@ in the same run. It fails when the count starts to grow with the number of lanes
 | | |
 |---|---|
 | Write shape (`Audit`, `AuditWithEvidence`, `Emit`, `Patch`) | `internal/platform/database/storekit/{storekit,patch}.go` |
-| Composed-read snapshot (`WithWorkspaceSnapshot`, `Detached`) | `internal/platform/database/database.go` |
+| Composed-read snapshot (`WithSnapshot`, `Detached`) | `internal/platform/database/database.go` |
 | Envelope + catalog (types, streams, versions, groups) | `internal/shared/kernel/events/{envelope,catalog,streams,groups}.go` |
 | The relay | `internal/platform/events/relay.go` |
 | Consumer subscriber + dedupe | `internal/platform/events/{subscriber,dedupe}.go` |

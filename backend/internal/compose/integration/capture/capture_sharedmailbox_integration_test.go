@@ -47,7 +47,7 @@ func sharedMailbox(t *testing.T, env captureEnv, team ids.UUID, posture string) 
 	id := integration.ConnectSharedMailbox(t, registry, env.e.WS, integration.SharedMailbox{
 		Provider: sharedMailboxProvider, Address: sharedMailboxAddress, ReaderTeam: team, ConnectedBy: env.e.Rep1, Posture: posture,
 	})
-	wsCtx := principal.WithWorkspaceID(context.Background(), env.e.WS)
+	wsCtx := context.Background()
 	return id, func(t *testing.T, raws ...[]byte) {
 		t.Helper()
 		conn.raws, conn.sent, conn.deals, conn.kinds = raws, nil, nil, nil
@@ -69,7 +69,7 @@ func mailTo(msgID, body string, to ...string) []byte {
 // readerAs is a member reading the timeline with an ordinary role, its teams
 // as identity's loadGrants hands them over.
 func readerAs(e *integration.SearchEnv, user ids.UUID, teams ...ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, TeamIDs: teams,
 		SeatType: principal.SeatFull,
@@ -85,7 +85,7 @@ func readsMail(reader context.Context, t *testing.T, e *integration.SearchEnv, i
 	t.Helper()
 	var readable bool
 	var listed int
-	if err := database.WithWorkspaceTx(reader, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		switch err := auth.EnsureActivityContentVisible(reader, tx, id); {
 		case err == nil:
 			readable = true
@@ -110,7 +110,7 @@ func readsMail(reader context.Context, t *testing.T, e *integration.SearchEnv, i
 func discoversMail(reader context.Context, t *testing.T, e *integration.SearchEnv, id ids.UUID) int {
 	t.Helper()
 	var listed int
-	if err := database.WithWorkspaceTx(reader, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		var args []any
 		clause, err := auth.ActivityDiscoverClause(reader, "a", func(v any) int { args = append(args, v); return len(args) })
 		if err != nil {
@@ -127,7 +127,7 @@ func discoversMail(reader context.Context, t *testing.T, e *integration.SearchEn
 func adminCount(t *testing.T, e *integration.SearchEnv, query string, args ...any) int {
 	t.Helper()
 	var n int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), query, args...).Scan(&n)
 	}); err != nil {
 		t.Fatalf("counting: %v", err)
@@ -144,7 +144,7 @@ func outsider(t *testing.T, e *integration.SearchEnv) ids.UUID {
 func emailIDs(t *testing.T, e *integration.SearchEnv) []ids.UUID {
 	t.Helper()
 	var out []ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `SELECT id FROM activity WHERE kind = 'email' ORDER BY id`)
 		if err != nil {
 			return err
@@ -270,7 +270,7 @@ func TestAnArchivedReaderTeamReadsNothingAndStopsTheSync(t *testing.T) {
 	if _, err := e.Owner.Exec(context.Background(), `UPDATE capture_sync_state SET next_sync_at = now() - interval '1 minute' WHERE connection_id = $1`, box); err != nil {
 		t.Fatal(err)
 	}
-	due, err := env.registry.DueConnections(principal.WithWorkspaceID(context.Background(), e.WS), sharedMailboxProvider)
+	due, err := env.registry.DueConnections(context.Background(), sharedMailboxProvider)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestAnArchivedReaderTeamReadsNothingAndStopsTheSync(t *testing.T) {
 func TestASharedMailboxIsScheduledLikeAPersonalOne(t *testing.T) {
 	env := newCaptureEnv(t)
 	box, _ := sharedMailbox(t, env, env.e.Team1, capturemod.PostureHeld)
-	due, err := env.registry.DueConnections(principal.WithWorkspaceID(context.Background(), env.e.WS), sharedMailboxProvider)
+	due, err := env.registry.DueConnections(context.Background(), sharedMailboxProvider)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -375,7 +375,7 @@ func TestAPersonalPurgeDoesNotDestroyAMessageTheSharedMailboxAlsoHolds(t *testin
 		return fmt.Sprintf("($%d::text IS NULL AND $%d::text IS NULL AND false)", current, carried)
 	}}
 	var subject capturemod.PurgeSubject
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		subject, err = capturemod.SelectPurgeSubjectTx(context.Background(), tx, e.Rep1, capturemod.IdentityKindAddress, "anna@acme.example", noFloor)
 		return err
@@ -410,7 +410,7 @@ func TestAPersonalPurgeKeepsAContactWhoseMailTheSharedMailboxHolds(t *testing.T)
 	e := env.e
 	_, syncShared := sharedMailbox(t, env, e.Team2, capturemod.PostureHeld)
 	contact := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO contact (id, full_name, source, captured_by, owner_id, visibility)
 			VALUES ($1, 'Anna Acme', 'manual', 'human:x', $2, 'owner')`, contact, e.Rep1); err != nil {
@@ -431,7 +431,7 @@ func TestAPersonalPurgeKeepsAContactWhoseMailTheSharedMailboxHolds(t *testing.T)
 		return fmt.Sprintf("($%d::text IS NULL AND $%d::text IS NULL AND false)", current, carried)
 	}}
 	var purgeable []ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		purgeable, err = capturemod.SelectPurgeableContactsTx(context.Background(), tx, e.Rep1, capturemod.IdentityKindAddress, "anna@acme.example", noFloor)
 		return err
@@ -450,12 +450,12 @@ func TestABrokenSharedMailboxShowsInFleetHealth(t *testing.T) {
 	if _, err := e.Owner.Exec(context.Background(), `UPDATE capture_connection SET status = 'error' WHERE id = $1`, box); err != nil {
 		t.Fatal(err)
 	}
-	operator := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.WS), principal.Principal{
+	operator := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"job_health": {Read: true}}, RowScope: principal.RowScopeAll},
 	})
 	var concerns []capturemod.FleetConcern
-	if err := database.WithWorkspaceTx(operator, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(operator, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		concerns, err = capturemod.FleetConcernsTx(operator, tx, captureNow)
 		return err

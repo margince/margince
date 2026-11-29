@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import type { ObjectCustomFields } from "../../components/customfields.form";
 import {
   installFetchStub,
@@ -73,10 +72,5 @@ export const FormOpen: Story = {
         />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New deal" }),
-    ).toBeInTheDocument();
   },
 };

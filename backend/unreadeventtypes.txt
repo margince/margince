@@ -1,0 +1,20 @@
+# THE UNREAD EVENT TYPE REGISTER: a record, not a permission.
+#
+# Every mutation commits its domain row, its audit_log row and its event_outbox
+# row in one transaction. Each line below is an event type some mutation emits
+# that no integration test reads back: no test file names the type and reads
+# both event_outbox and audit_log or system_log.
+#
+# gates/eventreadback_test.go holds this file equal to that set, both ways. A
+# new event type with no test fails there, and so does a line whose type has
+# since gained one.
+#
+# There are no per-entry reasons on purpose: each line is the same debt, and a
+# reason per line would read as a permission per line.
+#
+# TO REMOVE A LINE: write the integration test that runs the mutation and reads
+# its outbox row and the audit row its trace names, then delete the line.
+#
+# Sorted, one event type per line.
+company.erased
+deal.erased

@@ -312,29 +312,12 @@ func (p Permissions) Within(other Permissions) Permissions {
 type contextKey int
 
 const (
-	workspaceKey contextKey = iota
-	actorKey
+	actorKey contextKey = iota
 	correlationKey
 	causationKey
 	agentRunKey
 	sendingHumanKey
 )
-
-// WithWorkspaceID binds the workspace a request resolved. No statement
-// narrows by it — an installation holds exactly one workspace (ADR-0061) —
-// but WithWorkspaceTx still refuses to open a transaction without one bound,
-// as a programming-error check: a domain call reached with no workspace
-// resolved at all, not an isolation boundary.
-func WithWorkspaceID(ctx context.Context, id ids.UUID) context.Context {
-	return context.WithValue(ctx, workspaceKey, id)
-}
-
-// WorkspaceID returns the bound tenant key; ok is false when the call is
-// outside any workspace (e.g. the unauthenticated bootstrap paths).
-func WorkspaceID(ctx context.Context) (ids.UUID, bool) {
-	id, ok := ctx.Value(workspaceKey).(ids.UUID)
-	return id, ok
-}
 
 // WithActor binds the acting Principal.
 func WithActor(ctx context.Context, p Principal) context.Context {

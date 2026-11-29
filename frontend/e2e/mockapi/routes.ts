@@ -469,11 +469,6 @@ export const routes: readonly MockRoute[] = [
     path: "/installation/jurisdiction",
     handle: reply(installationJurisdiction),
   },
-  {
-    path: "/me/ai-activity",
-    when: (state) => state.options.agentRunning === true,
-    handle: ai.runningActivity,
-  },
   { method: "GET", path: "/ai/routing", handle: reply(aiRouting) },
   { path: "/ai/status", handle: ai.aiStatus },
   { path: "/ai/budget", handle: ai.aiBudget },

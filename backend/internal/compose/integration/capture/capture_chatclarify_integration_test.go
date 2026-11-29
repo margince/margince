@@ -254,7 +254,7 @@ func sweepWith(e *integration.SearchEnv, vault keyvault.Vault, now func() time.T
 func insertConnection(t *testing.T, e *integration.SearchEnv, provider, channel, account, credential string, parent *ids.UUID) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			INSERT INTO channel_connection (provider, channel_id, channel_label, credential_ref, events_credential_ref, status,
 			                                connected_by, account_id, parent_connection_id, approved_at)
@@ -287,7 +287,7 @@ func verifyColleague(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
 func storeOriginal(t *testing.T, e *integration.SearchEnv, source string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		id, err = capturemod.InsertRawCaptureTx(context.Background(), tx, capturemod.RawRecord{
 			SourceSystem: "test", SourceID: source, Payload: []byte(`{"n":"` + source + `"}`),
@@ -366,7 +366,9 @@ func (c *clarifyCase) held(a ids.UUID) bool {
 func (c *clarifyCase) filedOnCustomer(a ids.UUID) bool {
 	c.t.Helper()
 	return wsCount(c.t, c.e, `SELECT count(*) FROM activity_link l JOIN contact_channel_identity i ON i.contact_id = l.contact_id
-		WHERE l.activity_id = $1 AND i.provider = $2 AND i.channel_user_id = $3`, a, c.n.provider, c.n.customerID) == 1
+		JOIN activity_participant p ON p.activity_id = l.activity_id AND p.contact_id = l.contact_id
+		WHERE l.activity_id = $1 AND i.provider = $2 AND i.channel_user_id = $3
+		  AND p.role = 'from' AND p.channel_user_id = i.channel_user_id`, a, c.n.provider, c.n.customerID) == 1
 }
 
 func (c *clarifyCase) requireNoColleagueContact() {
@@ -376,9 +378,12 @@ func (c *clarifyCase) requireNoColleagueContact() {
 	}
 }
 
-func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase)) {
+func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase), names ...string) {
 	t.Helper()
-	for _, name := range []string{"whatsapp", "telegram", "zalo"} {
+	if len(names) == 0 {
+		names = []string{"whatsapp", "telegram", "zalo"}
+	}
+	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			e := newCaptureEnv(t).e
 			sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -417,6 +422,9 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 			if !c.filedOnCustomer(id) {
 				t.Fatalf("activity %s is not filed on the customer", id)
 			}
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM contact_phone p JOIN contact_channel_identity i ON i.contact_id=p.contact_id WHERE i.provider=@provider AND i.channel_user_id=@user AND p.archived_at IS NULL`, pgx.NamedArgs{"provider": c.n.provider, "user": c.n.customerID}); n != 0 {
+			t.Fatal("a colleague's author answer was treated as a provider-proven phone")
 		}
 		if n := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE kind = 'message' AND captured_by LIKE '%' || $1::text`, c.e.Rep1); n != 3 {
 			t.Fatalf("messages submitted by the colleague = %d, want the 3 forwards", n)
@@ -463,6 +471,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			msg := c.n.message(c.n.askID(1), "A colleague's own message", clocktest.Now(t))
 			msg.ConversationID, msg.Direction = "another-chat", connector.DirectionOutbound
+			msg.Counterparty.UserID = msg.ConversationID
 			msg.StoredOriginal = storeOriginal(t, c.e, fmt.Sprintf("%s-other-chat-%t", c.n.name, legacy))
 			sink := compose.NewCaptureSink(c.e.Pool, compose.CaptureConfig{})
 			consumed, err := sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
@@ -474,6 +483,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 			}
 			if legacy {
 				msg.ConversationID = c.n.colleague
+				msg.Counterparty.UserID = c.n.colleague
 				consumed, err = sink.HandleClarification(c.ctx, c.n.bindingOf(), msg)
 				if err != nil || !consumed {
 					t.Fatalf("legacy echo in its own chat: consumed=%v, err=%v", consumed, err)
@@ -705,6 +715,16 @@ func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *
 
 func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		if c.n.provider == "zalo_oa" {
+			if err := c.reply("t1", "", "customer submission", nil); err != nil {
+				t.Fatal(err)
+			}
+			if count := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE kind='message' AND audience='participants'`); count != 1 {
+				t.Fatalf("held submissions = %d, want 1", count)
+			}
+			c.requireNoColleagueContact()
+			return
+		}
 		if err := c.reply("t1", "", "thanks!", nil); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing a colleague's plain text = %v, want it consumed", err)
 		}
@@ -828,7 +848,7 @@ func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T
 			t.Fatalf("the sink is a %T", c.sink)
 		}
 		c.sink = sink.WithChannelEnsurer(ensurer)
-		participantsBefore := wsCount(t, c.e, `SELECT count(*) FROM activity_participant WHERE activity_id = ANY($1)`, []ids.UUID{a, b})
+		participantsBefore := wsCount(t, c.e, `SELECT count(*) FROM activity_participant WHERE activity_id = $1`, a)
 		if err := c.reply("r1", c.n.askID(1), "[contacts]", c.n.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
 			t.Fatalf("filing the answer = %v, want it consumed", err)
 		}
@@ -839,11 +859,14 @@ func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T
 		if n := wsCount(t, c.e, `SELECT count(*) FROM activity_link WHERE activity_id = $1`, gone); n != 0 {
 			t.Fatalf("the archived forward was linked %d times", n)
 		}
-		if n := wsCount(t, c.e, `SELECT count(*) FROM activity_participant WHERE activity_id = ANY($1)`, []ids.UUID{a, b}); n != participantsBefore {
-			t.Fatalf("participants went from %d to %d, want none written", participantsBefore, n)
+		if n := wsCount(t, c.e, `SELECT count(*) FROM activity_participant WHERE activity_id = $1`, gone); n != participantsBefore {
+			t.Fatalf("archived forward participants went from %d to %d, want none written", participantsBefore, n)
 		}
 		if n := wsCount(t, c.e, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = $1`, c.n.customerID); n != 1 {
 			t.Fatalf("customer identities = %d, want the one the still-held forward made", n)
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM activity_participant WHERE activity_id = ANY($1) AND role = 'from' AND channel_user_id = $2`, []ids.UUID{a, b}, c.n.customerID); n != 1 {
+			t.Fatalf("customer authors = %d, want only the still-held forward stamped", n)
 		}
 	})
 }
@@ -916,4 +939,27 @@ func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
 	if got := wsScalar(t, e, `SELECT (ask_next_at > now() + interval '290 seconds')::text || '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true/1" {
 		t.Fatalf("next try later than the provider said and attempts = %s, want true/1", got)
 	}
+}
+
+// A due question is not sent once the company is archived. The clarification
+// sweep sends messages, so it needs a live installation like any other pass.
+func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		a := c.forward("f1", "price for 20 seats?")
+		c.settle(a)
+		if _, err := c.e.Owner.Exec(context.Background(), `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
+			t.Fatal(err)
+		}
+		// A pool of its own. Handles on one pool trust a proof of the live
+		// company for a short window, and this pool has just been used.
+		sweep := c.n.sweep(c.e, c.n.vault)
+		sweep.Pool = integration.SchemaPool(t)
+		err := sweep.Workspace(context.Background(), c.e.WS)
+		if !errors.Is(err, database.ErrNotBootstrapped) {
+			t.Fatalf("sweep with no live company = %v, want ErrNotBootstrapped", err)
+		}
+		if got, calls := c.n.provider2.messages(), c.n.provider2.callCount(); len(got) != 0 || calls != 0 {
+			t.Fatalf("a question went out for an archived company: %v (%d calls)", got, calls)
+		}
+	})
 }

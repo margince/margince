@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -39,9 +40,11 @@ export default meta;
 
 type Story = StoryObj;
 
+const UNDOABLE = { undoable: true };
+
 const band = (
   grants: Parameters<typeof meRoute>[0],
-  undoable: Record<string, unknown> = { undoable: true },
+  undoable: Record<string, unknown> = UNDOABLE,
 ) => {
   installFetchStub({
     "GET /me": meRoute(grants),
@@ -73,8 +76,9 @@ const band = (
 export const MayRestore: Story = {
   render: () => band({ deal: ["read", "update", "delete"] }),
   play: async ({ canvasElement }) => {
+    // state: Restore enables once the reader's role has loaded
     const restore = await within(canvasElement).findByRole("button", {
-      name: "Restore deal",
+      name: englishCopy["deal.restore"],
     });
     await waitFor(() => expect(restore).toBeEnabled());
   },

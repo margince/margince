@@ -68,6 +68,8 @@ export const PrivateToAColleague: Story = {
     <Marks record={{ ...company, visibility: "owner", writable: false }} />
   ),
   play: async () => {
+    // state: the popover opens from the mark, which no prop presses
+
     // The panel portals to the body, so it is reached through `screen`.
     await userEvent.click(
       await screen.findByRole("button", { name: /Who can see this company/ }),

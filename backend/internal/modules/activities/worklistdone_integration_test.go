@@ -30,7 +30,7 @@ import (
 func doneNow(ctx context.Context, t *testing.T, e *loadEnv, among ...WorklistRowRef) map[WorklistRowRef]time.Time {
 	t.Helper()
 	var out map[WorklistRowRef]time.Time
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		got, err := handledStore(e).DoneRows(ctx, tx, among)
 		out = got
 		return err
@@ -164,7 +164,7 @@ func TestDoneRefusesAnUnknownLaneAndAnAgent(t *testing.T) {
 	s := handledStore(e)
 	junk := []WorklistRowRef{{Source: "made_up", RowID: "x"}}
 	faulttest.AssertNamesField(t, s.MarkWorklistRowsDone(e.followUpReader(), junk), "rows[0].source")
-	agent := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.ws), principal.Principal{
+	agent := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:x", UserID: e.rep,
 		Permissions: principal.Permissions{
 			Objects:  map[string]principal.ObjectGrant{"activity": {Read: true}},

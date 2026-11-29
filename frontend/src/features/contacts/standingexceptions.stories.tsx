@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -48,14 +49,6 @@ export const Scoped: Story = {
     });
     return <StandingExceptions {...args} />;
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByText("Sending company: Example Company"),
-    ).resolves.toBeVisible();
-    await expect(
-      within(canvasElement).findByRole("button", { name: "Revoke exception" }),
-    ).resolves.toBeVisible();
-  },
 };
 export const ScopedDark: Story = { ...Scoped, globals: { theme: "dark" } };
 export const Historical: Story = {
@@ -87,13 +80,16 @@ export const ScopedPhone: Story = { ...Scoped, tags: ["uat-phone"] };
 export const Revoking: Story = {
   ...Scoped,
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens from the Revoke button, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Revoke exception" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["consent.exceptionRevoke"],
+      }),
     );
     const dialog = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
-      { name: "Revoke exception" },
+      { name: englishCopy["consent.exceptionRevoke"] },
     );
     await waitFor(() => expect(dialog).toBeVisible());
   },

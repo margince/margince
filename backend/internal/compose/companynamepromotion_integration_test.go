@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // seedProvisionalCompany plants one company named from its domain, as the
@@ -29,7 +28,7 @@ import (
 func seedProvisionalCompany(t *testing.T, e *integration.Env, name, nameSource string) ids.UUID {
 	t.Helper()
 	company := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO company (id, display_name, name_source, source, captured_by, owner_id)
 			VALUES ($1, $2, $3, 'gmail:seed', 'connector:gmail', $4)`, company, name, nameSource, e.AdminUser)
@@ -46,7 +45,7 @@ func seedProvisionalCompany(t *testing.T, e *integration.Env, name, nameSource s
 func seedSigningEmployee(t *testing.T, e *integration.Env, company ids.UUID, fullName, signedName string) ids.UUID {
 	t.Helper()
 	contact := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO contact (id, full_name, source, captured_by)
@@ -83,7 +82,7 @@ func seedDossierName(t *testing.T, e *integration.Env, company ids.UUID, legalNa
 func companyNameAndSource(t *testing.T, e *integration.Env, company ids.UUID) (string, string) {
 	t.Helper()
 	var name, source string
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT display_name, name_source FROM company WHERE id = $1`, company).Scan(&name, &source)
 	})
@@ -105,7 +104,7 @@ func TestCompanyNamePromotionAgreeingSignaturesStillAskAHuman(t *testing.T) {
 	seedSigningEmployee(t, e, company, "Bob Signer", "Gitex Global")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -119,7 +118,7 @@ func TestCompanyNamePromotionAgreeingSignaturesStillAskAHuman(t *testing.T) {
 	}
 
 	t.Run("a second pass joins the pending offer instead of stacking another", func(t *testing.T) {
-		if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+		if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 			t.Fatalf("RunWorkspace: %v", err)
 		}
 		staged := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind = 'company_name_promotion' AND target_entity_id = $1`, company)
@@ -135,7 +134,7 @@ func TestCompanyNamePromotionAsksAboutASingleSignature(t *testing.T) {
 	seedSigningEmployee(t, e, company, "Alice Signer", "Gitex Global")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -149,7 +148,7 @@ func TestCompanyNamePromotionAsksAboutASingleSignature(t *testing.T) {
 	}
 
 	t.Run("a re-run joins the pending offer instead of stacking another", func(t *testing.T) {
-		if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+		if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 			t.Fatalf("RunWorkspace: %v", err)
 		}
 		staged := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind = 'company_name_promotion' AND target_entity_id = $1`, company)
@@ -168,7 +167,7 @@ func TestCompanyNamePromotionNeverOverwritesAStrongerSource(t *testing.T) {
 			seedSigningEmployee(t, e, company, "Bob Signer", "Acme Signature GmbH")
 
 			promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-			if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+			if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 				t.Fatalf("RunWorkspace: %v", err)
 			}
 			name, got := companyNameAndSource(t, e, company)
@@ -189,7 +188,7 @@ func TestCompanyNamePromotionCorroboratedByTheDossier(t *testing.T) {
 	seedDossierName(t, e, company, "Gitex Global GmbH")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -222,7 +221,7 @@ func TestCompanyNamePromotionReachesCandidatesBeyondTheFirstPage(t *testing.T) {
 	seedDossierName(t, e, ready, "Ready Global")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -243,11 +242,11 @@ func TestCompanyNamePromotionDoesNotReofferADeclinedRename(t *testing.T) {
 
 	svc := NewApprovalsServiceWithEffects(e.Pool)
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	var approvalID ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT id FROM approval WHERE kind = 'company_name_promotion' AND target_entity_id = $1`,
 			company).Scan(&approvalID)
@@ -259,12 +258,12 @@ func TestCompanyNamePromotionDoesNotReofferADeclinedRename(t *testing.T) {
 		t.Fatalf("declining the rename: %v", err)
 	}
 
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	// Twice, because the refusal has to hold on every later pass rather than
 	// only the one that immediately follows the decline.
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	if n := e.WsCount(t, `
@@ -287,7 +286,7 @@ func TestAnApprovedCompanyRenameIsWrittenByTheAgentForTheDecider(t *testing.T) {
 	company := seedProvisionalCompany(t, e, "Gitex", "domain")
 	seedSigningEmployee(t, e, company, "Alice Signer", "Gitex Global")
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	approvalID := e.WsScalar(t, `SELECT id::text FROM approval WHERE kind = 'company_name_promotion' AND target_entity_id = $1`, company)
@@ -312,11 +311,11 @@ func TestAnApprovedCompanyRenameIsWrittenByTheAgentForTheDecider(t *testing.T) {
 // returns — the setup both tests below start from.
 func declineTheStagedRename(t *testing.T, e *integration.Env, promoter *CompanyNamePromoter, company ids.UUID) {
 	t.Helper()
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	var approvalID ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT id FROM approval WHERE kind = 'company_name_promotion' AND target_entity_id = $1`,
 			company).Scan(&approvalID)
@@ -347,7 +346,7 @@ func TestCompanyNamePromotionRemembersADeclineAfterTheEvidenceMoves(t *testing.T
 	// list, so a different payload and a different diff hash — the same
 	// question.
 	seedSigningEmployee(t, e, company, "Bob Signer", "Gitex Global")
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -373,14 +372,14 @@ func TestCompanyNamePromotionSupersedesAStalePendingOffer(t *testing.T) {
 	seedSigningEmployee(t, e, company, "Alice Signer", "Gitex Global")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
 	// A second signer for the same claim: same normalized name, different
 	// evidence, so a different payload and a different diff hash.
 	seedSigningEmployee(t, e, company, "Bob Signer", "Gitex Global")
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -393,7 +392,7 @@ func TestCompanyNamePromotionSupersedesAStalePendingOffer(t *testing.T) {
 	}
 	// The survivor is the FRESH one: it cites both signers.
 	var contacts int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT jsonb_array_length(proposed_change -> 'contacts') FROM approval
 			 WHERE kind = 'company_name_promotion' AND target_entity_id = $1
@@ -431,7 +430,7 @@ func TestCompanyNamePromotionRemembersADeclineRecordedBeforeTheIdentityField(t *
 	// agrees — the combination that normally writes without asking.
 	seedSigningEmployee(t, e, company, "Bob Signer", "GITEX GLOBAL")
 	seedDossierName(t, e, company, "Gitex Global")
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -460,7 +459,7 @@ func TestCompanyNamePromotionDoesNotAutoApplyADeclinedRename(t *testing.T) {
 	// The dossier now agrees — the one corroboration that normally writes
 	// without asking.
 	seedDossierName(t, e, company, "Gitex Global")
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -473,7 +472,7 @@ func TestCompanyNamePromotionDoesNotAutoApplyADeclinedRename(t *testing.T) {
 	fresh := seedProvisionalCompany(t, e, "Acme", "domain")
 	seedSigningEmployee(t, e, fresh, "Carol Signer", "Acme Global")
 	seedDossierName(t, e, fresh, "Acme Global")
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 	if name, source := companyNameAndSource(t, e, fresh); name != "Acme Global" || source != "signature" {
@@ -494,7 +493,7 @@ func TestASuppressedSignatureStopsCorroboratingARename(t *testing.T) {
 	suppressCompanyNameSignature(t, e, alice, "Gitex Global")
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 
@@ -521,7 +520,7 @@ func TestACorrectedSignatureCorroboratesTheHumansValue(t *testing.T) {
 	recordCompanyNameVerdict(t, e, alice, ai.VerdictCorrected, "Gitex Global", &corrected)
 
 	promoter := NewCompanyNamePromoter(e.Pool, slog.New(slog.DiscardHandler))
-	if err := promoter.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), e.WS); err != nil {
+	if err := promoter.RunWorkspace(context.Background(), e.WS); err != nil {
 		t.Fatalf("RunWorkspace: %v", err)
 	}
 

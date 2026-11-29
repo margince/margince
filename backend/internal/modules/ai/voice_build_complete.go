@@ -19,6 +19,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -301,54 +302,45 @@ const staleQueuedAge = time.Minute
 
 // DueDeferredBuilds finds due deferrals, lost queued jobs and running builds with no session owner.
 func (s *VoiceStore) DueDeferredBuilds(ctx context.Context) ([]VoiceBuildRef, error) {
-	// rls-exempt: fleet enumeration — the workspace table is not workspace-scoped; this reads every tenant before entering each workspace's own GUC.
-	rows, err := s.db.Pool().Query(ctx, `SELECT id FROM workspace WHERE archived_at IS NULL ORDER BY created_at`)
-	if err != nil {
-		return nil, fmt.Errorf("voice: listing workspaces for the deferred-build walk: %w", err)
-	}
-	workspaces, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
+	wsID, ok, err := database.LiveWorkspace(ctx, s.db.Pool())
+	if err != nil || !ok {
 		return nil, err
 	}
 	var due []VoiceBuildRef
-	var errs error
-	for _, wsID := range workspaces {
-		wsCtx := principal.WithWorkspaceID(ctx, wsID)
-		err := s.db.Tx(wsCtx, func(tx pgx.Tx) error {
-			now := s.now().UTC()
-			wsRows, err := tx.Query(ctx, `
-				SELECT id, voice_profile_id, requested_by FROM voice_build
-				WHERE archived_at IS NULL
-				  AND ((status = 'deferred' AND next_attempt_at <= $1)
-				       OR (status = 'queued' AND created_at <= $2)
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		now := s.now().UTC()
+		wsRows, err := tx.Query(ctx, `
+			SELECT id, voice_profile_id, requested_by FROM voice_build
+			WHERE archived_at IS NULL
+			  AND ((status = 'deferred' AND next_attempt_at <= $1)
+			       OR (status = 'queued' AND created_at <= $2)
 			       OR status = 'running')`, now, now.Add(-staleQueuedAge))
-			if err != nil {
-				return err
-			}
-			refs, err := pgx.CollectRows(wsRows, func(row pgx.CollectableRow) (VoiceBuildRef, error) {
-				ref := VoiceBuildRef{Workspace: wsID}
-				err := row.Scan(&ref.BuildID, &ref.ProfileID, &ref.RequestedBy)
-				return ref, err
-			})
-			if err != nil {
-				return err
-			}
-			for _, ref := range refs {
-				free, err := s.db.WorkLeaseAvailable(wsCtx, tx, "voice_build", ref.BuildID)
-				if err != nil {
-					return err
-				}
-				if free {
-					due = append(due, ref)
-				}
-			}
-			return nil
+		if err != nil {
+			return err
+		}
+		refs, err := pgx.CollectRows(wsRows, func(row pgx.CollectableRow) (VoiceBuildRef, error) {
+			ref := VoiceBuildRef{Workspace: wsID}
+			err := row.Scan(&ref.BuildID, &ref.ProfileID, &ref.RequestedBy)
+			return ref, err
 		})
 		if err != nil {
-			errs = errors.Join(errs, fmt.Errorf("voice: deferred-build walk in workspace %s: %w", wsID, err))
+			return err
 		}
+		for _, ref := range refs {
+			free, err := s.db.WorkLeaseAvailable(ctx, tx, "voice_build", ref.BuildID)
+			if err != nil {
+				return err
+			}
+			if free {
+				due = append(due, ref)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return due, fmt.Errorf("voice: deferred-build scan: %w", err)
 	}
-	return due, errs
+	return due, nil
 }
 
 func (outcome VoiceBuildOutcome) statsJSON() ([]byte, error) {

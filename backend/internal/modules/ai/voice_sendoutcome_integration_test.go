@@ -121,7 +121,7 @@ func (e *sendOutcomeEnv) seedDraft(t *testing.T, opts draftOptions) draftFixture
 	ctx := context.Background()
 	workspace := ids.NewV7()
 	if _, err := e.owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, workspace); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, workspace); err != nil {
 		t.Fatal(err)
 	}
 
@@ -188,7 +188,7 @@ func (e *sendOutcomeEnv) seedDraft(t *testing.T, opts draftOptions) draftFixture
 	}
 
 	callCtx := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(ctx, workspace), actor),
+		principal.WithActor(withFixtureWorkspace(ctx, workspace), actor),
 		ids.NewV7(),
 	)
 	return draftFixture{workspace: workspace, profile: profile, signal: signal, draftRef: draftRef, actor: actor, ctx: callCtx}
@@ -218,11 +218,19 @@ func (e *sendOutcomeEnv) seedUser(t *testing.T, label string) ids.UUID {
 // store has to bind.
 func workspaceOf(ctx context.Context, t *testing.T) ids.UUID {
 	t.Helper()
-	ws, ok := principal.WorkspaceID(ctx)
+	ws, ok := ctx.Value(fixtureWorkspaceKey{}).(ids.UUID)
 	if !ok {
 		t.Fatal("the fixture context carries no workspace")
 	}
 	return ws
+}
+
+// fixtureWorkspaceKey carries the tenant a fixture minted, for the suites that
+// seed a workspace of their own per test. Production code never reads it.
+type fixtureWorkspaceKey struct{}
+
+func withFixtureWorkspace(ctx context.Context, ws ids.UUID) context.Context {
+	return context.WithValue(ctx, fixtureWorkspaceKey{}, ws)
 }
 
 // record runs the method the way task 3's send path will: inside a
@@ -231,7 +239,7 @@ func (e *sendOutcomeEnv) record(ctx context.Context, t *testing.T, draftRef, fin
 	t.Helper()
 	store := e.storeIn(workspaceOf(ctx, t))
 	var recorded bool
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		var err error
 		recorded, err = store.RecordSendOutcomeTx(ctx, tx, draftRef, finalBody)
 		return err
@@ -540,7 +548,7 @@ func (e *sendOutcomeEnv) recordUnderLockTimeout(ctx context.Context, t *testing.
 	t.Helper()
 	store := e.storeIn(workspaceOf(ctx, t))
 	var recorded bool
-	err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '2s'`); err != nil {
 			return err
 		}

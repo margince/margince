@@ -148,7 +148,7 @@ func TestAnAgentIsNotToldAboutARestrictedContactOrItsHolder(t *testing.T) {
 	e.WsExec(t, `INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
 		VALUES ($1, 'processing_restriction', 'test', 'human:test', 'subject')`, restricted)
 
-	base := principal.WithWorkspaceID(context.Background(), e.WS)
+	base := context.Background()
 	base = principal.WithCorrelationID(base, ids.NewV7())
 	agent := principal.WithActor(base, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:test", SeatType: principal.SeatFull,
@@ -170,7 +170,7 @@ func TestAnAgentIsNotToldAboutARestrictedContactOrItsHolder(t *testing.T) {
 			t.Errorf("%s: hidden_contact_holders = %v, want %v", label, h, holders)
 		}
 		var hidden storekit.HiddenRows
-		if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) (err error) {
+		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) (err error) {
 			hidden, err = contacts.HiddenCompanyContactsTx(ctx, tx, companyIDOf(company))
 			return err
 		}); err != nil {

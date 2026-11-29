@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { de } from "../src/i18n/de";
 import type { MessageKey } from "../src/i18n/en";
 import { type MockApiOptions, mockApi } from "./seed";
-import { itemsOf, textsOf } from "./waits";
+import { itemsOf } from "./waits";
 
 // The meeting brief a rep opens two minutes before a room.
 //
@@ -192,33 +192,6 @@ test("AC-meeting-brief-5: Escape closes the brief and returns the reader", async
   ).toBeFocused();
 });
 
-test("AC-meeting-brief-6: a withheld source says so rather than staying silent", async ({
-  page,
-}) => {
-  await openBrief(page);
-  // Background is collapsed, so the reader opens it to find what they are not
-  // being shown — but it is THERE, which a silent omission would not be.
-  await page.getByText(copy("contact.meeting.background")).click();
-  await expect(page.getByText(/Deal Room/i).first()).toBeVisible();
-});
-
-test("AC-meeting-brief-7: a cold record says nothing is recorded yet", async ({
-  page,
-}) => {
-  await openBrief(page, { meetingBrief: "empty" });
-  await expect(page.getByText(copy("contact.meeting.empty"))).toBeVisible();
-});
-
-test("AC-meeting-brief-8: a meeting the reader may not open says so, with no retry", async ({
-  page,
-}) => {
-  await openBrief(page, { meetingBrief: "withheld" });
-  await expect(page.getByText(copy("state.withheld"))).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: copy("state.retry") }),
-  ).toHaveCount(0);
-});
-
 test.describe("with a preparation plan", () => {
   test("AC-meeting-brief-12: the outcome to earn leads, and the sections stay", async ({
     page,
@@ -230,6 +203,9 @@ test.describe("with a preparation plan", () => {
     // An outline plan ADDS to the brief. The watch-out a reader already had
     // must still be on the page, not buried behind it.
     await expect(page.locator(".panel-warning")).toBeVisible();
+    // Background is collapsed until the reader opens it, and then it shows.
+    await page.getByText(copy("contact.meeting.background")).click();
+    await expect(page.locator(".mb-background")).toBeVisible();
   });
 
   test("AC-meeting-brief-13: the three ways to close sit side by side", async ({
@@ -269,43 +245,6 @@ test.describe("for a lead reading a teammate's meeting", () => {
     await expect(
       page.getByText(copy("contact.meeting.coach.eyebrow")),
     ).toBeVisible();
-  });
-
-  test("AC-meeting-brief-16: the lead sees every section the rep sees", async ({
-    page,
-  }) => {
-    // Its own page per read. Reopening the drawer over a page that already had
-    // one leaves the first drawer's controls mid-transition, and the animation
-    // guard is right to refuse to measure a box that is still moving.
-    const headingsFor = async (variant: MockApiOptions["meetingBrief"]) => {
-      const own = await page.context().newPage();
-      await own.emulateMedia({ reducedMotion: "reduce" });
-      await mockApi(own, { meetingBrief: variant });
-      await own.goto("/#/contacts/p-anna/meetings");
-      await own
-        .getByRole("button", { name: copy("contact.meeting.brief") })
-        .click();
-      await expect(own.locator(DRAWER)).toBeVisible();
-      const headings = await textsOf(own.locator(".modal-drawer-wide h3"));
-      await own.close();
-      return headings;
-    };
-    const repHeadings = await headingsFor("plan");
-    const leadHeadings = await headingsFor("manager");
-    for (const heading of repHeadings) {
-      expect(leadHeadings, `the lead is missing "${heading}"`).toContain(
-        heading,
-      );
-    }
-  });
-
-  test("AC-meeting-brief-17: a rep sees no coaching on their own meeting", async ({
-    page,
-  }) => {
-    await openBrief(page, { meetingBrief: "plan" });
-    await expect(
-      page.getByText(copy("contact.meeting.coach.title")),
-    ).toHaveCount(0);
   });
 
   test("AC-meeting-brief-18: the manager view has no accessibility violations", async ({

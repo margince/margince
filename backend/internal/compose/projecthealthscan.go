@@ -62,7 +62,7 @@ type projectHealthWorker struct {
 }
 
 func (w *projectHealthWorker) Work(ctx context.Context, _ *river.Job[ProjectHealthScanArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.scanWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.scanWorkspace))
 }
 
 func (w *projectHealthWorker) scanWorkspace(ctx context.Context, workspace ids.UUID) error {
@@ -120,9 +120,9 @@ type healthCandidate struct {
 // RunWorkspace judges every in-flight project of one workspace, each in a
 // transaction of its own, so one project's failure leaves the others written.
 func (s *ProjectHealthScan) RunWorkspace(ctx context.Context, workspace ids.UUID) (ProjectHealthPass, error) {
-	wsCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), projectHealthActor)
+	wsCtx := principal.SystemActing(ctx, projectHealthActor)
 	var candidates []healthCandidate
-	if err := database.WithWorkspaceTx(wsCtx, s.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(wsCtx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		candidates, err = scanHealthCandidates(wsCtx, tx)
 		return err
@@ -179,7 +179,7 @@ func scanHealthCandidates(ctx context.Context, tx pgx.Tx) ([]healthCandidate, er
 // in their place.
 func (s *ProjectHealthScan) judge(ctx context.Context, candidate healthCandidate) (projects.AIHealthOutcome, error) {
 	var outcome projects.AIHealthOutcome
-	err := database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		words := projectHealthCopyFor(identity.BaseLanguageForRecord(ctx, tx))
 		var finding projectHealthFinding
 		result, err := s.projects.RecordAIHealthTx(ctx, tx, candidate.ProjectID,

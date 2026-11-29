@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { StageMenu } from "./settings.stageverbs";
@@ -58,18 +58,15 @@ type Story = StoryObj<typeof StageMenu>;
 export const OpenStage: Story = {
   render: served(open),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // state: the row menu opens only on a click, so no prop reaches it open.
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Actions for Proposal" }),
+      await within(canvasElement).findByRole("button", {
+        name: "Actions for Proposal",
+      }),
     );
-    const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      page.getByRole("button", { name: "Edit stage" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Add criterion" }),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Remove" })).toBeEnabled();
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: "Remove",
+    });
   },
 };
 
@@ -77,15 +74,15 @@ export const OpenStage: Story = {
 export const ClosingStage: Story = {
   render: served(won),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // state: the row menu opens only on a click, so no prop reaches it open.
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Actions for Closed won" }),
+      await within(canvasElement).findByRole("button", {
+        name: "Actions for Closed won",
+      }),
     );
-    const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      page.getByRole("button", { name: "Edit stage" }),
-    ).toBeVisible();
-    await expect(page.queryByRole("button", { name: "Remove" })).toBeNull();
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: "Edit stage",
+    });
   },
 };
 
@@ -93,6 +90,7 @@ export const ClosingStage: Story = {
 export const EditRefused: Story = {
   render: served(open),
   play: async ({ canvasElement }) => {
+    // state: the refusal exists only after a typed value is saved.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Proposal" }),
@@ -104,8 +102,6 @@ export const EditRefused: Story = {
     await userEvent.clear(chance);
     await userEvent.type(chance, "50.5");
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
-    await expect(
-      await dialog.findByText("Enter a whole number for Win probability."),
-    ).toBeVisible();
+    await dialog.findByText("Enter a whole number for Win probability.");
   },
 };

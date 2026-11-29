@@ -4,9 +4,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { AccountMenu } from "../../app/account";
-import { pickOption } from "../../design-system/select-testing";
-import { LOCALES, localeNameKey, translate } from "../../i18n";
+import { translate } from "../../i18n";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
 import { settingsHref } from "../../lib/settingsrouting";
 import { allowance } from "../../testing/ai-admin.testkit";
@@ -16,6 +14,8 @@ import {
   IDLE_JOB_HEALTH,
   jsonResponse,
   keyedEnvelope,
+  pressProfileSave,
+  profileSave,
   render,
   renderSettings,
   settingsBackend,
@@ -26,15 +26,13 @@ import { SETTINGS_PAGE_VIEWS, SettingsScreen } from "./settings";
 import { AuditLogCard } from "./settings-audit";
 import { healthReport } from "./systemhealth.fixtures";
 import "./systemhealthdiagnostics";
+import { en } from "../../i18n/en";
 
-// What a principal is SERVED once an entry opens: the identity and locale
-// surfaces on Account, the rows that read as WITHHELD rather than absent, and
-// the merged entries carrying the surfaces their parts brought with them.
-//
-// The rest of this screen's coverage sits beside it, one subject per file —
-// `settings-nav` (which entries a principal is offered at all),
-// `settings-agents`, `settings-integrations`, `settings-pipelines`,
-// `settings-maintenance` and `settings-audit`. The shared fixtures are in
+// What a principal is served once an entry opens: identity on Account, rows
+// that read as withheld rather than absent, and the merged entries.
+// Each other subject has a file of its own beside this one, such as
+// `settings.account` (appearance and language) and `settings-nav` (which
+// entries a principal is offered). The shared fixtures are in
 // `settings.testkit.tsx`.
 
 // The settings identity + passport surfaces through the RBAC primitives:
@@ -44,19 +42,6 @@ import "./systemhealthdiagnostics";
 // the field as if none existed.
 
 type MeResponse = components["schemas"]["MeResponse"];
-
-// The page's save bar Save, which exists only while a name differs from what
-// was saved.
-function profileSave(): HTMLElement | null {
-  const bar = screen.queryByRole("region", { name: "Unsaved changes" });
-  return bar && within(bar).queryByRole("button", { name: "Save" });
-}
-
-function pressProfileSave(): HTMLElement {
-  const save = profileSave();
-  if (save === null) throw new Error("the page offers no Save");
-  return save;
-}
 
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
@@ -115,55 +100,6 @@ describe("SettingsScreen RBAC surfaces", () => {
     expect(screen.queryByText("admin")).toBeNull();
   });
 
-  // Appearance is chosen from Settings AND from the account menu. The menu keeps
-  // its shortcut — it is the setting a reader changes most often and from
-  // wherever they are standing — and this is where somebody who came looking for
-  // it in Settings finds it.
-  it("offers the appearance choice on the Account tab", async () => {
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
-    // A segmented choice, so every option is on screen without opening it.
-    expect(
-      within(screen.getByRole("group", { name: "Appearance" }))
-        .getAllByRole("button")
-        .map((option) => option.textContent),
-    ).toEqual(["Light", "Dark", "System"]);
-  });
-
-  // ONE state, two faces, and BOTH of them are on screen for this.
-  //
-  // Asserting localStorage alone would pass for a row that writes the key and
-  // never notifies anybody — the menu would sit there stale, which is the exact
-  // failure "one state" is supposed to rule out. So the real account menu is
-  // mounted beside the settings screen, and the assertion is that it followed.
-  it("shares the clicked theme with the account menu, with no Save", async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <SettingsScreen route={settingsHref("account")} />
-        <AccountMenu />
-      </>,
-    );
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    await user.click(
-      within(screen.getByRole("group", { name: "Appearance" })).getByRole(
-        "button",
-        { name: "Dark" },
-      ),
-    );
-    expect(profileSave()).toBeNull();
-
-    // The menu's own radio, read through the menu rather than through the store
-    // underneath it. `setThemeChoice` publishes to `useSyncExternalStore`
-    // subscribers, and this is one of them.
-    await user.click(screen.getByRole("button", { name: /account$/i }));
-    await user.click(await screen.findByRole("menuitem", { name: "Theme" }));
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
-  });
-
   // One card per job: who colleagues see, how you sign in, the language that
   // follows the account, and what only this browser remembers. Each row is
   // asserted inside its own card, because a row that slid into a neighbour would
@@ -184,14 +120,18 @@ describe("SettingsScreen RBAC surfaces", () => {
     const profile = card("Profile");
     expect(within(profile).getByText("ada@acme.test")).toBeTruthy();
     expect(
-      within(profile).getByRole("textbox", { name: "Display name" }),
+      within(profile).getByRole("textbox", {
+        name: en["settings.displayName"],
+      }),
     ).toBeTruthy();
     expect(
       within(profile).getByRole("button", { name: /signature/ }),
     ).toBeTruthy();
     const signIn = card("Sign-in");
     expect(
-      within(signIn).getByRole("button", { name: "Change password" }),
+      within(signIn).getByRole("button", {
+        name: en["password.open"],
+      }),
     ).toBeTruthy();
     expect(
       within(signIn).getByRole("button", { name: "Sign out" }),
@@ -204,7 +144,9 @@ describe("SettingsScreen RBAC surfaces", () => {
       await within(language).findByRole("combobox", { name: "Time zone" }),
     ).toBeTruthy();
     expect(
-      within(card("This browser")).getByRole("group", { name: "Appearance" }),
+      within(card(en["account.browserCard"])).getByRole("group", {
+        name: "Appearance",
+      }),
     ).toBeTruthy();
   });
 
@@ -251,7 +193,11 @@ describe("SettingsScreen RBAC surfaces", () => {
       kind: "closing",
     });
 
-    await user.click(screen.getByRole("button", { name: "Edit signature" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["settings.signatureEdit"],
+      }),
+    );
     await user.type(
       await screen.findByRole("textbox", { name: "Sign-off" }),
       "Ada Lovelace",
@@ -296,7 +242,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    const field = screen.getByRole("textbox", { name: "Display name" });
+    const field = screen.getByRole("textbox", {
+      name: en["settings.displayName"],
+    });
     await user.clear(field);
     await user.type(field, "  Ada Lovelace  ");
     await user.click(pressProfileSave());
@@ -339,7 +287,9 @@ describe("SettingsScreen RBAC surfaces", () => {
 
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-    const field = screen.getByRole("textbox", { name: "Display name" });
+    const field = screen.getByRole("textbox", {
+      name: en["settings.displayName"],
+    });
     await user.clear(field);
     await user.type(field, "Ada Lovelace");
     await user.click(pressProfileSave());
@@ -362,7 +312,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    const field = screen.getByRole("textbox", { name: "Display name" });
+    const field = screen.getByRole("textbox", {
+      name: en["settings.displayName"],
+    });
     if (!(field instanceof HTMLInputElement)) throw new Error("not an input");
     const stored = field.value;
     expect(profileSave()).toBeNull();
@@ -383,7 +335,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    const field = screen.getByRole("textbox", { name: "Display name" });
+    const field = screen.getByRole("textbox", {
+      name: en["settings.displayName"],
+    });
     await user.clear(field);
     await user.type(field, "   ");
     expect(field).toHaveAttribute("aria-invalid", "true");
@@ -424,7 +378,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
-    const field = screen.getByRole("textbox", { name: "Greeting name" });
+    const field = screen.getByRole("textbox", {
+      name: en["settings.greetingName"],
+    });
     expect(profileSave()).toBeNull();
     await user.type(field, "  Ada  ");
     await user.click(pressProfileSave());
@@ -441,7 +397,9 @@ describe("SettingsScreen RBAC surfaces", () => {
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
 
     await user.type(
-      screen.getByRole("textbox", { name: "Greeting name" }),
+      screen.getByRole("textbox", {
+        name: en["settings.greetingName"],
+      }),
       "Ada{Enter}",
     );
     await waitFor(() => expect(sent).toEqual([{ greeting_name: "Ada" }]));
@@ -460,53 +418,8 @@ describe("SettingsScreen RBAC surfaces", () => {
     expect(sent[0]).toEqual({ greeting_name: null });
   });
 
-  it("switches the language from the Account tab once the page is saved", async () => {
-    const user = userEvent.setup();
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    await pickOption(
-      user,
-      screen.getByRole("combobox", { name: "Language" }),
-      "Deutsch",
-    );
-    // A pick is a draft: the page stays in its language until Save.
-    expect(screen.getByRole("heading", { name: "Sign-in" })).toBeTruthy();
-    await user.click(pressProfileSave());
-    // The choice reaches the chrome around the control, not just the control's
-    // own face — which is the whole point of changing a language here.
-    expect(
-      await screen.findByRole("combobox", { name: "Sprache" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Anmeldung" })).toBeTruthy();
-  });
-
-  // WCAG 2.2 AA 3.1.2. This is the one picker in the product where every option
-  // is deliberately in a language other than the page's, so a screen reader has
-  // to be told which. Derived from LOCALES rather than listed, the way the login
-  // footer's own coverage is: a hardcoded pair keeps passing after a fourth
-  // language is added without one.
-  it("declares each language name's own language, on the options and on the face", async () => {
-    const user = userEvent.setup();
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-    const trigger = screen.getByRole("combobox", { name: "Language" });
-
-    expect(trigger.querySelector(".select-face")?.getAttribute("lang")).toBe(
-      "en",
-    );
-    await user.click(trigger);
-
-    for (const locale of LOCALES) {
-      const name = translate("en", localeNameKey(locale));
-      const option = screen.getByRole("option", { name });
-      expect(
-        option.querySelector(".select-option-label")?.getAttribute("lang"),
-      ).toBe(locale);
-    }
-  });
-
   it("never re-discloses a passport's token on the Agents tab", async () => {
+    await SETTINGS_PAGE_VIEWS.agents.drawn({ tab: "" });
     render(<SettingsScreen route={settingsHref("agents")} />);
     await waitFor(() => expect(screen.getByText("Scout")).toBeTruthy());
     expect(screen.queryByText(/mgp_/)).toBeNull();
@@ -521,7 +434,7 @@ describe("SettingsScreen RBAC surfaces", () => {
     );
 
     // The allowance this grant reads is on screen...
-    expect(await screen.findByText("Monthly AI allowance")).toBeTruthy();
+    expect(await screen.findByText(en["aiAdmin.allowance"])).toBeTruthy();
     unmount();
     // ...and the card on the Spend tab, whose endpoint requires
     // `ai_diagnostics:read`, KEEPS its place and says it is withheld. Absent, it
@@ -677,7 +590,7 @@ describe("SettingsScreen restructured pages", () => {
     await waitFor(() =>
       expect(
         screen
-          .getByRole("link", { name: "AI assistants" })
+          .getByRole("link", { name: en["settings.tab.agents"] })
           .getAttribute("aria-current"),
       ).toBe("page"),
     );
@@ -685,7 +598,7 @@ describe("SettingsScreen restructured pages", () => {
     // and lists one opens for a seat holding no company grant and no writing
     // licence at all — gating it behind the company group would have meant only
     // admins could mint one.
-    const developers = await screen.findByText("For developers");
+    const developers = await screen.findByText(en["aiAccess.dev.title"]);
     const user = userEvent.setup();
     await user.click(developers);
     expect(
@@ -695,7 +608,7 @@ describe("SettingsScreen restructured pages", () => {
     // And the autonomy table, one tab over under Agent rules.
     await user.click(screen.getByRole("button", { name: "Agent rules" }));
     expect(
-      screen.getByRole("heading", { name: "Autonomy tiers" }),
+      screen.getByRole("heading", { name: en["settings.autonomy"] }),
     ).toBeTruthy();
   });
 
@@ -703,19 +616,23 @@ describe("SettingsScreen restructured pages", () => {
     vi.stubGlobal("fetch", mergedEntryBackend({ roles: ["rep"] }));
     renderSettings("agents");
     const headings = await screen.findAllByRole("heading", { level: 2 });
-    expect(headings[0].textContent).toBe("Connect your AI tool");
-    const developers = screen.getByText("For developers").closest("details");
+    expect(headings[0].textContent).toBe(en["aiAccess.connect.title"]);
+    const developers = screen
+      .getByText(en["aiAccess.dev.title"])
+      .closest("details");
     if (!(developers instanceof HTMLDetailsElement)) {
       throw new Error("For developers is not a disclosure");
     }
     expect(developers.open).toBe(false);
     expect(developers.textContent).toContain("Passports");
-    await userEvent.setup().click(screen.getByText("For developers"));
+    await userEvent.setup().click(screen.getByText(en["aiAccess.dev.title"]));
     expect(developers.open).toBe(true);
     // Passports open first, not the agent rules.
     expect(
       screen
-        .getByRole("button", { name: "Passports (API keys)" })
+        .getByRole("button", {
+          name: en["aiAccess.dev.tab.passports"],
+        })
         .getAttribute("aria-pressed"),
     ).toBe("true");
   });
@@ -745,16 +662,19 @@ describe("SettingsScreen restructured pages", () => {
         },
       }),
     );
+    await SETTINGS_PAGE_VIEWS.privacy.drawn({ tab: "" });
     renderSettings("privacy");
     await waitFor(() =>
       expect(
         screen
-          .getByRole("link", { name: "Privacy and retention" })
+          .getByRole("link", { name: en["settings.tab.privacy"] })
           .getAttribute("aria-current"),
       ).toBe("page"),
     );
     expect(
-      await screen.findByRole("heading", { name: "Consent purposes" }),
+      await screen.findByRole("heading", {
+        name: en["settings.purposes"],
+      }),
     ).toBeTruthy();
     expect(screen.queryByLabelText("Actor")).toBeNull();
     cleanup();
@@ -803,7 +723,9 @@ describe("SettingsScreen restructured pages", () => {
     // The surface they came for, which is now the whole page rather than one tab
     // of five sharing an address.
     expect(
-      await screen.findByRole("heading", { name: "Configured automations" }),
+      await screen.findByRole("heading", {
+        name: en["auto.instances"],
+      }),
     ).toBeTruthy();
   });
 
@@ -864,17 +786,19 @@ describe("SettingsScreen restructured pages", () => {
     await waitFor(() =>
       expect(
         screen
-          .getByRole("link", { name: "System health" })
+          .getByRole("link", { name: en["roles.object.job_health"] })
           .getAttribute("aria-current"),
       ).toBe("page"),
     );
     // The verb this grant buys, which used to hide beside the field editor.
     expect(
-      await screen.findByRole("heading", { name: "Search index" }),
+      await screen.findByRole("heading", {
+        name: en["embedreindex.title"],
+      }),
     ).toBeTruthy();
     // Unauthorized sources are hidden; their absence makes no claim about queue state.
     expect(
-      screen.queryByRole("heading", { name: "Background jobs" }),
+      screen.queryByRole("heading", { name: en["settings.jobs"] }),
     ).toBeNull();
     expect(
       vi
@@ -905,7 +829,9 @@ describe("SettingsScreen restructured pages", () => {
     );
     renderSettings("system-health", "diagnostics");
     expect(
-      await screen.findByRole("heading", { name: "Search index" }),
+      await screen.findByRole("heading", {
+        name: en["embedreindex.title"],
+      }),
     ).toBeTruthy();
     expect(screen.queryByText(/reset data/i)).toBeNull();
     expect(screen.queryByRole("link", { name: "Reset data" })).toBeNull();

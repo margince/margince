@@ -79,7 +79,7 @@ func setupCandidates(t *testing.T) *candidatesFixture {
 	}
 
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
 	// custom_field.created_by carries a real FK to app_user (the write
@@ -109,7 +109,7 @@ func setupCandidates(t *testing.T) *candidatesFixture {
 	}
 
 	svc := NewService(appPool, schemaPool)
-	fctx := principal.WithActor(principal.WithCorrelationID(principal.WithWorkspaceID(ctx, ws), ids.NewV7()),
+	fctx := principal.WithActor(principal.WithCorrelationID(ctx, ids.NewV7()),
 		principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:candidates-test", UserID: userID,
 			Permissions: principal.Permissions{

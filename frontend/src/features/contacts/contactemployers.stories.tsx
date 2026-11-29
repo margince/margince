@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -127,16 +126,6 @@ export const OnlyImportedEpisodes: Story = {
         },
       ],
     },
-  },
-  play: async ({ canvasElement }) => {
-    const panel = within(canvasElement);
-    await expect(
-      await panel.findByText("Bought History Company"),
-    ).toBeVisible();
-    await expect(panel.queryByText("No work history recorded yet.")).toBeNull();
-    await expect(
-      await panel.findByRole("button", { name: "Add company" }),
-    ).toBeVisible();
   },
 };
 

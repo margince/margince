@@ -57,6 +57,7 @@ import (
 // Empty is a result, not a default: it would mean every audited update in the
 // tree records what it changed from.
 var eventShapedUpdates = gatekit.Waive(map[string]string{
+	"internal/modules/capture/chatretry.go:RetryChatEvents":                          "requests another attempt for retained jobs and known unsent questions; no channel field changes, so the occurrence records selected counts rather than a prior channel state",
 	"internal/modules/consent/restrictionlift.go:queueRestrictionLiftTx":             "an admin asking to lift a restriction of processing. An OCCURRENCE: no field of the contact changes and the stop stays as it was until the notice is sent. What it has instead of a prior state is the stop it names and the admin's reason",
 	"internal/modules/privacy/linkedhistoricalaudit.go:correctLinkedHistoricalEntry": "certifies removal of an old audit row payload. A before-image would retain the personal values being removed; the original row metadata and a separate proof identify the change",
 	"internal/modules/privacy/historicalaudit.go:redactHistoricalRecord":             "a payload redaction of an earlier audit entry, certified by its immutable record ID. A before-image would keep the personal values this correction removes. The original audit metadata stays fixed and a redacted marker replaces its payload",

@@ -49,17 +49,16 @@ func classifyBounce(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 // nobody has — so it sits with the broken promises rather than with the system
 // news, exactly where a bounce sits.
 //
-// It is a separate consequence from the bounce beside it: nobody received this
-// one because nobody was ever sent it, and the reader's move is to send it
-// rather than to fix an address.
+// It is a separate consequence from the bounce beside it. Nobody was ever sent
+// this one, so the reader's move is to send it, not to fix an address.
 func classifyUndelivered(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "system", "you_believe_it_happened")
 	row.Because = []crmcontracts.WorklistReason{reason("approved_and_failed", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),
-		// The lane is bound to the acting user, so no other contact's row could
-		// have come back.
+		// Each row is the reader's own send or a departed colleague's, filed
+		// under a contact the reader owns.
 		ownerRef: ownedByWhoeverIsReading(),
 	}
 }

@@ -51,7 +51,6 @@ import (
 // — so a copy in the args would be an address sitting in a table with no
 // workspace column and no RLS that no code path ever reads.
 type SiteDeepReadArgs struct {
-	Workspace   ids.UUID `json:"workspace_id"`
 	CompanyID   ids.UUID `json:"company_id"`
 	SiteReadID  ids.UUID `json:"site_read_id"`
 	RequestedBy string   `json:"requested_by"`
@@ -63,11 +62,6 @@ type SiteDeepReadArgs struct {
 
 // Kind is the stable job identifier River persists in river_job.
 func (SiteDeepReadArgs) Kind() string { return "site_deep_read" }
-
-// WorkspaceID binds this deep read to its tenant (jobs.WorkspaceScoped).
-// The field is Workspace because Go forbids a field and a method of the
-// same name; the wire key stays workspace_id.
-func (a SiteDeepReadArgs) WorkspaceID() ids.UUID { return a.Workspace }
 
 // deepReadQueue isolates deep reads from the default queue: a crawl holds a
 // worker for minutes (crawl wall + model calls), so a burst of them on the
@@ -436,13 +430,13 @@ func siteReadLegalEntities(entities []corpusLegalEntity) []contacts.SiteReadLega
 }
 
 // finish records the crawl report on the dossier in one terminal write.
-// terminalCtx derives the context for a terminal dossier write: the work
-// context's VALUES (principal, workspace — WithWorkspaceTx reads the tenant
-// GUC from them) with a fresh deadline of its own, NEVER the work context's
-// deadline or cancellation. Closing the dossier must not be starved by the
-// crawl+extract work it reports on — otherwise a read whose model calls
-// exhausted the job budget is left running forever, squatting the company's one
-// in-flight slot. Fifteen seconds bounds the single FinishSiteRead tx.
+// terminalCtx derives the context for a terminal dossier write. It keeps the
+// work context's values (principal, workspace) and gets a fresh deadline of its
+// own, never the work context's deadline or cancellation. Closing the dossier
+// must not starve behind the crawl and extract work it reports on. Otherwise a
+// read whose model calls exhausted the job budget runs forever and squats the
+// company's one in-flight slot. Fifteen seconds bounds the single
+// FinishSiteRead tx.
 func terminalCtx(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 }

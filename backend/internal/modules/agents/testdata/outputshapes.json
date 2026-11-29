@@ -12909,6 +12909,26 @@
           "kind": {
             "type": "string"
           },
+          "merge_alternative": {
+            "type": "object",
+            "properties": {
+              "contact_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "contact_name": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "contact_id",
+              "contact_name",
+              "note"
+            ]
+          },
           "on_behalf_of": {
             "type": "object",
             "properties": {
@@ -19063,7 +19083,18 @@
           },
           "gate_metrics": {
             "type": "object",
-            "additionalProperties": true
+            "properties": {
+              "certified_staff": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32767
+              },
+              "retention_rate": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
           },
           "last_contact_at": {
             "type": "string",

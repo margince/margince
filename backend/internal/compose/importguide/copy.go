@@ -27,7 +27,12 @@ const legacyCompanyNameHeader = "Firmenname"
 
 // Columns is the guide of every core import target, keyed by target or by
 // "object.target" where one object's column means something else.
-var Columns = withLabels(withActivityColumns(map[string]Column{
+var Columns = withLabels(withProjectColumns(withActivityColumns(map[string]Column{
+	"salutation": {Description: langcopy.Phrase{
+		En: "An explicit salutation: mr, ms or none. Leave blank when unknown.",
+		De: "Eine ausdrücklich gewählte Anrede: mr, ms oder none. Leer lassen, wenn unbekannt.",
+		Vi: "Cách xưng hô được chọn rõ ràng: mr, ms hoặc none. Để trống nếu chưa biết.",
+	}, Example: same("mr")},
 	"ref": {Description: langcopy.Phrase{
 		En: "Your own key for this row: the ID from your old CRM, or any text you choose. Upload again with the same ref and source name, and Margince updates the record instead of making a second one. Other files use it to link to this row.",
 		De: "Dein eigener Schlüssel für diese Zeile: die ID aus deinem alten CRM oder ein beliebiger Text. Lädst du mit derselben Ref und demselben Quellnamen erneut hoch, aktualisiert Margince den Datensatz, statt einen zweiten zu erstellen. Andere Dateien verknüpfen über diesen Wert mit dieser Zeile.",
@@ -206,7 +211,7 @@ var Columns = withLabels(withActivityColumns(map[string]Column{
 	"stage": {Description: langcopy.Phrase{
 		En: "The stage's name in that pipeline; case does not matter. A won or lost stage imports the deal as closed.",
 		De: "Der Name der Phase in dieser Pipeline. Groß- und Kleinschreibung zählt nicht. Mit einer gewonnenen oder verlorenen Phase wird der Deal als abgeschlossen importiert.",
-		Vi: "Tên giai đoạn trong pipeline đó; không phân biệt chữ hoa, chữ thường. Giai đoạn thắng hoặc thất bại sẽ nhập deal ở trạng thái đã đóng.",
+		Vi: "Tên giai đoạn trong pipeline đó; không phân biệt chữ hoa, chữ thường. Giai đoạn thắng hoặc thua sẽ nhập deal ở trạng thái đã đóng.",
 	}, Example: same("Qualified"), RequiredOnNew: true},
 	"amount": {Description: langcopy.Phrase{
 		En: "The deal's value as a plain number with a dot for decimals, with no currency sign and no thousands separator. Needs a currency.",
@@ -221,7 +226,7 @@ var Columns = withLabels(withActivityColumns(map[string]Column{
 	"close_date": {Description: langcopy.Phrase{
 		En: "When the deal closes or closed, as YYYY-MM-DD. An open deal's date cannot be in the past; a won or lost deal's may.",
 		De: "Wann der Deal abschließt oder abgeschlossen wurde, im Format YYYY-MM-DD. Bei einem offenen Deal darf das Datum nicht in der Vergangenheit liegen, bei einem gewonnenen oder verlorenen schon.",
-		Vi: "Ngày deal đóng hoặc đã đóng, theo dạng YYYY-MM-DD. Deal đang mở không được có ngày trong quá khứ; deal thắng hoặc thất bại thì được.",
+		Vi: "Ngày deal đóng hoặc đã đóng, theo dạng YYYY-MM-DD. Deal đang mở không được có ngày trong quá khứ; deal thắng hoặc thua thì được.",
 	}, Example: same("2026-09-30")},
 	"deal.company_ref": {Description: langcopy.Phrase{
 		En: "The deal's company: the company's ref in this upload or an earlier one, its domain, its exact name, or its Margince ID. If none matches, the import preview reports a broken link.",
@@ -241,9 +246,9 @@ var Columns = withLabels(withActivityColumns(map[string]Column{
 	"lost_reason": {Description: langcopy.Phrase{
 		En: "Why a lost deal was lost. Needed when the stage is lost; written only when the row creates the deal.",
 		De: "Warum ein verlorener Deal verloren ging. Nötig, wenn die Phase verloren ist. Wird nur geschrieben, wenn die Zeile den Deal erstellt.",
-		Vi: "Lý do deal thất bại. Bắt buộc khi giai đoạn là thất bại; chỉ được ghi khi dòng tạo deal mới.",
+		Vi: "Lý do deal thua. Bắt buộc khi giai đoạn là thua; chỉ được ghi khi dòng tạo deal mới.",
 	}, Example: langcopy.Phrase{En: "Chose a cheaper supplier", De: "Günstigeren Anbieter gewählt", Vi: "Chọn nhà cung cấp rẻ hơn"}},
-}))
+})))
 
 // Custom is the guide of a custom field, by its type. A picklist's
 // example is replaced by its first option where the caller may read them.
@@ -345,7 +350,7 @@ var Template = struct {
 	Pipelines: langcopy.Phrase{
 		En: "Pipelines and stages (a deal names its pipeline and stage as written here)",
 		De: "Pipelines und Phasen (ein Deal nennt Pipeline und Phase so, wie sie hier stehen)",
-		Vi: "Quy trình và giai đoạn (giao dịch ghi tên quy trình và giai đoạn đúng như ở đây)",
+		Vi: "Pipeline và giai đoạn (deal ghi tên pipeline và giai đoạn đúng như ở đây)",
 	},
 	SizeLimit: langcopy.Phrase{
 		En: "Largest upload: %d MB.",

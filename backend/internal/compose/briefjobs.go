@@ -59,7 +59,7 @@ type briefGenerateWorker struct {
 }
 
 func (w *briefGenerateWorker) Work(ctx context.Context, _ *river.Job[BriefGenerateArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.assembleOneWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.assembleOneWorkspace))
 }
 
 func (w *briefGenerateWorker) assembleOneWorkspace(ctx context.Context, workspace ids.UUID) error {
@@ -67,7 +67,7 @@ func (w *briefGenerateWorker) assembleOneWorkspace(ctx context.Context, workspac
 	if clock == nil {
 		clock = time.Now
 	}
-	return w.assembleWorkspace(principal.WithWorkspaceID(ctx, workspace), workspace, clock().UTC())
+	return w.assembleWorkspace(ctx, workspace, clock().UTC())
 }
 
 // assembleWorkspace snapshots a run for every rep in this workspace whose
@@ -128,7 +128,7 @@ func (w *briefGenerateWorker) mailTheMorning(
 	ctx context.Context, wsID ids.UUID, now time.Time,
 ) error {
 	var awaiting []briefs.BriefRun
-	if err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		awaiting, err = briefs.RunsAwaitingMail(ctx, tx, now)
 		return err
@@ -161,7 +161,7 @@ func (w *briefGenerateWorker) mailTheMorning(
 func (w *briefGenerateWorker) repContext(
 	ctx context.Context, wsID, userID ids.UUID,
 ) (context.Context, bool, error) {
-	return seatContext(ctx, w.users, wsID, userID)
+	return seatContext(ctx, w.users, userID)
 }
 
 // assembleFor snapshots one rep's run under that rep's OWN authority.
@@ -227,7 +227,7 @@ func (w *briefGenerateWorker) assembleFor(ctx context.Context, wsID, userID ids.
 // morning to prepare. Read seats are excluded because the brief's whole content
 // is deals to act on.
 func (w *briefGenerateWorker) repsDueABrief(ctx context.Context, now time.Time) (reps []ids.UUID, err error) {
-	err = database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		reps, err = repsWithoutARunFor(ctx, tx, now)
 		return err
 	})

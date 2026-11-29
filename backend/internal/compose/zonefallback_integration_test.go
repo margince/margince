@@ -40,8 +40,8 @@ func TestASweepWhoseStoredZoneWillNotLoadRunsInUTCAndRecordsOneFault(t *testing.
 	corrector := NewCloseDateCorrector(e.Pool, slog.New(slog.DiscardHandler)).SetClock(func() time.Time { return at })
 
 	for range 2 {
-		err := runEach(context.Background(), e.Pool, []ids.UUID{e.WS}, func(ctx context.Context, ws ids.UUID) error {
-			return corrector.SweepWorkspace(principal.SystemActing(principal.WithWorkspaceID(ctx, ws), closeDateSweepActor))
+		err := runInstallationPass(context.Background(), e.Pool, func(ctx context.Context, ws ids.UUID) error {
+			return corrector.SweepWorkspace(principal.SystemActing(ctx, closeDateSweepActor))
 		})
 		if err != nil {
 			t.Fatalf("the close-date pass stopped on a zone that will not load: %v", err)
@@ -63,8 +63,8 @@ func TestASweepWhoseStoredZoneWillNotLoadRunsInUTCAndRecordsOneFault(t *testing.
 func TestAPassWhoseZoneLoadsRecordsNoFault(t *testing.T) {
 	e := integration.Setup(t)
 	corrector := NewCloseDateCorrector(e.Pool, slog.New(slog.DiscardHandler))
-	err := runEach(context.Background(), e.Pool, []ids.UUID{e.WS}, func(ctx context.Context, ws ids.UUID) error {
-		return corrector.SweepWorkspace(principal.SystemActing(principal.WithWorkspaceID(ctx, ws), closeDateSweepActor))
+	err := runInstallationPass(context.Background(), e.Pool, func(ctx context.Context, ws ids.UUID) error {
+		return corrector.SweepWorkspace(principal.SystemActing(ctx, closeDateSweepActor))
 	})
 	if err != nil {
 		t.Fatalf("the close-date pass failed: %v", err)

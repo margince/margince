@@ -119,7 +119,7 @@ func connectFeedWith(
 	}
 	return func() {
 		t.Helper()
-		if err := env.registry.SyncOnce(principal.WithWorkspaceID(context.Background(), env.e.WS), connID); err != nil {
+		if err := env.registry.SyncOnce(context.Background(), connID); err != nil {
 			t.Fatalf("SyncOnce: %v", err)
 		}
 	}
@@ -171,7 +171,7 @@ type guestRow struct {
 func guestRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) map[string][]guestRow {
 	t.Helper()
 	out := map[string][]guestRow{}
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `
 			SELECT coalesce(ap.address, u.email), ap.user_id, ap.contact_id
 			  FROM activity_participant ap LEFT JOIN app_user u ON u.id = ap.user_id
@@ -206,7 +206,7 @@ func meetingLinkedTo(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, c
 func gcalMeeting(t *testing.T, e *integration.SearchEnv) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT id FROM activity WHERE source_system = 'gcal' AND source_id = 'review'`).Scan(&id)
 	}); err != nil {
@@ -496,7 +496,7 @@ func importerCtx(e *integration.SearchEnv) context.Context {
 }
 
 func importerCtxFor(e *integration.SearchEnv, seat ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat, OnBehalfOf: seat, SeatType: principal.SeatFull,
@@ -530,7 +530,7 @@ func guestReaderCtx(e *integration.SearchEnv, seat ids.UUID, readsContacts bool)
 	if readsContacts {
 		objects["contact"] = principal.ObjectGrant{Read: true}
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat, OnBehalfOf: seat,

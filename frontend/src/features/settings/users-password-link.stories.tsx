@@ -19,6 +19,7 @@ const LINK = {
 
 // The whole link is on screen: nothing waits past the block's right edge.
 async function linkFits({ canvasElement }: { canvasElement: HTMLElement }) {
+  // browser: layout, the whole link fits its block without sideways scroll
   const body = within(canvasElement.ownerDocument.body);
   const link = await body.findByTestId("password-link-url");
   await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);

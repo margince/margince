@@ -125,6 +125,8 @@ function escaped(text: string): string {
 }
 
 const WEB_ADDRESS = /[a-z][a-z\d+.-]*:\/\/[^\s“”()]+/gu;
+const LOST_DEAL_KEY =
+  /(?:^|[._-])(?:lost|loss)(?:$|[._-]|[A-Z])|(?:Lost|Loss)(?:$|[._-]|[A-Z])/;
 const FILE_NAME = /[^\s“”(),]+\.[a-z][a-z\d]{0,4}(?![\p{L}\d])/gu;
 
 // A file name or a URL keeps the spelling the reader must type.
@@ -286,6 +288,17 @@ export function copyFindings(
       .filter((token) => /\p{L}/u.test(token)).length;
 
   return [
+    ...offenders(
+      "uses kho lưu trữ for archive and reserves lưu trữ for retention",
+      ([source, key, value]) =>
+        /archiv/iu.test(englishOf(source)[key] ?? "") &&
+        /(?<!kho )lưu trữ/iu.test(
+          prose(value).replace(
+            /(?:thời hạn|quy tắc|nghĩa vụ) lưu trữ|lưu trữ pháp lý/giu,
+            "",
+          ),
+        ),
+    ),
     ...offenders("is NFC", ([, , value]) => value !== value.normalize("NFC")),
     ...matching(
       "marks the tone of an open oa, oe and uy on the first vowel",
@@ -397,8 +410,12 @@ export function copyFindings(
       text: (value) => withoutPaths(value).replace(ordinary, " "),
       wording: true,
     }),
-    // A short value is a title, label, status or counter, where a failure is
-    // "bị lỗi" or "không thành công".
+    ...offenders(
+      "uses thua for a lost deal",
+      ([, key, value]) =>
+        (LOST_DEAL_KEY.test(key) || value.includes("{lost}")) &&
+        word("thất bại").test(value),
+    ),
     ...offenders(
       "says thất bại only in a sentence, never in a short value",
       ([, , value]) => word("thất bại").test(value) && wordsIn(value) <= 8,

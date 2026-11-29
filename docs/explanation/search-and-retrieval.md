@@ -86,8 +86,10 @@ comes from is in [ai-runtime.md](ai-runtime.md); who may see a row is in
 - **Mail search reads the sender's own text.** Each writer of `activity.body` or `activity.subject`
   stores `body_own_end` beside it: the number of characters before the quoted earlier mail
   (`mailquote.OwnEnd`). It reads the body and the subject. A trigger builds `search_tsv` from the subject and that part of the body. It
-  runs on an insert, and on an update that changes `subject`, `body`, `language`, `body_own_end` or
-  `search_tsv` itself.
+  runs on an insert. On an update, its trigger compares the columns the vector reads before rebuilding it.
+- **Meeting notes are searchable.** The activity vector includes `meeting_notes` through the same
+  builder as its description. Editing or clearing the notes updates the vector
+  without changing the description.
 - **The History tab folds at the same line.** A forward line ends the text as a reply line does, and
   a reply written between the quoted lines keeps every line. When the subject starts with a forward
   prefix (`Fwd:`, `FW:`, `WG:`), the first header block opens the forwarded mail, which stays in the
@@ -236,7 +238,7 @@ set:
   is an empty page, never a 403 that would show which types exist.
 - **Row scope goes in the same branch.** `auth.ScopeClauseFor` (or `auth.ActivityContentClause` for
   the link walk of the activity branch) is added to the `WHERE` of that branch, inside the same
-  `database.WithWorkspaceTx` transaction. Both arms use the same helper; the merge adds no
+  `database.WithTx` transaction. Both arms use the same helper; the merge adds no
   visibility of its own.
 - **The context walk gates the same way.** `anchorProfile` is the gate for the whole result. It checks
   both whether the record exists *and* whether the caller can see it: `auth.EnsureVisible`, then a

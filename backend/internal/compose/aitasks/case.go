@@ -6,6 +6,7 @@ package aitasks
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/ports/decision"
@@ -17,6 +18,19 @@ import (
 // than a re-creation of it.
 type Completer interface {
 	Complete(ctx context.Context, req model.Request) (model.Response, error)
+}
+
+// ErrNotGiven is a fixture the binding under test is never given, because the
+// product refuses that document for it. A case returns it before any call.
+var ErrNotGiven = errors.New("aitasks: the binding under test is not given this fixture")
+
+// Carrier is a Completer that can say which media types the binding behind it
+// takes as an attachment, as a production lane can. A site that picks its lane
+// by carriage asks it; a Completer that cannot say leaves a case on its
+// fixture's own lane.
+type Carrier interface {
+	Completer
+	AttachmentMIMEs() []string
 }
 
 // CaseFactory binds one registered site to the production code that serves it.
@@ -169,3 +183,16 @@ func KnownOutcome(result string) bool {
 	}
 	return false
 }
+
+// LoopRecoveryMeasure is a replayed loop's first action and final outcome.
+// Keeping both prevents a repaired mistake from becoming first-step success.
+type LoopRecoveryMeasure struct {
+	FirstStepCorrect bool `json:"first_step_correct"`
+	Completed        bool `json:"completed"`
+	Refusals         int  `json:"refusals"`
+	Recovered        bool `json:"recovered"`
+	TerminalRepeated bool `json:"terminal_repeated"`
+}
+
+// RefusalRecoveryBand starts a candidate after a fixture-owned failed tool call.
+const RefusalRecoveryBand = "refusal_recovery"

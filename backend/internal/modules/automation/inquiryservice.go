@@ -43,7 +43,7 @@ func (s *InquiryService) Apply(ctx context.Context, ex Executors, ev workflow.Ev
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
-	admit, err := ownerContext(ctx, ex.Authority, ev.WorkspaceID, ev.OwnerID)
+	admit, err := ownerContext(ctx, ex.Authority, ev.OwnerID)
 	if err != nil {
 		return workflow.RunResult{}, err
 	}
@@ -105,7 +105,7 @@ func (s *InquiryService) applyTask(ctx context.Context, ex Executors, effect wor
 	var applied []workflow.Action
 	// The local provider joins this transaction, so a failed task cannot leave a fresh claim behind.
 	run := func() error {
-		return database.WithWorkspaceSnapshot(ctx, s.db.Pool(), func(bound context.Context) error {
+		return database.WithSnapshot(ctx, s.db.Pool(), func(bound context.Context) error {
 			var err error
 			applied, err = ApplyActions(bound, ex, effect)
 			return err
@@ -116,7 +116,7 @@ func (s *InquiryService) applyTask(ctx context.Context, ex Executors, effect wor
 }
 
 func (s *InquiryService) choose(ctx context.Context, ex Executors, ev workflow.Event, policy crmcontracts.WebsiteInquiryPolicy, receipt inquiryReceipt) (InquiryPlan, error) {
-	admit, err := ownerContext(ctx, ex.Authority, ev.WorkspaceID, ev.OwnerID)
+	admit, err := ownerContext(ctx, ex.Authority, ev.OwnerID)
 	if err != nil {
 		return InquiryPlan{}, err
 	}

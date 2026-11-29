@@ -71,6 +71,29 @@ func (f *invitationFixture) book(t *testing.T) crmcontracts.MeetingInvitation {
 	return meeting
 }
 
+// assertSchedulingWriteReadsBack reads the newest eventType on the meeting and
+// the audit row its trace names. Its row in table must share their transaction.
+func (f *invitationFixture) assertSchedulingWriteReadsBack(t *testing.T, table string, activity ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := f.env.owner.QueryRow(f.ctx, `
+		SELECT r.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM `+pgx.Identifier{table}.Sanitize()+` r
+		  JOIN audit_log a ON a.entity_type = 'activity' AND a.entity_id = r.activity_id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE r.activity_id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = a.entity_id::text
+		 ORDER BY o.seq DESC LIMIT 1`, activity, eventType).Scan(&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on %s %s with its audit row: %v", eventType, table, activity, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func TestRescheduleKeepsTheOriginalReservationUntilAcknowledged(t *testing.T) {
 	f := newInvitationFixture(t)
 	meeting := f.book(t)
@@ -240,6 +263,8 @@ func TestAProposalIsConsumedInTheInvitationTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.assertSchedulingWriteReadsBack(t, "meeting_invitation", ids.UUID(booked.Id), "meeting_invitation.updated", "create")
+	f.assertSchedulingWriteReadsBack(t, "meeting_proposal", id, "meeting_proposal.updated", "update")
 	proposal, err := f.store.readProposal(f.ctx, id)
 	if err != nil {
 		t.Fatal(err)

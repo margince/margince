@@ -42,17 +42,15 @@ func (s *Service) SetOptions(ctx context.Context, id ids.UUID, options []string)
 	if s.schemaPool == nil {
 		return crmcontracts.CustomField{}, ErrSchemaChangesUnavailable
 	}
-	if _, ok := principal.WorkspaceID(ctx); !ok {
-		return crmcontracts.CustomField{}, errors.New("customfields: no workspace bound to context")
-	}
 
+	// pool-exempt: DDL runs as the schema owner, so the owner pool opens the transaction; the catalog row and its audit row commit in it.
 	tx, err := s.schemaPool.Begin(ctx)
 	if err != nil {
 		return crmcontracts.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
 	}
-	// Error-path safety net only; after Commit this is pgx's ErrTxClosed
-	// no-op, and on the error path the operation's own error is the one
-	// the caller must see (the WithWorkspaceTx spelling).
+	// Error-path safety net only. After Commit this is pgx's ErrTxClosed
+	// no-op, and on the error path the caller must see the operation's own
+	// error (the WithTx spelling).
 	//craft:ignore swallowed-errors deferred rollback of a committed tx is a designed no-op; real failures already left through the operation error
 	defer func() { _ = tx.Rollback(ctx) }()
 

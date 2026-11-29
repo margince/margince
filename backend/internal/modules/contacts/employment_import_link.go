@@ -31,9 +31,9 @@ func (s *Store) linkEmploymentEpisode(ctx context.Context, tx pgx.Tx, contact id
 	_, started := preciseEmploymentDate(e.Started)
 	_, ended := preciseEmploymentDate(e.Ended)
 	matched, state := matchEmploymentEpisode(relationships, e, started, ended)
-	// Evidence that matches no row would make a new employment. For a pair
-	// somebody ended it waits for a human, who may still resolve it.
-	if automatic && matched == nil {
+	// Current evidence must not revive a link a human ended. Historical or
+	// undated roles remain non-current and can coexist in the imported history.
+	if automatic && matched == nil && e.Status == employmentCurrent {
 		removed, err := pairEndedByHand(ctx, tx, contact, company)
 		if err != nil {
 			return nil, "", err
@@ -247,8 +247,8 @@ func mayEndUndatedTx(ctx context.Context, tx pgx.Tx, relationships []relationshi
 		}
 		var human bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM audit_log decided
-			 WHERE decided.entity_type = 'relationship' AND decided.entity_id = $1 AND decided.actor_type IN ('human','agent')
-			   AND (decided.after ?| ARRAY['employment_status', 'started_at', 'ended_at']))`, r.ID).Scan(&human); err != nil {
+			 WHERE decided.entity_type = 'relationship' AND decided.entity_id = @employment_edge AND `+employment.UserDecisionSQL("decided")+`
+			   AND (decided.after ?| ARRAY['employment_status', 'started_at', 'ended_at']))`, pgx.StrictNamedArgs{"employment_edge": r.ID}).Scan(&human); err != nil {
 			return false, fmt.Errorf("contacts: reading who set an employment's dates: %w", err)
 		}
 		if human {

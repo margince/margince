@@ -50,11 +50,10 @@ func (g *DealRefileGen) HandleEvent(ctx context.Context, env events.Envelope) er
 		slog.InfoContext(ctx, "deal refiling deferred to recovery", "event_id", env.EventID, "event_type", env.Type)
 		return nil
 	}
-	ws, err := InstallationDB(g.pool).Workspace(ctx)
+	_, err := InstallationDB(g.pool).Workspace(ctx)
 	if err != nil {
 		return err
 	}
-	ctx = principal.WithWorkspaceID(ctx, ws.UUID)
 	ctx = principal.WithCorrelationID(principal.SystemActing(ctx, dealRefileActor), env.Trace.CorrelationID)
 	return InstallationDB(g.pool).Tx(ctx, func(tx pgx.Tx) error {
 		scope, err := dealRefileScope(ctx, tx, g.pool, env)
@@ -107,13 +106,12 @@ func dealRefileScope(ctx context.Context, tx pgx.Tx, pool *pgxpool.Pool, env eve
 }
 
 func dealRefilePassArgs(ctx context.Context, tx pgx.Tx, scope capture.DealRefileScope, asOf time.Time, event ids.UUID) (CapturedDealRefileArgs, error) {
-	ws, ok := principal.WorkspaceID(ctx)
 	correlation, traced := principal.CorrelationID(ctx)
-	if !ok || !traced {
+	if !traced {
 		return CapturedDealRefileArgs{}, apperrors.ErrPermissionDenied
 	}
 	ceiling, err := capture.DealRefileCeilingTx(ctx, tx)
-	return CapturedDealRefileArgs{Workspace: ws, Event: event, Correlation: correlation, Scope: scope, AsOf: asOf, Ceiling: ceiling}, err
+	return CapturedDealRefileArgs{Event: event, Correlation: correlation, Scope: scope, AsOf: asOf, Ceiling: ceiling}, err
 }
 
 func activityRefileScope(env events.Envelope) (capture.DealRefileScope, error) {

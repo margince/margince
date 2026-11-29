@@ -165,10 +165,12 @@ export const NameRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal appears after Save with the name cleared; no arg reaches it.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.clear(
       await page.findByRole("textbox", { name: "Full name" }),
     );
     await userEvent.click(page.getByRole("button", { name: "Save member" }));
+    await page.findAllByRole("alert");
   },
 };

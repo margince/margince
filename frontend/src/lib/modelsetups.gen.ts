@@ -59,11 +59,11 @@ export const MODEL_SETUPS = {
       tiers: {
         cheap_cloud: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp8"],
               require_parameters: true,
               sort: "throughput",
             },
@@ -71,11 +71,11 @@ export const MODEL_SETUPS = {
         },
         frontier: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp8"],
               require_parameters: true,
               sort: "throughput",
             },
@@ -83,11 +83,11 @@ export const MODEL_SETUPS = {
         },
         local_small: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-26b-a4b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp8"],
               require_parameters: true,
               sort: "throughput",
             },
@@ -95,11 +95,11 @@ export const MODEL_SETUPS = {
         },
         premium: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp8"],
               require_parameters: true,
               sort: "throughput",
             },
@@ -117,11 +117,13 @@ export const MODEL_SETUPS = {
       },
       profile: "cloud_frontier",
       task_ladders: {
-        agent_loop: ["premium", "cheap_cloud"],
+        agent_loop: ["premium"],
+        draft_reply: ["premium"],
         growth_fit: ["premium", "cheap_cloud"],
         nl_search: ["premium", "cheap_cloud"],
-        rewrite: ["premium", "cheap_cloud"],
-        voice_build: ["premium", "cheap_cloud"],
+        rewrite: ["premium"],
+        summarize: ["premium"],
+        voice_build: ["premium"],
       },
       tiers: {
         cheap_cloud: {
@@ -160,11 +162,13 @@ export const MODEL_SETUPS = {
         },
       },
       task_ladders: {
-        agent_loop: ["premium", "cheap_cloud"],
+        agent_loop: ["premium"],
+        draft_reply: ["premium"],
         growth_fit: ["premium", "cheap_cloud"],
         nl_search: ["premium", "cheap_cloud"],
-        rewrite: ["premium", "cheap_cloud"],
-        voice_build: ["premium", "cheap_cloud"],
+        rewrite: ["premium"],
+        summarize: ["premium"],
+        voice_build: ["premium"],
       },
       tiers: {
         cheap_cloud: {

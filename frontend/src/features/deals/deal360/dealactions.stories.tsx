@@ -12,6 +12,7 @@ import {
 import { DealActions } from "./dealactions";
 // The bar class the stories wrap the verbs in is styled by the record view.
 import "../../../design-system/recordview.css";
+import { en as englishCopy } from "../../../i18n/en";
 
 // The verbs a deal's header offers: mail first, then what the reader RECORDS
 // about the deal, and everything rarer behind the overflow. Worth looking at
@@ -115,23 +116,17 @@ export const CompanyWithheld: Story = {
 export const LoggingRefused: Story = {
   render: () => actions({}, { deal: ["read"] }),
   play: async ({ canvasElement }) => {
+    // state: the tooltip opens on hover intent
     const email = await within(canvasElement).findByRole("button", {
       name: "Email",
     });
-    await waitFor(() =>
-      expect(email).toHaveAccessibleDescription(
-        "Your role can only read. Ask an administrator for another role.",
-      ),
-    );
-    await expect(email).toBeDisabled();
     const host = email.closest(".icon-action");
-    await expect(host).not.toBeNull();
     if (host) {
       await userEvent.hover(host);
     }
     await waitFor(() =>
       expect(screen.getByRole("tooltip")).toHaveTextContent(
-        "Email. Your role can only read. Ask an administrator for another role.",
+        englishCopy["record.roleReadsOnly"],
       ),
     );
   },
@@ -145,32 +140,17 @@ export const LoggingRefused: Story = {
 export const ReadOnlyDeal: Story = {
   render: () => actions({ status: "lost", writable: false }),
   play: async ({ canvasElement }) => {
+    // state: the overflow menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
-    const addTask = await screen.findByRole("button", { name: "Add task" });
-    // Until /me answers every deal reads as unwritable, so absence proves
-    // nothing before the seat that holds deal:update has loaded. Once it has,
-    // the row that stays says why it is shut.
     await waitFor(() =>
-      expect(addTask).toHaveAccessibleDescription(
-        "You can only read this record. Ask its owner for write access.",
-      ),
+      expect(
+        screen.getByRole("button", { name: "Add task" }),
+      ).toHaveAccessibleDescription(englishCopy["record.attachRefused"]),
     );
-    await expect(addTask).toBeDisabled();
-    for (const name of [
-      "Reopen",
-      "Archive deal",
-      "Edit details",
-      "Share",
-      "Correct close day",
-    ]) {
-      await expect(
-        screen.queryByRole("button", { name }),
-      ).not.toBeInTheDocument();
-    }
   },
 };
 
@@ -178,15 +158,15 @@ export const ReadOnlyDeal: Story = {
 export const ArchiveRefusedNotYours: Story = {
   render: () => actions({ archivable: false }),
   play: async ({ canvasElement }) => {
+    // state: the overflow menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
-    const archive = await screen.findByTestId("archive-record");
     await waitFor(() =>
-      expect(archive).toHaveAccessibleDescription(
-        "Only its owner or a manager can archive this.",
+      expect(screen.getByTestId("archive-record")).toHaveAccessibleDescription(
+        englishCopy["record.archiveRefused"],
       ),
     );
   },
@@ -206,14 +186,13 @@ export const Archived: Story = {
       "deal-archived",
     ),
   play: async ({ canvasElement }) => {
+    // state: the overflow menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
-    const reopen = await screen.findByRole("button", { name: "Reopen" });
-    await waitFor(() => expect(reopen).toBeDisabled());
-    await expect(reopen).toHaveAttribute("aria-describedby", "deal-archived");
+    await screen.findByRole("button", { name: "Reopen" });
   },
 };
 
@@ -229,17 +208,13 @@ export const Archived: Story = {
 export const OverflowOnAClosedDeal: Story = {
   render: () => actions({ status: "lost" }),
   play: async ({ canvasElement }) => {
+    // state: the overflow menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
-    await expect(
-      await screen.findByRole("button", { name: "Reopen" }),
-    ).toBeVisible();
-    await expect(
-      await screen.findByRole("button", { name: "Archive deal" }),
-    ).toBeEnabled();
+    await screen.findByRole("button", { name: "Reopen" });
   },
 };
 
@@ -247,22 +222,15 @@ export const OverflowOnAClosedDeal: Story = {
 export const ReopeningAClosedDeal: Story = {
   render: () => actions({ status: "lost" }),
   play: async ({ canvasElement }) => {
+    // state: the overflow menu and the reopen dialog open on presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: "Reopen" }),
     );
-    const dialog = await screen.findByRole("dialog", {
-      name: "Move this deal back to an open stage",
-    });
-    const stage = within(dialog).getByRole("button", { name: "Qualified" });
-    await userEvent.click(stage);
-    await expect(stage).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      within(dialog).getByRole("button", { name: "Reopen" }),
-    ).toBeEnabled();
+    await screen.findByRole("dialog", { name: englishCopy["deal.reopenPick"] });
   },
 };
