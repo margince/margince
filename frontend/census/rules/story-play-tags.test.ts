@@ -83,6 +83,18 @@ describe("a play's first line", () => {
     ).toEqual([]);
   });
 
+  it("reads a tag after blank lines as the first line", () => {
+    expect(planted(story("\n\n  // browser: layout"))).toEqual([]);
+  });
+
+  // The wrapper's tag speaks for the function it calls, which no story names.
+  it("takes a tagged wrapper's reason for the play it wraps", () => {
+    const text = `${META}const inner = async () => {};
+export const Open = { play: async () => {\n  // browser: keys\n  await inner();\n} };
+`;
+    expect(planted(text)).toEqual([]);
+  });
+
   it("reads a tag on the brace's own line", () => {
     const text = `${META}export const Open = { play: async () => { // browser: drag\n} };\n`;
     expect(planted(text)).toEqual([]);
@@ -334,6 +346,10 @@ export const Late = () => null;
 Late.play = async () => {};
 Late["play"] = async () => {};
 Late.play ??= async () => {};
+declare const key: string;
+Late[key] = async () => {};
+Object.defineProperty(Late, "play", { value: async () => {} });
+HTMLMediaElement.prototype.play = async () => {};
 `;
     expect(planted(text)).toEqual([
       expect.stringMatching(/card\.stories\.tsx:2: no story reaches this play/),
@@ -345,6 +361,12 @@ Late.play ??= async () => {};
       ),
       expect.stringMatching(
         /card\.stories\.tsx:6: a play assigned after its story/,
+      ),
+      expect.stringMatching(
+        /card\.stories\.tsx:8: a play assigned after its story/,
+      ),
+      expect.stringMatching(
+        /card\.stories\.tsx:9: a play assigned after its story/,
       ),
     ]);
   });
@@ -366,6 +388,46 @@ export const { A } = source;
       expect.stringMatching(/#FromUnknown .*its play is spread in from/),
       expect.stringMatching(/#Keyed .*a computed key the checker cannot name/),
       expect.stringMatching(/#A .*a story bound by destructuring/),
+    ]);
+  });
+
+  // The type of `c ? A : Z` reduces to Z's when A only adds a play, so each
+  // branch is followed on its own.
+  it("fails a story, a spread and a meta that pick between plays", () => {
+    const head = `declare const c: boolean;
+const A = { play: async () => {} };
+const Z = {};
+`;
+    expect(planted(`${head}${META}export const Open = c ? A : Z;\n`)).toEqual([
+      expect.stringMatching(
+        /#Open .*a story built from a value that picks between plays/,
+      ),
+    ]);
+    expect(
+      planted(`${head}${META}export const Open = { ...(c ? A : Z) };\n`),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*spread in from a value that picks between plays/,
+      ),
+    ]);
+    expect(
+      planted(`${head}export default c ? A : Z;\nexport const Open = {};\n`),
+    ).toEqual([
+      expect.stringMatching(
+        /#Open .*a meta built from a value that picks between plays/,
+      ),
+    ]);
+    expect(planted(`${head}${META}export const Same = c ? A : A;\n`)).toEqual([
+      expect.stringMatching(/#Same .*make the play's first/),
+    ]);
+  });
+
+  it("fails a key typed as a union that holds play", () => {
+    const text = `${META}declare const k: "play" | "args";
+export const Keyed = { [k]: async () => {} };
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(/#Keyed .*a computed key the checker cannot name/),
     ]);
   });
 
@@ -409,11 +471,22 @@ export const A = {};
     ]);
   });
 
-  // What it still cannot see: a spread cast to a type with no play, whose
-  // value it cannot read. The cast is all the checker has.
-  it("sees no play through a cast that hides one", () => {
-    const text = `${META}declare const hidden: { play: () => Promise<void> };
+  it("reads through a cast that hides a play", () => {
+    const text = `${META}declare const hidden: Record<"play", () => Promise<void>>;
 export const Cast = { ...(hidden as {}) };
+`;
+    expect(planted(text)).toEqual([
+      expect.stringMatching(
+        /#Cast .*spread in from a name with no value written/,
+      ),
+    ]);
+  });
+
+  // What it still cannot see: a value with no code to read whose declared
+  // type holds no play. The type is all the checker has.
+  it("sees no play in a value whose type holds none", () => {
+    const text = `${META}declare const hidden: { args: object };
+export const Typed = { ...hidden };
 `;
     const tree = plantedTree({ "card.stories.tsx": text });
     const census = playCensus(rule.corpus(tree), tree);
@@ -422,10 +495,16 @@ export const Cast = { ...(hidden as {}) };
 });
 
 describe("the floor", () => {
-  it("counts the plays written in code, and none in a comment, string or template", () => {
+  const scanOf = (text: string) => {
+    const tree = plantedTree({ "card.stories.tsx": text });
+    const [file] = rule.corpus(tree);
+    return file?.source ? scannedPlays(file.source) : -1;
+  };
+
+  it("counts the plays written in code, and none in a comment, string, template, regex or JSX text", () => {
     expect(
-      scannedPlays(
-        `// play: no\n/* play: no */\nconst s = { play: a, play() {} };\nconst t = "Press play: now" + 'play: x' + \`play: \${1}\`;\n`,
+      scanOf(
+        `// play: no\n/* play: no */\nconst s = { play: a, play() {} };\nconst t = "Press play: now" + 'play: x' + \`play: \${1}\`;\nconst r = /play: x/;\nconst j = <p>Don't press play: now</p>;\n`,
       ),
     ).toBe(2);
   });
@@ -443,5 +522,13 @@ describe("the floor", () => {
         /^frontend\/src\/planted\/card\.stories\.tsx#Open .*make the play's first/,
       ),
     ]);
+  });
+
+  it("passes JSX text that says play", () => {
+    expect(
+      planted(
+        `${META}export const Note = { render: () => <p>Press play: now</p> };\n`,
+      ),
+    ).toEqual([]);
   });
 });

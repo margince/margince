@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import {
-  assignsPlay,
   isPlayProperty,
   type PlayFunction,
   type StoryPlay,
@@ -24,6 +23,8 @@ import {
 // A story play runs in a real browser, the dearest layer a check can sit in.
 // Its first line says what only a browser shows it. A check a lower layer can
 // hold is then seen and moved (frontend/AGENTS.md, "Where a frontend test goes").
+// The tag is the first comment of the body, blank lines before it allowed. A
+// play that wraps another function is tagged once, and owns the reason for all.
 
 export const BEHAVIORS = [
   "layout",
@@ -174,9 +175,9 @@ export function playCensus(
   });
   const shortWalks = corpus.flatMap((file) => {
     const source = program.getSourceFile(file.path);
-    const scanned = scannedPlays(file.text);
+    const scanned = source ? scannedPlays(source) : 0;
     const walked = source ? nodesIn(source, isPlay).length : 0;
-    return source && walked < scanned
+    return walked < scanned
       ? [
           `${fromRepo(file.path)}: a scan finds ${counted(scanned, "play member")} and the AST walk ${walked}, so the walk misses a shape`,
         ]
@@ -192,9 +193,7 @@ export function playCensus(
   return {
     stories,
     unreached: members.filter((member) => !plays.reached.has(member)),
-    assigned: sources.flatMap((source) =>
-      nodesIn(source, (node) => assignsPlay(node, checker)),
-    ),
+    assigned: sources.flatMap((source) => plays.lateWrites(source)),
     unread: plays.unread,
     missing: corpus
       .filter((file) => program.getSourceFile(file.path) === undefined)
@@ -311,15 +310,34 @@ function pinFindings(waived: number, pinned: number): string[] {
     : [];
 }
 
-// Play members spelled `play:` or `play(` in code. Comments and the inside
-// of strings and templates go first, read left to right in one pass. A regex
-// knows no syntax, so it counts what an AST walk that missed a shape would not.
+// Play members spelled `play:` or `play(` in code. The parser only marks
+// what is not code: comments, strings, templates, regexes and JSX text. A
+// regex then counts, so the scan does not lean on the walk it checks.
 const SCANNED_PLAY = /(?<![\w$.])play\s*[:(]/g;
-const NOT_CODE =
-  /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 
-export const scannedPlays = (text: string): number =>
-  (text.replace(NOT_CODE, '""').match(SCANNED_PLAY) ?? []).length;
+const NOT_CODE = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+  ts.SyntaxKind.RegularExpressionLiteral,
+  ts.SyntaxKind.JsxText,
+]);
+
+export function scannedPlays(source: ts.SourceFile): number {
+  const text = source.text.split("");
+  const blank = (node: ts.Node) => {
+    if (NOT_CODE.has(node.kind)) {
+      text.fill(" ", node.getStart(source), node.getEnd());
+    }
+    ts.forEachChild(node, blank);
+  };
+  blank(source);
+  const code = text.join("").replace(COMMENTS, " ");
+  return (code.match(SCANNED_PLAY) ?? []).length;
+}
 
 const isStoryFile = (file: CensusFile) =>
   (file.area === "src" || file.area === "extensions") &&
@@ -331,7 +349,7 @@ export const rule: CensusRule = {
   // A file whose walk falls short of its scan is a finding, shown beside the
   // rest. The floor holds only that the scan sees a play.
   floors: (corpus) =>
-    corpus.some((file) => scannedPlays(file.text) > 0)
+    corpus.some((file) => file.source && scannedPlays(file.source) > 0)
       ? []
       : ["a scan of the story files finds no play"],
   across: (corpus, tree) =>

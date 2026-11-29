@@ -86,19 +86,26 @@ export const isPlayProperty = (node: ts.Node, checker?: ts.TypeChecker) =>
 const isAssignment = (kind: ts.SyntaxKind) =>
   kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
 
-/** Whether a node assigns a play after the story: `Story.play = fn`, with
- * `["play"]` or any assignment operator. */
-export function assignsPlay(node: ts.Node, checker?: ts.TypeChecker): boolean {
-  if (!ts.isBinaryExpression(node) || !isAssignment(node.operatorToken.kind)) {
-    return false;
+const LOGICAL = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+]);
+
+/** The values an expression may evaluate to, when it picks between them. */
+function branchesOf(value: ts.Expression): ts.Expression[] | undefined {
+  if (ts.isConditionalExpression(value)) {
+    return [value.whenTrue, value.whenFalse];
   }
-  const target = node.left;
-  if (ts.isPropertyAccessExpression(target)) return target.name.text === "play";
-  return (
-    ts.isElementAccessExpression(target) &&
-    keyText(target.argumentExpression, checker) === "play"
-  );
+  return ts.isBinaryExpression(value) && LOGICAL.has(value.operatorToken.kind)
+    ? [value.left, value.right]
+    : undefined;
 }
+
+const samePlay = (a: PlayOf | undefined, b: PlayOf | undefined) =>
+  (a?.kind ?? "none") === (b?.kind ?? "none") &&
+  (a?.kind !== "function" || (b?.kind === "function" && a.fn === b.fn)) &&
+  a?.kind !== "unresolved";
 
 /** The values a block returns, inner functions left out. */
 function returnsOf(body: ts.Block): ts.Expression[] {
@@ -119,6 +126,8 @@ function returnsOf(body: ts.Block): ts.Expression[] {
 export class StoryPlays {
   readonly reached = new Set<ts.Node>();
   readonly unread: Unread[] = [];
+  // Every story and meta declaration met, so a later write to one is seen.
+  private readonly storyNodes = new Set<ts.Node>();
   // The nodes being followed now; one met again is a cycle.
   private readonly open = new Set<ts.Node>();
 
@@ -192,27 +201,122 @@ export class StoryPlays {
     return undefined;
   }
 
-  // A computed key typed as any string may be `play`.
   private mayBePlay(property: ts.ObjectLiteralElementLike): boolean {
     const name = property.name;
-    if (name === undefined || !ts.isComputedPropertyName(name)) return false;
-    const type = this.checker.getTypeAtLocation(name.expression);
-    return (type.flags & (ts.TypeFlags.String | ANY_OR_UNKNOWN)) !== 0;
+    return (
+      name !== undefined &&
+      ts.isComputedPropertyName(name) &&
+      this.mayBePlayKey(name.expression)
+    );
+  }
+
+  // A key typed as any string, or as a union that holds "play", may be `play`.
+  private mayBePlayKey(key: ts.Expression): boolean {
+    const type = this.checker.getTypeAtLocation(key);
+    return (type.isUnion() ? type.types : [type]).some(
+      (part) =>
+        (part.flags & (ts.TypeFlags.String | ANY_OR_UNKNOWN)) !== 0 ||
+        (part.isStringLiteral() && part.value === "play"),
+    );
   }
 
   private spreadPlay(spread: ts.SpreadAssignment): PlayOf | undefined {
-    const object = this.object(spread.expression);
+    return this.valuePlay(spread.expression, spread, "spread in from");
+  }
+
+  /**
+   * The play the object an expression stands for holds, `what` naming it
+   * when it cannot be read. A value that picks between objects must hold one
+   * play in every branch.
+   */
+  private valuePlay(
+    node: ts.Expression,
+    at: ts.Node,
+    what: string,
+  ): PlayOf | undefined {
+    const value = this.written(node);
+    const branches = branchesOf(value);
+    if (branches) {
+      const [first, ...rest] = branches.map((branch) =>
+        this.valuePlay(branch, at, what),
+      );
+      return rest.every((other) => samePlay(first, other))
+        ? first
+        : unresolved(at, `${what} a value that picks between plays`);
+    }
+    const object = this.object(value);
     if (typeof object !== "string") return this.playIn(object);
-    return this.mayHoldPlay(spread.expression)
-      ? unresolved(spread, `spread in from ${object}`)
+    return this.mayHoldPlay(value)
+      ? unresolved(at, `${what} ${object}`)
       : undefined;
   }
 
-  // A value the rule cannot read may still carry a play: its type says so,
-  // and any or unknown says nothing.
+  // The expression a name holds, followed through consts to the one written.
+  private written(node: ts.Expression): ts.Expression {
+    const value = unwrap(node);
+    if (!ts.isIdentifier(value)) return value;
+    const declared = this.declared(value);
+    const initializer =
+      declared && ts.isVariableDeclaration(declared)
+        ? declared.initializer
+        : undefined;
+    if (declared === undefined || initializer === undefined) return value;
+    return this.following(declared, value, () => this.written(initializer));
+  }
+
+  // A value the rule cannot read may still carry a play: a branch of its type
+  // says so, and any or unknown says nothing.
   private mayHoldPlay(node: ts.Expression): boolean {
     const type = this.checker.getTypeAtLocation(node);
-    return (type.flags & ANY_OR_UNKNOWN) !== 0 || !!type.getProperty("play");
+    return (type.isUnion() ? type.types : [type]).some(
+      (part) =>
+        (part.flags & ANY_OR_UNKNOWN) !== 0 || !!part.getProperty("play"),
+    );
+  }
+
+  /** Writes of a play onto a story or meta after it is declared: an
+   * assignment, a key that may be `play`, or `Object.defineProperty`. */
+  lateWrites(source: ts.SourceFile): ts.Node[] {
+    const found: ts.Node[] = [];
+    const visit = (node: ts.Node) => {
+      if (this.writesPlay(node)) found.push(node);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  }
+
+  private writesPlay(node: ts.Node): boolean {
+    if (ts.isCallExpression(node)) {
+      const [target, key] = node.arguments;
+      return (
+        node.expression.getText() === "Object.defineProperty" &&
+        target !== undefined &&
+        key !== undefined &&
+        this.isStory(target) &&
+        this.mayBePlayKey(key)
+      );
+    }
+    if (
+      !ts.isBinaryExpression(node) ||
+      !isAssignment(node.operatorToken.kind)
+    ) {
+      return false;
+    }
+    const left = node.left;
+    if (ts.isPropertyAccessExpression(left)) {
+      return left.name.text === "play" && this.isStory(left.expression);
+    }
+    return (
+      ts.isElementAccessExpression(left) &&
+      this.mayBePlayKey(left.argumentExpression) &&
+      this.isStory(left.expression)
+    );
+  }
+
+  private isStory(node: ts.Expression): boolean {
+    const declared = this.declared(unwrap(node));
+    return declared !== undefined && this.storyNodes.has(declared);
   }
 
   private memberPlay(property: ts.ObjectLiteralElementLike): PlayOf {
@@ -311,11 +415,7 @@ export class StoryPlays {
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
       return undefined;
     }
-    const object = this.object(value);
-    if (typeof object !== "string") return this.playIn(object);
-    return this.mayHoldPlay(value)
-      ? unresolved(declared, `a story built from ${object}`)
-      : undefined;
+    return this.valuePlay(value, declared, "a story built from");
   }
 
   /** The meta a module default-exports, followed like a story, and its play. */
@@ -326,6 +426,7 @@ export class StoryPlays {
     const exported = exports.find((symbol) => symbol.name === "default");
     const declared = exported && this.aliased(exported).declarations?.[0];
     if (declared === undefined) return { object: undefined, play: NONE };
+    this.storyNodes.add(declared);
     const value = ts.isExportAssignment(declared)
       ? declared.expression
       : ts.isVariableDeclaration(declared)
@@ -339,13 +440,8 @@ export class StoryPlays {
       return { object: undefined, play: NONE };
     }
     const object = this.object(value);
-    if (typeof object !== "string") {
-      return { object, play: this.playIn(object) ?? NONE };
-    }
-    const play = this.mayHoldPlay(value)
-      ? unresolved(declared, `a meta built from ${object}`)
-      : NONE;
-    return { object: undefined, play };
+    const play = this.valuePlay(value, declared, "a meta built from") ?? NONE;
+    return { object: typeof object === "string" ? undefined : object, play };
   }
 
   private aliased(symbol: ts.Symbol): ts.Symbol {
@@ -365,6 +461,7 @@ export class StoryPlays {
     return exports.flatMap((exported) => {
       const declared = this.aliased(exported).valueDeclaration;
       if (declared === undefined || !isStory(exported.name)) return [];
+      this.storyNodes.add(declared);
       const own = this.storyPlay(declared);
       const play = own === undefined || own.kind === "none" ? meta.play : own;
       return [{ story: exported.name, at: declared, play }];
