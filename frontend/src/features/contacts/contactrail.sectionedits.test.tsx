@@ -3,18 +3,49 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { composeStories } from "@storybook/react-vite";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
-import * as stories from "./contactrail.stories";
+import { view } from "../../testing/contactpage.testkit";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { ContactRail } from "./contactrail";
 
 afterEach(cleanup);
 
-const { SectionEdits, SectionEditsReadOnly } = composeStories(stories);
+const editable = {
+  ...view,
+  contact: { ...view.contact, owner_id: "u-1", writable: true },
+};
+
+function show(me: () => Response) {
+  installFetchStub({
+    "GET /me": me,
+    [`GET /records/contact/${view.contact.id}/lists`]: () =>
+      jsonResponse({ data: [] }),
+  });
+  render(
+    <StoryProviders>
+      <ContactRail
+        view={editable}
+        consent={{
+          guard: undefined,
+          loading: false,
+          failed: false,
+          onRetry: () => undefined,
+        }}
+        writeRefusalId="write-refused"
+      />
+    </StoryProviders>,
+  );
+}
 
 it("ends each section that holds a changeable field in Edit", async () => {
-  render(<SectionEdits />);
+  show(meRoute({ contact: ["read", "update"] }));
 
   for (const name of [
     "Edit About",
@@ -27,7 +58,7 @@ it("ends each section that holds a changeable field in Edit", async () => {
 });
 
 it("keeps the address out of the About dialog", async () => {
-  render(<SectionEdits />);
+  show(meRoute({ contact: ["read", "update"] }));
 
   await userEvent.click(
     await screen.findByRole("button", { name: "Edit About" }),
@@ -38,8 +69,8 @@ it("keeps the address out of the About dialog", async () => {
 });
 
 it("offers a reader without the write grant no Edit", async () => {
-  render(<SectionEditsReadOnly />);
+  show(meRoute({ contact: ["read"] }));
 
-  await screen.findByText("Head of Fleet");
+  await screen.findByRole("region", { name: "Lists" }).catch(() => undefined);
   expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
 });

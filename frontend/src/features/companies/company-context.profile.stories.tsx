@@ -99,7 +99,7 @@ export const EditDrawer: Story = { render: () => <EditProfile /> };
 export const EscapeAsksBeforeDiscarding: Story = {
   render: () => <EditProfile />,
   play: async () => {
-    // browser: keys, Escape on an edited form asks before it discards
+    // state: the discard question opens from Escape on an edited draft, which no prop does
     const user = userEvent.setup();
     const drawer = within(await screen.findByRole("dialog"));
     const name = drawer.getByRole("textbox", {

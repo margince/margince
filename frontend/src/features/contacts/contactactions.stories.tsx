@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import {
@@ -152,7 +152,9 @@ export const MenuOpen: Story = {
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(screen.getByTestId("archive-record")).toBeVisible(),
+    );
   },
 };
 
@@ -181,7 +183,9 @@ export const RefusedWrites: Story = {
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(screen.getByTestId("archive-record")).toBeVisible(),
+    );
   },
 };
 

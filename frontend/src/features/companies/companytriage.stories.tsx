@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -69,9 +69,11 @@ const openIt = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
   // state: the card opens from its summary, which no prop presses
-  await userEvent.click(
-    await within(canvasElement).findByText(englishCopy["companyTriage.title"]),
+  const title = await within(canvasElement).findByText(
+    englishCopy["companyTriage.title"],
   );
+  await userEvent.click(title);
+  await waitFor(() => expect(title.closest("details")).toHaveAttribute("open"));
 };
 
 /**

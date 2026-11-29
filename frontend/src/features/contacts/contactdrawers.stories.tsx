@@ -115,7 +115,7 @@ export const MappingAClaim: Story = {
     if (!picker) throw new Error("the drawer shows no Profile field picker");
     await user.click(picker);
     await user.click(await screen.findByRole("option", { name: "Role" }));
-    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await waitFor(() => expect(picker).toHaveTextContent("Role"));
   },
 };
 

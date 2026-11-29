@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -144,7 +145,17 @@ export const ContactsListCopyOnRowHover: Story = {
   play: async () => {
     // browser: css-visibility, only the hovered row shows its copy glyph
     const address = await screen.findByText("jonas.keller@brandt.example");
+    const copyOf = (text: string) =>
+      within(screen.getByText(text).closest("tr") ?? document.body).getByRole(
+        "button",
+        { name: englishCopy["contactLink.copyEmail"], hidden: true },
+      );
+    await expect(copyOf("jonas.keller@brandt.example")).not.toBeVisible();
     await userEvent.hover(address);
+    await waitFor(() =>
+      expect(copyOf("jonas.keller@brandt.example")).toBeVisible(),
+    );
+    await expect(copyOf("anna.weber@brandt.example")).not.toBeVisible();
   },
 };
 

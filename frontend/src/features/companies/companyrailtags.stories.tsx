@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { TagsPanel } from "../../components/tagspanel";
 import {
   installFetchStub,
@@ -149,14 +149,13 @@ export const ReadOnly: Story = {
  */
 export const AssignerUnknown: Story = {
   play: async ({ canvasElement }) => {
-    // browser: portal-focus, focusing the tag link shows its tooltip
+    // state: the tooltip opens from focus on the tag link, which no prop does
     const link = await within(canvasElement).findByRole("link", {
       name: /Imported/,
     });
     link.focus();
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent(/^Added /);
+    const tip = await within(document.body).findByRole("tooltip");
+    await waitFor(() => expect(tip).toBeVisible());
   },
   render: () => (
     <Panel

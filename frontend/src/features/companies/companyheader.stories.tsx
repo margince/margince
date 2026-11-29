@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { en as englishCopy } from "../../i18n/en";
@@ -247,7 +247,9 @@ export const MenuOpen: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await screen.findByTestId("company-full-history");
+    await waitFor(() =>
+      expect(screen.getByTestId("company-full-history")).toBeVisible(),
+    );
   },
 };
 
@@ -274,6 +276,8 @@ export const ArchivedAccount: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await screen.findByTestId("company-full-history");
+    await waitFor(() =>
+      expect(screen.getByTestId("company-full-history")).toBeVisible(),
+    );
   },
 };
