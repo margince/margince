@@ -241,9 +241,11 @@ func TestCompletingANameDropRecordsANameDrop(t *testing.T) {
 		e.asUser(e.introducer), id, StatusNameDropApproved, "", nil, 1); err != nil {
 		t.Fatalf("Decide: %v", err)
 	}
+	e.assertIntroWriteReadsBack(t, id, "intro_request.decided", "update")
 	if err := e.store.Complete(e.asUser(e.requester), id, nil, 2); err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
+	e.assertIntroWriteReadsBack(t, id, "intro_request.completed", "update")
 
 	var status string
 	var introducedAt, nameDroppedAt *time.Time

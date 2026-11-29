@@ -67,6 +67,20 @@ func TestDemoteReversesAPromotionThatCreatedTheContact(t *testing.T) {
 	if !archived || from != nil {
 		t.Errorf("created contact archived=%t converted_from=%v; want archived with the lineage nulled", archived, from)
 	}
+	var leadXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT l.xmin::text, a.xmin::text, o.xmin::text
+		  FROM lead l
+		  JOIN audit_log a ON a.entity_type = 'lead' AND a.entity_id = l.id AND a.action = 'demote'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE l.id = $1 AND o.envelope->>'type' = 'lead.demoted' AND o.envelope #>> '{entity,id}' = l.id::text`,
+		lead).Scan(&leadXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the demotion with its audit row: %v", err)
+	}
+	if auditXact != leadXact || eventXact != leadXact {
+		t.Errorf("the lead, audit and event were written by transactions %s, %s and %s; they must be one",
+			leadXact, auditXact, eventXact)
+	}
 
 	// The undo of an undo is not a thing: a second demote finds nothing to reverse.
 	var notPromoted *NotPromotedError
