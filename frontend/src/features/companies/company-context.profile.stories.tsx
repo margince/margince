@@ -54,7 +54,9 @@ export const ManualSetupReady: Story = {
     );
     await waitFor(() =>
       expect(
-        canvas.getByRole("button", { name: /Create company context/ }),
+        canvas.getByRole("button", {
+          name: englishCopy["settings.companyCreateWorkspace"],
+        }),
       ).toBeEnabled(),
     );
   },
