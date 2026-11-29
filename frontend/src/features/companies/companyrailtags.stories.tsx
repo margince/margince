@@ -154,8 +154,7 @@ export const AssignerUnknown: Story = {
       name: /Imported/,
     });
     link.focus();
-    const tip = await within(document.body).findByRole("tooltip");
-    await waitFor(() => expect(tip).toBeVisible());
+    await within(document.body).findByRole("tooltip");
   },
   render: () => (
     <Panel

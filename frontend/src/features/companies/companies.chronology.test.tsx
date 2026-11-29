@@ -29,6 +29,7 @@ const withheld: Company360 = {
 };
 
 function History({ view }: Readonly<{ view: Company360 }>) {
+  const zone = useViewerZone();
   const { slots } = useChronologySlots({
     company,
     view,
@@ -38,7 +39,9 @@ function History({ view }: Readonly<{ view: Company360 }>) {
   return (
     <>
       {slots.timelineHeader}
-      {slots.timelineNotice}
+      {slots.timelineNotice ?? (
+        <GroupedTimelineList groups={slots.timelineGroups ?? []} zone={zone} />
+      )}
     </>
   );
 }
@@ -115,24 +118,6 @@ describe("the Threads cut of a company history", () => {
   });
 });
 
-function ThreadList({ view }: Readonly<{ view: Company360 }>) {
-  const zone = useViewerZone();
-  const { slots } = useChronologySlots({
-    company,
-    view,
-    loading: false,
-    active: true,
-  });
-  return (
-    <>
-      {slots.timelineHeader}
-      {slots.timelineNotice ?? (
-        <GroupedTimelineList groups={slots.timelineGroups ?? []} zone={zone} />
-      )}
-    </>
-  );
-}
-
 describe("a thread the Threads cut reads", () => {
   it("is listed, and the cut is not called empty", async () => {
     const user = userEvent.setup();
@@ -168,17 +153,7 @@ describe("a thread the Threads cut reads", () => {
       },
       { activity: ["read"] },
     );
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <LocaleProvider initial="en">
-          <ThreadList view={company360} />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
+    draw(company360);
 
     await user.click(await screen.findByRole("button", { name: "Threads" }));
 

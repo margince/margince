@@ -476,6 +476,7 @@ describe("the left column's sections", () => {
     );
     expect(dialog.queryByRole("textbox", { name: "Job title" })).toBeNull();
     const city = dialog.getByRole("textbox", { name: "City" });
+    expect(city).toHaveValue("Berlin");
     await user.clear(city);
     await user.type(city, "Hamburg");
     await user.click(dialog.getByRole("button", { name: "Save" }));

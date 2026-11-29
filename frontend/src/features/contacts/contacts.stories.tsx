@@ -142,7 +142,7 @@ export const ContactsListCopyOnRowHover: Story = {
     );
   },
   play: async () => {
-    // browser: css-visibility, only the hovered row shows its copy glyph
+    // state: the hover over a row, which no prop sets
     const address = await screen.findByText("jonas.keller@brandt.example");
     await userEvent.hover(address);
   },

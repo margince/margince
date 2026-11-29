@@ -3,20 +3,20 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import { LocaleProvider } from "../../i18n";
-import { stubWithSession } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { ContactTimelineTab } from "./contacttabs";
 
 type Contact360 = components["schemas"]["Contact360"];
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanup);
 
 const CAPTURED = {
   source: "manual",
@@ -49,19 +49,19 @@ function viewOf(attachable: boolean): Contact360 {
   };
 }
 
+// A reader who holds activity:create, on a contact they may or may not attach
+// to. The client is returned so a test can wait for the session to be read.
 function show(attachable: boolean) {
-  stubWithSession({}, { activity: ["read", "create"] });
+  installFetchStub({ "GET /me": meRoute({ activity: ["read", "create"] }) });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <LocaleProvider initial="en">
-        <ContactTimelineTab contactId="p-1" view={viewOf(attachable)} />
-      </LocaleProvider>
-    </QueryClientProvider>,
+    <StoryProviders client={client}>
+      <ContactTimelineTab contactId="p-1" view={viewOf(attachable)} />
+    </StoryProviders>,
   );
+  return client;
 }
 
 it("offers Reply on a mail of a contact the reader may attach to", async () => {
@@ -71,8 +71,10 @@ it("offers Reply on a mail of a contact the reader may attach to", async () => {
 });
 
 it("offers no Reply on a contact the reader may only read", async () => {
-  show(false);
+  const client = show(false);
 
-  await screen.findByRole("button", { name: "Threads" });
+  // Only the session read sets this: Reply is withheld by the contact, not by
+  // a session that has not arrived.
+  await waitFor(() => expect(client.getQueryData(["me"])).toBeDefined());
   expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
 });
