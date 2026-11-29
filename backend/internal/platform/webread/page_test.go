@@ -191,6 +191,17 @@ func TestSitemapEntryParsing(t *testing.T) {
 			},
 		},
 		{
+			"an image extension's nested loc never replaces the page's own",
+			`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+				xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+				<url><loc>https://acme.example/services</loc>
+					<image:image><image:loc>https://acme.example/hero.jpg</image:loc></image:image>
+					<priority>0.8</priority></url>
+				<url><image:loc>https://acme.example/orphan.jpg</image:loc></url>
+			</urlset>`,
+			[]SitemapEntry{{Loc: "https://acme.example/services", Priority: 0.8}},
+		},
+		{
 			"an empty urlset yields nothing",
 			`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>`,
 			nil,

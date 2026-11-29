@@ -76,7 +76,11 @@ func parseSitemapEntries(body string) ([]SitemapEntry, error) {
 	decoder := xml.NewDecoder(strings.NewReader(body))
 	var entries []SitemapEntry
 	current := SitemapEntry{Priority: defaultSitemapPriority}
-	var field, text strings.Builder
+	// Metadata is read only from the entry's direct children in its own
+	// namespace: an image or video extension nests a <loc> of its own there.
+	var entry *xml.Name
+	depth, entryDepth := 0, 0
+	var text strings.Builder
 	for {
 		token, err := decoder.Token()
 		if errors.Is(err, io.EOF) {
@@ -87,24 +91,25 @@ func parseSitemapEntries(body string) ([]SitemapEntry, error) {
 		}
 		switch element := token.(type) {
 		case xml.StartElement:
-			field.Reset()
+			depth++
 			text.Reset()
-			field.WriteString(element.Name.Local)
+			if entry == nil && (element.Name.Local == "url" || element.Name.Local == "sitemap") {
+				entry, entryDepth = &element.Name, depth
+			}
 		case xml.CharData:
 			text.Write(element)
 		case xml.EndElement:
-			switch element.Name.Local {
-			case "url", "sitemap":
+			switch {
+			case entry != nil && depth == entryDepth:
 				if current.Loc != "" {
 					entries = append(entries, current)
 				}
 				current = SitemapEntry{Priority: defaultSitemapPriority}
-			default:
-				if field.String() == element.Name.Local {
-					current.setField(element.Name.Local, strings.TrimSpace(text.String()))
-				}
+				entry = nil
+			case entry != nil && depth == entryDepth+1 && element.Name.Space == entry.Space:
+				current.setField(element.Name.Local, strings.TrimSpace(text.String()))
 			}
-			field.Reset()
+			depth--
 			text.Reset()
 		}
 	}

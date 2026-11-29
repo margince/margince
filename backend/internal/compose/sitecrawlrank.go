@@ -62,26 +62,33 @@ func pathDepth(rawURL string) int {
 	return depth
 }
 
+// sitemapNudgeSpan bounds a sitemap nudge, and rankStride spaces the path ranks
+// far enough apart that no nudge reaches from one rank into the next.
+const (
+	sitemapNudgeSpan = 8
+	rankStride       = 2 * sitemapNudgeSpan
+)
+
 func candidatePriority(cand crawlCandidate) int {
 	if cand.probe {
-		return priProbe
+		return priProbe * rankStride
 	}
 	if boilerplatePath(cand.url) {
-		return priBoilerplate
+		return priBoilerplate * rankStride
 	}
 	pri, classified := kindPriority[classifyKind(cand.url)]
 	if !classified {
 		pri = priOther
 	}
-	pri -= (pathDepth(cand.url) - 1) * depthDemotion
-	if !classified {
-		// After the depth demotion, because /p/10428 is already two segments
-		// deep and the demotion alone floors every such URL at the same rank.
-		pri += cand.sitemapNudge
-	}
 	// A deep page still outranks a blog archive: boilerplate is the only
 	// band below everything, and depth alone never demotes into it.
-	return max(pri, priBoilerplate+1)
+	pri = max(pri-(pathDepth(cand.url)-1)*depthDemotion, priBoilerplate+1)
+	// The path rank decides first, and within one rank a recognized page leads;
+	// the nudge only orders the opaque URLs that share a rank.
+	if classified {
+		return pri*rankStride + sitemapNudgeSpan
+	}
+	return pri*rankStride + min(max(cand.sitemapNudge, 1-sitemapNudgeSpan), sitemapNudgeSpan-1)
 }
 
 // legalIdentityPath recognizes pages that can plausibly state the

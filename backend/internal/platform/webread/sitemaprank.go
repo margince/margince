@@ -4,9 +4,8 @@
 package webread
 
 // What a sitemap's own metadata says about how much a page matters. The crawl
-// adds the result to the rank of a URL its path classifier could not place.
-// The shift stays below the lowest page-kind band there, so it reorders the
-// unclassified tail and never outranks a page the path vocabulary recognizes.
+// uses it only to order unclassified URLs that share one path rank. So it never
+// lifts a URL above a page the path vocabulary recognizes.
 
 import (
 	"math"
