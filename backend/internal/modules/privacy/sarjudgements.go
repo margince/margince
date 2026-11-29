@@ -147,11 +147,11 @@ func subjectOwnChannelAccounts(ctx context.Context, tx pgx.Tx, contactID ids.Con
 	if err != nil {
 		return nil, nil, err
 	}
-	providers, accounts := channelIdentityPairs(held)
+	providers, accounts, scopes := channelIdentityScopes(held)
 	rows, err := tx.Query(ctx, `
-		SELECT provider, account, ''::text FROM (
-			SELECT provider, account FROM unnest($2::text[], $3::text[]) AS t(provider, account)
-			EXCEPT `+rivalHeldChannelAccounts+`) kept`, contactID, providers, accounts)
+		SELECT provider, account, scope FROM (
+			SELECT provider, account, scope FROM unnest(@providers::text[], @accounts::text[], @scopes::text[]) AS t(provider, account, scope)
+			EXCEPT `+rivalHeldChannelAccounts+`) kept`, pgx.NamedArgs{sqlArgSubject: contactID, sqlArgProviders: providers, sqlArgAccounts: accounts, "scopes": scopes})
 	if err != nil {
 		return nil, nil, fmt.Errorf("dropping chat accounts another contact holds: %w", err)
 	}

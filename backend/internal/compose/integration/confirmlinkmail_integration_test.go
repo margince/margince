@@ -39,7 +39,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // confirmLinkToken returns the token from the most recently sealed confirm link.
@@ -64,7 +63,7 @@ func confirmLinkToken(t *testing.T, e *apptest.AppEnv) string {
 	// The installation's own workspace, which is the one a vault entry is
 	// scoped to: the seal ran inside a request bound to it.
 	var workspace ids.UUID
-	if err := e.Pool.QueryRow(ctx, `SELECT id FROM workspace ORDER BY created_at LIMIT 1`).
+	if err := e.Pool.QueryRow(ctx, `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).
 		Scan(&workspace); err != nil {
 		t.Fatalf("reading the installation workspace: %v", err)
 	}
@@ -140,6 +139,5 @@ func stagedConfirmSubject(t *testing.T, c *consentEnv) string {
 // goes through WithTx like every other write in this tree.
 func installationContext(t *testing.T, c *consentEnv) context.Context {
 	t.Helper()
-	return principal.WithWorkspaceID(context.Background(),
-		apptest.InstallationWorkspaceUUID(context.Background(), t, c.Pool))
+	return context.Background()
 }

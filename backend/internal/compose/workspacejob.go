@@ -10,42 +10,33 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/modules/identity"
-	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// bindInstallation is the one decision about which workspace a job runs in.
-// River runs it as worker middleware around every job (installationBinding),
-// so no worker binds its own.
+// bindInstallation is the one decision whether a job may run: the installation
+// has one live company. River runs it as worker middleware around every
+// job (installationBinding), so no worker checks for itself.
 //
-// It looks the workspace up on every call and keeps nothing between jobs: a
+// It looks the company up on every call and keeps nothing between jobs: a
 // cached answer would outlive a change of the installation's company. It fails
-// when no workspace is live, and the job then does not run.
-//
-// Some stores still read the workspace off the context, as an audit entity id,
-// a blob key or an advisory-lock name. Without the binding those would carry a
-// zero id with nothing to fail on.
+// when no company is live, and the job then does not run. The context comes back
+// unchanged, because a store that names the company asks its own handle.
 func bindInstallation(ctx context.Context, pool *pgxpool.Pool) (context.Context, error) {
-	ws, err := identity.NewService(pool).InstallationWorkspace(ctx)
-	if err != nil {
+	if _, err := identity.NewService(pool).InstallationWorkspace(ctx); err != nil {
 		return nil, err
 	}
-	return principal.WithWorkspaceID(ctx, ws.UUID), nil
+	return ctx, nil
 }
 
-// everyWorkspaceKinds are the jobs that clean up data in every workspace row,
-// archived ones included, and so must run when no company is live. They run
-// through runEveryWorkspacePass, which reads the rows itself, so the binding
-// leaves them alone. TestEveryWorkspaceKindsRunTheEveryWorkspacePass holds the
+// cleanupKinds are the jobs that clean up what the installation stores, an
+// earlier company's data included, and so must run when no company is live.
+// They run through runCleanupPass, so the binding leaves them alone. TestCleanupKindsRunTheCleanupPass holds the
 // list to the workers.
-var everyWorkspaceKinds = map[string]bool{
-	IdempotencyRetentionArgs{}.Kind():   true,
-	CaptureTraceSweepArgs{}.Kind():      true,
-	ChatClarificationSweepArgs{}.Kind(): true,
-	StoredObjectReapArgs{}.Kind():       true,
-	SuppressionJournalArgs{}.Kind():     true,
+var cleanupKinds = map[string]bool{
+	IdempotencyRetentionArgs{}.Kind(): true,
+	CaptureTraceSweepArgs{}.Kind():    true,
+	StoredObjectReapArgs{}.Kind():     true,
+	SuppressionJournalArgs{}.Kind():   true,
 }
 
 // searchBoundKinds bind a workspace through the search store. With no live
@@ -58,19 +49,9 @@ var searchBoundKinds = map[string]bool{
 // installationBinding is the jobs.Config.BindWorkspace of the worker client.
 func installationBinding(pool *pgxpool.Pool) jobs.BindWorkspace {
 	return func(ctx context.Context, job *rivertype.JobRow) (context.Context, error) {
-		if everyWorkspaceKinds[job.Kind] || searchBoundKinds[job.Kind] {
+		if cleanupKinds[job.Kind] || searchBoundKinds[job.Kind] {
 			return ctx, nil
 		}
 		return bindInstallation(ctx, pool)
 	}
-}
-
-// boundWorkspace reads the workspace installationJobCtx bound, for a worker
-// that hands it to a store which still takes one.
-func boundWorkspace(ctx context.Context) (ids.UUID, error) {
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return ids.UUID{}, database.ErrNoWorkspace
-	}
-	return ws, nil
 }

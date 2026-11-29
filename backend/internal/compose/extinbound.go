@@ -216,14 +216,13 @@ func (h *inboundHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// carry it: a slug that named the workspace would let an anonymous caller
 	// choose which tenant its own request ran in.
 	//
-	// InstallationWorkspace CACHES a successful lookup, so a second workspace
-	// appearing later keeps serving the cached one. That is a property of the
-	// resolver and not of this edge, stated here because a reader tracing an
-	// anonymous request's tenant will want to know it.
+	// A handle trusts a successful lookup for a short window
+	// (database.InstallationRecheck), so a company that went away is noticed
+	// within that window. That is a property of the handle, stated here because
+	// a reader tracing an anonymous request's tenant will want to know it.
 	//
-	// Both failures — not bootstrapped, and more than one workspace — answer
-	// ONE opaque 500. They are indistinguishable deployment faults to a caller,
-	// and naming which one it is tells a stranger the shape of the installation.
+	// Every failure answers one opaque 500. They are deployment faults to a
+	// caller, and naming which one tells a stranger the shape of the installation.
 	ws, err := h.resolve(r.Context())
 	if err != nil {
 		h.log.ErrorContext(r.Context(), "inbound: resolving the installation's workspace",
@@ -252,7 +251,6 @@ func (h *inboundHandler) invoke(
 	endpoint extension.InboundEndpoint,
 	req extension.InboundRequest,
 ) (extension.InboundOutcome, error) {
-	ctx = principal.WithWorkspaceID(ctx, ws.UUID)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector,
 		ID:   "connector:ext:" + string(u.name),

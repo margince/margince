@@ -30,3 +30,21 @@ func TestOnlyAnUnscopedWhatsAppPhoneReachesThePhoneFields(t *testing.T) {
 		})
 	}
 }
+
+func TestChannelMatchingCarriesOnlyAPhoneBasedWhatsAppIdentityIntoThePhoneLane(t *testing.T) {
+	for _, identity := range []connector.ChannelIdentity{
+		{Provider: "whatsapp", ChannelUserID: "491701234567"},
+		{Provider: "whatsapp", AccountScope: "business", ChannelUserID: "491701234567"},
+		{Provider: "telegram", ChannelUserID: "491701234567"},
+		{Provider: "zalo_oa", AccountScope: "oa", ChannelUserID: "491701234567"},
+	} {
+		candidate := channelCandidate(EnsureChannelCounterpartyInput{Identity: identity}, "Customer")
+		wantPhone := whatsAppPhone(identity)
+		if wantPhone == "" && len(candidate.Phones) != 0 {
+			t.Fatalf("opaque identity %+v became phone candidate %+v", identity, candidate.Phones)
+		}
+		if wantPhone != "" && (len(candidate.Phones) != 1 || candidate.Phones[0] != wantPhone) {
+			t.Fatalf("phone candidate = %+v, want %s", candidate.Phones, wantPhone)
+		}
+	}
+}

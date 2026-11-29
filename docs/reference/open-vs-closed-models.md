@@ -40,7 +40,7 @@ The standard is Google Gemini.
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0037 | $0.0010 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0001 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0039 | $0.0007 |
-| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0061 | $0.0017 |
+| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0061 | $0.0017 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0003 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0006 | $0.0001 |
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0002 |

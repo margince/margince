@@ -6,7 +6,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## company
 
-46 columns · primary key `(id)` · referenced by 50 foreign keys
+46 columns · primary key `(id)` · referenced by 51 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -581,7 +581,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## contact
 
-50 columns · primary key `(id)` · referenced by 50 foreign keys
+50 columns · primary key `(id)` · referenced by 51 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -729,7 +729,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 | Columns | Table | When the parent goes |
 |---|---|---|
-| `contact_id` | `contact` | deleting the parent deletes this row |
+| `contact_id` | `contact` | the parent cannot be deleted while this row points at it |
 | `legal_entity_id` | `legal_entity` | the parent cannot be deleted while this row points at it |
 
 **Rules**
@@ -815,7 +815,6 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 - `contact_channel_identity_pkey`: `unique, btree (id)`
 - `idx_contact_channel_identity_contact`: `btree (contact_id)`
-- `uq_contact_channel_identity`: `unique, btree (provider, channel_user_id) WHERE (archived_at IS NULL)`
 - `uq_contact_channel_identity_scoped`: `unique, btree (provider, account_scope, channel_user_id) WHERE (archived_at IS NULL)`
 
 **Triggers**
@@ -1410,7 +1409,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## lead
 
-51 columns · primary key `(id)` · referenced by 20 foreign keys
+51 columns · primary key `(id)` · referenced by 21 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

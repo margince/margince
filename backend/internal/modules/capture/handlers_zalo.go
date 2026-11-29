@@ -91,7 +91,7 @@ func (h ChannelHandlers) CreateZaloOAConnection(w http.ResponseWriter, r *http.R
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, wireZaloOAConnection(conn))
+	httperr.WriteJSON(w, http.StatusCreated, h.wireZaloOAConnection(conn))
 }
 
 // ListZaloOAConnections returns the connected Official Accounts.
@@ -106,7 +106,7 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	}
 	data := make([]crmcontracts.ZaloOAConnection, 0, len(conns))
 	for _, c := range conns {
-		data = append(data, wireZaloOAConnection(c))
+		data = append(data, h.wireZaloOAConnection(c))
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data})
 }
@@ -120,12 +120,12 @@ func (h ChannelHandlers) UpdateZaloOAConnectionVisibility(w http.ResponseWriter,
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	conn, err := h.store.ChangeZaloOAVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm)
+	conn, err := h.store.ChangeZaloOAVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm, requestedReaderTeam(req.ReaderTeamId))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, wireZaloOAConnection(conn))
+	httperr.WriteJSON(w, http.StatusOK, h.wireZaloOAConnection(conn))
 }
 
 // DisconnectZaloOAConnection withdraws an Official Account and destroys its secrets.
@@ -140,14 +140,16 @@ func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *ht
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
+func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
 	out := crmcontracts.ZaloOAConnection{
-		Id:           openapi_types.UUID(c.ID),
+		Id:             openapi_types.UUID(c.ID),
+		LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,
 		Status:       crmcontracts.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:  c.ConnectedAt,
+		WebhookUrl:   h.webhookURL("/v1/channel-events/zalo-oa"),
 		SeatId:       optionalUUID(c.SeatID),
 		ReaderTeamId: optionalUUID(c.ReaderTeam),
 	}

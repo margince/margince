@@ -132,22 +132,6 @@ func (e *Env) SeedPartnerCompany(t *testing.T, name string, tier *string, owner 
 	return company
 }
 
-// SeedCompanyAs creates an ownerless company in a SECOND workspace, under
-// that workspace's own context — unlike SeedCompany, which always writes the
-// harness's primary workspace as e.Admin().
-//
-// It names the workspace as well as the ctx because the row lands wherever the
-// STORE is bound: the harness's own store would stamp the second tenant's ids
-// into the first tenant's transaction, which RLS refuses.
-func (e *Env) SeedCompanyAs(ctx context.Context, t *testing.T, ws ids.UUID, name string) ids.UUID {
-	t.Helper()
-	company, err := e.ContactsFor(ws).CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: name})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return ids.UUID(company.Id)
-}
-
 // SeedDeal creates a deal owned by the given user, acting as admin.
 func (e *Env) SeedDeal(t *testing.T, name string, pipeline ids.PipelineID, stage ids.StageID, owner *ids.UUID) ids.UUID {
 	t.Helper()

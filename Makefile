@@ -40,7 +40,7 @@ ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-en
   make-target-parity test-make-target-parity contract-breaking-check \
   test-contract-frontend-drift migration-versions test-migration-versions \
   style-baseline-shrinks test-style-baseline-shrinks \
-  test-lanes env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
+  test-lanes test-census-changed-packages env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
   no-jurisdiction test-no-jurisdiction \
@@ -1600,6 +1600,10 @@ test-lanes:
 ## it read every file and when its comment stripper read none of them — an awk
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
+
+.PHONY: test-census-changed-packages
+test-census-changed-packages:
+	@bash scripts/census-changed-packages.test.sh
 
 ## env-reads — OPS-CFG-2: configuration is read once at the composition root,
 ## never by a package below it (ratcheted via scripts/env-read-waivers.txt;

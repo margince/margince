@@ -22,7 +22,8 @@ approval.preference_changed
 attachment.archived
 attachment.created
 attachment.restored
-attachment.updated
+chat_link.status_changed
+chat_member_grant.disconnected
 coldstart.rejected
 company.archived
 company.erased

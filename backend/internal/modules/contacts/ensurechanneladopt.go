@@ -46,78 +46,43 @@ func channelCandidate(in EnsureChannelCounterpartyInput, name string) ContactCan
 		FullName:          name,
 		ChannelIdentities: []connector.ChannelIdentity{in.Identity},
 	}
+	if phone := whatsAppPhone(in.Identity); phone != "" {
+		c.Phones = []string{phone}
+	}
 	if in.CorroboratingEmail != "" {
 		c.Emails = []string{in.CorroboratingEmail}
 	}
 	return c
 }
 
-// adoptEmailRoutedIncumbent binds this account to the human the ADDRESS found —
-// someone already captured from mail, who holds no binding for this account yet.
-//
-// It is a sibling of offerChannelContact rather than a branch inside the
-// resolver: both settle who the contact is and bind the account to them, and the
-// difference — one mints, one adopts — is exactly what a reader needs held
-// apart.
-//
-// Nothing writes the address here. The email lane MATCHED, so it is already on
-// the incumbent by definition; an insert would collide with uq_contact_email_dedupe
-// on every message from this sender, and an audit row would claim a change that
-// did not happen.
-//
-// Visibility is deliberately left alone. A mail-captured incumbent is
-// owner-visible, and adopting does not widen that: a stranger's direct message
-// must not be able to publish a rep's privately captured contact to the whole
-// workspace.
-func (s *Store) adoptEmailRoutedIncumbent(
+// Adoption binds the channel to the contact an exact address matched without
+// changing the contact's visibility or rewriting that address.
+func (s *Store) adoptAddressRoutedIncumbent(
 	ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput,
 	match ContactResolution, res *EnsureChannelCounterpartyResult,
 ) error {
-	// The ladder read is not the last word on WHICH row this is: a merge
-	// committing between that read and this write retires the incumbent, and a
-	// binding left on the retired row is a reply route nobody opens while the
-	// activity link — settled separately by linkActivityToContact — points at the
-	// survivor. One hop is enough; a merge repoints rather than chains.
+	// A merge can retire the address match before binding, so settle under lock.
 	var canonical ids.ContactID
 	if err := tx.QueryRow(ctx,
 		`SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1 FOR UPDATE`,
 		match.ContactID).Scan(&canonical); err != nil {
 		return fmt.Errorf("contacts: settling the contact this channel account belongs to: %w", err)
 	}
+	// The identity index settles races with writers outside the subject lock.
 	bound, err := ResolveOrCreateChannelIdentity(ctx, tx, canonical, in.Identity)
 	if err != nil {
 		return err
 	}
-	// The account may already belong to somebody else. Not to a concurrent
-	// message from this same sender — those serialize on the subject lock above,
-	// so a second one sees the winner's binding in the ladder and never reaches
-	// here — but to any writer that binds outside that lock. The database is the
-	// arbiter, so the account's real owner is what came back, never the row this
-	// call proposed.
 	res.ContactID = bound
 	res.Conflict = match.Conflict
+	// The established account wins; its disagreement still needs review.
 	if bound != canonical {
-		// Losing that race leaves the committed state as a disagreement the
-		// ladder could not have reported: its channel lane read BEFORE the
-		// rival's binding existed, so match.Conflict is nil and nothing would
-		// raise an identity review. Two records now describe one human — the
-		// address found one, the account belongs to the other — which is the
-		// duplicate this whole path exists to prevent, arriving by the one route
-		// the resolver cannot see. Naming it here is what puts it in front of
-		// somebody.
-		//
-		// The binding routes, per ladder precedence: an established channel
-		// binding outranks a shared address.
 		res.Conflict = &LaneConflict{
 			RoutedTo: bound, Rival: canonical,
-			RoutedLane: laneChannelIdentity, RivalLane: LaneEmail,
+			RoutedLane: laneChannelIdentity, RivalLane: match.MatchedLane,
 		}
 		return nil
 	}
-	// The image names the ACCOUNT, not just its provider. This is the one record
-	// that a channel account was attached to a contact who already existed, and
-	// "a dispact identity was bound" cannot answer the question an auditor
-	// actually brings to it — which account now reaches this human.
 	return auditChannelIdentityChange(ctx, tx, canonical,
 		nil, map[string]any{fieldChannelIdentity: channelIdentityKey(in.Identity)})
 }

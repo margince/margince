@@ -38,6 +38,7 @@ func (a WhatsAppIngestArgs) Connection() ids.UUID { return a.ConnectionID }
 // call, so this option may come before WithKeyvault.
 func WithWhatsAppEdge(inserter *jobs.Runner) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
+		s.channelHandlers = s.WithChatRetry(chatEventRetry(inserter))
 		db := InstallationDB(pool)
 		s.whatsAppEventHandlers = capture.NewWhatsAppEventHandlers(&whatsappedge.Receiver{
 			Endpoints: capture.NewWhatsAppEdge(db, func() keyvault.Vault { return s.vault }, s.log),

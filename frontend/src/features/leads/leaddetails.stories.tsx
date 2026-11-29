@@ -54,16 +54,19 @@ const linked: Lead = {
   },
 };
 
+const LEAD_EDITOR: Parameters<typeof meRoute>[0] = {
+  lead: ["read", "update"],
+  company: ["read"],
+};
+const NO_TAGS = { data: [] };
+
 function page(
   lead: Lead,
   locale: Locale = "en",
   companyName?: string,
   listsOn = false,
-  allow: Parameters<typeof meRoute>[0] = {
-    lead: ["read", "update"],
-    company: ["read"],
-  },
-  tags: unknown = { data: [] },
+  allow: Parameters<typeof meRoute>[0] = LEAD_EDITOR,
+  tags: unknown = NO_TAGS,
 ) {
   return () => {
     installFetchStub({

@@ -8179,6 +8179,7 @@ func (e ConnectorAppSource) Valid() bool {
 // Defines values for ConnectorAppRedirectUriPurpose.
 const (
 	ConnectorAppRedirectUriPurposeCalendarConnect  ConnectorAppRedirectUriPurpose = "calendar_connect"
+	ConnectorAppRedirectUriPurposeChannelConnect   ConnectorAppRedirectUriPurpose = "channel_connect"
 	ConnectorAppRedirectUriPurposeDocumentsConnect ConnectorAppRedirectUriPurpose = "documents_connect"
 	ConnectorAppRedirectUriPurposeExtensionConnect ConnectorAppRedirectUriPurpose = "extension_connect"
 	ConnectorAppRedirectUriPurposeMailboxConnect   ConnectorAppRedirectUriPurpose = "mailbox_connect"
@@ -8190,6 +8191,8 @@ const (
 func (e ConnectorAppRedirectUriPurpose) Valid() bool {
 	switch e {
 	case ConnectorAppRedirectUriPurposeCalendarConnect:
+		return true
+	case ConnectorAppRedirectUriPurposeChannelConnect:
 		return true
 	case ConnectorAppRedirectUriPurposeDocumentsConnect:
 		return true
@@ -34829,6 +34832,9 @@ type Activity struct {
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
+	// MeetingNotes Internal meeting notes, separate from the calendar description and from any transcript. Earlier rep-authored calendar notes are resolved here from their audit proof. Earlier rep-authored calendar notes are resolved here from their audit proof. Visible only with the meeting content. An empty string clears earlier notes.
+	MeetingNotes *string `json:"meeting_notes,omitempty"`
+
 	// MeetingNotesConnection A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
 	MeetingNotesConnection *ActivityMeetingNotesConnection `json:"meeting_notes_connection,omitempty"`
 
@@ -42533,6 +42539,8 @@ type ChannelProviderEntryCredentialModel string
 
 // ChannelProviderSetup defines model for ChannelProviderSetup.
 type ChannelProviderSetup struct {
+	// AppManifest Downloadable Slack app configuration without credentials.
+	AppManifest    *string              `json:"app_manifest,omitempty"`
 	CallbackUrl    string               `json:"callback_url"`
 	Configured     bool                 `json:"configured"`
 	EventsUrl      string               `json:"events_url"`
@@ -42575,6 +42583,12 @@ type ChannelUncertainDeliveryState string
 
 // ChannelVerbosity How much Margince posts into a linked channel.
 type ChannelVerbosity string
+
+// ChatCaptureRetryResponse defines model for ChatCaptureRetryResponse.
+type ChatCaptureRetryResponse struct {
+	// Retried Events queued for another attempt.
+	Retried int `json:"retried" minimum:"0"`
+}
 
 // ChatEpisode The source metadata of a channel recap. Source URLs are withheld from ordinary activity reads;
 // obtain a short-lived authorized link through the chat-source endpoint.
@@ -48804,7 +48818,7 @@ type CreateActivityRequest struct {
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
 
-	// RecordsMeetingId A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting that no longer owes its outcome is refused with 422 on `records_meeting_id`. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
+	// RecordsMeetingId A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open or held meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting marked canceled or no-show is refused with 422 on `records_meeting_id`. A held meeting keeps its existing outcome. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
 	RecordsMeetingId *openapi_types.UUID `json:"records_meeting_id,omitempty"`
 
 	// RemindAt Task only. When the reminder comes due. From that instant, for up to 30 days, the task leads its assignee's own Worklist with the reason `reminder_due`, and `GET /v1/activities?reminder_due=true` lists it for them. Nobody else is reminded, and a task with no assignee reminds nobody. Moving `due_at` on a task whose reminder has passed clears this field, unless the same patch names it.
@@ -61384,6 +61398,10 @@ type MessengerConversation struct {
 	Kind          MessengerConversationKind    `json:"kind"`
 	Members       []MessengerMember            `json:"members"`
 	Name          string                       `json:"name"`
+	SourceUrl     *string                      `json:"source_url,omitempty"`
+
+	// SupportsOutcomeDraft False when provider limits prevent a verified on-demand summary.
+	SupportsOutcomeDraft *bool `json:"supports_outcome_draft,omitempty"`
 
 	// SupportsThreads Whether this conversation supports native thread replies.
 	SupportsThreads *bool `json:"supports_threads,omitempty"`
@@ -61425,19 +61443,37 @@ type MessengerMembers struct {
 
 // MessengerMessage defines model for MessengerMessage.
 type MessengerMessage struct {
-	At      time.Time `json:"at"`
-	Author  string    `json:"author"`
-	Deleted bool      `json:"deleted"`
-	Edited  bool      `json:"edited"`
-	Id      string    `json:"id"`
-	RootId  string    `json:"root_id"`
-	Text    string    `json:"text"`
+	At     time.Time `json:"at"`
+	Author string    `json:"author"`
+
+	// ContentIncomplete Some rich content or attachment contents were not read.
+	ContentIncomplete *bool   `json:"content_incomplete,omitempty"`
+	Deleted           bool    `json:"deleted"`
+	Edited            bool    `json:"edited"`
+	Id                string  `json:"id"`
+	ReplyCount        *int    `json:"reply_count,omitempty" maximum:"1000000" minimum:"0"`
+	RootId            string  `json:"root_id"`
+	SourceUrl         *string `json:"source_url,omitempty"`
+	Text              string  `json:"text"`
 }
 
 // MessengerOpenRequest defines model for MessengerOpenRequest.
 type MessengerOpenRequest struct {
 	ConversationId *string   `json:"conversation_id,omitempty"`
 	Members        *[]string `json:"members,omitempty"`
+}
+
+// MessengerOutcomeDraft defines model for MessengerOutcomeDraft.
+type MessengerOutcomeDraft struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
+// MessengerOutcomeDraftRequest defines model for MessengerOutcomeDraftRequest.
+type MessengerOutcomeDraftRequest struct {
+	ConversationId string   `json:"conversation_id"`
+	MessageIds     []string `json:"message_ids" unique:"items"`
+	RootId         *string  `json:"root_id,omitempty"`
 }
 
 // MessengerPage defines model for MessengerPage.
@@ -61463,6 +61499,13 @@ type MessengerSendRequest struct {
 	RequestId             openapi_types.UUID  `json:"request_id"`
 	RootId                *string             `json:"root_id,omitempty"`
 	Text                  string              `json:"text"`
+}
+
+// MessengerService defines model for MessengerService.
+type MessengerService struct {
+	ActiveProvider *MessengerProvider   `json:"active_provider,omitempty"`
+	HistoryProfile *SlackHistoryProfile `json:"history_profile,omitempty"`
+	Providers      []MessengerProvider  `json:"providers"`
 }
 
 // MessengerSetup defines model for MessengerSetup.
@@ -72840,9 +72883,21 @@ type TelegramBusinessConnection struct {
 	// ApprovedAt When an admin approved the link; absent until then.
 	ApprovedAt *time.Time `json:"approvedAt,omitempty"`
 
+	// CanAskColleagues Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince.
+	CanAskColleagues *bool `json:"canAskColleagues,omitempty"`
+
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time          `json:"connectedAt"`
 	Id          openapi_types.UUID `json:"id"`
+
+	// LastErrorClass Class of a processing failure or retained failed work.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent successfully processed business event.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent admitted business event.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
 	MailVisibility *TelegramBusinessConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -73228,6 +73283,9 @@ type UpdateActivityRequest struct {
 
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
+
+	// MeetingNotes Internal meeting notes, separate from the calendar description and from any transcript. Visible only with the meeting content. An empty string clears earlier notes.
+	MeetingNotes *string `json:"meeting_notes,omitempty"`
 
 	// MeetingStatus How the meeting went, set AFTER it happened. Meeting only, and 422 with a
 	// `field_not_valid_for_kind` fault on the field otherwise — the same refusal create
@@ -74683,6 +74741,9 @@ type UpdateTelegramBusinessConnectionVisibilityRequest struct {
 
 	// MailVisibility `classified` is refused with `422`.
 	MailVisibility UpdateTelegramBusinessConnectionVisibilityRequestMailVisibility `json:"mail_visibility"`
+
+	// ReaderTeamId The team that reads the account. Omit to keep the current team.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 }
 
 // UpdateTelegramBusinessConnectionVisibilityRequestMailVisibility `classified` is refused with `422`.
@@ -74749,6 +74810,20 @@ type UpdateWebhookSubscriptionRequest struct {
 
 // UpdateWebhookSubscriptionRequestState defines model for UpdateWebhookSubscriptionRequest.State.
 type UpdateWebhookSubscriptionRequestState string
+
+// UpdateWhatsAppCredentialsRequest defines model for UpdateWhatsAppCredentialsRequest.
+type UpdateWhatsAppCredentialsRequest struct {
+	AccessToken string `json:"accessToken"`
+	AppSecret   string `json:"appSecret"`
+}
+
+// UpdateZaloOACredentialsRequest defines model for UpdateZaloOACredentialsRequest.
+type UpdateZaloOACredentialsRequest struct {
+	AccessToken  string `json:"accessToken"`
+	AppSecret    string `json:"appSecret"`
+	OaSecretKey  string `json:"oaSecretKey"`
+	RefreshToken string `json:"refreshToken"`
+}
 
 // UpsertPartnerRequest Send `partner_kinds`, or the deprecated `partner_role`; one of the two is required (422
 // `partner_kinds_required` otherwise). `partner_kinds` wins when both are sent.
@@ -76650,6 +76725,15 @@ type WhatsAppConnection struct {
 	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
 	Id                 openapi_types.UUID `json:"id"`
 
+	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent authenticated event accepted for processing.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
 	// MailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 	MailVisibility *WhatsAppConnectionMailVisibility `json:"mailVisibility,omitempty"`
 
@@ -76665,6 +76749,9 @@ type WhatsAppConnection struct {
 
 	// WabaId The WhatsApp Business Account id.
 	WabaId string `json:"wabaId"`
+
+	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
@@ -76678,7 +76765,7 @@ type WhatsAppConnectionCreated struct {
 	// Connection One WhatsApp Business phone number connected to your company. No secret is part of it.
 	Connection WhatsAppConnection `json:"connection"`
 
-	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server and shown only in this response.
+	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
 	VerifyToken string `json:"verifyToken"`
 }
 
@@ -78675,6 +78762,15 @@ type ZaloOAConnection struct {
 	DisplayName string             `json:"displayName"`
 	Id          openapi_types.UUID `json:"id"`
 
+	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent authenticated event accepted for processing.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
 	// MailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
 	MailVisibility *ZaloOAConnectionMailVisibility `json:"mailVisibility,omitempty"`
 
@@ -78687,14 +78783,17 @@ type ZaloOAConnection struct {
 	// SeatId The seat the account's messages file through.
 	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
 
-	// Status `reauth_required` when Zalo refused the refresh token, so the Official Account must be disconnected and connected again with fresh tokens.
+	// Status `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 	Status ZaloOAConnectionStatus `json:"status"`
+
+	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
 // ZaloOAConnectionMailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
 type ZaloOAConnectionMailVisibility string
 
-// ZaloOAConnectionStatus `reauth_required` when Zalo refused the refresh token, so the Official Account must be disconnected and connected again with fresh tokens.
+// ZaloOAConnectionStatus `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 type ZaloOAConnectionStatus string
 
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
@@ -79011,7 +79110,7 @@ type ListActivitiesParams struct {
 	// WebsiteFormId Accepted website submission notes for this form, with readable content only.
 	WebsiteFormId *openapi_types.UUID `form:"website_form_id,omitempty" json:"website_form_id,omitempty"`
 
-	// SourceActivityId Tasks derived from this readable source activity, under current task visibility.
+	// SourceActivityId Tasks derived from this readable source activity, under current task visibility. With kind=meeting, returns the transcripts recording that readable meeting.
 	SourceActivityId *openapi_types.UUID `form:"source_activity_id,omitempty" json:"source_activity_id,omitempty"`
 
 	// ThreadKey One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread.
@@ -85247,6 +85346,12 @@ type ConnectDispactParticipantJSONBody struct {
 	PersonalToken *string `json:"personal_token,omitempty"`
 }
 
+// SelectMessengerServiceJSONBody defines parameters for SelectMessengerService.
+type SelectMessengerServiceJSONBody struct {
+	Provider          MessengerProvider `json:"provider"`
+	SlackDistribution *string           `json:"slack_distribution,omitempty"`
+}
+
 // MessengerOAuthCallbackParams defines parameters for MessengerOAuthCallback.
 type MessengerOAuthCallbackParams struct {
 	State string  `form:"state" json:"state"`
@@ -89097,11 +89202,17 @@ type UpdateTelegramBusinessConnectionVisibilityJSONRequestBody = UpdateTelegramB
 // CreateWhatsAppConnectionJSONRequestBody defines body for CreateWhatsAppConnection for application/json ContentType.
 type CreateWhatsAppConnectionJSONRequestBody = CreateWhatsAppConnectionRequest
 
+// UpdateWhatsAppConnectionCredentialsJSONRequestBody defines body for UpdateWhatsAppConnectionCredentials for application/json ContentType.
+type UpdateWhatsAppConnectionCredentialsJSONRequestBody = UpdateWhatsAppCredentialsRequest
+
 // UpdateWhatsAppConnectionVisibilityJSONRequestBody defines body for UpdateWhatsAppConnectionVisibility for application/json ContentType.
 type UpdateWhatsAppConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessConnectionVisibilityRequest
 
 // CreateZaloOAConnectionJSONRequestBody defines body for CreateZaloOAConnection for application/json ContentType.
 type CreateZaloOAConnectionJSONRequestBody = CreateZaloOAConnectionRequest
+
+// UpdateZaloOAConnectionCredentialsJSONRequestBody defines body for UpdateZaloOAConnectionCredentials for application/json ContentType.
+type UpdateZaloOAConnectionCredentialsJSONRequestBody = UpdateZaloOACredentialsRequest
 
 // UpdateZaloOAConnectionVisibilityJSONRequestBody defines body for UpdateZaloOAConnectionVisibility for application/json ContentType.
 type UpdateZaloOAConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessConnectionVisibilityRequest
@@ -89766,6 +89877,9 @@ type SaveMyWorkingHoursJSONRequestBody = SaveWorkingHoursRequest
 // ConnectDispactParticipantJSONRequestBody defines body for ConnectDispactParticipant for application/json ContentType.
 type ConnectDispactParticipantJSONRequestBody ConnectDispactParticipantJSONBody
 
+// SelectMessengerServiceJSONRequestBody defines body for SelectMessengerService for application/json ContentType.
+type SelectMessengerServiceJSONRequestBody SelectMessengerServiceJSONBody
+
 // ConnectMessengerJSONRequestBody defines body for ConnectMessenger for application/json ContentType.
 type ConnectMessengerJSONRequestBody = MessengerConnectRequest
 
@@ -89774,6 +89888,9 @@ type OpenMessengerConversationJSONRequestBody = MessengerOpenRequest
 
 // SendMessengerMessageJSONRequestBody defines body for SendMessengerMessage for application/json ContentType.
 type SendMessengerMessageJSONRequestBody = MessengerSendRequest
+
+// DraftMessengerOutcomeJSONRequestBody defines body for DraftMessengerOutcome for application/json ContentType.
+type DraftMessengerOutcomeJSONRequestBody = MessengerOutcomeDraftRequest
 
 // RaiseNoticeJSONRequestBody defines body for RaiseNotice for application/json ContentType.
 type RaiseNoticeJSONRequestBody = RaiseNoticeRequest
@@ -90645,6 +90762,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "meeting_intent")
 	}
 
+	if raw, found := object["meeting_notes"]; found {
+		err = json.Unmarshal(raw, &a.MeetingNotes)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_notes': %w", err)
+		}
+		delete(object, "meeting_notes")
+	}
+
 	if raw, found := object["meeting_notes_connection"]; found {
 		err = json.Unmarshal(raw, &a.MeetingNotesConnection)
 		if err != nil {
@@ -91196,6 +91321,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_intent': %w", err)
+		}
+	}
+
+	if a.MeetingNotes != nil {
+		object["meeting_notes"], err = json.Marshal(a.MeetingNotes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_notes': %w", err)
 		}
 	}
 
@@ -101610,6 +101742,14 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "meeting_intent")
 	}
 
+	if raw, found := object["meeting_notes"]; found {
+		err = json.Unmarshal(raw, &a.MeetingNotes)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_notes': %w", err)
+		}
+		delete(object, "meeting_notes")
+	}
+
 	if raw, found := object["meeting_status"]; found {
 		err = json.Unmarshal(raw, &a.MeetingStatus)
 		if err != nil {
@@ -101759,6 +101899,13 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_intent': %w", err)
+		}
+	}
+
+	if a.MeetingNotes != nil {
+		object["meeting_notes"], err = json.Marshal(a.MeetingNotes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_notes': %w", err)
 		}
 	}
 
@@ -105002,6 +105149,12 @@ type ServerInterface interface {
 	// Disconnect a WhatsApp Business number from your company.
 	// (DELETE /channel-connections/whatsapp/{id})
 	DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request, id Id)
+	// Replace the account credentials without disconnecting capture.
+	// (PATCH /channel-connections/whatsapp/{id}/credentials)
+	UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Read the webhook verification token for provider setup.
+	// (GET /channel-connections/whatsapp/{id}/verification)
+	GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id Id)
 	// Change who may read a WhatsApp number's messages.
 	// (PATCH /channel-connections/whatsapp/{id}/visibility)
 	UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
@@ -105014,6 +105167,9 @@ type ServerInterface interface {
 	// Disconnect a Zalo Official Account from your company.
 	// (DELETE /channel-connections/zalo-oa/{id})
 	DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id)
+	// Replace the account credentials without disconnecting capture.
+	// (PATCH /channel-connections/zalo-oa/{id}/credentials)
+	UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
 	// Change who may read a Zalo Official Account's messages.
 	// (PATCH /channel-connections/zalo-oa/{id}/visibility)
 	UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
@@ -105023,6 +105179,9 @@ type ServerInterface interface {
 	// Replace a channel connection's bot token in place.
 	// (PATCH /channel-connections/{id})
 	ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id)
+	// Retry failed chat events whose originals are still retained.
+	// (POST /channel-connections/{id}/retry)
+	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
 	// Take a signed notice of new talk in a linked Dispact channel (anonymous).
 	// (POST /channel-events/dispact)
 	ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request)
@@ -106613,6 +106772,15 @@ type ServerInterface interface {
 	// Connect your own Dispact personal token to the configured workspace.
 	// (POST /messenger/dispact/credential)
 	ConnectDispactParticipant(w http.ResponseWriter, r *http.Request)
+	// The workspace team-messaging service and any conflicting legacy services.
+	// (GET /messenger/service)
+	GetMessengerService(w http.ResponseWriter, r *http.Request)
+	// Select one team-messaging service and withdraw other shared and personal connections.
+	// (PUT /messenger/service)
+	SelectMessengerService(w http.ResponseWriter, r *http.Request)
+	// Disconnect a team-messaging service and all its personal accounts before switching.
+	// (DELETE /messenger/service/{provider})
+	DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
 	// Complete participant consent using signed state and the initiating browser's nonce.
 	// (GET /messenger/{provider}/callback)
 	MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider MessengerProvider, params MessengerOAuthCallbackParams)
@@ -106649,6 +106817,9 @@ type ServerInterface interface {
 	// Send once under the participant’s reviewed audience.
 	// (POST /messenger/{provider}/{record_type}/{id}/messages)
 	SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
+	// Draft an editable outcome from explicitly selected native messages without filing private content.
+	// (POST /messenger/{provider}/{record_type}/{id}/outcome-draft)
+	DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
 	// Resolve the owner and assigned record team to this participant's provider directory.
 	// (GET /messenger/{provider}/{record_type}/{id}/team)
 	GetMessengerTeam(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
@@ -109469,6 +109640,18 @@ func (_ Unimplemented) DisconnectWhatsAppConnection(w http.ResponseWriter, r *ht
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Replace the account credentials without disconnecting capture.
+// (PATCH /channel-connections/whatsapp/{id}/credentials)
+func (_ Unimplemented) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read the webhook verification token for provider setup.
+// (GET /channel-connections/whatsapp/{id}/verification)
+func (_ Unimplemented) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Change who may read a WhatsApp number's messages.
 // (PATCH /channel-connections/whatsapp/{id}/visibility)
 func (_ Unimplemented) UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id) {
@@ -109493,6 +109676,12 @@ func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Replace the account credentials without disconnecting capture.
+// (PATCH /channel-connections/zalo-oa/{id}/credentials)
+func (_ Unimplemented) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Change who may read a Zalo Official Account's messages.
 // (PATCH /channel-connections/zalo-oa/{id}/visibility)
 func (_ Unimplemented) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id) {
@@ -109508,6 +109697,12 @@ func (_ Unimplemented) DisconnectChannel(w http.ResponseWriter, r *http.Request,
 // Replace a channel connection's bot token in place.
 // (PATCH /channel-connections/{id})
 func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Retry failed chat events whose originals are still retained.
+// (POST /channel-connections/{id}/retry)
+func (_ Unimplemented) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -112691,6 +112886,24 @@ func (_ Unimplemented) ConnectDispactParticipant(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// The workspace team-messaging service and any conflicting legacy services.
+// (GET /messenger/service)
+func (_ Unimplemented) GetMessengerService(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Select one team-messaging service and withdraw other shared and personal connections.
+// (PUT /messenger/service)
+func (_ Unimplemented) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disconnect a team-messaging service and all its personal accounts before switching.
+// (DELETE /messenger/service/{provider})
+func (_ Unimplemented) DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Complete participant consent using signed state and the initiating browser's nonce.
 // (GET /messenger/{provider}/callback)
 func (_ Unimplemented) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider MessengerProvider, params MessengerOAuthCallbackParams) {
@@ -112760,6 +112973,12 @@ func (_ Unimplemented) GetMessengerMessages(w http.ResponseWriter, r *http.Reque
 // Send once under the participant’s reviewed audience.
 // (POST /messenger/{provider}/{record_type}/{id}/messages)
 func (_ Unimplemented) SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Draft an editable outcome from explicitly selected native messages without filing private content.
+// (POST /messenger/{provider}/{record_type}/{id}/outcome-draft)
+func (_ Unimplemented) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -127746,6 +127965,70 @@ func (siw *ServerInterfaceWrapper) DisconnectWhatsAppConnection(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateWhatsAppConnectionCredentials operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWhatsAppConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWhatsAppConnectionVerification operation middleware
+func (siw *ServerInterfaceWrapper) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWhatsAppConnectionVerification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateWhatsAppConnectionVisibility operation middleware
 func (siw *ServerInterfaceWrapper) UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request) {
 
@@ -127850,6 +128133,38 @@ func (siw *ServerInterfaceWrapper) DisconnectZaloOAConnection(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateZaloOAConnectionCredentials operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloOAConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateZaloOAConnectionVisibility operation middleware
 func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request) {
 
@@ -127939,6 +128254,38 @@ func (siw *ServerInterfaceWrapper) ReplaceChannelToken(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReplaceChannelToken(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryChatConnectionEvents operation middleware
+func (siw *ServerInterfaceWrapper) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryChatConnectionEvents(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -151056,6 +151403,78 @@ func (siw *ServerInterfaceWrapper) ConnectDispactParticipant(w http.ResponseWrit
 	handler.ServeHTTP(w, r)
 }
 
+// GetMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerService(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SelectMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SelectMessengerService(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectMessengerService(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // MessengerOAuthCallback operation middleware
 func (siw *ServerInterfaceWrapper) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request) {
 
@@ -151705,6 +152124,56 @@ func (siw *ServerInterfaceWrapper) SendMessengerMessage(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SendMessengerMessage(w, r, provider, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DraftMessengerOutcome operation middleware
+func (siw *ServerInterfaceWrapper) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DraftMessengerOutcome(w, r, provider, recordType, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -168797,6 +169266,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Delete(options.BaseURL+"/channel-connections/whatsapp/{id}", wrapper.DisconnectWhatsAppConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/whatsapp/{id}/credentials", wrapper.UpdateWhatsAppConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/whatsapp/{id}/verification", wrapper.GetWhatsAppConnectionVerification)
+	})
+	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/whatsapp/{id}/visibility", wrapper.UpdateWhatsAppConnectionVisibility)
 	})
 	r.Group(func(r chi.Router) {
@@ -168809,6 +169284,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Delete(options.BaseURL+"/channel-connections/zalo-oa/{id}", wrapper.DisconnectZaloOAConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/credentials", wrapper.UpdateZaloOAConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/visibility", wrapper.UpdateZaloOAConnectionVisibility)
 	})
 	r.Group(func(r chi.Router) {
@@ -168816,6 +169294,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}", wrapper.ReplaceChannelToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-events/dispact", wrapper.ReceiveDispactChannelEvent)
@@ -170408,6 +170889,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/messenger/dispact/credential", wrapper.ConnectDispactParticipant)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/service", wrapper.GetMessengerService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/messenger/service", wrapper.SelectMessengerService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/messenger/service/{provider}", wrapper.DisconnectMessengerService)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/messenger/{provider}/callback", wrapper.MessengerOAuthCallback)
 	})
 	r.Group(func(r chi.Router) {
@@ -170442,6 +170932,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/messages", wrapper.SendMessengerMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/outcome-draft", wrapper.DraftMessengerOutcome)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/team", wrapper.GetMessengerTeam)

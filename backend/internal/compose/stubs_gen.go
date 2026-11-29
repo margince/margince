@@ -1175,6 +1175,14 @@ func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }
 
+func (stubs) UpdateWhatsAppConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionCredentials")
+}
+
+func (stubs) GetWhatsAppConnectionVerification(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "GetWhatsAppConnectionVerification")
+}
+
 func (stubs) UpdateWhatsAppConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionVisibility")
 }
@@ -1191,6 +1199,10 @@ func (stubs) DisconnectZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Req
 	httperr.NotImplemented(w, r, "DisconnectZaloOAConnection")
 }
 
+func (stubs) UpdateZaloOAConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionCredentials")
+}
+
 func (stubs) UpdateZaloOAConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionVisibility")
 }
@@ -1201,6 +1213,10 @@ func (stubs) DisconnectChannel(w nethttp.ResponseWriter, r *nethttp.Request, id 
 
 func (stubs) ReplaceChannelToken(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ReplaceChannelToken")
+}
+
+func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
 }
 
 func (stubs) ReceiveDispactChannelEvent(w nethttp.ResponseWriter, r *nethttp.Request) {
@@ -3323,6 +3339,18 @@ func (stubs) ConnectDispactParticipant(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "ConnectDispactParticipant")
 }
 
+func (stubs) GetMessengerService(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetMessengerService")
+}
+
+func (stubs) SelectMessengerService(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "SelectMessengerService")
+}
+
+func (stubs) DisconnectMessengerService(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.MessengerProvider) {
+	httperr.NotImplemented(w, r, "DisconnectMessengerService")
+}
+
 func (stubs) MessengerOAuthCallback(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.MessengerProvider, params crmcontracts.MessengerOAuthCallbackParams) {
 	httperr.NotImplemented(w, r, "MessengerOAuthCallback")
 }
@@ -3369,6 +3397,10 @@ func (stubs) GetMessengerMessages(w nethttp.ResponseWriter, r *nethttp.Request, 
 
 func (stubs) SendMessengerMessage(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.MessengerProvider, recordType crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "SendMessengerMessage")
+}
+
+func (stubs) DraftMessengerOutcome(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.MessengerProvider, recordType crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "DraftMessengerOutcome")
 }
 
 func (stubs) GetMessengerTeam(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.MessengerProvider, recordType crmcontracts.ChannelLinkRecordType, id crmcontracts.Id) {

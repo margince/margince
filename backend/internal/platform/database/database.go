@@ -186,10 +186,10 @@ func openPool(ctx context.Context, cfg *pgxpool.Config) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// ErrNoWorkspace means a caller that needs the installation's workspace id found
-// none bound to its context, or a store was built without a database handle.
-// Either way it surfaces before any SQL runs.
-var ErrNoWorkspace = errors.New("pg: no workspace bound to context")
+// ErrNoWorkspace means a caller that needs the installation's workspace id has
+// no handle that can name one. The store was built without a database handle,
+// or the handle spans every workspace. It surfaces before any SQL runs.
+var ErrNoWorkspace = errors.New("pg: no workspace could be named")
 
 // WithTx runs fn inside one transaction, or joins the one a snapshot or write
 // transaction bound to ctx.
@@ -259,7 +259,7 @@ func WithSnapshot(ctx context.Context, pool *pgxpool.Pool, fn func(context.Conte
 	}
 	return runTxWith(ctx, pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 		var snapshot pgx.Tx = newDeferredTx(tx)
-		return fn(context.WithValue(ctx, snapshotKey{}, snapshot))
+		return fn(context.WithValue(snapshotStarted(ctx), snapshotKey{}, snapshot))
 	})
 }
 
@@ -271,8 +271,22 @@ func WithWriteTx(ctx context.Context, pool *pgxpool.Pool, fn func(context.Contex
 		return fn(ctx)
 	}
 	return runTxWith(ctx, pool, pgx.TxOptions{}, func(tx pgx.Tx) error {
-		return fn(context.WithValue(ctx, snapshotKey{}, tx))
+		return fn(context.WithValue(snapshotStarted(ctx), snapshotKey{}, tx))
 	})
+}
+
+// snapshotStartKey carries when the ambient transaction began. A check run
+// inside it describes the database no later than that moment, so it is the
+// moment a proof drawn from it may claim.
+type snapshotStartKey struct{}
+
+func snapshotStarted(ctx context.Context) context.Context {
+	return context.WithValue(ctx, snapshotStartKey{}, time.Now())
+}
+
+func snapshotStart(ctx context.Context) (time.Time, bool) {
+	at, ok := ctx.Value(snapshotStartKey{}).(time.Time)
+	return at, ok
 }
 
 // Detached returns ctx with no ambient snapshot on it, so a call made with it

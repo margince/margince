@@ -59,7 +59,6 @@ type env struct {
 }
 
 func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, SeatType: principal.SeatFull,
 		Permissions: principal.Permissions{
@@ -98,7 +97,7 @@ func setup(t *testing.T) *env {
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO workspace (id) VALUES ($1)`, []any{e.ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, []any{e.ws}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'admin@wa.test', 'Admin')`, []any{adminID}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@wa.test', 'Rep')`, []any{repID}},
 		{`INSERT INTO team (id, name) VALUES ($1, 'Front desk')`, []any{e.team}},
@@ -131,7 +130,7 @@ func setup(t *testing.T) *env {
 	})
 	e.admin = human(ctx, e.ws, adminID, principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true})
 	e.rep = human(ctx, e.ws, repID, principal.ObjectGrant{Read: true})
-	e.anon = principal.WithWorkspaceID(ctx, e.ws)
+	e.anon = ctx
 	return e
 }
 

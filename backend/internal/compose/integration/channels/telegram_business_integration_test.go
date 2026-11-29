@@ -200,8 +200,8 @@ func TestTurningALinkOffAndOnReturnsItToItsApprovalState(t *testing.T) {
 	}
 	c.deliver(t, sub, update(6205, "bc-2", false))
 	c.deliver(t, sub, update(6206, "bc-3", true))
-	if row, _ = c.businessRow(t, "880201"); row.status != "connected" || !row.approved {
-		t.Fatalf("an approved link turned back on is %q (approved=%v), want connected", row.status, row.approved)
+	if row, _ = c.businessRow(t, "880201"); row.status != "pending_approval" || row.approved {
+		t.Fatalf("a relinked account is %q (approved=%v), want pending_approval", row.status, row.approved)
 	}
 }
 

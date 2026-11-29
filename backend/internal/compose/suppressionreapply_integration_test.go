@@ -426,7 +426,7 @@ func TestTheSuppressionJournalJobWritesWhatARestoreWouldLose(t *testing.T) {
 	seedSuppressedEmail(t, "erased@journal.example")
 
 	worker := &suppressionJournalWorker{pool: e.Pool, blob: store, log: slog.New(slog.DiscardHandler)}
-	if err := worker.exportWorkspace(e.Admin(), e.WS); err != nil {
+	if err := worker.export(e.Admin()); err != nil {
 		t.Fatalf("exporting the journal: %v", err)
 	}
 

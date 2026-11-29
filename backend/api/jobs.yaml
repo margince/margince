@@ -2282,9 +2282,9 @@ kinds:
       ConnectionID: id
       RawCaptureID: id
     reason: >-
-      One webhook item the WhatsApp edge stored, read back and decoded. The
-      worker files nothing yet and only counts what it read — database-only,
-      one item at a time, with no Graph call in it.
+      One verified webhook item read from retained capture. The worker downloads
+      supported media and files or changes the message through the shared chat
+      path while its account remains live.
 
   telegram_poll:
     role: worker

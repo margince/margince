@@ -86,6 +86,7 @@ func linkedChannelParticipantSQL(alias, contact string) string {
 		   AND ci.archived_at IS NULL
 		   AND NOT EXISTS (SELECT 1 FROM contact_channel_identity rival
 		        WHERE rival.provider = ci.provider AND rival.channel_user_id = ci.channel_user_id
+ AND rival.account_scope = ci.account_scope
 		          AND rival.archived_at IS NULL AND rival.contact_id <> ci.contact_id)
 		 OFFSET 0))`
 }
