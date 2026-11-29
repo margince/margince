@@ -4,3 +4,5 @@
 module github.com/margince/margince
 
 go 1.27.4
+
+retract v1.0.1 // Tagged by mistake and never released; use v1.0.2 or later.

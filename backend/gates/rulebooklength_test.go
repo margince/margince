@@ -111,7 +111,10 @@ var ceilings = map[string]int{
 	//
 	// +7 for the copy-style pointer: the gate holds only mechanics, and an author
 	// who never opens the style page writes the tone and vocabulary it cannot see.
-	"frontend/AGENTS.md": 193,
+	//
+	// +27 for where a frontend test goes: each layer and the play tag are rules
+	// an author obeys. The census that fails a play names its tags only here.
+	"frontend/AGENTS.md": 220,
 }
 
 func TestNoRulebookGrowsPastItsCeiling(t *testing.T) {

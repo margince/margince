@@ -56,7 +56,8 @@ export function reminderChoices(
       write: reminderAtWallClock(tomorrow, MORNING, zone),
     },
   ];
-  const beforeDue = due.at && due.hasTime ? Date.parse(due.at) - HOUR_MS : NaN;
+  const beforeDue =
+    due.at && due.hasTime ? Date.parse(due.at) - HOUR_MS : Number.NaN;
   if (beforeDue > nowMs) {
     choices.push({
       key: "beforeDue",

@@ -154,6 +154,11 @@ func (m *mailBatchConnector) Normalize(context.Context, connector.RawRecord) ([]
 func (m *mailBatchConnector) HealthCheck(context.Context, connector.Auth) error { return nil }
 
 func email(from, fromName, to, msgID, refs string) []byte {
+	return emailAt(from, fromName, to, msgID, refs, time.Date(2026, time.June, 4, 8, 0, 0, 0, time.UTC))
+}
+
+// emailAt is email sent at a chosen instant, for a test whose claim depends on how old the mail is.
+func emailAt(from, fromName, to, msgID, refs string, at time.Time) []byte {
 	fromHeader := from
 	if fromName != "" {
 		fromHeader = fmt.Sprintf("%s <%s>", fromName, from)
@@ -162,7 +167,7 @@ func email(from, fromName, to, msgID, refs string) []byte {
 		"From: " + fromHeader,
 		"To: " + to,
 		"Subject: project",
-		"Date: Wed, 04 Jun 2026 08:00:00 +0000",
+		"Date: " + at.UTC().Format(time.RFC1123Z),
 		"Message-ID: <" + msgID + ">",
 	}
 	if refs != "" {

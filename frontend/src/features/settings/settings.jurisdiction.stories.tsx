@@ -131,10 +131,12 @@ const TWO_ENTITIES = {
   ],
 };
 
+const NO_ENTITIES = { data: [] };
+
 function story(
   jurisdiction: Jurisdiction,
   actions: GrantSpec["installation_settings"] = ["read", "update"],
-  entities: object = { data: [] },
+  entities: object = NO_ENTITIES,
 ) {
   return () => {
     stubWithSession(
