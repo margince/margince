@@ -136,7 +136,7 @@ export function chatTiers(
 }
 
 /**
- * The graded preset's reordering of a task's rungs, part of the setup as its
+ * The graded preset's choice and order of a task's rungs, part of the setup as its
  * tiers are. It is nothing when the reader put one model on every tier.
  */
 export function taskLadders(vars: Readonly<{ setup?: ModelSetupId }>): {

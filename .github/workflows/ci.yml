@@ -877,22 +877,19 @@ jobs:
   # legs of deterministic-gates write coverage pods on the same condition
   # (`integration_runs`), so a rulebook-only change instruments nothing.
   #
-  # Runs in parallel with the Go gate, not behind it: gating the longest lane on
-  # the build gate serialized the two slowest jobs and dominated PR wall-clock.
-  #
-  # `integration_runs` decides. It implies `backend_db`, which stays because the
-  # gates that judge a lane's scope read it from this condition.
+  # The lane runs after the backend unit gates and lint pass. Its scope comes
+  # from `integration_runs`, which implies `backend_db`.
   integration:
-    needs: [changes]
+    needs: [changes, deterministic-gates, backend-lint]
     if: >-
-      needs.changes.outputs.backend_db == 'true'
+      !cancelled()
+      && needs.deterministic-gates.result == 'success'
+      && needs.backend-lint.result == 'success'
+      && needs.changes.outputs.backend_db == 'true'
       && needs.changes.outputs.integration_runs == 'true'
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    # The most a job of the lane may ask for: the shards read the run's jobs to
-    # learn whether a re-run builds the binaries again.
     permissions:
       contents: read
-      actions: read
     uses: ./.github/workflows/_lane-integration.yml
 
   vuln:
@@ -1052,15 +1049,6 @@ jobs:
     # the Go coverage, and which the backend classifier scope starts together with
     # every other backend producer — must genuinely have SUCCEEDED, not merely
     # not-failed.
-    #
-    # deterministic-gates is gated directly, not just transitively. Now that
-    # integration runs in parallel with the build gate rather than behind it, a
-    # failed build no longer skips integration — it can still go green on its
-    # own. Requiring deterministic-gates.result to be success-or-skipped here is
-    # therefore what keeps the scan from posting a green "SonarCloud Code
-    # Analysis" check over a broken build (result == 'failure' fails this
-    # condition, so the scan is skipped); the PR is already red, so nothing that
-    # wasn't already blocked is blocked.
     #
     # It waits for its coverage producers and nothing else, so it starts as the
     # last of them ends: on a full run, the integration fan-in. SonarCloud reads coverage only from the report

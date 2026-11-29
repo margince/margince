@@ -35,6 +35,7 @@ const (
 	ruleViMemberAddress   = "vi.member-address"
 	ruleViOutsiderAddress = "vi.outsider-address"
 	ruleViRetired         = "vi.retired"
+	ruleViDealLost        = "vi.deal-lost"
 )
 
 // styleRule is one mechanical rule of a style page. breaks reads the sentence
@@ -50,6 +51,9 @@ type styleRule struct {
 const besideEnglish, alone = true, false
 
 var (
+	englishLostDeal = regexp.MustCompile(`(?i)\b(?:lost|loss)\b`)
+	englishDeal     = regexp.MustCompile(`(?i)\bdeals?\b`)
+
 	braced = regexp.MustCompile(`\{[^}]*\}`)
 	// formal and siblings port the census's pinned formal pattern, whose
 	// (?! em) Go cannot read. particle is held by the page alone.
@@ -173,6 +177,13 @@ var styleRules = []styleRule{
 	{
 		ruleViOutsiderAddress, textlang.Vietnamese, "says bạn to an outsider; write quý khách", alone,
 		matches(ruleViOutsiderAddress, viProse),
+	},
+	{
+		ruleViDealLost, textlang.Vietnamese, "uses thất bại for a lost deal; write thua", besideEnglish,
+		func(src sources, text, english string) bool {
+			return englishDeal.MatchString(english) && englishLostDeal.MatchString(english) &&
+				strings.Contains(strings.ToLower(viProse(src, text)), "thất bại")
+		},
 	},
 	{
 		ruleViRetired, textlang.Vietnamese, "uses a word the Vocabulary table of ui-copy-style-vi.md retires", alone,

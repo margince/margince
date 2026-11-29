@@ -24,13 +24,13 @@ drift: ## Fail on drift
 	git diff --exit-code
 `
 
-func TestTheMakeGeneratorIsWhatDriftRegenerates(t *testing.T) {
+func TestTheMakeGeneratorLeavesPerfdocToDrift(t *testing.T) {
 	g, targets, err := makeGenerator(driftRecipe)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(g.Argv, []string{"make", "gen", "perfdoc"}) || g.Dir != "backend" {
-		t.Errorf("generator = %s %v, want make gen perfdoc in backend", g.Dir, g.Argv)
+	if !reflect.DeepEqual(g.Argv, []string{"make", "gen"}) || g.Dir != "backend" {
+		t.Errorf("generator = %s %v, want make gen in backend", g.Dir, g.Argv)
 	}
 	if tools := recipeTools(driftRecipe, targets); !reflect.DeepEqual(tools, []string{"gen-composition", "gen-perfdoc"}) {
 		t.Errorf("tools = %v, want the two the drift targets run", tools)
@@ -65,11 +65,12 @@ func TestEachFrontendScriptRunsOnceEvenWhenAnotherCallsIt(t *testing.T) {
 }
 
 func TestAToolNamesAnOutputByAnyTrailingPartOfItsPath(t *testing.T) {
-	named := map[string]string{"manifest.generated.json": "gen-composition", "frontend/src/stub.gen.ts": "gen-composition"}
+	named := map[string]string{"manifest.generated.json": "gen-composition", "frontend/src/stub.gen.ts": "gen-composition", "../docs/reference/benchmark.md": "gen-perfdoc"}
 	for output, want := range map[string]bool{
 		"extensions/eu/manifest.generated.json": true,
 		"frontend/src/stub.gen.ts":              true,
 		"other/src/stub.gen.ts":                 false,
+		"docs/reference/benchmark.md":           true,
 	} {
 		if _, got := namedBy(output, named); got != want {
 			t.Errorf("namedBy(%s) = %v, want %v", output, got, want)

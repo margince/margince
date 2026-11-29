@@ -244,7 +244,7 @@ fi
 # Build the migrated template once, fresh, before fanning out. Every package
 # clones from it (CREATE DATABASE ... TEMPLATE) instead of re-migrating.
 #
-# A CI shard builds it while the binaries compile (`make test-db-up`). It then
+# A CI shard builds it with the packed migration command (`make test-db-up`). It then
 # sets INTEGRATION_TEMPLATE_READY, and this run checks the template and migrates
 # only what is missing instead of building it a second time.
 if [[ -n "${INTEGRATION_TEMPLATE_READY:-}" && -z "$BUILD_OUT" ]]; then
@@ -347,7 +347,7 @@ NUNTAGGED=$(awk -F'|' '
 if [[ -n "$BUILD_OUT" || -n "$BIN_DIR" ]]; then
   lane_packages=()
   while IFS='|' read -r _ rel; do lane_packages+=("$rel"); done < "$LANE_PKGS"
-  source_stamp="$(lane_source_stamp "$ROOT/backend" integration "${lane_packages[@]+"${lane_packages[@]}"}")" || exit 1
+  source_stamp="$(lane_source_stamp "$ROOT/backend" integration ./cmd/migrate "${lane_packages[@]+"${lane_packages[@]}"}")" || exit 1
   [[ -z "$BIN_DIR" ]] || lane_bin_dir_check "$BIN_DIR" "$source_stamp" || exit 1
 fi
 
@@ -378,6 +378,10 @@ if [[ -n "$BUILD_OUT" ]]; then
     missing=1
   done
   (( missing == 0 )) || exit 1
+  if ! (cd "$ROOT/backend" && go build -o "$BUILD_OUT/migrate" ./cmd/migrate); then
+    echo "FAIL: the migration command does not compile"
+    exit 1
+  fi
   echo "OK: compiled ${#build_packages[@]} integration test binaries into $BUILD_OUT ($(( SECONDS - build_started ))s)"
   exit 0
 fi
@@ -557,7 +561,7 @@ run_binary() {
   printf '%s\t%s\t%ss\n' "$verdict" "$rel" "$(lane_elapsed "$t0" "$t1")"
   return "$st"
 }
-export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone db_admin bucket_for
+export -f run_one run_binary lane_elapsed lane_micros owner_clone_dsn app_clone_dsn make_clone drop_clone db_admin run_test_migrate bucket_for
 # The workers run in re-exec'd shells, so a variable run_one reads must be
 # exported and not merely set. REDIS_DBS is the only one: unexported it expands
 # to empty, and `% ` is a division by zero rather than a wrong db.
