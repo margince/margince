@@ -344,6 +344,11 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // only the plural headings differ because English pluralises.
   "search.kind.deal",
   "search.kind.lead",
+  // Vietnamese also keeps these product words in column, kind and action labels.
+  "forecast.deals.colDeal",
+  "auto.stages.pipeline",
+  "linkSuggestions.kind.deal",
+  "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",
   "worklist.pane.deal",

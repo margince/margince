@@ -50607,7 +50607,7 @@
   "vi": {
    "labels": {
     "about_deal":
-     "Giao dịch liên quan",
+     "Deal liên quan",
     "acquisition_request_retracted":
      "Yêu cầu khi thu nhận đã bị rút lại",
     "acquisition_source":
@@ -51271,7 +51271,7 @@
     "lost":
      "lost",
     "lost_reason":
-     "Lý do thất bại",
+     "Lý do thua",
     "lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "lost_reason_code":
@@ -61949,7 +61949,7 @@
     "merge_profile_field/text/Unowned":
      "Chưa được phân công",
     "merge_profile_field/text/about_deal":
-     "Giao dịch liên quan",
+     "Deal liên quan",
     "merge_profile_field/text/acquisition_request_retracted":
      "Yêu cầu khi thu nhận đã bị rút lại",
     "merge_profile_field/text/acquisition_source":
@@ -62281,7 +62281,7 @@
     "merge_profile_field/text/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/text/lost_reason":
-     "Lý do thất bại",
+     "Lý do thua",
     "merge_profile_field/text/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/text/lost_reason_code":
@@ -62633,7 +62633,7 @@
     "merge_profile_field/lifecycle/Unowned":
      "Chưa được phân công",
     "merge_profile_field/lifecycle/about_deal":
-     "Giao dịch liên quan",
+     "Deal liên quan",
     "merge_profile_field/lifecycle/acquisition_request_retracted":
      "Yêu cầu khi thu nhận đã bị rút lại",
     "merge_profile_field/lifecycle/acquisition_source":
@@ -62965,7 +62965,7 @@
     "merge_profile_field/lifecycle/logo_icon":
      "Biểu tượng công ty",
     "merge_profile_field/lifecycle/lost_reason":
-     "Lý do thất bại",
+     "Lý do thua",
     "merge_profile_field/lifecycle/lost_reason_basis":
      "Bằng chứng cho lý do mất",
     "merge_profile_field/lifecycle/lost_reason_code":
@@ -66235,7 +66235,7 @@
     "promotion_restriction/text/consent_withdrawn":
      "Người nhận đã rút lại sự đồng ý cho loại thư này. Gửi email này không khôi phục sự đồng ý.",
     "promotion_restriction/text/deal_not_requested":
-     "Chỉ một giao dịch thì chưa cho thấy người nhận đã yêu cầu cuộc thương lượng này. Yêu cầu của họ, ví dụ qua cuộc gọi hoặc cuộc họp, cần được ghi nhận.",
+     "Chỉ một deal thì chưa cho thấy người nhận đã yêu cầu cuộc thương lượng này. Yêu cầu của họ, ví dụ qua cuộc gọi hoặc cuộc họp, cần được ghi nhận.",
     "promotion_restriction/text/footer_incomplete":
      "Đọc thông tin chân trang bên dưới. Bạn có thể gửi email này kèm lý do được ghi lại.",
     "promotion_restriction/text/frequency_cap_reached":
@@ -66277,7 +66277,7 @@
     "promotion_restriction/lifecycle/consent_withdrawn":
      "Người nhận đã rút lại sự đồng ý cho loại thư này. Gửi email này không khôi phục sự đồng ý.",
     "promotion_restriction/lifecycle/deal_not_requested":
-     "Chỉ một giao dịch thì chưa cho thấy người nhận đã yêu cầu cuộc thương lượng này. Yêu cầu của họ, ví dụ qua cuộc gọi hoặc cuộc họp, cần được ghi nhận.",
+     "Chỉ một deal thì chưa cho thấy người nhận đã yêu cầu cuộc thương lượng này. Yêu cầu của họ, ví dụ qua cuộc gọi hoặc cuộc họp, cần được ghi nhận.",
     "promotion_restriction/lifecycle/footer_incomplete":
      "Đọc thông tin chân trang bên dưới. Bạn có thể gửi email này kèm lý do được ghi lại.",
     "promotion_restriction/lifecycle/frequency_cap_reached":
@@ -69345,7 +69345,7 @@
     "state/boolean/true":
      "Có",
     "status/text/lost":
-     "Thất bại",
+     "Thua",
     "status/text/open":
      "Đang mở",
     "status/text/won":

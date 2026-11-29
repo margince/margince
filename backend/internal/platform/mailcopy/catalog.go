@@ -166,7 +166,7 @@ func morningLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MorningChangeClosed },
 		"closed as lost",
 		"als verloren geschlossen",
-		"đã đóng, thất bại")
+		"đã đóng, thua")
 	line(func(c *Copy) *string { return &c.MorningChangeMoved },
 		"moved forward",
 		"in eine spätere Phase verschoben",

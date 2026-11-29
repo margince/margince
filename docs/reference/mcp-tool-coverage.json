@@ -6,7 +6,7 @@
     "required_only_as_one_of_a_set": 0,
     "never_driven": 6,
     "permitted_but_never_required": 1,
-    "tokens_served_but_never_driven": 3686,
+    "tokens_served_but_never_driven": 3708,
     "use_case_cases": 83,
     "acceptance_criteria_named": 133,
     "tools_added_by_shipped_units": 0,
@@ -11860,7 +11860,7 @@
     },
     {
       "name": "decide_approvals",
-      "tokens": 464,
+      "tokens": 486,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

@@ -9726,6 +9726,7 @@ export const en = {
   "analytics.field.meeting_ahead": "Meeting ahead",
   "analytics.field.company_days_since_activity":
     "Days since the company’s last activity",
+  "analytics.field.single_contact": "Depends on a single contact",
   "analytics.field.owner_id": "Owner",
   "analytics.field.partner_company_id": "Partner company",
   "analytics.field.partner_sourced": "Partner-sourced",
