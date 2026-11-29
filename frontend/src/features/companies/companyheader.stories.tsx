@@ -239,12 +239,15 @@ export const CustomerAndPartner: Story = {
 export const MenuOpen: Story = {
   render: () => <Header view={withWayIn} />,
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to document.body, so it is reached through `screen`.
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["record.moreActions"],
       }),
     );
+    await screen.findByTestId("company-full-history");
   },
 };
 
@@ -262,6 +265,8 @@ export const ArchivedAccount: Story = {
     />
   ),
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to document.body, so it is reached through `screen`
     // rather than a canvas-scoped query that would find nothing.
     await userEvent.click(
@@ -269,5 +274,6 @@ export const ArchivedAccount: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
+    await screen.findByTestId("company-full-history");
   },
 };

@@ -149,6 +149,7 @@ export const ReadOnly: Story = {
  */
 export const AssignerUnknown: Story = {
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, focusing the tag link shows its tooltip
     const link = await within(canvasElement).findByRole("link", {
       name: /Imported/,
     });

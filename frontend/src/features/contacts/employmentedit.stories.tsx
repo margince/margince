@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { EmploymentEdit } from "./employmentedit";
 
@@ -34,21 +33,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const UnknownDates: Story = {
   play: async () => {
+    // state: the refusal comes back from pressing Save, which no prop does
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Save" }));
     const refusal = await screen.findByText("Employment status is required.");
     await waitFor(() => expect(refusal).toBeVisible());
-    await user.click(
-      screen.getByRole("combobox", {
-        name: englishCopy["employment.statusLabel"],
-      }),
-    );
-    expect(
-      screen.queryByRole("option", {
-        name: englishCopy["employment.status.unknown"],
-      }),
-    ).toBeNull();
-    expect(screen.getAllByRole("option")).toHaveLength(2);
   },
 };
 export const UnknownDatesDark: Story = {

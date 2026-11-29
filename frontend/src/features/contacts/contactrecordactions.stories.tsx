@@ -91,6 +91,8 @@ export const OpenMenu: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to the body, so it is reached through `screen` and
     // never through a canvas-scoped query.
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
@@ -118,6 +120,7 @@ export const RefusedByArchive: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await screen.findByTestId("archive-record");
   },
@@ -134,6 +137,7 @@ export const ArchiveRefusedReadOnlyRole: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     // Merge and Archive both name the role.
     await screen.findAllByText(englishCopy["record.roleReadsOnly"]);
@@ -151,6 +155,7 @@ export const ArchiveRefusedNotYours: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     await screen.findByText(englishCopy["record.archiveRefused"]);
   },

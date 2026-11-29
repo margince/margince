@@ -43,6 +43,34 @@ async function caption(row: Claim): Promise<string> {
 }
 
 describe("ContactClaimsReview", () => {
+  // A finding from years back is history to review, so it carries no overdue
+  // or owner-voice label.
+  it("shows a historical finding with no overdue or owner label", async () => {
+    render(
+      <StoryProviders>
+        <ViewerZoneProvider zone={UTC_ZONE}>
+          <ContactClaimsReview
+            claims={[
+              claim({
+                id: "claim-old",
+                body: "Colleague agreed to arrange the rollout meeting",
+                occurred_at: "2024-07-05T09:00:00Z",
+                due_at: "2024-07-08T09:00:00Z",
+              }),
+            ]}
+            dismiss={() => null}
+          />
+        </ViewerZoneProvider>
+      </StoryProviders>,
+    );
+    await userEvent.click(screen.getByText(en["contact.loops.review"]));
+
+    expect(
+      screen.getByText("Colleague agreed to arrange the rollout meeting"),
+    ).not.toBeNull();
+    expect(screen.queryByText(/overdue|You:/i)).toBeNull();
+  });
+
   // A claim read from a date-only note names its day: the noon it is stored
   // at is not a time anybody said.
   it("dates a claim from a date-only source without a clock", async () => {

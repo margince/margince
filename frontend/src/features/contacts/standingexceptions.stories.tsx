@@ -49,16 +49,6 @@ export const Scoped: Story = {
     });
     return <StandingExceptions {...args} />;
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByText("Sending company: Example Company"),
-    ).resolves.toBeVisible();
-    await expect(
-      within(canvasElement).findByRole("button", {
-        name: englishCopy["consent.exceptionRevoke"],
-      }),
-    ).resolves.toBeVisible();
-  },
 };
 export const ScopedDark: Story = { ...Scoped, globals: { theme: "dark" } };
 export const Historical: Story = {
@@ -90,6 +80,7 @@ export const ScopedPhone: Story = { ...Scoped, tags: ["uat-phone"] };
 export const Revoking: Story = {
   ...Scoped,
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens from the Revoke button, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

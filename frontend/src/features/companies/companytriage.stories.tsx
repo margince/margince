@@ -68,6 +68,7 @@ function section(body: unknown, { error = false } = {}) {
 const openIt = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
+  // state: the card opens from its summary, which no prop presses
   await userEvent.click(
     await within(canvasElement).findByText(englishCopy["companyTriage.title"]),
   );

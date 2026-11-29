@@ -93,6 +93,7 @@ export const Empty: Story = { render: () => <Files data={[]} /> };
 export const Uploading: Story = {
   render: () => <Files data={files} />,
   play: async ({ canvasElement }) => {
+    // state: the upload dialog opens from the add button, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

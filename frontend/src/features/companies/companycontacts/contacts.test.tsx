@@ -111,6 +111,29 @@ test("a day each way on one date reads as answered", async () => {
   expect(within(row as HTMLElement).queryByText(/They wrote/)).toBeNull();
 });
 
+test("a day entry names its date and no clock", async () => {
+  const [, waiting] = contactsFixture();
+  stubContacts([
+    {
+      ...waiting,
+      last_inbound_at: "2026-08-30T12:00:00Z",
+      last_inbound_precision: "day",
+      last_outbound_at: undefined,
+      last_outbound_precision: undefined,
+    },
+  ]);
+  render(<CompanyContactsList companyId="o-1" />);
+
+  const touch = await screen.findByText(
+    new RegExp(`^${en["co.contacts.theyWrote"]} · `),
+  );
+  expect(touch.textContent).toMatch(/30/);
+  expect(touch.textContent).not.toMatch(/\d:\d\d/);
+  expect(
+    screen.queryByRole("img", { name: en["standing.ring.noInteractions"] }),
+  ).toBeNull();
+});
+
 // Two instants at one stored instant have no order to read, so the server's
 // engagement keeps their mail owed, and the last touch must agree.
 test("a mail each way at one stored instant reads as theirs to answer", async () => {

@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import type { components } from "../../api/schema";
+import { company360 } from "../../testing/company.fixtures";
+import { StoryProviders } from "../../testing/story-utils";
+import { ProposedNextSteps } from "./company360.suggestions";
+
+type Suggestion = components["schemas"]["Company360Suggestion"];
+
+afterEach(cleanup);
+
+const STEP = 'Agree the next step on "PIM rollout Phase 2"';
+
+const step: Suggestion = {
+  kind: "no_next_step",
+  fingerprint: "f1",
+  title: STEP,
+  reason: '"PIM rollout Phase 2" is open and no task says what happens next.',
+  evidence: [{ entity_type: "deal", entity_id: "d-1" }],
+  action: {
+    kind: "add_task",
+    deal_id: "d-1",
+    task: {
+      subject: STEP,
+      source: "manual",
+      links: [{ entity_type: "deal", entity_id: "d-1" }],
+    },
+  },
+};
+
+it("dates a step fired on a day entry by that day and shows no clock", async () => {
+  const { container } = render(
+    <StoryProviders>
+      <ProposedNextSteps
+        companyId={company360.company.id}
+        view={{
+          ...company360,
+          suggestions: [
+            { ...step, due_at: "2026-08-12T12:00:00Z", due_precision: "day" },
+          ],
+          suggestions_dropped: 0,
+        }}
+        onOpenReceipt={() => undefined}
+      />
+    </StoryProviders>,
+  );
+
+  await screen.findByText(STEP);
+  expect(container.textContent).toMatch(/12/);
+  expect(container.textContent).not.toMatch(/\d:\d\d/);
+});

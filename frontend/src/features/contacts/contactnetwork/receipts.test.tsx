@@ -7,6 +7,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../../api/schema";
+import { formatDate } from "../../../format/format";
+import { UTC_ZONE } from "../../../format/timezone";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { ReceiptList } from "./receipts";
@@ -42,6 +44,25 @@ function renderList(
 }
 
 afterEach(cleanup);
+
+describe("a network receipt for a meeting logged by its day", () => {
+  it("shows that date, never the noon it is stored at", () => {
+    const at = "2026-08-27T12:00:00Z";
+    renderList([
+      OWN_MAIL,
+      {
+        activity_id: "018f3a1b-0000-7000-8000-0000000000e2",
+        subject: "Site walk",
+        occurred_at: at,
+        occurred_precision: "day",
+        kind: "meeting",
+      },
+    ]);
+
+    const meeting = screen.getByText(/Site walk/).closest("li");
+    expect(meeting?.textContent).toContain(formatDate(at, "en", UTC_ZONE));
+  });
+});
 
 describe("a network receipt the installation's relay sent", () => {
   it("says Margince sent it for the reader, and from which address", () => {

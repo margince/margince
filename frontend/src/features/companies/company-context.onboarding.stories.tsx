@@ -49,6 +49,7 @@ export const ManualSetupSaveFailed: Story = {
     return <ManualSetup />;
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Create, which no prop does
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", {

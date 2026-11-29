@@ -34,6 +34,7 @@ export const ManualSetupEmpty: Story = {
 export const ManualSetupReady: Story = {
   ...ManualSetupEmpty,
   play: async ({ canvasElement }) => {
+    // state: the form fills from typing, which no prop holds
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", {
@@ -50,6 +51,11 @@ export const ManualSetupReady: Story = {
     await userEvent.type(
       canvas.getByRole("textbox", { name: englishCopy["ob.field.icp"] }),
       "Municipal ferry operators.",
+    );
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: /Create company context/ }),
+      ).toBeEnabled(),
     );
   },
 };
@@ -93,6 +99,7 @@ export const EditDrawer: Story = { render: () => <EditProfile /> };
 export const EscapeAsksBeforeDiscarding: Story = {
   render: () => <EditProfile />,
   play: async () => {
+    // browser: keys, Escape on an edited form asks before it discards
     const user = userEvent.setup();
     const drawer = within(await screen.findByRole("dialog"));
     const name = drawer.getByRole("textbox", {

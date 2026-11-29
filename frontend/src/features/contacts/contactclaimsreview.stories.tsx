@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Button } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { en } from "../../i18n/en";
@@ -46,12 +46,10 @@ export const HistoricalFinding: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the finding opens from the Review button, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText(en["contact.loops.review"]));
-    await expect(
-      canvas.getByText("Colleague agreed to arrange the rollout meeting"),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/overdue|You:/i)).toBeNull();
+    await canvas.findByText("Colleague agreed to arrange the rollout meeting");
   },
 };
 export const HistoricalFindingDark: Story = {

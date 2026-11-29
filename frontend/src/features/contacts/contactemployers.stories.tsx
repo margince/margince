@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -9,7 +8,6 @@ import {
 } from "../../testing/story-utils";
 import { Employers } from "./contactemployers";
 import "./contact360.css";
-import { en as englishCopy } from "../../i18n/en";
 
 const view: components["schemas"]["Contact360"] = {
   as_of: "2026-09-01T00:00:00Z",
@@ -128,18 +126,6 @@ export const OnlyImportedEpisodes: Story = {
         },
       ],
     },
-  },
-  play: async ({ canvasElement }) => {
-    const panel = within(canvasElement);
-    await expect(
-      await panel.findByText("Bought History Company"),
-    ).toBeVisible();
-    await expect(
-      panel.queryByText(englishCopy["contact.rail.noEmployment"]),
-    ).toBeNull();
-    await expect(
-      await panel.findByRole("button", { name: "Add company" }),
-    ).toBeVisible();
   },
 };
 

@@ -307,6 +307,7 @@ export const RefreshReview: Story = {
     return <Card />;
   },
   play: async ({ canvasElement }) => {
+    // state: the review appears after pressing Refresh, which no prop does
     const canvas = within(canvasElement);
     // The refresh button only exists once GET /company has resolved AND the
     // effect that seeds `form` from it has run: two async hops past mount,

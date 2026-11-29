@@ -99,6 +99,7 @@ export const AllSet: Story = {
 export const GroupOpen: Story = {
   args: { company: loaded(ALL_SET), form: ALL_SET },
   play: async ({ canvasElement }) => {
+    // state: the group opens from its heading, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByText(englishCopy["settings.companyIdentity"]),
