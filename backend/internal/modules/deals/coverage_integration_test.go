@@ -50,9 +50,6 @@ func TestDealTxReadsRefuseWhatTheyMustAndTheEventsStage(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := EmitDealErased(ctx, tx, auditID, id); err != nil {
-			t.Errorf("EmitDealErased: %v", err)
-		}
 		if err := EmitDealMerged(ctx, tx, auditID, id, ids.New[ids.DealKind]()); err != nil {
 			t.Errorf("EmitDealMerged: %v", err)
 		}

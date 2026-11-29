@@ -168,7 +168,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [read-core-records-from-an-extension.md](how-to/read-core-records-from-an-extension.md): read deals, companies
   and other core records from an extension, under the rights of the user.
 - [react-to-record-lifecycle-events.md](how-to/react-to-record-lifecycle-events.md): learn when a company or
-  deal is erased, or a deal is merged.
+  two deals or two companies are merged.
 - [send-a-notice-from-an-extension.md](how-to/send-a-notice-from-an-extension.md): tell a user or a role about
   a record from an extension.
 - [debug-an-ai-task.md](how-to/debug-an-ai-task.md): run one AI task on your own input

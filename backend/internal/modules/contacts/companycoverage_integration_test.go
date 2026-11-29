@@ -88,17 +88,6 @@ func TestCompanyOfferedValuesAdoptionAndListRefuseWhatTheyMust(t *testing.T) {
 		t.Error("adopting onto a missing company succeeded")
 	}
 
-	// The erasure event stages in the erasing transaction.
-	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		auditID, err := storekit.AuditEvent(ctx, tx, "erase", "company", aID.UUID, nil)
-		if err != nil {
-			return err
-		}
-		return EmitCompanyErased(ctx, tx, auditID, aID)
-	}); err != nil {
-		t.Errorf("EmitCompanyErased: %v", err)
-	}
-
 	// The catalog is read only for a caller who may read companies.
 	if _, err := CompanyColumnsFrom(ctx, failingCatalog{}); err == nil {
 		t.Error("CompanyColumnsFrom swallowed a catalog failure")
