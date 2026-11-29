@@ -408,8 +408,7 @@ func resetPassword(ctx context.Context, conn *pgx.Conn, email string, stdin io.R
 // The lookup is database.InstallationWorkspaceTx; only the CLI wording is here.
 func singletonWorkspace(ctx context.Context, tx pgx.Tx) error {
 	_, err := database.InstallationWorkspaceTx(ctx, tx)
-	switch {
-	case errors.Is(err, database.ErrNotBootstrapped):
+	if errors.Is(err, database.ErrNotBootstrapped) {
 		return errors.New("migrate reset-password: no active company — bootstrap the installation first")
 	}
 	return err
