@@ -9511,6 +9511,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.field.meeting_ahead": "Có cuộc họp sắp tới",
   "analytics.field.company_days_since_activity":
     "Số ngày kể từ hoạt động gần nhất của công ty",
+  "analytics.field.single_contact": "Phụ thuộc vào một liên hệ duy nhất",
   "analytics.field.owner_id": "Người chịu trách nhiệm",
   "analytics.field.partner_company_id": "Công ty đối tác",
   "analytics.field.partner_sourced": "Do đối tác mang về",

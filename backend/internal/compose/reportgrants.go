@@ -13,8 +13,10 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -36,7 +38,11 @@ func requireVocabularyGrants(ctx context.Context, spec reportSpec, names []strin
 // asks unrecorded: a missing grant only narrows the vocabulary, so it must not
 // hide the tool from a role that lacks it.
 func vocabularyGranted(ctx context.Context, spec reportSpec, name string) bool {
+	availability := corefeatures.FromContext(ctx)
 	for _, object := range vocabularyObjects(spec, name) {
+		if !availability.RecordEnabled(object) {
+			return false
+		}
 		if _, err := auth.Unrecorded(ctx, object, principal.ActionRead); err != nil {
 			return false
 		}
@@ -44,10 +50,10 @@ func vocabularyGranted(ctx context.Context, spec reportSpec, name string) bool {
 	return true
 }
 
-// vocabularyObjects is the record types whose read grant name owes.
+// vocabularyObjects is the record types whose read grant name owes. A grants
+// entry names several, separated by spaces.
 func vocabularyObjects(spec reportSpec, name string) []string {
-	return slices.DeleteFunc(append(referencedTables(spec, name), spec.grants[name]),
-		func(object string) bool { return object == "" })
+	return append(referencedTables(spec, name), strings.Fields(spec.grants[name])...)
 }
 
 // referencedTables is the table a dimension's, filter's or drill column's
