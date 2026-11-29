@@ -93,7 +93,7 @@ func parseSitemapEntries(body string) ([]SitemapEntry, error) {
 		case xml.StartElement:
 			depth++
 			text.Reset()
-			if entry == nil && (element.Name.Local == "url" || element.Name.Local == "sitemap") {
+			if entry == nil && isSitemapEntry(element.Name.Local) {
 				entry, entryDepth = &element.Name, depth
 			}
 		case xml.CharData:
@@ -114,6 +114,9 @@ func parseSitemapEntries(body string) ([]SitemapEntry, error) {
 		}
 	}
 }
+
+// isSitemapEntry names the elements that wrap one address: a page or a child sitemap.
+func isSitemapEntry(local string) bool { return local == "url" || local == "sitemap" }
 
 // setField stores one element's text. Unreadable metadata is dropped rather
 // than failing the sitemap: the address is the part the crawl needs.
