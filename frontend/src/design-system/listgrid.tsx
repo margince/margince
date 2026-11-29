@@ -15,6 +15,7 @@ import { useListFocusHandoff } from "./listfocus";
 import {
   asElement,
   cellClass,
+  type PhoneCell,
   phoneCells,
   phoneContent,
 } from "./listgrid.phone";
@@ -279,6 +280,12 @@ export function GridBody<Row>({
   );
 }
 
+const phoneCell: PhoneCell = (key, place, content, className) => (
+  <td key={key} role="cell" className={className} data-phone={place}>
+    {content}
+  </td>
+);
+
 /** One record's row. */
 function DataRow<Row>({
   row,
@@ -316,7 +323,7 @@ function DataRow<Row>({
       }
     >
       {phone
-        ? phoneCells(row, shown, identity)
+        ? phoneCells(row, shown, identity, phoneCell)
         : shown.map((column) =>
             column.fixed ? (
               identity(column)
