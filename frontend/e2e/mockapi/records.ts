@@ -3,7 +3,7 @@
 
 import {
   briefManager,
-  briefOmitted,
+  briefReady,
   briefWithPlan,
 } from "../../src/features/brief/meetingbrief/fixtures";
 import {
@@ -243,7 +243,7 @@ export const meetingBrief: Handler = ({ json }, { options }) => {
     case "manager":
       return json(briefManager);
     default:
-      return json(briefOmitted);
+      return json(briefReady);
   }
 };
 

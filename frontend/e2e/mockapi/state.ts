@@ -24,8 +24,7 @@ export type MockApiOptions = Readonly<{
   // provider button renders. A test that wants the federated block seeds it
   // here, the one place in this repo where a provider exists.
   oidcProviders?: ReadonlyArray<{ key: string; label: string }>;
-  // Which meeting brief the drawer gets. The default is the everyday one,
-  // carrying a withheld source for the AC that reads it.
+  // Which meeting brief the drawer gets. The default is the everyday one.
   meetingBrief?: "plan" | "manager";
   // Where the acting human stands in the setup journey. "finished" (the
   // default) is described and complete. The shell lets every screen render.
