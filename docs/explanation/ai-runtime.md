@@ -199,7 +199,7 @@ limits serves every part that asks "how are we doing". Those parts are the routi
 status screen, and the cost preview.
 
 - `normal`: under 80%.
-- `degraded`: 80% up to 100%; every task's ladder moves one tier down, except `agent_loop`'s.
+- `degraded`: 80% up to 100%; every task's ladder moves one tier down, except for `agent_loop`.
 - `queued`: 100% or over, or the budget itself is zero or less. A wrong setting fails closed, never
   open.
 
