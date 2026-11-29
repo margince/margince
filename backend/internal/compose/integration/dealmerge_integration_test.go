@@ -141,6 +141,7 @@ func assertMergedAwayDealWriteShape(t *testing.T, source, target ids.UUID) {
 		  FROM event_outbox o
 		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
 		  JOIN deal d ON d.id = a.entity_id AND a.entity_type = 'deal'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
 		 WHERE o.envelope->>'type' = 'deal.merged' AND o.envelope #>> '{entity,id}' = $1::text`, source).Scan(
 		&rowXact, &auditXact, &auditAction, &eventXact, &mergedInto); err != nil {
 		t.Fatalf("reading the deal.merged event with its audit row and the merged-away deal: %v", err)

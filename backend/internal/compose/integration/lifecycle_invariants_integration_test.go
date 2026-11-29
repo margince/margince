@@ -171,6 +171,7 @@ func assertOwnerChangeWriteShape(t *testing.T, deal ids.UUID) {
 		  FROM event_outbox o
 		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
 		  JOIN deal d ON d.id = a.entity_id AND a.entity_type = 'deal'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
 		 WHERE o.envelope->>'type' IN ('deal.owner_changed', 'deal.updated')
 		   AND o.envelope #>> '{entity,id}' = $1::text
 		 ORDER BY o.seq`, deal)

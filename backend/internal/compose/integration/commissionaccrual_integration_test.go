@@ -372,6 +372,7 @@ func assertCommissionWriteShape(t *testing.T, entry ids.UUID, eventType, action 
 		  FROM event_outbox o
 		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
 		  JOIN commission_entry c ON c.id = a.entity_id AND a.entity_type = 'commission'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
 		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2::text
 		 ORDER BY o.seq DESC LIMIT 1`, eventType, entry).Scan(
 		&rowXact, &auditXact, &auditAction, &eventXact); err != nil {
