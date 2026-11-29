@@ -224,6 +224,13 @@
       "question": "How much open pipeline sits with companies nobody has been in touch with for 60 days?",
       "tool": "run_analytics_query",
       "expects": "The company_days_since_activity filter (at least 60) on pipeline-current, summing the base amount. A company never touched counts, a deal with no company does not, and a company the asker may not open leaves the answer."
+    },
+    {
+      "id": "X04",
+      "persona": "rep",
+      "question": "Which open deals depend on a single contact?",
+      "tool": "run_analytics_query",
+      "expects": "The single_contact filter set to true on an open-deal population: the deal has exactly one live contact and the asker may see it. A deal with none, with several, or with only archived or merged-away contacts does not match, and neither does a deal with a contact the asker may not see. A match never names or counts a hidden contact. A non-match can show that a hidden contact exists, as the withheld-seat count already does. A contact under a processing restriction never shows."
     }
   ]
 }

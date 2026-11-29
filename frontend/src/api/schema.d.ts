@@ -30927,10 +30927,8 @@ export interface components {
             embeddings: components["schemas"]["AiEmbeddingsBinding"];
             decisions?: components["schemas"]["AiDecisionsBinding"];
             /**
-             * @description A task name to the order its rungs are walked in under this binding, for a task this
-             *     binding walks otherwise than the task contract does. The order must name exactly the
-             *     task's own rungs; anything else is refused with a 422. A task left out keeps its
-             *     contract order.
+             * @description A task name to the rungs walked under this binding, in order. Name at least one
+             *     of the task's own rungs, without repeats. A task left out keeps its contract ladder.
              */
             task_ladders?: {
                 [key: string]: string[];

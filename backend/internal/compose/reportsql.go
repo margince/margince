@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/singlecontact"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -403,6 +404,9 @@ func bindReportTokens(
 		return "", nil, err
 	}
 	if err := bindScope(reportDealScopeToken, func() (string, error) { return auth.ScopeClauseFor(ctx, tableDeal, "d", arg) }); err != nil {
+		return "", nil, err
+	}
+	if err := bindScope(singlecontact.Token, func() (string, error) { return singlecontact.Clause(ctx, arg) }); err != nil {
 		return "", nil, err
 	}
 	if err := bindScope(reportDealMaskToken, func() (string, error) {
