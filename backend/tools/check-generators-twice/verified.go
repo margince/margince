@@ -76,6 +76,9 @@ func namingTools(root string, tools []string) (map[string]string, error) {
 // namedBy answers the tool that names output by its path, a trailing part of
 // it, or its file name.
 func namedBy(output string, named map[string]string) (string, bool) {
+	if tool, ok := named["../"+output]; ok {
+		return tool, true
+	}
 	parts := strings.Split(output, "/")
 	for i := range parts {
 		if tool, ok := named[strings.Join(parts[i:], "/")]; ok {

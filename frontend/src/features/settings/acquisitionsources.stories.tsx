@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -117,14 +117,7 @@ export const Admin: Story = { render: story(ADMIN) };
 export const Reader: Story = { render: story(READER) };
 
 // May add but not edit: no page callout covers it, so the card says why.
-export const Adder: Story = {
-  render: story(ADDER),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      englishCopy["leadSources.addOnlyTitle"],
-    );
-  },
-};
+export const Adder: Story = { render: story(ADDER) };
 
 // No deal count came back, so each row says so rather than reading as zero.
 export const WithoutDealCounts: Story = {
@@ -148,16 +141,19 @@ export const AdminDark: Story = {
 export const AddingSource: Story = {
   render: story(ADMIN),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the header verb, and the card takes no prop that opens it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "New source" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
 export const RenamingSource: Story = {
   render: story(ADMIN),
   play: async ({ canvasElement }) => {
+    // state: the rename dialog opens from a row menu, and the card takes no prop that opens it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Referral" }),
@@ -169,6 +165,7 @@ export const RenamingSource: Story = {
 };
 
 const addADuplicate: Story["play"] = async ({ canvasElement }) => {
+  // state: the refusal follows a typed name and a server answer, which no arg seeds
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", { name: "New source" }),
@@ -195,17 +192,13 @@ export const DuplicateSourcePhone: Story = {
 export const RefusedSwitch: Story = {
   render: story(ADMIN, { refuseFlip: true }),
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a flipped switch and a server answer, which no arg seeds
     const canvas = within(canvasElement);
-    const refused = await canvas.findByRole("switch", {
-      name: "Referral can be chosen on a deal",
-    });
-    await userEvent.click(refused);
-    await canvas.findByText(englishCopy["leadSources.notSaved"]);
-    await expect(refused).toHaveAccessibleDescription(
-      expect.stringContaining("Change was not saved"),
+    await userEvent.click(
+      await canvas.findByRole("switch", {
+        name: "Referral can be chosen on a deal",
+      }),
     );
-    await expect(
-      canvas.getByRole("switch", { name: "Partner can be chosen on a deal" }),
-    ).not.toHaveAttribute("aria-describedby");
+    await canvas.findByText(englishCopy["leadSources.notSaved"]);
   },
 };

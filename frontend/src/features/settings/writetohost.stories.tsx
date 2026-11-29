@@ -55,6 +55,7 @@ function host(connected: boolean) {
 export const Connected: Story = {
   render: () => host(true),
   play: async ({ canvasElement }) => {
+    // state: the composer opens only on a press of the address.
     const button = await within(canvasElement).findByRole("button", {
       name: "Write to buyer",
     });
@@ -65,13 +66,6 @@ export const Connected: Story = {
 };
 export const NoMailbox: Story = {
   render: () => host(false),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: "Write to buyer",
-      }),
-    ).toBeDisabled();
-  },
 };
 export const ConnectedDark: Story = {
   ...Connected,

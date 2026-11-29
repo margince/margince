@@ -185,6 +185,11 @@ it("reads a calm installation as calm, and still shows how each pass stands", as
     screen.queryByRole("table", { name: "Mailboxes" }),
   ).not.toBeInTheDocument();
   expect(
+    screen.queryByRole("heading", {
+      name: englishCopy["captureHealth.mailboxes"],
+    }),
+  ).not.toBeInTheDocument();
+  expect(
     within(factRow(englishCopy["captureHealth.heldMeetings"]))
       .getByText("0")
       .closest(".badge"),

@@ -214,10 +214,9 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration  →  _lane-integration.yml ────────────────┐
-          │                     integration-build ┐ (binaries)      │
-          │                     integration-shards (×8) ─────┐      │
-          │                     integration-unit-coverage ───┴> fan-in
+          ├─> integration (after deterministic-gates and backend-lint)
+          │                     integration-build                   │
+          │                        └─> integration-shards (×8)──> fan-in
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
           ├─> frontend  →  _lane-frontend.yml                  │   │
@@ -278,18 +277,15 @@ The `uat` lane is **sharded** too: three matrix runners each run a third of the 
 (`--shard`). As one job it took longer than every other lane and set the time of the `ci` result. The `ci`
 aggregate reads one result for the three, so one red shard fails it.
 
-The integration lane on a real Postgres runs **beside** `deterministic-gates` for the same reason. It is
-the longest lane in the pipeline. Running the two slowest jobs one after the other would set the clock
-time of a PR. And `deterministic-gates` itself still catches a broken build.
-
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
-The lane **compiles once**: a part picked per test reaches nearly every package. The `integration build`
-job links each package's test binary with the shards' flags, and each shard runs its part from them in
-the package directory. The shards start beside the build: stack and template come up while it compiles,
-then they wait for `test-binaries-integration-<attempt>`. A failed build uploads `…-<attempt>-failed`,
-and the shards stop ([`lib-lanebinaries.sh`](../../scripts/lib-lanebinaries.sh)).
+Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`
+job links each package's test binary with the shards' flags and builds `cmd/migrate`. The shards
+start after the build passes, open its artifact and run their tests in the package directory.
+They use the packed migration command to build their templates and set up and clean test databases.
+A failed build skips the shards and the fan-in reports the build failure. Other checks keep running
+so the verdict can report every failure.
 
 The shards **share one queue**, so they end close together. Runner speed differs by up to 1.9 times,
 and with a fixed split the fast shards waited for the slow ones. Parts of about 120 seconds of test time
@@ -334,7 +330,7 @@ These jobs are not in `needs`:
 
 - `changes`: the classifier gives no verdict.
 - `fe-quality`, `fe-unit`, `fe-bundle`: taken in by the `frontend` fan-in.
-- `integration-build`, `integration-shards`, `integration-unit-coverage`: the `integration` fan-in checks them.
+- `integration-build`, `integration-shards`: the `integration` fan-in checks them.
 - `sonarcloud`: not blocking, by decision. Listing it here would make it required in a hidden way.
 - `vuln`, `live-boot`, `home-budget`: advisory. They are the plain next ones to add, since each runs on every change
   that counts, and a red one does not stop a merge. `home-budget` waits for runs that show its fixed budgets hold.

@@ -192,8 +192,10 @@ export const OwnerDeactivated: Story = {
 export const OwnerDeactivatedEditOpen: Story = {
   render: cardStory(baseRoutes([orphanedSubscription])),
   play: async ({ canvasElement }) => {
+    // state: the edit form opens only from the row's menu.
     await openRowActions(canvasElement);
     await clickTestIds(["edit-webhook-subscription"]);
+    await screen.findByRole("dialog");
   },
 };
 
@@ -237,7 +239,9 @@ export const Empty: Story = {
 export const CreateOpen: Story = {
   render: cardStory(baseRoutes([])),
   play: async () => {
+    // state: the create form opens only on a press of its button.
     await clickTestIds(["new-webhook-subscription"]);
+    await screen.findByRole("dialog");
   },
 };
 
@@ -268,6 +272,7 @@ export const SecretRevealed: Story = {
       ),
   }),
   play: async () => {
+    // state: the one-time secret shows only after a create is submitted.
     const canvas = await clickTestIds(["new-webhook-subscription"]);
     await userEvent.type(
       await canvas.findByLabelText(/target url/i),
@@ -291,6 +296,7 @@ export const SecretRevealed: Story = {
         name: englishCopy["webhooks.drawer.create"],
       }),
     );
+    await canvas.findByTestId("webhook-signing-secret");
   },
 };
 
@@ -300,16 +306,20 @@ export const SecretRevealed: Story = {
 export const EditOpen: Story = {
   render: cardStory(baseRoutes()),
   play: async ({ canvasElement }) => {
+    // state: the edit form opens only from the row's menu.
     await openRowActions(canvasElement);
     await clickTestIds(["edit-webhook-subscription"]);
+    await screen.findByRole("dialog");
   },
 };
 
 export const RotateSecretConfirm: Story = {
   render: cardStory(baseRoutes()),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens only from the row's menu.
     await openRowActions(canvasElement);
     await clickTestIds(["rotate-webhook-secret"]);
+    await screen.findByRole("dialog");
   },
 };
 
@@ -325,6 +335,7 @@ export const RotateSecretRevealed: Story = {
       }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the secret shows only after the rotate is confirmed.
     await openRowActions(canvasElement);
     const canvas = await clickTestIds(["rotate-webhook-secret"]);
     // Scoped to the dialog, not to `screen`: the confirm button is labelled
@@ -348,8 +359,10 @@ export const RotateSecretRevealed: Story = {
 export const ArchiveConfirm: Story = {
   render: cardStory(baseRoutes()),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens only from the row's menu.
     await openRowActions(canvasElement);
     await clickTestIds(["archive-record"]);
+    await screen.findByRole("dialog");
   },
 };
 
@@ -422,6 +435,7 @@ const deliveriesRoutes = {
 };
 
 const openDeliveries = async () => {
+  // state: the log opens only on a press of the row's toggle.
   const canvas = await clickTestIds(["view-deliveries"]);
   await canvas.findByTestId("dead-letter-group");
 };
@@ -450,6 +464,7 @@ export const DeliveriesOpenBetweenTwoSubscriptions: Story = {
   // testid alone rejects on the pair rather than picking one. The first row is
   // the one whose log is stubbed.
   play: async () => {
+    // state: the log opens only on a press of the row's toggle.
     const [toggle] = await screen.findAllByTestId("view-deliveries");
     if (!toggle) throw new Error("the page shows no deliveries toggle");
     await userEvent.click(toggle);
@@ -492,7 +507,9 @@ export const DeliveriesReplayConfirm: Story = {
       }),
   }),
   play: async () => {
+    // state: the replay confirm opens only once the log is open.
     await clickTestIds(["view-deliveries", "replay-delivery"]);
+    await screen.findByRole("dialog");
   },
 };
 

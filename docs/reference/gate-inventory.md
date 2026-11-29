@@ -738,6 +738,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `shellbash32_test.go` | H2 | bash32Breakers are tests a bash 3.2 parser rejects outright. |
 | `stagemoveorigin_test.go` | H2 | A stage reader names the moves another system made through the stagemove kernel, so a new provenance value reaches every reader at once. |
 | `standingexceptionwriter_test.go` | H2 | No door records a new standing exception. |
+| `statefulfake_test.go` | H2 | No test fake answers a query from what an earlier statement sent it. |
 | `storedoriginal_test.go` | H2 | An activity is correlated to its stored original in one place. |
 | `streamwriter_test.go` | H2 | Only platform/events writes to the event stream. |
 | `stringliteralnfc_test.go` | H2 | Every string literal the product ships is NFC. |
