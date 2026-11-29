@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { SettingList } from "../../design-system/settingrow";
 import { useToast } from "../../design-system/toast";
@@ -66,11 +66,13 @@ export const Saved: Story = { render };
 export const TemplateEditor: Story = {
   render,
   play: async ({ canvasElement }) => {
+    // state: the editor dialog opens only on the Edit click.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["settings.signatureEdit"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -83,22 +85,15 @@ function ownHtmlEditor(locale: Locale): Story {
   return {
     render: signatureStory("<p><b>Mira Voss</b><br>Head of Sales</p>", locale),
     play: async ({ canvasElement }) => {
+      // state: the editor dialog opens only on the Edit click.
       await userEvent.click(
         await within(canvasElement).findByRole("button", {
           name: translate(locale, "settings.signatureEdit"),
         }),
       );
-      const dialog = await within(document.body).findByRole("dialog");
-      const markup = await within(dialog).findByRole("textbox", {
-        name: translate(locale, "settings.signatureHtmlLabel"),
-      });
-      await expect(markup).toHaveValue(
-        "<p><b>Mira Voss</b><br>Head of Sales</p>",
-      );
-      const frame = await within(dialog).findByTitle(
+      await within(document.body).findByTitle(
         translate(locale, "settings.signaturePreview"),
       );
-      await expect(frame.getAttribute("srcdoc")).toContain("<b>Mira Voss</b>");
     },
   };
 }

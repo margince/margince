@@ -191,10 +191,12 @@ export const AccountTabDark: Story = {
 export const AccountPreferences: Story = {
   render: tab("account", { "GET /me": me() }),
   play: async ({ canvasElement }) => {
+    // state: a listbox opens only on a click, so no prop reaches it open.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: "Language" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("listbox");
   },
 };
 
@@ -214,12 +216,14 @@ export const AccountSignatureDialog: Story = {
       jsonResponse({ body: "Marek Janetzke\nGradion · +49 40 123456" }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the editor dialog opens only on the Edit click.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: englishCopy["settings.signatureEdit"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -239,7 +243,11 @@ async function openDevelopers(canvasElement: HTMLElement, tab?: string) {
   );
   if (tab !== undefined) {
     await userEvent.click(await canvas.findByRole("button", { name: tab }));
+    return;
   }
+  await canvas.findByRole("button", {
+    name: englishCopy["aiAccess.dev.tab.passports"],
+  });
 }
 
 export const AiAccess: Story = {
@@ -263,14 +271,19 @@ export const AiAccessPhone: Story = {
 export const AiAccessDevelopersOpen: Story = {
   name: "AI access — for developers open",
   render: tab("agents", aiAccessRoutes),
-  play: async ({ canvasElement }) => openDevelopers(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the developer disclosure opens only on a click.
+    await openDevelopers(canvasElement);
+  },
 };
 
 export const AiAccessAgentRules: Story = {
   name: "AI access — agent rules",
   render: tab("agents", aiAccessRoutes),
-  play: async ({ canvasElement }) =>
-    openDevelopers(canvasElement, "Agent rules"),
+  play: async ({ canvasElement }) => {
+    // state: the Agent rules tab opens only on a click.
+    await openDevelopers(canvasElement, "Agent rules");
+  },
 };
 
 // Agent rules' own address opens the section on that tab, scrolled into view.
@@ -303,6 +316,7 @@ export const AiAccessConnectorOff: Story = {
 export const PassportRevokeConfirm: Story = {
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the row menu and its confirm open only on clicks.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -312,6 +326,7 @@ export const PassportRevokeConfirm: Story = {
     await userEvent.click(
       await body.findByRole("button", { name: "Revoke Scout" }),
     );
+    await body.findByRole("dialog");
   },
 };
 
@@ -321,6 +336,7 @@ export const PassportMintDialog: Story = {
   name: "Create a passport",
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the mint dialog opens only on a click.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -328,6 +344,7 @@ export const PassportMintDialog: Story = {
         name: englishCopy["settings.mintOpen"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -352,6 +369,7 @@ const mintPassport = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the created token exists only after the mint dialog is submitted.
   await openDevelopers(canvasElement);
   const canvas = within(canvasElement);
   await userEvent.click(
@@ -393,6 +411,7 @@ export const PassportMintDialogDark: Story = {
   globals: { theme: "dark" },
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the mint dialog opens only on a click.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -400,6 +419,7 @@ export const PassportMintDialogDark: Story = {
         name: englishCopy["settings.mintOpen"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -412,6 +432,7 @@ const selectScoutPassport = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the passport filter and the opened scope row need picks and clicks.
   await openDevelopers(canvasElement, "Agent rules");
   const canvas = within(canvasElement);
   // The listbox is portalled to the body, outside this story's canvas, so the
@@ -430,6 +451,7 @@ const selectScoutPassport = async ({
   await userEvent.click(
     await canvas.findByText(englishCopy["passport.scope.send"]),
   );
+  await canvas.findByText(englishCopy["tools.unreachable"]);
 };
 
 export const AgentToolConsole: Story = {

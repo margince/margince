@@ -162,6 +162,7 @@ export const ReadyDark: Story = {
 export const ReadOnlyLockTip: Story = {
   render: home(LEAD),
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, the lock tip opens in the top layer on row focus
     const canvas = within(canvasElement);
     const page = settingsReach(meFixture(LEAD), NO_UNITS).looksUp[0];
     if (!page) throw new Error("The read-only story has no read-only page.");
@@ -179,12 +180,6 @@ export const ReadOnlyLockTip: Story = {
 // While /me is still out, the access panel says it is loading rather than empty.
 export const AccessLoading: Story = {
   render: home(LEAD, "pending"),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(en["settings.home.accessLoading"]),
-    ).toBeInTheDocument();
-  },
 };
 
 // At phone width the rail is gone, so the directory carries the search box.

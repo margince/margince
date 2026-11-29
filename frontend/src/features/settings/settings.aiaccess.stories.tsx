@@ -54,6 +54,7 @@ function settings(subpage?: string) {
 }
 // Your agent stands open on the page, so the mutes need no section opened.
 async function showMutes({ canvasElement }: { canvasElement: HTMLElement }) {
+  // browser: layout, the mutes are scrolled into view for the capture.
   const canvas = within(canvasElement);
   (
     await canvas.findByText(englishCopy["approvalPreferences.title"])

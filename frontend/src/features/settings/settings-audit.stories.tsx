@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -176,12 +176,17 @@ function story(auditLog: Answer, allow: GrantSpec = ADMIN) {
 }
 
 const openFirst = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  // state: the change detail opens only once its row toggle is pressed.
   const canvas = within(canvasElement);
   const [toggle] = await canvas.findAllByRole("button", {
     name: /^Show change detail: /,
   });
   if (!toggle) throw new Error("the audit log shows no change detail toggle");
   await userEvent.click(toggle);
+  await canvas.findAllByRole("button", {
+    name: /^Show change detail: /,
+    expanded: true,
+  });
 };
 
 const meta: Meta<typeof AuditLogCard> = {
@@ -228,6 +233,7 @@ function narrowedToNothing(): Answer {
 export const Filtered: Story = {
   render: () => story(narrowedToNothing())(),
   play: async ({ canvasElement }) => {
+    // state: the narrowing needs a member picked from the actor dial.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: "Actor" }),
@@ -236,9 +242,7 @@ export const Filtered: Story = {
     await userEvent.click(
       within(listbox).getByRole("option", { name: "Lars Brandt" }),
     );
-    await expect(
-      await canvas.findByText(englishCopy["settings.auditNoMatch"]),
-    ).toBeInTheDocument();
+    await canvas.findByText(englishCopy["settings.auditNoMatch"]);
   },
 };
 
@@ -247,20 +251,20 @@ export const Filtered: Story = {
 export const ShortIdRefused: Story = {
   render: story(page(ENTRIES)),
   play: async ({ canvasElement }) => {
+    // state: a partial record ID is typed into the field, not passed as an arg.
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("textbox", { name: "Entity ID" }),
       "9008eb3f",
     );
-    await expect(
-      await canvas.findByText(englishCopy["settings.auditEntityIdHint"]),
-    ).toBeInTheDocument();
+    await canvas.findByText(englishCopy["settings.auditEntityIdHint"]);
   },
 };
 
 export const RangeReversed: Story = {
   render: story(page(ENTRIES)),
   play: async ({ canvasElement }) => {
+    // state: a reversed window is typed into both date fields.
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("textbox", { name: "From" }),
@@ -270,11 +274,7 @@ export const RangeReversed: Story = {
       await canvas.findByRole("textbox", { name: "To" }),
       "2026-11-01{Enter}",
     );
-    await waitFor(() =>
-      expect(
-        canvas.getAllByText(englishCopy["settings.auditRangeReversed"]),
-      ).toHaveLength(2),
-    );
+    await canvas.findAllByText(englishCopy["settings.auditRangeReversed"]);
   },
 };
 

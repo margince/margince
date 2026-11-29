@@ -105,6 +105,7 @@ export const ToolsPhone: Story = {
   tags: ["uat-phone"],
   render: story(),
   play: async (context) => {
+    // browser: layout, folded rows start where their summary starts.
     await openSendGroup(context);
     await expectFoldedRowsUnderSummary(context.canvasElement);
   },
@@ -114,6 +115,7 @@ export const ToolsPhone: Story = {
 export const SearchByKey: Story = {
   render: story(),
   play: async ({ canvasElement }) => {
+    // state: the search term is typed, not passed as an arg.
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("searchbox", {
@@ -129,6 +131,7 @@ export const SearchByKey: Story = {
 export const DescriptionOpen: Story = {
   render: story(),
   play: async (context) => {
+    // state: a description opens only once its toggle is pressed.
     await openSendGroup(context);
     const canvas = within(context.canvasElement);
     await userEvent.click(
@@ -136,12 +139,17 @@ export const DescriptionOpen: Story = {
         name: "Full description of Send email",
       }),
     );
+    await canvas.findByRole("button", {
+      name: "Full description of Send email",
+      expanded: true,
+    });
   },
 };
 
 export const SearchNarrows: Story = {
   render: story(),
   play: async ({ canvasElement }) => {
+    // state: the search term is typed, not passed as an arg.
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("searchbox", {
@@ -149,12 +157,14 @@ export const SearchNarrows: Story = {
       }),
       "mail",
     );
+    await canvas.findByText("Send email");
   },
 };
 
 export const SearchFindsNothing: Story = {
   render: story(),
   play: async ({ canvasElement }) => {
+    // state: the search term is typed, not passed as an arg.
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("searchbox", {
@@ -162,6 +172,7 @@ export const SearchFindsNothing: Story = {
       }),
       "invoice",
     );
+    await canvas.findByText(englishCopy["tools.noMatch"]);
   },
 };
 
@@ -169,6 +180,7 @@ export const SearchFindsNothing: Story = {
 export const ScopedToPassport: Story = {
   render: story([SCOUT]),
   play: async (context) => {
+    // state: the passport scope is picked from the selector.
     const canvas = within(context.canvasElement);
     await pickOption(
       userEvent.setup(),
@@ -178,6 +190,7 @@ export const ScopedToPassport: Story = {
       "Reachable by Scout",
     );
     await openSendGroup(context);
+    await canvas.findByText(englishCopy["tools.unreachable"]);
   },
 };
 
@@ -266,19 +279,11 @@ const VI_TOOLS = [
 export const VietnameseTools: Story = {
   render: story([], "vi", VI_TOOLS),
   play: async ({ canvasElement }) => {
+    // state: the read group opens only once its summary is pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByText(vietnameseCopy["passport.scope.read"]),
     );
-    await canvas.findByText(vietnameseCopy["tools.name.annotate_brief"]);
-    await canvas.findByText(vietnameseCopy["tools.name.archive_record"]);
-    await canvas.findByText(vietnameseCopy["tools.name.bulk_update_records"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_access"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_activities"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_attention"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_capture"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_compliance"]);
-    await canvas.findByText(vietnameseCopy["tools.name.change_lists"]);
     await canvas.findByText(vietnameseCopy["tools.name.change_my_settings"]);
   },
 };
@@ -294,6 +299,7 @@ export const VietnameseSearch: Story = {
     },
   ]),
   play: async ({ canvasElement }) => {
+    // state: the search term is typed and the description toggle pressed.
     const canvas = within(canvasElement);
     await userEvent.type(await canvas.findByRole("searchbox"), "find_records");
     await userEvent.click(

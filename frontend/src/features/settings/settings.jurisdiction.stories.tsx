@@ -188,6 +188,7 @@ export const ReadOnly: Story = { render: story(UNSET, ["read"]) };
 export const ChangeDialog: Story = {
   render: story(UNSET),
   play: async ({ canvasElement }) => {
+    // state: the confirm lists its changes only after a new jurisdiction is picked in the dialog.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", {

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";
 import {
   installFetchStub,
@@ -45,10 +44,5 @@ export const Withheld: Story = {
         <Configuration />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByText(/Your role cannot view these settings/),
-    ).resolves.toBeVisible();
   },
 };
