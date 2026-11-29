@@ -71,6 +71,13 @@ const fixtureNames = new Set([
   "children",
 ]);
 
+function bindsName(pattern: ts.BindingName, name: string): boolean {
+  if (ts.isIdentifier(pattern)) return pattern.text === name;
+  return pattern.elements.some(
+    (element) => ts.isBindingElement(element) && bindsName(element.name, name),
+  );
+}
+
 function fixtureInitializer(
   identifier: ts.Identifier,
 ): ts.Expression | undefined {
@@ -82,6 +89,13 @@ function fixtureInitializer(
         if (ts.isIdentifier(decl.name) && decl.name.text === identifier.text) {
           return decl.initializer;
         }
+        // A destructured binding shadows the outer one, and its value cannot
+        // be followed here, so the lookup stops instead of reading the outer.
+        if (
+          !ts.isIdentifier(decl.name) &&
+          bindsName(decl.name, identifier.text)
+        )
+          return undefined;
       }
     }
   }
@@ -98,6 +112,7 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
       if (
         ts.isJsxAttribute(parent) ||
+        ts.isJsxExpression(parent) ||
         (ts.isPropertyAssignment(parent) &&
           parent.initializer === node &&
           (ts.isIdentifier(parent.name) || ts.isStringLiteral(parent.name)) &&
@@ -116,7 +131,15 @@ function fixtureTextValues(assertion: ts.Node): ReadonlySet<string> {
       )
     ) {
       const initializer = fixtureInitializer(node);
-      if (initializer) inspect(initializer);
+      if (initializer) {
+        // A scalar the render reads by name is fixture text, whatever holds it.
+        if (
+          ts.isStringLiteral(initializer) ||
+          ts.isNoSubstitutionTemplateLiteral(initializer)
+        )
+          values.add(initializer.text);
+        inspect(initializer);
+      }
     }
     ts.forEachChild(node, inspect);
   };
