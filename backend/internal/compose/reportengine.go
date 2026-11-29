@@ -9,6 +9,8 @@ package compose
 // which differs per surface and is the thing a caller has to get right.
 
 import (
+	"strings"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
@@ -42,9 +44,11 @@ func reportAvailable(availability corefeatures.Availability, spec reportSpec) bo
 		return false
 	}
 	for _, dependencies := range []map[string]string{spec.referenceScopes, spec.filterScopes, spec.grants} {
-		for _, recordType := range dependencies {
-			if !availability.RecordEnabled(recordType) {
-				return false
+		for _, recordTypes := range dependencies {
+			for _, recordType := range strings.Fields(recordTypes) {
+				if !availability.RecordEnabled(recordType) {
+					return false
+				}
 			}
 		}
 	}
