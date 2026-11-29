@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { within } from "storybook/test";
 import { TagsPanel } from "../../components/tagspanel";
 import {
   installFetchStub,
