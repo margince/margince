@@ -272,6 +272,32 @@ describe("a board column's foot", () => {
     expect(read.refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Load more on a column with a page left and Retry on one whose own read failed", () => {
+    const read = (over: Partial<StageColumnRead>): StageColumnRead => ({
+      ...failedRefetch(false),
+      loadMoreError: null,
+      ...over,
+    });
+    const { unmount } = render(
+      <StageColumnFoot read={read({ hasNextPage: true })} />,
+    );
+    expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount();
+
+    render(
+      <StageColumnFoot
+        read={read({
+          isError: true,
+          error: new Error("The server could not answer."),
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
   it("leaves the retry to Load more while the column has a page left", () => {
     render(<StageColumnFoot read={failedRefetch(true)} />);
 

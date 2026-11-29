@@ -161,8 +161,10 @@ export const RepliedOffersDoneDark: Story = {
 // A buyer's subject with no space in it wraps inside the bar, clear of its verbs.
 const unbroken: Story = {
   render: panel("deterministic", "request", UNBROKEN_SUBJECT),
-  play: ({ canvasElement }) =>
-    expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT),
+  play: ({ canvasElement }) => {
+    // browser: layout, the unbroken subject wraps inside the bar
+    return expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+  },
 };
 export const UnbrokenSubjectPhone: Story = {
   ...unbroken,

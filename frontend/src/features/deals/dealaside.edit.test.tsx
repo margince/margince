@@ -11,6 +11,7 @@ import { afterEach, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import type { components } from "../../api/schema";
 import { FORM_DIALOG_MAX_FIELDS } from "../../design-system/modal";
+import { translate } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -452,3 +453,23 @@ it("drops the note once the deal is saved with a new owner", async () => {
     expect(screen.queryByText(/This needs a new owner/)).toBeNull(),
   );
 });
+
+it.each([
+  ["en", "Registration", "Recorded by", "Source"],
+  ["de", "Registrierung", "Erfasst von", "Quelle"],
+] as const)(
+  "names who recorded the deal under Registration in %s, with no Source row",
+  async (locale, group, recordedBy, source) => {
+    mount(["read"], deal, locale);
+
+    const registration = within(
+      await screen.findByRole("region", { name: group }),
+    );
+    const terms = registration
+      .getAllByRole("term")
+      .map((term) => term.textContent);
+    expect(terms).toContain(recordedBy);
+    expect(terms).toContain(translate(locale, "deal.recordedBy"));
+    expect(terms).not.toContain(source);
+  },
+);

@@ -76,6 +76,7 @@ const band = (
 export const MayRestore: Story = {
   render: () => band({ deal: ["read", "update", "delete"] }),
   play: async ({ canvasElement }) => {
+    // state: Restore enables once the reader's role has loaded
     const restore = await within(canvasElement).findByRole("button", {
       name: englishCopy["deal.restore"],
     });

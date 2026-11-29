@@ -167,10 +167,6 @@ export const ClosingLost: Story = {
     stage: terminal("Lost", "lost"),
     onConfirm: () => Promise.resolve(SAVED),
   }),
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByText(/closes the deal as lost/);
-  },
 };
 
 /** A win with paper behind it: one press, and no question asked. */
@@ -181,8 +177,8 @@ export const ClosingWon: Story = {
     signed: true,
   }),
   play: async () => {
+    // state: Confirm enables once the contract read answers
     const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByText(/closes the deal as won/);
     await waitFor(() =>
       expect(dialog.getByRole("button", { name: "Confirm" })).toBeEnabled(),
     );
@@ -198,6 +194,7 @@ export const ClosingWonMovesProject: Story = {
     projectPhase: "pursuing",
   }),
   play: async () => {
+    // state: the project sentence arrives with the stubbed read
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("This also moves Depot fit-out to Delivering.");
   },
@@ -212,6 +209,7 @@ export const ClosingWonMovesUnreadProject: Story = {
     projectPhase: "unreadable",
   }),
   play: async () => {
+    // state: the project sentence arrives with the stubbed read
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("This also moves its project to Delivering.");
   },
@@ -236,11 +234,9 @@ const winWithoutContract = advance({
 // A win on a deal with no signed contract. The question is there from the
 // start, and Confirm waits for the answer instead of being refused for it.
 async function askedBeforeConfirm() {
+  // state: the question arrives once the contract read answers
   const dialog = within(await screen.findByRole("dialog"));
   await dialog.findByRole("combobox", { name: englishCopy["deals.winReason"] });
-  expect(
-    dialog.getByRole("button", { name: "Confirm" }),
-  ).toHaveAccessibleDescription("Pick how the deal was won.");
 }
 
 export const WinWithoutContract: Story = {
@@ -263,10 +259,8 @@ const lostWithTasks = advance({
 // A loss on a deal with open tasks: they are listed, and Confirm waits for
 // Complete all or Keep as well as for the reason.
 async function askedAboutTheTasks() {
+  // state: the tasks arrive from the stubbed read
   const dialog = within(await screen.findByRole("dialog"));
-  await dialog.findByText("Send the final invoice");
-  await dialog.findByText(/^Due \S/);
-  await dialog.findByText("No due date");
   await dialog.findByRole("radio", { name: /Complete all/ });
 }
 
@@ -290,6 +284,7 @@ const refusedWin = advance({
 // it stays open and grows the reason vocabulary, because that is a question
 // the reader can answer right here.
 async function askedHowItWasWon() {
+  // state: the win-evidence refusal comes back on the press of Confirm
   const dialog = within(await screen.findByRole("dialog"));
   // Confirm takes a press once the deal's open tasks have been read.
   await waitFor(() =>

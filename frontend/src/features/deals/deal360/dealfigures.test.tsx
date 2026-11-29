@@ -6,6 +6,7 @@ import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
 import { UTC_ZONE } from "../../../format/timezone";
@@ -17,7 +18,7 @@ import {
 } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { deal, offer, stages } from "../deals.testkit";
-import { DealFigures, timelineEvents } from "./dealfigures";
+import { DealFigures, DealTimeline, timelineEvents } from "./dealfigures";
 import type { DealStandingInputs } from "./dealstanding";
 
 afterEach(() => {
@@ -32,7 +33,7 @@ const ENGLISH: Locale = "en";
 
 const VIEWER = "u-reader";
 
-function show(over: Partial<DealStandingInputs>) {
+function show(over: Partial<DealStandingInputs>, withTimeline = false) {
   const inputs: DealStandingInputs = {
     deal: deal({ stage_id: "s2" }),
     stages,
@@ -50,6 +51,7 @@ function show(over: Partial<DealStandingInputs>) {
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone={UTC_ZONE}>
           <DealFigures inputs={inputs} />
+          {withTimeline && <DealTimeline inputs={inputs} />}
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
@@ -438,5 +440,53 @@ describe("an amount Margince read from the customer's mail", () => {
     expect(
       screen.queryByText(en["deal.standing.figure.amountByModel"]),
     ).toBeNull();
+  });
+});
+
+describe("a booking or a visit logged by its day alone", () => {
+  const dayOnly = (over: Partial<Activity>): Activity => ({
+    occurred_precision: "day",
+    offers_email: false,
+    id: "row",
+    kind: "note",
+    occurred_at: "2026-08-13T12:00:00Z",
+    is_done: false,
+    source: "manual",
+    captured_by: "human:u1",
+    created_at: "2026-08-13T12:00:00Z",
+    updated_at: "2026-08-13T12:00:00Z",
+    ...over,
+  });
+
+  it("stays the next step all day, and a visit is named by its day with no clock", async () => {
+    stubHistory([]);
+    show(
+      {
+        asOf: "2026-08-13T15:00:00Z",
+        activities: [
+          dayOnly({
+            id: "a-walk",
+            kind: "meeting",
+            meeting_status: "booked",
+            subject: "Walkthrough",
+          }),
+          dayOnly({ id: "a-visit", subject: "Site visit", is_done: true }),
+        ],
+      },
+      true,
+    );
+
+    const next = screen
+      .getByText(en["deal.standing.figure.next"])
+      .closest("section");
+    expect(next?.textContent).toMatch(/Walkthrough/);
+    expect(next?.textContent).not.toContain(en["standing.noneYet"]);
+
+    expect(screen.queryByText("Site visit")).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Note, 13 Aug" }),
+    );
+    const row = (await screen.findByText("Site visit")).parentElement;
+    expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   });
 });

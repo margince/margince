@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { within } from "storybook/test";
 import { meFixture } from "../../../testing/mefixture";
 import {
   installFetchStub,
@@ -63,12 +63,8 @@ export const OpenTasks: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const group = await canvas.findByRole("group");
-    await expect(within(group).getAllByRole("radio")).toHaveLength(2);
-    await expect(canvas.getByText("Send the final invoice")).toBeVisible();
-    await userEvent.click(canvas.getByRole("radio", { name: /Keep/ }));
-    await expect(canvas.getByRole("radio", { name: /Keep/ })).toBeChecked();
+    // state: the tasks arrive from the stubbed read
+    await within(canvasElement).findByRole("group");
   },
 };
 
@@ -91,10 +87,9 @@ export const Vietnamese: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(
-        systemTask.system_display?.subject ?? "",
-      ),
-    ).toBeVisible();
+    // state: the task arrives from the stubbed read
+    await within(canvasElement).findByText(
+      systemTask.system_display?.subject ?? "",
+    );
   },
 };

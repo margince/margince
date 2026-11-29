@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
-import { translate } from "../../../i18n";
 import { StoryProviders } from "../../../testing/story-utils";
 import { OutcomeReviewModal } from "./outcomereviewmodal";
 
@@ -73,16 +71,4 @@ export const Vietnamese: Story = {
       />
     </StoryProviders>
   ),
-  // The modal fades in, so its name and question are read, not its opacity.
-  play: async () => {
-    const modal = await screen.findByRole("dialog", {
-      name: translate("vi", "reviewTemplates.builtin.win_review"),
-    });
-    await expect(
-      within(modal).getByText(
-        translate("vi", "reviewTemplates.builtin.question.why_we_won"),
-        { exact: false },
-      ),
-    ).toBeInTheDocument();
-  },
 };

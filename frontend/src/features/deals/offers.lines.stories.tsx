@@ -88,6 +88,7 @@ export const CategoryAndTypedRates: Story = {
 export const DiscountOutOfRange: Story = {
   ...CategoryAndTypedRates,
   play: async () => {
+    // state: the figure is typed by presses
     await userEvent.type(await screen.findByTestId("new-line-discount"), "150");
     await screen.findByText("Discount % must be from 0% to 100%.");
   },
@@ -107,6 +108,7 @@ export const MoveALineUp: Story = {
     );
   },
   play: async () => {
+    // state: a key press on the grip moves the line
     const grip = await screen.findByRole("button", {
       name: "Move Old contract, typed rate, line 2 of 2",
     });

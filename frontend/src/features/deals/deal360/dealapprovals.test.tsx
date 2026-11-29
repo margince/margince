@@ -11,6 +11,7 @@ import type { components } from "../../../api/schema";
 import { ToastProvider } from "../../../design-system/toast";
 import { LocaleProvider } from "../../../i18n";
 import { ApprovalHost } from "../../../testing/approvalhost";
+import { stubWithSession } from "../../../testing/story-utils";
 import { DealApprovals } from "./dealapprovals";
 
 type Approval = components["schemas"]["Approval"];
@@ -54,7 +55,19 @@ function stubApprovalRead() {
   vi.stubGlobal("fetch", fetched);
 }
 
-function renderCard() {
+const CLOSE_DATE: Approval = {
+  id: "approval-1",
+  kind: "close_date_correction",
+  status: "pending",
+  summary: "Confirm the real close date",
+  proposed_by: "system:close-date",
+  proposed_change: { deal_id: "d1", expected_close_date: "2026-11-15" },
+  created_at: "2026-08-20T09:00:00Z",
+  target_entity_type: "deal",
+  target_entity_id: "d1",
+};
+
+function renderCard(approvals: Approval[] = [DRAFT], decide = vi.fn()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -63,7 +76,7 @@ function renderCard() {
       <LocaleProvider initial="en">
         <ToastProvider>
           <ApprovalHost>
-            <DealApprovals approvals={[DRAFT]} decide={vi.fn()} />
+            <DealApprovals approvals={approvals} decide={decide} />
           </ApprovalHost>
         </ToastProvider>
       </LocaleProvider>
@@ -90,5 +103,20 @@ describe("the deal page's awaiting-approval card", () => {
         "Attached, as promised, with the revised terms.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("hands the decision to the caller when Accept is pressed", async () => {
+    stubWithSession({}, { deal: ["read", "update"] });
+    const decide = vi.fn();
+    renderCard([CLOSE_DATE], decide);
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Accept" }),
+    );
+
+    expect(decide).toHaveBeenCalledWith({
+      approvalId: "approval-1",
+      verdict: "approve",
+    });
   });
 });
