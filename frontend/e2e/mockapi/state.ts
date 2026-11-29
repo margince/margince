@@ -44,9 +44,6 @@ export type MockApiOptions = Readonly<{
   // world of the Seats page, "absent" is every dev and demo stack, and
   // "rejected" raises the shell's licence banner.
   license?: "valid" | "absent" | "rejected";
-  // One run in flight on the agent feed. Without it the rail is at rest in
-  // every spec and its live line is never drawn.
-  agentRunning?: true;
   // The day's queue holds the two tasks on the called contact instead.
   callTasks?: true;
   // Qualify holds more deals than one board column reads at a time.

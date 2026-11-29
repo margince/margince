@@ -252,6 +252,21 @@ it("asks before excluding a sender", async () => {
   );
 });
 
+// What survives is the half a reader cannot guess: a colleague's import stays.
+it("says what excluding destroys and what it leaves a colleague", async () => {
+  const user = userEvent.setup();
+  stubRoutes([], [NEWSLETTER]);
+
+  await openList(user, en["senders.title"]);
+
+  const menu = await openRowMenu(user, NEWSLETTER.address);
+  await user.click(menu.getByRole("button", { name: en["senders.keepOut"] }));
+  const dialog = await screen.findByRole("dialog", {
+    name: en["senders.keepOutTitle"],
+  });
+  expect(within(dialog).getByText(en["senders.keepOutBody"])).toBeVisible();
+});
+
 it("lets the owner withdraw their own answer, and says it is theirs", async () => {
   const user = userEvent.setup();
   const sent = stubRoutes(

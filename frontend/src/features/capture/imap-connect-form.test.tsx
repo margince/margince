@@ -44,6 +44,26 @@ afterEach(() => {
 });
 
 describe("ImapConnectForm", () => {
+  // The notice asks for nothing: an acknowledgement would be a consent record
+  // nobody gave, so the one checkbox is the unticked send opt-in.
+  it("says what connecting does before it asks for a password", () => {
+    installFetchStub({});
+    render(<ImapConnectForm open onClose={() => {}} onConnected={() => {}} />);
+
+    expect(
+      screen.getByText(englishCopy["captureNotice.whatHappens"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(englishCopy["captureNotice.whoReads"]),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(
+      screen.getByRole("checkbox", {
+        name: new RegExp(`^${englishCopy["connectors.imapSend"]}`),
+      }),
+    ).not.toBeChecked();
+  });
+
   it("posts the imap block through the typed client, not a raw fetch", async () => {
     const user = userEvent.setup();
     const calls: { url: string; body: unknown }[] = [];

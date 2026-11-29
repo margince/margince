@@ -113,6 +113,17 @@ it('shows "Reindex needed" for an admin when the embed binding changed', async (
   ).toBeTruthy();
 });
 
+// A standing notice a reader cannot act on is worse than none.
+it("links the notice to the maintenance settings that resolve it", async () => {
+  mount(REINDEX_READER, MISMATCH);
+  await screen.findByText(englishCopy["reindexbanner.needed"]);
+  expect(
+    screen
+      .getByRole("link", { name: englishCopy["reindexbanner.link"] })
+      .getAttribute("href"),
+  ).toBe("/#/settings/maintenance");
+});
+
 it('shows "Reindex needed" for ops too', async () => {
   mount(REINDEX_READER, {
     configured_identity: "anthropic/voyage-3@1024",

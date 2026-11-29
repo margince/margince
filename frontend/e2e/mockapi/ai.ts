@@ -20,22 +20,6 @@ export const license: Handler = ({ json }, { options }) => {
   return json(installationLicense);
 };
 
-// Relative to now, because the rail ages a run by its start.
-export const runningActivity: Handler = ({ json }) =>
-  json({
-    as_of: new Date().toISOString(),
-    running: [
-      {
-        id: "019f7e65-fbf7-7114-b114-40af4af63a01",
-        kind: "morning_brief",
-        state: "running",
-        started_at: new Date(Date.now() - 60_000).toISOString(),
-      },
-    ],
-    recent: [],
-    faults: [],
-  });
-
 export const aiStatus: Handler = ({ json }) =>
   json(aiAdminFixture(aiRouting.tiers, aiUsage.budget));
 
