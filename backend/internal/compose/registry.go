@@ -121,7 +121,7 @@ func registryWithGate(db *database.DB, gate *auth.Gate, drafter activities.Email
 	agents.RegisterBulkTool(registry, bulkChangeSeam{engine: newBulkEngine(db, gate).withListsIf(features.lists)})
 	agents.RegisterEnrichTool(registry, provider, enricher)
 	agents.RegisterPipelineTool(registry, pipelineLister(pool))
-	agents.RegisterApprovalTools(registry, approvalQueue(approvalsSvc))
+	agents.RegisterApprovalTools(registry, approvalQueue(approvalsSvc, newContactsStore(db)))
 	agents.RegisterReportTool(registry, reportToolRunner(newReportEngine(pool)), reportToolCatalog(features.coreFeatures), reportPlanVocabulary())
 	agents.RegisterReportVocabularyTool(registry, agents.NewReportVocabularyResource(reportToolCatalog(features.coreFeatures)))
 	agents.RegisterReportingTool(registry, reportingReader(pool))

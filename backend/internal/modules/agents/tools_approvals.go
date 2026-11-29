@@ -98,6 +98,10 @@ type StagedApproval struct {
 	// sentence for one that is not ready, such as who must decide it instead.
 	PreviewState string `json:"preview_state,omitempty"`
 	PreviewNote  string `json:"preview_note,omitempty"`
+	// MergeAlternative is set on a waiting vcard_create card whose import saw
+	// a contact it resembles that this caller may read. It is a fact for the
+	// reader: only the colleague can choose the merge, an agent cannot.
+	MergeAlternative *MergeAlternative `json:"merge_alternative,omitempty"`
 	// Preview is the card's preview as the engine answered it, which
 	// read_approval puts in words.
 	Preview *crmcontracts.ApprovalPreview `json:"-"`
@@ -318,6 +322,9 @@ func (t readApprovalTool) Handle(ctx context.Context, in json.RawMessage) (json.
 	staged.Changes, staged.Details, staged.Effects = reading.Changes, reading.Details, reading.Effects
 	staged.PreviewState, staged.PreviewNote = reading.State, reading.Note
 	staged.Conflicts, staged.Files, staged.ImportRows = reading.Conflicts, reading.Files, reading.ImportRows
+	if staged.MergeAlternative != nil {
+		staged.MergeAlternative.Note = mergeAlternativeNote
+	}
 	if staged.OnBehalfOf != nil {
 		staged.OnBehalfOf = t.nameSeat(ctx, staged.OnBehalfOf.ID)
 	}

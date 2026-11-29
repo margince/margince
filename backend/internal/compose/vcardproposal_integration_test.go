@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -444,5 +445,108 @@ func TestAcceptingAVCardReviewForSomebodyWhoBecameALeadCreatesNothing(t *testing
 	}
 	if created != 0 {
 		t.Errorf("a refused accept left %d contacts holding the lead's address", created)
+	}
+}
+
+// What read_approval tells an agent about a waiting vCard card: the contact it
+// resembles, when the caller may read that contact, and nothing otherwise.
+
+// stagedCardFor stages the review card as reader's own upload and answers the
+// pending approval's id.
+func stagedCardFor(reader context.Context, t *testing.T, e *integration.Env, candidate *ids.ContactID) ids.UUID {
+	t.Helper()
+	if err := VCardCreateStager(e.Pool)(reader, reviewedCard(), candidate); err != nil {
+		t.Fatalf("staging the review: %v", err)
+	}
+	var id ids.UUID
+	if err := e.Pool.QueryRow(e.Admin(), `SELECT id FROM approval WHERE kind = $1 AND status = 'pending'`, vcardCreateKind).Scan(&id); err != nil {
+		t.Fatalf("finding the one pending card: %v", err)
+	}
+	return id
+}
+
+// importerSeat is the seat an agent acting for the member reads with. The card
+// is addressed to the member it is on behalf of.
+func importerSeat(t *testing.T, e *integration.Env) context.Context {
+	t.Helper()
+	seat, _, err := withGhostOwnerAsSubject(e.As(e.Rep1, nil, integration.AdminPerms))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return seat
+}
+
+func seedResembledContact(t *testing.T, e *integration.Env) ids.ContactID {
+	t.Helper()
+	created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
+		FullName: "Anna Weber", Source: "manual",
+		Emails: []contacts.ContactEmailInput{{Email: existingContactEmail, EmailType: "work", IsPrimary: true}},
+	})
+	if err != nil {
+		t.Fatalf("seeding the existing contact: %v", err)
+	}
+	return ids.From[ids.ContactKind](ids.UUID(created.Id))
+}
+
+func TestReadApprovalNamesTheContactAVCardCardCouldMergeInto(t *testing.T) {
+	e := integration.Setup(t)
+	member := importerSeat(t, e)
+	existing := seedResembledContact(t, e)
+	id := stagedCardFor(member, t, e, &existing)
+	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
+
+	read, err := inbox.ReadApproval(member, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := agents.MergeAlternative{ContactID: existing.UUID, ContactName: "Anna Weber"}
+	if read.MergeAlternative == nil || *read.MergeAlternative != want {
+		t.Fatalf("merge alternative = %+v, want %+v", read.MergeAlternative, want)
+	}
+
+	if _, err := inbox.DecideApproval(member, id, true, ""); err != nil {
+		t.Fatalf("approving through the tool: %v", err)
+	}
+	var withCardAddress, total int
+	if err := e.Pool.QueryRow(e.Admin(), `SELECT count(*) FROM contact_email WHERE lower(email) = $1`, reviewedCardEmail).Scan(&withCardAddress); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Pool.QueryRow(e.Admin(), `SELECT count(*) FROM contact WHERE full_name = 'Anna Weber'`).Scan(&total); err != nil {
+		t.Fatal(err)
+	}
+	if withCardAddress != 1 || total != 2 {
+		t.Errorf("after approving: contacts holding the card's address = %d, Anna Weber contacts = %d, want 1 and 2 (a separate contact)", withCardAddress, total)
+	}
+}
+
+func TestReadApprovalOffersNoMergeForACardWithNoCandidate(t *testing.T) {
+	e := integration.Setup(t)
+	member := importerSeat(t, e)
+	id := stagedCardFor(member, t, e, nil)
+	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
+
+	read, err := inbox.ReadApproval(member, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.MergeAlternative != nil {
+		t.Errorf("merge alternative = %+v, want none for a card resembling no contact", read.MergeAlternative)
+	}
+}
+
+func TestReadApprovalDoesNotNameAContactTheCallerCannotRead(t *testing.T) {
+	e := integration.Setup(t)
+	member := importerSeat(t, e)
+	existing := seedResembledContact(t, e)
+	id := stagedCardFor(member, t, e, &existing)
+	e.WsExec(t, `UPDATE contact SET visibility = 'owner', owner_id = $1 WHERE id = $2`, e.Rep2, existing.UUID)
+	inbox := approvalInbox{svc: NewApprovalsServiceWithEffects(e.Pool), contacts: newContactsStore(e.DB())}
+
+	read, err := inbox.ReadApproval(member, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.MergeAlternative != nil {
+		t.Errorf("merge alternative = %+v, want none: the caller cannot read that contact", read.MergeAlternative)
 	}
 }

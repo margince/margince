@@ -239,3 +239,46 @@ func TestATargetListNamingNoRecordIsRefused(t *testing.T) {
 		})
 	}
 }
+
+// An agent cannot choose the merge, so read_approval says plainly that it
+// exists and that the choice is the colleague's.
+func TestReadApprovalSaysAnAgentCannotChooseTheMerge(t *testing.T) {
+	contact := ids.NewV7()
+	inbox := &fakeInbox{one: StagedApproval{
+		Kind:             "vcard_create",
+		MergeAlternative: &MergeAlternative{ContactID: contact, ContactName: "Anna Weber"},
+	}}
+	out, err := readApprovalTool{inbox: inbox}.Handle(context.Background(), json.RawMessage(`{"staged_action_id":"`+ids.NewV7().String()+`"}`))
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	var got StagedApproval
+	if err := json.Unmarshal(out, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.MergeAlternative == nil || got.MergeAlternative.ContactName != "Anna Weber" || got.MergeAlternative.ContactID != contact {
+		t.Fatalf("merge_alternative = %+v, want the contact named", got.MergeAlternative)
+	}
+	if !strings.Contains(got.MergeAlternative.Note, "only the colleague you act for can choose the merge") {
+		t.Errorf("note = %q, want it to say only the colleague can choose the merge", got.MergeAlternative.Note)
+	}
+}
+
+func TestACardWithNoMergeAlternativeCarriesNoMergeField(t *testing.T) {
+	out, err := readApprovalTool{inbox: &fakeInbox{one: StagedApproval{Kind: "vcard_create"}}}.Handle(
+		context.Background(), json.RawMessage(`{"staged_action_id":"`+ids.NewV7().String()+`"}`))
+	if err != nil {
+		t.Fatalf("Handle: %v", err)
+	}
+	if strings.Contains(string(out), "merge_alternative") {
+		t.Errorf("answer = %s, want no merge_alternative", out)
+	}
+}
+
+func TestDecideApprovalsCopyWarnsThatApprovingAVCardCardCreatesASeparateContact(t *testing.T) {
+	for name, copy := range map[string]toolCopy{"decide_approvals": decideApprovalsCopy, "decide_approval": decideApprovalCopy} {
+		if !strings.Contains(copy.Limits, "creates a separate contact") || !strings.Contains(copy.Limits, "leave it for the colleague") {
+			t.Errorf("%s limits do not warn about the vCard merge: %q", name, copy.Limits)
+		}
+	}
+}

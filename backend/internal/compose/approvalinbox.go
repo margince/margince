@@ -27,12 +27,19 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // approvalInbox is the tool surface's read/decide door onto the queue.
-type approvalInbox struct{ svc *approvals.Service }
+type approvalInbox struct {
+	svc *approvals.Service
+	// contacts names the contact a vCard card resembles, as the caller may
+	// read it. Nil names none, so no alternative is offered.
+	contacts *contacts.Store
+}
 
 // approvalQueue builds that door, and refuses at BOOT an engine that could
 // decide a kind it cannot release.
@@ -48,7 +55,7 @@ type approvalInbox struct{ svc *approvals.Service }
 // A panic rather than a refusal at call time, for the reason Registry.Register
 // panics: this is composition wiring, and a deployment that got it wrong should
 // not start.
-func approvalQueue(svc *approvals.Service) approvalInbox {
+func approvalQueue(svc *approvals.Service, names *contacts.Store) approvalInbox {
 	releasable := svc.EffectKinds()
 	for kind := range lateApprovalEffects {
 		if !slices.Contains(releasable, kind) {
@@ -57,7 +64,7 @@ func approvalQueue(svc *approvals.Service) approvalInbox {
 				"a decision would commit, answer success, and perform nothing", kind))
 		}
 	}
-	return approvalInbox{svc: svc}
+	return approvalInbox{svc: svc, contacts: names}
 }
 
 // ListApprovals answers the caller's own decidable queue.
@@ -111,7 +118,28 @@ func (i approvalInbox) ReadApproval(ctx context.Context, stagedActionID ids.UUID
 	if a.OnBehalfOf != nil {
 		out.OnBehalfOf = &agents.RecordOwner{ID: ids.UUID(*a.OnBehalfOf)}
 	}
+	out.MergeAlternative = i.mergeAlternative(ctx, out)
 	return out, nil
+}
+
+// mergeAlternative names the contact a waiting vcard_create card resembles, so
+// an agent that cannot choose the merge can still tell it exists. A contact
+// the caller cannot read is not named, and then no alternative is offered.
+func (i approvalInbox) mergeAlternative(ctx context.Context, staged agents.StagedApproval) *agents.MergeAlternative {
+	if i.contacts == nil || staged.Kind != approvals.KindVCardCreate || staged.Status != string(crmcontracts.ApprovalStatusPending) {
+		return nil
+	}
+	var change struct {
+		Candidate *ids.UUID `json:"candidate_contact_id"`
+	}
+	if json.Unmarshal(staged.ProposedChange, &change) != nil || change.Candidate == nil {
+		return nil
+	}
+	contact, err := i.contacts.GetContact(ctx, ids.From[ids.ContactKind](*change.Candidate), storekit.LiveOnly)
+	if err != nil {
+		return nil
+	}
+	return &agents.MergeAlternative{ContactID: *change.Candidate, ContactName: contact.FullName}
 }
 
 // DecideApproval carries one contact's verdict to the engine.
