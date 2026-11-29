@@ -49,7 +49,7 @@ func TestDealMovementReadUsesBaseLanguageAndPreservesItsSource(t *testing.T) {
 	seatInRoom(t, owner, e.WS, prior, attendee)
 	seatUserInRoom(t, owner, prior, e.AdminUser)
 	service := meetingBriefServiceAt(e, changed.Add(time.Hour))
-	for _, tc := range []struct{ language, prefix string }{{"en", "Since then the deal"}, {"de", "Seitdem ist der Deal"}, {"vi", "Kể từ đó, giao dịch"}} {
+	for _, tc := range []struct{ language, prefix string }{{"en", "Since then the deal"}, {"de", "Seitdem ist der Deal"}, {"vi", "Kể từ đó, deal"}} {
 		SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
 		stageName := stageNameIn(t, stage, tc.language)
 		brief, err := service.Get(e.Admin(), meeting)

@@ -140,7 +140,7 @@ Three programs, all put together in `internal/compose`: `cmd/api`, `cmd/worker`,
 
 Commands and settings: [docs/reference/make-targets.md](docs/reference/make-targets.md).
 The config and endpoints: [docs/reference/configuration.md](docs/reference/configuration.md).
-CI: [docs/explanation/ci-pipeline.md](docs/explanation/ci-pipeline.md).
+[CI pipeline](docs/explanation/ci-pipeline.md) and [where to put backend tests](docs/reference/test-placement.md).
 
 ## One dev stack per worktree
 

@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 63,
+    "sites_best_current": 62,
     "sites_best_partial": 0,
-    "sites_best_stale": 1,
+    "sites_best_stale": 2,
     "sites_absent": 0,
     "scenarios": 356,
     "records": 472,
@@ -84,17 +84,6 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current"
-          },
           "abandoned": 0,
           "runs": 78,
           "passed": 76,
@@ -434,17 +423,6 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current"
-          },
           "abandoned": 0,
           "runs": 105,
           "passed": 105,
@@ -800,17 +778,6 @@
           },
           "band": "certified",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current"
-          },
           "abandoned": 0,
           "runs": 12,
           "passed": 12,
@@ -963,18 +930,7 @@
             "thinking_level": "low"
           },
           "band": "supported_degraded",
-          "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current"
-          },
+          "state": "stale",
           "abandoned": 0,
           "runs": 111,
           "passed": 111,
@@ -1044,17 +1000,6 @@
           },
           "band": "certified",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current"
-          },
           "abandoned": 0,
           "runs": 33,
           "passed": 32,
@@ -1220,22 +1165,6 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.1-flash-lite",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current",
-            "measured_on": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            }
-          },
           "abandoned": 0,
           "runs": 78,
           "passed": 76,
@@ -1688,22 +1617,6 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.1-flash-lite",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current",
-            "measured_on": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            }
-          },
           "abandoned": 0,
           "runs": 105,
           "passed": 105,
@@ -2183,22 +2096,6 @@
           },
           "band": "certified",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.1-flash-lite",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current",
-            "measured_on": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            }
-          },
           "abandoned": 0,
           "runs": 12,
           "passed": 12,
@@ -2402,23 +2299,7 @@
             "thinking_level": "low"
           },
           "band": "supported_degraded",
-          "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.1-flash-lite",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current",
-            "measured_on": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            }
-          },
+          "state": "stale",
           "abandoned": 0,
           "runs": 111,
           "passed": 111,
@@ -2510,22 +2391,6 @@
           },
           "band": "certified",
           "state": "current",
-          "fallback": {
-            "tier": "cheap_cloud",
-            "model": {
-              "provider": "gemini_vertex",
-              "model": "gemini-3.1-flash-lite",
-              "env": "eu_hosted"
-            },
-            "same_model": false,
-            "band": "not_supported",
-            "state": "current",
-            "measured_on": {
-              "provider": "gemini",
-              "model": "gemini-3.1-flash-lite",
-              "env": "cloud_frontier"
-            }
-          },
           "abandoned": 0,
           "runs": 33,
           "passed": 32,
@@ -5802,7 +5667,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -6900,7 +6765,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -6910,7 +6775,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 105,
@@ -10620,11 +10485,11 @@
       "answer": "mostly",
       "sites_shipped": 64,
       "sites_measured": 64,
-      "ready": 43,
-      "usable_with_care": 5,
+      "ready": 40,
+      "usable_with_care": 6,
       "not_reliable_yet": 0,
-      "too_few_runs": 16,
-      "recheck_pending": 4,
+      "too_few_runs": 18,
+      "recheck_pending": 5,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10635,23 +10500,23 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "sites": 57,
-          "sites_current": 53,
+          "sites": 36,
+          "sites_current": 32,
           "sites_partial": 0,
           "sites_stale": 4,
-          "runs": 1527,
-          "passed": 1466,
-          "reliability": 0.9600523903077931,
+          "runs": 1092,
+          "passed": 1062,
+          "reliability": 0.9725274725274725,
           "reliability_interval": {
-            "lower": 0.95312,
-            "upper": 0.965996
+            "lower": 0.965444,
+            "upper": 0.978192
           },
-          "slowest_p95_ms": 8671,
+          "slowest_p95_ms": 4679,
           "bands": {
-            "certified": 24,
-            "supported_degraded": 16,
-            "not_supported": 6,
-            "too_few_runs": 11
+            "certified": 20,
+            "supported_degraded": 10,
+            "not_supported": 1,
+            "too_few_runs": 5
           }
         },
         {
@@ -10662,9 +10527,9 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 51,
+          "sites_current": 50,
           "sites_partial": 0,
-          "sites_stale": 3,
+          "sites_stale": 4,
           "runs": 1044,
           "passed": 1041,
           "reliability": 0.9971264367816092,
@@ -10710,7 +10575,7 @@
           "state": "current",
           "runs": 54,
           "passed": 52,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -10726,7 +10591,7 @@
           "state": "current",
           "runs": 24,
           "passed": 24,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11016,7 +10881,7 @@
           "state": "current",
           "runs": 36,
           "passed": 36,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11032,7 +10897,7 @@
           "state": "current",
           "runs": 21,
           "passed": 21,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11040,14 +10905,15 @@
           "task": "draft_reply",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
-          "band": "certified",
+          "band": "too_few_runs",
           "state": "current",
-          "runs": 12,
-          "passed": 12,
-          "records": 2,
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11055,14 +10921,15 @@
           "task": "draft_reply",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
-          "band": "certified",
+          "band": "too_few_runs",
           "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11070,14 +10937,15 @@
           "task": "draft_reply",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "supported_degraded",
           "state": "current",
-          "runs": 60,
-          "passed": 60,
-          "records": 2,
+          "runs": 33,
+          "passed": 33,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11320,7 +11188,7 @@
           "state": "current",
           "runs": 12,
           "passed": 12,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11406,14 +11274,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "certified",
           "state": "current",
           "runs": 30,
           "passed": 30,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11421,14 +11290,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
-          "band": "certified",
+          "band": "supported_degraded",
           "state": "current",
-          "runs": 18,
-          "passed": 18,
-          "records": 2,
+          "runs": 27,
+          "passed": 27,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11436,14 +11306,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
           "runs": 3,
           "passed": 3,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11459,7 +11330,7 @@
           "state": "current",
           "runs": 21,
           "passed": 21,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11475,7 +11346,7 @@
           "state": "current",
           "runs": 15,
           "passed": 15,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11483,14 +11354,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
           "runs": 3,
           "passed": 3,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11503,10 +11375,10 @@
             "thinking_level": "low"
           },
           "band": "too_few_runs",
-          "state": "current",
+          "state": "stale",
           "runs": 6,
           "passed": 6,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11514,14 +11386,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
           "runs": 3,
           "passed": 3,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11529,14 +11402,15 @@
           "task": "summarize",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
-          "runs": 9,
-          "passed": 9,
-          "records": 2,
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11574,14 +11448,15 @@
           "task": "voice_build",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 2,
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11589,14 +11464,15 @@
           "task": "voice_build",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "supported_degraded",
           "state": "current",
-          "runs": 3,
-          "passed": 3,
-          "records": 2,
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11612,7 +11488,7 @@
           "state": "current",
           "runs": 12,
           "passed": 11,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11620,14 +11496,15 @@
           "task": "voice_build",
           "best": {
             "provider": "gemini",
-            "model": "gemini-3.1-flash-lite",
-            "env": "cloud_frontier"
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
           },
           "band": "too_few_runs",
           "state": "current",
           "runs": 3,
           "passed": 3,
-          "records": 2,
+          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {
@@ -11671,7 +11548,7 @@
       "usable_with_care": 6,
       "not_reliable_yet": 8,
       "too_few_runs": 13,
-      "recheck_pending": 1,
+      "recheck_pending": 2,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11708,9 +11585,9 @@
             "env": "cloud_frontier"
           },
           "sites": 59,
-          "sites_current": 58,
+          "sites_current": 57,
           "sites_partial": 0,
-          "sites_stale": 1,
+          "sites_stale": 2,
           "runs": 1275,
           "passed": 1177,
           "reliability": 0.9231372549019607,
@@ -12480,7 +12357,7 @@
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
-          "state": "current",
+          "state": "stale",
           "runs": 15,
           "passed": 13,
           "records": 1,
@@ -13532,7 +13409,7 @@
       "usable_with_care": 7,
       "not_reliable_yet": 13,
       "too_few_runs": 13,
-      "recheck_pending": 27,
+      "recheck_pending": 28,
       "judges": [
         "claude-sonnet-4-6",
         "claude-sonnet-5-5"
@@ -13595,9 +13472,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 46,
+          "sites_current": 45,
           "sites_partial": 0,
-          "sites_stale": 11,
+          "sites_stale": 12,
           "runs": 1836,
           "passed": 1622,
           "reliability": 0.883442265795207,
@@ -14350,7 +14227,7 @@
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
-          "state": "current",
+          "state": "stale",
           "runs": 24,
           "passed": 20,
           "records": 1,
@@ -15292,9 +15169,9 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 53,
+      "sites_current": 52,
       "sites_partial": 0,
-      "sites_stale": 7,
+      "sites_stale": 8,
       "runs": 1686,
       "passed": 1608,
       "reliability": 0.9537366548042705,
@@ -15445,9 +15322,9 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 51,
+      "sites_current": 50,
       "sites_partial": 0,
-      "sites_stale": 3,
+      "sites_stale": 4,
       "runs": 1044,
       "passed": 1041,
       "reliability": 0.9971264367816092,
@@ -15495,9 +15372,9 @@
         "env": "cloud_frontier"
       },
       "sites": 61,
-      "sites_current": 59,
+      "sites_current": 58,
       "sites_partial": 0,
-      "sites_stale": 2,
+      "sites_stale": 3,
       "runs": 1707,
       "passed": 1609,
       "reliability": 0.942589338019918,
@@ -15695,9 +15572,9 @@
         "env": "cloud_frontier"
       },
       "sites": 61,
-      "sites_current": 50,
+      "sites_current": 49,
       "sites_partial": 0,
-      "sites_stale": 11,
+      "sites_stale": 12,
       "runs": 2289,
       "passed": 2012,
       "reliability": 0.8789864569681084,
@@ -42988,24 +42865,8 @@
       "key": "summarize/meeting_plan",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.8-flash",
-          "env": "cloud_frontier",
-          "thinking_level": "low"
-        },
-        "band": "too_few_runs",
-        "runs": 6,
-        "passed": 6,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.785084,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "meeting_plan_reads_the_thread_that_matters",
@@ -43095,10 +42956,10 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 15,
           "passed": 14,
@@ -43115,7 +42976,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -43240,10 +43107,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "too_few_runs",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 6,
           "passed": 6,
@@ -43260,7 +43127,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -43268,10 +43141,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 15,
           "passed": 13,
@@ -43288,7 +43161,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {
@@ -43490,10 +43369,10 @@
             "model": "openai/gpt-oss-120b",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 2,
+          "scenarios_measured": 0,
           "scenarios_total": 2,
           "runs": 24,
           "passed": 20,
@@ -43510,7 +43389,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "2 scenarios it scored have changed since (how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
+          "stale_cause": {
+            "grader_changed": [
+              "meeting_plan_reads_the_thread_that_matters",
+              "meeting_plan_serves_the_meetings_deal"
+            ]
+          }
         },
         {
           "binding": {

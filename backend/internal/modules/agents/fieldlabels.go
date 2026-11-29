@@ -233,7 +233,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 	},
 	textlang.Vietnamese: {
 		"meeting_notes":                "Ghi chú nội bộ của cuộc họp",
-		"deal_filing":                  "Gắn vào giao dịch",
+		"deal_filing":                  "Gắn vào deal",
 		"acquisition_source":           "Nguồn tiếp cận",
 		"active":                       "Đang hoạt động",
 		"address":                      "Địa chỉ",
@@ -285,7 +285,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"legal_name":                   "Tên pháp lý",
 		"linkedin_url":                 "Liên kết LinkedIn",
 		"locale":                       "Ngôn ngữ",
-		"lost_reason":                  "Lý do thất bại",
+		"lost_reason":                  "Lý do thua",
 		"meeting_status":               "Kết quả cuộc họp",
 		"name":                         "Tên",
 		"occurred_at":                  "Thời điểm xảy ra",
