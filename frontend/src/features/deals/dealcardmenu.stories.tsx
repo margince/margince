@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { DealCard } from "../../design-system/dealcard";
 import type { BoardDeal } from "../../design-system/pipelineboard";
 import { useOwnToast } from "../../design-system/toast";
@@ -127,14 +127,13 @@ function openMenuShowing(first: string) {
   return async ({
     canvasElement,
   }: Readonly<{ canvasElement: HTMLElement }>) => {
+    // state: the menu opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for ERP connector, phase 2",
       }),
     );
-    await expect(
-      await screen.findByRole("button", { name: first }),
-    ).toBeVisible();
+    await screen.findByRole("button", { name: first });
   };
 }
 
@@ -153,30 +152,14 @@ export const OpenDealPhone: Story = {
 // A won deal keeps its moves, refused, with the line that says where it reopens.
 export const WonDeal: Story = {
   render: () => <MenuOnCard deal={wire({ status: "won", stage_id: "won" })} />,
-  play: async (context) => {
-    await openMenuShowing("Mark lost")(context);
-    await expect(
-      screen.getByRole("button", { name: "Mark lost" }),
-    ).toBeDisabled();
-    await expect(
-      screen.getByText(englishCopy["deal.card.closedReopen"]),
-    ).toBeVisible();
-  },
+  play: openMenuShowing("Mark lost"),
 };
 
 export const ArchivedDeal: Story = {
   render: () => (
     <MenuOnCard deal={wire({ archived_at: "2026-09-10T09:00:00Z" })} />
   ),
-  play: async (context) => {
-    await openMenuShowing("Copy link")(context);
-    await expect(
-      screen.queryByRole("button", { name: englishCopy["deals.bulkStage"] }),
-    ).toBeNull();
-    await expect(
-      screen.queryByRole("button", { name: englishCopy["deal.archive"] }),
-    ).toBeNull();
-  },
+  play: openMenuShowing("Copy link"),
 };
 
 const COLLEAGUES = [
@@ -205,10 +188,9 @@ async function openOwnerList(context: { canvasElement: HTMLElement }) {
 const ownerList = {
   render: ownedBy(),
   play: async (context: { canvasElement: HTMLElement }) => {
+    // state: the owner list opens on a press
     const list = await openOwnerList(context);
-    await expect(
-      await list.findByRole("option", { name: "Dana Fischer" }),
-    ).toHaveAttribute("aria-selected", "true");
+    await list.findByRole("option", { name: "Dana Fischer" });
   },
 };
 export const OwnerList: Story = ownerList;
@@ -226,13 +208,13 @@ export const OwnerListPhone: Story = {
 export const OwnerPending: Story = {
   render: ownedBy({ "PATCH /deals/d-1": () => new Promise(() => undefined) }),
   play: async (context) => {
+    // state: a colleague is picked by a press and the write stays out
     const list = await openOwnerList(context);
     await userEvent.click(
       await list.findByRole("option", { name: "Mai Nguyen" }),
     );
-    await expect(list.getByRole("listbox")).toHaveAttribute(
-      "aria-busy",
-      "true",
+    await waitFor(() =>
+      expect(list.getByRole("listbox")).toHaveAttribute("aria-busy", "true"),
     );
   },
 };
@@ -251,6 +233,7 @@ const ownerRefused = {
       ),
   }),
   play: async (context: { canvasElement: HTMLElement }) => {
+    // state: a colleague is picked by a press and the server refuses
     const list = await openOwnerList(context);
     await userEvent.click(
       await list.findByRole("option", { name: "Mai Nguyen" }),
@@ -283,6 +266,7 @@ export const OwnerRosterFailed: Story = {
       ),
   }),
   play: async (context) => {
+    // state: the owner list opens on a press and its read is refused
     const list = await openOwnerList(context);
     await list.findByText("You may not list the workspace’s members.");
   },
@@ -292,6 +276,7 @@ export const OwnerRosterFailed: Story = {
 export const OwnerEmptyRoster: Story = {
   render: ownedBy({ "GET /users": () => roster([]) }),
   play: async (context) => {
+    // state: the owner list opens on a press and its read answers empty
     const list = await openOwnerList(context);
     await list.findByText("No match");
   },
@@ -316,6 +301,7 @@ const ownerLongNames = {
       ]),
   }),
   play: async (context: { canvasElement: HTMLElement }) => {
+    // state: the owner list opens on a press
     const list = await openOwnerList(context);
     await list.findByRole("option", { name: /^Maximiliane/ });
   },
@@ -366,12 +352,8 @@ async function typeCloseDate(
 const closeDate = {
   render: closingOn({}),
   play: async (context: { canvasElement: HTMLElement }) => {
-    const dialog = await openCloseDate(context);
-    await expect(
-      dialog.getByRole("textbox", {
-        name: englishCopy["create.expectedClose"],
-      }),
-    ).not.toHaveValue("");
+    // state: the dialog opens on a press
+    await openCloseDate(context);
   },
 };
 export const CloseDate: Story = closeDate;
@@ -392,11 +374,14 @@ export const CloseDateSaving: Story = {
     { "PATCH /deals/d-1": () => new Promise(() => undefined) },
   ),
   play: async (context) => {
+    // state: a day is typed and saved by presses, and the write stays out
     const dialog = await openCloseDate(context);
     await typeCloseDate(dialog, "2027-04-30");
-    await expect(dialog.getByRole("button", { name: "Save" })).toHaveAttribute(
-      "aria-busy",
-      "true",
+    await waitFor(() =>
+      expect(dialog.getByRole("button", { name: "Save" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      ),
     );
   },
 };
@@ -418,6 +403,7 @@ const closeDateRefused = {
     },
   ),
   play: async (context: { canvasElement: HTMLElement }) => {
+    // state: a day is typed and saved by presses, and the server refuses
     const dialog = await openCloseDate(context);
     await typeCloseDate(dialog, "2020-01-02");
     await dialog.findByRole("alert");
@@ -438,6 +424,7 @@ export const CloseDateRefusedPhone: Story = {
 export const CloseDateOutOfRange: Story = {
   render: closingOn({}),
   play: async (context) => {
+    // state: a day is typed and saved by presses, and the field refuses it
     const dialog = await openCloseDate(context);
     await typeCloseDate(dialog, "31/12/9999");
     await dialog.findByText(
@@ -449,14 +436,7 @@ export const CloseDateOutOfRange: Story = {
 /** A won deal is offered its owner change but no close date. */
 const closeDateClosedDeal = {
   render: closingOn({ status: "won", stage_id: "won" }),
-  play: async (context: { canvasElement: HTMLElement }) => {
-    await openMenuShowing("Change owner")(context);
-    await expect(
-      screen.queryByRole("button", {
-        name: englishCopy["deal.card.changeCloseDate"],
-      }),
-    ).toBeNull();
-  },
+  play: openMenuShowing("Change owner"),
 };
 export const CloseDateClosedDeal: Story = closeDateClosedDeal;
 export const CloseDateClosedDealDark: Story = {

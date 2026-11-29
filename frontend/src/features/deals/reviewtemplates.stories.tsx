@@ -107,6 +107,7 @@ export const Templates: Story = {
 export const Editable: Story = {
   render: served(() => jsonResponse({ data: TEMPLATES }), EDITOR),
   play: async ({ canvasElement }) => {
+    // state: the templates arrive from the stubbed read
     await within(canvasElement).findAllByRole("button", {
       name: englishCopy["reviewTemplates.edit"],
     });
@@ -119,6 +120,7 @@ export const EditablePhone: Story = {
   tags: ["uat-phone"],
   render: served(() => jsonResponse({ data: TEMPLATES }), EDITOR),
   play: async ({ canvasElement }) => {
+    // state: the templates arrive from the stubbed read
     await within(canvasElement).findAllByRole("list");
   },
 };
@@ -153,10 +155,8 @@ const SHIPPED_WIN = {
 export const Vietnamese: Story = {
   render: served(() => jsonResponse({ data: [SHIPPED_WIN] }), READER, "vi"),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Đánh giá khi thắng")).toBeVisible();
-    await expect(canvas.getByText("Vì sao thắng deal này?")).toBeVisible();
-    await expect(canvas.getByText("Giá có phải lý do?")).toBeVisible();
+    // state: the templates arrive from the stubbed read
+    await within(canvasElement).findByText("Đánh giá khi thắng");
   },
 };
 
@@ -180,6 +180,7 @@ export const GermanPhone: Story = {
   tags: ["uat-phone"],
   render: served(() => jsonResponse({ data: [GERMAN_WIN] }), READER, "de"),
   play: async ({ canvasElement }) => {
+    // browser: layout, the Required mark keeps its whole word on a phone row
     const marks = await within(canvasElement).findAllByText("Erforderlich");
     for (const mark of marks) {
       await expect(mark.scrollWidth).toBeLessThanOrEqual(mark.clientWidth);

@@ -66,7 +66,9 @@ export const Live: Story = { render: () => dialog() };
 export const Closing: Story = {
   render: () => dialog(),
   play: async () => {
+    // state: the Closed choice is a press
     await userEvent.click(await screen.findByRole("radio", { name: /Closed/ }));
+    await screen.findByRole("radio", { name: /Closed/, checked: true });
   },
 };
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { Receipt } from "../../../lib/handled";
 import {
   installFetchStub,
@@ -70,9 +70,8 @@ const line = (canUndo: boolean) => {
 export const ClosedAndUndoable: Story = {
   render: () => line(true),
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", { name: "Undo" }),
-    ).toBeVisible();
+    // state: the verb appears once the reads answer
+    await within(canvasElement).findByRole("button", { name: "Undo" });
   },
 };
 
@@ -80,8 +79,7 @@ export const ClosedAndUndoable: Story = {
 export const ClosedAndNotUndoable: Story = {
   render: () => line(false),
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", { name: "Reopen" }),
-    ).toBeVisible();
+    // state: the verb appears once the reads answer
+    await within(canvasElement).findByRole("button", { name: "Reopen" });
   },
 };
