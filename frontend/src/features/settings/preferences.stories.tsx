@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -140,7 +141,7 @@ export const PartialSave: Story = {
       await canvas.findByRole("checkbox", { name: /product news/i }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: /save preferences/i }),
+      canvas.getByRole("button", { name: en["prefs.save"] }),
     );
     await canvas.findByText(/some of your choices may have been saved/i);
   },

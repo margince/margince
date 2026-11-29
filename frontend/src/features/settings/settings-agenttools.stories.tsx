@@ -167,7 +167,9 @@ export const SearchNarrows: Story = {
       "mail",
     );
     await waitFor(() =>
-      expect(canvas.queryByText("Search records")).toBeNull(),
+      expect(
+        canvas.queryByText(englishCopy["reporting.searchRecords"]),
+      ).toBeNull(),
     );
   },
 };
