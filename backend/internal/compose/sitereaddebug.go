@@ -440,7 +440,15 @@ func parseModelSpec(modelSpec string) (ai.ProviderConfig, error) {
 	if !found || provider == "" || modelName == "" {
 		return ai.ProviderConfig{}, fmt.Errorf("--model wants provider:model (e.g. anthropic:claude-sonnet-4-6), got %q", modelSpec)
 	}
-	return ai.ProviderConfig{Provider: provider, Model: modelName}, nil
+	// A broker or self-hosted provider has no fixed host, and the override has no
+	// field to carry one, so it reads the host from <PROVIDER>_BASE_URL.
+	host := config.FromOS(strings.ToUpper(provider) + "_BASE_URL")
+	// NewLocalRouter runs no ValidateTierBinding, so without this an http host
+	// would receive the provider's key in clear.
+	if err := ai.ValidateBindingEndpoint("--model "+modelSpec, provider, host); err != nil {
+		return ai.ProviderConfig{}, err
+	}
+	return ai.ProviderConfig{Provider: provider, Model: modelName, BaseURL: host}, nil
 }
 
 // pinnedModelRouting turns a provider:model override into a routing config

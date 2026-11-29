@@ -170,6 +170,12 @@ func requireDialableEndpoint(label, provider, baseURL string) error {
 	return nil
 }
 
+// ValidateBindingEndpoint is requireDialableEndpoint for a binding that never
+// passes through a routing config, such as a debug lane's --model override.
+func ValidateBindingEndpoint(label, provider, baseURL string) error {
+	return requireDialableEndpoint(label, provider, baseURL)
+}
+
 // userinfoRefused names the shape without echoing it: this error reaches a boot
 // log, and the value being refused is by definition one carrying a credential.
 func userinfoRefused(label string, parsed *url.URL) error {
