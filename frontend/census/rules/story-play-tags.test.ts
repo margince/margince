@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { stable } from "../../src/format/collate";
 import { type CensusFile, srcDir, treeOf } from "../tree";
 import {
   playCensus,
@@ -424,114 +425,6 @@ export const R = a(2);
     ]);
   });
 
-  it("fails a play written through a parameter a story is passed to", () => {
-    const late = /a play assigned after its story/;
-    const decorate = `${META}export const Open = {};
-function decorate(s: { play?: unknown }) {
-  s.play = async () => {};
-}
-decorate(Open);
-`;
-    expect(planted(decorate)).toEqual([expect.stringMatching(late)]);
-    const each = `${META}export const A = {};
-export const B = {};
-[A, B].forEach((s: { play?: unknown }) => {
-  s.play = async () => {};
-});
-`;
-    expect(planted(each)).toEqual([expect.stringMatching(late)]);
-    const other = `${META}export const A = {};
-function decorate(s: { play?: unknown }) {
-  s.play = async () => {};
-}
-decorate({});
-`;
-    expect(planted(other)).toEqual([]);
-  });
-
-  it("passes a write under a string key when the value cannot be a play", () => {
-    const text = `${META}const Base = {};
-declare const k: string;
-(Base as Record<string, object>)[k] = {};
-export const S = { ...Base };
-`;
-    expect(planted(text)).toEqual([]);
-  });
-
-  it("fails a late write in a helper module a story reaches", () => {
-    expect(
-      onDisk({
-        "helper.ts":
-          "export const base = {};\n(base as { play?: unknown }).play = async () => {};\n",
-        "card.stories.tsx": `import { base } from "./helper";\n${META}export const S = { ...base };\n`,
-      }),
-    ).toEqual([
-      expect.stringMatching(/helper\.ts:2: a play assigned after its story/),
-    ]);
-  });
-
-  it("fails a play written later onto anything a story or meta reaches", () => {
-    const fn = "async () => {}";
-    const late = /a play assigned after its story/;
-    expect(
-      planted(
-        `${META}const Base = {};\nBase.play = ${fn};\nexport const S = { ...Base };\n`,
-      ),
-    ).toEqual([expect.stringMatching(late)]);
-    expect(
-      planted(
-        `${META}export const Open = {};\nconst ref = Open;\nref.play = ${fn};\n`,
-      ),
-    ).toEqual([expect.stringMatching(late)]);
-    expect(
-      planted(
-        `const base = {};\nbase.play = ${fn};\nexport default { title: "P", ...base };\nexport const A = {};\n`,
-      ),
-    ).toEqual([expect.stringMatching(late)]);
-    expect(
-      planted(
-        `${META}const def = Object.defineProperty;\nexport const S = {};\ndef(S, "play", { value: ${fn} });\n`,
-      ),
-    ).toEqual([expect.stringMatching(late)]);
-    expect(
-      onDisk({
-        "shared.ts": "export const shared = {};\n",
-        "card.stories.tsx": `import { shared } from "./shared";\n${META}shared.play = ${fn};\nexport const S = { ...shared };\n`,
-      }),
-    ).toEqual([expect.stringMatching(late)]);
-  });
-
-  it("fails a play no story reaches, and one assigned after its story", () => {
-    const text = `${META}const loose = { play: async () => {} };
-export const Late = () => null;
-Late.play = async () => {};
-Late["play"] = async () => {};
-Late.play ??= async () => {};
-declare const key: string;
-Late[key] = async () => {};
-Object.defineProperty(Late, "play", { value: async () => {} });
-HTMLMediaElement.prototype.play = async () => {};
-`;
-    expect(planted(text)).toEqual([
-      expect.stringMatching(/card\.stories\.tsx:2: no story reaches this play/),
-      expect.stringMatching(
-        /card\.stories\.tsx:4: a play assigned after its story/,
-      ),
-      expect.stringMatching(
-        /card\.stories\.tsx:5: a play assigned after its story/,
-      ),
-      expect.stringMatching(
-        /card\.stories\.tsx:6: a play assigned after its story/,
-      ),
-      expect.stringMatching(
-        /card\.stories\.tsx:8: a play assigned after its story/,
-      ),
-      expect.stringMatching(
-        /card\.stories\.tsx:9: a play assigned after its story/,
-      ),
-    ]);
-  });
-
   it("fails a spread typed any or unknown, a key typed string and a destructured story", () => {
     const text = `${META}declare const anything: any;
 declare const something: unknown;
@@ -666,6 +559,119 @@ export const Typed = { ...hidden };
     const tree = plantedTree({ "card.stories.tsx": text });
     const census = playCensus(rule.corpus(tree), tree);
     expect(census.stories.map(({ play }) => play.kind)).toEqual(["none"]);
+  });
+});
+
+describe("a play written later", () => {
+  const late =
+    /a play written after its story; declare a story's play in the story object/;
+  const fn = "async () => {}";
+  // A line number for each write finding, and any other finding whole.
+  const lines = (findings: readonly string[]) =>
+    findings.map((finding) =>
+      late.test(finding) ? /:(\d+): /.exec(finding)?.[1] : finding,
+    );
+
+  it("fails a play no story reaches", () => {
+    expect(planted(`${META}const loose = { play: async () => {} };\n`)).toEqual(
+      [
+        expect.stringMatching(
+          /card\.stories\.tsx:2: no story reaches this play/,
+        ),
+      ],
+    );
+  });
+
+  it("fails every assignment, whatever its target", () => {
+    const text = `${META}export const Late = () => null;
+Late.play = ${fn};
+Late["play"] = ${fn};
+Late.play ??= ${fn};
+declare const k: "play" | "args";
+Late[k] = 1;
+declare const key: string;
+(Late as { play?: unknown })[key] = ${fn};
+const loose = {} as { play?: unknown };
+loose.play ||= ${fn};
+`;
+    expect(lines(planted(text))).toEqual(["3", "4", "5", "7", "9", "11"]);
+  });
+
+  it("fails the library writers, under any alias", () => {
+    const text = `${META}export const S = {};
+Object.defineProperty(S, "play", { value: ${fn} });
+Reflect.defineProperty(S, "play", { value: ${fn} });
+Object.defineProperties(S, { play: { value: ${fn} } });
+Object.assign(S, { play: ${fn} });
+const def = Object.defineProperty;
+def(S, "play", { value: ${fn} });
+const { assign } = Object;
+assign(S, { args: {}, play: ${fn} });
+`;
+    expect(lines(planted(text))).toEqual(["3", "4", "5", "6", "8", "10"]);
+  });
+
+  it("fails the shapes a reachability walk missed", () => {
+    const text = `${META}export const A = {};
+export const B = {};
+const all = { A, B };
+for (const s of [A, B] as { play?: unknown }[]) s.play = ${fn};
+[A, B].forEach((s: { play?: unknown }) => { s.play = ${fn}; });
+Object.values(all).forEach((s: { play?: unknown }) => { s.play = ${fn}; });
+function install(...stories: { play?: unknown }[]) { stories[0].play = ${fn}; }
+function decorate({ s }: { s: { play?: unknown } }) { s.play = ${fn}; }
+const dress = decorate;
+dress({ s: A });
+install(A);
+`;
+    expect(lines(planted(text))).toEqual(["5", "6", "7", "8", "9"]);
+  });
+
+  it("fails a write in a module a story file imports, a side-effect import too", () => {
+    const findings = onDisk({
+      "kit.ts": `export function install(s: { play?: unknown }) {\n  s.play = ${fn};\n}\n`,
+      "helper.ts": `export const base = {};\nObject.assign(base, { play: ${fn} });\n`,
+      "side.ts": `import { base } from "./helper";\n(base as { play?: unknown }).play = ${fn};\n`,
+      "card.stories.tsx": `import { install } from "./kit";\nimport "./side";\n${META}export const Open = {};\ninstall(Open);\n`,
+    });
+    expect(
+      findings
+        .map((finding) => finding.replace(/^.*\/([\w.]+:\d+):.*$/, "$1"))
+        .sort(stable),
+    ).toEqual(["helper.ts:2", "kit.ts:2", "side.ts:2"]);
+  });
+
+  it("passes a module no story file imports", () => {
+    expect(
+      onDisk({
+        "loose.ts": `export const thing = {} as { play?: unknown };\nthing.play = ${fn};\n`,
+        "card.stories.tsx": `${META}export const Open = {};\n`,
+      }),
+    ).toEqual([]);
+  });
+
+  it("passes a key that cannot be play, a string key with no function, and a map", () => {
+    const text = `${META}const Base: Record<string, unknown> = {};
+declare const k: "args" | "render";
+Base[k] = () => null;
+declare const key: string;
+Base[key] = {};
+Base[key] = () => null;
+const routes: Record<string, () => null> = {};
+routes[key] = () => null;
+export const S = { ...Base };
+`;
+    expect(planted(text)).toEqual([]);
+  });
+
+  // The platform's play is a method of the media element, no story's.
+  it("passes a write onto a DOM type that declares play", () => {
+    const text = `${META}HTMLMediaElement.prototype.play = async () => {};
+declare const video: HTMLVideoElement;
+video.play = async () => {};
+export const Open = {};
+`;
+    expect(planted(text)).toEqual([]);
   });
 });
 

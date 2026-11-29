@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import ts from "typescript";
+import { isPlayProperty } from "../../scripts/lib/story-play-keys";
+import { importClosure, PlayWrites } from "../../scripts/lib/story-play-writes";
 import {
-  isPlayProperty,
   type PlayFunction,
   type StoryPlay,
   StoryPlays,
@@ -150,7 +151,10 @@ export type PlayCensus = Readonly<{
   stories: readonly (StoryPlay & { key: string })[];
   /** Play members in the corpus that no story reached. */
   unreached: readonly ts.Node[];
-  /** `Story.play = fn` statements, which sit outside every story object. */
+  /** Every write of a member named play in a story file or a module one
+   * imports. That is an assignment by dot or key, compound ones too. It is
+   * also `Object.defineProperty`, `defineProperties` or `assign`, and
+   * `Reflect.defineProperty`, under any alias. */
   assigned: readonly ts.Node[];
   /** Parts of a module the rule could not read, such as a story filter. */
   unread: readonly Unread[];
@@ -190,10 +194,23 @@ export function playCensus(
     })),
   );
   const members = sources.flatMap((source) => nodesIn(source, isPlay));
+  const assigned = new PlayWrites(program).in(
+    importClosure(
+      program,
+      sources,
+      (source) => tree.at(source.fileName) !== undefined,
+    ),
+  );
+  // A play member copied in by a write is that write's finding alone.
+  const written = new Set(assigned);
+  const inWrite = (node: ts.Node): boolean =>
+    written.has(node) || (node.parent !== undefined && inWrite(node.parent));
   return {
     stories,
-    unreached: members.filter((member) => !plays.reached.has(member)),
-    assigned: plays.lateWrites(sources),
+    unreached: members.filter(
+      (member) => !plays.reached.has(member) && !inWrite(member),
+    ),
+    assigned,
     unread: plays.unread,
     missing: corpus
       .filter((file) => program.getSourceFile(file.path) === undefined)
@@ -289,7 +306,7 @@ export function playFindings(
   }
   for (const statement of census.assigned) {
     out.add(
-      `${where(statement)}: a play assigned after its story is read by no rule; write it in the story object`,
+      `${where(statement)}: a play written after its story; declare a story's play in the story object, never write it later`,
     );
   }
   for (const { at, why } of census.unread) {

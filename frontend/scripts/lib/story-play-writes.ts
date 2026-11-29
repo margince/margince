@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import ts from "typescript";
+import {
+  ANY_OR_UNKNOWN,
+  keyText,
+  mayBePlayKey,
+  nameOf,
+  unwrap,
+} from "./story-play-keys.ts";
+
+// A story's play is declared in the story object, where the census follows
+// it. Any later write of a member named play is refused, whatever its target.
+// That holds in a story file and in each module one imports, so no path to a
+// story needs tracing.
+
+const isAssignment = (kind: ts.SyntaxKind) =>
+  kind >= ts.SyntaxKind.FirstAssignment && kind <= ts.SyntaxKind.LastAssignment;
+
+// The functions that write members by name, and where they find the name: a
+// key argument, or the members of the objects they copy in.
+const WRITERS = new Map<string, "key" | "members">([
+  ["defineProperty", "key"],
+  ["assign", "members"],
+  ["defineProperties", "members"],
+]);
+const OWNERS = new Set(["ObjectConstructor", "Reflect", "Object"]);
+
+/** The interface or namespace a library declaration sits in. */
+function holderOf(declared: ts.Node): string | undefined {
+  const holder = declared.parent;
+  if (ts.isInterfaceDeclaration(holder)) return holder.name.text;
+  return ts.isModuleBlock(holder) ? holder.parent.name.text : undefined;
+}
+
+/** The story files and every module they import, to the end, that `inTree`
+ * holds. */
+export function importClosure(
+  program: ts.Program,
+  stories: readonly ts.SourceFile[],
+  inTree: (source: ts.SourceFile) => boolean,
+): ts.SourceFile[] {
+  const checker = program.getTypeChecker();
+  const found = [...stories];
+  const seen = new Set(found);
+  for (const source of found) {
+    for (const statement of source.statements) {
+      const specifier =
+        ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)
+          ? statement.moduleSpecifier
+          : undefined;
+      const target =
+        specifier && checker.getSymbolAtLocation(specifier)?.valueDeclaration;
+      if (
+        target &&
+        ts.isSourceFile(target) &&
+        !target.isDeclarationFile &&
+        !seen.has(target) &&
+        inTree(target)
+      ) {
+        seen.add(target);
+        found.push(target);
+      }
+    }
+  }
+  return found;
+}
+
+/** Finds every write of a member named play. */
+export class PlayWrites {
+  private readonly checker: ts.TypeChecker;
+
+  constructor(private readonly program: ts.Program) {
+    this.checker = program.getTypeChecker();
+  }
+
+  /** Each write of a member named play in the given modules. */
+  in(sources: readonly ts.SourceFile[]): ts.Node[] {
+    const found: ts.Node[] = [];
+    const visit = (node: ts.Node) => {
+      if (this.writes(node)) found.push(node);
+      ts.forEachChild(node, visit);
+    };
+    for (const source of sources) visit(source);
+    return found;
+  }
+
+  private writes(node: ts.Node): boolean {
+    if (ts.isCallExpression(node)) return this.writesByCall(node);
+    if (
+      !ts.isBinaryExpression(node) ||
+      !isAssignment(node.operatorToken.kind)
+    ) {
+      return false;
+    }
+    const left = node.left;
+    if (ts.isPropertyAccessExpression(left)) {
+      return left.name.text === "play" && !this.platform(left.expression);
+    }
+    if (!ts.isElementAccessExpression(left)) return false;
+    const key = left.argumentExpression;
+    if (this.namesPlay(key)) return !this.platform(left.expression);
+    // A key typed as any string writes a play only with a function. Its target
+    // must also be typed with a play, which a map such as a route table is not.
+    return (
+      mayBePlayKey(key, this.checker) &&
+      this.mayBeFunction(node.right) &&
+      this.typedWithPlay(left.expression)
+    );
+  }
+
+  private typedWithPlay(target: ts.Expression): boolean {
+    const type = this.checker.getTypeAtLocation(target);
+    return (
+      (type.flags & ANY_OR_UNKNOWN) !== 0 ||
+      (type.getProperty("play") !== undefined && !this.platform(target))
+    );
+  }
+
+  private writesByCall(call: ts.CallExpression): boolean {
+    const [target, ...rest] = call.arguments;
+    if (target === undefined || rest.length === 0) return false;
+    const kind = this.writer(call.expression, new Set());
+    if (kind === undefined || this.platform(target)) return false;
+    if (kind === "key") {
+      const [key] = rest;
+      return key !== undefined && this.namesPlay(key);
+    }
+    return rest.some((source) => this.holdsPlay(source));
+  }
+
+  // The literal "play", a const holding it, or a union of literals with it.
+  private namesPlay(key: ts.Expression): boolean {
+    if (keyText(key, this.checker) === "play") return true;
+    const type = this.checker.getTypeAtLocation(key);
+    return (
+      type.isUnion() &&
+      type.types.some((part) => part.isStringLiteral() && part.value === "play")
+    );
+  }
+
+  // An object copied in holds a play when it writes one or its type has one.
+  private holdsPlay(source: ts.Expression): boolean {
+    const value = unwrap(source);
+    if (
+      ts.isObjectLiteralExpression(value) &&
+      value.properties.some((member) => nameOf(member, this.checker) === "play")
+    ) {
+      return true;
+    }
+    return (
+      this.checker.getTypeAtLocation(value).getProperty("play") !== undefined
+    );
+  }
+
+  private mayBeFunction(node: ts.Expression): boolean {
+    const type = this.checker.getTypeAtLocation(node);
+    return (type.isUnion() ? type.types : [type]).some(
+      (part) =>
+        (part.flags & ANY_OR_UNKNOWN) !== 0 ||
+        part.getCallSignatures().length > 0,
+    );
+  }
+
+  /** Which way a callee writes members, followed through aliases; undefined
+   * for anything but the library's writers. */
+  private writer(
+    callee: ts.Expression,
+    seen: Set<ts.Node>,
+  ): "key" | "members" | undefined {
+    const value = unwrap(callee);
+    if (ts.isPropertyAccessExpression(value)) {
+      if (!WRITERS.has(value.name.text)) return undefined;
+      return this.declaredWriter(value.name, seen);
+    }
+    return ts.isIdentifier(value)
+      ? this.declaredWriter(value, seen)
+      : undefined;
+  }
+
+  private declaredWriter(
+    name: ts.Identifier | ts.MemberName,
+    seen: Set<ts.Node>,
+  ): "key" | "members" | undefined {
+    const found = this.checker.getSymbolAtLocation(name);
+    const symbol =
+      found && found.flags & ts.SymbolFlags.Alias
+        ? this.checker.getAliasedSymbol(found)
+        : found;
+    const declared = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+    if (declared === undefined || seen.has(declared)) return undefined;
+    seen.add(declared);
+    if (ts.isVariableDeclaration(declared) && declared.initializer) {
+      return this.writer(declared.initializer, seen);
+    }
+    // `const { assign } = Object` binds the writer by its own name.
+    if (ts.isBindingElement(declared)) {
+      const bound = declared.propertyName ?? declared.name;
+      return ts.isIdentifier(bound) && WRITERS.has(bound.text)
+        ? WRITERS.get(bound.text)
+        : undefined;
+    }
+    const own = ts.getNameOfDeclaration(declared);
+    return own !== undefined &&
+      ts.isIdentifier(own) &&
+      OWNERS.has(holderOf(declared) ?? "")
+      ? WRITERS.get(own.text)
+      : undefined;
+  }
+
+  // A play the platform declares, as HTMLMediaElement's, is no story's.
+  private platform(target: ts.Expression): boolean {
+    const play = this.checker.getTypeAtLocation(target).getProperty("play");
+    const declarations = play?.declarations ?? [];
+    return (
+      declarations.length > 0 &&
+      declarations.every((declared) =>
+        this.program.isSourceFileDefaultLibrary(declared.getSourceFile()),
+      )
+    );
+  }
+}
