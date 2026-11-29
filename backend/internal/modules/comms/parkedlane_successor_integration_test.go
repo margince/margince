@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package comms
+
+// The undelivered lane for a seat that has left. A send parked for a departed
+// sender shows to whoever now owns its contact, and to nobody else.
+// The real writer stages each send and the dispatcher's own seat check parks it.
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+const leftSeatReason = "the sender's seat was deactivated"
+
+// member inserts one more seat and answers its id.
+func (e *storeEnv) member(t *testing.T, name string) ids.UserID {
+	t.Helper()
+	id := ids.New[ids.UserKind]()
+	if _, err := e.owner.Exec(context.Background(),
+		`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, $3)`,
+		id, strings.ToLower(name)+"-"+id.String()+"@comms.test", name); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// contactOwnedBy files the suite's activity under a new contact owned by owner.
+func (e *storeEnv) contactOwnedBy(t *testing.T, activity ids.ActivityID, owner ids.UserID) ids.UUID {
+	t.Helper()
+	contact := ids.NewV7()
+	if _, err := e.owner.Exec(context.Background(),
+		`INSERT INTO contact (id, full_name, source, captured_by, owner_id) VALUES ($1, 'Anna Weber', 'test', 'human:x', $2)`,
+		contact, owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(),
+		`INSERT INTO activity_link (id, activity_id, entity_type, contact_id) VALUES ($1, $2, 'contact', $3)`,
+		ids.NewV7(), activity, contact); err != nil {
+		t.Fatal(err)
+	}
+	return contact
+}
+
+// parkForLeftSender stages a send as e.user. The dispatcher parks it because the seat
+// gate says the sender is gone. Then the seat is marked left.
+func (e *storeEnv) parkForLeftSender(t *testing.T, activity ids.ActivityID, messageID string) ids.UUID {
+	t.Helper()
+	id := e.stage(t, e.baseInput(activity, messageID))
+	d := NewDispatcher(e.store, fakeResolver{sender: &fakeSender{}, granted: []string{sendScope}},
+		stubSeats{active: false, reason: leftSeatReason}, nil, &stubConsent{}, nil,
+		func() time.Time { return e.clockValue }, time.Hour, testMaxAttempts)
+	if _, _, err := d.DispatchWithWait(e.ctx, id); err != nil {
+		t.Fatalf("dispatching for a sender who left: %v", err)
+	}
+	e.setSeatStatus(t, e.user, "deactivated")
+	return id
+}
+
+func (e *storeEnv) setSeatStatus(t *testing.T, user ids.UserID, status string) {
+	t.Helper()
+	if _, err := e.owner.Exec(context.Background(), `UPDATE app_user SET status = $2 WHERE id = $1`, user, status); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (e *storeEnv) parkedFor(t *testing.T, reader context.Context) map[ids.UUID]ParkedSend {
+	t.Helper()
+	parked, err := e.store.ParkedSendsFor(reader, e.clockValue.Add(-7*24*time.Hour), 8)
+	if err != nil {
+		t.Fatalf("ParkedSendsFor: %v", err)
+	}
+	out := map[ids.UUID]ParkedSend{}
+	for _, send := range parked {
+		out[send.ID] = send
+	}
+	return out
+}
+
+// ownScope is a rep who reads only what they own.
+func ownScope(ws ids.UUID, user ids.UserID, contactGrant bool) context.Context {
+	return principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user.UUID,
+		Permissions: principal.Permissions{
+			RoleKeys: []string{"rep"},
+			Objects:  map[string]principal.ObjectGrant{"activity": {Read: true}, "contact": {Read: contactGrant}},
+			RowScope: principal.RowScopeOwn,
+		},
+	})
+}
+
+func TestParkedMailOfALeftSenderShowsToTheContactOwnerOnly(t *testing.T) {
+	e := setupStore(t)
+	successor, bystander := e.member(t, "B"), e.member(t, "C")
+	contact := e.contactOwnedBy(t, e.activity, successor)
+	id := e.parkForLeftSender(t, e.activity, "left-sender@example.com")
+
+	got, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]
+	if !onLane {
+		t.Fatal("the contact's owner does not see the send parked for the sender who left")
+	}
+	if got.Reason != leftSeatReason || got.ContactID != contact || got.Subject != "Re: pricing" {
+		t.Errorf("card = %+v, want the park reason, the contact and the subject line", got)
+	}
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, bystander, true))[id]; onLane {
+		t.Error("a colleague who owns nothing of it sees the send")
+	}
+	if _, onLane := e.parkedFor(t, readerCtx(e.ws, e.user))[id]; !onLane {
+		t.Error("the sender's own lane lost the send")
+	}
+}
+
+func TestParkedMailOfAnActiveSenderNeverShowsToTheContactOwner(t *testing.T) {
+	e := setupStore(t)
+	successor := e.member(t, "B")
+	e.contactOwnedBy(t, e.activity, successor)
+	id := e.stage(t, e.baseInput(e.activity, "active-sender@example.com"))
+	if err := e.store.Park(e.ctx, id, "the mailbox is no longer send-capable"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, true))[id]; onLane {
+		t.Fatal("an active colleague's parked mail reached the owner of its contact")
+	}
+	if _, onLane := e.parkedFor(t, readerCtx(e.ws, e.user))[id]; !onLane {
+		t.Error("the active sender no longer sees their own send")
+	}
+}
+
+func TestParkedMailOfALeftSenderStaysHiddenWhereTheContactIsNotTheCallers(t *testing.T) {
+	e := setupStore(t)
+	successor, owner := e.member(t, "B"), e.member(t, "C")
+	e.contactOwnedBy(t, e.activity, owner)
+	filed := e.parkForLeftSender(t, e.activity, "filed-elsewhere@example.com")
+	e.setSeatStatus(t, e.user, "active")
+	unfiled := e.parkForLeftSender(t, e.activity2, "no-contact@example.com")
+
+	view := e.parkedFor(t, ownScope(e.ws, successor, true))
+	if _, onLane := view[filed]; onLane {
+		t.Error("a send filed under another member's contact reached a colleague who does not own it")
+	}
+	if _, onLane := view[unfiled]; onLane {
+		t.Error("a send with no contact reached a colleague other than its sender")
+	}
+}
+
+func TestParkedMailOfALeftSenderNeedsTheContactToBeReadable(t *testing.T) {
+	e := setupStore(t)
+	successor := e.member(t, "B")
+	e.contactOwnedBy(t, e.activity, successor)
+	id := e.parkForLeftSender(t, e.activity, "unreadable@example.com")
+
+	if _, onLane := e.parkedFor(t, ownScope(e.ws, successor, false))[id]; onLane {
+		t.Error("a reader without the contact grant was shown a send through the contact they cannot read")
+	}
+}

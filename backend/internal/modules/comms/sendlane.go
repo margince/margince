@@ -20,6 +20,7 @@ package comms
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
 // alwaysVisible is what an UNBOUNDED reader's row scope reduces to. The
@@ -57,6 +59,20 @@ type sendLane struct {
 	// column, so that lane says nothing about where it was aimed rather than
 	// naming a recipient the failure was not about.
 	recipientColumn string
+	// takesOverDeparted lets the lane also carry a send whose sender has left,
+	// when the contact it is filed under is now the caller's. No successor is
+	// stored for a seat. The member handover re-owns the departed member's
+	// records, so the owner of the contact answers for it. An active
+	// colleague's send never qualifies, and a send with no contact stays with
+	// its sender alone.
+	takesOverDeparted bool
+}
+
+// leftSeatSQL is the seats a successor may be shown sends of. That is the
+// handover's "departed" (deactivated, not archived) and archived seats too,
+// since nobody else holds the mail of an archived seat.
+func leftSeatSQL() string {
+	return "(" + workforce.DepartedMemberSQL("s") + ") OR s.archived_at IS NOT NULL"
 }
 
 // recipientExpr is the column the lane reads its address from, or a literal
@@ -139,6 +155,18 @@ func (l sendLane) statement(ctx context.Context, userID ids.UUID, since time.Tim
 	if visible == "" {
 		visible = alwaysVisible
 	}
+	user := arg(userID)
+	// A left sender's parked mail is shown to the owner of its contact. The
+	// lateral prefers a contact the caller owns, so a send filed under several
+	// contacts is judged on the one that matters. The sender set is a list of
+	// ids, so the (user_id, parked_at) partial index still serves each sender.
+	senders, ordering, ownedContact := "o.user_id = $"+strconv.Itoa(user), "al.contact_id", ""
+	if l.takesOverDeparted {
+		senders = "o.user_id IN (SELECT $" + strconv.Itoa(user) + "::uuid UNION ALL SELECT s.id FROM app_user s WHERE " + leftSeatSQL() + ")"
+		owned := "EXISTS (SELECT 1 FROM contact c WHERE c.id = l.contact_id AND c.owner_id = $" + strconv.Itoa(user) + ")"
+		ordering = "(SELECT c.owner_id IS NOT DISTINCT FROM $" + strconv.Itoa(user) + " FROM contact c WHERE c.id = al.contact_id) DESC, al.contact_id"
+		ownedContact = " AND (o.user_id = $" + strconv.Itoa(user) + " OR " + owned + ")"
+	}
 	return fmt.Sprintf(`
 SELECT o.id, left(COALESCE(o.subject, ''), %d), COALESCE(o.%s, ''), o.%s, l.contact_id,
        %s, COALESCE(NULLIF(cp.label, ''), o.provider, ''), COALESCE(p.display_name, '')
@@ -146,7 +174,7 @@ SELECT o.id, left(COALESCE(o.subject, ''), %d), COALESCE(o.%s, ''), o.%s, l.cont
   LEFT JOIN LATERAL (
     SELECT al.contact_id FROM activity_link al
      WHERE al.activity_id = o.activity_id AND al.entity_type = 'contact' AND `+visible+`
-     ORDER BY al.contact_id LIMIT 1
+     ORDER BY %s LIMIT 1
   ) l ON true
   LEFT JOIN channel_provider cp ON cp.provider = o.provider
   LEFT JOIN LATERAL (
@@ -163,13 +191,13 @@ SELECT o.id, left(COALESCE(o.subject, ''), %d), COALESCE(o.%s, ''), o.%s, l.cont
        AND cci.archived_at IS NULL
      LIMIT 1
   ) p ON true
- WHERE o.user_id = $%d
+ WHERE %s%s
    AND %s
    AND o.%s >= $%d
  ORDER BY o.%s DESC, o.id DESC
  LIMIT $%d`,
-		subjectLineBound, l.reasonColumn, l.atColumn, l.recipientExpr(),
-		arg(userID), l.only, l.atColumn, arg(since), l.atColumn, arg(limit)), nil
+		subjectLineBound, l.reasonColumn, l.atColumn, l.recipientExpr(), ordering,
+		senders, ownedContact, l.only, l.atColumn, arg(since), l.atColumn, arg(limit)), nil
 }
 
 // read answers the calling contact's own sends on this lane since `since`,
