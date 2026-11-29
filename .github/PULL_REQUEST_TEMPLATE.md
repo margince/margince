@@ -15,7 +15,8 @@
      Name the manual flow you drove if the change has a runtime surface. -->
 
 <!-- Work in a draft PR, and mark it ready only after `make check` passes locally. A push to a
-     draft runs no gate. Each push to a ready PR starts a full CI run that the next push cancels. -->
+     draft skips the `ci.yml` gate jobs. Each push to a ready PR starts a `ci` run, and the next
+     push cancels it. -->
 
 - [ ] I worked in draft, and marked this PR ready only after `make check` passed locally
 - [ ] `make check` is green
