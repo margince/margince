@@ -514,6 +514,39 @@ elif [[ "${GROWTH_RESULT:-}" = "success" ]]; then
   resolve "a Home growth budget is breaching on main"
 fi
 
+# Split two ways like the growth arms: PLANS_OUTCOME is "breach" only when a
+# test ran and failed, so a lane that never reached a test is never reported as
+# a read that broke.
+if [[ "${PLANS_RESULT:-}" = "failure" ]] && [[ "${PLANS_OUTCOME:-}" != "breach" ]]; then
+  report "the nightly read-plan bench could not complete" "priority: normal,area: ci-tests,bug" \
+"\`make bench-plans\` failed on the nightly run of \`main\` WITHOUT a test failing: $RUN_URL
+
+No read is known to pass its bound at volume, and none is known to hold it. Read
+the log for the first failure: the database, the build, or the \`go test\` timeout.
+
+Reproduce with \`make db-up && make bench-plans\`."\
+    || unreported=1
+elif [[ "${PLANS_RESULT:-}" = "success" ]] || [[ "${PLANS_OUTCOME:-}" = "breach" ]]; then
+  resolve "the nightly read-plan bench could not complete"
+fi
+
+if [[ "${PLANS_OUTCOME:-}" = "breach" ]]; then
+  report "a read-plan test fails at volume on main" "priority: normal,area: ci-tests,bug" \
+"\`make bench-plans\` failed a test on the nightly run of \`main\`: $RUN_URL
+
+Each \`--- FAIL\` line names the test, and the line before it says why. A message
+about rows, buffers or a scan means the plan Postgres picks on a seed the size of
+a real installation reads past the bound. The test's twin in the integration
+lane holds the same bound on a small seed, so a green twin means the planner
+takes another path only at volume. A message from the seed or the database means
+the test never reached its read.
+
+Reproduce with \`make db-up && make bench-plans\`."\
+    || unreported=1
+elif [[ "${PLANS_RESULT:-}" = "success" ]]; then
+  resolve "a read-plan test fails at volume on main"
+fi
+
 if [[ "${STORIES_RESULT:-}" = "failure" ]]; then
   report "a story does not render clean on main" "priority: normal,area: ci-tests,bug" \
 "\`make fe-uat ARGS=--all-stories\` failed on the scheduled run of \`main\`: $RUN_URL
