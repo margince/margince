@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -58,7 +59,10 @@ func listen(addr, fixturePath, ready string) (*http.Server, net.Listener, error)
 	if err != nil {
 		return nil, nil, err
 	}
-	url := "http://" + listener.Addr().String()
+	if bound, ok := listener.Addr().(*net.TCPAddr); !ok || !bound.IP.IsLoopback() {
+		return nil, nil, errors.Join(fmt.Errorf("fakechat listens on loopback only, not %s", listener.Addr()), listener.Close())
+	}
+	url := "http://" + listener.Addr().String() // NOSONAR(go:S5332) plain HTTP on loopback, which listen refuses to leave
 	if ready != "" {
 		if err := os.WriteFile(ready, []byte(url+"\n"), 0o600); err != nil {
 			return nil, nil, errors.Join(err, listener.Close())
