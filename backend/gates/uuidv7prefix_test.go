@@ -29,14 +29,13 @@ const uuidPrefixFileFloor, uuidV7StringFloor = 5000, 500
 
 func TestNoCodeTakesTheTimestampPrefixOfAUUIDv7AsAUniqueName(t *testing.T) {
 	t.Parallel()
-	fset := token.NewFileSet()
 	files, calls := 0, 0
 	for _, root := range []string{"internal", "cmd", "pkg"} {
 		err := gatekit.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_gen.go") {
 				return err
 			}
-			file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+			file, err := gatekit.ParseFile(path, 0)
 			if err != nil {
 				return err
 			}
@@ -45,7 +44,7 @@ func TestNoCodeTakesTheTimestampPrefixOfAUUIDv7AsAUniqueName(t *testing.T) {
 			calls += found
 			for _, at := range prefixes {
 				t.Errorf("%s takes the first characters of a UUIDv7, which repeat for 65 s; "+
-					"use the random tail, ids.NewV7().String()[24:]", fset.Position(at))
+					"use the random tail, ids.NewV7().String()[24:]", gatekit.SourceFileSet().Position(at))
 			}
 			return nil
 		})
