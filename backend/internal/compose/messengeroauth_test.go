@@ -65,7 +65,7 @@ func TestMessengerConsentDenialReturnsToSettingsWithoutOpeningCredentials(t *tes
 	denied := "access_denied"
 	reply := httptest.NewRecorder()
 	server.MessengerOAuthCallback(reply, request, "slack", crmcontracts.MessengerOAuthCallbackParams{State: token, Error: &denied})
-	if reply.Code != http.StatusFound || !strings.Contains(reply.Header().Get("Location"), "messenger=denied") {
+	if landing := reply.Header().Get("Location"); reply.Code != http.StatusFound || !strings.Contains(landing, "messenger=denied") || !strings.Contains(landing, messengerSignInPath+"?") {
 		t.Fatalf("denied callback: %d %s", reply.Code, reply.Header().Get("Location"))
 	}
 	cookies := reply.Result().Cookies()

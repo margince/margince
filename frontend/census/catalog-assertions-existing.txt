@@ -200,7 +200,7 @@ src/features/mail/compose.rowanswer.test.tsx	ca4e383944f61c925acf
 src/features/mail/compose.timeline.test.tsx	662617e51d98ebbee339 d45ba1d9d2d9fcf591c3 eaf23fae940f2cb162f7
 src/features/mail/composeschedule.test.tsx	37de9e6c91812386de12
 src/features/mail/composethread.test.tsx	c23ca529bcef24d7166b
-src/features/mail/composethreadbar.stories.tsx	967d027c3b0366e3903a 967d027c3b0366e3903a
+src/features/mail/composethreadbar.stories.tsx	967d027c3b0366e3903a
 src/features/mail/directsendaction.test.tsx	1d5ed273c2f562c7848f 551ccc2077143038bf21 6150f439148a2f8b155b 787ffa19dd9a44628850 b284a4ccbd36f0483b55 fc97f8ef08ecb5988ddc
 src/features/mail/directsendwhen.test.tsx	4cdc0c6397bb0d454772 7de1ed521db97c0c741a 8c93847c0f76b1838b26 923b01df517825f0acd3 923b01df517825f0acd3 fc60882c993b59f6b8d5
 src/features/mail/scheduledsends.test.tsx	1bf387920014d7f78852 3acad87eebe81bea4230 76f661306922061685c6 f4e79840ff18cf746c91

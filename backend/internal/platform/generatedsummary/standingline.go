@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -49,8 +50,17 @@ func ReadStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord) (
 	return line, true, nil
 }
 
-// SaveStandingLineTx replaces the record's line.
-func SaveStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, line StandingLine) error {
+// SaveStandingLine replaces the record's line, on the terms Save stores a
+// summary: only while standing still gives the fingerprint the line was written from.
+func SaveStandingLine(
+	ctx context.Context, pool *pgxpool.Pool, record StandingRecord, line StandingLine, standing Standing,
+) error {
+	return inTurn(ctx, pool, standingLineTurn, line.Fingerprint, standing, func(tx pgx.Tx) error {
+		return saveStandingLineTx(ctx, tx, record, line)
+	})
+}
+
+func saveStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, line StandingLine) error {
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO standing_line (entity_type, entity_id, text, evidence, language, fingerprint, written_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -79,6 +89,9 @@ func TouchStandingLineTx(ctx context.Context, tx pgx.Tx, record StandingRecord, 
 // deletes every line written from an activity filed on one of them, or from
 // one already gone, since it may quote them.
 func forgetStandingLinesTx(ctx context.Context, tx pgx.Tx, contacts []ids.UUID) error {
+	if _, err := tx.Exec(ctx, shareTurn, standingLineTurn); err != nil {
+		return fmt.Errorf("take the turn to purge status lines: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `
 		DELETE FROM standing_line
 		 WHERE (entity_type = 'contact' AND entity_id = ANY($1))

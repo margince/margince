@@ -75,13 +75,13 @@ func TestAnonymisingAContactDestroysTheCachedBriefToo(t *testing.T) {
 	}
 }
 
-// cacheABrief writes one reader's cached brief for the subject, through the
-// store. The payload is one this assertion never reads: the purge is keyed on
-// the contact alone.
+// cacheABrief writes one reader's cached brief for the subject through the
+// store. The payload is never read: the purge is keyed on the contact alone.
 func cacheABrief(t *testing.T, e *integration.Env, subject ids.UUID, fingerprint string) {
 	t.Helper()
 	err := generatedsummary.Save(e.Admin(), e.Pool, ids.From[ids.UserKind](e.AdminUser),
-		generatedsummary.ContactBrief(ids.From[ids.ContactKind](subject)), briefEntry(fingerprint))
+		generatedsummary.ContactBrief(ids.From[ids.ContactKind](subject)), briefEntry(fingerprint),
+		func(context.Context) (string, error) { return fingerprint, nil })
 	if err != nil {
 		t.Fatalf("caching a brief for the subject: %v", err)
 	}

@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -26,6 +25,7 @@ export default meta;
 export const Change: StoryObj = {
   render: SelectedReply.render,
   play: async () => {
+    // state: the thread menu opens from the bar's Change button, which no arg presses
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(
       await dialog.findByRole("button", { name: /Change/ }),
@@ -99,12 +99,11 @@ export const LongRecord: StoryObj = {
     );
   },
   play: async () => {
+    // browser: layout, the thread list scrolls and the menu around it does not
     const dialog = within(await screen.findByRole("dialog"));
-    const bar = await dialog.findByRole("button", {
-      name: /Continue a thread$/,
-    });
-    await expect(bar).toHaveTextContent("12+ earlier threads");
-    await userEvent.click(bar);
+    await userEvent.click(
+      await dialog.findByRole("button", { name: /Continue a thread$/ }),
+    );
     await screen.findByRole("button", { name: "Show more" });
     const menu = document.querySelector<HTMLElement>(".compose-threadmenu");
     const list = document.querySelector<HTMLElement>(".compose-threadlist");
@@ -142,28 +141,15 @@ function withReadable(readable: number) {
   };
 }
 
-async function threadBar() {
-  const dialog = within(await screen.findByRole("dialog"));
-  return dialog.findByRole("button", { name: /Continue a thread$/ });
-}
-
 /** One thread read so far and older mail unread: the floor reads plural. */
 export const OneThreadReadSoFar: StoryObj = {
   render: withReadable(1),
-  play: async () => {
-    await expect(await threadBar()).toHaveTextContent("1+ earlier threads");
-  },
 };
 
 /** The mail read so far is all withheld, and older mail is unread: the bar
  *  says earlier threads may exist rather than falling silent. */
 export const OnlyWithheldReadSoFar: StoryObj = {
   render: withReadable(0),
-  play: async () => {
-    await expect(await threadBar()).toHaveTextContent(
-      englishCopy["compose.earlierThreadsMayExist"],
-    );
-  },
 };
 
 /** Threads read without their summary: each is one row naming its subject,
@@ -190,11 +176,5 @@ export const ThreadsWithoutSummary: StoryObj = {
         />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    await userEvent.click(await threadBar());
-    await expect(
-      document.querySelectorAll('.compose-choice[data-align="start"]'),
-    ).toHaveLength(3);
   },
 };

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -66,13 +66,12 @@ export const Editable: Story = {
 export const EditedOnSaveBar: Story = {
   render: story({ installation_settings: ["read", "update"] }),
   play: async () => {
+    // state: the change is unsaved only after the reader types into the layout
     const box = await screen.findByRole("textbox", {
       name: englishCopy["signatureTemplate.label"],
     });
     await userEvent.type(box, " Gradion");
-    await expect(
-      await screen.findByText(englishCopy["saveBar.unsaved"]),
-    ).toBeTruthy();
+    await screen.findByText(englishCopy["saveBar.unsaved"]);
   },
 };
 

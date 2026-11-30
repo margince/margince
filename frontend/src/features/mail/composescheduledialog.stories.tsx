@@ -56,6 +56,7 @@ export const Presets: Story = { render: () => <Dialog /> };
 export const PickingAnHour: Story = {
   render: () => <Dialog sendAt="2026-09-17T13:00" />,
   play: async () => {
+    // state: the picker opens when the reader presses the pick button
     // `screen`, because Modal portals to document.body rather than into the
     // story's canvas.
     await userEvent.click(
@@ -74,6 +75,7 @@ export const PickingAnHour: Story = {
 export const LateInTheDay: Story = {
   render: () => <Dialog now={LATE} />,
   play: async () => {
+    // state: the picker opens when the reader presses the pick button
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["compose.schedulePick"],
@@ -87,6 +89,7 @@ export const LateInTheDay: Story = {
 export const MomentPassed: Story = {
   render: () => <Dialog now={LATE} sendAt="2026-09-14T09:00" />,
   play: async () => {
+    // state: the picker opens when the reader presses the pick button
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["compose.schedulePick"],
