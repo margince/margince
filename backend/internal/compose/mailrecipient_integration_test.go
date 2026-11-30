@@ -45,20 +45,15 @@ func reviewHour(week time.Time) time.Time {
 	return week.AddDate(0, 0, 7).Add(9*time.Hour + 30*time.Minute)
 }
 
-// recipientPreview is one mail a preview test assembles: a language and an
-// edition or scope.
-type recipientPreview struct{ language, variant string }
-
-// recipientPreviewCases is every variant in English, and one variant in each
-// other language. The language only picks the copy, which mailcopy holds
-// complete, so one variant proves it is honoured. -email-previews writes the
-// whole grid, because the gallery shows every pair.
-func recipientPreviewCases(variants []string, inEveryLanguage string) []recipientPreview {
-	var cases []recipientPreview
+// recipientPreviewCases runs each variant in English and one variant in de
+// and vi: mailcopy holds every language's copy, so one shows it is honoured.
+// -email-previews renders the whole grid for the gallery.
+func recipientPreviewCases(variants []string, inEveryLanguage string) [][2]string {
+	var cases [][2]string
 	for _, language := range []string{"en", "de", "vi"} {
 		for _, variant := range variants {
 			if language == "en" || variant == inEveryLanguage || *emailPreviewDirectory != "" {
-				cases = append(cases, recipientPreview{language, variant})
+				cases = append(cases, [2]string{language, variant})
 			}
 		}
 	}
@@ -154,7 +149,7 @@ func seedRecipientOutcomes(t *testing.T, e *mailEnv, week time.Time) {
 
 func TestProductionRoutineRecipientPreviews(t *testing.T) {
 	for _, pair := range recipientPreviewCases([]string{"personal", "team", "combined", "weekly-morning"}, "weekly-morning") {
-		language, edition := pair.language, pair.variant
+		language, edition := pair[0], pair[1]
 		t.Run(language+"/"+edition, func(t *testing.T) {
 			e := setupWeeklyMail(t)
 			labelRecipientTeam(t, e.Env)
@@ -342,7 +337,7 @@ func TestProductionHelpAndPartialWeekPreviews(t *testing.T) {
 
 func TestProductionMorningRecipientPreviews(t *testing.T) {
 	for _, pair := range recipientPreviewCases([]string{identity.RoutinePersonal, identity.RoutineTeam, identity.RoutineCombined}, identity.RoutineCombined) {
-		language, scope := pair.language, pair.variant
+		language, scope := pair[0], pair[1]
 		t.Run(language+"/"+scope, func(t *testing.T) {
 			relay := &countingMailer{}
 			b := setupBriefJob(t).withMailer(relay)
