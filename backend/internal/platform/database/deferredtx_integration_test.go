@@ -224,6 +224,7 @@ func TestABatchKeepsItsTransactionOptionsAfterALane(t *testing.T) {
 	t.Parallel()
 
 	meteredSnapshot(t, func(ctx context.Context, tx pgx.Tx) {
+		page := statementTimeout(ctx, t, tx)
 		if err := database.WithDegradableRead(ctx, time.Second, func(ctx context.Context) error {
 			selectOne(ctx, t, tx)
 			return nil
@@ -243,6 +244,9 @@ func TestABatchKeepsItsTransactionOptionsAfterALane(t *testing.T) {
 		}
 		if _, err := batchTx.Exec(ctx, `SELECT 1`); !errors.Is(err, pgx.ErrTxClosed) {
 			t.Errorf("the rejected batch transaction answered %v, want closed", err)
+		}
+		if after := statementTimeout(ctx, t, tx); after != page {
+			t.Errorf("after the rejected batch the timeout is %q, want the page's %q", after, page)
 		}
 	})
 }

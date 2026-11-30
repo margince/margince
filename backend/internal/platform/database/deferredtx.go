@@ -256,6 +256,11 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	taken := d.take(&batch)
 	batch.QueuedQueries = append(batch.QueuedQueries, b.QueuedQueries...)
 	br := d.Tx.SendBatch(ctx, &batch)
+	// An existing transaction refuses Batch.BeginTx before sending any statements.
+	if br.Tx() != nil {
+		d.pending = taken
+		return br
+	}
 	if err := readTaken(br, taken); err != nil {
 		return pgx.FailedBatchResults(b, errors.Join(err, br.Close()))
 	}
