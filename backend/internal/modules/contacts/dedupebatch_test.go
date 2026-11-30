@@ -39,9 +39,17 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 		return name.String()
 	}
 	companyPairs := 0
-	admissions := map[string]int{}
-	asking := func(kind string) func(func(pgx.Tx) error) error {
-		return func(func(pgx.Tx) error) error { admissions[kind]++; return nil }
+	asked := 0
+	inTx := func(func(pgx.Tx) error) error { asked++; return nil }
+	oneQueryAtMost := func(kind string, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if asked > 1 {
+			t.Errorf("one %s row asked the database %d times, over one query per row", kind, asked)
+		}
+		asked = 0
 	}
 	ctx := context.Background()
 	var batch Batch
@@ -52,27 +60,20 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 			Address: &crmcontracts.Address{Line1: &line, City: new("Berlin")},
 		}
 		companyPairs += len(batch.companyNeighbours(heldCompanyOf(company)))
-		if _, err := batch.CompanyLookAlike(ctx, asking("company"), company); err != nil {
-			t.Fatal(err)
-		}
+		_, err := batch.CompanyLookAlike(ctx, inTx, company)
+		oneQueryAtMost("company", err)
 		batch.AddCompany(company)
 		if i >= batchContactRows {
 			continue
 		}
 		contact := NewContact{FullName: word() + " " + word(), Emails: []string{fmt.Sprintf("p%d@bigcorp.example", i)}}
-		if _, err := batch.ContactLookAlike(ctx, asking("contact"), contact, nil); err != nil {
-			t.Fatal(err)
-		}
+		_, err = batch.ContactLookAlike(ctx, inTx, contact, nil)
+		oneQueryAtMost("contact", err)
 		batch.AddContact(contact)
 	}
 	// The seeded file meets 0.5% of all pairs; a scan that drops the keys meets all.
 	if allPairs := batchFileRows * (batchFileRows - 1) / 2; companyPairs*100 > allPairs {
 		t.Errorf("the batch met %d company pairs of %d, over 1%%: a row meets more than its neighbours", companyPairs, allPairs)
-	}
-	for kind, rows := range map[string]int{"company": batchFileRows, "contact": batchContactRows} {
-		if admissions[kind] > rows {
-			t.Errorf("the batch asked the database %d times for %d %s rows, over one query per row", admissions[kind], rows, kind)
-		}
 	}
 }
 
