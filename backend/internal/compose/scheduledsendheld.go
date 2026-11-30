@@ -265,10 +265,12 @@ func heldMessageID(proposedChange json.RawMessage) (ids.UUID, error) {
 }
 
 // heldSendActors builds what the two held-card effects need: the store that owns
-// the message and the timer that re-arms it.
+// the message, the timer that re-arms it and the delivery stager the send check asks.
 //
 // Insert-only runner: the api enqueues and the worker runs it. A pool with no
 // runner reports false, and TestEveryRegisteredEffectKind… makes that loud.
+//
+//nolint:ireturn // hands on the DeliveryMachinery seam NewDeliveryStager returns, whose concrete type is unexported
 func heldSendActors(pool *pgxpool.Pool) (*activities.Store, scheduleTimer, DeliveryMachinery, bool) {
 	if pool == nil {
 		return nil, scheduleTimer{}, nil, false

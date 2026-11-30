@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
@@ -447,14 +447,15 @@ function useSendAfterPick(
   confirm: () => void,
   editing: boolean,
 ): (() => void) | undefined {
-  const [picked, setPicked] = useState(false);
+  const [chosen, setChosen] = useState(0);
+  const sentFor = useRef(0);
   useEffect(() => {
-    if (picked) {
-      setPicked(false);
+    if (chosen !== sentFor.current) {
+      sentFor.current = chosen;
       confirm();
     }
-  }, [picked, confirm]);
-  return editing ? () => setPicked(true) : undefined;
+  }, [chosen, confirm]);
+  return editing ? () => setChosen((n) => n + 1) : undefined;
 }
 
 function MomentDialog({

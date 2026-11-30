@@ -29,8 +29,7 @@ func TestAScheduleAsksTheEngineOnlyAboutAddressesTheSenderMaySee(t *testing.T) {
 	_, err := store.SendOrSchedule(e.as(principal.RowScopeAll), accountOrigin(company), sendInput("transactional"),
 		&SendSchedule{At: draftClock.Add(3 * time.Hour), TZ: "UTC"}, stubConsentGate{}, stager, &recordingTimer{})
 
-	var unresolved *UnresolvedRecipientError
-	if !errors.As(err, &unresolved) {
+	if _, ok := errors.AsType[*UnresolvedRecipientError](err); !ok {
 		t.Fatalf("scheduling to an address the sender cannot see = %v, want UnresolvedRecipientError", err)
 	}
 	if stager.preflights != 0 {

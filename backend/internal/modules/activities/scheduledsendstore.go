@@ -243,7 +243,6 @@ func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched 
 			return ScheduledSend{}, err
 		}
 	}
-
 	// The check a new schedule passes. A refusal leaves the row as it is.
 	if err := s.PreflightWaiting(ctx, id, gate, stager); err != nil {
 		return ScheduledSend{}, err
