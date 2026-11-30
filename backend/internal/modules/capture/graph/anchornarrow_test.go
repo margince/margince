@@ -247,6 +247,7 @@ func pullNarrowed(t *testing.T, p *spreadProvider) narrowedFolder {
 // tells the engine which span it left for the history import. Counted first,
 // it fetches only the narrowed window.
 func TestAFolderPastTheCapReanchorsNarrowerAndRecordsTheSkippedSpan(t *testing.T) {
+	t.Parallel()
 	p := newSpreadProvider(t, anchorSeenCap+20_000)
 	got := pullNarrowed(t, p)
 	if inWindow := p.n - p.firstAtOrAfter(got.fits); got.api.fetches != inWindow {
@@ -257,6 +258,7 @@ func TestAFolderPastTheCapReanchorsNarrowerAndRecordsTheSkippedSpan(t *testing.T
 // A round that trips the cap mid-walk has checkpointed its oversized census. It
 // is dropped, so an interrupted retry resumes the narrowed one instead.
 func TestAFolderThatTripsTheCapMidWalkDropsTheOversizedRound(t *testing.T) {
+	t.Parallel()
 	p := newSpreadProvider(t, anchorSeenCap-1_000)
 	p.churn = 2_000
 	got := pullNarrowed(t, p)
