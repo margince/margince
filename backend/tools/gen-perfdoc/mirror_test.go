@@ -46,7 +46,7 @@ func assertMirrors(t *testing.T, recorderType string, twin reflect.Type, atLeast
 }
 
 func TestTheStoredVerdictsMirrorTheBenchsVerdicts(t *testing.T) {
-	bench := typedStringConsts(t, filepath.Join(integrationDir, "daily_budgets_bench_test.go"), "DailyVerdict")
+	bench := typedStringConsts(t, filepath.Join(integrationDir, "daily_budgets_test.go"), "DailyVerdict")
 	renderer := []string{storedWithin, storedOverKnown, storedOver, storedNoData, storedNotGated}
 	slices.Sort(bench)
 	slices.Sort(renderer)
