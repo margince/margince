@@ -170,6 +170,81 @@ it("offers Edit on a new message and a reply, not on a marketing send", async ()
   ).toBeVisible();
 });
 
+/** Reschedule opens the picker, and choosing a moment sends the edited copy. */
+async function reschedule(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  const picker = within(
+    await screen.findByRole("dialog", {
+      name: englishCopy["compose.scheduleSend"],
+    }),
+  );
+  await user.click(
+    await picker.findByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  );
+}
+
+it("sends the edited copy once when a moment is chosen, and not again on a later render", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  const tomorrow = await screen.findByRole("button", {
+    name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+  });
+  await user.dblClick(tomorrow);
+  const posts = () => sent.filter((call) => call.key === "POST /emails");
+  await waitFor(() => expect(posts()).toHaveLength(1));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(posts()).toHaveLength(1);
+});
+
+it("opens the picker on Reschedule and sends nothing until a moment is chosen", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  ).toBeVisible();
+  expect(sent.some((call) => call.key === "POST /emails")).toBe(false);
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  );
+  await waitFor(() =>
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
+  );
+  const create = sent.find((call) => call.key === "POST /emails");
+  expect(create?.body).toMatchObject({
+    replaces_scheduled_send_id: NEW_MESSAGE.id,
+  });
+  expect(create?.body).toHaveProperty("scheduled_at");
+  expect(create?.body).toHaveProperty("scheduled_intent");
+});
+
 it("opens the composer on the message as it was scheduled", async () => {
   const user = userEvent.setup();
   mount([NEW_MESSAGE]);
@@ -184,7 +259,7 @@ it("opens the composer on the message as it was scheduled", async () => {
   expect(composer.getByText("cfo@acme.test")).toBeVisible();
 });
 
-it("schedules the edited message first and withdraws the old one after", async () => {
+it("sends the edited copy naming the original, and cancels nothing itself", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
   await user.click(
@@ -194,27 +269,82 @@ it("schedules the edited message first and withdraws the old one after", async (
   await user.clear(subject);
   await user.type(subject, "The renewal quote, revised");
   writeMessage("Body", "Here is the revised quote.");
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.schedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
-    expect(sent.map((call) => call.key)).toContain(
-      `POST /scheduled-sends/${NEW_MESSAGE.id}/cancel`,
-    ),
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
-  const keys = sent.map((call) => call.key);
   const create = sent.find((call) => call.key === "POST /emails");
   expect(create?.body).toMatchObject({
     subject: "The renewal quote, revised",
     to: ["ceo@acme.test"],
     cc: ["cfo@acme.test"],
     scheduled_tz: readerZone,
+    replaces_scheduled_send_id: NEW_MESSAGE.id,
   });
-  expect(keys.indexOf("POST /emails")).toBeLessThan(
-    keys.indexOf(`POST /scheduled-sends/${NEW_MESSAGE.id}/cancel`),
+  // The server cancels the original in the send that accepts the copy.
+  expect(sent.some((call) => call.key.endsWith("/cancel"))).toBe(false);
+});
+
+it("sends the edited copy now without a moment, still naming the original", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
   );
+  await user.click(
+    await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
+  );
+  await waitFor(() =>
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
+  );
+  const create = sent.find((call) => call.key === "POST /emails");
+  expect(create?.body).toMatchObject({
+    replaces_scheduled_send_id: NEW_MESSAGE.id,
+  });
+  expect(create?.body).not.toHaveProperty("scheduled_at");
+  expect(sent.some((call) => call.key.endsWith("/cancel"))).toBe(false);
+});
+
+it("keeps the composer open and says nothing was sent when the original already went out", async () => {
+  const user = userEvent.setup();
+  stubRoutes({
+    ...queueRoutes([NEW_MESSAGE]),
+    "POST /emails": () =>
+      new Response(
+        JSON.stringify({
+          type: "about:blank",
+          title: "Conflict",
+          status: 409,
+          code: "version_skew",
+        }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <ScheduledSendsScreen />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
+  );
+  expect(
+    await screen.findByText(englishCopy["compose.replaceGone"]),
+  ).toBeVisible();
+  expect(screen.getByLabelText("Subject")).toBeVisible();
 });
 
 it("leaves the original waiting when the new send is refused", async () => {
@@ -245,18 +375,14 @@ it("leaves the original waiting when the new send is refused", async () => {
   await user.click(
     await screen.findByRole("button", { name: "Edit: The renewal quote" }),
   );
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.schedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
   expect(sent.some((call) => call.key.endsWith("/cancel"))).toBe(false);
 });
 
-it("writes a reply again on its thread and withdraws the old one after", async () => {
+it("writes a reply again on its thread and names the old one in the send", async () => {
   const user = userEvent.setup();
   const sent = stubRoutes({
     ...queueRoutes([REPLY]),
@@ -283,18 +409,16 @@ it("writes a reply again on its thread and withdraws the old one after", async (
     await screen.findByRole("button", { name: "Edit: Re: the quote" }),
   );
   expect(await screen.findByLabelText("Subject")).toHaveValue("Re: the quote");
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.schedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
-    expect(sent.map((call) => call.key)).toContain(
-      `POST /scheduled-sends/${REPLY.id}/cancel`,
-    ),
+    expect(sent.some((call) => call.key.endsWith("/send-email"))).toBe(true),
   );
   const reply = sent.find((call) => call.key.endsWith("/send-email"));
-  expect(reply?.body).toMatchObject({ to: ["ceo@acme.test"] });
+  expect(reply?.body).toMatchObject({
+    to: ["ceo@acme.test"],
+    replaces_scheduled_send_id: REPLY.id,
+  });
+  expect(sent.some((call) => call.key.endsWith("/cancel"))).toBe(false);
   expect(sent.some((call) => call.key === "POST /emails")).toBe(false);
 });
 
@@ -336,15 +460,9 @@ it("opens on the message's own read and keeps its markup, files and draft when s
   const composer = within(await screen.findByRole("dialog"));
   expect(composer.getByText("quote.pdf")).toBeVisible();
   expect(composer.getByText("terms.pdf")).toBeVisible();
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.schedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
-    expect(sent.map((call) => call.key)).toContain(
-      `POST /scheduled-sends/${NEW_MESSAGE.id}/cancel`,
-    ),
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
   const create = sent.find((call) => call.key === "POST /emails");
   const body = create?.body as Record<string, unknown>;
@@ -365,11 +483,7 @@ it("sends without a seeded file the reader removed", async () => {
   await user.click(
     await screen.findByRole("button", { name: "Remove quote.pdf" }),
   );
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.schedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
@@ -379,7 +493,7 @@ it("sends without a seeded file the reader removed", async () => {
   });
 });
 
-it("refuses Edit for an operator reason, says why and still withdraws the message", async () => {
+it("refuses Edit for an operator reason, says why and still deletes the message", async () => {
   const user = userEvent.setup();
   const reason = { operator_reason: "Asked for it at the fair" };
   const sent = mount([
@@ -391,15 +505,15 @@ it("refuses Edit for an operator reason, says why and still withdraws the messag
   });
   expect(edit).toBeDisabled();
   expect(edit).toHaveAccessibleDescription(
-    "Not editable: an edit would drop the reason you gave when scheduling it. Withdraw the message and schedule a new one.",
+    "Not editable: an edit would drop the reason you gave when scheduling it. Delete the message and schedule a new one.",
   );
   expect(screen.getAllByRole("button", { name: /^Edit: / })).toHaveLength(1);
   await user.click(
-    screen.getByRole("button", { name: "Withdraw: The renewal quote" }),
+    screen.getByRole("button", { name: "Delete: The renewal quote" }),
   );
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
-      name: englishCopy["sched.withdrawConfirm"],
+      name: englishCopy["sched.deleteConfirm"],
     }),
   );
   await waitFor(() =>
@@ -423,7 +537,7 @@ it.each([
     const refusal = within(await screen.findByRole("dialog"));
     expect(
       await refusal.findByText(
-        "1 attached file can no longer be sent. Withdraw the message and schedule a new one.",
+        "1 attached file can no longer be sent. Delete the message and schedule a new one.",
       ),
     ).toBeVisible();
     expect(
@@ -438,7 +552,7 @@ it.each([
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(
-      screen.getByRole("button", { name: `Withdraw: ${row.subject}` }),
+      screen.getByRole("button", { name: `Delete: ${row.subject}` }),
     ).toBeEnabled();
   },
 );

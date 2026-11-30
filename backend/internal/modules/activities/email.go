@@ -130,6 +130,10 @@ type SendEmailInput struct {
 	// discarded in the transaction that sends or schedules it. Never frozen
 	// into a scheduled payload: the draft is gone once the schedule commits.
 	MailDraftID ids.UUID
+	// Replaces names the caller's own scheduled message this send stands in
+	// for, cancelled in the transaction that accepts this one. Zero on every
+	// ordinary send.
+	Replaces ids.UUID
 	// ResentFrom names the bounced delivery this message repeats, zero on every
 	// other send. bounceresend.Service sets it when it resends a bounce, and it
 	// reaches the delivery row so a bounce cannot be sent again twice.

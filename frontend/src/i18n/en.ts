@@ -9151,6 +9151,10 @@ export const en = {
     "The contact reason given does not match this thread.",
   "sendPermission.reason.other": "This message cannot be sent as it stands.",
   "compose.send": "Send",
+  "compose.sendNow": "Send now",
+  "compose.reschedule": "Reschedule",
+  "compose.replaceGone":
+    "This email already went out or changed. Nothing was sent.",
   "compose.sendConfirmTitle": "Send email",
   "compose.threadLeave": "New email",
   "compose.channelDraftUnavailable":
@@ -21821,36 +21825,31 @@ export const en = {
   "release.skewVersions": "app {app} · server {server}",
   "release.skewReload": "Reload",
 
-  // The queue behind "send later". Every sentence here is addressed to ONE
-  // contact: the list is the sender's own, so there is no "a teammate scheduled
-  // this" reading to write for.
+  // The queue behind "send later". Every sentence is addressed to one contact,
+  // because the list is the sender's own.
   //
-  // The verb is "withdraw", not "delete" or "cancel". Nothing was transmitted
-  // and nothing reaches the timeline, so there is no send to cancel and no
-  // record to delete — the rep is taking a message back before it goes, and
-  // "withdraw" is the only one of the three that says so.
+  // The verb is "delete": an unsent email has no send to cancel. The page and
+  // the dialog use that one word so "withdraw" never reads as a second action.
   "nav.scheduled": "Scheduled messages",
   "sched.sub": "Only you can see these messages.",
   "sched.empty": "No messages scheduled.",
   "sched.write": "Write a message",
   "sched.writeHow": "Open a contact and choose Email.",
-  "sched.group.held": "Held for your action",
-  "sched.group.waiting": "Scheduled",
-  "sched.group.waitingEmpty": "No messages scheduled.",
   "sched.status.scheduled": "Scheduled",
   // "Released" is the wire's word for the step between waiting and sent: the
   // activity and the delivery exist and the provider has not answered yet. To a
   // rep that is a message on its way out, and there is nothing left to do to it.
   "sched.status.released": "Sending",
   "sched.status.sent": "Sent",
-  "sched.status.cancelled": "Withdrawn",
+  "sched.status.cancelled": "Deleted",
+  "sched.status.parked": "Not delivered",
   "sched.status.held": "Held",
   "sched.held.consentWithdrawn":
     "A recipient withdrew their consent after you scheduled this. It will not send until you write to them under a purpose they have agreed to.",
   "sched.held.senderInactive":
     "Your seat or mailbox changed after you scheduled this, so it cannot be sent as you.",
   "sched.held.missedWindow":
-    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or withdraw it.",
+    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or delete it.",
   "sched.held.timerExhausted":
     "The send job ran out of attempts. Reschedule it to retry.",
   "sched.held.passportRevoked":
@@ -21873,49 +21872,60 @@ export const en = {
   "sched.move": "Reschedule",
   "sched.moveToDay": "New day for “{subject}”",
   "sched.moveToTime": "New time for “{subject}”",
-  "sched.moveSave": "Move message",
-  "sched.withdraw": "Withdraw",
-  "sched.withdrawTitle": "Withdraw this message?",
-  "sched.withdrawBody":
-    "“{subject}” will not be sent, and nothing reaches the timeline. Sending it later means writing it again.",
-  "sched.withdrawConfirm": "Withdraw message",
+  "sched.moveSave": "Reschedule",
+  "sched.delete": "Delete",
+  "sched.deleteTitle": "Delete scheduled email?",
+  "sched.deleteBody": "This email won’t be sent.",
+  "sched.deleteConfirm": "Delete",
   "sched.skewTitle": "List out of date",
   "sched.skew":
-    "The message was already sent, withdrawn or moved. Reload the list.",
+    "The message was already sent, deleted or moved. Reload the list.",
   "sched.writeFailed": "Change not saved",
   "sched.reload": "Reload",
   "sched.view": "Show",
-  "sched.view.all": "All",
-  "sched.view.held": "Held",
-  "sched.view.today": "Today",
+  "sched.view.upcoming": "Upcoming",
+  "sched.view.attention": "Needs attention",
+  "sched.view.history": "History",
+  "sched.empty.upcoming": "No messages scheduled.",
+  "sched.empty.attention": "Nothing needs your attention.",
+  "sched.empty.history": "Nothing sent or deleted yet.",
   "sched.next": "Next message goes out in {countdown}.",
   "sched.nextBadge": "Next",
-  "sched.todayEmpty": "Nothing goes out today.",
   "sched.day.today": "Today",
   "sched.day.tomorrow": "Tomorrow",
-  "sched.group.closedCount_one": "Sent or withdrawn ({count})",
-  "sched.group.closedCount_other": "Sent or withdrawn ({count})",
   "sched.moved": "Message moved to {when}",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.edit": "Edit",
   "sched.editFor": "Edit: {subject}",
-  "sched.withdrawFor": "Withdraw: {subject}",
+  "sched.deleteFor": "Delete: {subject}",
   "sched.editRefused.operatorReason":
-    "Not editable: an edit would drop the reason you gave when scheduling it. Withdraw the message and schedule a new one.",
+    "Not editable: an edit would drop the reason you gave when scheduling it. Delete the message and schedule a new one.",
   "sched.editRefused.title": "Message not editable",
   "sched.editRefused.files_one":
-    "{count} attached file can no longer be sent. Withdraw the message and schedule a new one.",
+    "{count} attached file can no longer be sent. Delete the message and schedule a new one.",
   "sched.editRefused.files_other":
-    "{count} attached files can no longer be sent. Withdraw the message and schedule a new one.",
+    "{count} attached files can no longer be sent. Delete the message and schedule a new one.",
   "sched.editStale.title": "Message changed",
   "sched.editStale.body":
-    "It was sent, withdrawn, changed or removed after the list was loaded.",
+    "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
+  "sched.scheduledFor": "Scheduled for {when}",
+  "sched.sentAt": "Sent {when}",
+  "sched.openSent": "Open sent copy",
+  "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
+  "sched.parked": "Delivery failed: {outcome}",
+  "sched.parkedNoReason": "Delivery failed. The message did not leave.",
+  "sched.retryNote":
+    "Rescheduling only runs the same check again. The problem above still needs fixing.",
+  "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.openQueue": "Open scheduled messages",
+  "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
-  "outbox.nameHeld": "Scheduled messages, {waiting} waiting, {held} held",
+  "outbox.nameHeld":
+    "Scheduled messages, {waiting} waiting, {held} need attention",
   // Projects — the body of work a deal is about. It starts during the deal,
   // in the initiative phase, and outlives close-won; this namespace is every
   // word the list, the page and the deal form's picker say about one.

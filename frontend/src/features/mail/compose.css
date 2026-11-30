@@ -120,6 +120,11 @@
 /* The caret half of the send control. It carries the confirm's own fill, so
    the two read as one button divided rather than as a green button beside a
    green square. */
+.compose-edit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gapActions);
+}
 .compose-sendmenu {
   min-inline-size: 0;
 }

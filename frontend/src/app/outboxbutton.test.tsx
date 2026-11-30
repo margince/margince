@@ -60,7 +60,7 @@ it("names how many are waiting and how many are held, so the count is not left t
   ]);
   expect(
     await screen.findByRole("button", {
-      name: "Scheduled messages, 2 waiting, 1 held",
+      name: "Scheduled messages, 2 waiting, 1 need attention",
     }),
   ).toBeInTheDocument();
 });
