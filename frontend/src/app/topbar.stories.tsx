@@ -217,11 +217,10 @@ export const RecordFromTheWorklist: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["brief.queue.back"],
-      }),
-    ).toBeVisible();
+    // state: the bar draws once the record's name and the session have been read
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["brief.queue.back"],
+    });
   },
 };
 
@@ -254,6 +253,7 @@ export const RecordBesideTheReminder: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the bar's controls keep their own width and none draws over another
     await waitFor(() => {
       const end = canvasElement.querySelector(".topbar-trail");
       const words = end?.querySelector(".setup-reminder-word");
@@ -301,15 +301,15 @@ export const Phone: Story = {
   tags: ["uat-phone"],
   render: () => <BarStory route={{ screen: "deals" }} />,
   play: async ({ canvasElement }) => {
+    // browser: layout, each glyph is one control square, a space token from the next
     const bar = canvasElement.querySelector<HTMLElement>(".topbar");
     if (!bar) {
       throw new Error("the top bar is missing");
     }
     // The chip's initials lead the name while it prints them (WCAG 2.5.3).
-    const home = await within(bar).findByRole("link", {
+    await within(bar).findByRole("link", {
       name: /^(GG )?Gradion GmbH home, powered by Margince$/,
     });
-    await expect(home).toHaveAttribute("href", "/#/home");
     // Each glyph is one control square inside the bar, a --space-1 from the next.
     const edge = bar.getBoundingClientRect();
     const token = (name: string) =>

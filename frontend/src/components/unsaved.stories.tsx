@@ -78,6 +78,7 @@ function Shell() {
 export const LeaveDialog: Story = {
   render: () => <Shell />,
   play: async ({ canvasElement }) => {
+    // state: the leave dialog opens only on a press of the link out
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Go to Contacts" }),
     );

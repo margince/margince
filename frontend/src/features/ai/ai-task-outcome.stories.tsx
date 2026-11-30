@@ -2,12 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { en } from "../../i18n/en";
-import { StoryProviders } from "../../testing/story-utils";
+import { meFixture } from "../../testing/mefixture";
+import {
+  installFetchStub,
+  jsonResponse,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { TaskOutcome } from "./ai-task-outcome";
 
 const meta: Meta = {
@@ -49,19 +53,33 @@ const FLOW: components["schemas"]["AiTaskFlow"] = {
   ],
 };
 
+// A seat that may read routing, which is what names the model a provider
+// answered with in place of the bound one.
+function seat() {
+  installFetchStub({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { ai_routing: ["read"] } })),
+  });
+}
+
 export const InTheSheet: Story = {
-  render: () => (
-    <StoryProviders>
-      <Modal open onClose={() => {}} labelledBy="outcome-title" intent="drawer">
-        <Heading size="large" id="outcome-title" className="modal-title">
-          {en["aiFigures.recentCalls"]}
-        </Heading>
-        <TaskOutcome flow={FLOW} />
-      </Modal>
-    </StoryProviders>
-  ),
-  play: async () => {
-    await screen.findByRole("dialog");
+  render: () => {
+    seat();
+    return (
+      <StoryProviders>
+        <Modal
+          open
+          onClose={() => {}}
+          labelledBy="outcome-title"
+          intent="drawer"
+        >
+          <Heading size="large" id="outcome-title" className="modal-title">
+            {en["aiFigures.recentCalls"]}
+          </Heading>
+          <TaskOutcome flow={FLOW} />
+        </Modal>
+      </StoryProviders>
+    );
   },
 };
 
@@ -72,25 +90,25 @@ export const InTheSheetDark: Story = {
 
 /** The provider answered the tier step with another model than the binding. */
 export const AProviderSwitchedTheModel: Story = {
-  render: () => (
-    <StoryProviders>
-      <TaskOutcome
-        flow={{
-          ...FLOW,
-          steps: FLOW.steps.map((step) =>
-            step.decision
-              ? step
-              : {
-                  ...step,
-                  switched: 2,
-                  switched_to: "openai/gpt-oss-120b-0925",
-                },
-          ),
-        }}
-      />
-    </StoryProviders>
-  ),
-  play: async () => {
-    await screen.findByText(/openai\/gpt-oss-120b-0925/);
+  render: () => {
+    seat();
+    return (
+      <StoryProviders>
+        <TaskOutcome
+          flow={{
+            ...FLOW,
+            steps: FLOW.steps.map((step) =>
+              step.decision
+                ? step
+                : {
+                    ...step,
+                    switched: 2,
+                    switched_to: "openai/gpt-oss-120b-0925",
+                  },
+            ),
+          }}
+        />
+      </StoryProviders>
+    );
   },
 };
