@@ -364,6 +364,7 @@ export const RowSlotsAtFortyRem: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the three readings start at one edge
     const cards = [...canvasElement.querySelectorAll(".stat-card")];
     const starts = new Set(
       cards.map((card) => Math.round(card.getBoundingClientRect().left)),
@@ -386,6 +387,7 @@ export const CompactLongNamesPhone: Story = {
     </StatStrip>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long compact name stops at a second line
     // Measured once the web fonts load. A fallback face is wider and wraps more.
     await document.fonts.ready;
     const names = [
@@ -473,8 +475,4 @@ export const PlateLead: Story = {
       />
     </StatStrip>
   ),
-  play: async ({ canvasElement }) => {
-    const strip = canvasElement.querySelector(".stat-strip");
-    await expect(strip?.getAttribute("data-lead")).toBe("true");
-  },
 };

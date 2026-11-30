@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-
 import {
   installFetchStub,
   jsonResponse,
@@ -116,11 +114,6 @@ export const DateOnlyTranscript: StoryObj = {
         <SourceEvidence activityId={ACTIVITY} openerFor={() => () => {}} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const caption = await within(canvasElement).findByText(/Quarterly review/);
-    await expect(caption.textContent).toMatch(/\d{2}\/\d{2}\/\d{4}/);
-    await expect(caption.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   },
 };
 

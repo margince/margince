@@ -402,4 +402,14 @@ describe("the bars shape", () => {
     expect(chip.closest('[aria-current="step"]')).not.toBeNull();
     expect(screen.queryByText(/Stage \d of/)).toBeNull();
   });
+
+  it("reads as names alone when no stage can be picked", () => {
+    const readOnly = bars().map(({ onPick: _pick, ...step }) => step);
+    render(<StageLadder label="Status" variant="bars" steps={readOnly} />);
+    const ladder = within(screen.getByRole("group", { name: "Status" }));
+    expect(ladder.getByText("Engaged")).toBeVisible();
+    expect(ladder.queryByText("Qualified")).toBeNull();
+    expect(ladder.queryByText(/Move to/)).toBeNull();
+    expect(ladder.queryByRole("button")).toBeNull();
+  });
 });

@@ -70,6 +70,7 @@ export const CurrentStageWiderThanTheRun: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the run scrolls the current rung to its start
     const canvas = within(canvasElement);
     const run = await canvas.findByRole("region", { name: "Stage" });
     await canvas.findByRole("button", {

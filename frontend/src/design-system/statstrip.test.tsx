@@ -124,6 +124,24 @@ describe("StatStrip stretches its last slot over the rest of the row", () => {
   });
 });
 
+// The lead marks the strip's first plate as the figure the others answer to.
+describe("a plate strip's lead", () => {
+  it("marks the strip as led only on the plate density", () => {
+    render(
+      <>
+        <StatStrip testId="plate" density="plate" lead>
+          <span>one</span>
+        </StatStrip>
+        <StatStrip testId="compact" density="compact" lead>
+          <span>one</span>
+        </StatStrip>
+      </>,
+    );
+    expect(screen.getByTestId("plate").dataset.lead).toBe("true");
+    expect(screen.getByTestId("compact").dataset.lead).toBeUndefined();
+  });
+});
+
 // A compact strip sits above the content a reader came for. It holds one row
 // through the width where the regular strip folds to three, and its cards take
 // the smaller rung of the tile's own scale.
