@@ -204,6 +204,29 @@ it("offers only choose and create when nothing is suggested", async () => {
   expect(screen.queryByRole("button", { name: /^Confirm/ })).toBeNull();
 });
 
+it("offers a vendor verdict both ways of keeping it", async () => {
+  transport(() => response(null, 202));
+  const item = row({
+    actions: ["keep", "keep_as_vendor", "discard"],
+    domain_reason_code: "vendor_verdict",
+    domain_context: undefined,
+  });
+  mount(
+    <>
+      <DomainQuestionAnswer item={item} />
+      <DomainQuestionMenu item={item} />
+    </>,
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: englishCopy["worklist.verb.keepAsVendor"],
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: englishCopy["worklist.verb.keep"] }),
+  ).toBeTruthy();
+});
+
 it("opens only its own question and keeps website details closed", async () => {
   const user = userEvent.setup();
   const asked: (string | null)[] = [];

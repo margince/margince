@@ -61,6 +61,10 @@ describe("ShareScreen", () => {
     render(<ShareScreen recordType="company-contacts" recordId="co-1" />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /Deal Desk/ }));
+    expect(
+      screen.getByRole("button", { name: "Write", pressed: true }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Expiry").textContent).toContain("No expiry");
     await user.click(screen.getByTestId("share-grant-submit"));
     const confirm = await screen.findByRole("dialog", {
       name: en["share.bulkConfirmTitle"],

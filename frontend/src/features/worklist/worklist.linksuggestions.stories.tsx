@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -55,10 +55,9 @@ type Story = StoryObj;
 export const Pending: Story = {
   render: () => <Served />,
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["linkSuggestions.accept"],
-      }),
-    ).toBeInTheDocument();
+    // state: the suggestion draws once the stubbed read answers.
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["linkSuggestions.accept"],
+    });
   },
 };

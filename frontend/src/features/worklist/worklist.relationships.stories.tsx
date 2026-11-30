@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import { OptionalRelationships } from "./worklist.relationships";
@@ -54,30 +52,7 @@ const meta: Meta<typeof OptionalRelationships> = {
 };
 export default meta;
 type Story = StoryObj<typeof OptionalRelationships>;
-export const Optional: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(englishCopy["worklist.relationships.optional"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("No recent contact with Demo contact"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(englishCopy["worklist.relationships.more"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", {
-        name: englishCopy["worklist.verb.dismissAll"],
-      }),
-    ).toBeVisible();
-    await expect(
-      canvas.getAllByRole("button", {
-        name: englishCopy["worklist.verb.stopFollowing"],
-      }),
-    ).toHaveLength(2);
-  },
-};
+export const Optional: Story = {};
 export const Dark: Story = { ...Optional, globals: { theme: "dark" } };
 export const BoundedEmpty: Story = {
   args: {

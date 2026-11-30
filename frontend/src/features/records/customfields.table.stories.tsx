@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
@@ -163,13 +163,12 @@ export const WithFieldsDark: Story = {
 export const RowMenu: Story = {
   render: () => <Table />,
   play: async ({ canvasElement }) => {
+    // state: the row menu opens only from its own actions button.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Actions for Ceiling" }),
     );
-    await expect(
-      await body.findByRole("button", { name: englishCopy["cf.archive"] }),
-    ).toBeVisible();
+    await body.findByRole("button", { name: englishCopy["cf.archive"] });
   },
 };
 

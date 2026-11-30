@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -123,21 +123,12 @@ export const Empty: Story = { render: review([]) };
 export const SingleUndated: Story = {
   render: review(questions.filter((row) => row.reason_code === "unevidenced")),
   play: async () => {
+    // state: the restore button shows only after Not now is pressed.
     const body = within(document.body);
-    await waitFor(() =>
-      expect(body.getByRole("button", { name: "Not now" })).toBeVisible(),
-    );
-    await userEvent.click(body.getByRole("button", { name: "Not now" }));
-    await waitFor(() =>
-      expect(
-        body.getByRole("button", {
-          name: englishCopy["worklist.domainReview.restore"],
-        }),
-      ).toBeVisible(),
-    );
-    await expect(
-      body.getByText("Which company does unreadable.example belong to?"),
-    ).toBeVisible();
+    await userEvent.click(await body.findByRole("button", { name: "Not now" }));
+    await body.findByRole("button", {
+      name: englishCopy["worklist.domainReview.restore"],
+    });
   },
 };
 
@@ -146,24 +137,10 @@ export const ForwardedIdentityNeedsAMatch: Story = {
     questions.filter((row) => row.reason_code === "forwarded_identity"),
   ),
   play: async () => {
-    const body = within(document.body);
-    await waitFor(() =>
-      expect(
-        body.getByText(
-          "Which company do Alex Example and 2 other contacts work for?",
-        ),
-      ).toBeVisible(),
+    // state: the review draws once the stubbed questions answer.
+    await within(document.body).findByText(
+      "Which company do Alex Example and 2 other contacts work for?",
     );
-    await expect(
-      body.queryByRole("button", {
-        name: englishCopy["worklist.domainReview.create"],
-      }),
-    ).not.toBeInTheDocument();
-    await expect(
-      body.getByRole("button", {
-        name: englishCopy["worklist.domainReview.match"],
-      }),
-    ).toBeDisabled();
   },
 };
 

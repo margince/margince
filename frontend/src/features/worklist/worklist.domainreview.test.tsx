@@ -229,11 +229,13 @@ it("sends deferral and restoration for the selected question", async () => {
     }),
   );
   await user.click(await screen.findByRole("button", { name: "Not now" }));
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["worklist.domainReview.restore"],
-    }),
-  );
+  const restore = await screen.findByRole("button", {
+    name: englishCopy["worklist.domainReview.restore"],
+  });
+  expect(
+    screen.getByText("Which company does unreadable.example belong to?"),
+  ).toBeTruthy();
+  await user.click(restore);
   expect(await screen.findByRole("button", { name: "Not now" })).toBeTruthy();
   expect(
     writes.map(({ method, path }) => [method, path.split("/worklist")[1]]),

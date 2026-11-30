@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import {
@@ -108,8 +108,11 @@ const routes = (allow: Parameters<typeof meRoute>[0]) => ({
 });
 
 const open: Story["play"] = async ({ canvasElement }) => {
-  await userEvent.click(
-    await within(canvasElement).findByText(en["cf.audit.title"]),
+  // state: a disclosure opens only from its own summary.
+  const summary = await within(canvasElement).findByText(en["cf.audit.title"]);
+  await userEvent.click(summary);
+  await waitFor(() =>
+    expect(summary.closest("details")).toHaveProperty("open", true),
   );
 };
 
