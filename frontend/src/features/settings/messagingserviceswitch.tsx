@@ -77,7 +77,7 @@ export function MessagingServiceSwitch() {
     (selected !== "slack" ||
       distribution === service.data?.history_profile?.distribution);
   return (
-    <Panel title={t("messenger.serviceTitle")}>
+    <Panel title={t("messenger.serviceChoice")}>
       <PanelBody>
         <p>{t("messenger.oneService")}</p>
         <QueryStates query={service} pendingLabel={t("messenger.loading")}>

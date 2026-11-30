@@ -110,7 +110,11 @@ function visibleText(element: Element | null): string {
 }
 
 function namingElements(root: HTMLElement): Element[] {
-  const panels = [...root.querySelectorAll("section.panel[aria-labelledby]")];
+  const panels = [
+    ...root.querySelectorAll(
+      "section.panel[aria-labelledby], section.chapter[aria-labelledby]",
+    ),
+  ];
   const titles = panels.flatMap(
     (panel) =>
       root.ownerDocument.getElementById(

@@ -18550,18 +18550,24 @@ export const en = {
   "account.pictureEdit": "Edit profile picture",
   "account.pictureSaved": "Picture saved",
   "account.pictureRemoved": "Picture removed",
-  "account.chatWhatsapp": "WhatsApp account",
-  "account.chatTelegram": "Telegram account",
-  "account.chatZalo": "Zalo account",
+  "account.chatWhatsapp": "Your WhatsApp account",
+  "account.chatTelegram": "Your Telegram account",
+  "account.chatZalo": "Your Zalo account",
+  "account.chatGroup": "Verify your chat accounts for forwarding",
+  "account.chatGroupHelp":
+    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. It never reads or syncs your own chats.",
+  "account.chatAdminLink":
+    "Administrators set up the company accounts (WhatsApp Business, Telegram Business and Zalo Official Account) under Settings → Integrations → Messaging accounts.",
+  "account.chatAdminOpen": "Open Messaging accounts",
   "account.chatZaloSubmissionHelp":
     "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
   "account.chatHelp":
-    "Confirm your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
+    "Confirm that you forward from your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":
     "Send this code as a message from your {network} account to a company {network} account within 10 minutes: {code}",
   "account.chatWaiting":
     "A code is waiting. Send it from your {network} account to a company {network} account, or start again for a new one.",
-  "account.chatConfirmed": "Confirmed: {account}",
+  "account.chatConfirmed": "Confirmed for forwarding: {account}",
   "account.chatConfirm": "Confirm with a code",
   "account.chatRemove": "Remove",
   "account.chatRemoved": "Account removed",
@@ -25580,7 +25586,7 @@ export const en = {
   "messenger.more": "Load more",
 
   "messenger.connect": "Connect my account",
-  "messenger.settings": "Messaging provider settings",
+  "messenger.settings": "Messenger sign-in",
   "messenger.connectProblem": "Account connection could not start",
   "oauthApp.slack.title": "Slack app",
   "oauthApp.slack.sub": "The app behind native Slack messaging.",
@@ -25612,7 +25618,7 @@ export const en = {
   "oauthApp.drawer.slack.step1Link": "Open Slack app console",
   "oauthApp.drawer.slack.scopesTitle": "Allow participant messaging",
   "oauthApp.drawer.slack.scopesBody":
-    "Under “OAuth & Permissions”, configure the participant scopes shown in Messaging providers. Each person grants access with Connect my account.",
+    "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
   "oauthApp.redirect.messenger_connect": "Messenger account",
@@ -25620,7 +25626,18 @@ export const en = {
   "messenger.disconnectTitle": "Disconnect this messaging account?",
   "messenger.disconnectBody":
     "Messenger stops reading and sending through your account. Existing provider conversations remain with their participants.",
-  "messenger.myAccounts": "Your Messenger account",
+  "messenger.teamGroupAnswer":
+    "One service for your company. Messenger and channel links use it. Its shared setup follows the choice.",
+  "messenger.customerGroup": "Customer messaging",
+  "messenger.customerGroupAnswer":
+    "The business accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.serviceChoice": "Company service",
+  "messenger.signInTitle": "Messenger sign-in",
+  "messenger.signInHelp":
+    "Signing in authorizes Messenger to read and send messages as you through the service your company chose. Company setup stays under Settings → Integrations.",
+  "messenger.signInNoService":
+    "Your company has not chosen a messaging service yet. An administrator chooses it under Settings → Integrations → Messaging accounts.",
+  "messenger.companySetup": "Company messaging setup",
   "messenger.apps": "Messaging apps",
   "messenger.setupDetails": "Account setup details",
   "messenger.appReady": "The app is configured for participant consent.",

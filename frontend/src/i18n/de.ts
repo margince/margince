@@ -18757,18 +18757,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.pictureEdit": "Profilbild bearbeiten",
   "account.pictureSaved": "Bild gespeichert",
   "account.pictureRemoved": "Bild entfernt",
-  "account.chatWhatsapp": "WhatsApp-Konto",
-  "account.chatTelegram": "Telegram-Konto",
-  "account.chatZalo": "Zalo-Konto",
+  "account.chatWhatsapp": "Dein WhatsApp-Konto",
+  "account.chatTelegram": "Dein Telegram-Konto",
+  "account.chatZalo": "Dein Zalo-Konto",
+  "account.chatGroup": "Chat-Konten für die Weiterleitung bestätigen",
+  "account.chatGroupHelp":
+    "Wenn du eine Kundennachricht an ein WhatsApp-, Telegram- oder Zalo-Konto des Unternehmens weiterleitest, muss Margince wissen, dass die Weiterleitung von dir kommt. Bestätige jedes deiner eigenen Konten einmal mit einem Code. Margince legt die weitergeleitete Nachricht dann für den Kunden ab. Deine eigenen Chats liest oder synchronisiert Margince nie.",
+  "account.chatAdminLink":
+    "Die Administration richtet die Verbindungen des Unternehmens (WhatsApp Business, Telegram Business und Zalo OA) unter Einstellungen → Integrationen → Nachrichtenkonten ein.",
+  "account.chatAdminOpen": "Nachrichtenkonten öffnen",
   "account.chatZaloSubmissionHelp":
     "Deine Nachrichten an das OA des Unternehmens werden zur Zuordnung zu einem Kunden aufbewahrt. Beantworte die Frage, wer sie geschrieben hat, mit der Kontaktkarte des Kunden.",
   "account.chatHelp":
-    "Bestätige dein eigenes {network}-Konto. Eine Kundennachricht, die du von dort an ein {network}-Konto des Unternehmens weiterleitest, wird dann für diesen Kunden abgelegt, nie für dich.",
+    "Bestätige, dass du von deinem eigenen {network}-Konto weiterleitest. Eine Kundennachricht, die du von dort an ein {network}-Konto des Unternehmens weiterleitest, wird dann für diesen Kunden abgelegt, nie für dich.",
   "account.chatCode":
     "Sende diesen Code innerhalb von 10 Minuten als Nachricht von deinem {network}-Konto an ein {network}-Konto des Unternehmens: {code}",
   "account.chatWaiting":
     "Ein Code wartet. Sende ihn von deinem {network}-Konto an ein {network}-Konto des Unternehmens, oder starte neu für einen neuen Code.",
-  "account.chatConfirmed": "Bestätigt: {account}",
+  "account.chatConfirmed": "Für die Weiterleitung bestätigt: {account}",
   "account.chatConfirm": "Mit Code bestätigen",
   "account.chatRemove": "Entfernen",
   "account.chatRemoved": "Konto entfernt",
@@ -26019,7 +26025,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.more": "Mehr laden",
 
   "messenger.connect": "Mein Konto verbinden",
-  "messenger.settings": "Einstellungen der Nachrichtendienste",
+  "messenger.settings": "Messenger-Anmeldung",
   "messenger.connectProblem": "Kontoverbindung konnte nicht starten",
   "oauthApp.slack.title": "Slack-App",
   "oauthApp.slack.sub": "Die App für native Slack-Nachrichten.",
@@ -26052,7 +26058,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Slack-App-Konsole öffnen",
   "oauthApp.drawer.slack.scopesTitle": "Nachrichten von Mitgliedern erlauben",
   "oauthApp.drawer.slack.scopesBody":
-    "Richte unter OAuth & Permissions die in Nachrichtendienste gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
+    "Richte unter OAuth & Permissions die unter Einstellungen → Integrationen → Nachrichtenkonten gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
   "oauthApp.drawer.slack.pasteBody":
     "Füge die Client-ID und das Client-Secret aus Basic Information ein. Das Secret wird nach dem Speichern verschlüsselt.",
   "oauthApp.redirect.messenger_connect": "Messenger-Konto",
@@ -26060,7 +26066,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.disconnectTitle": "Dieses Nachrichtenkonto trennen?",
   "messenger.disconnectBody":
     "Der Messenger liest und sendet nicht mehr über dein Konto. Bestehende Unterhaltungen bleiben bei ihren Mitgliedern.",
-  "messenger.myAccounts": "Dein Messenger-Konto",
+  "messenger.teamGroupAnswer":
+    "Ein Dienst für dein Unternehmen. Messenger und Kanalverknüpfungen verwenden ihn. Die gemeinsame Einrichtung folgt der Auswahl.",
+  "messenger.customerGroup": "Kundennachrichten",
+  "messenger.customerGroupAnswer":
+    "Die Geschäftskonten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+  "messenger.serviceChoice": "Dienst des Unternehmens",
+  "messenger.signInTitle": "Messenger-Anmeldung",
+  "messenger.signInHelp":
+    "Mit der Anmeldung erlaubst du Messenger, über den vom Unternehmen gewählten Dienst in deinem Namen Nachrichten zu lesen und zu senden. Die Einrichtung für das Unternehmen bleibt unter Einstellungen → Integrationen.",
+  "messenger.signInNoService":
+    "Dein Unternehmen hat noch keinen Nachrichtendienst gewählt. Eine Administration wählt ihn unter Einstellungen → Integrationen → Nachrichtenkonten.",
+  "messenger.companySetup": "Nachrichten-Einrichtung des Unternehmens",
   "messenger.apps": "Nachrichten-Apps",
   "messenger.setupDetails": "Details zur Kontoeinrichtung",
   "messenger.appReady":
