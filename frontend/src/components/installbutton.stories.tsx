@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { InstallButton } from "./installbutton";
@@ -28,10 +28,11 @@ export const Idle: Story = {};
 // The browser's install window is open: the button waits for its answer.
 export const Pending: Story = {
   play: async ({ canvasElement }) => {
+    // state: the install window is pending only after the press
     const install = await within(canvasElement).findByRole("button", {
       name: en["settings.installAppAction"],
     });
     await userEvent.click(install);
-    await expect(install).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(install).toHaveAttribute("aria-busy", "true"));
   },
 };
