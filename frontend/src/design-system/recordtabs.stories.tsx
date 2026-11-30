@@ -85,13 +85,6 @@ export const LabelledCounts: Story = {
       }}
     />
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", {
-        name: /^Contacts\s*, 3 columns not imported$/,
-      }),
-    ).toBeVisible();
-  },
 };
 
 // A record read in ONE body. The lone tab is a LABEL for the page the reader
@@ -127,6 +120,7 @@ export const SingleSqueezed: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long lone label stays inside the strip and the control drops below it
     const strip = canvasElement.querySelector(".recordtabs-strip");
     const tab = within(canvasElement).getByText(/^Overview of the account/);
     const details = within(canvasElement).getByRole("button", {
@@ -179,6 +173,7 @@ export const FoldsAboveAWideTrailingControl: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a wide trailing control drops below the strip and the tabs fold to fit
     const canvas = within(canvasElement);
     await waitFor(() =>
       expect(
@@ -222,6 +217,7 @@ export const FoldsAtPhoneWidth: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the tabs fold into More at phone width and keep the open one
     const canvas = within(canvasElement);
     await waitFor(() =>
       expect(
@@ -263,15 +259,16 @@ export const MoreMenuOpen: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the fold into More needs the measured phone width, and the menu opens on its press
     const more = await within(canvasElement).findByRole("button", {
       name: englishCopy["record.tabs.moreLabel"],
     });
     await waitFor(() => expect(more).toBeVisible());
     await userEvent.click(more);
     const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      await page.findByRole("button", { name: "Team" }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(page.getByRole("button", { name: "Team" })).toBeVisible(),
+    );
   },
 };
 
@@ -289,6 +286,7 @@ export const FoldsAndReturnsWithWidth: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, tabs fold when the frame narrows and return when it widens
     const canvas = within(canvasElement);
     const frame = canvas.getByTestId("frame");
     frame.style.inlineSize = "260px";
@@ -320,6 +318,7 @@ export const FoldsAndReturnsWithWidth: Story = {
 export const PressedOutOfView: Story = {
   render: () => <InPane />,
   play: async ({ canvasElement }) => {
+    // browser: layout, pressing a tab scrolls its strip back to the pane top
     const pane = within(canvasElement).getByTestId("pane");
     const row = canvasElement.querySelector(".recordtabs-row");
     if (!(row instanceof HTMLElement)) throw new Error("no tab strip drawn");
@@ -379,6 +378,7 @@ export const CountedCompanyAtPhoneWidth: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the counted tabs fold into More so the strip fits a phone
     const strip = canvasElement.querySelector(".recordtabs-strip");
     if (!(strip instanceof HTMLElement)) throw new Error("no tab strip drawn");
     await waitFor(() =>

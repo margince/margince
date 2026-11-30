@@ -1,7 +1,10 @@
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Field, TextInput } from "./atoms";
 import { type ResolveAnswer, ResolveSheet } from "./resolvesheet";
 
 afterEach(cleanup);
@@ -54,6 +57,7 @@ describe("ResolveSheet", () => {
 
     await user.click(screen.getByLabelText("Value is correct"));
     expect(screen.getByLabelText(/^Why/)).toBeTruthy();
+    expect(screen.getByLabelText("Expires on")).toBeTruthy();
 
     await user.click(screen.getByLabelText("Not relevant to this deal"));
     expect(screen.getByLabelText(/^Why/)).toBeTruthy();
@@ -130,5 +134,52 @@ describe("ResolveSheet", () => {
 
     expect(submitted).toHaveLength(1);
     expect(submitted[0].reason).toBe("Checked against the signed order");
+  });
+});
+
+// A caller whose outcome names a record holds Save back until it is named.
+function RecordSheet() {
+  const [record, setRecord] = useState("");
+  return (
+    <ResolveSheet
+      open
+      labels={labels}
+      canSubmit={(outcome) =>
+        outcome !== "fixed_record" || record.trim() !== ""
+      }
+      outcomeFields={(outcome) =>
+        outcome === "fixed_record" && (
+          <Field label="Corrected record" required>
+            {(control) => (
+              <TextInput
+                {...control}
+                value={record}
+                onChange={(event) => setRecord(event.target.value)}
+              />
+            )}
+          </Field>
+        )
+      }
+      onSubmit={() => undefined}
+      onClose={() => undefined}
+    />
+  );
+}
+
+describe("ResolveSheet, when the caller holds Save back", () => {
+  it("keeps Save off until the caller's own field is filled", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<RecordSheet />);
+    await user.click(
+      screen.getByRole("radio", { name: labels.outcomes[0].label }),
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await user.type(
+      screen.getByRole("textbox", { name: /Corrected record/ }),
+      "Annual support",
+    );
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 });

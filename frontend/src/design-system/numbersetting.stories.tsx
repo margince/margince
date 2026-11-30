@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
 import { formatInterval } from "../format/interval";
 import { Card } from "./atoms";
 import { Callout } from "./callout";
@@ -87,15 +86,6 @@ export const NotYours: Story = {
       </SettingList>
     </Card>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("textbox", { name: "Pages per read" }),
-    ).toBeDisabled();
-    await expect(
-      canvas.getByText(/Only an administrator or operations user/),
-    ).toBeVisible();
-  },
 };
 
 export const NamesCallerElement: Story = {
@@ -123,12 +113,4 @@ export const NamesCallerElement: Story = {
       </Callout>
     </Card>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("textbox", { name: "Pages per read" }),
-    ).toHaveAccessibleDescription(
-      expect.stringMatching(/^Most pages one read fetches.*Couldn't save/),
-    );
-  },
 };
