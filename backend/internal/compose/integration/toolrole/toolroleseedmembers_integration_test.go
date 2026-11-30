@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/customfields"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -60,8 +61,16 @@ func tableBusy(status int, raw json.RawMessage) bool {
 	var problem struct {
 		Detail string `json:"detail"`
 	}
-	return status == http.StatusConflict && json.Unmarshal(raw, &problem) == nil &&
-		problem.Detail == customfields.ErrTableBusy.Error()
+	busy, known := tableBusyDetail()
+	return known && status == http.StatusConflict && json.Unmarshal(raw, &problem) == nil && problem.Detail == busy
+}
+
+// tableBusyDetail is the detail the server writes for customfields.ErrTableBusy,
+// from the classifier that writes it. The error's own text ends in the
+// sentinel's word, which the classifier strips.
+func tableBusyDetail() (string, bool) {
+	fault, ok := httperr.Classify(customfields.ErrTableBusy)
+	return fault.Detail, ok && fault.Detail != ""
 }
 
 // asCallerWhereItMay makes a record as the call's own passport. A role refused that

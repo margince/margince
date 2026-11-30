@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { openAsk } from "../lib/urlstate";
 import {
@@ -31,15 +31,14 @@ const meta: Meta<typeof AskFromAddress> = {
 export default meta;
 type Story = StoryObj<typeof AskFromAddress>;
 async function open({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the dialog opens only when the address carries a question
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: "Ask from this page",
     }),
   );
   const dialog = await visibleDialog();
-  await expect(within(dialog).findByRole("textbox")).resolves.toHaveValue(
-    question,
-  );
+  await within(dialog).findByDisplayValue(question);
 }
 export const CarriedQuestion: Story = { play: open };
 export const CarriedQuestionDark: Story = {
