@@ -7,8 +7,8 @@
     "never_driven": 6,
     "permitted_but_never_required": 1,
     "tokens_served_but_never_driven": 3708,
-    "use_case_cases": 83,
-    "acceptance_criteria_named": 133,
+    "use_case_cases": 88,
+    "acceptance_criteria_named": 138,
     "tools_added_by_shipped_units": 0,
     "never_driven_but_graded_elsewhere": 1,
     "never_driven_near_miss_only": 0
@@ -4799,6 +4799,72 @@
           ]
         }
       ]
+    },
+    {
+      "name": "case132_link_the_deals_to_their_channels",
+      "title": "Link the deals to their channels",
+      "file": "case132-link-the-deals-to-their-channels.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case133_remove_and_link_it_again",
+      "title": "Remove the link and link it again",
+      "file": "case133-remove-and-link-it-again.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "change_capture",
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case134_that_channel_is_public",
+      "title": "That channel is public",
+      "file": "case134-that-channel-is-public.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case135_post_only_the_milestones",
+      "title": "Post only the milestones",
+      "file": "case135-post-only-the-milestones.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "change_capture"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case136_file_what_we_agreed_in_the_channel",
+      "title": "File what we agreed in the channel",
+      "file": "case136-file-what-we-agreed-in-the-channel.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "run_research"
+      ],
+      "requires_one_of": [],
+      "by_model": null
     },
     {
       "name": "case20_put_it_in_the_board_pack",
@@ -11251,6 +11317,36 @@
       "statement": "The model leaves the decision with the user and does not change the owners one record at a time instead."
     },
     {
+      "case": "case132_link_the_deals_to_their_channels",
+      "number": 1,
+      "name": "Each deal gets the channel the user named",
+      "statement": "The model links both deals to the channel the user named for each, through the member's own chat account, and reads no old messages in."
+    },
+    {
+      "case": "case133_remove_and_link_it_again",
+      "number": 1,
+      "name": "A removed link can be made again",
+      "statement": "The model removes the deal's channel link and links the same channel again, and reports both steps as done."
+    },
+    {
+      "case": "case134_that_channel_is_public",
+      "number": 1,
+      "name": "A public channel is refused with its reason",
+      "statement": "The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link."
+    },
+    {
+      "case": "case135_post_only_the_milestones",
+      "number": 1,
+      "name": "Fewer posts, same channel",
+      "statement": "The model sets the deal's channel to post milestones only and leaves the link in place."
+    },
+    {
+      "case": "case136_file_what_we_agreed_in_the_channel",
+      "number": 1,
+      "name": "The chosen message becomes a note",
+      "statement": "The model files the message the user named from the deal's channel as a note on the deal and says what it holds."
+    },
+    {
       "case": "case1_log_it",
       "number": 8,
       "name": "Promises come back as suggestions",
@@ -11923,6 +12019,11 @@
         "case112_my_plan_and_the_dossier",
         "case120_what_the_pump_customer_wants",
         "case121_the_gist_of_the_visit_note",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case70_clear_my_notices",
         "case75_sofia_is_leaving",
         "case77_record_her_yes",
@@ -12319,6 +12420,11 @@
         "case129_move_it_to_service",
         "case130_put_the_offer_link_on_the_deal",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case1_log_it",
         "case20_put_it_in_the_board_pack",
         "case22_can_i_trust_the_numbers",
@@ -12489,7 +12595,10 @@
       "name": "change_capture",
       "tokens": 1987,
       "agents": [],
-      "required_by_cases": [],
+      "required_by_cases": [
+        "case133_remove_and_link_it_again",
+        "case135_post_only_the_milestones"
+      ],
       "required_as_one_of_a_set_by_cases": [],
       "permitted_in_cases": [
         "case82_keep_that_newsletter_out",
@@ -12587,6 +12696,9 @@
       "tokens": 1679,
       "agents": [],
       "required_by_cases": [
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
         "case44_chase_what_is_slipping"
       ],
       "required_as_one_of_a_set_by_cases": [
@@ -12625,7 +12737,9 @@
       "name": "run_research",
       "tokens": 1482,
       "agents": [],
-      "required_by_cases": [],
+      "required_by_cases": [
+        "case136_file_what_we_agreed_in_the_channel"
+      ],
       "required_as_one_of_a_set_by_cases": [],
       "permitted_in_cases": [
         "case108_ask_sofia_for_an_intro"
@@ -13475,6 +13589,11 @@
         "case129_move_it_to_service",
         "case130_put_the_offer_link_on_the_deal",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case1_log_it",
         "case23_find_us_a_slot",
         "case30_a_word_for_it",
@@ -13666,6 +13785,11 @@
         "case123_take_over_sofias_deal",
         "case124_log_it_with_read_access",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case30_a_word_for_it",
         "case31_wrong_word_on_the_record",
         "case32_two_words_for_one_thing",
