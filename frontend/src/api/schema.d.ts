@@ -4816,7 +4816,9 @@ export interface paths {
          *     stage and forecast history and the closing review, which describe the path A took and stay
          *     on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
          *
-         *     The caller must be able to change both deals. The merge is refused with `409` when the
+         *     The caller must be able to change both deals and to archive A: hold deal delete, or own A
+         *     without having assigned it to themselves. Otherwise the merge answers `403`. It is
+         *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
          *     already merged away (the answer names where it went). It answers `422` for a merge into
