@@ -70,17 +70,20 @@ function serveBooking() {
   return posted;
 }
 
+// The screen the address names, drawn again when the guest is sent on.
 function mount(hostSlug?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  render(
+  const tree = (slug?: string) => (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="de">
-        <BookingScreen hostSlug={hostSlug} />
+        <BookingScreen hostSlug={slug} />
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(tree(hostSlug));
+  return (slug: string) => rerender(tree(slug));
 }
 
 // The guest page opens on the month the fixture's free times fall in.
@@ -129,7 +132,7 @@ it("books only with consent, and sends the consent in the words the page shows",
   inBookingMonth();
   const user = userEvent.setup();
   const posted = serveBooking();
-  mount("ada-lovelace");
+  const sendOn = mount("ada-lovelace");
 
   await user.click(await slot(0));
   expect(confirm()).toBeDisabled();
@@ -151,6 +154,13 @@ it("books only with consent, and sends the consent in the words the page shows",
   expect(consent.policy_version).toBeTruthy();
   expect(consent).not.toHaveProperty("purpose_id");
   expect(sent.key).toMatch(/^[0-9a-f-]{36}$/);
+
+  // The page it lands on says the invitation is on its way, not that it is made.
+  sendOn("manage-guest-booking");
+  expect(
+    await screen.findByText("Deine Einladung wird erstellt…"),
+  ).toBeVisible();
+  expect(screen.queryByText("Kalendereinladung erstellt")).toBeNull();
 });
 
 it("says a taken time is taken, and confirms nothing", async () => {

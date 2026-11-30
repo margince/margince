@@ -13,7 +13,6 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { type Locale, LocaleProvider } from "../../i18n";
-import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { AutomationsAdmin } from "./automations";
@@ -251,7 +250,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     expect(screen.queryByRole("textbox", { name: /trigger/i })).toBeNull();
     // the schema bounds reach the input verbatim
     const param = screen.getByRole("spinbutton", {
-      name: de["auto.param.dueInDays"],
+      name: "Fällig nach (Tagen)",
     });
     expect(param.getAttribute("min")).toBe("1");
     expect(param.getAttribute("max")).toBe("30");
@@ -299,7 +298,11 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     rerender(<AutomationsAdmin view="mine" />);
     // the honest post-create state: paused until the user enables it
     await waitFor(() =>
-      expect(screen.getByText(de["auto.createdPaused"])).toBeTruthy(),
+      expect(
+        screen.getByText(
+          "Pausiert erstellt. Nichts läuft, bis die Automatisierung aktiviert ist.",
+        ),
+      ).toBeTruthy(),
     );
     const row = await screen.findByTestId("automation-au-1");
     // The state is the switch's own, announced rather than restated beside it

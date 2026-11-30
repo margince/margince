@@ -201,6 +201,19 @@ test.describe("filters and views", () => {
     await page.getByRole("textbox", { name: "Wert" }).fill("automotive");
   }
 
+  // The badge's wording is held in vitest, which reads no CSS. This holds that
+  // the stylesheet leaves it on screen beside the clause.
+  test("AC-filters-and-views-2: a custom field says it is one, on screen", async ({
+    page,
+  }) => {
+    await page.goto("/#/filters/companies");
+    await expectShellRendered(page);
+    await page.getByRole("button", { name: "Bedingung hinzufügen" }).click();
+    await page.getByRole("combobox", { name: "Feld" }).click();
+    await page.getByRole("option", { name: "fleet size" }).click();
+    await expect(page.getByText("Eigenes Feld", { exact: true })).toBeVisible();
+  });
+
   // The 390px sweep visits the library. A written condition adds a clause row
   // of three controls, a different width problem, so it is measured here.
   test("at 390px a written condition fits without scrolling sideways, under one heading", async ({

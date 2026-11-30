@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 import { mockApi } from "./seed";
 
 /**
- * The candidate a Voice DNA build leaves, read in the built app. A member reads
- * what it learned, the drafts it wrote, and why it waits, before choosing it.
+ * The Voice DNA card in the built app. A running build says so in a line the
+ * stylesheet must not hide. The candidate it leaves shows what it learned, the
+ * drafts it wrote, and why it waits, before a member chooses it.
  *
  * The fixture's keys are the ones a real build writes. A parser that stops
  * reading one shows here as an empty section or a broken number.
@@ -127,11 +128,13 @@ const CANDIDATE = {
 const emptyPage = { page: { next_cursor: null, has_more: false } };
 
 /**
- * The voice endpoints the card reads on load, with the versions a build left.
+ * The voice endpoints the card reads, with the versions a build left and the
+ * state a started build reports.
  */
 async function mockVoice(
   page: import("@playwright/test").Page,
   versions: unknown[],
+  buildStatus = "running",
 ): Promise<void> {
   await page.route(/\/v1\/voice-profiles/, async (route) => {
     const url = new URL(route.request().url());
@@ -151,6 +154,12 @@ async function mockVoice(
     }
     if (path === "/voice-profiles/vp-1/versions") {
       return json({ data: versions, ...emptyPage });
+    }
+    if (path === "/voice-profiles/vp-1/builds") {
+      return json({ id: "vb-1", status: "queued" });
+    }
+    if (path === "/voice-profiles/vp-1/builds/vb-1") {
+      return json({ id: "vb-1", status: buildStatus });
     }
     if (path === "/voice-profiles/vp-1/learning") {
       return json({
@@ -211,4 +220,21 @@ test("AC-voice-4: a candidate can be read before it is chosen", async ({
   await expect(
     page.getByRole("button", { name: "Version verwerfen" }),
   ).toBeVisible();
+});
+
+// The wording and the single press are held in vitest, which reads no CSS. What
+// only the built app shows is that the line stating the build is on screen.
+test("AC-voice-2: a running build says so in a line the reader can see", async ({
+  page,
+}) => {
+  await mockVoice(page, []);
+  await page.goto("/#/settings/voice");
+
+  await page
+    .getByRole("button", { name: /Voice DNA/ })
+    .first()
+    .click();
+
+  await expect(page.getByText(/wird aufgebaut/)).toBeVisible();
+  await expect(page.getByText(/Seite verlässt/)).toBeVisible();
 });
