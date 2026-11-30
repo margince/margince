@@ -20,7 +20,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestTheAccountReachWalkNeverScansEveryActivity(t *testing.T) {
+func TestTheSmallAccountReachWalkNeverScansEveryActivity(t *testing.T) {
+	checkAccountReachWalk(t, smallBusyAccount)
+}
+
+func checkAccountReachWalk(t *testing.T, scale busyAccountScale) {
 	e := setupPromises(t)
 	ctx := context.Background()
 	tx, err := e.owner.Begin(ctx)
@@ -33,7 +37,7 @@ func TestTheAccountReachWalkNeverScansEveryActivity(t *testing.T) {
 		}
 	}()
 	busy := ids.NewV7()
-	seedBusyAccount(ctx, t, tx, busy)
+	seedBusyAccount(ctx, t, tx, busy, scale)
 
 	// Some account mail reaches it only through an employee on the message.
 	if _, err := tx.Exec(ctx, `ALTER TABLE activity_participant DISABLE TRIGGER USER;
@@ -50,8 +54,8 @@ func TestTheAccountReachWalkNeverScansEveryActivity(t *testing.T) {
 		sql  string
 		rows float64
 	}{
-		{"filed", storekit.CompanyFiledActivityReach("$1"), 4500},
-		{"walked", storekit.CompanyActivityReach("$1"), 5000},
+		{"filed", storekit.CompanyFiledActivityReach("$1"), float64(scale.busyMails * 9 / 10)},
+		{"walked", storekit.CompanyActivityReach("$1"), float64(scale.busyMails)},
 	}
 	for _, walk := range walks {
 		name := walk.name
@@ -84,7 +88,11 @@ func TestTheAccountReachWalkNeverScansEveryActivity(t *testing.T) {
 	}
 }
 
-func TestCollapsedCompanyHistoryDoesNotRescanTheActivityTableForEachGroup(t *testing.T) {
+func TestCollapsedSmallCompanyHistoryDoesNotRescanTheActivityTableForEachGroup(t *testing.T) {
+	checkCollapsedHistoryHydration(t, smallBusyAccount)
+}
+
+func checkCollapsedHistoryHydration(t *testing.T, scale busyAccountScale) {
 	e := setupPromises(t)
 	ctx := e.as()
 	tx, err := e.owner.Begin(ctx)
@@ -97,7 +105,7 @@ func TestCollapsedCompanyHistoryDoesNotRescanTheActivityTableForEachGroup(t *tes
 		}
 	}()
 	busy := ids.NewV7()
-	seedBusyAccount(ctx, t, tx, busy)
+	seedBusyAccount(ctx, t, tx, busy, scale)
 	// Keep enough groups to fill the page while most activity belongs elsewhere.
 	if _, err := tx.Exec(ctx, `DELETE FROM activity_link l USING seeded_mail m
 		WHERE l.activity_id = m.id AND m.company_id = (SELECT id FROM seeded_busy) AND m.g > 87;
