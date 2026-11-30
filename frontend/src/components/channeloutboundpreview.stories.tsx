@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import {
+  CHANNEL as channel,
+  PREVIEW as preview,
+  RECORD as record,
+} from "../testing/channelpreviewfixture";
+import {
   installFetchStub,
   jsonResponse,
   meRoute,
