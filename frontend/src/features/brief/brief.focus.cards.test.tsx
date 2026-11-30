@@ -19,8 +19,8 @@ import {
   taskRow,
   waitingEmailRow,
 } from "../../testing/brief.fixtures";
-import { stubTaskReads, triageOf } from "../../testing/brieftriage.testkit";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
+import { stubTaskReads, triageOf } from "./brief.triage.testkit";
 
 afterEach(cleanup);
 

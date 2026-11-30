@@ -5,9 +5,9 @@ import { formatDateAbbrev, formatTimeOfDay } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
-import { draw } from "../../testing/brief.schedule.testkit";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { SchedulePanel } from "./brief.schedule";
+import { draw } from "./brief.schedule.testkit";
 
 // External meetings is a cut of the one worklist answer the work column is
 // drawn from. It lists the meetings by start, each saying who it is with.

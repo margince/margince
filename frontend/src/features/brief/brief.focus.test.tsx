@@ -10,7 +10,6 @@ import { en } from "../../i18n/en";
 import type { TaskType } from "../../lib/tasktype";
 import { type WriteTo, WriteToProvider } from "../../lib/writeto";
 import { taskRow, waitingEmailRow } from "../../testing/brief.fixtures";
-import { stubTaskReads, triageOf } from "../../testing/brieftriage.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -18,6 +17,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { Triage } from "./brief.focus";
+import { stubTaskReads, triageOf } from "./brief.triage.testkit";
 
 afterEach(cleanup);
 

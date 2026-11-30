@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider } from "../../i18n";
 
 // The mailbox roster says whether this reader may connect a calendar at all,
 // and an unanswered one has not said yet.

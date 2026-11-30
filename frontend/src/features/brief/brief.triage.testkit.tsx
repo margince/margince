@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../api/schema";
-import { Triage } from "../features/brief/brief.focus";
-import type { TaskType } from "../lib/tasktype";
+import type { components } from "../../api/schema";
+import type { TaskType } from "../../lib/tasktype";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
-} from "./story-utils";
+} from "../../testing/story-utils";
+import { Triage } from "./brief.focus";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

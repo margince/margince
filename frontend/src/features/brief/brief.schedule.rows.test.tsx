@@ -5,8 +5,8 @@
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
-import { draw } from "../../testing/brief.schedule.testkit";
 import { SchedulePanel } from "./brief.schedule";
+import { draw } from "./brief.schedule.testkit";
 
 afterEach(() => {
   cleanup();
