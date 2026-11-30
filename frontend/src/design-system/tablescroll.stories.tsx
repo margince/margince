@@ -56,6 +56,7 @@ export const Fits: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a table that fits draws no scroll region and no end shade
     const canvas = within(canvasElement);
     const table = await canvas.findByRole("table");
     await expect(canvas.queryByRole("region")).toBeNull();
@@ -76,6 +77,7 @@ export const ScrollsSideways: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, only an overflowing table becomes a focusable region
     const region = await within(canvasElement).findByRole("region", {
       name: "Recent invoices",
     });
@@ -131,6 +133,7 @@ export const EndEdgeOnPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the end edge shades while columns lie past it
     const region = await within(canvasElement).findByRole("region", {
       name: "Usage by model",
     });
@@ -143,6 +146,7 @@ export const ScrolledToTheEnd: Story = {
   ...EndEdgeOnPhone,
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the shade goes once the table is scrolled to its end
     const region = await within(canvasElement).findByRole("region", {
       name: "Usage by model",
     });
@@ -181,6 +185,7 @@ export const NarrowTableKeepsItsWidth: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a table with no width of its own keeps its content width
     const table = await within(canvasElement).findByRole("table");
     const box = table.parentElement;
     await expect(box).not.toBeNull();

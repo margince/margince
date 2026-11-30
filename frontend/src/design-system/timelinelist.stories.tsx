@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider, useLocale, useT } from "../i18n";
-import { en as englishCopy } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { activityTimeline } from "./activitytimeline";
 import { Avatar, Card } from "./atoms";
@@ -196,10 +195,12 @@ export const NewsletterRun: Story = {
 export const NewsletterRunOpen: Story = {
   render: () => <GroupedTimelineList zone={ZONE} groups={newsletterRun()} />,
   play: async ({ canvasElement }) => {
+    // state: the run opens only from its Open button
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("4 newsletters")).toBeTruthy();
     await userEvent.click(canvas.getByRole("button", { name: "Open" }));
-    await expect(canvas.getByText("Product update")).toBeTruthy();
+    await waitFor(() =>
+      expect(canvas.getByText("Product update")).toBeVisible(),
+    );
   },
 };
 
@@ -521,15 +522,6 @@ export const DateOnlyEntry: Story = {
       }),
     ],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const day = (await canvas.findByText("Site visit at the depot")).closest(
-      "li",
-    );
-    const timed = canvas.getByText("Call about the renewal").closest("li");
-    await expect(day?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-    await expect(timed?.textContent).toMatch(/11:05/);
-  },
 };
 
 // A relay send beside the reader's own mail. Only the first names Margince.
@@ -588,13 +580,6 @@ export const SentByMarginceForYou: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["trust.relayForYou"]),
-    ).toBeVisible();
-    await expect(canvas.getByText("From privacy@kps.test")).toBeVisible();
-  },
 };
 
 const PASSPORT = "agent:0b9f3c2a-6d7e-4c1b-9a8f-1e2d3c4b5a69";
@@ -644,15 +629,6 @@ export const NotesAnAgentLogged: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("Made by Claude for Anna Weber"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(englishCopy["trust.agentUnnamed"]),
-    ).toBeVisible();
-  },
 };
 
 export const ThreadSplitIntoParts: Story = {

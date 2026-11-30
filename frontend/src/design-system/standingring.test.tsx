@@ -32,6 +32,21 @@ describe("the health ring", () => {
       "At risk. 2 of 3 rated",
     );
   });
+
+  it("counts the rated dimensions when only one is rated", () => {
+    render(
+      <HealthRing
+        word="Watch"
+        tone="warning"
+        arcs={[
+          { key: "relationship", label: "Relationship", rating: "good" },
+          { key: "commercial", label: "Commercial" },
+          { key: "payment", label: "Payment" },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName("Watch. 1 of 3 rated");
+  });
 });
 
 describe("the strength ring", () => {
@@ -78,6 +93,7 @@ describe("the score ring", () => {
     const fill = document.querySelector(".standing-ring-fill");
     expect(fill?.getAttribute("style")).toBe("stroke: var(--success);");
     expect(screen.getByRole("img")).toHaveTextContent("82of 100");
+    expect(screen.getByRole("img")).toHaveAccessibleName("Score 82");
   });
 
   it("draws bare track for a score of zero", () => {
