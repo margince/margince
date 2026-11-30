@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileUp } from "lucide-react";
 import { useState } from "react";
-import { fireEvent, within } from "storybook/test";
+import { expect, fireEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Field } from "./atoms";
 import { FileDropzone, FileDropzoneControl } from "./filedropzone";
