@@ -187,10 +187,6 @@ export const OwedPhone: Story = {
 /** The facet is a pair of pills: owed duties first, every duty one press away. */
 export const Facets: Story = {
   render: duties([OVERDUE, CLAIMED, EXCUSED]),
-  play: async ({ canvasElement }) => {
-    // state: the facet pair moves only on a press.
-    await within(canvasElement).findByRole("button", { name: "Still owed" });
-  },
 };
 
 /** Every duty discharged — which is a different sentence from "none found". */

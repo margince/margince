@@ -175,36 +175,35 @@ describe("saved views", () => {
   });
 
   it("drops a view whose stored state cannot be read", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        jsonResponse({
-          data: [
-            // A row from an older build, or one written by hand: required by
-            // the contract, absent here. A tab that lights up and restores
-            // nothing is worse than no tab, and reading it must not take the
-            // whole list screen down with it.
-            {
-              id: "v-2",
-              owner_id: "u-1",
-              resource: "companies",
-              name: "No query at all",
-              version: 1,
-            },
-            {
-              id: "v-3",
-              owner_id: "u-1",
-              resource: "companies",
-              name: "A query with no list state",
-              version: 1,
-              query: {},
-            },
-          ],
-          page: { next_cursor: null, has_more: false },
-        }),
-      ),
+    const fetched = vi.fn(async () =>
+      jsonResponse({
+        data: [
+          // A row from an older build, or one written by hand: required by
+          // the contract, absent here. A tab that lights up and restores
+          // nothing is worse than no tab, and reading it must not take the
+          // whole list screen down with it.
+          {
+            id: "v-2",
+            owner_id: "u-1",
+            resource: "companies",
+            name: "No query at all",
+            version: 1,
+          },
+          {
+            id: "v-3",
+            owner_id: "u-1",
+            resource: "companies",
+            name: "A query with no list state",
+            version: 1,
+            query: {},
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
     );
+    vi.stubGlobal("fetch", fetched);
     wrap(<Tabs />);
+    await waitFor(() => expect(fetched).toHaveBeenCalled());
     await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
     expect(screen.queryByRole("listitem")).toBeNull();
   });
@@ -476,5 +475,35 @@ describe("a view built in Filters and views, on its list's rail", () => {
       both.getAttribute("href")?.endsWith("#/filters/contacts/v-both"),
     ).toBe(true);
     expect(screen.queryByRole("button", { name: "Both" })).toBeNull();
+  });
+
+  it("leaves a view out of the rail when its filter holds an operator this build does not know", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: [
+            ...views,
+            {
+              id: "v-old",
+              owner_id: "u-1",
+              resource: "contacts",
+              name: "Saved by an older build",
+              version: 1,
+              query: {
+                filter: { and: [{ field: "city", op: "like", value: "Ber" }] },
+              },
+            },
+          ],
+          page: { next_cursor: null, has_more: false },
+        }),
+      ),
+    );
+    renderList(<ContactsRail />);
+
+    await screen.findByRole("link", {
+      name: "VIP in Berlin, opens in Filters and views",
+    });
+    expect(screen.queryByText("Saved by an older build")).toBeNull();
   });
 });

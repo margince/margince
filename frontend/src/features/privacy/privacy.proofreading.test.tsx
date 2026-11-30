@@ -4,12 +4,11 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { renderWithQueryClient } from "../../testing/queryrender";
 import { RequestProof } from "./privacy.proofreading";
 
 afterEach(cleanup);
@@ -32,13 +31,7 @@ const ERASED: Proof = {
 };
 
 function show(proof: Proof) {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LocaleProvider initial="en">
-        <RequestProof proof={proof} />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
+  renderWithQueryClient(<RequestProof proof={proof} />);
 }
 
 describe("a request's proof of what was done", () => {

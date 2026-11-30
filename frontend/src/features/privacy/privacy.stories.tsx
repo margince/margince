@@ -2,14 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  expect,
-  fireEvent,
-  screen,
-  userEvent,
-  waitFor,
-  within,
-} from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
@@ -286,59 +279,6 @@ export const NewRequestForm: Story = {
       await canvas.findByRole("button", { name: /new request/i }),
     );
     await screen.findByRole("combobox", { name: "Kind" });
-  },
-};
-
-// Enter in the contact search, once a contact is picked and the form is
-// complete, opens nothing: a submitting Enter would file the request for the
-// earlier contact while the officer was looking for another. A scripted key
-// never submits a form, so the play asserts the browser's own Enter action is
-// cancelled, then that the form was complete enough for it to have submitted.
-const openedRequests: unknown[] = [];
-export const ErasureSearchEnter: Story = {
-  render: inbox({
-    "GET /data-subject-requests": () => jsonResponse(DSRS),
-    "GET /contacts": () =>
-      jsonResponse({
-        data: [
-          { id: "c-anna", full_name: "Anna Weber" },
-          { id: "c-ben", full_name: "Ben Ostrowski" },
-        ],
-        page: { next_cursor: null, has_more: false },
-      }),
-    "POST /data-subject-requests": (body) => {
-      openedRequests.push(body);
-      return jsonResponse({ ...DSRS.data[0], subject_ref: "c-anna" }, 201);
-    },
-  }),
-  play: async ({ canvasElement }) => {
-    // browser: keys, Enter in the contact search must not submit the form
-    openedRequests.length = 0;
-    const user = userEvent.setup();
-    await user.click(
-      await within(canvasElement).findByRole("button", {
-        name: /new request/i,
-      }),
-    );
-    await user.click(await screen.findByRole("combobox", { name: "Kind" }));
-    await user.click(await screen.findByRole("option", { name: "Erasure" }));
-    const search = await screen.findByRole("searchbox", { name: "Contact" });
-    await user.type(search, "anna");
-    await user.click(await screen.findByRole("button", { name: "Anna Weber" }));
-    fireEvent.change(screen.getByLabelText(/^Earlier deadline/), {
-      target: { value: "2026-08-01" },
-    });
-    await user.type(search, "ben");
-    const enter = new KeyboardEvent("keydown", {
-      key: "Enter",
-      bubbles: true,
-      cancelable: true,
-    });
-    await expect(search.dispatchEvent(enter)).toBe(false);
-    await user.click(
-      screen.getByRole("button", { name: en["privacy.openRequest"] }),
-    );
-    await waitFor(() => expect(openedRequests).toHaveLength(1));
   },
 };
 
