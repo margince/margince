@@ -4969,7 +4969,7 @@
   "outbox.name": "Geplante Nachrichten",
   "outbox.nameWaiting_one": "Geplante Nachrichten, {count} offen",
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",
-  "outbox.nameHeld": "Geplante Nachrichten, {waiting} offen, {held} brauchen Aufmerksamkeit",
+  "outbox.nameHeld": "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf",
   "nav.projects": "Projekte",
   "project.archivedReadOnly": "Dieses Projekt ist archiviert und lässt keine Änderungen zu.",
   "project.notYoursToChange": "Du kannst dieses Projekt nicht bearbeiten. Frage die verantwortliche Person, ob sie es mit dir teilt, oder einen Admin nach Bearbeitungsrechten.",

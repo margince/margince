@@ -216,8 +216,9 @@ func heldAcceptEffect(svc *approvals.Service, store *activities.Store, timer act
 		if err != nil {
 			return err
 		}
-		// The check a new schedule passes. A message the engine still refuses
-		// is not re-armed, and the card stays open with the reason.
+		// heldAcceptPrecheck asked before the decision; this asks again for
+		// what changed since. A refusal here leaves the card approved and
+		// owed, so a second Accept drives it again.
 		if err := store.PreflightWaiting(ctx, id, gate, stager); err != nil {
 			return err
 		}
@@ -232,6 +233,19 @@ func heldAcceptEffect(svc *approvals.Service, store *activities.Store, timer act
 				TZ: current.ScheduledTZ,
 			}, current.Version, current, timer)
 		})
+	}
+}
+
+// heldAcceptPrecheck runs the check a new schedule passes before Accept is
+// decided. A message the engine still refuses is not re-armed, and the card
+// stays pending with the reason.
+func heldAcceptPrecheck(store *activities.Store, gate activities.ConsentGate, stager activities.DeliveryStager) approvals.ReleasePrecheck {
+	return func(ctx context.Context, staged, _ json.RawMessage) error {
+		id, err := heldMessageID(staged)
+		if err != nil {
+			return err
+		}
+		return store.PreflightWaiting(ctx, id, gate, stager)
 	}
 }
 

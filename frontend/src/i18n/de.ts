@@ -22151,7 +22151,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.delete": "Löschen",
   "sched.deleteTitle": "Geplante E-Mail löschen?",
   "sched.deleteBody": "Diese E-Mail wird nicht gesendet.",
-  "sched.deleteConfirm": "Löschen",
+  "sched.deleteConfirm": "E-Mail löschen",
   "sched.skewTitle": "Liste nicht mehr aktuell",
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
@@ -22202,7 +22202,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "outbox.nameWaiting_one": "Geplante Nachrichten, {count} offen",
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",
   "outbox.nameHeld":
-    "Geplante Nachrichten, {waiting} offen, {held} brauchen Aufmerksamkeit",
+    "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf",
   "nav.projects": "Projekte",
   "unit.projects": "Projekte",
   "companyProjects.title": "Projekte",

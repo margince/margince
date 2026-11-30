@@ -21555,7 +21555,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.deleteTitle": "X\u00f3a email \u0111\u00e3 h\u1eb9n gi\u1edd?",
   "sched.deleteBody":
     "Email n\u00e0y s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c g\u1eedi.",
-  "sched.deleteConfirm": "X\u00f3a",
+  "sched.deleteConfirm": "X\u00f3a email",
   "sched.skewTitle": "Danh sách đã cũ",
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",

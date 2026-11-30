@@ -4969,7 +4969,7 @@
   "outbox.name": "Scheduled messages",
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
-  "outbox.nameHeld": "Scheduled messages, {waiting} waiting, {held} need attention",
+  "outbox.nameHeld": "Scheduled messages, {waiting} waiting, {held} needing attention",
   "nav.projects": "Projects",
   "project.archivedReadOnly": "This project is archived and takes no changes.",
   "project.notYoursToChange": "You cannot edit this project. Ask its owner to share it, or an administrator for edit rights.",

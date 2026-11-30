@@ -260,7 +260,7 @@ To delete or move a scheduled email in Margince, press the clock beside the bell
 1. Press the clock, **Scheduled messages**. Its number counts waiting messages and those that need attention, and it changes colour when one needs attention.
 2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
 3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
-4. To remove it, press **Delete**, then **Delete** in "Delete scheduled email?". The dialog says "This email won’t be sent."
+4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
 Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
 The **Scheduled messages** page lists the messages you set for later. Only you can see them.
@@ -270,7 +270,7 @@ The toast after you set a send time links there, and so does the command palette
 Three tabs split the page. The number on each tab is the number of rows under it.
 - **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
 - **Needs attention** holds held messages and failed deliveries, with the reason.
-- **History** holds sent and deleted messages. A row shows **Scheduled for**, the time you chose, **Sent**, the real time, and **Open sent copy**. The sent email names the scheduled entry it came from.
+- **History** holds sent and deleted messages, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 
 **Reschedule** changes the time only. Margince checked the text itself, so to change the text, press **Edit**. A message without **Edit** has to be deleted and written again. **Delete** warns that the message will not be sent, nothing reaches the timeline, and sending it later means writing it again.
 

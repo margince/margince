@@ -8,6 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { localDateTimeValue } from "../../format/calendarday";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
@@ -23,6 +24,7 @@ type Send = {
   status: "scheduled" | "released" | "sent" | "cancelled" | "held";
   scheduled_at: string;
   scheduled_tz: string;
+  scheduled_intent?: { wall_clock: string; timezone: string };
   subject: string;
   to: string[];
   version: number;
@@ -713,6 +715,30 @@ it("shows the exact date, time and zone before a reschedule is confirmed", async
   // The moment is named in the message's own zone, offset included.
   expect(line.textContent).toMatch(/08:30/);
   expect(line.textContent).toMatch(/UTC[+-]\d/);
+});
+
+// A stored zone this page cannot draw (a fixed offset) falls back to the
+// reader's, so the stored wall clock would name another instant there.
+it("prefills the picker with the message's own instant when its zone cannot be drawn", async () => {
+  const user = userEvent.setup();
+  const at = "2026-09-01T07:00:00Z";
+  const readerTime = localDateTimeValue(at, readerZone).split("T")[1];
+  const fixed = readerTime === "09:00" ? "Etc/GMT+5" : "Etc/GMT-2";
+  const storedWall =
+    fixed === "Etc/GMT-2" ? "2026-09-01T09:00" : "2026-09-01T02:00";
+  mount([
+    {
+      ...WAITING,
+      scheduled_at: at,
+      scheduled_tz: fixed,
+      scheduled_intent: { wall_clock: storedWall, timezone: fixed },
+    },
+  ]);
+  await user.click(await screen.findByRole("button", { name: /Reschedule: / }));
+  expect(screen.getByRole("textbox", { name: /^New time for/ })).toHaveProperty(
+    "value",
+    readerTime,
+  );
 });
 
 it("starts an overdue message's picker empty, ready for a new choice", async () => {

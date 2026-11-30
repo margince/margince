@@ -10,13 +10,14 @@ package gates
 // The check is checkAs, and Store.PreflightWaiting reaches it for a message
 // already waiting. This census reads each function of the tree. It finds the
 // ones that insert into scheduled_send, move a row to 'scheduled' or call a
-// function that does. Each must call the check before the write.
+// function that does. Each must call the check on every path to the write.
 
 import (
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,13 +51,26 @@ var (
 
 // scheduleWriter is one function that writes the schedule.
 type scheduleWriter struct {
-	key string
-	// write is where the first write or move sits; check is where the first
-	// engine check sits, zero when there is none.
-	write, check token.Pos
+	key    string
+	writes []token.Pos
+	// checks are the spans the engine checks cover. Each runs from the
+	// calling statement's end to the end of the list holding it.
+	checks []checkSpan
 }
 
-func (w scheduleWriter) guarded() bool { return w.check != token.NoPos && w.check < w.write }
+type checkSpan struct{ from, to token.Pos }
+
+// guarded reports whether every write sits after an engine check on each path
+// to it. A check under an if, a loop, a case or a && does not count, because
+// a path skips it.
+func (w scheduleWriter) guarded() bool {
+	for _, write := range w.writes {
+		if !slices.ContainsFunc(w.checks, func(c checkSpan) bool { return c.from <= write && write < c.to }) {
+			return false
+		}
+	}
+	return true
+}
 
 // sqlWritesSchedule reports whether one statement inserts a scheduled_send row
 // or sets a row's status to 'scheduled'.
@@ -91,33 +105,88 @@ func scheduleWritersIn(t *testing.T, path, text string) []scheduleWriter {
 			name = fn.Name.Name
 		}
 		writer := scheduleWriter{key: path + ":" + name}
+		var stack []ast.Node
 		ast.Inspect(decl, func(node ast.Node) bool {
+			if node == nil {
+				stack = stack[:len(stack)-1]
+				return true
+			}
+			stack = append(stack, node)
 			switch n := node.(type) {
 			case *ast.BinaryExpr, *ast.BasicLit:
 				if statements := gatekit.SQLStatementsOf(n); len(statements) > 0 {
-					for _, statement := range statements {
-						if sqlWritesSchedule(statement) && writer.write == token.NoPos {
-							writer.write = n.Pos()
-						}
+					if slices.ContainsFunc(statements, sqlWritesSchedule) {
+						writer.writes = append(writer.writes, n.Pos())
 					}
+					stack = stack[:len(stack)-1]
 					return false
 				}
 			case *ast.CallExpr:
 				callee := scheduleCallee(n.Fun)
-				if scheduleMovers[callee] && callee != name && writer.write == token.NoPos {
-					writer.write = n.Pos()
+				if scheduleMovers[callee] && callee != name {
+					writer.writes = append(writer.writes, n.Pos())
 				}
-				if scheduleChecks[callee] && writer.check == token.NoPos {
-					writer.check = n.Pos()
+				if scheduleChecks[callee] {
+					if span, ok := spanOfCheck(stack); ok {
+						writer.checks = append(writer.checks, span)
+					}
 				}
 			}
 			return true
 		})
-		if writer.write != token.NoPos {
+		if len(writer.writes) > 0 {
 			out = append(out, writer)
 		}
 	}
 	return out
+}
+
+// spanOfCheck finds the statement list nearest the call on the path stack and
+// the statement in it that holds the call. The call covers what follows that
+// statement in the list, unless a branch inside the statement may skip it.
+func spanOfCheck(stack []ast.Node) (checkSpan, bool) {
+	for i := len(stack) - 2; i >= 0; i-- {
+		list := statementList(stack[i])
+		if list == nil {
+			continue
+		}
+		holder := stack[i+1]
+		if skippable(stack[i+1:]) {
+			return checkSpan{}, false
+		}
+		return checkSpan{from: holder.End(), to: stack[i].End()}, true
+	}
+	return checkSpan{}, false
+}
+
+func statementList(node ast.Node) []ast.Stmt {
+	switch n := node.(type) {
+	case *ast.BlockStmt:
+		return n.List
+	case *ast.CaseClause:
+		return n.Body
+	case *ast.CommClause:
+		return n.Body
+	}
+	return nil
+}
+
+// skippable reports whether a path from the statement down to the call may
+// pass it by: an else branch, or the right side of && or ||.
+func skippable(path []ast.Node) bool {
+	for i := 0; i+1 < len(path); i++ {
+		switch n := path[i].(type) {
+		case *ast.IfStmt:
+			if path[i+1] == n.Else {
+				return true
+			}
+		case *ast.BinaryExpr:
+			if (n.Op == token.LAND || n.Op == token.LOR) && path[i+1] == n.Y {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func scheduleCallee(fun ast.Expr) string {
@@ -170,14 +239,25 @@ func TestTheScheduleCensusSeesAPlantedWriter(t *testing.T) {
 	const checked = "package activities\nfunc door() {\n\ts.checkAs()\n\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n}\n"
 	const mover = "package compose\nfunc door() {\n\tstore.RescheduleInTx(ctx, tx, id)\n}\n"
 	const split = "package activities\nfunc door() {\n\ttx.Exec(ctx, \"UPDATE scheduled_send SET \"+\"status = 'scheduled'\")\n}\n"
-	for name, source := range map[string]string{"an unchecked move": unchecked, "a caller of a mover": mover, "a split statement": split} {
+	const conditional = "package activities\nfunc door() {\n\tif enabled {\n\t\ts.checkAs()\n\t}\n\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n}\n"
+	const shortCircuit = "package activities\nfunc door() {\n\tif enabled && s.checkAs() != nil {\n\t\treturn\n\t}\n\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n}\n"
+	const elseBranch = "package activities\nfunc door() {\n\tif enabled {\n\t} else if s.checkAs() != nil {\n\t\treturn\n\t}\n\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n}\n"
+	const secondWrite = "package activities\nfunc door() {\n\tif enabled {\n\t\ts.checkAs()\n\t\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n\t}\n\tstore.RescheduleInTx(ctx, tx, id)\n}\n"
+	for name, source := range map[string]string{
+		"an unchecked move": unchecked, "a caller of a mover": mover, "a split statement": split,
+		"a check under an if": conditional, "a check after &&": shortCircuit, "a check in an else": elseBranch,
+		"a second write outside the checked branch": secondWrite,
+	} {
 		writers := scheduleWritersIn(t, "x.go", source)
 		if len(writers) != 1 || writers[0].guarded() {
 			t.Errorf("the census does not flag %s as an unguarded writer: %+v", name, writers)
 		}
 	}
-	if writers := scheduleWritersIn(t, "x.go", checked); len(writers) != 1 || !writers[0].guarded() {
-		t.Errorf("the census does not see the check before the write: %+v", writers)
+	const checkedEffect = "package compose\nfunc door() func() error {\n\treturn func() error {\n\t\tif err := store.PreflightWaiting(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\treturn svc.RedeemAndApply(func() error { return store.RescheduleInTx(ctx, tx, id) })\n\t}\n}\n"
+	for name, source := range map[string]string{"a check before the write": checked, "a check before a write in a callback": checkedEffect} {
+		if writers := scheduleWritersIn(t, "x.go", source); len(writers) != 1 || !writers[0].guarded() {
+			t.Errorf("the census does not see %s: %+v", name, writers)
+		}
 	}
 	cancel := "package a\nfunc c() { tx.Exec(ctx, `UPDATE scheduled_send SET status = 'cancelled' WHERE status = 'scheduled'`) }\n"
 	if writers := scheduleWritersIn(t, "x.go", cancel); len(writers) != 0 {
@@ -185,20 +265,54 @@ func TestTheScheduleCensusSeesAPlantedWriter(t *testing.T) {
 	}
 }
 
+// scheduleSendCallers names each function of one Go file that calls
+// scheduleSend, as "<path>:<function>", once per call.
+func scheduleSendCallers(t *testing.T, path, text string) []string {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, text, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("%s does not parse: %v", path, err)
+	}
+	var callers []string
+	for _, decl := range file.Decls {
+		name := "<package>"
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			name = fn.Name.Name
+		}
+		ast.Inspect(decl, func(node ast.Node) bool {
+			if call, ok := node.(*ast.CallExpr); ok && scheduleCallee(call.Fun) == "scheduleSend" {
+				callers = append(callers, path+":"+name)
+			}
+			return true
+		})
+	}
+	return callers
+}
+
+const scheduleSendCaller = "internal/modules/activities/scheduledsend.go:SendOrSchedule"
+
 func TestEveryDoorToSchedulingCallsTheOneBranch(t *testing.T) {
 	t.Parallel()
-	callers := map[string]bool{}
+	var callers []string
 	walkTextFiles(t, "internal", func(path, text string) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") ||
 			strings.HasSuffix(path, "_gen.go") {
 			return
 		}
-		if strings.Contains(text, ".scheduleSend(") {
-			callers[path] = true
-		}
+		callers = append(callers, scheduleSendCallers(t, path, text)...)
 	})
-	if len(callers) != 1 || !callers["internal/modules/activities/scheduledsend.go"] {
+	if !slices.Equal(callers, []string{scheduleSendCaller}) {
 		t.Errorf("scheduleSend is called from %v; SendOrSchedule must be the only caller, "+
 			"so every door shares the one branch between sending now and sending later", callers)
+	}
+}
+
+// A second caller in the file of the first is a second caller.
+func TestTheOneBranchCensusSeesASecondCallerInTheSameFile(t *testing.T) {
+	t.Parallel()
+	const source = "package activities\nfunc SendOrSchedule() { s.scheduleSend() }\nfunc otherDoor() { s.scheduleSend() }\n"
+	callers := scheduleSendCallers(t, "internal/modules/activities/scheduledsend.go", source)
+	if slices.Equal(callers, []string{scheduleSendCaller}) || len(callers) != 2 {
+		t.Errorf("the census reads two callers as %v", callers)
 	}
 }

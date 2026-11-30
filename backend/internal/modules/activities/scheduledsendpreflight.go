@@ -87,7 +87,8 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 
 // PreflightWaiting runs the schedule-time check over a message that is already
 // waiting, scheduled or held, before it is moved to a new moment. A message
-// with a recorded exception is left to the fire, which spends it.
+// with a recorded exception is left to the fire, which spends it. A refusal
+// names the stopped recipients, as a refused new schedule does.
 func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentGate, stager DeliveryStager) error {
 	var (
 		row   claimedSend
@@ -121,9 +122,9 @@ func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentG
 	if err != nil {
 		return err
 	}
-	return s.checkAs(ctx, who, stager, func(ctx context.Context, quiet *Store) (PreparedSend, error) {
+	return refuseWithoutReview(stager, s.checkAs(ctx, who, stager, func(ctx context.Context, quiet *Store) (PreparedSend, error) {
 		return quiet.PrepareSend(ctx, origin, in, gate, stager)
-	}, origin)
+	}, origin))
 }
 
 // checkAs prepares a message and asks the engine about it under the authority

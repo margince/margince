@@ -46,6 +46,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -642,6 +643,33 @@ func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
 	}
 	if _, still := p.heldCardFor(t, id); still {
 		t.Error("the card outlived the rep's answer")
+	}
+}
+
+// Accept asks the send check before the decision. A message the engine still
+// refuses is not re-armed, and its card stays pending. The rep can fix the
+// cause and press Accept again.
+func TestAnAcceptTheEngineStillRefusesLeavesTheCardPending(t *testing.T) {
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	p.withdrawConsent(t)
+	p.makeDue(t, id)
+	p.fire(t, id)
+	card, found := p.heldCardFor(t, id)
+	if !found {
+		t.Fatal("no card raised — this test is about accepting one")
+	}
+
+	if status := p.Call(t, "POST", "/v1/approvals/"+card.ID+"/approve", AnyMap{}, nil, nil); status != http.StatusConflict {
+		t.Fatalf("accepting a card the engine still refuses → %d, want 409", status)
+	}
+	if status, _ := p.scheduledStatus(t, id); status != activities.ScheduledStatusHeld {
+		t.Fatalf("a refused Accept left the message %q, want %q", status, activities.ScheduledStatusHeld)
+	}
+	if _, still := p.heldCardFor(t, id); !still {
+		t.Fatal("a refused Accept took the card out of the inbox; the decision committed although nothing was re-armed")
 	}
 }
 

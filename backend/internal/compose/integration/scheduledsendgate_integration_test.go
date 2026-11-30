@@ -284,9 +284,18 @@ func TestRescheduleAsksTheSendCheckLikeAScheduleDoes(t *testing.T) {
 	headers := map[string]string{"If-Match": fmt.Sprint(row.Version)}
 
 	p.withdrawConsent(t)
-	var refused AnyMap
+	var refused struct {
+		Details struct {
+			Refusals []struct {
+				Address string `json:"address"`
+			} `json:"refusals"`
+		} `json:"details"`
+	}
 	if status := p.Call(t, "PATCH", "/v1/scheduled-sends/"+id.String(), move, headers, &refused); status != http.StatusConflict {
-		t.Fatalf("rescheduling a message the engine now refuses → %d %v, want 409", status, refused)
+		t.Fatalf("rescheduling a message the engine now refuses → %d %+v, want 409", status, refused)
+	}
+	if len(refused.Details.Refusals) != 1 || refused.Details.Refusals[0].Address != "buyer@preflight.test" {
+		t.Fatalf("the refused reschedule names %+v, want the blocked recipient as a refused schedule names it", refused.Details.Refusals)
 	}
 	var after struct {
 		Version     int64  `json:"version"`

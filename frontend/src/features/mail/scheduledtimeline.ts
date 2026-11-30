@@ -58,7 +58,9 @@ export function relativeDay(
  * The queue cut the way the page reads it, and the message that goes next.
  *
  * Only a waiting message can be next: one already handed to delivery has gone.
- * History reads newest first, so the message just sent is the first row.
+ * History reads newest first by the moment a row closed: the delivery's time
+ * for a sent message, else its last change. So the message just sent is the
+ * first row, whatever time it was scheduled for.
  */
 export function readQueue(sends: readonly ScheduledSend[]) {
   const { upcoming, attention, history } = partitionQueue(sends);
@@ -66,12 +68,14 @@ export function readQueue(sends: readonly ScheduledSend[]) {
   return {
     upcoming,
     attention,
-    history: [...history].sort(
-      (a, b) => Date.parse(b.scheduled_at) - Date.parse(a.scheduled_at),
-    ),
+    history: [...history].sort((a, b) => closedAt(b) - closedAt(a)),
     next: [...waiting].sort(
       (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
     )[0],
     counts: queueCounts(sends),
   };
+}
+
+function closedAt(send: ScheduledSend): number {
+  return Date.parse(send.sent_at ?? send.updated_at);
 }
