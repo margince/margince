@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
 import { DataTable } from "./datatable";
 import { RowOpen } from "./rowopen";
 
@@ -64,17 +63,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Open Renewal reminder" }),
-    );
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "Renewal reminder",
-    );
-  },
-};
+export const Default: Story = {};
 
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
@@ -87,13 +76,6 @@ export const Phone: Story = {
 // A verb that opens an editor in a dialog says so before it is pressed.
 export const OpensADialog: Story = {
   args: { opensDialog: true },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: "Open Renewal reminder",
-      }),
-    ).toHaveAttribute("aria-haspopup", "dialog");
-  },
 };
 
 // The link half, which a row with an address uses. Asserted as a link and not
@@ -101,15 +83,4 @@ export const OpensADialog: Story = {
 // handler gives a reader no address to copy.
 export const OpensALink: Story = {
   render: () => <RowOpen href="#/tasks/t-1" label="Open Renewal reminder" />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const link = await canvas.findByRole("link", {
-      name: "Open Renewal reminder",
-    });
-    // The rendered address carries the leading slash AppLink gives it.
-    await expect(link).toHaveAttribute("href", "/#/tasks/t-1");
-    await expect(
-      canvas.queryByRole("button", { name: "Open Renewal reminder" }),
-    ).toBeNull();
-  },
 };

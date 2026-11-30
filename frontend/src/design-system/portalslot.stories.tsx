@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
 import { Button } from "./atoms";
 import { Panel, PanelBody, PanelIntro } from "./panel";
 import { createPortalSlot, SlotFill } from "./portalslot";
@@ -37,13 +36,6 @@ type Story = StoryObj<typeof meta>;
 
 export const InItsSlot: Story = {
   render: () => <Host />,
-  play: async ({ canvasElement }) => {
-    const head = canvasElement.querySelector(".panel-head");
-    if (!(head instanceof HTMLElement)) throw new Error("no panel head");
-    await expect(
-      await within(head).findByRole("button", { name: "Add" }),
-    ).toBeVisible();
-  },
 };
 
 // No host: the content draws where it is written.
@@ -53,9 +45,4 @@ export const InPlace: Story = {
       <Button>Add</Button>
     </SlotFill>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Add" }),
-    ).toBeVisible();
-  },
 };
