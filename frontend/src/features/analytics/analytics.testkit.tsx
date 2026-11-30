@@ -19,7 +19,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import { REPORT_SCHEMA } from "./analytics.questions.testkit";
 import { reportingStoryRoutes } from "./reporting.story-fixtures";
@@ -31,13 +31,13 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-export const render = (ui: ReactNode): RenderResult => {
+export const render = (ui: ReactNode, locale: Locale = "en"): RenderResult => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial={locale}>{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 };

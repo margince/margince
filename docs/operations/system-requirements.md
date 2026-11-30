@@ -83,8 +83,8 @@ not need disk space.
 
 ## Database settings
 
-- **Allow memory for each connection.** The default demo growth bench measured
-  `399 MiB` of `RssAnon` per connection after Home reads.
+- **Allow memory for each connection.** The demo growth bench measured up to
+  `524 MiB` of `RssAnon` per connection after Home reads.
   This includes pages a process can share, and leaves out pages moved to disk.
   Treat it as a starting value, and measure with your own data and reads.
   Use the amount per connection times the total pool connections across API and worker processes,

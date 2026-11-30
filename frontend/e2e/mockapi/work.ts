@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { approval, auditEntries } from "./fixtures";
-import { versionSkew } from "./records";
-import { type Handler, type MockRequest, page } from "./server";
-import type { LoggedActivity, MockState } from "./state";
+import { type Handler, page } from "./server";
+import type { LoggedActivity } from "./state";
 
 // The receipt Home draws last, one line per lane, so the sweep meets the
 // panel's rows, counts and way-back column rather than four empty lanes.
@@ -256,53 +255,12 @@ export const auditLog: Handler = ({ url, json }) => {
 export const listAutomations: Handler = ({ json }, { automations }) =>
   json(page(automations));
 
-// A new automation starts paused, so the create, paused, enable flow holds.
-export const createAutomation: Handler = ({ route, json }, state) => {
-  const body = route.request().postDataJSON();
-  const created = {
-    id: `au-${state.automations.length + 1}`,
-    key: String(body.key),
-    name: String(body.name),
-    params: body.params,
-    status: "paused",
-    version: 1,
-    created_at: "2026-07-05T08:00:00Z",
-  };
-  state.automations = [...state.automations, created];
-  return json(created, 201);
-};
-
-type Automation = MockState["automations"][number];
-
-// The contract's optimistic lock: a PATCH without the row's version is a
-// conflict, so a UI that forgets If-Match fails this harness loudly.
-function patchAutomation({ route, json }: MockRequest, existing: Automation) {
-  if (route.request().headers()["if-match"] !== String(existing.version)) {
-    return json(versionSkew, 409);
-  }
-  const body = route.request().postDataJSON();
-  if (typeof body.name === "string") {
-    existing.name = body.name;
-  }
-  if (body.params) {
-    existing.params = body.params;
-  }
-  if (body.status === "enabled" || body.status === "paused") {
-    existing.status = body.status;
-  }
-  existing.version += 1;
-  return json(existing);
-}
-
 export const automationById: Handler = (request, state) => {
   const { route, path, method, json } = request;
   const id = path.slice("/automations/".length);
   const existing = state.automations.find((entry) => entry.id === id);
   if (!existing) {
     return json({ title: "Not Found" }, 404);
-  }
-  if (method === "PATCH") {
-    return patchAutomation(request, existing);
   }
   if (method === "DELETE") {
     state.automations = state.automations.filter((entry) => entry.id !== id);
