@@ -168,3 +168,50 @@ func TestALaneThatFailsBeforeItRunsLeavesTheSnapshotUsable(t *testing.T) {
 		}
 	})
 }
+
+func TestACancelledBatchKeepsItsFailureAndClosesItsTransaction(t *testing.T) {
+	t.Parallel()
+
+	for name, begin := range map[string]bool{"ordinary": false, "begins transaction": true} {
+		t.Run(name, func(t *testing.T) {
+			meteredSnapshot(t, func(ctx context.Context, tx pgx.Tx) {
+				err := database.WithDegradableRead(ctx, time.Second, func(ctx context.Context) error {
+					cancelled, cancel := context.WithCancel(ctx)
+					cancel()
+					batch := &pgx.Batch{}
+					if begin {
+						batch.BeginTx(pgx.TxOptions{})
+					}
+					batch.Queue(`SELECT 1`)
+					results := tx.SendBatch(cancelled, batch)
+					if _, err := results.Exec(); !errors.Is(err, context.Canceled) {
+						t.Errorf("Exec answered %v, want cancellation", err)
+					}
+					if _, err := results.Query(); !errors.Is(err, context.Canceled) {
+						t.Errorf("Query answered %v, want cancellation", err)
+					}
+					var one int
+					if err := results.QueryRow().Scan(&one); !errors.Is(err, context.Canceled) {
+						t.Errorf("QueryRow answered %v, want cancellation", err)
+					}
+					batchTx := results.Tx()
+					if begin {
+						if batchTx == nil {
+							t.Fatal("a cancelled transaction batch has no transaction")
+						}
+						if _, err := batchTx.Exec(ctx, `SELECT 1`); !errors.Is(err, pgx.ErrTxClosed) {
+							t.Errorf("the cancelled batch transaction answered %v, want closed", err)
+						}
+					} else if batchTx != nil {
+						t.Error("an ordinary batch opened a transaction")
+					}
+					return results.Close()
+				})
+				if !errors.Is(err, context.Canceled) {
+					t.Errorf("the batch lane answered %v, want cancellation", err)
+				}
+				selectOne(ctx, t, tx)
+			})
+		})
+	}
+}

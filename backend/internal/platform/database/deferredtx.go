@@ -247,7 +247,7 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	}
 	if !d.rides(nil) {
 		if err := d.flush(ctx); err != nil {
-			return failedBatch{err: err}
+			return pgx.FailedBatchResults(b, err)
 		}
 		return d.Tx.SendBatch(ctx, b)
 	}
@@ -256,7 +256,7 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	batch.QueuedQueries = append(batch.QueuedQueries, b.QueuedQueries...)
 	br := d.Tx.SendBatch(ctx, batch)
 	if err := readTaken(br, taken); err != nil {
-		return failedBatch{err: errors.Join(err, br.Close())}
+		return pgx.FailedBatchResults(b, errors.Join(err, br.Close()))
 	}
 	return br
 }
@@ -333,15 +333,3 @@ func (r *deferredRow) Scan(dest ...any) error {
 	r.rows.Close()
 	return r.rows.Err()
 }
-
-// failedBatch answers a batch whose deferred statements failed.
-type failedBatch struct{ err error }
-
-func (f failedBatch) Exec() (pgconn.CommandTag, error) { return pgconn.CommandTag{}, f.err }
-
-//nolint:ireturn // pgx.Rows is the driver's interface.
-func (f failedBatch) Query() (pgx.Rows, error) { return nil, f.err }
-
-//nolint:ireturn // pgx.Row is the driver's interface.
-func (f failedBatch) QueryRow() pgx.Row { return &deferredRow{err: f.err} }
-func (f failedBatch) Close() error      { return f.err }
