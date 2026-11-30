@@ -24,7 +24,7 @@ import (
 func listsOnApp(t *testing.T) *apptest.AppEnv {
 	t.Helper()
 	e := apptest.SetupAppWithOptions(t, compose.WithListsEnabled(true))
-	apptest.BootstrapWorkspaceSession(t, e, "Deal restore", "restore-"+ids.NewV7().String()[:8]+"@fable.test", "Admin")
+	apptest.BootstrapWorkspaceSession(t, e, "Deal restore", "restore-"+ids.NewV7().String()[24:]+"@fable.test", "Admin")
 	return e
 }
 

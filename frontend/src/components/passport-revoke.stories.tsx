@@ -48,7 +48,7 @@ type Story = StoryObj<typeof RevokeHarness>;
 
 export const Confirm: Story = {
   play: async ({ canvasElement }) => {
-    // state: the confirmation opens only on a press of Revoke
+    // state: the confirmation opens only on a press of the revoke button
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Revoke Scout" }),

@@ -105,6 +105,8 @@ describe("TaskRemindMenu", () => {
         name: /^Remind me \(reminder set for .+\)$/,
       }),
     );
+    // The chip names the reminder, and the menu says it again over its lines.
+    expect(screen.getAllByText(/^Reminder set for /)).toHaveLength(2);
     await user.click(
       screen.getByRole("button", { name: englishCopy["tasks.remind.remove"] }),
     );
@@ -112,6 +114,17 @@ describe("TaskRemindMenu", () => {
     expect(patches()[0]?.body).toEqual({ remind_at: null });
     expect(
       await screen.findByText(englishCopy["tasks.remind.removed"]),
+    ).toBeTruthy();
+  });
+
+  it("offers a reminder before the due time on a task due at a time", async () => {
+    const user = userEvent.setup();
+    renderMenu({ due_at: "2026-03-03T19:00:00.000Z", due_has_time: true });
+    await user.click(screen.getByRole("button", { name: "Remind me" }));
+    expect(
+      screen.getByRole("button", {
+        name: englishCopy["tasks.remind.beforeDue"],
+      }),
     ).toBeTruthy();
   });
 
