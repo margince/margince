@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -207,5 +208,32 @@ func TestNativeModeLeavesTheBotOffARosterItIsNotOn(t *testing.T) {
 	}
 	if len(page.Members) != 1 || page.Members[0].ID != admin.ID {
 		t.Fatalf("the roster of a channel without the bot: %+v", page.Members)
+	}
+}
+
+func TestNativeModeCreatesAChannelUnderTheIDItListsItBy(t *testing.T) {
+	server := nativeChat(t)
+	for _, attempt := range []string{"first", "retried"} {
+		body := strings.NewReader(`{"name":"Board Room","is_private":true,"external_key":"deal-1"}`)
+		request, err := http.NewRequestWithContext(context.Background(), http.MethodPost, server.URL+"/api/bot/channels", body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Authorization", "Bearer gwapp_test")
+		response, err := server.Client().Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var created struct {
+			Channel   string `json:"channel"`
+			ChannelID string `json:"channel_id"`
+		}
+		decodeErr := json.NewDecoder(response.Body).Decode(&created)
+		if err := errors.Join(decodeErr, response.Body.Close()); err != nil {
+			t.Fatal(err)
+		}
+		if created.Channel == "" || created.ChannelID != dispacttest.ChannelID(created.Channel) {
+			t.Fatalf("the %s create answered %+v, want the id the channel is listed by", attempt, created)
+		}
 	}
 }

@@ -131,7 +131,7 @@ func writeCoverageCases(p *strings.Builder, r mcpToolCoverage) {
 		criteria := criteriaNames(c.Name, c.Criteria, r.Criteria)
 		link := fmt.Sprintf("[%s](../../e2e/llm/scenarios/%s)", c.Name, c.File)
 		if len(c.ByModel) == 0 {
-			fmt.Fprintf(p, "| %s | - | not run | - | - | - | - | %s | %s |\n",
+			fmt.Fprintf(p, "| %s | - | not run | - | - | - | - | - | - | %s | %s |\n",
 				link, criteria, requiresColumn(c))
 			continue
 		}
@@ -540,4 +540,44 @@ func earlierListings(recordDir string) (map[verdictKey][]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// wellFormedCoveragePage renders the page and fails on a table row whose cells
+// would land under the wrong headings.
+func wellFormedCoveragePage(t *testing.T, r mcpToolCoverage) []byte {
+	t.Helper()
+	page := renderMCPToolCoveragePage(r)
+	if row := shortTableRow(page); row != "" {
+		t.Fatalf("the coverage page has a table row whose cells do not match its header: %s", row)
+	}
+	return page
+}
+
+// shortTableRow returns the first Markdown table row whose cell count differs
+// from its table's header row, or "" when every row matches.
+func shortTableRow(page []byte) string {
+	header := -1
+	for _, line := range strings.Split(string(page), "\n") {
+		if !strings.HasPrefix(line, "|") {
+			header = -1
+			continue
+		}
+		cells := strings.Count(line, "|") - 1
+		if header < 0 {
+			header = cells
+		} else if cells != header {
+			return line
+		}
+	}
+	return ""
+}
+
+func TestShortTableRowFindsARowMissingCells(t *testing.T) {
+	whole := "| a | b |\n|---|---|\n| 1 | 2 |\n\nprose\n\n| c |\n|---|\n| 3 |\n"
+	if row := shortTableRow([]byte(whole)); row != "" {
+		t.Fatalf("a page whose rows all match was flagged at %q", row)
+	}
+	if row := shortTableRow([]byte("| a | b |\n|---|---|\n| 1 |\n")); row != "| 1 |" {
+		t.Fatalf("a row one cell short was not found: %q", row)
+	}
 }

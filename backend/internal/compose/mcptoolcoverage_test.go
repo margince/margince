@@ -542,7 +542,7 @@ func TestTheMCPToolCoverageIsPublished(t *testing.T) {
 		t.Fatalf("encoding the coverage report: %v", err)
 	}
 	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.json"), append(payload, '\n'), mcpToolCoverageCommand)
-	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.md"), renderMCPToolCoveragePage(report), mcpToolCoverageCommand)
+	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.md"), wellFormedCoveragePage(t, report), mcpToolCoverageCommand)
 }
 
 // assertRequiredToolsAreServed fails on a required name this surface does not

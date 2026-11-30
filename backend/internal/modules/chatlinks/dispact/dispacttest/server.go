@@ -319,7 +319,7 @@ func (s *Server) create(body map[string]any) map[string]any {
 		return refuse("invalid_payload")
 	}
 	if slug, ok := s.keys[key]; ok && key != "" {
-		return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: "id-" + slug, "created": false, "bot_is_member": true}
+		return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: s.channelID(slug), "created": false, "bot_is_member": true}
 	}
 	if strings.HasPrefix(name, "dm:") {
 		return refuse("invalid_name")
@@ -334,7 +334,7 @@ func (s *Server) create(body map[string]any) map[string]any {
 	if key != "" {
 		s.keys[key] = slug
 	}
-	return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: "id-" + slug, "created": true, "bot_is_member": true}
+	return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: s.channelID(slug), "created": true, "bot_is_member": true}
 }
 
 //craft:ignore naked-any body is the post request's JSON
