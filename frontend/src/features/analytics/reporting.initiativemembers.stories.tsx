@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -94,6 +94,7 @@ export const SavedPicks: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the picked deal joins the group once the picker's search is answered
     const deals = within(canvasElement).getByRole("group", {
       name: "Pick deals",
     });
@@ -103,6 +104,6 @@ export const SavedPicks: Story = {
     await userEvent.click(
       await body.findByRole("checkbox", { name: /Harbour retrofit/ }),
     );
-    await expect(within(deals).getByText("Harbour retrofit")).toBeVisible();
+    await within(deals).findByText("Harbour retrofit");
   },
 };

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -188,14 +189,15 @@ describe("OwnDomainsCard", () => {
       screen.getByRole("button", { name: en["ownDomains.addOpen"] }),
     );
     const dialog = screen.getByRole("dialog");
-    // What a registration costs is said where it is made.
+    // What a registration costs is said where it is made, on the field it governs.
     expect(
       within(dialog).getByText(en["ownDomains.irreversible"]),
     ).toBeTruthy();
-    await user.type(
-      within(dialog).getByLabelText(/add own domain/i),
-      "brandt.de",
-    );
+    const field = within(dialog).getByRole("textbox", {
+      name: en["ownDomains.addLabel"],
+    });
+    expect(field).toHaveAccessibleDescription(en["ownDomains.irreversible"]);
+    await user.type(field, "brandt.de");
     await user.click(within(dialog).getByRole("button", { name: /^add$/i }));
 
     await waitFor(() => expect(post()).toEqual({ domain: "brandt.de" }));
