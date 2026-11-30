@@ -352,7 +352,12 @@ func TestSubscriberReclaimRedeliversAfterHandlerCrash(t *testing.T) {
 	s.block = 100 * time.Millisecond
 	s.minIdle = 200 * time.Millisecond
 
-	consumeUntil(t, s, 10*time.Second, func() bool { return attempts.Load() >= 2 })
+	// The ack follows the handler's return, so the wait holds for the ack too.
+	acked := func() bool {
+		pending, err := e.rdb.XPending(t.Context(), "gw:events:crm:lead", group.Name).Result()
+		return err == nil && pending.Count == 0
+	}
+	consumeUntil(t, s, 10*time.Second, func() bool { return attempts.Load() >= 2 && acked() })
 
 	pending, err := e.rdb.XPending(t.Context(), "gw:events:crm:lead", group.Name).Result()
 	if err != nil {

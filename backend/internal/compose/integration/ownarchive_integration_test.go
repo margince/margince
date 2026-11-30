@@ -358,7 +358,7 @@ func TestTheLatestOwnerChangeDecidesWhetherTheOwnerArchives(t *testing.T) {
 	pipeline, open, _ := DealFixture(t, e)
 	rep := asTeam1Member(e, e.Rep1, ownArchivePerms)
 	seed := func() ids.DealID {
-		return ids.From[ids.DealKind](e.SeedDeal(t, "Deal "+ids.NewV7().String()[:8], pipeline, open, &e.Rep2))
+		return ids.From[ids.DealKind](e.SeedDeal(t, "Deal "+ids.NewV7().String()[24:], pipeline, open, &e.Rep2))
 	}
 
 	retaken := seed()

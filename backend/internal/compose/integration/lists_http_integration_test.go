@@ -28,7 +28,7 @@ func listsApp(t *testing.T, on bool) (*apptest.AppEnv, *apptest.MCPClient) {
 			compose.WithMCPConnector(), compose.WithMCPResource(origin + "/mcp"), compose.WithListsEnabled(on),
 		}
 	})
-	apptest.BootstrapWorkspaceSession(t, e, "Lists", "lists-"+ids.NewV7().String()[:8]+"@fable.test", "Admin")
+	apptest.BootstrapWorkspaceSession(t, e, "Lists", "lists-"+ids.NewV7().String()[24:]+"@fable.test", "Admin")
 	return e, apptest.NewMCPClient(e, apptest.MCPBearerToken(t, e, "list agent", "read", "write"))
 }
 

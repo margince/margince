@@ -31,18 +31,18 @@ import (
 // meeting arm has resolved attendee rows to skip.
 func (e *dedupeEnv) seedUnrelatedMeetings(ctx context.Context, t *testing.T, count int) {
 	t.Helper()
-	for after := 0; after < count; after += 5000 {
+	for after := 0; after < count; after += historyBatch {
 		if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `WITH attendees AS (
    SELECT id, row_number() OVER (ORDER BY id) AS n FROM contact
-    WHERE captured_by = 'test:bounded-history' ORDER BY id OFFSET @after LIMIT 5000),
+    WHERE captured_by = 'test:bounded-history' ORDER BY id OFFSET @after LIMIT @batch),
   meetings AS (
    INSERT INTO activity(kind,direction,source,source_system,source_id,captured_by,occurred_at)
    SELECT 'meeting','inbound','gcal:seed','gcal','unrelated-meeting-'||(@after::int+n),'connector:gcal',now()
      FROM attendees RETURNING id, source_id)
   INSERT INTO activity_participant(activity_id,role,contact_id)
   SELECT m.id,'attendee',a.id FROM meetings m JOIN attendees a ON m.source_id='unrelated-meeting-'||(@after::int+a.n)`,
-				pgx.NamedArgs{"after": after})
+				pgx.NamedArgs{"after": after, "batch": historyBatch})
 			return err
 		}); err != nil {
 			t.Fatal(err)
@@ -62,13 +62,13 @@ func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for after := 0; after < linkedChannelHistorySize; after += 5000 {
+	for after := 0; after < linkedChannelHistorySize; after += historyBatch {
 		if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `WITH messages AS (
 				INSERT INTO activity (kind, direction, channel_provider, source, source_system, source_id, captured_by)
 				SELECT 'message', 'inbound', 'telegram', 'telegram', 'telegram',
 				       'bounded-channel-' || n, 'connector:telegram'
-				  FROM generate_series(@after::int + 1, @after::int + 5000) n
+				  FROM generate_series(@after::int + 1, @after::int + @batch::int) n
 				RETURNING id, source_id),
 			linked AS (
 				INSERT INTO activity_link (activity_id, entity_type, contact_id)
@@ -77,7 +77,7 @@ func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, 
 			SELECT m.id, 'from', 'bounded-channel-author',
 			       CASE WHEN m.source_id = 'bounded-channel-1' THEN NULL ELSE @contact::uuid END
 			  FROM messages m JOIN linked l ON l.activity_id = m.id`,
-				pgx.NamedArgs{"after": after, "contact": contact})
+				pgx.NamedArgs{"after": after, "batch": historyBatch, "contact": contact})
 			return err
 		}); err != nil {
 			t.Fatal(err)
