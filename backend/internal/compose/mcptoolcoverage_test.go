@@ -35,6 +35,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/margince/margince/backend/internal/compose/mcpe2e"
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 var updateMCPToolCoverage = flag.Bool("update-mcp-tool-coverage", false,
@@ -457,8 +458,7 @@ func TestTheMCPToolCoverageIsPublished(t *testing.T) {
 			// whose statement says the criterion is not written down.
 			if strings.Contains(row.Name, "NEEDS A STATEMENT") {
 				t.Errorf("case %s criterion %d is a placeholder in %s — write the one sentence "+
-					"saying what it asks, derived from the scenario that tests it",
-					c.Name, n, e2eLLMCriteriaFile)
+					"saying what it asks, derived from the scenario that tests it", c.Name, n, e2eLLMCriteriaFile)
 				continue
 			}
 			report.Totals.CriteriaNamed++
@@ -542,7 +542,7 @@ func TestTheMCPToolCoverageIsPublished(t *testing.T) {
 		t.Fatalf("encoding the coverage report: %v", err)
 	}
 	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.json"), append(payload, '\n'), mcpToolCoverageCommand)
-	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.md"), wellFormedCoveragePage(t, report), mcpToolCoverageCommand)
+	syncMCPToolCoverage(t, filepath.Join(mcpDocsDir, "mcp-tool-coverage.md"), gatekit.WholeTables(t, renderMCPToolCoveragePage(report)), mcpToolCoverageCommand)
 }
 
 // assertRequiredToolsAreServed fails on a required name this surface does not
