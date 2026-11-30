@@ -28,7 +28,7 @@ function Registration() {
   const rows = useTagsRow("deal", record);
   const tags = useTagsFlow("deal", record);
   return (
-    <div style={{ maxWidth: 340 }}>
+    <>
       <RecordDetails
         sections={[
           {
@@ -40,7 +40,7 @@ function Registration() {
         ]}
       />
       {tags.element}
-    </div>
+    </>
   );
 }
 

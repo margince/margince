@@ -10,6 +10,13 @@ import { Page } from "./tagsflow.testkit";
 const meta: Meta = {
   title: "Records/Record 360/Tags flow",
   parameters: { layout: "padded" },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 340 }}>
+        <Story />
+      </div>
+    ),
+  ],
 };
 export default meta;
 type Story = StoryObj;

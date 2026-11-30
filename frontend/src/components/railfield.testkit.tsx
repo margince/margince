@@ -47,38 +47,36 @@ export function Rail({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
   const website = String(record.website ?? "");
   return (
     <StoryProviders>
-      <div style={{ maxWidth: 340 }}>
-        <FieldGrid>
-          <FieldRow label="Name">
-            <RailField
-              edit={edit}
-              keys={["name"]}
-              label="Name"
-              reading={String(record.name ?? "")}
-              text={String(record.name ?? "")}
-            />
-          </FieldRow>
-          <FieldRow label="Stage">
-            <RailField
-              edit={edit}
-              keys={["stage"]}
-              label="Stage"
-              reading={
-                STAGES.find((stage) => stage.value === record.stage)?.label
-              }
-            />
-          </FieldRow>
-          <FieldRow label="Website">
-            <RailField
-              edit={edit}
-              keys={["website"]}
-              label="Website"
-              link
-              reading={<OffsiteLink href={website}>{website}</OffsiteLink>}
-            />
-          </FieldRow>
-        </FieldGrid>
-      </div>
+      <FieldGrid>
+        <FieldRow label="Name">
+          <RailField
+            edit={edit}
+            keys={["name"]}
+            label="Name"
+            reading={String(record.name ?? "")}
+            text={String(record.name ?? "")}
+          />
+        </FieldRow>
+        <FieldRow label="Stage">
+          <RailField
+            edit={edit}
+            keys={["stage"]}
+            label="Stage"
+            reading={
+              STAGES.find((stage) => stage.value === record.stage)?.label
+            }
+          />
+        </FieldRow>
+        <FieldRow label="Website">
+          <RailField
+            edit={edit}
+            keys={["website"]}
+            label="Website"
+            link
+            reading={<OffsiteLink href={website}>{website}</OffsiteLink>}
+          />
+        </FieldRow>
+      </FieldGrid>
     </StoryProviders>
   );
 }
