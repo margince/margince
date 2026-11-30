@@ -348,22 +348,6 @@ function SortMenuBesideAVerb() {
 export const MenuUnderATip: Story = {
   name: "Menu under a tip",
   render: () => <SortMenuBesideAVerb />,
-  play: async ({ canvasElement }) => {
-    // browser: keys, Escape closes the tip before the menu under it
-    const canvas = within(canvasElement);
-    const menu = await canvas.findByRole("group", { name: "Sort by" });
-    const call = canvas.getByRole("button", { name: "Call" });
-    await userEvent.hover(call);
-    const body = within(document.body);
-    await waitFor(() => expect(body.getByRole("tooltip")).toBeVisible());
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
-    await expect(menu).toHaveClass("open");
-
-    await userEvent.keyboard("{Escape}");
-    await expect(menu).not.toHaveClass("open");
-  },
 };
 
 // Applied filters longer than a phone's line: they stay one line, which

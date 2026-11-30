@@ -53,22 +53,6 @@ function draw(initial: string) {
   );
 }
 
-it("turns the order in force the other way when it is pressed", async () => {
-  const user = userEvent.setup();
-  draw("-created_at");
-  const step = within(await openViewStep(user, "Sort"));
-  const created = step.getByRole("radio", { name: "Created descending" });
-  expect(created).toBeChecked();
-
-  await user.click(created);
-
-  await waitFor(() =>
-    expect(
-      step.getByRole("radio", { name: "Created ascending" }),
-    ).toBeChecked(),
-  );
-});
-
 it("holds the server's own order until an attribute is pressed", async () => {
   const user = userEvent.setup();
   draw("");

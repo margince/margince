@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -10,6 +11,7 @@ import { type ListColumn, ListTable } from "./listtable";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function render(ui: ReactNode) {
@@ -161,5 +163,36 @@ describe("a short list that hides its chrome", () => {
       screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
     ).toBeTruthy();
     expect(document.querySelector(".lt-count")).toHaveTextContent("1-25 of 40");
+  });
+
+  it("keeps the header verb reachable under the narrow width, with no sort line", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: /max-width:\s*1100px/.test(query),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    render(
+      <ListTable
+        title="Companies"
+        rows={testRows(3)}
+        columns={columns}
+        rowKey={(row) => row.id}
+        unit="rows"
+        hideShortChrome
+        action={<button type="button">New company</button>}
+      />,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: englishCopy["list.headActions"],
+      }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "New company" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sorted by/)).toBeNull();
   });
 });

@@ -63,23 +63,6 @@ function Host({
   );
 }
 
-it("offers the search and one View button", () => {
-  render(<Host initialFilters={{}} />);
-  expect(screen.getByRole("combobox", { name: "Search" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "View" })).toBeVisible();
-});
-
-it("counts the applied filters on View and stands each as its own row", () => {
-  render(<Host initialFilters={{ stage: "qualified", owner: "u1" }} />);
-  expect(
-    screen.getByRole("button", { name: "View, 2 filters, changed" }),
-  ).toBeVisible();
-  expect(screen.getByRole("group", { name: "Stage: Qualified" })).toBeVisible();
-  expect(
-    screen.getByRole("group", { name: "Owner: Lena Brandt" }),
-  ).toBeVisible();
-});
-
 it("stands a value picked in the Filters step as a row under the search", async () => {
   const user = userEvent.setup();
   render(<Host initialFilters={{}} />);

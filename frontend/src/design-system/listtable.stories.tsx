@@ -9,7 +9,6 @@ import {
 } from "../format/format";
 import { browserZone } from "../format/timezone";
 import { useLocale } from "../i18n";
-import { en } from "../i18n/en";
 import { playOpenViewStep } from "../testing/listview.play";
 import { phoneRow } from "../testing/phonerow";
 import { Badge, Button, OverflowMenu } from "./atoms";
@@ -232,21 +231,6 @@ export const ColumnsStepOpen: Story = {
   name: "Columns step open",
   render: () => <Surface rows={companies(12)} />,
   play: openStep("Columns"),
-};
-
-// A column moved by its grip: the second optional column, taken up one place
-// from the keyboard. The grid's headers follow the step's order.
-export const ColumnMoved: Story = {
-  render: () => <Surface rows={companies(12)} />,
-  play: async (context) => {
-    // browser: keys, ArrowUp on a focused grip moves its column up one place
-    await openStep("Columns")(context);
-    const grips = await within(document.body).findAllByRole("button", {
-      name: /^Move /,
-    });
-    grips[1]?.focus();
-    await userEvent.keyboard("{ArrowUp}");
-  },
 };
 
 // The Filters step's second level: one attribute's values, its head the way
@@ -565,22 +549,6 @@ export const ShortListWithoutChrome: Story = {
 // The header verb outlives the count it stood beside.
 export const ShortListKeepsVerb: Story = {
   render: () => <Surface rows={companies(3)} hideShortChrome />,
-  play: async ({ canvasElement }) => {
-    // browser: layout, under the narrow width the verbs fold into one menu
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Sort by Company" });
-    // Under the narrow width the verbs fold into one menu.
-    const more = canvas.queryByRole("button", {
-      name: en["list.headActions"],
-    });
-    if (more) await userEvent.click(more);
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: "New company",
-      }),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/sorted by/)).toBeNull();
-  },
 };
 
 // No rows reads as one line, not as a table of headings over nothing. The

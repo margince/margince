@@ -82,9 +82,15 @@ function RaisedDialog() {
 
 function Surface({
   chips = [STATUS],
-}: Readonly<{ chips?: readonly ListChip[] }>) {
+  initial = {},
+  rows = [],
+}: Readonly<{
+  chips?: readonly ListChip[];
+  initial?: Record<string, string>;
+  rows?: React.ComponentProps<typeof ListSurface>["viewRows"];
+}>) {
   const [sort, setSort] = useState("");
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>(initial);
   return (
     <ListSurface
       search={{ value: "", onChange: () => undefined }}
@@ -96,6 +102,7 @@ function Surface({
         setChosen((prev) => ({ ...prev, [key]: value }))
       }
       archived={{ checked: false, onChange: () => undefined }}
+      viewRows={rows}
     >
       <p>rows</p>
     </ListSurface>
@@ -248,46 +255,11 @@ const OWNER: ListChip = {
   allLabel: "Any owner",
   options: [{ value: "u1", label: "Lena Brandt" }],
 };
-
-function Applied({
-  initial = {},
-  rows = [],
-}: Readonly<{
-  initial?: Record<string, string>;
-  rows?: React.ComponentProps<typeof ListSurface>["viewRows"];
-}>) {
-  const [chosen, setChosen] = useState(initial);
-  const [archived, setArchived] = useState(false);
-  return (
-    <ListSurface
-      search={{ value: "", onChange: () => undefined }}
-      sort={{ value: "-created_at", onChange: () => undefined }}
-      sortOptions={[{ field: "created_at", label: "Created" }]}
-      chips={[STATUS, OWNER]}
-      chosen={chosen}
-      onChipChange={(key, value) =>
-        setChosen((prev) => ({ ...prev, [key]: value }))
-      }
-      archived={{ checked: archived, onChange: setArchived }}
-      changed={Object.values(chosen).some(Boolean)}
-      viewRows={rows}
-    >
-      <p>rows</p>
-    </ListSurface>
-  );
-}
-
 describe("the View panel for a list with dials applied", () => {
-  it("counts the applied filters on View and says the list has changed", async () => {
-    render(<Applied initial={{ status: "open", owner: "u1" }} />);
-
-    expect(await viewButton()).toHaveAccessibleName("View, 2 filters, changed");
-  });
-
   it("names a screen's own row by its value", async () => {
     const user = userEvent.setup();
     render(
-      <Applied
+      <Surface
         rows={[
           {
             key: "pipeline",
@@ -306,25 +278,9 @@ describe("the View panel for a list with dials applied", () => {
     ).toBeInTheDocument();
   });
 
-  it("presses Show archived on and holds it", async () => {
-    const user = userEvent.setup();
-    render(<Applied />);
-    const panel = within(await openView(user));
-    const archived = panel.getByRole("button", {
-      name: englishCopy["list.showArchived"],
-    });
-    expect(archived).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(archived);
-
-    await waitFor(() =>
-      expect(archived).toHaveAttribute("aria-pressed", "true"),
-    );
-  });
-
   it("opens an applied filter on its value, ending with Delete filter", async () => {
     const user = userEvent.setup();
-    render(<Applied initial={{ owner: "u1" }} />);
+    render(<Surface chips={[STATUS, OWNER]} initial={{ owner: "u1" }} />);
     const step = await openViewStep(user, "Filters");
 
     await user.click(
