@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -302,6 +303,10 @@ func TestAnAgentScheduleIsJudgedAsItsFireWillBe(t *testing.T) {
 		},
 	}
 	id := p.scheduleAsAgent(t, agent, clocktest.Now(t).Add(2*time.Hour))
+	var status string
+	if err := p.Owner.QueryRow(t.Context(), `SELECT status FROM scheduled_send WHERE id = $1`, id).Scan(&status); err != nil || status != "scheduled" {
+		t.Fatalf("an agent schedule its fire would allow is %q (%v), want a scheduled row", status, err)
+	}
 	p.revokePassport(t, passport)
 	if _, err := compose.ScheduleAsAgentForTest(t.Context(), p.Pool, p.workspaceID(t), agent,
 		ids.From[ids.ActivityKind](uuidOf(t, p.activityID)),
@@ -352,5 +357,38 @@ func TestAReplacementCannotCancelAnotherSendersMessage(t *testing.T) {
 	}
 	if got := p.countScheduled(t); got != 0 {
 		t.Fatalf("%d message(s) wait after a refused replacement, want 0", got)
+	}
+}
+
+// The agent tool that moves a scheduled message runs the HTTP PATCH route.
+// A move the engine refuses is refused there too, and the row stays.
+func TestTheRescheduleToolAsksTheSendCheckLikeThePatchDoes(t *testing.T) {
+	p := setupPreflightServingMCP(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	var before struct {
+		Version     int64  `json:"version"`
+		ScheduledAt string `json:"scheduled_at"`
+	}
+	if status := p.Call(t, "GET", "/v1/scheduled-sends/"+id.String(), nil, nil, &before); status != http.StatusOK {
+		t.Fatalf("reading the row → %d", status)
+	}
+	agent := apptest.NewMCPClient(p.AppEnv, apptest.MCPBearerToken(t, p.AppEnv, "scheduling agent", "read", "write"))
+	move := map[string]any{
+		"action": "reschedule_send", "id": id.String(), "if_version": before.Version,
+		"request_body": AnyMap{"scheduled_at": clocktest.Now(t).Add(5 * time.Hour).UTC().Format(time.RFC3339), "scheduled_tz": "Europe/Berlin"},
+	}
+
+	p.withdrawConsent(t)
+	text := agent.CallRefused(t, "change_activities", move)
+	if !strings.Contains(text, "may not be written to") {
+		t.Fatalf("the refused move does not say why:\n%s", text)
+	}
+	var after struct {
+		Version     int64  `json:"version"`
+		ScheduledAt string `json:"scheduled_at"`
+	}
+	if status := p.Call(t, "GET", "/v1/scheduled-sends/"+id.String(), nil, nil, &after); status != http.StatusOK || after != before {
+		t.Fatalf("a refused move changed the row: %d %+v, want %+v", status, after, before)
 	}
 }

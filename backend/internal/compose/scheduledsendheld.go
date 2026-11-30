@@ -265,7 +265,7 @@ func heldMessageID(proposedChange json.RawMessage) (ids.UUID, error) {
 }
 
 // heldSendActors builds what the two held-card effects need: the store that owns
-// the message, the timer that re-arms it and the delivery stager the send check asks.
+// the message and the timer that re-arms it. It also builds the stager the send check asks.
 //
 // Insert-only runner: the api enqueues and the worker runs it. A pool with no
 // runner reports false, and TestEveryRegisteredEffectKind… makes that loud.
