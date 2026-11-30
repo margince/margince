@@ -702,8 +702,10 @@ bench-perf-check: composition ## PERF-3/PERF-7 on one tier (BENCH_PERF_CHECK_TIE
 
 # The `bench` lane: measurements run BY HAND, never by a merge gate.
 #
-# Every suite reached from here carries `integration && bench`, so no MERGE gate
-# runs any of them. `make vet` and both golangci passes still TYPE-CHECK them,
+# Every suite reached from here carries `integration && bench`, which means it
+# needs a seeded benchmark database, so no MERGE gate runs any of them. The
+# tests that only judge a result (no seeding, no timing) have no `bench` tag and
+# run in the integration lane. `make vet` and both golangci passes still TYPE-CHECK them,
 # which is the only thing standing between a by-hand lane and rot.
 #
 # bench-perf above and bench-perf-check are the exceptions to "by hand": the

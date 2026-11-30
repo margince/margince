@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -52,7 +53,7 @@ func classifyDelivery(receipt messaging.Receipt, conversation string, err error)
 	return out
 }
 
-func (s *Store) deliverMessenger(ctx context.Context, kind string, id ids.UUID, grant MemberGrant, client messaging.Client, in MessengerSend, attempt MessengerAttempt) (MessengerAttempt, error) {
+func (s *Store) deliverMessenger(ctx context.Context, kind string, id, linkID ids.UUID, grant MemberGrant, client messaging.Client, in MessengerSend, attempt MessengerAttempt) (MessengerAttempt, error) {
 	attempted := false
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		ctx, err := s.holdMemberTx(ctx, tx)
@@ -66,6 +67,16 @@ func (s *Store) deliverMessenger(ctx context.Context, kind string, id ids.UUID, 
 			return err
 		}
 		if err := holdMemberConsentTx(ctx, tx, grant); err != nil {
+			return err
+		}
+		link, err := heldLiveLinkOf(ctx, tx, kind, id)
+		if err != nil {
+			return err
+		}
+		if link.ID != linkID {
+			return apperrors.ErrConflict
+		}
+		if err := confirmMessengerThread(link, grant.Provider, in.Conversation, in.Root); err != nil {
 			return err
 		}
 		attempted = true

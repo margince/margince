@@ -2,7 +2,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatAnalyticsMoney } from "../../format/format";
 import { en } from "../../i18n/en";
 import { SECTIONS, sectionFromAddress } from "../../lib/analytics.address";
 import { AnalyticsScreen } from "./analytics";
@@ -67,17 +66,18 @@ describe("the delivery section", () => {
         quietRows: [],
       }),
     );
-    render(<AnalyticsScreen />);
+    // In German, so an empty answer is read in the words the app ships.
+    render(<AnalyticsScreen />, "de");
     await userEvent
       .setup()
-      .click(await screen.findByRole("button", { name: "Delivery" }));
+      .click(await screen.findByRole("button", { name: "Umsetzung" }));
 
-    expect(
-      await screen.findByText(formatAnalyticsMoney(400000, "EUR", "en")),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^4\.000\s€$/)).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Rollout Nord" });
     expect(link.getAttribute("href")).toBe("/#/projects/p1");
-    expect(screen.getByText(en["analytics.nothingQuiet"])).toBeTruthy();
+    expect(
+      screen.getByText("Kein Projekt in Umsetzung ist verstummt."),
+    ).toBeTruthy();
     const phase = bodies.find((sent) => sent.key === "projects-by-phase");
     expect(phase?.body.group_by).toEqual([]);
     expect(phase?.body.aggregates).toEqual([]);

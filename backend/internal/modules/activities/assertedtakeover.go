@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -12,6 +13,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -161,4 +163,32 @@ func takenOverOwnEnd(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, 
 		storedBody = &body
 	}
 	return mailquote.OwnEnd(kind, subject, storedBody), nil
+}
+
+// AssertedMailTakenOverTx identifies a live mail this installation restamped.
+// The caller has resolved the row under its own authority. Capture supplies
+// the expected connector stamp, so a different mailbox cannot repair it.
+// A repair holds the row live through its writes to prevent restoring erased content.
+func AssertedMailTakenOverTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, expected string, hold bool) (bool, error) {
+	if hold {
+		if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+			if errors.Is(err, apperrors.ErrNotFound) {
+				return false, nil
+			}
+			return false, err
+		}
+	}
+	var taken bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM activity a JOIN audit_log l ON l.entity_type = 'activity' AND l.entity_id = a.id
+		WHERE a.id = @id AND a.kind = 'email' AND a.archived_at IS NULL
+		  AND (@expected = '' OR a.captured_by = @expected)
+		  AND l.action = 'update' AND starts_with(l.before->>'captured_by', 'human:')
+		  AND starts_with(a.captured_by, 'connector:') AND l.after->>'captured_by' = a.captured_by)`, pgx.StrictNamedArgs{
+		"id": id, "expected": expected,
+	}).Scan(&taken)
+	if err != nil {
+		return false, fmt.Errorf("activities: checking whether a mailbox took over this message: %w", err)
+	}
+	return taken, nil
 }

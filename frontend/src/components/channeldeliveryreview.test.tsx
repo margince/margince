@@ -78,8 +78,14 @@ it("reviews only explicit receipt IDs and does not perform a messaging write", a
   fireEvent.click(
     screen.getByRole("button", { name: en["channelDelivery.review"] }),
   );
-  const dialog = await screen.findByRole("dialog");
-  await within(dialog).findByText(/CRM updates: 2/);
+  const history = await screen.findByRole("dialog");
+  await within(history).findByText(/CRM updates: 2/);
+  fireEvent.click(
+    within(history).getByRole("button", { name: en["channelDelivery.title"] }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["channelDelivery.title"],
+  });
   expect(within(dialog).getByText(en["channelDelivery.help"])).toBeVisible();
   fireEvent.click(
     within(dialog).getByRole("button", { name: en["channelDelivery.skip"] }),
@@ -93,6 +99,25 @@ it("reviews only explicit receipt IDs and does not perform a messaging write", a
   });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+it("omits earlier posts when all copy counts are zero", async () => {
+  mount({
+    ...review,
+    provider_copies: {
+      retained_messages: 0,
+      confirmed_redactions: 0,
+      unverified_withdrawals: 0,
+      unconfirmed_deliveries: 0,
+    },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: en["channelDelivery.review"] }),
+  );
+  const history = await screen.findByRole("dialog");
+  await within(history).findByText(/CRM updates: 2/);
+  expect(
+    within(history).queryByText(en["channelDelivery.copyDetails"]),
+  ).toBeNull();
+});
 it("refuses a stale linked-channel response", async () => {
   const { write } = mount({ ...review, link_id: record });
   fireEvent.click(
@@ -103,8 +128,8 @@ it("refuses a stale linked-channel response", async () => {
     await within(dialog).findByText(en["channelDelivery.linkChanged"]),
   ).toBeVisible();
   expect(
-    within(dialog).getByRole("button", { name: en["channelDelivery.skip"] }),
-  ).toBeDisabled();
+    within(dialog).queryByRole("button", { name: en["channelDelivery.skip"] }),
+  ).toBeNull();
   expect(write).not.toHaveBeenCalled();
 });
 it("requires a separate deliberate restart for a paused overview card", async () => {

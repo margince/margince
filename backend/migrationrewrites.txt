@@ -384,5 +384,7 @@
 1795862830_attachment_owner_keys_are_validated.up.sql | * | validates metadata and removes only a vocabulary check that existing rows break; the guarded shape still refuses new unsupported owners
 1795876094_the_installation_keeps_its_company_in_installation_state.up.sql | * | copies at most one row per key from the workspace table, which holds one live company, into installation_state
 1795876094_the_installation_keeps_its_company_in_installation_state.down.sql | * | deletes the one installation_company row the up half wrote
-1795992266_a_bulk_link_write_moves_each_clock_once.up.sql | * | the procedural statements define clock triggers and adjust existing function lock modes; they change no domain row
-1795992266_a_bulk_link_write_moves_each_clock_once.down.sql | * | restores row-level clock triggers and parent-lock modes without changing a domain row
+1795999100_the_retired_erase_events_leave_stored_subscriptions.up.sql | webhook_subscription | only subscriptions that still name company.erased or deal.erased are touched; no release ever sent either event, so the set is the few that an integrator subscribed by hand
+1795999100_the_retired_erase_events_leave_stored_subscriptions.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796032536_a_bulk_link_write_moves_each_clock_once.up.sql | * | the procedural statements define clock triggers and adjust existing function lock modes; they change no domain row
+1796032536_a_bulk_link_write_moves_each_clock_once.down.sql | * | restores row-level clock triggers and parent-lock modes without changing a domain row

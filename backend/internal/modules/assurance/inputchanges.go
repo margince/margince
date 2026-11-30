@@ -51,7 +51,6 @@ var inputChanges = map[string]InputChange{
 	"deal.archived":      {ScopeDeal, "an archived deal leaves the checked set"},
 	"deal.restored":      {ScopeDeal, "a restored deal comes back unjudged"},
 	"deal.merged":        {ScopeDeal, "the surviving deal now carries the other one's record"},
-	"deal.erased":        {ScopeDeal, "an erased deal leaves the checked set"},
 
 	"offer.created":    {ScopeDeal, "the offer total is compared with the deal amount"},
 	"offer.updated":    {ScopeDeal, "the offer total is compared with the deal amount"},
@@ -130,7 +129,6 @@ var inputChanges = map[string]InputChange{
 	"company.archived": {ScopeSignal, "an archived company's signals leave the checked set"},
 	"company.restored": {ScopeSignal, "a restored company's signals come back unjudged"},
 	"company.merged":   {ScopeSignal, "the surviving company now carries the other one's signals"},
-	"company.erased":   {ScopeSignal, "an erased company's signals leave the checked set"},
 
 	"forecast.created": {ScopeWorkspace, "a call submitted after the reading was not judged against it"},
 	"forecast.exception_resolved": {

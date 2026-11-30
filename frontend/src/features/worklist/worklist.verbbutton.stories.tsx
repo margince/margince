@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { useT } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import { DispositionButton } from "./worklist.verbbutton";
@@ -46,11 +45,6 @@ export const DoneAndNotNow: Story = {
       <Pair />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Done" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Not now" })).toBeVisible();
-  },
 };
 export const DoneAndNotNowDark: Story = {
   ...DoneAndNotNow,

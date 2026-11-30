@@ -11,13 +11,17 @@ For setup and limits by app, read [What you can do with messaging apps](messagin
 
 ## Link a work channel
 
-An administrator connects the shared provider under **Settings**, **Integrations**, **Messaging accounts**. Connect your own
-messaging account there too. Shared installation and personal access are separate: adding a bot
+An administrator connects the shared provider under **Settings**, **Integrations**, **Messaging accounts**. Sign in with your own
+messaging account under **Settings**, **Connections**, **Messenger**. Shared installation and personal access are separate: adding a bot
 does not give it your private conversations.
 
 On the record, choose the provider and link an existing channel. Review the channel and its
 scope. A shared room needs a clear thread so other work does not become this record's
 history. Where the provider supports it, you can create a private channel from the same card.
+
+Your AI assistant can link channels for you, for example many deals at once. It asks you first. It
+uses your own messaging account to check that you can see each channel, so it links only channels
+you could link yourself. It cannot read or send your private messages.
 
 Private and shared Teams channels need the app added to each channel and checked access. Automatic posts also need a clear internal audience whose members may read the CRM record. Create channels and manage their members in Teams.
 
@@ -35,13 +39,13 @@ Open **Manage** on Team chat. **Save channel updates to History** and **Send CRM
 are separate switches. New links start with CRM posts off. Turning reads back on starts with new
 channel activity rather than importing the gap.
 
-Before enabling CRM posts, **Review channel delivery** shows the current audience, current
-overview card and allowed queued updates. It also shows the selected events and message detail.
-Confirm after checking them. A changed link or settings version requires a new review.
+Before enabling CRM posts, **Preview & enable posts** shows the channel, its audience,
+and an example of what Margince will post. Choose **Important changes** or
+**Overview card only**. Existing posting preferences stay in effect until you change them.
+A changed link or settings version requires a new review.
 
-Choose which record changes to share. **Brief** and **Full** control how much context
-an allowed message carries. Full summaries keep the relevant decisions, conditions and open
-questions from long text. They are limited summaries rather than a transcript. Source content that is partial or too large stays pending with a reason; it is not cut short.
+Use **Confirm channel** when an older link needs confirmation. The same channel keeps
+its saved History and posting preferences. Review the audience before automatic posts resume.
 
 Automatic sharing requires a complete audience whose members can read the record and the shared
 content. An unknown or outside audience stops posting. Check the stated reason, fix access
@@ -49,9 +53,8 @@ or membership, then review delivery again. Private exchanges do not become a cha
 
 ## Read the result in History
 
-A generated summary has the provider's mark and an AI label. Its details say how much talk it
-covers. Use **Check source access** before opening the original thread. Source access is checked for
-your connected account, even when you may read the retained CRM summary.
+A summary records the decision, commitment, blocker or open question the team needs for the record.
+Use **Open original message** when Margince has checked that your account can read it.
 
 Use **Channel recap source** to narrow the full available history to Dispact, Slack or Teams,
 including older pages. Summaries show the recorded channel name, update time and references to other
@@ -78,16 +81,17 @@ confirming. The channel keeps its own save, send and detail settings.
 
 ## Stop sync and check send results
 
-**Unlink** stops reads, posts and queued work for that link. **Sync ended** retains the end
-time and the coverage and delivery times that were recorded. Allowed earlier History remains under
-its existing visibility and retention rules. It makes no claim about provider changes after the
-last coverage time.
+**Unlink** stops reads, posts and queued work for that link. Look for earlier summaries in **History**.
+**Sync details** shows when sync ended, the last channel check and the last confirmed CRM post.
 
-Unlinking does not erase messages already delivered to the provider. Administrators can see
-confirmed rewrites from copies that still need a check and deliveries that need checking in the channel.
-A confirmed rewrite does not prove that every other copy was removed.
+After you link a channel, **Team chat** shows its status and tells you when past posts need a check.
+Choose **Preview and enable posts** to review who will see new CRM posts.
 
-In **Manage**, **Review delivery status** lets an authorized colleague stop retrying selected
+Posts can stay in the channel after unlinking. If you can edit the record, **Sync details** shows how
+many posts were kept or edited. Other copies can still show the old content. Check the channel if
+**Team chat** shows a warning.
+
+In **Manage → Delivery history**, **Review uncertain delivery** lets an authorized colleague stop retrying selected
 sends without a result. It does not mark them delivered or remove a provider copy. An overview card without a result stays paused until a separate confirmation requests a new card.
 
 For private conversations and their own delivery result, use [Messenger](messenger.md).

@@ -15,7 +15,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -153,10 +152,11 @@ func ownerSeesCompanies(ctx context.Context, tx pgx.Tx, change approvalsubject.E
 // address of this contact on the signal's domain. The owner may read it. A
 // header dated ahead of our clock is forged. The mail postdates each date the
 // current employment carries, its creation included, and any mail the contact
-// sent from the employer's domains.
+// sent from the employer's domains. It is observed on the installation's day
+// refuseFormerEndingAhead reads, and never later than today.
 var employerChangeSQL = `
-SELECT p.owner_id, p.full_name, cur.id, cur.company_id, curco.display_name, target.display_name, a.occurred_at,
-       sender.address
+SELECT p.owner_id, p.full_name, cur.id, cur.company_id, curco.display_name, target.display_name,
+       ` + occurredday.TodaySQL("least(a.occurred_at, now())") + `::text, sender.address
   FROM contact p
   JOIN relationship cur ON cur.contact_id = p.id AND ` + employment.LiveCurrentPrimarySQL("cur") + `
   JOIN company curco ON curco.id = cur.company_id
@@ -188,18 +188,16 @@ func readEmployerChange(ctx context.Context, tx pgx.Tx, signal employerSignal) (
 		ContactID: signal.contact.UUID, ToCompanyID: signal.company.UUID, ActivityID: signal.activity,
 		SenderCheck: senderCheckAuthenticated,
 	}
-	var observed time.Time
 	err := tx.QueryRow(ctx, employerChangeSQL, signal.contact, signal.company, signal.activity, mailClockSkewAllowance,
 		signal.domain).Scan(
 		&change.OwnerID, &change.ContactName, &change.FromRelationshipID, &change.FromCompanyID,
-		&change.FromCompanyName, &change.ToCompanyName, &observed, &change.FromAddress)
+		&change.FromCompanyName, &change.ToCompanyName, &change.ObservedOn, &change.FromAddress)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return change, false, nil
 	}
 	if err != nil {
 		return change, false, fmt.Errorf("contacts: reading whether %s moved employer: %w", signal.contact, err)
 	}
-	change.ObservedOn = observed.UTC().Format(time.DateOnly)
 	return change, true, nil
 }
 

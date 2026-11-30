@@ -56,12 +56,17 @@ func (w *Flusher) outboundSummary(ctx context.Context, link chatlinks.Link, reco
 	if err != nil {
 		return "", err
 	}
-	parts := []string{reply.Summary}
-	if len(reply.Decisions) > 0 {
-		parts = append(parts, "Decisions: "+strings.Join(reply.Decisions, "; "))
+	summary, lists := recapContent(reply)
+	decisions, questions := lists[0], lists[1]
+	var parts []string
+	if summary != "" {
+		parts = append(parts, summary)
 	}
-	if len(reply.OpenQuestions) > 0 {
-		parts = append(parts, "Open questions: "+strings.Join(reply.OpenQuestions, "; "))
+	if len(decisions) > 0 {
+		parts = append(parts, "Decisions: "+strings.Join(decisions, "; "))
+	}
+	if len(questions) > 0 {
+		parts = append(parts, "Open questions: "+strings.Join(questions, "; "))
 	}
 	return strings.Join(parts, "\n"), nil
 }
@@ -94,7 +99,8 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 	}
 	out := outboundLines{audience: audience, sources: map[ids.UUID]sharedText{}}
 	length := 0
-	for _, item := range items {
+	seenLines := map[string]bool{}
+	for _, item := range channelTransitions(items) {
 		line, err := w.nativeLine(ctx, link, record, item, audience, budget)
 		if err != nil {
 			return outboundLines{}, err
@@ -106,10 +112,17 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 		case lineDeferred:
 			continue
 		}
+		if line.text == "" || item.ActivityID == nil && seenLines[line.text] {
+			out.carried = append(out.carried, item.ID)
+			continue
+		}
 		if budget > 0 && length+len(line.text) > budget && len(out.text) > 0 {
 			break
 		}
 		length += len(line.text)
+		if item.ActivityID == nil {
+			seenLines[line.text] = true
+		}
 		out.text = append(out.text, line.text)
 		out.carried = append(out.carried, item.ID)
 		if item.ActivityID != nil {

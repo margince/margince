@@ -76,6 +76,7 @@ const openThePlan = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the plan dialog opens only from the brief's own button.
   const user = userEvent.setup();
   const canvas = within(canvasElement);
   await user.click(

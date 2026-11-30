@@ -30,7 +30,7 @@ The standard is Google Gemini.
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0004 | $0.0001 |
 | First-time sender check | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0002 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0001 |
-| Chat channel summary | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0004 |
+| Chat channel summary | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0006 | $0.0004 |
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0001 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0007 | $0.0003 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0019 | $0.0005 |
@@ -94,7 +94,7 @@ The standard is Google Gemini.
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0004 | $0.0001 |
 | First-time sender check | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0007 | $0.0001 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0006 | $0.0014 |
-| Chat channel summary | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
+| Chat channel summary | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0007 | $0.0001 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0019 | $0.0038 |

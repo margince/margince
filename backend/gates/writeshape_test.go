@@ -85,7 +85,6 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:memberSecret":                   messengerMetadataAuditOnly,
 	"internal/modules/chatlinks:clearWithdrawnMemberCredential": messengerMetadataAuditOnly,
 	"internal/modules/chatlinks:moveMessengerRefsTx":            messengerMetadataAuditOnly,
-	"internal/modules/chatlinks:rememberMemberRoomTx":           messengerMetadataAuditOnly,
 	"internal/modules/chatlinks:writeDelivery":                  messengerMetadataAuditOnly,
 	"internal/modules/chatlinks:prepareAttempt":                 messengerMetadataAuditOnly,
 

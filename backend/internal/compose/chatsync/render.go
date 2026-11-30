@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -161,8 +162,6 @@ func chatPostText(record chatRecord, lines []string, origin string) string {
 		return "An update here is no longer shared.\n" + chatSignature(record, origin)
 	}
 	var b strings.Builder
-	b.WriteString(chatSafe(strings.TrimSpace(record.name)))
-	b.WriteString("\n")
 	for _, line := range lines {
 		b.WriteString("• " + line + "\n")
 	}
@@ -184,6 +183,44 @@ func chatFingerprint(text string) string {
 	return hex.EncodeToString(sum[:16])
 }
 
+// channelTransitions keeps the first and final stage of a burst as one change.
+func channelTransitions(items []chatlinks.Item) []chatlinks.Item {
+	out := slices.Clone(items)
+	for _, event := range []string{eventDealStageChanged, eventProjectPhaseChanged} {
+		first, last := -1, -1
+		for i, item := range items {
+			if item.EventType == event {
+				if first == -1 {
+					first = i
+				} else {
+					out[last].EventType = ""
+				}
+				last = i
+			}
+		}
+		if first == -1 || first == last {
+			continue
+		}
+		from, to := "from_stage_name", "to_stage_name"
+		if event == eventProjectPhaseChanged {
+			from, to = "from_phase", "to_phase"
+		}
+		detail := maps.Clone(items[last].Detail)
+		if detail == nil {
+			detail = map[string]any{}
+		}
+		initial, _ := items[first].Detail[from].(string)
+		final, _ := detail[to].(string)
+		if initial != "" && initial == final {
+			out[last].EventType = ""
+			continue
+		}
+		detail[from] = initial
+		out[last].Detail = detail
+	}
+	return out
+}
+
 // chatItemLine is the line one event adds to a post.
 func chatItemLine(item chatlinks.Item, shared sharedText) string {
 	if item.ActivityID != nil {
@@ -194,23 +231,32 @@ func chatItemLine(item chatlinks.Item, shared sharedText) string {
 		return value
 	}
 	switch item.EventType {
-	case "deal.stage_changed":
-		line := "Stage moved to " + detail("to_stage_name")
+	case eventDealStageChanged:
+		line := "Stage moved to " + chatSafe(detail("to_stage_name"))
+		if from := detail("from_stage_name"); from != "" {
+			line = "Stage moved from " + chatSafe(from) + " to " + chatSafe(detail("to_stage_name"))
+		}
 		if status := detail("to_status"); status == "won" || status == "lost" {
 			line += " (" + status + ")"
 		}
 		return line
-	case "project.phase_changed":
-		return "Phase moved to " + detail("to_phase")
+	case eventProjectPhaseChanged:
+		if from := detail("from_phase"); from != "" {
+			return "Phase moved from " + chatSafe(from) + " to " + chatSafe(detail("to_phase"))
+		}
+		return "Phase moved to " + chatSafe(detail("to_phase"))
 	case "contract.status_changed":
 		return "Contract is now " + detail("status")
 	case eventDealUpdated, eventProjectUpdated:
-		return "Updated: " + changedFieldWords(item.Detail)
+		if words := changedFieldWords(item.Detail); words != "" {
+			return "Updated " + words
+		}
+		return ""
 	}
 	if line, ok := chatEventLines[item.EventType]; ok {
 		return line
 	}
-	return strings.ReplaceAll(item.EventType, "_", " ")
+	return ""
 }
 
 var chatEventLines = map[string]string{
@@ -258,13 +304,9 @@ func changedFieldWords(detail map[string]any) string {
 	var words []string
 	for field := range fields {
 		word, ok := chatFieldWords[field]
-		if !ok {
-			word = strings.ReplaceAll(field, "_", " ")
+		if ok {
+			words = append(words, word)
 		}
-		words = append(words, word)
-	}
-	if len(words) == 0 {
-		return "details"
 	}
 	slices.Sort(words)
 	return strings.Join(words, ", ")

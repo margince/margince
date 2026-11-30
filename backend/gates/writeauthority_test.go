@@ -97,7 +97,6 @@ const (
 // the probe is actually deciding, because that is always the answer: the probe
 // is not this mutation's own row gate.
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
-	"internal/modules/chatlinks:MessengerOpenMembers":         "the CRM record supplies context only; the writer binds the caller's private provider conversation and changes no company, deal or project",
 	"internal/modules/chatlinks:deliverMessenger":             "the CRM record supplies context only; the writer records the caller's private send receipt and changes no company, deal or project",
 	"internal/modules/chatlinks:MessengerTeam":                "the record's readable assignments supply recipients; personal identity bindings change no company, deal or project",
 	"internal/modules/chatlinks:prepareAttempt":               "the CRM record supplies context only; the writer reserves a private send receipt and changes no company, deal or project",

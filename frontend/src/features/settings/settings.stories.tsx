@@ -683,10 +683,25 @@ const SYSTEM_HEALTH_ROUTES: RouteMap = {
 const catalogRoutes = (page: SettingsPageId): RouteMap => ({
   ...(page === "system-health" ? SYSTEM_HEALTH_ROUTES : {}),
   ...UNUSED_INSTALLATION_ROUTES,
-  ...(page === "integrations"
+  ...(page === "integrations" || page === "connections"
     ? {
         "GET /messenger/service": () =>
           jsonResponse({ active_provider: "slack", providers: ["slack"] }),
+        // A Dispact bot left from an earlier choice is drawn beside the Slack
+        // setup, so one story draws every name this tab offers to search.
+        "GET /channel-connections": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "00000000-0000-4000-8000-000000000001",
+                provider: "dispact",
+                channelId: "team-1",
+                channelLabel: "dispact",
+                status: "connected",
+                version: 1,
+              },
+            ],
+          }),
       }
     : {}),
   "GET /me": everyGrantMe,
@@ -769,6 +784,10 @@ export const ConnectionsAddressesTab: Story = catalogTab(
 export const ConnectionsLinkedinTab: Story = catalogTab(
   "connections",
   "linkedin",
+);
+export const ConnectionsMessengerTab: Story = catalogTab(
+  "connections",
+  "messenger",
 );
 export const ConnectionsActivityTab: Story = catalogTab(
   "connections",
