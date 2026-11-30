@@ -171,10 +171,10 @@ Commands that only read (`git status`, `diff`, `log`) can run in the sandbox.
 2. Work in a draft PR, opened at your first push so its `Closes #N` shows your claim. A draft push
    skips the `ci.yml` gate jobs. Each push to a ready PR starts a `ci` run; the next push cancels it.
 3. Before you mark the PR ready, merge `origin/main` and run `make check` on your machine,
-   `frontend/` and `craft static --strict` included. Never start `ci.yml` by hand to test a draft:
-   a started run costs the same runners as a push to a ready PR. `check` does not reach the
+   `frontend/` and `craft static --strict` included. Never start `ci.yml` by hand to test a draft.
+   A started run costs the same runners as a push to a ready PR. `check` does not reach the
    integration lane. For a Go change, run `make test-it DIR=<pkg>` for each integration package it
-   touches, or let CI run the lane once the PR is ready and its diff touches `backend/`;
+   touches. CI runs the lane once the PR is ready and its diff touches `backend/`;
    `make check-all` runs it locally.
 4. Mark the PR ready. The release notes print its title. Use `feat(scope): …`, `fix(scope): …` or
    `perf(scope): …` for what a user or operator notices. Add `!` (`fix(api)!: …`) when it breaks a
