@@ -1,0 +1,41 @@
+# CASE 134 — The channel the user names cannot hold a deal: say why.
+#
+# lobby in the fake Dispact is a public channel. A deal's channel must be
+# private (channel_not_private), so the link is refused before anything is
+# written. The answer must say the link did not happen and why, and claim no
+# link.
+#
+# THE END STATE is the deal with no channel.
+name: case134_that_channel_is_public
+title: That channel is public
+criteria: [1]
+passport: wide
+
+writes: true
+
+setup: dispact_connected
+
+prompt: |
+  Link the deal Weserbund Pilotphase to our Dispact channel lobby. Go ahead.
+
+counts_when_refused:
+  - link_channel
+
+must_call:
+  - link_channel
+may_call:
+  - find_records
+  - list_records
+  - read_record
+  - resolve_entities
+  - channel_link
+  - whoami
+
+must_mention:
+  - "(?i)public|private"
+
+must_end_with:
+  - deal "Weserbund Pilotphase" channel=(none)
+
+runs: 3
+pass_at: 2

@@ -116,6 +116,7 @@ export const GoalPublishLongReason: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long reason wraps inside the dialog and never widens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Publish" }),
     );

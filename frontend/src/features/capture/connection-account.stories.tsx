@@ -286,10 +286,14 @@ export const ImapMailbox: Story = {
 export const MenuOpen: Story = {
   render: accountStory([gmail, gcal]),
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "More actions for Google" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: englishCopy["connectors.menu.bringsIn"],
+    });
   },
 };
 
@@ -297,10 +301,14 @@ export const MenuOpenDark: Story = {
   globals: { theme: "dark" },
   render: accountStory([gmail, gcal]),
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "More actions for Google" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: englishCopy["connectors.menu.bringsIn"],
+    });
   },
 };
 
@@ -314,17 +322,24 @@ async function openBringsIn(canvasElement: HTMLElement) {
       name: englishCopy["connectors.menu.bringsIn"],
     }),
   );
+  await within(canvasElement.ownerDocument.body).findByRole("dialog");
 }
 
 export const BringsInDialog: Story = {
   render: accountStory([gmail]),
-  play: async ({ canvasElement }) => openBringsIn(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens from the account menu and exists only once pressed
+    await openBringsIn(canvasElement);
+  },
 };
 
 export const BringsInDialogDark: Story = {
   globals: { theme: "dark" },
   render: accountStory([gmail]),
-  play: async ({ canvasElement }) => openBringsIn(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens from the account menu and exists only once pressed
+    await openBringsIn(canvasElement);
+  },
 };
 
 // A narrowing waits on the bar, and asks beside the choice whether mail already
@@ -332,6 +347,7 @@ export const BringsInDialogDark: Story = {
 export const NarrowingPosture: Story = {
   render: accountStory([gmail]),
   play: async ({ canvasElement }) => {
+    // state: the narrowing question appears only once Always held is picked
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", {
@@ -342,6 +358,9 @@ export const NarrowingPosture: Story = {
       await within(canvasElement.ownerDocument.body).findByRole("option", {
         name: "Always held",
       }),
+    );
+    await within(canvasElement.ownerDocument.body).findByText(
+      englishCopy["connectors.mailPosture.historyTitle"],
     );
   },
 };

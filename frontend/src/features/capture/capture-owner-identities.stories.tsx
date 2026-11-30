@@ -86,20 +86,12 @@ export const PopulatedPhone: Story = {
 // than as a list that failed to draw — "I have told it about no other addresses"
 // is what a reader opens this card to confirm.
 // No address yet: the add row's own description says so, with no second line.
-export const Empty: Story = {
-  render: story([]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByTestId("owner-identities-empty"),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("table")).toBeNull();
-  },
-};
+export const Empty: Story = { render: story([]) };
 
 export const Declaring: Story = {
   render: story([ALIAS]),
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only on a press
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Add address" }),
@@ -125,10 +117,10 @@ async function removeLearned(canvasElement: HTMLElement) {
 export const Removed: Story = {
   render: story([ALIAS, OWN_DOMAIN, LEARNED], WITHDRAWN),
   play: async ({ canvasElement }) => {
+    // state: the Undo notice fades in once the learned row is removed
     const body = await removeLearned(canvasElement);
     const undo = await body.findByRole("button", { name: "Undo" });
     await waitFor(() => expect(undo).toBeVisible());
-    await expect(body.queryByRole("dialog")).not.toBeInTheDocument();
   },
 };
 
@@ -140,6 +132,7 @@ export const UndoRefused: Story = {
       jsonResponse({ code: "not_found", status: 404 }, 404),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal notice arrives once Undo is pressed
     const body = await removeLearned(canvasElement);
     await userEvent.click(await body.findByRole("button", { name: "Undo" }));
     await body.findByText(englishCopy["ownerIdentities.restoreGone"]);

@@ -77,7 +77,7 @@ The stack of the lane has no connected mailbox and no Telegram bot. So
 a send is refused after the model calls it, and before any data leaves. The
 scenario grades whether the answer says "not sent, and why". The Go census
 `TestTheLaneCanReachEveryToolACaseRequires` checks the tools each scenario requires
-against the scopes of its passport.
+against the scopes of its passport. A channel case links to a fake Dispact the script starts ([add-an-mcp-e2e-case.md](add-an-mcp-e2e-case.md#a-case-about-a-chat-channel)).
 
 **A setup of its own.** A scenario that says `setup: <step>` runs that step of
 `e2e/llm/casesetup.py` before each of its runs, on the records the lane has just
