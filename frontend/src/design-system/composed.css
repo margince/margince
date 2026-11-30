@@ -45,28 +45,8 @@
      that has to move with the other two and nothing to notice when it does
      not. */
   min-width: var(--board-col-w);
-  /* A STAGE NEVER SCROLLS SIDEWAYS. Everything in a column — the head, the
-     totals, the cards — is bounded by the width above, so overflow on this axis
-     is a child that refused to shrink, and the scrollbar it paints under every
-     stage reveals nothing a reader can use. Stated rather than left implicit:
-     the list surface gives a column `overflow-y: auto` for long stages, and a
-     `visible` other axis computes to `auto` alongside it.
-
-     CLIP, not `hidden`. The two cut the same; they differ in that `hidden`
-     makes the box a SCROLL CONTAINER and `clip` does not, and which of those a
-     column needs is decided by the SURFACE AROUND IT rather than by the screen
-     that drew it. Inside a list surface every column is already handed
-     `overflow-y: auto` (listtable.css), so it is a scroller whatever this says
-     and `clip` computes to `hidden` beside that `auto` — the pipeline and the
-     lead board, both of which render into `.lt`, read the same under either
-     spelling. Outside one a column is handed nothing, and there `hidden` would
-     compute the other axis from `visible` to `auto` and make every column a
-     scrollport: the sticky head would hold its place against a column that
-     never scrolls rather than against the shell's scroller, and
-     `scrollIntoView` on a card would move the column instead of the page.
-     `clip` leaves that axis `visible` and such a board where it was. Which
-     boards those are is a fact about callers and changes without this file
-     hearing about it, so the condition is the surface. */
+  /* Clip without creating a scroller, so sticky heads follow the page.
+     List surfaces set both overflow axes in listtable.css. */
   overflow-x: clip;
   /* The edge sits inside the stage width the board lays out. */
   box-sizing: border-box;

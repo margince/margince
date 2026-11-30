@@ -1783,6 +1783,7 @@
 }
 .lt > .board .board-col {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 /* The note over a board that scrolled to its matches keeps the stages' gutter,
