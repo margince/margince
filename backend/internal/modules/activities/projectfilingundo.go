@@ -92,7 +92,7 @@ func lockForFilingChange(ctx context.Context, tx pgx.Tx, id ids.ActivityID) erro
 		return err
 	}
 	if linksBefore != linksAfter {
-		return fmt.Errorf("the activity's links changed while the undo was being judged; retry: %w", apperrors.ErrConflict)
+		return httperr.WriteContention("the activity's links changed while this change was being decided, and nothing was changed; send the same request again")
 	}
 	return nil
 }

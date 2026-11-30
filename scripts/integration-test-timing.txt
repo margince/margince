@@ -610,13 +610,13 @@ backend|./internal/compose/integration/customfields|TestActiveColumns_NoActiveFi
 backend|./internal/compose/integration/customfields|TestActiveColumns_PerObject_DoesNotLeakAcrossObjects|1.51
 backend|./internal/compose/integration/customfields|TestAnUnknownCustomFieldSortIsRefused|2.80
 backend|./internal/compose/integration/customfields|TestCustomFieldCreate_AtomicRollback_OnCatalogConflict|1.10
-backend|./internal/compose/integration/customfields|TestCustomFieldCreate_BusyTableAnswersRetryableConflict|2.84
+backend|./internal/compose/integration/customfields|TestCustomFieldCreate_BusyTableAnswersRetryable|2.84
 backend|./internal/compose/integration/customfields|TestCustomFieldCreate_ColumnCatalogAndAuditLandTogether|1.21
 backend|./internal/compose/integration/customfields|TestCustomFieldCreate_RefusalsWriteNothing|1.34
 backend|./internal/compose/integration/customfields|TestCustomFieldRBAC_ReadGrantCannotChangeSchema|1.04
 backend|./internal/compose/integration/customfields|TestCustomFieldRename_ToALabelAnotherFieldHolds_IsRefusedAsAConflict|1.05
 backend|./internal/compose/integration/customfields|TestCustomFieldRetire_PreservesColumnAndValues|1.76
-backend|./internal/compose/integration/customfields|TestCustomFieldSetOptions_BusyTableAnswersRetryableConflict|3.13
+backend|./internal/compose/integration/customfields|TestCustomFieldSetOptions_BusyTableAnswersRetryable|3.13
 backend|./internal/compose/integration/customfields|TestCustomFieldSetOptions_Refusals|1.61
 backend|./internal/compose/integration/customfields|TestCustomFieldSetOptions_RegeneratesTheCheck|1.49
 backend|./internal/compose/integration/customfields|TestCustomFieldValuesHTTP|8.76
