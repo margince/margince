@@ -69,14 +69,21 @@ type planNode struct {
 	NodeType            string     `json:"Node Type"`                   //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
 	JoinFilter          string     `json:"Join Filter"`                 //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
 	RemovedByJoinFilter int64      `json:"Rows Removed by Join Filter"` //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
+	ActualLoops         int64      `json:"Actual Loops"`                //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
 	Plans               []planNode `json:"Plans"`                       //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
+}
+
+// removedRows is what the node's join filter threw away over all its loops;
+// EXPLAIN reports the count per loop.
+func (n planNode) removedRows() int64 {
+	return n.RemovedByJoinFilter * max(n.ActualLoops, 1)
 }
 
 // wasteful names each join that threw rows away, with the filter it applied.
 func (n planNode) wasteful() []string {
 	var out []string
-	if n.RemovedByJoinFilter > 0 {
-		out = append(out, fmt.Sprintf("%s dropped %d rows on %s", n.NodeType, n.RemovedByJoinFilter, n.JoinFilter))
+	if removed := n.removedRows(); removed > 0 {
+		out = append(out, fmt.Sprintf("%s dropped %d rows on %s", n.NodeType, removed, n.JoinFilter))
 	}
 	for _, child := range n.Plans {
 		out = append(out, child.wasteful()...)
@@ -85,7 +92,7 @@ func (n planNode) wasteful() []string {
 }
 
 func (n planNode) removedByJoinFilter() int64 {
-	total := n.RemovedByJoinFilter
+	total := n.removedRows()
 	for _, child := range n.Plans {
 		total += child.removedByJoinFilter()
 	}
@@ -145,11 +152,14 @@ func TestTheLastTouchWalkDoesNotRereadItsReachForEachActivity(t *testing.T) {
 	var plan []struct {
 		Plan planNode `json:"Plan"` //nolint:tagliatelle // Postgres's EXPLAIN key, not ours to rename
 	}
+	// A prepared statement outlives the transaction on its pooled connection, so
+	// each run names its own and a repeated run cannot find the name taken.
+	name := "last_touch_" + strings.ReplaceAll(ids.NewV7().String(), "-", "")
 	err := database.WithTx(rep, e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(rep, `SET LOCAL plan_cache_mode = force_generic_plan`); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(rep, `PREPARE last_touch AS `+recorder.sql); err != nil {
+		if _, err := tx.Exec(rep, `PREPARE `+name+` AS `+recorder.sql); err != nil {
 			return err
 		}
 		holes := make([]string, len(recorder.args))
@@ -159,7 +169,7 @@ func TestTheLastTouchWalkDoesNotRereadItsReachForEachActivity(t *testing.T) {
 		var raw []byte
 		// A utility statement describes no parameters, so the extended protocol
 		// refuses its arguments; the simple protocol writes them into the text.
-		if err := tx.QueryRow(rep, `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE last_touch(`+strings.Join(holes, ", ")+`)`,
+		if err := tx.QueryRow(rep, `EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE `+name+`(`+strings.Join(holes, ", ")+`)`,
 			append([]any{pgx.QueryExecModeSimpleProtocol}, textArgs(recorder.args)...)...).Scan(&raw); err != nil {
 			return err
 		}
