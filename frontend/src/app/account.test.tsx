@@ -627,6 +627,9 @@ describe("AccountMenu for a seat with no picture", () => {
     expect(trigger.querySelector(".avatar-photo")).toBeNull();
     expect(trigger.querySelector(".avatar")?.textContent).toBe("TU");
     await openMenu(user, trigger);
+    const headChip = container.querySelector(".acctmenuwho .avatar");
+    expect(headChip?.textContent).toBe("TU");
+    expect(headChip?.closest(".avatar-photo")).toBeNull();
     expect(container.querySelector(".acctmenuwho .avatar-photo")).toBeNull();
   });
 });

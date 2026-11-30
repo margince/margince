@@ -184,6 +184,12 @@ export const TopBarMenuNoBookingLink: Story = {
   },
 };
 
+const themeFlyout: NonNullable<Story["play"]> = async (context) => {
+  // state: the flyout opens only by a press on its row inside the open menu
+  await openThemeFlyout(context);
+  await within(document.body).findByRole("group", { name: "Theme" });
+};
+
 /**
  * The appearance flyout, open, opening LEFT.
  *
@@ -194,7 +200,7 @@ export const TopBarMenuNoBookingLink: Story = {
  */
 export const TopBarThemeFlyout: Story = {
   name: "Top bar theme flyout",
-  play: openThemeFlyout,
+  play: themeFlyout,
   render: () => {
     stubSession();
     return <AccountMenuFrame />;
@@ -209,7 +215,7 @@ export const TopBarThemeFlyout: Story = {
 export const TopBarThemeFlyoutDark: Story = {
   name: "Top bar theme flyout (dark)",
   globals: { theme: "dark" },
-  play: openThemeFlyout,
+  play: themeFlyout,
   render: () => {
     stubSession();
     return <AccountMenuFrame />;
