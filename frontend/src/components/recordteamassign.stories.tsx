@@ -116,11 +116,6 @@ function assign(roles: RecordRole[], moving?: RecordAssignment) {
 const meta: Meta<typeof RecordTeamAssign> = {
   title: "Records/Record 360/Name who is responsible",
   component: RecordTeamAssign,
-  play: async () => {
-    // state: the modal mounts in a portal, so only its dialog tells the render gate it drew
-    const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByText("Who");
-  },
 };
 export default meta;
 

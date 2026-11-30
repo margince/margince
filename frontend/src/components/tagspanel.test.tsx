@@ -103,3 +103,13 @@ it("names who added a tag, on the tag itself, raised by focus", async () => {
     /Added by Lena Fischer/,
   );
 });
+
+it("puts a tag back when Undo is pressed", async () => {
+  view();
+  await pressRemove();
+  await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+  expect(
+    await screen.findByRole("button", { name: "Remove Key Account" }),
+  ).toBeVisible();
+});

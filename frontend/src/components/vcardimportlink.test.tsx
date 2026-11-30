@@ -5,11 +5,12 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { GrantSpec } from "../testing/mefixture";
+import { type GrantSpec, meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../testing/story-utils";
 import { CompanyVCardImport } from "./vcardimportlink";
 
@@ -17,8 +18,10 @@ afterEach(cleanup);
 
 function onSeat(allow: GrantSpec) {
   installFetchStub({ "GET /me": meRoute(allow) });
+  const client = storyQueryClient();
+  client.setQueryData(["me"], meFixture({ allow }));
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <CompanyVCardImport companyId="c-acme" />
     </StoryProviders>,
   );

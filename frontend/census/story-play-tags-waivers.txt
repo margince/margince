@@ -240,10 +240,6 @@ frontend/src/components/ownerpick.stories.tsx#Refused
 frontend/src/components/ownerpick.stories.tsx#RefusedDark
 frontend/src/components/ownerpick.stories.tsx#RefusedPhone
 frontend/src/components/ownerpick.stories.tsx#RosterFailed
-frontend/src/components/recordteamassign.stories.tsx#ChangingWhoHoldsIt
-frontend/src/components/recordteamassign.stories.tsx#NamingSomebody
-frontend/src/components/recordteamassign.stories.tsx#OnlyActiveColleagues
-frontend/src/components/recordteamassign.stories.tsx#SwitchedToATeam
 frontend/src/design-system/airuntimechip.stories.tsx#AfterARun
 frontend/src/design-system/airuntimechip.stories.tsx#PartialEstimate
 frontend/src/design-system/airuntimechip.stories.tsx#PhoneLargeText

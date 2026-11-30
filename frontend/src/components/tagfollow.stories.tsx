@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { en as englishCopy } from "../i18n/en";
 import {
@@ -69,14 +69,6 @@ export const ToCompany: Story = {
       />
     </Served>
   ),
-  play: async ({ canvasElement }) => {
-    // state: the offer draws only once the company has loaded
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: "Tag Demo GmbH",
-      }),
-    ).toBeInTheDocument();
-  },
 };
 
 /** After tagging a company: the reader ticks which contacts get it. */

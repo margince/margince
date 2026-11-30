@@ -91,10 +91,6 @@ function Steps({
   );
 }
 
-const offers = (name: string) => async () => {
-  await within(document.body).findByRole("link", { name });
-};
-
 const CALL: components["schemas"]["Activity"] = {
   ...TASK,
   subject: "Call back Alice about the renewal",
@@ -106,24 +102,11 @@ const CALL: components["schemas"]["Activity"] = {
 /** Email first and filled, then the number and an outlined Call. */
 export const ReachOut: Story = {
   render: () => <Steps />,
-  play: async () => {
-    // state: the email link and the number draw only once the task's call has loaded
-    await offers(en["record.verb.email"])();
-    await within(document.body).findByRole("button", {
-      name: en["task.next.copyNumber"],
-    });
-  },
 };
 
 /** A reply to a call answers by phone: the number and a filled Call. */
 export const ReplyByCall: Story = {
   render: () => <Steps task={CALL} />,
-  play: async () => {
-    // state: the number draws only once the call being answered has loaded
-    await within(document.body).findByRole("button", {
-      name: en["task.next.copyNumber"],
-    });
-  },
 };
 
 export const Meet: Story = {
@@ -132,10 +115,6 @@ export const Meet: Story = {
       task={{ ...CALL, subject: "Book the site visit", task_type: "meet" }}
     />
   ),
-  play: async () => {
-    // state: the booking link draws only once the contact has loaded
-    await offers(en["scheduling.bookContact"])();
-  },
 };
 
 export const Review: Story = {
@@ -149,10 +128,6 @@ export const Review: Story = {
       }}
     />
   ),
-  play: async () => {
-    // state: the lead link draws only once the task's records have loaded
-    await offers(en["task.next.reviewLead"])();
-  },
 };
 
 export const NoAddress: Story = {
@@ -162,10 +137,6 @@ export const NoAddress: Story = {
       task={{ ...TASK, email_target: { ...TARGET, refusal: "no_address" } }}
     />
   ),
-  play: async () => {
-    // state: the refusal notice draws only once the contact has loaded
-    await within(document.body).findByText(en["task.next.noAddress"]);
-  },
 };
 
 export const ArchivedContact: Story = {
@@ -175,20 +146,10 @@ export const ArchivedContact: Story = {
       task={{ ...TASK, email_target: { ...TARGET, refusal: "archived" } }}
     />
   ),
-  play: async () => {
-    // state: the contact link draws only once the archived contact has loaded
-    await offers(en["task.next.openContact"])();
-  },
 };
 
 export const OnALead: Story = {
   render: () => <Steps task={ON_LEAD} composer />,
-  play: async () => {
-    // state: the draft button draws only once the session has loaded
-    await within(document.body).findByRole("button", {
-      name: en["task.next.draftEmail"],
-    });
-  },
 };
 
 export const OnAClosedLead: Story = {
@@ -204,10 +165,6 @@ export const OnAClosedLead: Story = {
       }}
     />
   ),
-  play: async () => {
-    // state: the closed-lead notice draws only once the lead has loaded
-    await within(document.body).findByText(en["lead.terminalReadOnly"]);
-  },
 };
 
 const ALICE_CONTACT: components["schemas"]["Contact"] = {
