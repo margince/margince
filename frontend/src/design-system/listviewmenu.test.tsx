@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { viewMenuName } from "../testing/listview.names";
 import {
   openView,
   openViewStep,
@@ -81,9 +82,15 @@ function RaisedDialog() {
 
 function Surface({
   chips = [STATUS],
-}: Readonly<{ chips?: readonly ListChip[] }>) {
+  initial = {},
+  rows = [],
+}: Readonly<{
+  chips?: readonly ListChip[];
+  initial?: Record<string, string>;
+  rows?: React.ComponentProps<typeof ListSurface>["viewRows"];
+}>) {
   const [sort, setSort] = useState("");
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>(initial);
   return (
     <ListSurface
       search={{ value: "", onChange: () => undefined }}
@@ -95,6 +102,7 @@ function Surface({
         setChosen((prev) => ({ ...prev, [key]: value }))
       }
       archived={{ checked: false, onChange: () => undefined }}
+      viewRows={rows}
     >
       <p>rows</p>
     </ListSurface>
@@ -237,6 +245,57 @@ describe("a dialog a step raises", () => {
     expect(await viewButton()).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByRole("group", { name: "Close date" }),
+    ).toBeInTheDocument();
+  });
+});
+
+const OWNER: ListChip = {
+  key: "owner",
+  label: "Owner",
+  allLabel: "Any owner",
+  options: [{ value: "u1", label: "Lena Brandt" }],
+};
+describe("the View panel for a list with dials applied", () => {
+  it("names a screen's own row by its value", async () => {
+    const user = userEvent.setup();
+    render(
+      <Surface
+        rows={[
+          {
+            key: "pipeline",
+            label: "Pipeline",
+            value: "Sales",
+            step: () => <p>Sales</p>,
+          },
+        ]}
+      />,
+    );
+
+    const panel = within(await openView(user));
+
+    expect(
+      panel.getByRole("button", { name: "Pipeline, Sales" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens an applied filter on its value, ending with Delete filter", async () => {
+    const user = userEvent.setup();
+    render(<Surface chips={[STATUS, OWNER]} initial={{ owner: "u1" }} />);
+    const step = await openViewStep(user, "Filters");
+
+    await user.click(
+      await within(step).findByRole("button", {
+        name: "Owner, Lena Brandt, changed",
+      }),
+    );
+
+    const panel = within(
+      await screen.findByRole("dialog", { name: viewMenuName() }),
+    );
+    const values = within(await panel.findByRole("group", { name: "Owner" }));
+    expect(values.getByRole("radio", { name: "Lena Brandt" })).toBeChecked();
+    expect(
+      values.getByRole("button", { name: englishCopy["table.deleteFilter"] }),
     ).toBeInTheDocument();
   });
 });

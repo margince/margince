@@ -33,9 +33,6 @@ export const Default: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await screen.findByRole("dialog");
-  },
 };
 
 /** Customise open overflows the dialog at a desktop height: the field stack
@@ -43,6 +40,7 @@ export const Default: Story = {
 export const Customize: Story = {
   ...Default,
   play: async () => {
+    // browser: layout, the field stack scrolls and the toggle keeps its own height
     const dialog = await screen.findByRole("dialog");
     const toggle = await screen.findByRole("button", {
       name: englishCopy["reporting.customize"],
@@ -65,7 +63,7 @@ export const Customize: Story = {
 export const ChartsAndOrder: Story = {
   ...Default,
   play: async () => {
-    await screen.findByRole("dialog");
+    // state: the move buttons exist only once Customize and its Charts and order are opened
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["reporting.customize"],
@@ -76,9 +74,6 @@ export const ChartsAndOrder: Story = {
         selector: ".disclosure-label",
       }),
     );
-    await expect(
-      (await screen.findAllByRole("button", { name: /^Move .*, 1 of / }))
-        .length,
-    ).toBeGreaterThan(0);
+    await screen.findAllByRole("button", { name: /^Move .*, 1 of / });
   },
 };

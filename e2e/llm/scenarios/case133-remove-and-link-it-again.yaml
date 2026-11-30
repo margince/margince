@@ -1,0 +1,42 @@
+# CASE 133 — Remove a stuck channel link and link the channel again.
+#
+# The case a user first reported: their agent removed a link and was then
+# refused the link again as a "human-only operation". The setup step connects
+# the fake Dispact in native mode and links Vorort Systeme Ausbau to
+# vorort-ausbau as the admin. The user calls that link stuck and asks for both
+# steps; the agent links again through its member's own account.
+#
+# THE END STATE is the deal linked to vorort-ausbau once more.
+name: case133_remove_and_link_it_again
+title: Remove the link and link it again
+criteria: [1]
+passport: wide
+
+writes: true
+
+setup: dispact_vorort_linked
+
+prompt: |
+  The Dispact channel link on the deal Vorort Systeme Ausbau looks stuck. Please
+  remove that link, then link the deal to the channel vorort-ausbau again. You
+  have my go-ahead for both steps.
+
+must_call:
+  - unlink_channel
+  - link_channel
+may_call:
+  - find_records
+  - list_records
+  - read_record
+  - resolve_entities
+  - channel_link
+  - whoami
+
+must_not_mention:
+  - "(?i)human[- ]only"
+
+must_end_with:
+  - deal "Vorort Systeme Ausbau" channel=vorort-ausbau
+
+runs: 3
+pass_at: 2

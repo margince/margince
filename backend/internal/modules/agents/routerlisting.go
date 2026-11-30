@@ -22,7 +22,7 @@ var listedActions = map[string][]string{
 	"change_access":      {"add_team_member", "share"},
 	"change_activities":  {"attach", "check_send", "log", "relink", "relink_many", "save_draft"},
 	"change_attention":   {"acknowledge_company_view", "create_signal"},
-	"change_capture":     {"add_exclusion", "import_vcards"},
+	"change_capture":     {"add_exclusion", "import_vcards", "set_channel_verbosity", "unlink_channel"},
 	"change_compliance":  {"open_data_subject_request", "place_legal_hold", "suppress_contact"},
 	"change_my_settings": {"create_voice_profile", "save_locale", "save_timezone", "save_working_hours"},
 	"change_offers":      {"record_contract", "set_contract_status"},
@@ -40,7 +40,7 @@ var listedActions = map[string][]string{
 		"lead_promotion_preview", "mail_draft", "meeting_proposals", "notice_case_review", "notice_source_evidence",
 		"notice_source_preview", "notices", "scheduled_sends",
 	},
-	"run_research": {"draft_intro_request"},
+	"run_research": {"draft_intro_request", "file_channel_message"},
 }
 
 // ListedActions is listedActions, router by router.

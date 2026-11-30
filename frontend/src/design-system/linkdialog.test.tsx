@@ -111,12 +111,18 @@ describe("the link dialog", () => {
       }),
     ).toHaveValue("https://example.com");
     expect(screen.getByRole("heading", { name: "Edit link" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove link" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Remove link" }));
     expect(onRemove).toHaveBeenCalledOnce();
 
     cleanup();
     open();
     expect(screen.getByRole("heading", { name: "Add link" })).toBeVisible();
+    expect(
+      screen.getByRole("textbox", {
+        name: englishCopy["richtext.linkAddress"],
+      }),
+    ).toHaveValue("");
     expect(screen.queryByRole("button", { name: "Remove link" })).toBeNull();
   });
 

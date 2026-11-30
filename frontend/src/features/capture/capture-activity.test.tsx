@@ -242,6 +242,15 @@ describe("capture activity", () => {
     expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
+  it("draws the funnel as a compact strip", async () => {
+    renderTab(windowBody());
+    const funnel = await screen.findByTestId("capture-activity-funnel");
+    expect(funnel.closest("[data-density]")).toHaveAttribute(
+      "data-density",
+      "compact",
+    );
+  });
+
   it("says once that the installation stores no sender, not once per row", async () => {
     // The old spelling put "content not stored" on every row, which reads as a
     // fact about THAT message — as though this one arrived without a sender.
