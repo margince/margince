@@ -21,7 +21,7 @@ func (s *Store) confirmDispactLink(ctx context.Context, kind string, id ids.UUID
 	if s.jobs == nil {
 		return State{}, ErrBotNotConnected
 	}
-	before, err := s.managedLink(ctx, kind, id, memberOrItsAgent)
+	before, err := s.managedLinkAs(ctx, kind, id, memberOrItsAgent)
 	if err != nil {
 		return State{}, err
 	}
@@ -53,7 +53,7 @@ func (s *Store) confirmedDispactRoom(ctx context.Context, before Link) (chatwire
 	if _, err := ids.Parse(room.Slug); err != nil || !room.IsPrivate || !room.BotIsMember || room.IsArchived {
 		return chatwire.Channel{}, MemberGrant{}, ErrChannelIdentityNeedsReview
 	}
-	grant, personal, err := s.openMember(ctx, before.Provider, memberOrItsAgent)
+	grant, personal, err := s.openMemberAs(ctx, before.Provider, memberOrItsAgent)
 	if err != nil {
 		return chatwire.Channel{}, MemberGrant{}, err
 	}

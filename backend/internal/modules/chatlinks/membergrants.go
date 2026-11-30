@@ -164,10 +164,10 @@ func scanMemberGrant(row pgx.Row) (MemberGrant, error) {
 
 // MemberGrant pins personal consent to one local member and native identity.
 func (s *Store) MemberGrant(ctx context.Context, provider string) (MemberGrant, error) {
-	return s.memberGrant(ctx, provider, memberOnly)
+	return s.memberGrantAs(ctx, provider, memberOnly)
 }
 
-func (s *Store) memberGrant(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, error) {
+func (s *Store) memberGrantAs(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, error) {
 	user, err := admittedMember(ctx, admit)
 	if err != nil {
 		return MemberGrant{}, err
@@ -265,12 +265,12 @@ func (s *Store) ConnectMember(ctx context.Context, grant MemberGrant, secret []b
 //
 //nolint:ireturn // Personal clients implement one consent protocol across the supported providers.
 func (s *Store) OpenMember(ctx context.Context, provider string) (MemberGrant, messaging.Client, error) {
-	return s.openMember(ctx, provider, memberOnly)
+	return s.openMemberAs(ctx, provider, memberOnly)
 }
 
 //nolint:ireturn // Personal clients implement one consent protocol across the supported providers.
-func (s *Store) openMember(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, messaging.Client, error) {
-	grant, err := s.memberGrant(ctx, provider, admit)
+func (s *Store) openMemberAs(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, messaging.Client, error) {
+	grant, err := s.memberGrantAs(ctx, provider, admit)
 	if err != nil {
 		return MemberGrant{}, nil, err
 	}

@@ -18,10 +18,10 @@ import (
 
 // ManagedLink requires management authority before a link can be reviewed.
 func (s *Store) ManagedLink(ctx context.Context, kind string, record ids.UUID) (Link, error) {
-	return s.managedLink(ctx, kind, record, memberOnly)
+	return s.managedLinkAs(ctx, kind, record, memberOnly)
 }
 
-func (s *Store) managedLink(ctx context.Context, kind string, record ids.UUID, admit memberAdmission) (Link, error) {
+func (s *Store) managedLinkAs(ctx context.Context, kind string, record ids.UUID, admit memberAdmission) (Link, error) {
 	if _, err := admittedMutationMember(ctx, admit); err != nil {
 		return Link{}, err
 	}

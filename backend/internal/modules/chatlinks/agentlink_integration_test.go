@@ -74,8 +74,9 @@ func actorOf(ctx context.Context, t *testing.T) principal.Principal {
 	return p
 }
 
-func slackLink(channel string) LinkRequest {
-	return LinkRequest{Provider: ProviderSlack, Mode: ModeExisting, Channel: channel, SummarizeHistory: new(false)}
+// acmeSlackLink links the Acme team channel, which the rep can see.
+func acmeSlackLink() LinkRequest {
+	return LinkRequest{Provider: ProviderSlack, Mode: ModeExisting, Channel: "team-acme", SummarizeHistory: new(false)}
 }
 
 func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *testing.T) {
@@ -85,7 +86,7 @@ func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *t
 		t.Fatal(err)
 	}
 	agent := agentOf(member, t)
-	first, err := e.store.Link(agent, RecordDeal, e.deal, slackLink("team-acme"))
+	first, err := e.store.Link(agent, RecordDeal, e.deal, acmeSlackLink())
 	if err != nil {
 		t.Fatalf("the member's agent could not link a channel the member can see: %v", err)
 	}
@@ -93,7 +94,7 @@ func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *t
 	if err := e.store.Unlink(agent, RecordDeal, e.deal); err != nil {
 		t.Fatalf("the agent could not remove the paused link: %v", err)
 	}
-	again, err := e.store.Link(agent, RecordDeal, e.deal, slackLink("team-acme"))
+	again, err := e.store.Link(agent, RecordDeal, e.deal, acmeSlackLink())
 	if err != nil {
 		t.Fatalf("the agent could not link the channel again after removing the paused link: %v", err)
 	}
@@ -143,7 +144,7 @@ func TestAnAgentWhosePassportMayNotSendCannotLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	writer := agentOf(member, t, principal.ScopeRead, principal.ScopeWrite)
-	if _, err := e.store.Link(writer, RecordDeal, e.deal, slackLink("team-acme")); !errors.Is(err, apperrors.ErrScopeExceeded) {
+	if _, err := e.store.Link(writer, RecordDeal, e.deal, acmeSlackLink()); !errors.Is(err, apperrors.ErrScopeExceeded) {
 		t.Fatalf("a passport without send linked through the member's account: %v", err)
 	}
 }
@@ -151,8 +152,8 @@ func TestAnAgentWhosePassportMayNotSendCannotLink(t *testing.T) {
 func TestAnAgentIsRefusedTheLinkItsMemberCouldNotMake(t *testing.T) {
 	e := agentLinkEnv(t)
 	member := e.editor()
-	_, humanErr := e.store.Link(member, RecordDeal, e.deal, slackLink("team-acme"))
-	_, agentErr := e.store.Link(agentOf(member, t), RecordDeal, e.deal, slackLink("team-acme"))
+	_, humanErr := e.store.Link(member, RecordDeal, e.deal, acmeSlackLink())
+	_, agentErr := e.store.Link(agentOf(member, t), RecordDeal, e.deal, acmeSlackLink())
 	if !errors.Is(humanErr, messaging.ErrUnauthorized) || !errors.Is(agentErr, messaging.ErrUnauthorized) {
 		t.Fatalf("without the member's own account both must be refused alike: member %v, agent %v", humanErr, agentErr)
 	}
@@ -167,7 +168,7 @@ func TestWorkThatActsForNoMemberCannotLinkThroughAPersonalAccount(t *testing.T) 
 	p := actorOf(member, t)
 	p.Type, p.ID, p.OnBehalfOf = principal.PrincipalAgent, "agent:automatic", p.UserID
 	automatic := principal.WithActor(member, p)
-	if _, err := e.store.Link(automatic, RecordDeal, e.deal, slackLink("team-acme")); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := e.store.Link(automatic, RecordDeal, e.deal, acmeSlackLink()); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("passportless work linked through a member's personal account: %v", err)
 	}
 }
