@@ -875,6 +875,23 @@ it("moves a row from its grip with the arrow keys, says where it landed, and kee
   ).toEqual(["head", "stage-q", "stage-p", "stage-d", "stage-w", "stage-l"]);
 });
 
+it("walks a row down one place per press and stops above the closing rows", async () => {
+  const user = userEvent.setup();
+  render(<Ladder />);
+  screen.getByRole("button", { name: "Move Qualified, 1 of 3" }).focus();
+  await user.keyboard("{ArrowDown}");
+  expect(screen.getByRole("button", { name: "Move Qualified, 2 of 3" })).toBe(
+    document.activeElement,
+  );
+  await user.keyboard("{ArrowDown}{ArrowDown}");
+  expect(screen.getByRole("button", { name: "Move Qualified, 3 of 3" })).toBe(
+    document.activeElement,
+  );
+  expect(
+    screen.getAllByRole("row").map((row) => row.dataset.testid ?? "head"),
+  ).toEqual(["head", "stage-d", "stage-p", "stage-q", "stage-w", "stage-l"]);
+});
+
 // happy-dom lays every row out at zero height, so a pointer at 100 is below
 // them all. The carried row goes as far down as its run lets it.
 const carry = (name: string) => {

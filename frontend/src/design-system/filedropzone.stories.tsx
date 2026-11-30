@@ -100,6 +100,7 @@ export const Dragover: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: drag, a real DataTransfer held over the zone
     const canvas = within(canvasElement);
     // The drag handlers live on the input, which covers the whole zone.
     //

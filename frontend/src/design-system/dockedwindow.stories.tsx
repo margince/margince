@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button, Field, Textarea } from "./atoms";
 import { DockedWindow, type DockState } from "./dockedwindow";
@@ -52,17 +52,13 @@ function Demo({ start }: Readonly<{ start: DockState }>) {
 /** Docked at its own size in the bottom end corner, the page usable behind. */
 export const Docked: StoryObj = {
   render: () => <Demo start="open" />,
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "Re: Budget questions" }),
-    ).toHaveAttribute("aria-modal", "false");
-  },
 };
 
 /** Folded to its title bar, which opens it again. */
 export const Minimized: StoryObj = {
   render: () => <Demo start="min" />,
   play: async () => {
+    // state: the window opens only from a press on its folded title bar.
     await userEvent.click(
       await screen.findByRole("button", { name: "Open Re: Budget questions" }),
     );

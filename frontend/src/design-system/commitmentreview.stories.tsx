@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { browserZone } from "../format/timezone";
 import { en as englishCopy } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
@@ -12,9 +12,14 @@ const meta: Meta<typeof CommitmentReview> = {
   title: "Components/AI and provenance/Commitment review",
   component: CommitmentReview,
   play: async ({ canvasElement, args }) => {
+    // state: the review folds shut and no prop opens it.
     if (args.decisions?.some((decision) => !decision.current_work)) {
-      await userEvent.click(
-        within(canvasElement).getByText(englishCopy["commitment.review.title"]),
+      const title = within(canvasElement).getByText(
+        englishCopy["commitment.review.title"],
+      );
+      await userEvent.click(title);
+      await waitFor(() =>
+        expect(title.closest("details")).toHaveAttribute("open"),
       );
     }
   },

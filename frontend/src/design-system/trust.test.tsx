@@ -1,5 +1,10 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -343,6 +348,22 @@ describe("the source an evidence chip names", () => {
     const toggle = container.querySelector(".evidence-chip-toggle");
     expect(toggle?.textContent).toBe("lead");
     expect(toggle?.getAttribute("title")).toBe(LEAD_REF);
+  });
+
+  it("opens a compact chip's quotation from its toggle, and says so on the toggle", () => {
+    render(
+      <EvidenceChip
+        collapsed
+        evidence={{ snippet: "…shall we sync next week?…", source: "email" }}
+      />,
+    );
+    const toggle = screen.getByRole("button", { name: /^Evidence from/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(/shall we sync next week/)).toBeTruthy();
   });
 
   it("shows a source somebody wrote exactly as written, tooltip and all", () => {

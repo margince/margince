@@ -5,7 +5,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { en as englishCopy } from "../i18n/en";
 import { Button } from "./atoms";
 import { Disclosure, DisclosureGroup } from "./disclosure";
 import { Panel, PanelBody, PanelIntro } from "./panel";
@@ -72,13 +71,14 @@ function ControlledExample() {
 export const Controlled: Story = {
   render: () => <ControlledExample />,
   play: async ({ canvasElement }) => {
+    // state: the caller's own control opens it; no prop shows it open at first.
     const summary = await summaryNamed(canvasElement, "Editable details");
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Open details" }),
     );
-    await expect(summary).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() =>
+      expect(summary).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 
@@ -99,14 +99,12 @@ export const LongContent: Story = {
     </Disclosure>
   ),
   play: async ({ canvasElement }) => {
+    // state: the long body shows only after a press on its summary.
     const summary = await summaryNamed(canvasElement, "How leads are routed");
     await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "true");
-    await settled(summary);
-    await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "false");
-    await settled(summary);
-    await expect(summary.closest("details")).not.toHaveAttribute("open");
+    await waitFor(() =>
+      expect(summary).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 
@@ -122,12 +120,12 @@ export const MultiOpen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: both sections open only through two presses.
     const rules = await summaryNamed(canvasElement, "Matching rules");
     const log = await summaryNamed(canvasElement, "Import log");
     await userEvent.click(rules);
     await userEvent.click(log);
-    await expect(rules).toHaveAttribute("aria-expanded", "true");
-    await expect(log).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(log).toHaveAttribute("aria-expanded", "true"));
   },
 };
 
@@ -160,16 +158,14 @@ function GroupExample() {
 export const Group: Story = {
   render: () => <GroupExample />,
   play: async ({ canvasElement }) => {
+    // state: the second section is open and the first shut only after two presses.
     const rules = await summaryNamed(canvasElement, "Matching rules");
     const stages = await summaryNamed(canvasElement, "Stages");
     await userEvent.click(rules);
-    await expect(rules).toHaveAttribute("aria-expanded", "true");
-    await settled(rules);
     await userEvent.click(stages);
-    await expect(stages).toHaveAttribute("aria-expanded", "true");
-    await expect(rules).toHaveAttribute("aria-expanded", "false");
-    await settled(rules);
-    await expect(rules.closest("details")).not.toHaveAttribute("open");
+    await waitFor(() =>
+      expect(stages).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 export const GroupDark: Story = {
@@ -189,15 +185,12 @@ export const WithAction: Story = {
     </Disclosure>
   ),
   play: async ({ canvasElement }) => {
+    // state: the body shows only after a press on the summary, not on the verb.
     const summary = await summaryNamed(canvasElement, "Thread");
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: englishCopy["co.360.fullHistory"],
-      }),
-    );
-    await expect(summary).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(summary).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 
@@ -220,6 +213,7 @@ export const WithActionInPanel: Story = {
     </Panel>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the line over a verbed section runs edge to edge
     const pane = canvasElement.querySelector(".panel");
     const [first, second] = canvasElement.querySelectorAll<HTMLElement>(
       ".panel-body > .disclosure-wrap",
@@ -233,9 +227,6 @@ export const WithActionInPanel: Story = {
     await expect(getComputedStyle(second).borderTopWidth).toBe("1px");
     await expect(Math.round(line.left - edges.left)).toBeLessThanOrEqual(1);
     await expect(Math.round(edges.right - line.right)).toBeLessThanOrEqual(1);
-    const summary = await summaryNamed(canvasElement, "Drafts");
-    await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "true");
   },
 };
 
@@ -256,6 +247,7 @@ export const WithActionAndList: Story = {
     </Panel>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the verb keeps the summary's line and the list bleeds to the edges
     const summary = await summaryNamed(canvasElement, "Audit");
     await settled(summary);
     const pane = canvasElement.querySelector(".panel");

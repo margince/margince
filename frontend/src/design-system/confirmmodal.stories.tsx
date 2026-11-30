@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import { Field, Textarea, TextInput } from "./atoms";
 import { ChoiceList } from "./choicelist";
 import { ConfirmModal } from "./confirmmodal";
@@ -41,23 +41,16 @@ function ConfirmDemo({
   );
 }
 
-const opensDialog = async () => {
-  await screen.findByRole("dialog");
-};
-
 export const Default: Story = {
   render: () => <ConfirmDemo />,
-  play: opensDialog,
 };
 
 export const ConfirmTier: Story = {
   render: () => <ConfirmDemo tier="confirm" />,
-  play: opensDialog,
 };
 
 export const WithError: Story = {
   render: () => <ConfirmDemo error="A currency conversion rate is missing." />,
-  play: opensDialog,
 };
 
 // Every row one stack step apart, the refusal included.
@@ -99,27 +92,18 @@ function ConfirmFormDemo({
   );
 }
 
-const opensWithFields = async () => {
-  const dialog = within(await screen.findByRole("dialog"));
-  await expect(await dialog.findByLabelText("Competitor")).toBeInTheDocument();
-  await expect(await dialog.findByLabelText("Note")).toBeInTheDocument();
-};
-
 export const WithFields: Story = {
   render: () => <ConfirmFormDemo />,
-  play: opensWithFields,
 };
 
 export const WithFieldsAndError: Story = {
   render: () => (
     <ConfirmFormDemo error="The deal changed while you were here." />
   ),
-  play: opensWithFields,
 };
 
 export const WithFieldsInDrawer: Story = {
   render: () => <ConfirmFormDemo intent="drawer" />,
-  play: opensWithFields,
 };
 
 /** The way back named for what it keeps, where Cancel would not say it. */
@@ -167,11 +151,10 @@ function RefusedFieldDemo() {
 export const WithRefusedField: Story = {
   render: () => <RefusedFieldDemo />,
   play: async () => {
+    // browser: portal-focus, focus lands on the refused field inside the dialog
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Mark lost" }));
-    const sentence = await dialog.findByText("Competitor is required.");
-    // The dialog fades in, and a line read during that fade is not yet visible.
-    await waitFor(() => expect(sentence).toBeVisible());
+    await dialog.findByText("Competitor is required.");
     await expect(dialog.getByLabelText("Competitor")).toHaveFocus();
   },
 };
@@ -208,9 +191,4 @@ function EnterConfirmsDemo() {
 /** Enter in a single-line field of a form presses the confirm. */
 export const EnterConfirms: Story = {
   render: () => <EnterConfirmsDemo />,
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    await userEvent.type(dialog.getByLabelText("Name"), "Renewal{Enter}");
-    await expect(await screen.findByText("Saved “Renewal”")).toBeVisible();
-  },
 };

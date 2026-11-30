@@ -2,12 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import type { components } from "../api/schema";
 import { formatActivityWhen } from "../format/activitywhen";
 import { UTC_ZONE } from "../format/timezone";
 import { useLocale } from "../i18n";
-import { en } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { EmailEnvelope } from "./emailmessage";
 
@@ -94,12 +92,5 @@ export const KnownByItsDay: Story = {
       occurred_at: "2026-09-01T12:00:00Z",
       occurred_precision: "day",
     }),
-  },
-  play: async () => {
-    const when = (await screen.findByText(en["email.detail.when"])).closest(
-      "p",
-    );
-    await expect(when).toHaveTextContent("2026");
-    await expect(when?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   },
 };

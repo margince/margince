@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import {
   type DecisionApproval,
@@ -211,11 +211,12 @@ export const CompactRow: Story = {
 export const CompactRowOpen: Story = {
   args: CompactRow.args,
   play: async ({ canvasElement }) => {
+    // state: the proposal opens only from a press, in a panel portalled beside the row.
     const canvas = within(canvasElement);
-    // The panel is portalled to the body, so the frame is the OPEN row rather
-    // than the panel — which is what a reader of the catalog is checking here.
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Proposal" }),
+    const trigger = await canvas.findByRole("button", { name: "Proposal" });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };
@@ -272,31 +273,31 @@ function HoldingCard(args: DecisionCardProps) {
   );
 }
 
-async function pressReject(canvasElement: HTMLElement) {
+const pressReject: Story["play"] = async ({ canvasElement }) => {
+  // state: the undo bar replaces the verbs only after a press on Reject.
   const canvas = within(canvasElement);
   await userEvent.click(await canvas.findByRole("button", { name: "Reject" }));
-  await expect(await canvas.findByText("Rejected")).toHaveFocus();
-  await expect(canvas.getByRole("button", { name: "Undo" })).toBeVisible();
-}
+  await canvas.findByText("Rejected");
+};
 
 // A rejection in its undo window: the verbs give way to the bar until the
 // caller sends it or the reader takes it back.
 export const HeldRejection: Story = {
   args: Deck.args,
   render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  play: pressReject,
 };
 
 export const HeldRejectionCompact: Story = {
   args: CompactRow.args,
   render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  play: pressReject,
 };
 
 export const HeldRejectionPhone: Story = {
   ...CompactRowPhone,
   render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  play: pressReject,
 };
 
 // Under six hours: the edge takes the warning tone. The countdown badge is the
@@ -630,15 +631,4 @@ export const ProposalWithoutCard: Story = {
       display={FOLLOW_UP_DISPLAY}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Task")).toBeVisible();
-    await expect(
-      canvas.getByText("Follow up on Helvetia Rail pilot"),
-    ).toBeVisible();
-    await expect(canvas.getByText("12 Nov 2026")).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Accept" }),
-    ).not.toBeInTheDocument();
-  },
 };

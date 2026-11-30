@@ -56,6 +56,7 @@ export const Idle: Story = {};
  *  would be the surface congratulating itself. */
 export const Copied: Story = {
   play: async ({ canvasElement }) => {
+    // state: the Copied word shows only after a press whose write the clipboard took.
     const clipboard = stubClipboard("accepts");
     try {
       await userEvent.click(
@@ -76,6 +77,7 @@ export const Copied: Story = {
  */
 export const Refused: Story = {
   play: async ({ canvasElement }) => {
+    // browser: keys, Shift+Tab reaches the text with all of it selected.
     // Put back whatever this browser had: the catalog renders many stories on
     // one page, and a clipboard taken away for good would make the next surface
     // that copies fail for a reason nobody could find here.
@@ -117,6 +119,7 @@ export const Glyph: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the glyph's name turns only after a press whose write the clipboard took.
     const clipboard = stubClipboard("accepts");
     try {
       await userEvent.click(

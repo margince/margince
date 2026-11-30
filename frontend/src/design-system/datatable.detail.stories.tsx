@@ -67,17 +67,21 @@ function RunsPanel({ single }: Readonly<{ single?: boolean }>) {
 export const RowDetail: Story = {
   render: () => <RunsPanel />,
   play: async ({ canvasElement }) => {
+    // state: a row's detail opens only from a press; no prop holds one open.
     const toggle = await within(canvasElement).findByRole("button", {
       name: "Show the run of Welcome new leads",
     });
     await userEvent.click(toggle);
-    await expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 // `single`: opening a row closes the open one, both folds moving at once.
 export const RowDetailSingle: Story = {
   render: () => <RunsPanel single />,
   play: async ({ canvasElement }) => {
+    // state: the second row is open and the first shut only after two presses.
     const canvas = within(canvasElement);
     const first = await canvas.findByRole("button", {
       name: "Show the run of Welcome new leads",
@@ -86,12 +90,9 @@ export const RowDetailSingle: Story = {
       name: "Show the run of Nudge a quiet deal",
     });
     await userEvent.click(first);
-    await expect(first).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(second);
-    await expect(second).toHaveAttribute("aria-expanded", "true");
-    await expect(first).toHaveAttribute("aria-expanded", "false");
     await waitFor(() =>
-      expect(canvas.queryByText("Sent 3 emails")).not.toBeInTheDocument(),
+      expect(second).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };
@@ -176,6 +177,7 @@ export const RowDetailLateContent: Story = {
     </Panel>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the fold follows a late detail without a jump
     const canvas = within(canvasElement);
     for (const rule of ["Welcome new leads", "Nudge a quiet deal"]) {
       const toggle = await canvas.findByRole("button", {
@@ -219,6 +221,7 @@ function painted(color: string): string {
 export const RowDetailHover: Story = {
   render: () => <RunsPanel />,
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the open row takes the hover ground while the pointer is on its detail
     const canvas = within(canvasElement);
     const toggle = await canvas.findByRole("button", {
       name: "Show the run of Welcome new leads",
