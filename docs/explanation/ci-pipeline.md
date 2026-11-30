@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh -->
+<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache -->
 # CI pipeline
 
 The merge gate as GitHub Actions. The workflow is
@@ -355,21 +355,22 @@ before it compiles.
 and never refreshed. Every later run logs `Cache hit occurred on the primary key … not saving cache`, and
 loads that first snapshot forever.
 
-- On this repo, that blob is **about 25 MB**, while a warm Go build cache is **about 550 MB**. So the
-  module cache was loaded, and the build cache was not.
-- Every Go job of a backend run compiled the module from the start: the shards, the merge gate, the
-  coverage pass, `live-boot` and `govulncheck`.
-- setup-go still owns the module cache; this action owns the build cache beside it.
+- The entry holds the build cache the first job to miss had at its end. That can be a few MB,
+  or a whole compile that this action then restores a second time.
+- On the runner, setup-go still owns the module cache, and this action owns the build cache beside it.
+  In the [CI image](ci-image.md), setup-go caches nothing, and
+  [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
+  modules alone.
 
 Three kinds exist. A build tag and coverage code change the package builds, and only the
 dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
-| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, `vuln`, and the [CI image](ci-image.md) jobs when they run on the runner |
+| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
 | `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
 | `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
-| `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build`, and every shard for the tools it runs with `go run` |
+| `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
 
@@ -384,7 +385,7 @@ Three limits shaped that, and each rules out a choice that looks less hard:
   then the default branch. A `merge_group` ref is removed later, so an entry saved there reaches no PR
   lane. So the write runs on `main` and `develop`, the branches pull requests merge into.
 - **The writer cannot run on each push.** Seeding a kind is a side effect of compiling. The `plain` job
-  runs a full `make check-backend`, and the `integration` job builds the test binaries and runs a shard from them against a live Postgres. At
+  runs a full `make check-backend`, and the `integration` job builds the test binaries. At
   about 80 merges a day, that pair would run about 80 times and mostly cancel itself. Paced to one run
   in three hours, pushes start at most 8 a day.
 - **A stale entry is not a wrong entry.** Go's build cache is keyed by content, and the key falls back

@@ -177,16 +177,10 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      # The test binaries come from the build job, but a shard still needs Go and
-      # this cache. It checks the binaries against its checkout with `go list`
-      # and the toolchain's version, and it runs gen-composition and
-      # tools/sql-census. Those builds are in the `integration` flavour that
-      # cache-warm.yml writes; without it each shard compiles them from cold.
-      - name: Restore the Go build cache
-        id: go-cache
-        uses: ./.github/actions/go-build-cache
-        with:
-          flavor: integration
+      # The test binaries and cmd/migrate come from the build job. A shard still
+      # needs Go to check the binaries against its checkout with `go list`, and
+      # to compile gen-composition and tools/sql-census. Those two compile
+      # cold faster than the `integration` build cache restores.
       - name: Expose the results service to the next steps
         uses: ./.github/actions/results-service-env
       # The same compose stack dev machines use (docker-compose.dev.yml:

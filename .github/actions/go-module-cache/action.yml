@@ -1,0 +1,27 @@
+name: go-module-cache
+description: >-
+  Restore the Go module cache in a job that runs in the CI image, and save it
+  when this tree's dependencies have no entry yet.
+
+# setup-go caches GOMODCACHE and GOCACHE as one entry, written once per go.sum by
+# the first job to miss. When that job compiled, the entry holds its whole build
+# cache, which go-build-cache then restores a second time. A job in the image
+# turns setup-go's cache off and loads the modules here instead.
+#
+# No restore-keys: the module cache only grows, so an entry seeded from an older
+# one carries every superseded version along. A go.sum change costs the first job
+# one download from the proxy, as it did under setup-go.
+
+runs:
+  using: composite
+  steps:
+    - name: Find the module cache
+      id: path
+      shell: bash
+      run: echo "path=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Go module cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.path.outputs.path }}
+        key: go-mod-in-image-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', 'go.work.sum') }}

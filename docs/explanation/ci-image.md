@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/ci-image .github/actions/ci-image .github/workflows/lint-cache.yml scripts/ci-image-context.sh scripts/ci-image-digest.sh scripts/gate-tools-recipe.sh scripts/check-image-pins.sh -->
+<!-- describes: .github/ci-image .github/actions/ci-image .github/workflows/lint-cache.yml scripts/ci-image-context.sh scripts/ci-image-digest.sh scripts/gate-tools-recipe.sh scripts/check-image-pins.sh .github/actions/go-module-cache -->
 # The CI image
 
 Both parts of `deterministic-gates` and of `backend-lint`, the jobs of the frontend lane and `uat` run
@@ -94,8 +94,8 @@ While the package needs a login to pull, every such run builds again.
 
 An empty name runs each job on the runner. The steps marked
 `if: needs.ci-image.outputs.pinned-image == ''` then install what the image would hold: Go, the gate
-binaries, pnpm and Chromium. In the image, setup-go and setup-node get no version, use the tools in
-the image, and only restore their caches. An image that needs a login to pull gives the same empty
+binaries, pnpm and Chromium. In the image, setup-go and setup-node get no version and use the tools in
+the image. setup-node only restores its cache, and setup-go caches nothing. An image that needs a login to pull gives the same empty
 name. So `ci` is correct with or without the image, and only slower without it.
 
 `scripts/check-image-pins.sh` admits that one job output as a `container:`, read as it is or behind a
@@ -117,6 +117,9 @@ the image both differ from a bare runner, so an entry from one misses in the oth
 it is set. `cache-warm.yml` warms both: its `plain` job runs on the runner and, when the image can be
 pulled, again in it. `lint-cache.yml` lints in the image when it can, so its golangci entry is the one
 `backend-lint` reads.
+
+The Go module cache has an `in-image-` key of its own in `.github/actions/go-module-cache`. setup-go
+would save the build cache in the same entry.
 
 ## Which jobs stay on the runner
 
