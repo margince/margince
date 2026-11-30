@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { within } from "storybook/test";
 import {
   AccountMenuFrame,
   openThemeFlyout,
@@ -18,7 +19,11 @@ const meta: Meta<typeof FlyoutRow> = {
   title: "Shell/Account flyout row",
   component: FlyoutRow,
   parameters: { layout: "fullscreen" },
-  play: openThemeFlyout,
+  play: async (context) => {
+    // state: the flyout opens only by a press on its row inside the open menu
+    await openThemeFlyout(context);
+    await within(document.body).findByRole("group", { name: "Theme" });
+  },
   render: () => {
     stubSession();
     return <AccountMenuFrame />;
