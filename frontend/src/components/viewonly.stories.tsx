@@ -107,6 +107,7 @@ function Ownership({ contact }: Readonly<{ contact: Contact }>) {
 }
 
 async function openPill() {
+  // state: the panel opens only on a press of the access pill
   await userEvent.click(
     await screen.findByRole("button", { name: /Your access/ }),
   );
@@ -136,6 +137,7 @@ export const Open: Story = {
     );
   },
   play: async () => {
+    // state: the panel opens only on a press of the access pill
     await openPill();
     await expect(
       await screen.findByRole("button", {

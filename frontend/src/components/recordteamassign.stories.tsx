@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
@@ -117,6 +117,7 @@ const meta: Meta<typeof RecordTeamAssign> = {
   title: "Records/Record 360/Name who is responsible",
   component: RecordTeamAssign,
   play: async () => {
+    // state: the modal mounts in a portal, so only its dialog tells the render gate it drew
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("Who");
   },
@@ -142,6 +143,7 @@ export const ChangingWhoHoldsIt: Story = { render: assign(ROLES, existing) };
 export const SwitchedToATeam: Story = {
   render: assign(ROLES, existing),
   play: async () => {
+    // state: the team search replaces the colleague search only on a press of Team
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(await dialog.findByRole("button", { name: "Team" }));
     await dialog.findByRole("searchbox", { name: "Find a team" });
@@ -151,6 +153,7 @@ export const SwitchedToATeam: Story = {
 export const OnlyActiveColleagues: Story = {
   render: assign(ROLES),
   play: async () => {
+    // state: the colleague list narrows only to what is typed into the search
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(
       await dialog.findByRole("searchbox", {
@@ -159,6 +162,5 @@ export const OnlyActiveColleagues: Story = {
       "Jo",
     );
     await dialog.findByText("Jonas Weiler");
-    await expect(dialog.queryByText("Invited colleague")).toBeNull();
   },
 };

@@ -46,6 +46,7 @@ function stops(kind: "contact" | "lead", mayLift: boolean) {
 export const Correctable: Story = {
   render: () => stops("contact", true),
   play: async ({ canvasElement }) => {
+    // state: the stop reads only once its list has arrived
     await expect(
       within(canvasElement).findByText("“No newsletters, please”"),
     ).resolves.toBeVisible();

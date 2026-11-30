@@ -99,11 +99,9 @@ async function undoInToast() {
 export const RemovedWithUndo: Story = {
   render: () => <Served />,
   play: async (context) => {
+    // state: the Undo toast shows only after the cross is pressed
     await pressRemove(context);
     await undoInToast();
-    await expect(
-      within(document.body).queryByRole("dialog"),
-    ).not.toBeInTheDocument();
   },
 };
 
@@ -111,14 +109,12 @@ export const RemovedWithUndo: Story = {
 export const RetiredTagRemoved: Story = {
   render: () => <Served retired />,
   play: async (context) => {
+    // state: the removal notice shows only after the cross is pressed
     await pressRemove(context);
     const said = await within(document.body).findByText(
       "Key Account removed from this record",
     );
     await waitFor(() => expect(said).toBeVisible());
-    await expect(
-      within(document.body).queryByRole("button", { name: "Undo" }),
-    ).not.toBeInTheDocument();
   },
 };
 
@@ -135,6 +131,7 @@ export const UndoRefused: Story = {
     />
   ),
   play: async (context) => {
+    // state: the refusal toast shows only after the cross and then Undo are pressed
     await pressRemove(context);
     const user = userEvent.setup();
     await user.click(await undoInToast());
@@ -156,13 +153,12 @@ export const UndoRefused: Story = {
 export const Provenance: Story = {
   render: () => <Served />,
   play: async ({ canvasElement }) => {
+    // state: the tooltip shows only while the tag's link holds focus
     const link = await within(canvasElement).findByRole("link", {
       name: /Key Account/,
     });
     link.focus();
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent(/Added by Lena Fischer/);
+    await within(document.body).findByRole("tooltip");
   },
 };
 

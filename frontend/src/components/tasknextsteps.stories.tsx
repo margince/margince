@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import { WriteToProvider } from "../lib/writeto";
@@ -92,6 +92,7 @@ function Steps({
 }
 
 const offers = (name: string) => async () => {
+  // state: the verbs draw only once the task and its contact have loaded
   await within(document.body).findByRole("link", { name });
 };
 
@@ -107,6 +108,7 @@ const CALL: components["schemas"]["Activity"] = {
 export const ReachOut: Story = {
   render: () => <Steps />,
   play: async () => {
+    // state: the verbs draw only once the task and its contact have loaded
     await offers(en["record.verb.email"])();
     await within(document.body).findByRole("button", {
       name: en["task.next.copyNumber"],
@@ -118,6 +120,7 @@ export const ReachOut: Story = {
 export const ReplyByCall: Story = {
   render: () => <Steps task={CALL} />,
   play: async () => {
+    // state: the verbs draw only once the task and its contact have loaded
     await within(document.body).findByRole("button", {
       name: en["task.next.copyNumber"],
     });
@@ -155,6 +158,7 @@ export const NoAddress: Story = {
     />
   ),
   play: async () => {
+    // state: the verbs draw only once the task and its contact have loaded
     await within(document.body).findByText(en["task.next.noAddress"]);
   },
 };
@@ -172,6 +176,7 @@ export const ArchivedContact: Story = {
 export const OnALead: Story = {
   render: () => <Steps task={ON_LEAD} composer />,
   play: async () => {
+    // state: the verbs draw only once the task and its contact have loaded
     await within(document.body).findByRole("button", {
       name: en["task.next.draftEmail"],
     });
@@ -192,6 +197,7 @@ export const OnAClosedLead: Story = {
     />
   ),
   play: async () => {
+    // state: the verbs draw only once the task and its contact have loaded
     await within(document.body).findByText(en["lead.terminalReadOnly"]);
   },
 };
@@ -225,9 +231,13 @@ export const EmailAsMenuLine: Story = {
     </StoryProviders>
   ),
   play: async () => {
-    const links = await within(document.body).findAllByRole("link", {
-      name: en["record.verb.email"],
-    });
-    if (links.length !== 2) throw new Error("both Email verbs draw");
+    // state: both Email verbs draw only once the contact has loaded
+    await waitFor(() =>
+      expect(
+        within(document.body).getAllByRole("link", {
+          name: en["record.verb.email"],
+        }),
+      ).toHaveLength(2),
+    );
   },
 };

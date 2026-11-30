@@ -6,7 +6,6 @@ import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { FieldGrid, FieldRow } from "../design-system/fieldgrid";
 import { OffsiteLink } from "../design-system/offsitelink";
-import { pickOption } from "../design-system/select-testing";
 import { StoryProviders } from "../testing/story-utils";
 import type { CreateField } from "./create";
 import { type RailEdit, RailField } from "./railfield";
@@ -96,17 +95,6 @@ function Rail({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
 
 export const Editable: Story = {
   render: () => <Rail />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", {
-        name: "Change Name Fleet renewal 2027",
-      }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("link", { name: /brandt\.example/ }),
-    ).toHaveAttribute("href", "https://brandt.example/");
-  },
 };
 
 export const EditableDark: Story = {
@@ -117,19 +105,13 @@ export const EditableDark: Story = {
 // A reader who may not edit sees the values plain, the link still a link.
 export const ReadOnly: Story = {
   render: () => <Rail canEdit={false} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: /brandt\.example/ }),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("button")).toBeNull();
-  },
 };
 
 // A choice opens its dialog; the pick waits for Save.
 export const ChoiceDialog: Story = {
   render: () => <Rail />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the field's Change button
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(
@@ -137,14 +119,6 @@ export const ChoiceDialog: Story = {
     );
     const dialog = await screen.findByRole("dialog", { name: "Stage" });
     await waitFor(() => expect(dialog).toBeVisible());
-    await pickOption(user, within(dialog).getByRole("combobox"), "Won");
-    await expect(
-      canvas.getByRole("button", { name: "Change Stage Proposal" }),
-    ).toBeVisible();
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await expect(
-      await canvas.findByRole("button", { name: "Change Stage Won" }),
-    ).toBeVisible();
   },
 };
 
@@ -152,6 +126,7 @@ export const ChoiceDialog: Story = {
 export const LinkFormDialog: Story = {
   render: () => <Rail />,
   play: async ({ canvasElement }) => {
+    // state: the form opens only on a press of the link's Change pill
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(

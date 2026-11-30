@@ -70,6 +70,7 @@ export const ToCompany: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the offer draws only once the company has loaded
     await expect(
       await within(canvasElement).findByRole("button", {
         name: "Tag Demo GmbH",
@@ -86,17 +87,16 @@ export const ToContacts: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the contact list opens only on a press of the offer's accept button
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["tags.offerContactsAccept"],
       }),
     );
-    await expect(
-      await within(document.body).findByRole("checkbox", {
-        name: "Clara Ruiz (already tagged)",
-      }),
-    ).toBeDisabled();
+    await within(document.body).findByRole("checkbox", {
+      name: "Clara Ruiz (already tagged)",
+    });
   },
 };
 

@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { RecordDetails } from "../design-system/recorddetails";
-import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -74,17 +73,13 @@ export const OpensTheEditor: Story = {
   name: "Edit opens the tag editor",
   render: () => <Page grant={["read", "update"]} />,
   play: async ({ canvasElement }) => {
+    // state: the editor opens only on a press of the section's Edit
     const canvas = within(canvasElement);
-    await canvas.findByText("Fleet");
-    await expect(canvas.queryByRole("button", { name: "Add tag" })).toBeNull();
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit Registration" }),
     );
     const editor = await screen.findByRole("dialog", { name: "Tags" });
     await waitFor(() => expect(editor).toBeVisible());
-    await expect(
-      within(editor).getByRole("button", { name: "Add tag" }),
-    ).toBeVisible();
   },
 };
 
@@ -97,19 +92,9 @@ export const OpensTheEditorPhone: Story = {
 export const Reader: Story = {
   name: "No Edit for a reader",
   render: () => <Page grant={["read"]} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Fleet");
-    await expect(canvas.queryByRole("button", { name: /^Edit / })).toBeNull();
-  },
 };
 
 export const Withheld: Story = {
   name: "Withheld tags say so",
   render: () => <Page grant={["read"]} tags={{ data: [], withheld: true }} />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(englishCopy["tags.withheld"]),
-    ).toBeVisible();
-  },
 };

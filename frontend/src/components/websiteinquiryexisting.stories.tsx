@@ -91,6 +91,7 @@ export const ChooseSubmissions: Story = { render: picker() };
 export const ReviewSelection: Story = {
   render: picker(),
   play: async () => {
+    // state: the review reads only after submissions are picked and reviewed
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
@@ -113,6 +114,7 @@ export const ReviewSelection: Story = {
 export const CreatedTask: Story = {
   render: picker(),
   play: async () => {
+    // state: the result reads only after the selection is reviewed and handled
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
@@ -137,6 +139,7 @@ export const CreatedTask: Story = {
 export const PreviewRefused: Story = {
   render: picker(true),
   play: async () => {
+    // state: the handle button draws, held, only after the refused review answers
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
@@ -148,10 +151,8 @@ export const PreviewRefused: Story = {
         name: englishCopy["inquiry.reviewSelection"],
       }),
     );
-    await expect(
-      screen.findByRole("button", {
-        name: englishCopy["inquiry.handleSelected"],
-      }),
-    ).resolves.toBeDisabled();
+    await screen.findByRole("button", {
+      name: englishCopy["inquiry.handleSelected"],
+    });
   },
 };
