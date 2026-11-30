@@ -13,6 +13,7 @@ package compose
 // agreeing with.
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -67,6 +69,7 @@ type attentionDecay struct {
 	pool  *pgxpool.Pool
 	store *contacts.Store
 	now   func() time.Time
+	caps  laneScanCaps
 }
 
 // quietSuggestionCeilingDays: a silence longer than this leaves the Worklist;
@@ -93,7 +96,7 @@ func (d attentionDecay) Lapsed(
 		QuietBefore:  now.AddDate(0, 0, -(relstrength.QuietDays - 1)),
 		TouchedAfter: quietCeilingFrom(now),
 		AsOf:         now,
-		Limit:        decayCandidateCap * decayCandidatePages,
+		Limit:        d.caps.decayPage() * d.caps.decayPageCount(),
 		// Contacts this reader set aside, and senders capture judged
 		// personal, an advisor or noise, are removed before the cap. Each
 		// module renders the rule over its own table, and search takes it as
@@ -128,7 +131,7 @@ func (d attentionDecay) Lapsed(
 			return err
 		}
 		exhausted = len(quiet) < read.Limit
-		for page := range slices.Chunk(quiet, decayCandidateCap) {
+		for page := range slices.Chunk(quiet, d.caps.decayPage()) {
 			if len(lapsed) >= decayLaneCap {
 				exhausted = false
 				break
@@ -431,3 +434,18 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 	}
 	return out, nil
 }
+
+// newAttentionService is the feed at its production scan bounds.
+func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
+}
+
+// laneScanCaps lowers the feed's scan bounds, so a test crosses one by seeding a
+// few rows past it rather than the whole production bound. Zero keeps the constant.
+type laneScanCaps struct {
+	slipping, decayCandidates, decayPages, decisionCensus int
+}
+
+func (c laneScanCaps) slippingLimit() int  { return cmp.Or(c.slipping, slippingScanLimit) }
+func (c laneScanCaps) decayPage() int      { return cmp.Or(c.decayCandidates, decayCandidateCap) }
+func (c laneScanCaps) decayPageCount() int { return cmp.Or(c.decayPages, decayCandidatePages) }
