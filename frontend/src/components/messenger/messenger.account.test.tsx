@@ -26,7 +26,7 @@ function account(provider: MessengerProvider, manageProviders: boolean) {
 }
 
 it.each<MessengerProvider>(["dispact", "slack", "teams"])(
-  "takes an administrator to provider setup from an unavailable %s account",
+  "takes a member to Messenger connection settings from an unavailable %s account",
   async (provider) => {
     const user = userEvent.setup();
     account(provider, true);
@@ -34,15 +34,15 @@ it.each<MessengerProvider>(["dispact", "slack", "teams"])(
       await screen.findByRole("button", { name: en["messenger.settings"] }),
     );
     expect(parseHash(window.location.hash)).toEqual(
-      settingsHref("integrations", "telegram"),
+      settingsHref("connections", "messenger"),
     );
   },
 );
 
-it("explains missing setup without offering installation controls to a rep", async () => {
+it("offers a rep the personal settings link when setup is unavailable", async () => {
   account("dispact", false);
   expect(await screen.findByText(en["messenger.appMissing"])).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: en["messenger.settings"] }),
-  ).toBeNull();
+    screen.getByRole("button", { name: en["messenger.settings"] }),
+  ).toBeVisible();
 });

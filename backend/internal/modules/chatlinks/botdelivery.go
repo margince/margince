@@ -211,7 +211,7 @@ func knownBotRefusal(err error) bool {
 
 func holdPostingLinkTx(ctx context.Context, tx pgx.Tx, link Link) error {
 	var posting bool
-	if err := tx.QueryRow(ctx, `SELECT NOT post_disabled AND post_supported AND status='active' FROM chat_link WHERE id=@id AND archived_at IS NULL AND connection_id=@connection AND version=@version AND deal_id IS NOT DISTINCT FROM @deal AND project_id IS NOT DISTINCT FROM @project AND company_id IS NOT DISTINCT FROM @company FOR SHARE`, pgx.StrictNamedArgs{"id": link.ID, connectionKey: link.ConnectionID, versionKey: link.Version, "deal": link.DealID, "project": link.ProjectID, "company": link.CompanyID}).Scan(&posting); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT NOT post_disabled AND post_supported AND status='active' AND last_post_error IS DISTINCT FROM @review_required FROM chat_link WHERE id=@id AND archived_at IS NULL AND connection_id=@connection AND version=@version AND deal_id IS NOT DISTINCT FROM @deal AND project_id IS NOT DISTINCT FROM @project AND company_id IS NOT DISTINCT FROM @company FOR SHARE`, pgx.StrictNamedArgs{"id": link.ID, connectionKey: link.ConnectionID, versionKey: link.Version, "review_required": PostReviewRequired, "deal": link.DealID, "project": link.ProjectID, "company": link.CompanyID}).Scan(&posting); err != nil {
 		return err
 	}
 	if !posting {

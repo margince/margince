@@ -11,14 +11,14 @@
       "covered": 63,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 1026,
+      "web_app_calls": 1022,
       "web_app_calls_open": 790,
       "web_app_calls_ask_first": 111,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 186,
-      "web_app_calls_covered": 49,
+      "web_app_calls_covered": 45,
       "parity_signed_in_percent": 76.8,
-      "parity_web_app_percent": 76.9
+      "parity_web_app_percent": 77.2
     },
     "open_with_no_web_app_call_found": 96,
     "parity_web_app_counting_covered_percent": 81.7,
@@ -769,14 +769,14 @@
       "covered": 23,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 104,
+      "web_app_calls": 100,
       "web_app_calls_open": 45,
       "web_app_calls_ask_first": 11,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 36,
-      "web_app_calls_covered": 23,
+      "web_app_calls_covered": 19,
       "parity_signed_in_percent": 43.5,
-      "parity_web_app_percent": 43.2,
+      "parity_web_app_percent": 45,
       "areas": [
         {
           "key": "capture_triage",
@@ -809,14 +809,14 @@
           "covered": 23,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 75,
+          "web_app_calls": 71,
           "web_app_calls_open": 20,
           "web_app_calls_ask_first": 7,
           "web_app_calls_pending": 0,
           "web_app_calls_security": 32,
-          "web_app_calls_covered": 23,
+          "web_app_calls_covered": 19,
           "parity_signed_in_percent": 27.2,
-          "parity_web_app_percent": 26.6
+          "parity_web_app_percent": 28.1
         },
         {
           "key": "finance_source",
@@ -15164,8 +15164,7 @@
       ],
       "group": "capture",
       "area": "connectors",
-      "state": "covered",
-      "web_app": "direct"
+      "state": "covered"
     },
     {
       "method": "GET",
@@ -15188,8 +15187,7 @@
       ],
       "group": "capture",
       "area": "connectors",
-      "state": "covered",
-      "web_app": "direct"
+      "state": "covered"
     },
     {
       "method": "GET",
@@ -15200,8 +15198,7 @@
       ],
       "group": "capture",
       "area": "connectors",
-      "state": "covered",
-      "web_app": "direct"
+      "state": "covered"
     },
     {
       "method": "GET",
@@ -15236,8 +15233,7 @@
       ],
       "group": "capture",
       "area": "connectors",
-      "state": "covered",
-      "web_app": "direct"
+      "state": "covered"
     },
     {
       "method": "GET",

@@ -5,6 +5,7 @@ import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../testing/story-utils";
 import { ChannelOutboundPreview } from "./channeloutboundpreview";
@@ -42,6 +43,7 @@ const meta = {
   decorators: [
     (Story) => {
       installFetchStub({
+        "GET /me": meRoute({ deal: ["read"] }),
         [`GET /channel-links/deal/${record}/delivery-preview`]: () =>
           jsonResponse(preview),
         [`GET /messenger/slack/deal/${record}/team`]: () =>

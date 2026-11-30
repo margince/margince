@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -69,7 +71,7 @@ func TestDispactPersonalConsentVerifiesIdentityAndCannotFollowAnotherInstallatio
 	}
 }
 
-func TestOutcomeHTTPUsesTheComposedFilerAndRefusesMissingPersonalConsent(t *testing.T) {
+func TestOutcomeHTTPRequiresTheLinkedChannelAndPersonalConsent(t *testing.T) {
 	e := integration.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	company := e.SeedCompany(t, "Pilot", &e.AdminUser)
@@ -77,10 +79,22 @@ func TestOutcomeHTTPUsesTheComposedFilerAndRefusesMissingPersonalConsent(t *test
 	WithChannelSurface()(&s, e.Pool)
 	WithChatLinks(nil, true, nil)(&s, e.Pool)
 	ctx := integration.OnSeat(e.Admin(), principal.SeatFull)
-	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"conversation_id":"PRIVATE","message_ids":["M1"]}`)).WithContext(ctx)
-	response := httptest.NewRecorder()
-	s.DraftMessengerOutcome(response, request, crmcontracts.MessengerProvider("slack"), crmcontracts.ChannelLinkRecordType("company"), crmcontracts.Id(company))
-	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "messenger_consent_required") {
-		t.Fatalf("outcome wiring did not check personal consent: %d %s", response.Code, response.Body.String())
+	check := func(wantStatus int, wantCode string) {
+		t.Helper()
+		request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"conversation_id":"PRIVATE","message_ids":["M1"]}`)).WithContext(ctx)
+		response := httptest.NewRecorder()
+		s.DraftMessengerOutcome(response, request, crmcontracts.MessengerProvider("slack"), crmcontracts.ChannelLinkRecordType("company"), crmcontracts.Id(company))
+		if response.Code != wantStatus || !strings.Contains(response.Body.String(), wantCode) {
+			t.Fatalf("outcome: got %d %s, want %d %s", response.Code, response.Body.String(), wantStatus, wantCode)
+		}
 	}
+	check(http.StatusNotFound, "channel_link_not_found")
+	connection := ids.NewV7()
+	e.WsExec(t, `INSERT INTO channel_connection (id, provider, channel_id, channel_label, credential_ref, status, connected_by)
+		VALUES (@id, 'slack', 'TEAM', 'Sales team', 'fixture', 'connected', @admin)`,
+		pgx.StrictNamedArgs{"id": connection, "admin": e.AdminUser})
+	e.WsExec(t, `INSERT INTO chat_link (id, connection_id, provider, channel_slug, channel_name, company_id, linked_by)
+		VALUES (@id, @connection, 'slack', 'PRIVATE', 'Pilot', @company, @admin)`,
+		pgx.StrictNamedArgs{"id": ids.NewV7(), "connection": connection, "company": company, "admin": e.AdminUser})
+	check(http.StatusConflict, "messenger_consent_required")
 }

@@ -5,10 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { Badge, Button, OverflowMenu } from "../design-system/atoms";
+import { Button } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { CopyAction } from "../design-system/clipboardcopy";
 import { ConfirmModal } from "../design-system/confirmmodal";
+import { ErrorLine } from "../design-system/errorline";
 import { OffsiteLink } from "../design-system/offsitelink";
 import {
   OverviewCard,
@@ -17,17 +18,10 @@ import {
 } from "../design-system/overviewcard";
 import { ProviderMark } from "../design-system/provider-mark";
 import { QueryStates } from "../design-system/querystates";
-import { Select } from "../design-system/select";
-import { SettingList, SettingRow } from "../design-system/settingrow";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { problemMessageOf, unwrap } from "../lib/problem";
-import {
-  isVerbosity,
-  LinkExistingDialog,
-  type Verbosity,
-  verbosityOptions,
-} from "./channellinkdialog";
+import { LinkExistingDialog } from "./channellinkdialog";
 import { ChannelSyncEnded } from "./channelsyncended";
 import { ChannelSyncHealth } from "./channelsynchealth";
 import { ChannelSyncSettings } from "./channelsyncsettings";
@@ -81,20 +75,7 @@ export function ChannelPanel({
   if (query.isPending || (state?.state === "off" && !state.last_sync))
     return null;
   return (
-    <OverviewCard
-      title={t("channelLink.title")}
-      action={
-        canEdit && state?.link ? (
-          <UnlinkVerb
-            record={ref}
-            channel={state.link}
-            // A paused channel has nothing left to tune, so Unlink is the
-            // card's one verb and stands in view.
-            inView={state.state === "paused"}
-          />
-        ) : undefined
-      }
-    >
+    <OverviewCard title={t("channelLink.title")}>
       <QueryStates query={query} pendingLabel={t("channelLink.title")}>
         {state?.last_sync && (
           <ChannelSyncEnded sync={state.last_sync} canEdit={canEdit} />
@@ -106,11 +87,18 @@ export function ChannelPanel({
           <LinkedBody
             record={ref}
             channel={state.link}
-            paused={state.state === "paused"}
+            paused={
+              state.state === "paused" || channelNeedsConfirmation(state.link)
+            }
+            postsBlocked={
+              state.sync?.delivery_error === "posting_review_required" ||
+              state.sync?.delivery_error === "audience_changed" ||
+              state.sync?.delivery_error === "access_lost"
+            }
             canEdit={canEdit}
           />
         )}
-        {state?.link && state.sync && (
+        {state?.link && state.sync && state.state !== "paused" && (
           <ChannelSyncHealth
             health={state.sync}
             reading={state.link.save_channel_updates !== false}
@@ -127,7 +115,7 @@ export function ChannelPanel({
 // sends a form state older than the one it was pressed on.
 function useLinkChannel(
   record: RecordRef,
-  onCreated: (invites: ChannelInvites | null) => void,
+  onCreated?: (invites: ChannelInvites | null) => void,
 ) {
   const t = useT();
   const qc = useQueryClient();
@@ -140,9 +128,9 @@ function useLinkChannel(
         }),
         t,
       ),
-    onSuccess: (answer, body) => {
-      if (body.mode === "create") onCreated(answer.invites ?? null);
-      void qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
+    onSuccess: async (answer, body) => {
+      if (body.mode === "create") onCreated?.(answer.invites ?? null);
+      await qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
     },
   });
 }
@@ -188,11 +176,9 @@ function UnlinkedBody({
 }>) {
   const t = useT();
   const link = useLinkChannel(record, onCreated);
-  const [existingOpen, setExistingOpen] = useState(false);
   const service = useMessengerService();
   const provider =
     service.data?.active_provider ?? service.data?.providers?.[0] ?? "dispact";
-  const linkable = useLinkableChannels(record, existingOpen, provider);
   const createFailed = link.isError && link.variables?.mode === "create";
   return (
     <>
@@ -225,9 +211,10 @@ function UnlinkedBody({
             </Button>
           )}
           {provider === "teams" && <p>{t("channelLink.createInTeams")}</p>}
-          <Button onClick={() => setExistingOpen(true)} aria-haspopup="dialog">
-            {t("channelLink.linkExisting")}
-          </Button>
+          <LinkRecordChannelAction
+            record={record}
+            label={t("channelLink.linkExisting")}
+          />
         </div>
       )}
       {createFailed && (
@@ -239,15 +226,39 @@ function UnlinkedBody({
           {problemMessageOf(link.error, t)}
         </Callout>
       )}
+    </>
+  );
+}
+
+export function LinkRecordChannelAction({
+  record,
+  label,
+}: Readonly<{ record: RecordRef; label: string }>) {
+  const service = useMessengerService();
+  const provider =
+    service.data?.active_provider ?? service.data?.providers?.[0];
+  const [open, setOpen] = useState(false);
+  const link = useLinkChannel(record);
+  const linkable = useLinkableChannels(
+    record,
+    open && Boolean(provider),
+    provider ?? "dispact",
+  );
+  if (!provider) return null;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} aria-haspopup="dialog">
+        {label}
+      </Button>
       <LinkExistingDialog
         key={provider}
         provider={provider}
         recordType={record.recordType}
         recordId={record.recordId}
-        open={existingOpen}
+        open={open}
         channels={linkable.data}
         onClose={() => {
-          setExistingOpen(false);
+          setOpen(false);
           link.reset();
         }}
         link={link}
@@ -279,16 +290,19 @@ function LinkedBody({
   record,
   channel,
   paused,
+  postsBlocked,
   canEdit,
 }: Readonly<{
   record: RecordRef;
   channel: ChannelLink;
   paused: boolean;
+  postsBlocked: boolean;
   canEdit: boolean;
 }>) {
   const t = useT();
   const qc = useQueryClient();
   const [manage, Manage] = useState(false);
+  const [review, setReview] = useState(false);
   return (
     <>
       <OverviewList>
@@ -311,33 +325,44 @@ function LinkedBody({
               />
             </>
           }
-          right={
-            paused ? (
-              <Badge tone="warning">{t("channelLink.pausedBadge")}</Badge>
-            ) : undefined
-          }
         />
       </OverviewList>
       {paused && (
         <Callout tone="warning" title={t("channelLink.paused")}>
-          {t(
-            channel.status === "identity_needs_review"
-              ? "channelLink.identityReviewBody"
-              : "channelLink.pausedBody",
+          <p>
+            {t(
+              channelNeedsConfirmation(channel)
+                ? "channelLink.confirmHelp"
+                : "channelLink.pausedBody",
+            )}
+          </p>
+          {canEdit && channelNeedsConfirmation(channel) && (
+            <ConfirmChannelAction
+              record={record}
+              channel={channel}
+              onConfirmed={() => {
+                setReview(true);
+                Manage(true);
+              }}
+            />
           )}
         </Callout>
       )}
       <p>
         {t(
-          channel.save_channel_updates === false
-            ? "channelLink.readOff"
-            : "channelLink.readOn",
+          paused
+            ? "channelLink.recapsPaused"
+            : channel.save_channel_updates === false
+              ? "channelLink.readOff"
+              : "channelLink.readOn",
         )}{" "}
         ·{" "}
         {t(
-          channel.send_crm_updates === false
-            ? "channelLink.postOff"
-            : "channelLink.postOn",
+          paused || postsBlocked
+            ? "channelLink.postsPaused"
+            : channel.send_crm_updates === false
+              ? "channelLink.postOff"
+              : "channelLink.postOn",
         )}
       </p>
       {channel.overview_card_paused && <p>{t("channelDelivery.cardPaused")}</p>}
@@ -349,71 +374,63 @@ function LinkedBody({
           channel={channel}
           recordType={record.recordType}
           recordId={record.recordId}
-          onClose={() => Manage(false)}
+          initialPreview={review && !paused}
+          paused={paused}
+          postingBlocked={postsBlocked}
+          onClose={() => {
+            Manage(false);
+            setReview(false);
+          }}
           onSaved={() => {
             void qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
           }}
         >
-          <VerbositySetting
-            record={record}
-            verbosity={channel.verbosity}
-            canEdit={canEdit && !paused}
-          />
+          <UnlinkVerb record={record} channel={channel} />
         </ChannelSyncSettings>
       )}
     </>
   );
 }
 
-function VerbositySetting({
+export function channelNeedsConfirmation(link: ChannelLink): boolean {
+  return (
+    link.status === "identity_needs_review" ||
+    (link.status === "active" &&
+      link.provider === "dispact" &&
+      link.native_identity !== true)
+  );
+}
+
+export function ConfirmChannelAction({
   record,
-  verbosity,
-  canEdit,
-}: Readonly<{ record: RecordRef; verbosity: Verbosity; canEdit: boolean }>) {
+  channel,
+  onConfirmed,
+}: Readonly<{
+  record: RecordRef;
+  channel: ChannelLink;
+  onConfirmed?: () => void;
+}>) {
   const t = useT();
-  const qc = useQueryClient();
-  const change = useMutation({
-    mutationFn: async (next: Verbosity) =>
-      unwrap(
-        await api.PATCH("/channel-links/{record_type}/{id}", {
-          ...linkPath(record),
-          body: { verbosity: next },
-        }),
-        t,
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
-    },
-  });
+  const link = useLinkChannel(record);
   return (
     <>
-      <SettingList>
-        <SettingRow
-          label={t("channelLink.verbosity")}
-          description={t("channelLink.verbosityHint")}
-          control={(control) => (
-            <Select
-              {...control}
-              options={verbosityOptions(t)}
-              value={change.isPending ? change.variables : verbosity}
-              disabled={!canEdit}
-              aria-busy={change.isPending}
-              onChange={(value) => {
-                if (isVerbosity(value)) change.mutate(value);
-              }}
-            />
-          )}
-        />
-      </SettingList>
-      {change.isError && (
-        <Callout
-          tone="danger"
-          kind="outcome"
-          title={t("channelLink.verbosityFailed")}
-        >
-          {problemMessageOf(change.error, t)}
-        </Callout>
-      )}
+      <Button
+        pending={link.isPending}
+        onClick={() =>
+          link.mutate(
+            {
+              mode: "existing",
+              provider: channel.provider,
+              channel: channel.channel_slug,
+              summarize_history: false,
+            },
+            { onSuccess: onConfirmed },
+          )
+        }
+      >
+        {t("channelLink.confirmChannel")}
+      </Button>
+      <ErrorLine error={link.error} />
     </>
   );
 }
@@ -421,8 +438,7 @@ function VerbositySetting({
 function UnlinkVerb({
   record,
   channel,
-  inView,
-}: Readonly<{ record: RecordRef; channel: ChannelLink; inView: boolean }>) {
+}: Readonly<{ record: RecordRef; channel: ChannelLink }>) {
   const t = useT();
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -440,7 +456,7 @@ function UnlinkVerb({
   });
   const verb = (
     <Button
-      variant={inView ? undefined : "danger"}
+      variant="danger"
       aria-haspopup="dialog"
       aria-label={t("channelLink.unlinkNamed", { name: channel.channel_name })}
       onClick={() => setConfirming(true)}
@@ -450,11 +466,7 @@ function UnlinkVerb({
   );
   return (
     <>
-      {inView ? (
-        verb
-      ) : (
-        <OverflowMenu label={t("record.moreActions")}>{verb}</OverflowMenu>
-      )}
+      {verb}
       <ConfirmModal
         open={confirming}
         onClose={() => setConfirming(false)}

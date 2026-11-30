@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { AppLink } from "../design-system/applink";
 import { Disclosure } from "../design-system/atoms";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { ErrorLine } from "../design-system/errorline";
@@ -14,7 +15,10 @@ import {
 } from "../design-system/provider-mark";
 import { QueryStates } from "../design-system/querystates";
 import { useT } from "../i18n";
-import { unwrap } from "../lib/problem";
+import { useCanWrite } from "../lib/capability";
+import { problemCodeOf, unwrap } from "../lib/problem";
+import { routeHash } from "../lib/router";
+import { settingsHref } from "../lib/settingsrouting";
 import { verbosityOptions } from "./channellinkdialog";
 import type { MessengerScope } from "./messenger/messenger.queries";
 import { MessengerTeamComparison } from "./messenger/messenger.teamcomparison";
@@ -41,6 +45,7 @@ export function ChannelOutboundPreview({
   onConfirm: (preview: Preview) => void;
 }>) {
   const t = useT();
+  const canManageBot = useCanWrite("channel_connection", "update");
   const query = useQuery({
     queryKey: [
       "channel-link",
@@ -60,6 +65,8 @@ export function ChannelOutboundPreview({
     retry: false,
     refetchOnMount: "always",
   });
+  const needsDispactConsent =
+    problemCodeOf(query.error) === "channel_members_consent_required";
   const preview = query.data;
   const current =
     preview?.link_id === channel.id &&
@@ -79,22 +86,38 @@ export function ChannelOutboundPreview({
           onConfirm(preview);
       }}
     >
-      <p>{t("channelPreview.help")}</p>
-      <QueryStates query={query} pendingLabel={t("channelPreview.loading")}>
-        {preview && !current && (
-          <ErrorLine>{t("channelDelivery.linkChanged")}</ErrorLine>
-        )}
-        {preview && current && (
-          <ChannelDeliveryPreviewContent
-            preview={preview}
-            scope={{
-              provider: preview.provider,
-              record_type: recordType,
-              id: recordId,
-            }}
-          />
-        )}
-      </QueryStates>
+      {needsDispactConsent ? (
+        <>
+          <ErrorLine>
+            {t(
+              canManageBot
+                ? "channelPreview.dispactReconnect"
+                : "channelPreview.dispactAskAdmin",
+            )}
+          </ErrorLine>
+          {canManageBot && (
+            <AppLink href={routeHash(settingsHref("integrations", "telegram"))}>
+              {t("channelPreview.dispactSettings")}
+            </AppLink>
+          )}
+        </>
+      ) : (
+        <QueryStates query={query} pendingLabel={t("channelPreview.loading")}>
+          {preview && !current && (
+            <ErrorLine>{t("channelDelivery.linkChanged")}</ErrorLine>
+          )}
+          {preview && current && (
+            <ChannelDeliveryPreviewContent
+              preview={preview}
+              scope={{
+                provider: preview.provider,
+                record_type: recordType,
+                id: recordId,
+              }}
+            />
+          )}
+        </QueryStates>
+      )}
     </ConfirmModal>
   );
 }
@@ -140,7 +163,6 @@ export function ChannelDeliveryPreviewContent({
           ),
         })}
       </p>
-      <p>{t("channelPreview.scope")}</p>
       <p>{t("channelPreview.overview")}</p>
       <NoteMarkdown source={readablePreview(preview.overview_text)} />
       <p>{t("channelPreview.updates")}</p>
@@ -150,7 +172,6 @@ export function ChannelDeliveryPreviewContent({
         <p>{t("channelPreview.noUpdates")}</p>
       )}
       {preview.excluded_updates > 0 && <p>{t("channelPreview.excluded")}</p>}
-      <p>{t("channelPreview.recheck")}</p>
     </>
   );
 }

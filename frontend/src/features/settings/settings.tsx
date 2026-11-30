@@ -91,6 +91,7 @@ export const SETTINGS_PAGE_VIEWS = {
         import("../automations/extension-units"),
         import("../capture/capture-activity"),
         import("../capture/connectors"),
+        import("./messagingproviders"),
       ]),
     (
       [
@@ -99,6 +100,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { ExtensionUnitsCard },
         { CaptureActivityTab },
         { ConnectorsCard },
+        { MessengerSeatPanel },
       ],
       { tab },
     ) =>
@@ -111,6 +113,7 @@ export const SETTINGS_PAGE_VIEWS = {
         // from the rail because enabling one adds something to configure.
         accounts: <ExtensionUnitsCard scope="user" />,
         activity: <CaptureActivityTab />,
+        messenger: <MessengerSeatPanel />,
       }),
   ),
 

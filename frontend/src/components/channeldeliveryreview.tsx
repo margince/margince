@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import {
+  type UseQueryResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { Button } from "../design-system/atoms";
+import { Button, Disclosure, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { ErrorLine } from "../design-system/errorline";
+import { Heading } from "../design-system/heading";
 import { QueryStates } from "../design-system/querystates";
 import { formatDateTime, formatNumber } from "../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../i18n";
@@ -21,7 +27,7 @@ type Link = components["schemas"]["ChannelLink"];
 type Kind = components["schemas"]["ChannelLinkRecordType"];
 type Decision = components["schemas"]["ReviewChannelDeliveryRequest"];
 type Review = components["schemas"]["ChannelDeliveryReview"];
-type Intent = "review" | "restart";
+type Intent = "history" | "review" | "restart";
 
 export function ChannelDeliveryRecovery({
   channel,
@@ -36,6 +42,7 @@ export function ChannelDeliveryRecovery({
 }>) {
   const t = useT();
   const client = useQueryClient();
+  const title = useId();
   const [intent, setIntent] = useState<Intent | null>(null);
   const query = useQuery({
     queryKey: [
@@ -89,7 +96,7 @@ export function ChannelDeliveryRecovery({
     <>
       <Button
         disabled={busy || action.isPending}
-        onClick={() => open("review")}
+        onClick={() => open("history")}
       >
         {t("channelDelivery.review")}
       </Button>
@@ -104,8 +111,27 @@ export function ChannelDeliveryRecovery({
           </Button>
         </Callout>
       )}
+      {intent === "history" && (
+        <Modal
+          open
+          intent="drawer-reading"
+          labelledBy={title}
+          onClose={() => setIntent(null)}
+        >
+          <Heading id={title} size="medium" className="modal-title">
+            {t("channelDelivery.review")}
+          </Heading>
+          <DeliveryReviewStatus
+            query={query}
+            linkId={channel.id}
+            intent="review"
+            onReview={() => open("review")}
+          />
+          <Button onClick={() => setIntent(null)}>{t("common.close")}</Button>
+        </Modal>
+      )}
       <ConfirmModal
-        open={intent !== null}
+        open={intent === "review" || intent === "restart"}
         onClose={() => setIntent(null)}
         title={t(
           intent === "restart"
@@ -146,16 +172,43 @@ export function ChannelDeliveryRecovery({
               : "channelDelivery.help",
           )}
         </p>
-        <QueryStates query={query} pendingLabel={t("messenger.loading")}>
-          {review && !sameLink && (
-            <ErrorLine>{t("channelDelivery.linkChanged")}</ErrorLine>
-          )}
-          {review && sameLink && (
-            <DeliveryReviewBody review={review} intent={intent ?? "review"} />
-          )}
-        </QueryStates>
+        <DeliveryReviewStatus
+          query={query}
+          linkId={channel.id}
+          intent={intent ?? "review"}
+        />
       </ConfirmModal>
     </>
+  );
+}
+
+function DeliveryReviewStatus({
+  query,
+  linkId,
+  intent,
+  onReview,
+}: Readonly<{
+  query: UseQueryResult<Review>;
+  linkId: string;
+  intent: Intent;
+  onReview?: () => void;
+}>) {
+  const t = useT();
+  const review = query.data;
+  return (
+    <QueryStates query={query} pendingLabel={t("messenger.loading")}>
+      {review &&
+        (review.link_id === linkId ? (
+          <>
+            <DeliveryReviewBody review={review} intent={intent} />
+            {onReview && review.deliveries.length > 0 && (
+              <Button onClick={onReview}>{t("channelDelivery.title")}</Button>
+            )}
+          </>
+        ) : (
+          <ErrorLine>{t("channelDelivery.linkChanged")}</ErrorLine>
+        ))}
+    </QueryStates>
   );
 }
 
@@ -183,7 +236,9 @@ function DeliveryReviewBody({
   return (
     <>
       {review.provider_copies && (
-        <ChannelProviderCopies copies={review.provider_copies} />
+        <Disclosure summary={t("channelDelivery.copyDetails")}>
+          <ChannelProviderCopies copies={review.provider_copies} />
+        </Disclosure>
       )}
       <ul aria-label={t("channelDelivery.list")}>
         {review.deliveries.map((item) => (

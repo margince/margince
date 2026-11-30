@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { QueryKey } from "@tanstack/react-query";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
-import type { WritableRecord } from "./capability";
-import { contactQuery } from "./contact.queries";
-import { leadKey } from "./leadkeys";
-import { unwrap } from "./problem";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import type { WritableRecord } from "../../lib/capability";
+import { contactQuery } from "../../lib/contact.queries";
+import { leadKey } from "../../lib/leadkeys";
+import { unwrap } from "../../lib/problem";
 
 type ReadableRecordType = Extract<
   components["schemas"]["CreateRecordGrantRequest"]["record_type"],

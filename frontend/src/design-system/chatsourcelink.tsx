@@ -3,10 +3,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../api/client";
+import type { components } from "../api/schema";
 import { useNow } from "../format/now";
 import { useT } from "../i18n";
 import { unwrap } from "../lib/problem";
+import { routeHash } from "../lib/router";
 import { useMe } from "../lib/session";
+import { settingsHref } from "../lib/settingsrouting";
+import { AppLink } from "./applink";
 import { Button } from "./atoms";
 import { OffsiteLink } from "./offsitelink";
 
@@ -48,10 +52,9 @@ export function ChatSourceLink({
   return (
     <span>
       {((sameReader && check.isError) || proof?.available === false) && (
-        <>
-          <span>{t("timeline.chatSummary.sourceUnavailable")}</span>{" "}
-          <span>{t("timeline.chatSummary.sourceHelp")}</span>{" "}
-        </>
+        <span role="status">
+          <ChatSourceStatus reason={proof?.unavailable_reason} />
+        </span>
       )}
       <Button
         variant="link"
@@ -69,4 +72,28 @@ export function ChatSourceLink({
       </Button>
     </span>
   );
+}
+
+function ChatSourceStatus({
+  reason,
+}: Readonly<{
+  reason: components["schemas"]["ChatSourceAccess"]["unavailable_reason"];
+}>) {
+  const t = useT();
+  switch (reason) {
+    case "connect_account":
+      return (
+        <AppLink href={routeHash(settingsHref("connections", "messenger"))}>
+          {t("timeline.chatSummary.connectSource")}
+        </AppLink>
+      );
+    case "access_lost":
+      return t("timeline.chatSummary.sourceNoAccess");
+    case "missing_source":
+      return t("timeline.chatSummary.sourceMissing");
+    case "source_changed":
+      return t("timeline.chatSummary.sourceChanged");
+    default:
+      return t("timeline.chatSummary.sourceUnavailable");
+  }
 }

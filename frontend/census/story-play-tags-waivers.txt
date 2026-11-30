@@ -211,11 +211,7 @@ frontend/src/components/merge.stories.tsx#RefusedByRole
 frontend/src/components/merge.stories.tsx#RefusedBySeat
 frontend/src/components/merge.stories.tsx#TargetPicked
 frontend/src/components/messenger/messenger.dispact.stories.tsx#PersonalConsent
-frontend/src/components/messenger/messenger.outcome.stories.tsx#Review
-frontend/src/components/messenger/messenger.outcome.stories.tsx#SlowSlackHistory
 frontend/src/components/messenger/recordmessenger.stories.tsx#AccountConsent
-frontend/src/components/messenger/recordmessenger.stories.tsx#PrivateTeamConversation
-frontend/src/components/messenger/recordmessenger.stories.tsx#PrivateTeamPhone
 frontend/src/components/newcontact.stories.tsx#CompanyField
 frontend/src/components/newcontact.stories.tsx#LongCompanyNamePhone
 frontend/src/components/newcontact.stories.tsx#NameOnly
