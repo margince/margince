@@ -28,7 +28,10 @@ const CAPTURE_EDITOR: GrantSpec = { capture_settings: ["read", "update"] };
 // only have come from the settled search reaching the wire.
 const BASELINE_GM = ["gmail.com", "gmx.de", "gmx.net"];
 
-function backend(allow: GrantSpec) {
+function backend(
+  allow: GrantSpec,
+  listed = [{ id: "cmd-1", domain: "gmx.test", kind: "extra" }],
+) {
   return vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input instanceof Request ? input.url : input);
     let body: unknown;
@@ -44,7 +47,7 @@ function backend(allow: GrantSpec) {
       // id is required by the ConsumerMailDomain contract and is what remove
       // sends; a fixture without it would let a broken remove path call
       // mutate(undefined) and still pass.
-      body = { data: [{ id: "cmd-1", domain: "gmx.test", kind: "extra" }] };
+      body = { data: listed };
     }
     return new Response(JSON.stringify(body), {
       headers: { "Content-Type": "application/json" },
@@ -91,6 +94,21 @@ const removeButton = () =>
   screen.getByRole("button", { name: "Remove gmx.test" }) as HTMLButtonElement;
 
 describe("ConsumerMailDomainsCard", () => {
+  it("reads as empty under the card's own sentence when nothing is added", async () => {
+    vi.stubGlobal("fetch", backend(CAPTURE_EDITOR, []));
+    render(
+      <Providers>
+        <ConsumerMailDomainsCard />
+      </Providers>,
+    );
+
+    const none = await screen.findByText(en["consumerMail.none"]);
+    expect(none.closest(".panel-body")?.textContent).toContain(
+      en["consumerMail.sub"],
+    );
+    expect(screen.queryByText(en["consumerMail.addedTitle"])).toBeNull();
+  });
+
   it("enables add and remove on capture_settings:update", async () => {
     vi.stubGlobal("fetch", backend(CAPTURE_EDITOR));
     render(

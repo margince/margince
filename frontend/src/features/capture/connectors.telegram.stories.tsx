@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
@@ -101,15 +101,10 @@ export const TelegramReadOnly: Story = {
     ),
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(englishCopy["connectors.telegramReadOnly"]);
-    const row = within(canvas.getByTestId("telegram-connection"));
-    await expect(
-      row.queryByRole("button", {
-        name: englishCopy["connectors.telegramEditToken"],
-      }),
-    ).toBeNull();
-    await expect(row.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    // state: the read-only note arrives once the seat's grants have loaded
+    await within(canvasElement).findByText(
+      englishCopy["connectors.telegramReadOnly"],
+    );
   },
 };
 

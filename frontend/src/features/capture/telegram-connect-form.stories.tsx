@@ -72,6 +72,7 @@ export const Connected: Story = {
     );
   },
   play: async () => {
+    // state: the resolved bot appears once the token is submitted
     await fillAndSubmit("Connect");
     await screen.findByText(/@acme_sales_bot/);
   },
@@ -112,6 +113,7 @@ export const WorkspaceAlreadyBound: Story = {
     );
   },
   play: async () => {
+    // state: the refusal appears once the token is submitted
     await fillAndSubmit("Connect");
     await screen.findByText(/already connected to this workspace/i);
   },

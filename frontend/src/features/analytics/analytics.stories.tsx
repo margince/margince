@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { StatStrip } from "../../design-system/statstrip";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -270,12 +270,14 @@ function screenStory() {
 const clickButton =
   (...names: readonly string[]) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: a section opens on a press of its tab
     for (const name of names) {
-      await userEvent.click(
-        await within(canvasElement.ownerDocument.body).findByRole("button", {
-          name,
-        }),
+      const tab = await within(canvasElement.ownerDocument.body).findByRole(
+        "button",
+        { name },
       );
+      await userEvent.click(tab);
+      await waitFor(() => expect(tab).toHaveAttribute("aria-pressed", "true"));
     }
   };
 
@@ -284,6 +286,7 @@ const clickButton =
 const pickFoldedSection =
   (name: string) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: a folded section opens from the strip's More menu, which closes on the pick
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", {
@@ -291,6 +294,9 @@ const pickFoldedSection =
       }),
     );
     await userEvent.click(await page.findByRole("button", { name }));
+    await waitFor(() =>
+      expect(page.queryByRole("button", { name })).toBeNull(),
+    );
   };
 
 // Every Pipeline card carries its own explain verb. The stage card's is the one
@@ -300,6 +306,7 @@ async function explainStageCard({
 }: {
   canvasElement: HTMLElement;
 }) {
+  // state: the explain drawer is portalled and exists only once pressed
   await clickButton("Pipeline")({ canvasElement });
   const card = await within(canvasElement.ownerDocument.body).findByRole(
     "region",
@@ -310,6 +317,7 @@ async function explainStageCard({
       name: englishCopy["explain.open"],
     }),
   );
+  await screen.findByRole("dialog");
 }
 
 const meta: Meta = { title: "Records/Reports/Page" };
@@ -329,7 +337,6 @@ export const DealsByStage: Story = {
 // checks beside the receipt.
 export const Forecast: Story = {
   render: screenStory,
-  play: clickButton("Forecast"),
 };
 
 // The company table, which is a CARD in the Pipeline section rather than a
@@ -356,6 +363,7 @@ export const OpenDealsPerCompanyCapped: Story = {
     );
   },
   play: async (context) => {
+    // state: the capped rows arrive once the Pipeline section opens
     await clickButton("Pipeline")(context);
     await within(context.canvasElement).findByText("1,248 more not shown");
   },
@@ -371,6 +379,7 @@ export const OpenDealsPerCompanyCappedPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async (context) => {
+    // state: the capped rows arrive once the folded Pipeline section opens
     await pickFoldedSection("Pipeline")(context);
     await within(context.canvasElement).findByText("1,248 more not shown");
   },
@@ -538,7 +547,11 @@ export const Explain: Story = {
 export const ExplainRow: Story = {
   render: screenStory,
   play: async (context) => {
-    await clickButton("Pipeline", "Explain Qualify")(context);
+    // state: the explain drawer is portalled and exists only once pressed
+    await clickButton("Pipeline")(context);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Explain Qualify" }),
+    );
     await screen.findByRole("dialog");
   },
 };
@@ -559,6 +572,7 @@ export const ExplainLoading: Story = {
     );
   },
   play: async (context) => {
+    // state: the derivation read stays pending after the drawer opens
     await explainStageCard(context);
     await within(context.canvasElement).findByText(
       englishCopy["explain.title"],

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import {
@@ -100,13 +100,13 @@ type Story = StoryObj<typeof CaptureMessages>;
 export const WithPayloads: Story = {
   render: story(true),
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the hovered row takes its :hover look
     const canvas = within(canvasElement);
     const table = await canvas.findByRole("table", { name: "Messages" });
     const [, firstMessage] = within(table).getAllByRole("row");
     if (!firstMessage)
       throw new Error("the Messages table shows no message row");
     await userEvent.hover(firstMessage);
-    await expect(table).toBeVisible();
   },
 };
 

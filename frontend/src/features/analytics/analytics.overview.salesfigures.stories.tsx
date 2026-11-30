@@ -36,6 +36,7 @@ export const Loaded: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the readings region mounts once the sales reads answer
     await within(canvasElement).findByRole("region", {
       name: englishCopy["analytics.overview.readings"],
     });

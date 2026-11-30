@@ -66,6 +66,7 @@ function viewStory(routes: RouteMap, hash = "#/analytics/questions") {
 async function askFixture({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the question is composed by presses, and no arg reaches the form
   const user = userEvent.setup();
   const canvas = within(canvasElement);
   await pickOption(
@@ -125,6 +126,7 @@ export const Ready: Story = { render: viewStory({}) };
 export const SavedListed: Story = {
   render: viewStory({ "GET /analytics/runs": () => jsonResponse(SAVED_RUNS) }),
   play: async () => {
+    // state: the saved questions arrive from the stubbed read
     await screen.findByRole("table", {
       name: englishCopy["analytics.q.savedListTitle"],
     });
@@ -134,6 +136,7 @@ export const SavedListed: Story = {
 export const Answered: Story = {
   render: viewStory({}),
   play: async (context) => {
+    // state: the answer arrives once the composed question is asked
     await askFixture(context);
     await screen.findByText("€862,000");
   },
@@ -152,6 +155,7 @@ export const AnsweredWithheld: Story = {
     "POST /analytics/query": () => jsonResponse(WITHHELD_ANSWER),
   }),
   play: async (context) => {
+    // state: the withheld answer arrives once the composed question is asked
     await askFixture(context);
     await screen.findByText(englishCopy["analytics.q.withheldTitle"]);
   },
@@ -170,6 +174,7 @@ export const Refused: Story = {
       ),
   }),
   play: async (context) => {
+    // state: the refusal arrives once the composed question is asked
     await askFixture(context);
     await screen.findByText(/which clears the floor/);
   },
@@ -221,6 +226,7 @@ export const SavedRunDenied: Story = {
 export const Stale: Story = {
   render: viewStory({}),
   play: async (context) => {
+    // state: the stale notice appears once the filter changes after an answer
     await askFixture(context);
     await screen.findByText("€862,000");
     await userEvent.click(

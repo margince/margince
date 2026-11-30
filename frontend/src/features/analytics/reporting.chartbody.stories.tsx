@@ -46,6 +46,7 @@ export const PartnerPipelineDark: Story = {
 export const PartnerPipelineTable: Story = {
   ...PartnerPipeline,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the label column starts and the figures end-align
     const user = userEvent.setup();
     await user.click(
       within(canvasElement).getByText(englishCopy["reporting.data"]),

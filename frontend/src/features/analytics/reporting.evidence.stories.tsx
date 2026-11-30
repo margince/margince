@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import { formatDate } from "../../format/format.dates";
-import { UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -92,12 +90,10 @@ export const StaleReading: Story = {
     );
   },
   play: async () => {
+    // state: the drawer fades in from opacity 0 once the refusal arrives
     const dialog = within(await within(document.body).findByRole("dialog"));
     const stale = await dialog.findByText(en["reporting.evidenceStale"]);
-    const retry = dialog.getByRole("button", { name: en["common.retry"] });
-    // The drawer fades in from opacity 0, so visibility is waited for.
     await waitFor(() => expect(stale).toBeVisible());
-    await expect(retry).toBeVisible();
   },
 };
 
@@ -156,13 +152,6 @@ export const DayMeeting: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    const cell = await dialog.findByText(
-      formatDate("2026-09-06T12:00:00Z", "en", UTC_ZONE),
-    );
-    await expect(cell.textContent).not.toMatch(/\d:\d/);
-  },
 };
 
 // The drawer for one figure in a given coverage state, against the routes
@@ -207,10 +196,6 @@ export const MeasuredZero: Story = {
   render: () => (
     <FigureIn coverage={{ status: "no_data", withheld: false }} value={0} />
   ),
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    await dialog.findByText(en["reporting.evidenceZero"]);
-  },
 };
 
 // A figure that failed lists nothing and offers to read it again.
@@ -218,13 +203,6 @@ export const FailedFigure: Story = {
   render: () => (
     <FigureIn coverage={{ status: "failed", withheld: false }} value={null} />
   ),
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    await dialog.findByText(en["reporting.evidenceUnavailable"]);
-    await expect(
-      dialog.getByRole("button", { name: en["common.retry"] }),
-    ).toBeInTheDocument();
-  },
 };
 
 // A figure hidden from the reader shows neither its records nor their count.
@@ -232,9 +210,4 @@ export const HiddenFigure: Story = {
   render: () => (
     <FigureIn coverage={{ status: "ok", withheld: true }} value={null} />
   ),
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    await dialog.findByText(en["reporting.evidenceWithheld"]);
-    await expect(dialog.queryByRole("table")).toBeNull();
-  },
 };

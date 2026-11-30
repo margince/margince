@@ -109,6 +109,88 @@ it("keeps the waiting row on screen when its read fails, with a retry", async ()
   );
 });
 
+it("says None yet on every row of a fresh seat, with no list to open", async () => {
+  installFetchStub(
+    routes({
+      "GET /me/linkedin-reach": () => jsonResponse(linkedInReachFixture([])),
+    }),
+  );
+  renderCard();
+
+  await waitFor(() => expect(screen.getAllByText("None yet")).toHaveLength(3));
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("counts each list and opens one drawer for each", async () => {
+  installFetchStub(
+    routes({
+      "GET /capture/senders": () =>
+        jsonResponse({
+          data: Array.from({ length: 24 }, (_, i) => ({
+            address: `sender${i}@example.com`,
+            kind: "contact",
+            overruled: false,
+            record_exists: false,
+            message_count: 1,
+          })),
+        }),
+      "GET /capture/contacts-awaiting-decision": () =>
+        jsonResponse({
+          data: [0, 1].map((i) => ({
+            contact_id: `0190b7a2-0000-7000-8000-00000000003${i}`,
+            emails: [`waiting${i}@example.com`],
+            addresses: [
+              { email: `waiting${i}@example.com`, state: "classifying" },
+            ],
+            captured_at: "2026-09-10T14:40:00Z",
+          })),
+        }),
+      "GET /capture/held-threads": () =>
+        jsonResponse(
+          heldThreadList(
+            [1, 2, 3].map((i) => ({ ...HELD, thread_key: `t-${i}` })),
+          ),
+        ),
+      "GET /me/linkedin-reach": () =>
+        jsonResponse(
+          linkedInReachFixture([
+            {
+              company_id: "018f3a1b-0000-7000-8000-0000000000b1",
+              display_name: "Company 1",
+              connections: 3,
+              contacts_on_file: 1,
+            },
+          ]),
+        ),
+    }),
+  );
+  renderCard();
+
+  expect(await screen.findByText("24 senders")).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4),
+  );
+});
+
+it("keeps the held row on screen when its read fails, with a retry", async () => {
+  installFetchStub(
+    routes({
+      "GET /capture/held-threads": () =>
+        jsonResponse({ title: "Internal Server Error" }, 500),
+    }),
+  );
+  renderCard();
+
+  expect(
+    await screen.findByRole("button", {
+      name: "Retry Mail not shared with the team",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(englishCopy["connectionOutcomes.unread"]),
+  ).toBeVisible();
+});
+
 it("claims no figure while a list is still loading", async () => {
   installFetchStub(
     routes({ "GET /capture/held-threads": () => new Promise(() => {}) }),
