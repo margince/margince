@@ -243,4 +243,4 @@ dump.rdb
 __pycache__/
 *.pyc
 /backend/gen-composition
-backend/internal/compose/integration/config/
+backend/internal/compose/integration/config/margince-setup-token
