@@ -51,5 +51,5 @@ it("keeps the key of each row beside its name in a table", () => {
     />,
   );
   expect(screen.getByRole("table", { name: "Model tiers" })).toBeTruthy();
-  expect(screen.getByText("local_small")).toBeTruthy();
+  expect(screen.getByText("local_small").tagName).toBe("CODE");
 });

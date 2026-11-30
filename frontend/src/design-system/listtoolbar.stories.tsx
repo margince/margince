@@ -5,30 +5,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { screen, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { TOOLBAR_CHIPS } from "../testing/listtoolbarchips";
 import { playOpenViewStep } from "../testing/listview.play";
-import type { ListChip } from "./listsurface.dials";
 import { Toolbar } from "./listtoolbar";
 
 // A list's toolbar: the search, one View button, and the applied filters in a
 // row under them.
-
-const CHIPS: readonly ListChip[] = [
-  {
-    key: "stage",
-    label: "Stage",
-    allLabel: "Any stage",
-    options: [
-      { value: "qualified", label: "Qualified" },
-      { value: "proposal", label: "Proposal sent" },
-    ],
-  },
-  {
-    key: "owner",
-    label: "Owner",
-    allLabel: "Any owner",
-    options: [{ value: "u1", label: "Lena Brandt" }],
-  },
-];
 
 function ToolbarHost({
   initialFilters,
@@ -46,7 +28,7 @@ function ToolbarHost({
         { field: "name", label: "Name" },
         { field: "created_at", label: "Created" },
       ]}
-      chips={CHIPS}
+      chips={TOOLBAR_CHIPS}
       chosen={chosen}
       onChipChange={(key, value) =>
         setChosen((prev) => ({ ...prev, [key]: value }))

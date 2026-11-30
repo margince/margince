@@ -184,7 +184,8 @@ describe("a short list that hides its chrome", () => {
       />,
     );
 
-    await userEvent.click(
+    const user = userEvent.setup();
+    await user.click(
       await screen.findByRole("button", {
         name: englishCopy["list.headActions"],
       }),

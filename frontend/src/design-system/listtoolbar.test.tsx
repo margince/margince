@@ -8,34 +8,14 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { TOOLBAR_CHIPS } from "../testing/listtoolbarchips";
 import { openViewStep } from "../testing/listview.testkit";
-import type { ListChip } from "./listsurface.dials";
 import { Toolbar } from "./listtoolbar";
 
 afterEach(cleanup);
 
-const CHIPS: readonly ListChip[] = [
-  {
-    key: "stage",
-    label: "Stage",
-    allLabel: "Any stage",
-    options: [
-      { value: "qualified", label: "Qualified" },
-      { value: "proposal", label: "Proposal sent" },
-    ],
-  },
-  {
-    key: "owner",
-    label: "Owner",
-    allLabel: "Any owner",
-    options: [{ value: "u1", label: "Lena Brandt" }],
-  },
-];
-
-function Host({
-  initialFilters,
-}: Readonly<{ initialFilters: Record<string, string> }>) {
-  const [chosen, setChosen] = useState(initialFilters);
+function Host() {
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   return (
     <LocaleProvider initial="en">
@@ -46,7 +26,7 @@ function Host({
           { field: "name", label: "Name" },
           { field: "created_at", label: "Created" },
         ]}
-        chips={CHIPS}
+        chips={TOOLBAR_CHIPS}
         chosen={chosen}
         onChipChange={(key, value) =>
           setChosen((prev) => ({ ...prev, [key]: value }))
@@ -65,7 +45,7 @@ function Host({
 
 it("stands a value picked in the Filters step as a row under the search", async () => {
   const user = userEvent.setup();
-  render(<Host initialFilters={{}} />);
+  render(<Host />);
   expect(screen.queryByRole("group", { name: "Stage: Qualified" })).toBeNull();
 
   const step = await openViewStep(user, "Filters");
