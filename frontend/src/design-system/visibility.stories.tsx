@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Badge, Button } from "./atoms";
 import { Popover } from "./popover";
@@ -67,8 +67,12 @@ export const ItOpensFocused: Story = {
       Only you and the users or teams it was shared with can see this contact.
     </Popover>
   ),
-  play: async () => {
+  play: async ({ canvasElement }) => {
+    // state: the ring shows only for keyboard focus, which only Tab gives
     await userEvent.tab();
+    await waitFor(() =>
+      expect(within(canvasElement).getByRole("button")).toHaveFocus(),
+    );
   },
 };
 

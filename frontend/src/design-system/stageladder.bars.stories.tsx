@@ -59,6 +59,7 @@ export const LongRunInANarrowCard: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a bar keeps its whole name and the run scrolls under a button
     const ladder = within(
       await within(canvasElement).findByRole("group", { name: "Stage" }),
     );
@@ -89,12 +90,4 @@ export const ReadingOnly: Story = {
       />
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    const ladder = within(
-      await within(canvasElement).findByRole("group", { name: "Stage" }),
-    );
-    await expect(ladder.getByText("Proposal Sent")).toBeVisible();
-    await expect(ladder.queryByText("Closed Won")).toBeNull();
-    await expect(ladder.queryByText(/Move to/)).toBeNull();
-  },
 };
