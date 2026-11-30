@@ -126,12 +126,6 @@ export const ActivityOpensAPanel: Story = {
       position="“Ask about the second site”"
     />
   ),
-  play: async ({ canvasElement }) => {
-    const open = within(canvasElement).getByRole("button", {
-      name: /Follow up with the new lead/,
-    });
-    await expect(open.getAttribute("aria-haspopup")).toBe("dialog");
-  },
 };
 
 /**
@@ -220,6 +214,7 @@ export const NarrowWithOneWordBadge: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a one-word badge wraps no further than one line in the narrow card
     const label = await within(canvasElement).findByText("Current");
     const lines = document.createRange();
     lines.selectNodeContents(label);

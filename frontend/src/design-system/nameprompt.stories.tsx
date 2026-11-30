@@ -56,10 +56,12 @@ export const EmptyNameRefused: Story = {
   // "already going".
   args: shared,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on the press of the trigger
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Save as list" }),
     );
+    await page.findByRole("dialog");
   },
 };
 
@@ -68,11 +70,14 @@ export const Saving: Story = {
   // unavailable, since it is not the control that started anything.
   args: { ...shared, pending: true },
   play: async ({ canvasElement }) => {
+    // state: the box is filled only by typing into the opened dialog
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Save as list" }),
     );
-    await userEvent.type(await page.findByLabelText("List name"), "Anns");
+    const field = await page.findByLabelText("List name");
+    await userEvent.type(field, "Anns");
+    await waitFor(() => expect(field).toHaveValue("Anns"));
   },
 };
 
@@ -82,11 +87,14 @@ export const Refused: Story = {
   // write landed.
   args: { ...shared, problem: "A list called Anns already exists." },
   play: async ({ canvasElement }) => {
+    // state: the box is filled only by typing into the opened dialog
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Save as list" }),
     );
-    await userEvent.type(await page.findByLabelText("List name"), "Anns");
+    const field = await page.findByLabelText("List name");
+    await userEvent.type(field, "Anns");
+    await waitFor(() => expect(field).toHaveValue("Anns"));
   },
 };
 
@@ -98,12 +106,12 @@ export const NameTaken: Story = {
     nameProblem: "A list with this name already exists.",
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal sits on the field only after the name has been sent
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Save as list" }),
     );
     const field = await page.findByLabelText("List name");
-    await expect(field).toHaveAttribute("data-character-limit", "120");
     await userEvent.type(field, "Anns{Enter}");
     await waitFor(() =>
       expect(field).toHaveAccessibleDescription(

@@ -89,6 +89,7 @@ export const MarkOnAtCaret: Story = {
     <Demo initial={"<p>The <b>deadline</b> is <em>Friday</em>.</p>"} />
   ),
   play: async ({ canvasElement }) => {
+    // browser: editable, the real caret in bold words presses Bold and not Italic
     const canvas = within(canvasElement);
     const bold = await canvas.findByText("deadline");
     const box = canvas.getByRole("textbox", { name: "Message" });
@@ -119,6 +120,7 @@ export const EditingLink: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: editable, a real caret in a link opens its address
     // The editor writes its value in an effect, after the first paint.
     const link = await within(canvasElement).findByRole("link", {
       name: "our page",

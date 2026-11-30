@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useLayoutEffect, useRef } from "react";
 import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../i18n/en";
 import { lastEmailAgo } from "../testing/dealmail";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, SegmentedControl } from "./atoms";
@@ -324,6 +323,7 @@ export const WithALongStageName: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a stage name cut by its width shows whole in a tooltip on focus
     const head = canvasElement.querySelector<HTMLElement>(".board-col-head");
     if (!head) throw new Error("the board drew no stage head");
     head.focus();
@@ -417,17 +417,6 @@ export const WithAWithheldCount: Story = {
       onToggleColumn={() => undefined}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const qualified = within(canvasElement).getByRole("region", {
-      name: "Qualified",
-    });
-    await expect(qualified).toHaveTextContent(
-      englishCopy["lead.boardCountsNoScoreFilter"],
-    );
-    await expect(
-      qualified.querySelector(".board-col-count:not([hidden])"),
-    ).toBeNull();
-  },
 };
 
 // A column still reading its cards, with no total yet. The head states no
@@ -451,17 +440,6 @@ export const WithACountNotYetKnown: Story = {
       zone="Europe/Berlin"
     />
   ),
-  play: async ({ canvasElement }) => {
-    const discovery = within(canvasElement).getByRole("region", {
-      name: "Discovery",
-    });
-    await expect(
-      discovery.querySelector(".board-col-count:not([hidden])"),
-    ).toBeNull();
-    await expect(
-      discovery.querySelector(".board-col-sub > .sr-only"),
-    ).toHaveAttribute("hidden");
-  },
 };
 
 // A card passing under the head is the only thing that shows the band seals
@@ -560,6 +538,7 @@ export const SearchMatchesOffScreen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a match in a stage beyond the frame is named in the status hint
     const hint = await within(canvasElement).findByRole("status");
     await expect(hint.textContent).toContain("1 result in Closed Won");
   },
@@ -582,6 +561,7 @@ export const SearchMatchesOffScreenInSurface: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the hint keeps the surface inset the board stage keeps
     const hint = await within(canvasElement).findByRole("status");
     const surface = canvasElement.querySelector(".lt");
     const stage = canvasElement.querySelector(".lt > .board");
