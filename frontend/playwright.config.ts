@@ -45,6 +45,9 @@ export default defineConfig({
   // reasons that are the point rather than a fault.
   timeout: benchMobile || benchHome ? 300_000 : 30_000,
   fullyParallel: true,
+  // Playwright prints only dots under CI by default. `list` prints each test's
+  // time, so a CI log shows which tests a shard spends its minutes on.
+  reporter: "list",
   ...(secondary
     ? {
         projects: [
@@ -72,14 +75,10 @@ export default defineConfig({
     // browser's language, so pin it — otherwise the suite only passes on a
     // machine whose system locale happens to be German.
     locale: "de-DE",
-    // And pin the ZONE for the same reason, which only became visible once the
-    // screens stopped hard-coding one. A surface that renders a moment on the
-    // reader's own clock now reads it from the browser, so an unpinned zone made
-    // every clock-time assertion in this suite depend on where the runner sits —
-    // AC-book-public-409 asserts a 12:00 slot, and it passed in Berlin and
-    // failed in Asia/Ho_Chi_Minh. Europe/Berlin because that is also RECORD_ZONE,
-    // so the record-clock and viewer-clock surfaces agree here and a test that
-    // means to tell them apart has to say so itself.
+    // And pin the ZONE: a moment on the reader's clock is read from the browser.
+    // Unpinned, a clock-time assertion depends on where the runner sits.
+    // Europe/Berlin is also RECORD_ZONE, so record and viewer clocks agree here.
+    // A test that means to tell them apart says so itself.
     timezoneId: "Europe/Berlin",
     // Pin the PALETTE for the same reason as the locale and the zone above:
     // tokens.css publishes a light and a dark set behind

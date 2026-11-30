@@ -26,6 +26,7 @@ const link = {
   channel_url: "https://chat.example.com/acme/channels/deal-acme-renewal",
   verbosity: "important",
   status: "active",
+  native_identity: true,
   deal_id: DEAL_ID,
   created_at: "2026-11-02T09:00:00Z",
 };
@@ -68,23 +69,54 @@ export const Paused: Story = {
   }),
 };
 
+export const NeedsConfirmation: Story = {
+  render: stateStory({
+    state: "linked",
+    link: { ...link, native_identity: false },
+  }),
+};
+
 export const LinkedDark: Story = {
   globals: { theme: "dark" },
   render: stateStory({ state: "linked", link }),
 };
 
+const endedSync = {
+  provider: "slack",
+  ended_at: "2026-06-02T10:00:00Z",
+  read_through: "2026-06-02T09:40:00Z",
+  last_posted_at: "2026-06-02T09:30:00Z",
+  retained_messages: 2,
+  confirmed_redactions: 1,
+  unverified_withdrawals: 1,
+  unconfirmed_deliveries: 0,
+};
+
 export const SyncEnded: Story = {
   render: stateStory({
     state: "off",
-    last_sync: {
-      provider: "slack",
-      ended_at: "2026-06-02T10:00:00Z",
-      read_through: "2026-06-02T09:40:00Z",
-      last_posted_at: "2026-06-02T09:30:00Z",
-      retained_messages: 2,
-      confirmed_redactions: 1,
-      unverified_withdrawals: 1,
-      unconfirmed_deliveries: 0,
-    },
+    last_sync: endedSync,
   }),
+};
+
+export const SyncEndedDark: Story = {
+  ...SyncEnded,
+  globals: { theme: "dark" },
+};
+
+export const Relinked: Story = {
+  render: stateStory({
+    state: "linked",
+    link: { ...link, send_crm_updates: false },
+    last_sync: { ...endedSync, unverified_withdrawals: 0 },
+  }),
+};
+
+export const RelinkedWithEarlierPostsToCheck: Story = {
+  render: stateStory({ state: "linked", link, last_sync: endedSync }),
+};
+
+export const RelinkedDark: Story = {
+  ...Relinked,
+  globals: { theme: "dark" },
 };

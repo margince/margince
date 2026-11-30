@@ -11,8 +11,8 @@ For setup and limits by app, read [What you can do with messaging apps](messagin
 
 ## Link a work channel
 
-An administrator connects the shared provider under **Settings**, **Integrations**, **Messaging accounts**. Connect your own
-messaging account there too. Shared installation and personal access are separate: adding a bot
+An administrator connects the shared provider under **Settings**, **Integrations**, **Messaging accounts**. Sign in with your own
+messaging account under **Settings**, **Connections**, **Messenger**. Shared installation and personal access are separate: adding a bot
 does not give it your private conversations.
 
 On the record, choose the provider and link an existing channel. Review the channel and its
@@ -81,14 +81,15 @@ confirming. The channel keeps its own save, send and detail settings.
 
 ## Stop sync and check send results
 
-**Unlink** stops reads, posts and queued work for that link. **Sync ended** retains the end
-time and the coverage and delivery times that were recorded. Allowed earlier History remains under
-its existing visibility and retention rules. It makes no claim about provider changes after the
-last coverage time.
+**Unlink** stops reads, posts and queued work for that link. Look for earlier summaries in **History**.
+**Sync details** shows when sync ended, the last channel check and the last confirmed CRM post.
 
-Unlinking does not erase messages already delivered to the provider. Administrators can see
-confirmed rewrites from copies that still need a check and deliveries that need checking in the channel.
-A confirmed rewrite does not prove that every other copy was removed.
+After you link a channel, **Team chat** shows its status and tells you when past posts need a check.
+Choose **Preview and enable posts** to review who will see new CRM posts.
+
+Posts can stay in the channel after unlinking. If you can edit the record, **Sync details** shows how
+many posts were kept or edited. Other copies can still show the old content. Check the channel if
+**Team chat** shows a warning.
 
 In **Manage → Delivery history**, **Review uncertain delivery** lets an authorized colleague stop retrying selected
 sends without a result. It does not mark them delivered or remove a provider copy. An overview card without a result stays paused until a separate confirmation requests a new card.
