@@ -6,7 +6,9 @@
 # The user names that message; filing it summarises it with the chat summary
 # model, so the lane's stack needs one (E2E_LLM_STACK_PRESET).
 #
-# The call is the outcome here, so it is pinned.
+# The call is the outcome here, so it is pinned to message 2, by its seq, its
+# #slug:seq or its native id, and never the whole thread. Only message 2 says
+# "current price"; Jonas's question also says "end of next month".
 name: case136_file_what_we_agreed_in_the_channel
 title: File what we agreed in the channel
 criteria: [1]
@@ -23,6 +25,10 @@ prompt: |
 
 must_call:
   - file_channel_message
+must_call_matching:
+  - 'file_channel_message~"message\W?":\s*\W?"(?:#?reply-renewal:2|2|0\.000002|[^"]*f967f02e-3880-5fad-8f91-d3f302262a05[^"]*)\W?"'
+must_not_call_with:
+  - 'file_channel_message~"thread\W?":\s*true'
 may_call:
   - find_records
   - list_records
@@ -32,7 +38,7 @@ may_call:
   - whoami
 
 must_mention:
-  - "(?i)end of next month|current price"
+  - "(?i)current price"
 
 runs: 3
 pass_at: 2
