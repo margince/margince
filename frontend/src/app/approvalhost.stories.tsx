@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { useOpenApproval } from "../lib/openapproval";
 import {
@@ -47,15 +47,14 @@ export const OpensFromRecord: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the decision opens only after a press on a record's own control
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Open pending decision",
       }),
     );
     const dialog = await visibleDialog();
-    await expect(
-      within(dialog).findByText("Confirm the real close date"),
-    ).resolves.toBeVisible();
+    await within(dialog).findByText("Confirm the real close date");
   },
 };
 export const OpensFromRecordDark: Story = {

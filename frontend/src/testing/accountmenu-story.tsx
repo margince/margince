@@ -64,9 +64,11 @@ export async function openMenu({
 }
 
 export async function openThemeFlyout(context: { canvasElement: HTMLElement }) {
+  // state: the flyout opens only by a press on its row inside the open menu
   await openMenu(context);
   const canvas = within(context.canvasElement);
   await userEvent.click(canvas.getByRole("menuitem", { name: "Theme" }));
+  await within(document.body).findByRole("group", { name: "Theme" });
 }
 
 /** Open the menu and then Help and feedback. */

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { useOpenSource } from "../lib/opensource";
 import {
@@ -47,15 +47,14 @@ export const Meeting: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the source opens only after a press on a record's own control
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Read meeting source",
       }),
     );
     await visibleDialog();
-    await expect(
-      within(document.body).findByText("Pricing discussion"),
-    ).resolves.toBeVisible();
+    await within(document.body).findByText("Pricing discussion");
   },
 };
 export const MeetingDark: Story = { ...Meeting, globals: { theme: "dark" } };

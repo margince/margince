@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { navigate } from "../lib/router";
@@ -52,6 +52,19 @@ describe("the phone More menu", () => {
     expect(document.querySelector(".railscrim")).toBeNull();
     expect(more().getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector<HTMLElement>(".main")?.inert).toBe(false);
+  });
+
+  // The menu's own row claims the current page. The top bar carries the mark.
+  it("claims the current page on its own row, and draws no company mark", async () => {
+    const user = userEvent.setup();
+    renderPhoneShell("#/analytics");
+    await user.click(more());
+
+    const row = within(menu() as HTMLElement).getByRole("link", {
+      name: "Analytics",
+    });
+    expect(row.getAttribute("aria-current")).toBe("page");
+    expect(menu()?.querySelector(".railhead")).toBeNull();
   });
 
   it("closes when only the address's query changes", async () => {

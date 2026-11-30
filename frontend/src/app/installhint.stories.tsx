@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { type HintedInstall, InstallHintNotice } from "./installhint";
@@ -42,11 +42,12 @@ export const Available: Story = { render: () => <Hint install={AVAILABLE} /> };
 export const Pending: Story = {
   render: () => <Hint install={AVAILABLE} />,
   play: async ({ canvasElement }) => {
+    // state: the button waits on the browser's dialog only after a press
     const install = await within(canvasElement).findByRole("button", {
       name: en["settings.installAppAction"],
     });
     await userEvent.click(install);
-    await expect(install).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(install).toHaveAttribute("aria-busy", "true"));
   },
 };
 
