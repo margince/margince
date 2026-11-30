@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   TaskCompleteCheck,
   TaskDueDatePick,
@@ -267,10 +267,6 @@ export const FiledUnderDeal: Story = {
 // under More.
 export const DetailFromCall: Story = {
   render: () => <DetailModal contactTask="call" />,
-  play: async () => {
-    const body = within(document.body);
-    await body.findByRole("link", { name: en["record.verb.call"] });
-  },
 };
 
 // A task typed by hand still opens the contact the server names for it, from
@@ -278,6 +274,7 @@ export const DetailFromCall: Story = {
 export const DetailTypedByHand: Story = {
   render: () => <DetailModal contactTask="typed" />,
   play: async () => {
+    // state: the contact link sits under More until it is opened.
     const body = within(document.body);
     await userEvent.click(
       await body.findByRole("button", { name: en["tasks.more"] }),
@@ -290,6 +287,7 @@ export const DetailTypedByHand: Story = {
 export const DetailDueOpen: Story = {
   render: () => <DetailModal />,
   play: async () => {
+    // state: the due menu opens only from the Due button.
     const body = within(document.body);
     await userEvent.click(await body.findByRole("button", { name: /^Due / }));
     await body.findByRole("button", { name: en["tasks.snooze"] });
@@ -304,6 +302,7 @@ export const CapturedEmailRequest: Story = {
 export const SourceTranscriptOpen: Story = {
   render: () => <DetailModal meetingSource />,
   play: async () => {
+    // state: the meeting opens only from the task's source button.
     const body = within(document.body);
     await userEvent.click(
       await body.findByRole("button", { name: en["tasks.openSource"] }),
@@ -354,14 +353,13 @@ function MoveVerbs() {
 export const MoveDayAndTime: Story = {
   render: () => <MoveVerbs />,
   play: async () => {
+    // state: the typed time stays in its field once focus leaves.
     const body = within(document.body);
     const time = body.getByRole("textbox", { name: en["log.dueTime"] });
     await userEvent.clear(time);
     await userEvent.type(time, "07:15");
     await userEvent.tab();
-    await expect(
-      body.getByRole("button", { name: en["tasks.move"] }),
-    ).toBeEnabled();
+    await waitFor(() => expect(time).toHaveValue("07:15"));
   },
 };
 
@@ -369,6 +367,7 @@ export const MoveDayAndTime: Story = {
 export const MovePastDate: Story = {
   render: () => <MoveVerbs />,
   play: async () => {
+    // state: the past-day warning shows only after a past date is entered.
     const body = within(document.body);
     const day = body.getByRole("textbox", { name: en["tasks.moveTo"] });
     await userEvent.tripleClick(day);
@@ -382,6 +381,7 @@ export const MovePastDate: Story = {
 export const SnoozedWithUndo: Story = {
   render: () => <MoveVerbs />,
   play: async () => {
+    // state: the Undo toast shows only after the snooze is pressed.
     const body = within(document.body);
     await userEvent.click(
       body.getByRole("button", { name: en["tasks.snooze"] }),

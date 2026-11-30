@@ -24904,7 +24904,7 @@ paths:
                   description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
       responses:
         '200':
-          description: The identical file the record already held, answered for `reuse_identical`. Nothing was stored.
+          description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
           headers:
             Location: {schema: {type: string}}
           content:
@@ -31657,7 +31657,7 @@ components:
       additionalProperties: false
       required: [pending_conversations, failed_conversations, pending_crm_updates, unconfirmed_deliveries]
       properties:
-        delivery_error: {type: [string, 'null'], enum: [audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}
+        delivery_error: {type: [string, 'null'], enum: [posting_review_required, audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}
         notifications_delayed: {type: boolean, description: Teams push notifications need recovery; periodic source reads continue independently.}
         coverage_at: {type: [string, 'null'], format: date-time, description: Metadata discovery checked through this time. Pending recaps are reported separately.}
         last_error: {type: [string, 'null'], enum: [history_profile, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}

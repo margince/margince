@@ -84,13 +84,9 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
   en: [
     // Messaging recipients are provider account holders, not CRM record types.
     "channelInstall.separate",
-    "messenger.people",
-    "messenger.searchPeople",
     "oauthApp.drawer.slack.value",
     "oauthApp.drawer.slack.scopesBody",
     "messenger.noTeam",
-    "messenger.teamUnresolved",
-    "messenger.groupLimit",
     "messenger.externalAudience",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
@@ -192,13 +188,9 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
   de: [
     "webForms.field.notifyOwnerHint",
     // Messaging recipients are provider account holders, not CRM record types.
-    "messenger.people",
-    "messenger.searchPeople",
     "oauthApp.drawer.slack.value",
     "oauthApp.drawer.slack.scopesBody",
     "messenger.noTeam",
-    "messenger.teamUnresolved",
-    "messenger.groupLimit",
     "messenger.externalAudience",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
@@ -377,7 +369,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "tools.name.run_research",
     "changes.check.ownerOnly",
     "webForms.field.notifyOwnerHint",
-    "messenger.recipientsRequired",
     "webForms.field.notifyOwner",
     // "Người phụ trách" is the person responsible for a record, and "mọi
     // người" is everyone: both are human beings.
@@ -402,10 +393,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "co.evidence.field.actor",
     // Messaging recipients are provider account holders, not CRM record types.
     "channelInstall.separate",
-    "messenger.people",
-    "messenger.audience",
     "messenger.audienceUnknown",
-    "messenger.searchPeople",
     "oauthApp.slack.removeConfirmBody",
     "oauthApp.drawer.slack.value",
     "oauthApp.drawer.slack.scopesTitle",
@@ -414,22 +402,15 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "messenger.appReady",
     "messenger.participantScopes",
     "messenger.noTeam",
-    "messenger.teamUnresolved",
-    "messenger.groupLimit",
     "messenger.failureReview",
-    "messenger.failureAuthorization",
     "messenger.viewAudience",
     "messenger.audienceChanged",
     "messenger.reviewAudience",
     "messenger.useAudience",
     "messenger.externalAudience",
     "channelPreview.loading",
-    "channelPreview.audience",
-    "channelPreview.excluded",
-    "channelPreview.recheck",
     "channelHandoff.help",
     "channelHandoff.owner",
-    "channelLink.audienceNeedsReview",
 
     // "Người tổ chức" is the meeting's organizer, a person.
     "meetingChange.line.details",

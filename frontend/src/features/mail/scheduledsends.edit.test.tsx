@@ -517,6 +517,9 @@ it.each([
         "1 attached file can no longer be sent. Delete the message and schedule a new one.",
       ),
     ).toBeVisible();
+    expect(
+      refusal.getByText(englishCopy["sched.editRefused.title"]),
+    ).toBeVisible();
     await settled(row);
     expect(screen.getByRole("dialog")).toBeVisible();
     expect(screen.queryByText(ANCHOR_GONE)).toBeNull();

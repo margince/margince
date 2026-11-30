@@ -61,6 +61,7 @@ export const LongContactNamePhone: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long contact name breaks inside its chip and stays on the card
     const article = canvasElement.querySelector("article");
     const chip = within(canvasElement)
       .getAllByText(LONG_CONTACT)

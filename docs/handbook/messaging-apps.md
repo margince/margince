@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
 # What you can do with messaging apps
 
 Your workspace selects one team messaging service: Dispact, Slack or Microsoft Teams. You can write messages from a record and connect a work channel to that record.
@@ -9,12 +9,12 @@ Each app has limits. Connecting an app does not turn on every feature or give ev
 
 | What you want | Where to go | What happens |
 |---|---|---|
-| Ask a colleague a question | Messenger beside Email | A small window opens over the record. You choose the colleagues or conversation and send the message yourself. |
+| Write in the linked channel | Messenger beside Email | A small window opens over the record so you can send a message or reply. |
 | Keep key channel decisions on the record | Team chat on Overview | Margince reads the linked channel and saves relevant summaries to History when this setting is on. |
 | Tell the channel about changes in Margince | Manage on Team chat | Margince sends allowed record updates when you turn on this setting and approve the audience. |
 
 These actions are separate. Sending a message does not start automatic channel reading or posting.
-You can use Messenger without linking a channel. A linked channel can keep working while the Messenger window is closed.
+Messenger opens the linked channel. Automatic channel sync continues when Messenger is closed.
 
 For example, ask a colleague, “Can you confirm the trial date?” in Messenger.
 Use a channel link when the team wants trial decisions saved on the deal over time.
@@ -25,7 +25,7 @@ Use a channel link when the team wants trial decisions saved on the deal over ti
 
 | What you want | Dispact | Slack | Teams |
 |---|---|---|---|
-| Write to a colleague or group from Messenger | After setup | After setup | After setup |
+| Write in the linked channel from Messenger | After setup | After setup | After setup |
 | Open replies in Messenger | After setup | After setup | After setup |
 | Link an existing work channel to a company, deal or project | After setup | After setup | **Standard**, private or shared channels with checked app access |
 | Save clear channel summaries to History | Needs the updated Dispact connection | Needs a supported Slack connection; see below | After setup; private and shared channels need the app added there too |
@@ -42,20 +42,21 @@ You can use the app's other features when an action is blocked.
 
 ## What setup do I need?
 
-Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues connect their own accounts to the new service.
+Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues sign in again to the new service.
 
-You connect your own account to use Messenger as yourself.
+You sign in to the company's service under **Settings**, **Connections**, **Messenger** to use Messenger as yourself.
 A shared connection does not let Margince send personal messages as you.
 
 
 Ask your administrator to check the shared connection before your team turns on automatic summaries or posts.
-Check the sender and recipient list before sending a personal message. Only colleagues found in the messaging app can be added.
+Check the sender and member list before replying in the linked channel.
 A company contact in Margince does not get a chat account or join a conversation because the company has a channel link.
 
 ### How do I open messaging settings?
-<!-- opens: settings/integrations -->
-To open messaging settings, choose **Settings**, then **Integrations**, then **Messaging accounts**.
-Connect your personal account there. Ask an administrator to complete shared setup when it is missing.
+<!-- opens: settings/connections -->
+To sign in to your company's messaging service, choose **Settings**, then **Connections**, then **Messenger**. Ask an administrator to complete shared setup when it is missing.
+
+To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the service choice. Under it sits the shared setup of that service: the Dispact bot, or the Slack or Teams app and channel links. **Customer messaging** holds Telegram Business and its bot, WhatsApp Business and Zalo OA.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?
@@ -72,7 +73,7 @@ Slack limits how quickly an app can read old messages and thread replies.
 Automatic summaries in Margince need either an app built for your own company or an app approved for the Slack app store.
 A commercial app without that approval can have lower limits. The current Margince connection cannot give automatic complete channel summaries under those limits.
 
-Personal Messenger also follows the reading limits set by Slack. A lower-limit connection can read a small page and then must wait. It cannot prepare an immediate outcome draft; you can still write and save the outcome yourself. Allowed CRM posts have separate access checks.
+Personal Messenger also follows the reading limits set by Slack. Lower limits can delay loading more messages. Allowed CRM posts have separate access checks.
 
 Your administrator records the way the app is shared in **Messaging accounts**, even when your team uses only personal Messenger. This is the way the app is shared, rather than your Slack subscription. Until confirmed, personal reading uses the lower limits.
 
@@ -97,7 +98,7 @@ Create channels and manage their members in Teams. Then use Margince to link a s
 To stop access to one approved team, remove the app from that team in Teams. Other approved teams can keep working. Use **Disconnect service** in Margince to stop the whole service.
 After upgrading an older connection, relink a private or shared channel to check its current posting access before enabling CRM posts.
 
-You can still use personal Messenger for conversations your connected Teams account may open. Existing chats appear with channels. After reconnecting an account, choose a conversation again so Margince can check the current identity and recipients.
+Messenger opens the Teams channel or thread linked to the record. It checks your current identity and the channel’s audience after reconnecting.
 Private chat messages and a private Teams channel are different things. Each has its own access check.
 
 ## Will I get a clear summary without opening the chat?
@@ -107,12 +108,11 @@ Margince writes the summary. It keeps the decision, conditions and open question
 For example, a summary can say: “The buyer wants a trial after security approval. Wednesday was requested; Friday remains agreed. The owner must confirm access.”
 It keeps a requested date separate from an agreed date. A source link is there when you need the full conversation.
 
-**Full** adds context to allowed CRM posts. It does not grant access to private information or turn a summary into a transcript.
 Missing access, unread pages or source size limits can stop a summary. Margince keeps that work pending with a reason instead of claiming complete coverage.
 
 ## What will not happen automatically?
 
-Your private Messenger conversations are not copied into record History. Use **Share outcome** when you want to save a reviewed business result.
+To record the outcome of a conversation, use **Log → Note** on the record.
 A channel link does not import every old conversation. Turning reading back on starts with new channel activity rather than filling the gap.
 
 Changing a deal's team does not guarantee the chat's members change with it. Review the audience before sharing record information.

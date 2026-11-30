@@ -34,6 +34,32 @@ func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard)
 	return card
 }
 
+// reading is the deal as its card is written from it, and its fingerprint.
+type reading struct {
+	facts       facts
+	move        crmcontracts.DealStatusCardMove
+	input       StatusInput
+	fingerprint string
+}
+
+// read gathers the deal and derives what the card is written from. The save
+// runs it again, so both must derive the fingerprint the same way.
+func (s *Service) read(ctx context.Context, userID ids.UserID, dealID ids.DealID) (reading, error) {
+	f, err := s.gather(ctx, dealID)
+	if err != nil {
+		return reading{}, err
+	}
+	canonical := f
+	canonical.say = f.lang
+	mv, err := assessMove(canonical, decideMove(canonical))
+	if err != nil {
+		return reading{}, err
+	}
+	in := project(canonical, mv)
+	fingerprint, err := Fingerprint(in, userID.UUID, s.routing(), f.now, f.loc, f.lang)
+	return reading{facts: f, move: mv, input: in, fingerprint: fingerprint}, err
+}
+
 func (s *Service) cardAndTimeline(
 	ctx context.Context, dealID ids.DealID, policy cardReadPolicy,
 ) (crmcontracts.DealStatusCard, []crmcontracts.Activity, error) {
@@ -42,21 +68,11 @@ func (s *Service) cardAndTimeline(
 		return crmcontracts.DealStatusCard{}, nil, err
 	}
 	// Authorize fresh facts before consulting a cached card.
-	f, err := s.gather(ctx, dealID)
+	read, err := s.read(ctx, userID, dealID)
 	if err != nil {
 		return crmcontracts.DealStatusCard{}, nil, err
 	}
-	canonical := f
-	canonical.say = f.lang
-	mv, err := assessMove(canonical, decideMove(canonical))
-	if err != nil {
-		return crmcontracts.DealStatusCard{}, nil, err
-	}
-	in := project(canonical, mv)
-	fingerprint, err := Fingerprint(in, userID.UUID, s.routing(), f.now, f.loc, f.lang)
-	if err != nil {
-		return crmcontracts.DealStatusCard{}, nil, err
-	}
+	f, mv, in, fingerprint := read.facts, read.move, read.input, read.fingerprint
 	verdict := s.decideFromCache(ctx, userID, dealID, fingerprint, policy, f.now)
 	if verdict.serve {
 		card := verdict.card
@@ -90,6 +106,9 @@ func (s *Service) cardAndTimeline(
 		GeneratedBy: card.GeneratedBy,
 		Card:        card,
 		FactsOnly:   policy.factsOnly && verdict.askModel && s.lane != nil,
+	}, func(ctx context.Context) (string, error) {
+		again, err := s.read(ctx, userID, dealID)
+		return again.fingerprint, err
 	}); err != nil {
 		return crmcontracts.DealStatusCard{}, nil, err
 	}

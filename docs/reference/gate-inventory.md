@@ -600,6 +600,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | Gate | Hardness | What it holds |
 |---|---|---|
 | `benchfilenames_test.go` | H2 | A file behind the bench build tag says so in its name, so `git ls-files '\*\_bench\_test.go'` lists every bench in the tree. |
+| `benchneedsdatabase_test.go` | H2 | The `bench` tag means "needs a seeded database". |
 | `bulktoolschema_test.go` | H1 | bulk\_update\_records advertises one schema for four modes. |
 | `capturedbytyping_test.go` | H2 | `captured\_by` records the principal, and a principal is not a user row. |
 | `ciimagepins_test.go` | H2 | The CI image builds from pins in this tree and from nothing else. |

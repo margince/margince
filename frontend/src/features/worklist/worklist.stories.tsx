@@ -440,6 +440,12 @@ export const ALeadsDay: Story = {
   },
 };
 
+async function pressTeam(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name: "Team" }));
+  await canvas.findByRole("button", { name: "Team", pressed: true });
+}
+
 // The board reporting FLOORS rather than totals.
 //
 // A count read to its source's bound cannot say how much sits past it, so the
@@ -448,9 +454,8 @@ export const ALeadsDay: Story = {
 // the one direction this surface must not get wrong.
 export const ATeamBiggerThanTheBoardCanCount: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: "Team" }),
-    );
+    // state: the Team scope is chosen only by pressing its segment.
+    await pressTeam(canvasElement);
   },
   render: () => {
     stubDay(
@@ -489,9 +494,8 @@ export const ATeamBiggerThanTheBoardCanCount: Story = {
 // looked at" must not read alike.
 export const ATeamPlanUnread: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: "Team" }),
-    );
+    // state: the Team scope is chosen only by pressing its segment.
+    await pressTeam(canvasElement);
   },
   render: () => {
     stubDay({

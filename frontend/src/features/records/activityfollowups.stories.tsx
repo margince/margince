@@ -53,6 +53,7 @@ export const TasksDark: Story = { ...Tasks, globals: { theme: "dark" } };
 export const AddFollowUp: Story = {
   ...Tasks,
   play: async ({ canvasElement }) => {
+    // state: the form opens from its own button and holds a typed subject.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: en["log.addFollowUp"] }),
@@ -61,6 +62,7 @@ export const AddFollowUp: Story = {
       canvas.getByRole("textbox", { name: en["log.subject"] }),
       "Send revised pricing",
     );
+    await canvas.findByDisplayValue("Send revised pricing");
   },
 };
 export const AddFollowUpDark: Story = {

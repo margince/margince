@@ -35384,7 +35384,7 @@ export interface components {
         };
         ChannelSyncHealth: {
             /** @enum {string|null} */
-            delivery_error?: "audience_changed" | "delivery_unknown" | "source_incomplete" | "source_unavailable" | "source_too_long" | "model_unavailable" | "rate_limited" | "access_lost" | "source_changed" | null;
+            delivery_error?: "posting_review_required" | "audience_changed" | "delivery_unknown" | "source_incomplete" | "source_unavailable" | "source_too_long" | "model_unavailable" | "rate_limited" | "access_lost" | "source_changed" | null;
             /** @description Teams push notifications need recovery; periodic source reads continue independently. */
             notifications_delayed?: boolean;
             /**
@@ -35532,6 +35532,11 @@ export interface components {
         };
         ChatSourceAccess: {
             available: boolean;
+            /**
+             * @description The recovery reason, without identifying any private source.
+             * @enum {string}
+             */
+            unavailable_reason?: "connect_account" | "missing_source" | "access_lost" | "source_changed";
             /** Format: uuid */
             user_id: string;
             url?: string;
@@ -108971,7 +108976,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The identical file the record already held, answered for `reuse_identical`. Nothing was stored. */
+            /** @description The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
             200: {
                 headers: {
                     Location?: string;

@@ -81,6 +81,9 @@ func (w *Flusher) Flush(ctx context.Context, linkID ids.UUID) error {
 	if err := w.send(ctx, session, pending); err != nil {
 		return errors.Join(w.answerFailure(ctx, pending, err), w.Store.RecordPostResult(ctx, linkID, postFailureReason(err)))
 	}
+	if pending.Link.NeedsPostingReview() {
+		return nil
+	}
 	if err := w.Store.RecordPostResult(ctx, linkID, ""); err != nil {
 		return err
 	}
@@ -125,7 +128,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			return err
 		}
 	}
-	if pending.Link.PostDisabled {
+	if pending.Link.PostDisabled || pending.Link.NeedsPostingReview() {
 		return nil
 	}
 	return w.post(ctx, session.Chat, pending, record)
@@ -160,7 +163,8 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 // activity the workspace may no longer read is withdrawn instead of shown.
 func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, error) {
 	out := make([]string, 0, len(items))
-	for _, item := range items {
+	seenLines := map[string]bool{}
+	for _, item := range channelTransitions(items) {
 		var shared sharedText
 		if item.ActivityID != nil {
 			err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
@@ -178,8 +182,11 @@ func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, 
 				continue
 			}
 		}
-		if line := chatItemLine(item, shared); line != "" {
+		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
 			out = append(out, line)
+			if item.ActivityID == nil {
+				seenLines[line] = true
+			}
 		}
 	}
 	return out, nil
@@ -258,7 +265,7 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) error {
 }
 
 func (w *Flusher) refreshEnabledCard(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord) error {
-	if link.PostDisabled {
+	if link.PostDisabled || link.NeedsPostingReview() {
 		return nil
 	}
 	return w.refreshCard(ctx, chat, link, record)

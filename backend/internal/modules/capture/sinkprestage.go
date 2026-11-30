@@ -30,35 +30,42 @@ func (s *Sink) prestageFiles(ctx context.Context, rec connector.NormalizedRecord
 	if !ok || len(rec.Parts) == 0 || s.files == nil {
 		return nil
 	}
-	var keep bool
+	var parts []connector.Part
 	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		keep, err = s.filesWouldBeKeptTx(ctx, tx, rec, fields)
+		parts, err = s.partsToPrestageTx(ctx, tx, rec, fields)
 		return err
-	}); err != nil || !keep {
+	}); err != nil || len(parts) == 0 {
 		return err
 	}
+	rec.Parts = parts
 	_, err := s.stageParts(ctx, rec)
 	return err
 }
 
-// filesWouldBeKeptTx asks the gates finishNewActivity asks before it stages. A
-// stored message stores no bytes again and internal mail is dropped. A private
-// or copied-only message keeps only its files' names.
-func (s *Sink) filesWouldBeKeptTx(
+func (s *Sink) partsToPrestageTx(
 	ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields,
-) (bool, error) {
-	if stored, _, err := s.mailHeldTx(ctx, tx, rec); err != nil || stored {
-		return false, err
+) ([]connector.Part, error) {
+	stored, _, err := s.mailHeldTx(ctx, tx, rec)
+	if err != nil {
+		return nil, err
+	}
+	if stored {
+		rec.Parts, err = s.takeOverPartsToPrestageTx(ctx, tx, rec, fields)
+		if err != nil || len(rec.Parts) == 0 {
+			return nil, err
+		}
 	}
 	if internal, err := internalOnlyTx(ctx, tx, rec); err != nil || internal {
-		return false, err
+		return nil, err
 	}
 	if private, _, err := messageIsPrivateTx(ctx, tx, rec, fields); err != nil || private {
-		return false, err
+		return nil, err
 	}
-	copied, err := copiedOnlyTx(ctx, tx, fields)
-	return !copied, err
+	if copied, err := copiedOnlyTx(ctx, tx, fields); err != nil || copied {
+		return nil, err
+	}
+	return rec.Parts, nil
 }
 
 // discardUnnamedFiles deletes what this capture stored and its committed

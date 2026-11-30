@@ -139,11 +139,14 @@ export const MovingAMessage: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the move control opens from the row's Reschedule button, which no arg presses
+    const canvas = within(canvasElement);
     await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: /Reschedule: /,
-      }),
+      await canvas.findByRole("button", { name: /Reschedule: / }),
     );
+    await within(document.body).findByRole("textbox", {
+      name: /^New day for/,
+    });
   },
 };
 
@@ -155,10 +158,11 @@ export const DeleteConfirm: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
-    // browser: portal-focus, the confirmation opens in a modal layer.
+    // state: the confirmation opens from the row's Delete button, which no arg presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: /Delete: / }),
     );
+    await within(document.body).findByRole("dialog");
   },
 };
 

@@ -40,12 +40,14 @@ it("shows workspace access and compares joined recipients with the assigned team
       />
     </MessengerStory>,
   );
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["messenger.viewAudience"]),
+    }),
+  );
   expect(
     screen.getByText(en["messenger.accessWorkspace"], { exact: false }),
   ).toBeVisible();
-  await user.click(
-    screen.getByRole("button", { name: en["messenger.viewAudience"] }),
-  );
   expect(screen.getByText(en["messenger.joinedOnly"])).toBeVisible();
   await screen.findByText(en["messenger.teamNotJoined"]);
   expect(screen.getByText(en["messenger.teamOutside"])).toBeVisible();
