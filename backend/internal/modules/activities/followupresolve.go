@@ -95,12 +95,12 @@ func SystemMintedExpr(alias string) string {
 // compose registers them via RegisterSystemWorkflow beside the lead-score
 // recompute.
 func FollowUpWorkflows(store *Store) []workflow.Handler {
-	return []workflow.Handler{
+	return append([]workflow.Handler{
 		followUpAutoResolve{store: store, name: "follow_up_auto_resolve", trigger: activityCapturedTrigger, leadsFromLinks: true},
 		followUpAutoResolve{store: store, name: "follow_up_auto_resolve_on_promoted", trigger: leadPromotedTrigger},
 		followUpAutoResolve{store: store, name: "follow_up_auto_resolve_on_disqualified", trigger: leadDisqualifiedTrigger},
 		followUpAutoResolve{store: store, name: "follow_up_auto_resolve_on_sent_proof", trigger: activityUpdatedTrigger, leadsFromLinks: true},
-	}
+	}, meetingAnswersTaskWorkflows(store)...)
 }
 
 // The three triggers this file's Apply arms watch. Named together because

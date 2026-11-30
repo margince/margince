@@ -406,3 +406,54 @@ waiting:
 		t.Errorf("a decline that committed during the close left the promise %q", got)
 	}
 }
+
+// invitePromiseToTheContact is the fixture's promise reworded as one made to
+// the claim's own contact, who is then the guest that answers it.
+func invitePromiseToTheContact(t *testing.T, holderResponse string) looksKeptFixture {
+	t.Helper()
+	f := ownedPromise(t)
+	f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET body = 'Send a calendar invite for a call' WHERE id = $1`, f.claim)
+	f.e.execAs(f.ctx, t, `UPDATE activity_participant SET response = $3 WHERE activity_id = $1 AND contact_id = $2`, f.meeting, f.holder, holderResponse)
+	return f
+}
+
+func TestTheContactAcceptingTheMeetingKeepsThePromiseToInviteThem(t *testing.T) {
+	f := invitePromiseToTheContact(t, "accepted")
+	f.sweep(t)
+	if got := f.status(t); got != "done" {
+		t.Fatalf("status = %q, want done", got)
+	}
+	if kept := f.claimRead(t).AutoKept; kept == nil || kept.Evidence == nil || kept.Evidence.GuestName != "Casey Customer" {
+		t.Fatalf("auto_kept = %+v, want the evidence naming the contact", kept)
+	}
+}
+
+func TestAContactWhoDeclinedOrDidNotAnswerLeavesThePromiseToInviteThemOpen(t *testing.T) {
+	for _, response := range []string{"declined", "needs_action", "tentative"} {
+		t.Run(response, func(t *testing.T) {
+			f := invitePromiseToTheContact(t, response)
+			f.sweep(t)
+			if got := f.status(t); got != "open" {
+				t.Errorf("a %s contact closed the promise: %q", response, got)
+			}
+		})
+	}
+}
+
+func TestAnotherGuestAcceptingDoesNotKeepAPromiseToInviteTheContact(t *testing.T) {
+	f := invitePromiseToTheContact(t, "needs_action")
+	f.sweep(t)
+	if got := f.status(t); got != "open" {
+		t.Errorf("a guest the promise does not name closed it: %q", got)
+	}
+}
+
+func TestAPromiseNamingAnotherGuestWaitsForThemAsWellAsTheContact(t *testing.T) {
+	f := invitePromiseToTheContact(t, "accepted")
+	f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET body = 'Send a calendar invite to Riley Reed' WHERE id = $1`, f.claim)
+	f.e.execAs(f.ctx, t, `UPDATE activity_participant SET response = 'needs_action' WHERE activity_id = $1 AND contact_id = $2`, f.meeting, f.guest)
+	f.sweep(t)
+	if got := f.status(t); got != "open" {
+		t.Errorf("the contact alone closed a promise that names Riley as well: %q", got)
+	}
+}

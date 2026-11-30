@@ -87,7 +87,7 @@ func chatTasksSQL(args *schedulingArgs, chat ids.UUID, holder ids.UUID) string {
    AND (t.contact_id=c.contact_id OR t.lead_id=c.lead_id OR t.deal_id=c.deal_id))`
 	return `SELECT task.id FROM activity task JOIN activity chat ON chat.id=` + chatPos + `
  WHERE chat.kind='message' AND chat.source_system=` + args.add(ChatCaptureSourceSystem) + ` AND chat.archived_at IS NULL
- AND ` + answerableTaskSQL(args, "chat", args.add(holder), onRecord)
+ AND ` + answerableTaskSQL(args, "chat.created_at", args.add(holder), onRecord)
 }
 
 // ChatTasks returns the chat's stored text and the open tasks it may change,
