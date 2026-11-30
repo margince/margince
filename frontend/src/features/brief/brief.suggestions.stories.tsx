@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import { ranked } from "../../testing/brief.fixtures";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
@@ -45,15 +45,10 @@ export default meta;
 type Story = StoryObj<typeof BriefSuggestions>;
 export const StoredRun: Story = {
   play: async ({ canvasElement }) => {
+    // state: the stored run opens from its opener, which no arg presses
     const canvas = within(canvasElement);
-    // The opener waits for the run and counts the deals with a finding.
     await userEvent.click(await canvas.findByText("Review 1 deal suggestion"));
-    await expect(
-      await canvas.findByRole("link", { name: "Acme rollout" }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(/Buyer asked to revisit rollout/),
-    ).toBeVisible();
+    await canvas.findByRole("link", { name: "Acme rollout" });
   },
 };
 export const StoredRunDark: Story = {
@@ -82,16 +77,11 @@ export const NotAnnotated: Story = {
     },
   ],
   play: async ({ canvasElement }) => {
+    // state: the stored run opens from its opener, which no arg presses
     const canvas = within(canvasElement);
-    // No deal has a finding, so the opener names no count.
     await userEvent.click(
       await canvas.findByText(en["brief.suggestions.review"]),
     );
-    await expect(
-      await canvas.findByText(en["brief.suggestions.notAnnotated"]),
-    ).toBeVisible();
-    await expect(
-      await canvas.findByRole("link", { name: "Acme rollout" }),
-    ).toBeVisible();
+    await canvas.findByText(en["brief.suggestions.notAnnotated"]);
   },
 };

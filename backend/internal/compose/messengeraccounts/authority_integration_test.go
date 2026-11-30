@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -133,4 +134,43 @@ func assertReactivatedMemberNeedsNewGrant(ctx context.Context, t *testing.T, e *
 	if _, _, err := store.OpenMember(ctx, "slack"); !errors.Is(err, messaging.ErrUnauthorized) {
 		t.Fatalf("reactivated member restored an old private grant: %v", err)
 	}
+}
+
+func TestAMembersAgentGetsTheMembersLiveGrantsAndKeepsItsPassportScopes(t *testing.T) {
+	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "rep")
+	stale := principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:linker", UserID: e.Rep1, OnBehalfOf: e.Rep1, PassportID: ids.NewV7(),
+		Scopes: principal.NewScopeSet(principal.ScopeRead, principal.ScopeSend),
+	}
+	live, err := memberAuthorityOf(e, stale)
+	if err != nil {
+		t.Fatalf("the member's own agent was refused the member's authority: %v", err)
+	}
+	got, ok := principal.Actor(live)
+	if !ok {
+		t.Fatal("the member's authority carries no actor")
+	}
+	if got.Type != principal.PrincipalAgent || got.PassportID != stale.PassportID || !got.Scopes.Has(principal.ScopeSend) || got.Scopes.Has(principal.ScopeWrite) {
+		t.Fatalf("the agent lost its own identity or passport scopes: %+v", got)
+	}
+	if got.SeatType == "" || len(got.Permissions.RoleKeys) == 0 {
+		t.Fatalf("the agent did not get the member's live seat and grants: %+v", got)
+	}
+	automatic := stale
+	automatic.PassportID = ids.Nil
+	if _, err := memberAuthorityOf(e, automatic); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("work acting for no passport got a member's authority: %v", err)
+	}
+}
+
+func memberAuthorityOf(e *integration.Env, caller principal.Principal) (context.Context, error) {
+	var live context.Context
+	ctx := principal.WithActor(context.Background(), caller)
+	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		live, err = messengeraccounts.MemberAuthority(ctx, tx)
+		return err
+	})
+	return live, err
 }

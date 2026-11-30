@@ -61,6 +61,19 @@ it("says no service is chosen yet", async () => {
   ).toBeVisible();
 });
 
+it("offers the only connected service when none is chosen", async () => {
+  show({ providers: ["dispact"] });
+  expect(await screen.findByText(en["messenger.signInHelp"])).toBeVisible();
+});
+
+it("offers no sign-in while two services are connected and none is chosen", async () => {
+  show({ providers: ["dispact", "slack"] });
+  expect(
+    await screen.findByText(en["messenger.signInNoService"]),
+  ).toBeVisible();
+  expect(screen.queryByText(en["messenger.signInHelp"])).toBeNull();
+});
+
 it("shows the company setup shortcut exactly when the Integrations page opens", async () => {
   show(
     { providers: ["dispact"], active_provider: "dispact" },

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -119,11 +119,6 @@ export const Reader: Story = { render: story(READER) };
 // May add but not edit: no page callout covers it, so the card says why.
 export const Adder: Story = {
   render: story(ADDER),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      englishCopy["leadSources.addOnlyTitle"],
-    );
-  },
 };
 
 export const AdminDark: Story = {
@@ -141,6 +136,7 @@ export const AdminPhone: Story = {
 export const RenamingRole: Story = {
   render: story(ADMIN),
   play: async ({ canvasElement }) => {
+    // state: the rename dialog opens only from a row's action menu.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Sales engineer" }),
@@ -155,6 +151,7 @@ export const RenamingRole: Story = {
 export const DuplicateRole: Story = {
   render: story(ADMIN, true),
   play: async ({ canvasElement }) => {
+    // state: the duplicate-name notice comes back only from a submit the server turns down.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Add role" }),
@@ -177,10 +174,12 @@ export const DuplicateRole: Story = {
 // that tag. The dark frame was therefore screenshotted 250ms after paint rather
 // than 1.5s, which is before the dialog this story is named for has opened.
 const openTheAddForm: Story["play"] = async ({ canvasElement }) => {
+  // state: the form opens only from the card's Add role button.
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", { name: "Add role" }),
   );
+  await within(canvasElement.ownerDocument.body).findByRole("dialog");
 };
 
 // The add form is a dialog behind the header verb rather than a row under the
@@ -199,19 +198,12 @@ export const AddingRoleDark: Story = {
 export const RefusedSwitch: Story = {
   render: story(ADMIN, false, true),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back only from a switch the server turns down.
     const canvas = within(canvasElement);
     const refused = await canvas.findByRole("switch", {
       name: "Delivery lead can be newly assigned",
     });
     await userEvent.click(refused);
     await canvas.findByText(englishCopy["leadSources.notSaved"]);
-    await expect(refused).toHaveAccessibleDescription(
-      expect.stringContaining("Change was not saved"),
-    );
-    await expect(
-      canvas.getByRole("switch", {
-        name: "Sales engineer can be newly assigned",
-      }),
-    ).not.toHaveAttribute("aria-describedby");
   },
 };

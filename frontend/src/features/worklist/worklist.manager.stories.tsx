@@ -107,11 +107,12 @@ export const LeavingANote: Story = {
   render: () =>
     frame(<CoachControl owner={LENA} name="Lena Fischer" deals={[]} />),
   play: async ({ canvasElement }) => {
+    // state: the note form opens only from the Add note button.
+    const canvas = within(canvasElement);
     await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: en["worklist.manager.coach"],
-      }),
+      canvas.getByRole("button", { name: en["worklist.manager.coach"] }),
     );
+    await canvas.findByLabelText(en["worklist.manager.note"]);
   },
 };
 
@@ -130,6 +131,7 @@ export const NamingTheDeal: Story = {
       />,
     ),
   play: async ({ canvasElement }) => {
+    // state: the deal choice appears only for the next-step kind of note.
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: en["worklist.manager.coach"] }),
@@ -139,6 +141,9 @@ export const NamingTheDeal: Story = {
         name: en["worklist.manager.kind.next_step"],
       }),
     );
+    await canvas.findByRole("combobox", {
+      name: en["worklist.manager.coachDeal"],
+    });
   },
 };
 

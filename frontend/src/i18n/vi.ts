@@ -18238,9 +18238,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatZalo": "Tài khoản Zalo của bạn",
   "account.chatGroup": "Xác minh tài khoản chat của bạn để chuyển tiếp",
   "account.chatGroupHelp":
-    "Khi bạn chuyển tiếp tin nhắn của khách đến tài khoản WhatsApp, Telegram hoặc Zalo của công ty, Margince cần biết tin chuyển tiếp đó đến từ bạn. Hãy xác nhận từng tài khoản của chính bạn một lần bằng mã. Sau đó Margince lưu tin đã chuyển tiếp cho khách. Margince không bao giờ đọc hay đồng bộ các cuộc chat của bạn.",
+    "Khi bạn chuyển tiếp tin nhắn của khách đến tài khoản WhatsApp, Telegram hoặc Zalo của công ty, Margince cần biết tin chuyển tiếp đó đến từ bạn. Hãy xác nhận từng tài khoản của chính bạn một lần bằng mã. Sau đó Margince lưu tin đã chuyển tiếp cho khách. Việc xác nhận không kết nối tài khoản với Margince và không đồng bộ các cuộc chat của tài khoản đó.",
   "account.chatAdminLink":
-    "Quản trị viên thiết lập các tài khoản của công ty (WhatsApp Business, Telegram Business và Zalo Official Account) tại Cài đặt → Tích hợp → Tài khoản nhắn tin.",
+    "Quản trị viên thiết lập các tài khoản của công ty (WhatsApp Business, Telegram Business và Zalo Official Account) tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin.",
   "account.chatAdminOpen": "Mở Tài khoản nhắn tin",
   "account.chatZaloSubmissionHelp":
     "Tin nhắn bạn gửi đến OA công ty được xem là nội dung gửi về khách hàng. Trả lời câu hỏi về tác giả bằng thẻ liên hệ của khách hàng.",
@@ -25340,7 +25340,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Mở bảng quản lý ứng dụng Slack",
   "oauthApp.drawer.slack.scopesTitle": "Cho phép người tham gia nhắn tin",
   "oauthApp.drawer.slack.scopesBody":
-    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt → Tích hợp → Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
+    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
   "oauthApp.drawer.slack.pasteBody":
     "Dán ID ứng dụng khách và bí mật từ Basic Information. Bí mật được mã hóa sau khi lưu.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
@@ -25356,9 +25356,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.serviceChoice": "Dịch vụ của công ty",
   "messenger.signInTitle": "Đăng nhập Messenger",
   "messenger.signInHelp":
-    "Đăng nhập cho phép Messenger đọc và gửi tin nhắn dưới tên bạn qua dịch vụ mà công ty đã chọn. Phần thiết lập của công ty nằm ở Cài đặt → Tích hợp.",
+    "Đăng nhập cho phép Messenger đọc và gửi tin nhắn dưới tên bạn qua dịch vụ mà công ty đã chọn. Phần thiết lập của công ty nằm ở Cài đặt, mục Tích hợp.",
   "messenger.signInNoService":
-    "Công ty chưa chọn dịch vụ nhắn tin. Quản trị viên chọn tại Cài đặt → Tích hợp → Tài khoản nhắn tin.",
+    "Công ty chưa chọn dịch vụ nhắn tin. Quản trị viên chọn tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin.",
   "messenger.companySetup": "Thiết lập nhắn tin của công ty",
   "messenger.apps": "Ứng dụng nhắn tin",
   "messenger.setupDetails": "Chi tiết thiết lập tài khoản",

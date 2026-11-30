@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageBox, writeMessage } from "../../design-system/richtext-testing";
 import { pickOption } from "../../design-system/select-testing";
+import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { contactDocuments } from "../../testing/contactdocuments";
@@ -26,6 +27,7 @@ import {
 } from "../../testing/sendpermission.testkit";
 import { installComposeClock, pressSend } from "./compose.testkit";
 import { ComposeWindow } from "./composewindow";
+import { editSeedOf } from "./schedulededit";
 
 // The head of the message: who it is to, and the two things a rep could not
 // reach from here before — a blind copy, and the paper the mail is about.
@@ -836,3 +838,44 @@ function expectNoProjectToOffer() {
   expect(screen.queryByLabelText("Project")).toBeNull();
   expect(screen.queryByText("No project")).toBeNull();
 }
+
+describe("a scheduled message opened to be written again", () => {
+  it("brings back its formatting and its files", async () => {
+    stubRoutes();
+    render(
+      <ComposeWindow
+        edit={editSeedOf({
+          id: "019f7e65-fbf7-7114-b114-40af4af63ae8",
+          status: "scheduled",
+          scheduled_at: "2026-08-16T09:00:00Z",
+          scheduled_tz: browserZone(),
+          subject: "The renewal quote",
+          to: ["dana@brandt.example"],
+          body: "Hi Dana, here is the renewal quote. The terms are on the site.",
+          html_body:
+            '<p>Hi Dana, here is the <strong>renewal quote</strong>. The terms are on <a href="https://nordwand.example/terms">the site</a>.</p>',
+          attachments: [
+            {
+              id: "att-1",
+              filename: "Offer_Nordwand_v3.pdf",
+              content_type: "application/pdf",
+              byte_size: 412_000,
+            },
+          ],
+          draft_ref: "vd-1",
+          links: [{ entity_type: "contact", entity_id: "p-1" }],
+          version: 1,
+          created_at: "2026-08-14T09:00:00Z",
+          updated_at: "2026-08-14T09:00:00Z",
+        })}
+        entityType="contact"
+        entityId="p-1"
+        contactId="p-1"
+        open
+        onClose={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText("Offer_Nordwand_v3.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "the site" })).toBeTruthy();
+  });
+});

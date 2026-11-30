@@ -8,7 +8,10 @@ import {
   useMessengerIdentity,
   useMessengerSetup,
 } from "../../components/messenger/messenger.queries";
-import { useMessengerService } from "../../components/messenger/messenger.service";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "../../components/messenger/messenger.service";
 import { Button, Disclosure } from "../../design-system/atoms";
 import { CopyAction } from "../../design-system/clipboardcopy";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -27,8 +30,7 @@ export function MessengerSignIn() {
   const t = useT();
   const canManage = useCanOpenSettingsPage("integrations");
   const service = useMessengerService();
-  const selected =
-    service.data?.active_provider ?? service.data?.providers?.[0];
+  const selected = messengerServiceInUse(service.data);
   return (
     <Panel title={t("messenger.signInTitle")}>
       <PanelBody>

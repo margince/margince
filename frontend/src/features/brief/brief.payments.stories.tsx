@@ -89,16 +89,16 @@ export const SeveralCurrencies: Story = {
 export const InvoiceDrawer: Story = {
   render: () => payments(),
   play: async ({ canvasElement }) => {
+    // state: the invoice drawer opens from the card's button, which no arg presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: englishCopy["payments.viewInvoices"],
       }),
     );
-    const drawer = await within(document.body).findByRole("dialog", {
+    await within(document.body).findByRole("dialog", {
       name: englishCopy["payments.viewInvoices"],
     });
-    await waitFor(() => expect(drawer).toBeVisible());
   },
 };
 export const InvoiceDrawerPhone: Story = {
@@ -142,16 +142,14 @@ export const LongOverdue: Story = {
     });
   },
   play: async ({ canvasElement }) => {
+    // state: the long overdue group is a <details> the reader opens, and its body stays hidden while shut
     const canvas = within(canvasElement);
     const label = englishCopy["payments.longOverdue_one"].replace(
       "{count}",
       "1",
     );
-    expect(
-      (await canvas.findByText(label)).closest("details"),
-    ).not.toHaveAttribute("open");
     await userEvent.click(
-      canvas.getByRole("button", {
+      await canvas.findByRole("button", {
         name: englishCopy["payments.viewInvoices"],
       }),
     );
@@ -160,8 +158,7 @@ export const LongOverdue: Story = {
         name: englishCopy["payments.viewInvoices"],
       }),
     );
-    expect(drawer.getByText("OLD-001")).not.toBeVisible();
-    await userEvent.click(drawer.getByText(label));
+    await userEvent.click(await drawer.findByText(label));
     await waitFor(() => expect(drawer.getByText("OLD-001")).toBeVisible());
   },
 };

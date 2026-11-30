@@ -60,6 +60,10 @@ function stubServer(
   initial: ChannelLinkState,
   answer: (write: Write) => Response = () =>
     new Response(null, { status: 204 }),
+  service: components["schemas"]["MessengerService"] = {
+    active_provider: "dispact",
+    providers: ["dispact"],
+  },
 ) {
   let state = initial;
   const writes: Write[] = [];
@@ -67,11 +71,7 @@ function stubServer(
     "fetch",
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
-      if (path === "/v1/messenger/service")
-        return jsonResponse({
-          active_provider: "dispact",
-          providers: ["dispact"],
-        });
+      if (path === "/v1/messenger/service") return jsonResponse(service);
       if (path === `${LINK_PATH}/channels` && request.method === "GET") {
         return jsonResponse({
           channels: [
@@ -665,6 +665,19 @@ describe("ChannelPanel", () => {
     renderPanel(false);
     expect(
       await screen.findByText(englishCopy["channelLink.none"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["channelLink.create"] }),
+    ).toBeNull();
+  });
+
+  it("offers no channel to create while two services are connected and none is chosen", async () => {
+    stubServer({ state: "none" }, undefined, {
+      providers: ["dispact", "slack"],
+    });
+    renderPanel();
+    expect(
+      await screen.findByText(englishCopy["messenger.chooseService"]),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: englishCopy["channelLink.create"] }),

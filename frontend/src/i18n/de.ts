@@ -18762,9 +18762,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatZalo": "Dein Zalo-Konto",
   "account.chatGroup": "Chat-Konten für die Weiterleitung bestätigen",
   "account.chatGroupHelp":
-    "Wenn du eine Kundennachricht an ein WhatsApp-, Telegram- oder Zalo-Konto des Unternehmens weiterleitest, muss Margince wissen, dass die Weiterleitung von dir kommt. Bestätige jedes deiner eigenen Konten einmal mit einem Code. Margince legt die weitergeleitete Nachricht dann für den Kunden ab. Deine eigenen Chats liest oder synchronisiert Margince nie.",
+    "Wenn du eine Kundennachricht an ein WhatsApp-, Telegram- oder Zalo-Konto des Unternehmens weiterleitest, muss Margince wissen, dass die Weiterleitung von dir kommt. Bestätige jedes deiner eigenen Konten einmal mit einem Code. Margince legt die weitergeleitete Nachricht dann für den Kunden ab. Die Bestätigung verbindet das Konto nicht mit Margince und synchronisiert seine Chats nicht.",
   "account.chatAdminLink":
-    "Die Administration richtet die Verbindungen des Unternehmens (WhatsApp Business, Telegram Business und Zalo OA) unter Einstellungen → Integrationen → Nachrichtenkonten ein.",
+    "Die Administration richtet die Verbindungen des Unternehmens (WhatsApp Business, Telegram Business und Zalo OA) unter Einstellungen → Anbindungen → Nachrichtenkonten ein.",
   "account.chatAdminOpen": "Nachrichtenkonten öffnen",
   "account.chatZaloSubmissionHelp":
     "Deine Nachrichten an das OA des Unternehmens werden zur Zuordnung zu einem Kunden aufbewahrt. Beantworte die Frage, wer sie geschrieben hat, mit der Kontaktkarte des Kunden.",
@@ -26058,7 +26058,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Slack-App-Konsole öffnen",
   "oauthApp.drawer.slack.scopesTitle": "Nachrichten von Mitgliedern erlauben",
   "oauthApp.drawer.slack.scopesBody":
-    "Richte unter OAuth & Permissions die unter Einstellungen → Integrationen → Nachrichtenkonten gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
+    "Richte unter OAuth & Permissions die unter Einstellungen → Anbindungen → Nachrichtenkonten gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
   "oauthApp.drawer.slack.pasteBody":
     "Füge die Client-ID und das Client-Secret aus Basic Information ein. Das Secret wird nach dem Speichern verschlüsselt.",
   "oauthApp.redirect.messenger_connect": "Messenger-Konto",
@@ -26074,9 +26074,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.serviceChoice": "Dienst des Unternehmens",
   "messenger.signInTitle": "Messenger-Anmeldung",
   "messenger.signInHelp":
-    "Mit der Anmeldung erlaubst du Messenger, über den vom Unternehmen gewählten Dienst in deinem Namen Nachrichten zu lesen und zu senden. Die Einrichtung für das Unternehmen bleibt unter Einstellungen → Integrationen.",
+    "Mit der Anmeldung erlaubst du Messenger, über den vom Unternehmen gewählten Dienst in deinem Namen Nachrichten zu lesen und zu senden. Die Einrichtung für das Unternehmen bleibt unter Einstellungen → Anbindungen.",
   "messenger.signInNoService":
-    "Dein Unternehmen hat noch keinen Nachrichtendienst gewählt. Eine Administration wählt ihn unter Einstellungen → Integrationen → Nachrichtenkonten.",
+    "Dein Unternehmen hat noch keinen Nachrichtendienst gewählt. Eine Administration wählt ihn unter Einstellungen → Anbindungen → Nachrichtenkonten.",
   "messenger.companySetup": "Nachrichten-Einrichtung des Unternehmens",
   "messenger.apps": "Nachrichten-Apps",
   "messenger.setupDetails": "Details zur Kontoeinrichtung",

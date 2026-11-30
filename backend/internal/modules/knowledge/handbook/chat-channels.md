@@ -19,6 +19,10 @@ On the record, choose the provider and link an existing channel. Review the chan
 scope. A shared room needs a clear thread so other work does not become this record's
 history. Where the provider supports it, you can create a private channel from the same card.
 
+Your AI assistant can link channels for you, for example many deals at once. It asks you first. It
+uses your own messaging account to check that you can see each channel, so it links only channels
+you could link yourself. It cannot read or send your private messages.
+
 Private and shared Teams channels need the app added to each channel and checked access. Automatic posts also need a clear internal audience whose members may read the CRM record. Create channels and manage their members in Teams.
 
 A channel can belong to a company even when no deal or project exists. Separate threads in a shared
