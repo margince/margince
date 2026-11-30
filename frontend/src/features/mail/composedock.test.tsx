@@ -3,13 +3,13 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UnsavedExits, useExitAsking } from "../../components/unsaved";
 import { en as englishCopy } from "../../i18n/en";
 import { installComposeClock } from "./compose.testkit";
 import { render, stubRoutes } from "./compose-saveddraft.testkit";
-import { ComposeDockProvider } from "./composedock";
+import { ComposeDockProvider, ComposeModal } from "./composedock";
 import { ComposeDockContext } from "./composedockcontext";
 
 beforeEach(installComposeClock);
@@ -85,4 +85,44 @@ it("signs out at once over an empty docked composer", async () => {
   await user.click(screen.getByRole("button", { name: "sign out" }));
 
   expect(signOut).toHaveBeenCalledTimes(1);
+});
+
+// A page that opens the composer through ComposeModal, as every surface does.
+function ContactsPage() {
+  return (
+    <ComposeModal
+      open
+      entityType="contact"
+      entityId="p-1"
+      contactId="p-1"
+      onClose={() => {}}
+    />
+  );
+}
+
+function Shell() {
+  const [page, setPage] = useState("Contacts");
+  return (
+    <>
+      <button type="button" onClick={() => setPage("Deals")}>
+        go to deals
+      </button>
+      {page === "Contacts" ? <ContactsPage /> : <p>{page}</p>}
+    </>
+  );
+}
+
+it("keeps the composer open when the page that opened it unmounts", async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  stubRoutes();
+  render(
+    <ComposeDockProvider>
+      <Shell />
+    </ComposeDockProvider>,
+  );
+  await screen.findByRole("dialog");
+  await user.click(screen.getByRole("button", { name: "go to deals" }));
+
+  expect(screen.getByText("Deals")).toBeTruthy();
+  expect(screen.getByRole("dialog")).toBeTruthy();
 });

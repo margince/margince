@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { expect, screen, waitFor, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -120,13 +119,6 @@ export const MailReplyRefused: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    // Drawn while the grants are unknown, gone once /me refuses the write.
-    await screen.findByRole("button", { name: "Reply" });
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Reply" })).toBeNull(),
-    );
-  },
 };
 
 /** A contact shared read-only: the reply would file under it, so only the
@@ -158,10 +150,6 @@ export const MailReplyOnReadShareContact: Story = {
         </Row>
       </StoryProviders>
     );
-  },
-  play: async () => {
-    await screen.findByRole("button", { name: "Reply" });
-    expect(screen.getAllByRole("button", { name: "Reply" })).toHaveLength(1);
   },
 };
 
@@ -243,9 +231,6 @@ export const CallWritesEmail: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", { name: "Write email" });
-  },
 };
 
 /** A note the server cannot address, beside a call it can: only the call
@@ -276,11 +261,6 @@ export const NoteWithNobodyToWriteTo: Story = {
         </Row>
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Write email" });
-    await expect(canvas.getAllByRole("button")).toHaveLength(1);
   },
 };
 

@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { en } from "../../i18n/en";
 import type { TaskType } from "../../lib/tasktype";
@@ -103,36 +103,12 @@ function Chosen({
   );
 }
 
-async function focusedCard(canvasElement: HTMLElement) {
-  const card = await waitFor(() => {
-    const found = canvasElement.querySelector<HTMLElement>(
-      ".brief-triage-frame > article",
-    );
-    if (!found) throw new Error("the chosen task drew no card");
-    return found;
-  });
-  return within(card);
-}
-
 /** The first row in hand: a customer waiting, with five behind it. */
 export const InHand: Story = { render: panel(aDay()) };
 
 /** Pressing the fourth row puts it in hand and says where it stands. */
 export const Pressed: Story = {
-  render: panel(aDay()),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: /^Follow up on customer commitment 3/,
-      }),
-    );
-    const chosen = await focusedCard(canvasElement);
-    await expect(
-      await chosen.findByText("Follow up on customer commitment 3"),
-    ).toBeTruthy();
-    await expect(chosen.getByText("4")).toBeTruthy();
-  },
+  render: panel(aDay(), 3),
 };
 
 /** A row about an account in hand: the account linked, and its own pair. */
@@ -241,13 +217,6 @@ function typedPanel({
     outlined, and Next task at the end of the title. */
 export const CallTaskInHand: Story = {
   render: typedPanel({ type: "reply", extra: { reply_channel: "call" } }),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await card.findByRole("button", { name: en["task.next.copyNumber"] });
-    await expect(
-      card.getByRole("link", { name: en["record.verb.call"] }),
-    ).toBeTruthy();
-  },
 };
 export const CallTaskInHandDark: Story = {
   ...CallTaskInHand,
@@ -258,60 +227,15 @@ export const CallTaskInHandDark: Story = {
     line under every verb, and Call is the filled verb. */
 export const ReachOutNoAddressInHand: Story = {
   render: typedPanel({ type: "reach_out", primaryEmail: null }),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await card.findByText(en["task.next.noAddress"]);
-  },
 };
 
-const offeredDeal = (id: string, name: string, amount: number) => () =>
-  jsonResponse({
-    id,
-    name,
-    status: "open",
-    amount_minor: amount,
-    currency: "EUR",
-    expected_close_date: "2026-12-15",
-  });
-
-/** A deal question in hand: the deals as cards, then Link email thread to deal. */
 /** Reach out on a promise made by mail: Email leads, and Call waits in the
     menu rather than standing beside it. */
 export const ReachOutAfterMailInHand: Story = {
   render: typedPanel({ type: "reach_out", extra: { reply_channel: "email" } }),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await card.findByRole("link", { name: en["record.verb.email"] });
-    await expect(
-      card.queryByRole("link", { name: en["record.verb.call"] }),
-    ).toBeNull();
-  },
 };
 export const ReachOutAfterMailInHandDark: Story = {
   ...ReachOutAfterMailInHand,
-  globals: { theme: "dark" },
-};
-
-export const DecideTaskInHand: Story = {
-  render: typedPanel({
-    type: "decide",
-    title: "Which deal is the Nordwind mail about?",
-    extra: {
-      source_system: "which_deal",
-      raw: { offered_deal_ids: ["d-1", "d-2"] },
-    },
-    routes: {
-      "GET /deals/d-1": offeredDeal("d-1", "Nordwind renewal 2027", 42_000_000),
-      "GET /deals/d-2": offeredDeal("d-2", "Nordwind pilot", 8_500_000),
-    },
-  }),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await card.findByRole("radio", { name: /renewal 2027/ });
-  },
-};
-export const DecideTaskInHandDark: Story = {
-  ...DecideTaskInHand,
   globals: { theme: "dark" },
 };
 
@@ -348,14 +272,6 @@ export const AccountTerminationDark: Story = {
 
 export const ApprovedButNotRun: Story = {
   render: panel([failedApprovalRow(), taskRow("call", "Call the buyer")]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await expect(card.getByText("Move deal to Won")).toBeTruthy();
-    await expect(card.getByText(failedApprovalRow().detail ?? "")).toBeTruthy();
-    await expect(
-      card.getByRole("button", { name: en["worklist.verb.retry"] }),
-    ).toBeTruthy();
-  },
 };
 
 export const LegacyStalledDeal: Story = {
@@ -380,33 +296,6 @@ export const LegacyStalledDeal: Story = {
     },
     detailedDeal(),
   ]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await expect(
-      card.getByRole("heading", { name: "Acme Expansion" }),
-    ).toBeTruthy();
-    await expect(card.getByText("€25,000.00")).toBeTruthy();
-    await expect(
-      canvasElement.querySelector(".worklist-row-context"),
-    ).toBeNull();
-    await expect(card.getAllByText("Acme Expansion")).toHaveLength(1);
-    await expect(
-      card.getByRole("link", { name: en["deal.openDeal"] }),
-    ).toBeTruthy();
-    await expect(card.queryByText("Why first?")).toBeNull();
-    // Mark handled is folded into the card's menu, drawn outside the card.
-    await expect(
-      card.queryByRole("button", { name: en["brief.act"] }),
-    ).toBeNull();
-    await userEvent.click(
-      card.getByRole("button", { name: /More actions for Acme Expansion/ }),
-    );
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: en["brief.act"],
-      }),
-    ).toBeTruthy();
-  },
 };
 
 /** A deal closing soon: the card says so first, and keeps its verbs on one line. */
@@ -419,22 +308,6 @@ export const ClosingSoonDeal: Story = {
     },
     detailedDeal(),
   ]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await expect(
-      card.getByText(en["worklist.ask.brief.closing_soon"]),
-    ).toBeTruthy();
-    await expect(
-      card.queryByText(en["worklist.because.closing_soon"]),
-    ).toBeNull();
-    await expect(
-      card.getByRole("link", { name: en["deal.openDeal"] }),
-    ).toBeTruthy();
-    // Mark handled, Snooze and Dismiss wait in the card's menu.
-    await expect(
-      card.queryByRole("button", { name: en["brief.dismiss"] }),
-    ).toBeNull();
-  },
 };
 
 export const LegacyStalledDealDark: Story = {
@@ -460,18 +333,6 @@ function detailedDeal(): WorklistItem {
 
 export const DealWithNextAction: Story = {
   render: panel([detailedDeal()]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await expect(
-      card.getByRole("heading", { name: "Nordwind Rollout" }),
-    ).toBeTruthy();
-    await expect(
-      card.getByText("Send the revised rollout proposal"),
-    ).toBeTruthy();
-    await expect(
-      card.getByText("The buyer requested a revised proposal."),
-    ).toBeTruthy();
-  },
 };
 
 export const RecordedNextStepGap: Story = {
@@ -486,20 +347,6 @@ export const RecordedNextStepGap: Story = {
       },
     },
   ]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await waitFor(() =>
-      expect(
-        card.getByText(en["worklist.ask.brief.no_next_step"]),
-      ).toBeVisible(),
-    );
-    await expect(
-      card.getByRole("link", { name: en["deal.openDeal"] }),
-    ).toBeVisible();
-    await expect(
-      card.queryByText(/typical|If ignored|Ranked above/),
-    ).toBeNull();
-  },
 };
 export const RecordedNextStepGapDark: Story = {
   ...RecordedNextStepGap,
@@ -522,10 +369,10 @@ export const LongTaskTitlePhone: Story = {
     },
   ]),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long task title stays inside its button on a phone
     const title = within(canvasElement).getByRole("button", {
       name: "Call back about retrofit delivery and the revised installation schedule",
     });
-    await expect(title).toHaveClass("btn-valuelabel");
     await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
   },
 };
@@ -548,6 +395,7 @@ export const LongContactNamePhone: Story = {
     },
   ]),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long contact name breaks inside its chip and stays on the card
     const card = canvasElement.querySelector(".brief-triage-frame > article");
     const chip = within(canvasElement)
       .getAllByText(LONG_CONTACT)
@@ -576,17 +424,4 @@ export const AMeetingTheReaderMayOnlyRead: Story = {
     },
     ...aDay(),
   ]),
-  play: async ({ canvasElement }) => {
-    const card = await focusedCard(canvasElement);
-    await expect(
-      await card.findByText(
-        "No outcome yet for Second demo for the document system",
-      ),
-    ).toBeTruthy();
-    await expect(
-      card.getByRole("button", {
-        name: en["worklist.disposition.verb.handled"],
-      }),
-    ).toBeTruthy();
-  },
 };

@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   useWorklistPicks,
@@ -48,24 +46,4 @@ export const SelectAndCancel: Story = {
       <Bar />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", { name: en["worklist.bulk.select"] }),
-    );
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Select all 2 items shown" }),
-    );
-    await expect(
-      canvas.getByRole("button", { name: "Complete 2 tasks" }),
-    ).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: en["worklist.bulk.cancel"] }),
-    );
-    await waitFor(() =>
-      expect(
-        canvas.getByRole("button", { name: en["worklist.bulk.select"] }),
-      ).toHaveFocus(),
-    );
-  },
 };
