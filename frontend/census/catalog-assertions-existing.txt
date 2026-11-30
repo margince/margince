@@ -101,7 +101,6 @@ src/features/automations/agent-client-register.test.tsx	36ff3089a66ccc8df49e 61f
 src/features/automations/automations.instances.test.tsx	3ee1fa9dfb592137e56e d764fb889f883965bf1d
 src/features/automations/automations.refusal.test.tsx	08acd36f4452a8aeef6a 08acd36f4452a8aeef6a
 src/features/automations/automations.renewal.test.tsx	261c0c90fc67e4fcbe18
-src/features/automations/automations.stories.tsx	261c0c90fc67e4fcbe18
 src/features/automations/automations.test.tsx	09ddff492df196d50783 35c4b302b2f838996d21 d004cc3978889274073a f0fa48f16ac4504ee4c0
 src/features/automations/extension-access.test.tsx	3b7bbc950af8084d1aee 61d62b4c12e84b5914ad
 src/features/automations/oauth-app.test.tsx	2e0ff564164f5acdc7e7 4ab6629a28d776410925 65ca1d551a71145aca1e 8119b5e328f89d6a8991 b985b265339eb326d841 c989a24fc9671e6f590b db2a732b3f507c2ee30a
@@ -180,7 +179,6 @@ src/features/deals/products.test.tsx	4f03f3d5f1189bc0d908 e7877719f8e79fe222bf
 src/features/deals/reviewtemplateeditor.test.tsx	ea9996b3c19d3889b293
 src/features/deals/reviewtemplates.test.tsx	78132737e1dfac635fe9
 src/features/import/import.progress.test.tsx	4663f3cc0e6b0a40626b
-src/features/leads/leadqualifiedas.stories.tsx	b4a55b57898f8fdebe85
 src/features/leads/leads.columns.test.tsx	5e4275a9ac381ebc5436
 src/features/leads/leads.test.tsx	1b2ac118f05d9b7cdcb1 ae07536cd5b6f54f9d3c eb0c56be7237e8b7354a
 src/features/mail/compose-contact-draft.test.tsx	331ec9e2dfce28ee5216

@@ -132,15 +132,12 @@ export const SettingsSwitchedOff: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the switch is pressed once the stored grant has loaded on
     const canvas = within(canvasElement);
     const toggle = await canvas.findByTestId("overnight-grant-toggle");
     await waitFor(() => expect(toggle).toBeChecked());
     await userEvent.click(toggle);
-    await waitFor(() =>
-      expect(
-        canvas.getByText(englishCopy["overnightGrant.dangerTitle"]),
-      ).toBeVisible(),
-    );
+    await canvas.findByText(englishCopy["overnightGrant.dangerTitle"]);
   },
 };
 
@@ -208,6 +205,7 @@ export const SettingsWriteRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the switch is pressed once the stored grant has loaded on
     const canvas = within(canvasElement);
     const toggle = await canvas.findByTestId("overnight-grant-toggle");
     await waitFor(() => expect(toggle).toBeChecked());

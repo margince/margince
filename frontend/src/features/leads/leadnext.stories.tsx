@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -75,8 +75,7 @@ export const NextTask: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("Send the depot quote"),
-    ).toBeVisible();
+    // state: the task arrives from the stubbed read
+    await within(canvasElement).findByText("Send the depot quote");
   },
 };

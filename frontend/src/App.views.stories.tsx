@@ -52,6 +52,7 @@ export const Onboarding: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the profile field arrives and the page fades in
     const name = await within(canvasElement).findByRole("textbox", {
       name: englishCopy["co.profileField.display_name"],
     });
@@ -77,6 +78,7 @@ export const InitialAnalytics: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the readings arrive from the stubbed read
     await within(canvasElement).findByRole("region", {
       name: englishCopy["analytics.overview.readings"],
     });

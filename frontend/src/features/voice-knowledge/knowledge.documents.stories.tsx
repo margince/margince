@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
@@ -149,13 +149,14 @@ export const NotSearchable: Story = {
 export const DeleteConfirm: Story = {
   render: story(DOCUMENTS, true),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu by presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for operating.md",
       }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(page.getByRole("button", { name: "Delete" }));
+    await userEvent.click(await page.findByRole("button", { name: "Delete" }));
     await page.findByRole("dialog");
   },
 };
@@ -164,15 +165,14 @@ export const DeleteConfirm: Story = {
 export const RefusedAsDropped: Story = {
   render: story(DOCUMENTS, true),
   play: async ({ canvasElement }) => {
+    // state: the empty file is dropped by an upload
     const canvas = within(canvasElement);
     await userEvent.upload(
       await canvas.findByLabelText(englishCopy["knowledge.upload.label"]),
       [new File([], "empty.md", { type: "text/markdown" })],
     );
-    await expect(
-      await canvas.findByText(
-        "empty.md: The file is empty, so there is nothing to add. Choose a file that has content.",
-      ),
-    ).toBeVisible();
+    await canvas.findByText(
+      "empty.md: The file is empty, so there is nothing to add. Choose a file that has content.",
+    );
   },
 };

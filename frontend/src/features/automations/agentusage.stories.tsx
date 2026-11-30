@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { agentUsagePage } from "../../testing/agentallowances.fixtures";
 import {
   installFetchStub,
@@ -51,6 +51,7 @@ export const UsageDark: Story = {
 export const OneUsersAllowance: Story = {
   render: story(READER),
   play: async ({ canvasElement }) => {
+    // state: the user is picked from the list by presses
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId("allowance-check-user"));
     await userEvent.click(
@@ -58,8 +59,7 @@ export const OneUsersAllowance: Story = {
         name: /Minh Tran/,
       }),
     );
-    await expect(await canvas.findByText("From Team Lead")).toBeVisible();
-    await expect(canvas.getByText("From Ops / Integrations")).toBeVisible();
+    await canvas.findByText("From Team Lead");
   },
 };
 

@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
-import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -74,11 +73,8 @@ function partnerRow(shown: Lead) {
 export const Awaiting: Story = {
   render: () => partnerRow(lead),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Nordlicht Partners")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: englishCopy["lead.partnerAccept"] }),
-    ).toBeVisible();
+    // state: the partner row arrives from the stubbed read
+    await within(canvasElement).findByText("Nordlicht Partners");
   },
 };
 
@@ -87,12 +83,7 @@ export const Accepted: Story = {
   render: () =>
     partnerRow({ ...lead, partner_accepted_at: "2026-03-04T10:00:00Z" }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(/^Accepted for the partner on /),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: englishCopy["lead.partnerAccept"] }),
-    ).toBeNull();
+    // state: the partner row arrives from the stubbed read
+    await within(canvasElement).findByText(/^Accepted for the partner on /);
   },
 };

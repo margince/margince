@@ -13,10 +13,15 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { echoedQuery, SearchRoute, SearchScreen } from "./search";
+import { SearchHit } from "./searchhit";
+
+type EmailSummary = components["schemas"]["EmailSummary"];
+type SearchResult = components["schemas"]["SearchResult"];
 
 afterEach(() => {
   cleanup();
@@ -119,6 +124,50 @@ describe("deal and activity hits", () => {
       name: /Follow up with the new lead/,
     });
     expect(open.closest(".record-card")?.querySelector(".badge")).toBeNull();
+  });
+});
+
+describe("a mail hit's time", () => {
+  const mail = (over: Partial<EmailSummary>): SearchResult => ({
+    type: "activity",
+    id: "m-1",
+    title: "Acme renewal terms",
+    score: 8,
+    trust_tier: "authoritative",
+    email_summary: {
+      activity_id: "m-1",
+      occurred_at: "2026-09-03T09:15:00Z",
+      occurred_precision: "instant",
+      version: 1,
+      subject: "Acme renewal terms",
+      preview: "Acme asked again about the renewal terms.",
+      counterparty: "Dana Buyer",
+      direction: "inbound",
+      display_status: "team",
+      move: "needs_reply",
+      attachment_count: 0,
+      ...over,
+    },
+  });
+  const entry = async (hit: SearchResult) => {
+    render(
+      <ul className="search-hits">
+        <SearchHit hit={hit} onOpen={() => undefined} />
+      </ul>,
+    );
+    return screen.findByRole("button", { name: /Acme renewal terms/ });
+  };
+
+  it("names the clock time of a message logged at an instant", async () => {
+    expect((await entry(mail({}))).textContent).toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("names only the date of a message logged by its day", async () => {
+    const hit = mail({
+      occurred_at: "2026-09-03T12:00:00Z",
+      occurred_precision: "day",
+    });
+    expect((await entry(hit)).textContent).not.toMatch(/\d{1,2}:\d{2}/);
   });
 });
 
