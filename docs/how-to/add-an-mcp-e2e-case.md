@@ -91,3 +91,19 @@ refusal: the model must ask before it archives.
    the product change the case is for. Run it on one candidate and confirm it
    goes red for the reason you wrote. Then put the change back.
 9. **Publish** the verdicts and the page as [test-the-mcp-surface-end-to-end.md](test-the-mcp-surface-end-to-end.md#8-publish-the-result) says.
+
+## A case about a chat channel
+
+`scripts/e2e-llm.sh` starts `backend/tools/fakechat` on a free loopback port before the
+stack boots. It is a fake Dispact that keeps no files, with the channels and
+the admin's own account in `e2e/llm/fakechat.json`. No case sees it until its `setup:`
+connects it, so a case that never asks for a channel reads the same records as before:
+
+- `dispact_connected` connects the bot and the admin's own account.
+- `dispact_reply_linked` and `dispact_vorort_linked` also link one deal to its channel.
+
+A new channel goes in `fakechat.json`; `backend/tools/fakechat` tests the file against the
+real Dispact client. The fake keeps its own state between runs, and the reset between runs
+does not touch it. Read the result with `deal "Name" channel=` and `channel_verbosity=`
+([mcp-e2e-end-state.md](../reference/mcp-e2e-end-state.md)). Linking needs the `send`
+scope, so such a case says `passport: wide`.

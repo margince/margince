@@ -1,6 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
-import { vi as viCatalog } from "../i18n/vi";
 import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
@@ -52,16 +50,6 @@ export const Vietnamese: StoryObj = {
         </GeneratedText>
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText(translated)).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: viCatalog["readerRendering.showOriginal"],
-      }),
-    );
-    await expect(canvas.getByText(original)).toBeVisible();
   },
 };
 

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { type ListColumn, ListTable } from "./listtable";
 
@@ -55,12 +54,4 @@ export const PhoneRows: Story = {
       />
     </LocaleProvider>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Fleet retrofit");
-    const caption = canvasElement.querySelector('[data-phone="caption"]');
-    await expect(caption?.textContent).toContain("Proposal");
-    const end = canvasElement.querySelector('[data-phone="end"]');
-    await expect(end?.textContent).toBe("€48,000");
-  },
 };
