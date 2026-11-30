@@ -63,6 +63,7 @@ export const AttachingAProject: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the project search opens from the rail by presses, and its option arrives
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Deals" }));
     const [attach] = await canvas.findAllByRole("button", {

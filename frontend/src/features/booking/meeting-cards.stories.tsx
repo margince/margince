@@ -68,10 +68,12 @@ export const ConnectRefusal: Story = {
     "POST /connectors/graphcal/connect": refused,
   }),
   play: async ({ canvasElement }) => {
+    // state: Connect is pressed, and the server refuses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Connect/ }),
     );
+    await canvas.findByRole("alert");
   },
 };
 
@@ -137,10 +139,12 @@ export const AvailabilityDirty: Story = {
     onPage(<AvailabilityCard profile={bookingProfile} />),
   ),
   play: async ({ canvasElement }) => {
+    // state: a day is ticked by a press, and the save bar follows it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: "Saturday" }),
     );
+    await canvas.findByRole("button", { name: "Save" });
   },
 };
 /** The hours write refused: the save bar says so once. */
@@ -152,11 +156,13 @@ export const AvailabilityRefused: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: a day is ticked and saved by presses, and the server refuses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: "Saturday" }),
     );
     await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await canvas.findByRole("alert");
   },
 };
 export const HoursOnly: Story = {

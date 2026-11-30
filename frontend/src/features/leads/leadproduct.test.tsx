@@ -81,6 +81,7 @@ describe("a lead's product", () => {
         name: englishCopy["lead.product.change"],
       }),
     );
+    expect(screen.queryByRole("dialog", { name: "About" })).toBeNull();
     await user.type(dialog.getByRole("combobox"), "Onb");
     await user.click(await dialog.findByRole("option", { name: "Onboarding" }));
     await waitFor(() =>

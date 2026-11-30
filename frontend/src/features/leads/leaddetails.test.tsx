@@ -88,6 +88,26 @@ async function showEmptyFields(user: UserEvent) {
   );
 }
 
+describe("a lead's edit dialogs", () => {
+  it("opens About on the job title the lead holds", async () => {
+    serve({ ...linked, title: "Head of fleet" });
+    render(<LeadScreen id="l-1" />);
+    const about = await editSection(userEvent.setup(), "About");
+    expect(
+      within(about).getByRole("textbox", { name: "Job title" }),
+    ).toHaveValue("Head of fleet");
+  });
+
+  it("opens Email and phone on the address the lead holds", async () => {
+    serve({ ...lead, phone: "+49301234567" });
+    render(<LeadScreen id="l-1" />);
+    const reach = await editSection(userEvent.setup(), "Email and phone");
+    expect(within(reach).getByRole("textbox", { name: "Email" })).toHaveValue(
+      "jonas@nordwind.example",
+    );
+  });
+});
+
 describe("a lead's company facts", () => {
   it("shows the linked company's industry, country and size, named for that company", async () => {
     serve(linked);

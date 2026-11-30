@@ -96,8 +96,9 @@ export const WriteRefused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByTestId("lead-step-engaged"),
-    );
+    // state: the step is pressed, and the refusal follows the write
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByTestId("lead-step-engaged"));
+    await canvas.findByRole("alert");
   },
 };

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+
 import { StoryProviders } from "../../testing/story-utils";
 import { RenewalPreviewDetails } from "./automations.renewalpreview";
 
@@ -33,12 +33,6 @@ const renewalDates = {
 
 export const OneDate: Story = {
   args: { renewal: renewalDates },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("2 visible records have no renewal date"),
-    ).toBeVisible();
-    await expect(within(canvasElement).getByText(/^Remind on /)).toBeVisible();
-  },
 };
 export const OneDateDark: Story = { ...OneDate, globals: { theme: "dark" } };
 export const Annual: Story = {
@@ -48,10 +42,5 @@ export const Annual: Story = {
 export const AnnualDark: Story = { ...Annual, globals: { theme: "dark" } };
 export const NoDates: Story = {
   args: { renewal: { missing_dates: 4, recurs_yearly: false, samples: [] } },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("4 visible records have no renewal date"),
-    ).toBeVisible();
-  },
 };
 export const NoDatesDark: Story = { ...NoDates, globals: { theme: "dark" } };

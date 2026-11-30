@@ -14,7 +14,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import type { ListQuery } from "../../components/listquery";
-import { LocaleProvider } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { LocaleProvider, translate, translatePlural } from "../../i18n";
 import { en } from "../../i18n/en";
 import { LEAD_LIST_KEY } from "../../lib/leadkeys";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
@@ -92,6 +93,21 @@ function drawBoard(query: ListQuery, rows: Lead[] = [lead]) {
   const { rerender } = render(board(query));
   return { client, redraw: (dials: ListQuery) => rerender(board(dials)) };
 }
+
+const eventOrigin = {
+  id: "00000000-0000-4000-8000-0000000000e1",
+  key: "event",
+  label: "Event",
+  label_key: "leadOrigins.builtin.event",
+  intent: "inbound",
+  sort_order: 1,
+  active: true,
+  system: true,
+  lead_count: 3,
+  version: 1,
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
 
 // The figure a column states, to the eye or to a screen reader.
 const STATED_COUNT =
@@ -484,5 +500,62 @@ describe("a lead's card on the board", () => {
       .closest(".deal-card") as HTMLElement;
     expect(within(bare).queryByText(en["lead.originUnset"])).toBeNull();
     expect(within(bare).getByText(en["lead.noNextTask"])).toBeTruthy();
+  });
+});
+
+describe("the lead board in German", () => {
+  const counted = (count: number) =>
+    translatePlural("de", "lead.boardCount", count, {
+      count: formatNumber(count, "de"),
+    });
+
+  it("reads a built-in origin in German and counts a single lead in the singular", async () => {
+    serve((request) =>
+      request.url.pathname.endsWith("/lead-origins")
+        ? json({ data: [eventOrigin] })
+        : json({ rows: [{ status: "promoted", leads: 2 }] }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(["me"], meFixture({ rowScope: "all" }));
+    const first = { ...lead, origin: "event", origin_label: "Event" };
+    const contacted = (id: string) => ({
+      ...first,
+      id,
+      status: "contacted" as const,
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="de">
+          <LeadBoard
+            query={UNNARROWED_LIST_QUERY}
+            rows={[first, contacted("l-2"), contacted("l-3")]}
+            onMoved={() => undefined}
+            hasMore={false}
+            loadMore={() => undefined}
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const fresh = await screen.findByRole("region", {
+      name: translate("de", "lead.statusNew"),
+    });
+    const card = (
+      await within(fresh).findByRole("button", { name: "Jonas Petersen" })
+    ).closest<HTMLElement>(".deal-card");
+    if (card === null) throw new Error("the opener sits outside a lead card");
+    expect(
+      await within(card).findByText(
+        translate("de", "leadOrigins.builtin.event"),
+      ),
+    ).toBeTruthy();
+    expect(within(card).queryByText("Event")).toBeNull();
+    expect(within(fresh).getByText(counted(1))).toBeTruthy();
+    const second = screen.getByRole("region", {
+      name: translate("de", "lead.statusContacted"),
+    });
+    expect(within(second).getByText(counted(2))).toBeTruthy();
   });
 });

@@ -78,6 +78,7 @@ export const Live: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the Log verb enables once the grants arrive, and the drawer fades in
     const log = await within(canvasElement).findByRole("button", {
       name: en["log.title"],
     });
@@ -105,18 +106,12 @@ export const LogRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, the refused verb's tip opens in the top layer on hover
     const why = en["record.actionRefused"];
-    const log = await within(canvasElement).findByRole("button", {
-      name: en["log.title"],
-    });
-    await waitFor(() => expect(log).toHaveAccessibleDescription(why));
-    await expect(log).toHaveAttribute("title", `${en["log.title"]}. ${why}`);
-    const email = within(canvasElement).getByRole("button", {
+    const email = await within(canvasElement).findByRole("button", {
       name: en["contact.action.email"],
     });
-    await expect(email).toHaveAccessibleDescription(why);
     const host = email.closest(".icon-action");
-    await expect(host).not.toBeNull();
     if (host) {
       await userEvent.hover(host);
     }

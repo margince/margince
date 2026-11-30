@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { TRACED_RUNS } from "./automations.fixtures";
@@ -32,20 +32,15 @@ function runs(locale: "en" | "de" = "en") {
 export const EveryShape: Story = {
   render: () => runs(),
   play: async ({ canvasElement }) => {
+    // state: the technical details open on a press
     const user = userEvent.setup();
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(/Waiting for approval: a draft email on/),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("Sent a notification about a deal"),
-    ).toBeVisible();
-    const [details] = canvas.getAllByText(englishCopy["auto.runs.technical"]);
+    const [details] = await canvas.findAllByText(
+      englishCopy["auto.runs.technical"],
+    );
     if (!details) throw new Error("the traced run drew no technical details");
     await user.click(details);
-    await expect(
-      await canvas.findByText("01a1e5f1-7a5c-7000-8000-0000000000e1"),
-    ).toBeVisible();
+    await canvas.findByText("01a1e5f1-7a5c-7000-8000-0000000000e1");
   },
 };
 

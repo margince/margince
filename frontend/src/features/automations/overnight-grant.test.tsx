@@ -140,6 +140,32 @@ it("the settings card shows the stored answer and writes when flipped", async ()
   );
 });
 
+it("names what goes empty on the settings card once the answer is stored as off", async () => {
+  let state = "granted";
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: bothAgents([
+          { spec: "morning_brief", state, credential_usable: true },
+        ]),
+      }),
+    "PUT /me/agent-grants/morning_brief": () => {
+      state = "declined";
+      return jsonResponse({ spec: "morning_brief", state });
+    },
+    "PUT /me/agent-grants/overnight_at_risk_sweep": () =>
+      jsonResponse({ spec: "overnight_at_risk_sweep", state }),
+  });
+  render(<OvernightGrantCard />);
+
+  const toggle = await screen.findByTestId("overnight-grant-toggle");
+  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+  await userEvent.click(toggle);
+  expect(
+    await screen.findByText(en["overnightGrant.dangerTitle"]),
+  ).toBeTruthy();
+});
+
 it("says a refused flip once for the card, and the switch returns to the stored answer", async () => {
   installFetchStub({
     "GET /me/agent-grants": () =>

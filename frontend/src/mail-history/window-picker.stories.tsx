@@ -44,6 +44,7 @@ export const TenYearsDark: Story = { ...TenYears, globals: { theme: "dark" } };
 // before the list this story is named for has opened. The `render` can still be
 // spread; nothing is keyed on it.
 const openTheList: Story["play"] = async ({ canvasElement }) => {
+  // state: the list opens on a press of the picker
   await userEvent.click(
     within(canvasElement).getByRole("combobox", {
       name: englishCopy["backfill.windowLabel"],

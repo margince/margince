@@ -92,6 +92,7 @@ export const ConnectedPhone: Story = {
 export const DisconnectConfirm: Story = {
   render: story([CLAUDE, LAPSED]),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu by presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Claude Desktop" }),

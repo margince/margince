@@ -654,6 +654,7 @@ it.each([
     await user.keyboard("{Escape}");
     await openMenu(user, "Referral");
     expect(screen.getByText(many + suffix)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
   },
 );
 
