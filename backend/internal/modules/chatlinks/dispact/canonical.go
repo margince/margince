@@ -98,7 +98,7 @@ func (c *CanonicalClient) Audience(ctx context.Context, channel string) (messagi
 	if !slices.Contains(bot.Capabilities, "channel_members") {
 		return messaging.Conversation{}, errors.Join(chatwire.ErrAudienceNeedsReview, chatwire.ErrMembersConsentRequired)
 	}
-	out := messaging.Conversation{ID: room.NativeID, Name: room.Name, Kind: channelKind, SupportsThreads: true}
+	out := messaging.Conversation{Access: privateChannelKind, ID: room.NativeID, Name: room.Name, Kind: channelKind, SupportsThreads: true}
 	cursor, revision := "", ""
 	seen := map[string]bool{}
 	for range 10 {

@@ -43,8 +43,13 @@ func (s *scriptedSummary) Complete(_ context.Context, req model.Request) (model.
 	if strings.Contains(req.Messages[0].Content, "lunch") {
 		return model.Response{Text: `{"relevant":false,"reason":"small talk","title":"","summary":"","decisions":[],"open_questions":[]}`}, nil
 	}
+	if strings.Contains(req.Messages[0].Content, "OK, we can give 12% if they sign this week") {
+		return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Discount agreed",` +
+			`"summary":"The team agreed a discount for the renewal.","decisions":["12% if they sign this week"],` +
+			`"decision_quotes":["OK, we can give 12% if they sign this week"],"open_questions":[]}`}, nil
+	}
 	return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Discount agreed",` +
-		`"summary":"The team agreed a discount for the renewal.","decisions":["Discount agreed"],"open_questions":[]}`}, nil
+		`"summary":"The team agreed a discount for the renewal.","decisions":[],"open_questions":[]}`}, nil
 }
 
 type pullEnv struct {

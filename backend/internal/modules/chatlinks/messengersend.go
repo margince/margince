@@ -124,6 +124,13 @@ func (s *Store) SendMessenger(ctx context.Context, kind string, id ids.UUID, pro
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		return MessengerAttempt{}, err
 	}
+	link, err := s.recordMessengerLink(ctx, kind, id)
+	if err != nil {
+		return MessengerAttempt{}, err
+	}
+	if err := confirmMessengerThread(link, provider, in.Conversation, in.Root); err != nil {
+		return MessengerAttempt{}, err
+	}
 	if err := s.checkUnresolvedMessenger(ctx, kind, id, provider, in); err != nil {
 		return MessengerAttempt{}, err
 	}
@@ -144,7 +151,7 @@ func (s *Store) SendMessenger(ctx context.Context, kind string, id ids.UUID, pro
 	if err != nil || !created {
 		return attempt, err
 	}
-	return s.deliverMessenger(ctx, kind, id, grant, client, in, attempt)
+	return s.deliverMessenger(ctx, kind, id, link.ID, grant, client, in, attempt)
 }
 
 func (s *Store) prepareAttempt(ctx context.Context, kind string, id ids.UUID, grant MemberGrant, in MessengerSend, hash string) (MessengerAttempt, bool, error) {

@@ -9,7 +9,7 @@ import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
-import { useCanMutate, useCanWrite } from "../../lib/capability";
+import { useCanMutate } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -172,10 +172,8 @@ function ConnectMessengerAccount({
 
 function MessengerSettingsAction() {
   const t = useT();
-  const canManage = useCanWrite("capture_settings", "update");
-  if (!canManage) return null;
   return (
-    <Button onClick={() => navigate(settingsHref("integrations", "telegram"))}>
+    <Button onClick={() => navigate(settingsHref("connections", "messenger"))}>
       {t("messenger.settings")}
     </Button>
   );
