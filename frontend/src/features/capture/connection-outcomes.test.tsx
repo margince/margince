@@ -9,7 +9,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { LocaleProvider } from "../../i18n";
+import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { linkedInReachFixture } from "../../testing/reachfixture";
@@ -121,7 +121,7 @@ it("says None yet on every row of a fresh seat, with no list to open", async () 
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-it("counts each list and opens one drawer for each", async () => {
+it("counts each list and opens a drawer from its row", async () => {
   installFetchStub(
     routes({
       "GET /capture/senders": () =>
@@ -170,6 +170,17 @@ it("counts each list and opens one drawer for each", async () => {
   await waitFor(() =>
     expect(screen.getAllByRole("button", { name: /^View / })).toHaveLength(4),
   );
+
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: translate("en", "connectionOutcomes.viewNamed", {
+        name: englishCopy["senders.title"],
+      }),
+    }),
+  );
+  expect(
+    await screen.findByRole("dialog", { name: englishCopy["senders.title"] }),
+  ).toBeVisible();
 });
 
 it("keeps the held row on screen when its read fails, with a retry", async () => {

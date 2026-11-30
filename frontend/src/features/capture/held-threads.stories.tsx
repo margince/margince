@@ -237,10 +237,6 @@ export const ALongList: Story = {
 // list to open.
 export const NothingHeld: Story = {
   render: story([]),
-  play: async ({ canvasElement }) => {
-    // state: the empty rows arrive once the stubbed reads answer
-    await within(canvasElement).findAllByText("None yet");
-  },
 };
 
 // Every row pending, which is what a classifier outage looks like from the

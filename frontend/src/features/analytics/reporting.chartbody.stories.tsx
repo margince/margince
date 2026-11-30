@@ -46,7 +46,7 @@ export const PartnerPipelineDark: Story = {
 export const PartnerPipelineTable: Story = {
   ...PartnerPipeline,
   play: async ({ canvasElement }) => {
-    // browser: resolved-value, the label column starts and the figures end-align
+    // browser: layout, column alignment comes from the stylesheet, which happy-dom does not apply
     const user = userEvent.setup();
     await user.click(
       within(canvasElement).getByText(englishCopy["reporting.data"]),

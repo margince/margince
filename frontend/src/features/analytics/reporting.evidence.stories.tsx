@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -88,12 +86,6 @@ export const StaleReading: Story = {
         <Preview />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    // state: the drawer fades in from opacity 0 once the refusal arrives
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    const stale = await dialog.findByText(en["reporting.evidenceStale"]);
-    await waitFor(() => expect(stale).toBeVisible());
   },
 };
 

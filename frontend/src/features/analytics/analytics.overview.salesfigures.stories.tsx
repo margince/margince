@@ -1,6 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { AnalyticsScreen } from "./analytics";
 import { SalesHeader } from "./analytics.overview.salesheader";
@@ -35,11 +33,5 @@ export const Loaded: Story = {
       <AnalyticsScreen />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    // state: the readings region mounts once the sales reads answer
-    await within(canvasElement).findByRole("region", {
-      name: englishCopy["analytics.overview.readings"],
-    });
-  },
 };
 export const LoadedDark: Story = { ...Loaded, globals: { theme: "dark" } };

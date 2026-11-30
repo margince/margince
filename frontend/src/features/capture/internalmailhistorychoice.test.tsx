@@ -36,9 +36,13 @@ it.each([
       </StoryProviders>,
     );
 
-    await userEvent.click(
-      screen.getByRole("checkbox", { name: en["internalMail.includeHistory"] }),
-    );
+    const box = screen.getByRole("checkbox", {
+      name: en["internalMail.includeHistory"],
+    });
+    if (checked) expect(box).toBeChecked();
+    else expect(box).not.toBeChecked();
+
+    await userEvent.click(box);
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(reported);

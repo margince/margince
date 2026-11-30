@@ -232,10 +232,6 @@ export const LastSeenOnADay: Story = {
 // A mailbox that has brought in nothing: the row says so and offers no list.
 export const NothingDecided: Story = {
   render: story([]),
-  play: async ({ canvasElement }) => {
-    // state: the empty rows arrive once the stubbed reads answer
-    await within(canvasElement).findAllByText("None yet");
-  },
 };
 
 // Contacts still visible to this seat alone because nothing has decided their

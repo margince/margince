@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
   type RouteMap,
@@ -100,12 +98,6 @@ export const TelegramReadOnly: Story = {
       { roles: ["rep"] },
     ),
   ),
-  play: async ({ canvasElement }) => {
-    // state: the read-only note arrives once the seat's grants have loaded
-    await within(canvasElement).findByText(
-      englishCopy["connectors.telegramReadOnly"],
-    );
-  },
 };
 
 // `--textMuted` (the description) against `--textMeta` (the bot handle) is

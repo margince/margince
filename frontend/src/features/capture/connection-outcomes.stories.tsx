@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import { heldThreadList } from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
@@ -118,32 +116,16 @@ export const SomeOfEach: Story = { render: story(SOME) };
 // A list that failed to load says so on its row rather than reading as empty.
 export const OneListFailed: Story = {
   render: story(SOME, { held: "failed" }),
-  play: async ({ canvasElement }) => {
-    // state: the unread line appears once the held read has failed
-    await within(canvasElement).findByText(
-      englishCopy["connectionOutcomes.unread"],
-    );
-  },
 };
 
 // A queue that could not be read may hold somebody, so its row stays.
 export const WaitingFailed: Story = {
   render: story(NOTHING, { waiting: "failed" }),
-  play: async ({ canvasElement }) => {
-    // state: the retry appears once the waiting read has failed
-    await within(canvasElement).findByRole("button", {
-      name: "Retry Waiting on a decision",
-    });
-  },
 };
 
 // A list still loading holds its place with a bar, never "None yet".
 export const OneListLoading: Story = {
   render: story(SOME, { held: "pending" }),
-  play: async ({ canvasElement }) => {
-    // state: the answered rows arrive while the held read stays pending
-    await within(canvasElement).findByText("24 senders");
-  },
 };
 
 export const SomeOfEachDark: Story = {

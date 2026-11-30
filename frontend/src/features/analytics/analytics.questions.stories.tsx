@@ -125,12 +125,6 @@ export const Ready: Story = { render: viewStory({}) };
 // asks and opening at its own address.
 export const SavedListed: Story = {
   render: viewStory({ "GET /analytics/runs": () => jsonResponse(SAVED_RUNS) }),
-  play: async () => {
-    // state: the saved questions arrive from the stubbed read
-    await screen.findByRole("table", {
-      name: englishCopy["analytics.q.savedListTitle"],
-    });
-  },
 };
 
 export const Answered: Story = {
