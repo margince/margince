@@ -114,6 +114,7 @@ export const EscapeDismisses: Story = {
     </Card>
   ),
   play: async ({ canvasElement }) => {
+    // browser: keys, Escape drops a tip that real truncation raised and focus stays
     const canvas = within(canvasElement);
     const elsewhere = canvas.getByRole("button", { name: "Elsewhere" });
     elsewhere.focus();

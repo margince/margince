@@ -1,5 +1,11 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import {
+  cleanup,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -319,6 +325,40 @@ describe("the lines an evidence chip was read from", () => {
 // the shape the contract documents an evidence source to be — is checkable by
 // the system and by nobody else, so the reader gets the record KIND and the row
 // id stays in the title.
+describe("a collapsed evidence chip", () => {
+  it("opens its snippet on a press and puts it away on the next", async () => {
+    const user = userEvent.setup();
+    render(
+      <EvidenceChip
+        collapsed
+        evidence={{
+          snippet: "I'll send the revised quote on Monday.",
+          source: "transcript",
+          lines: [12, 13, 14],
+        }}
+      />,
+    );
+    const toggle = screen.getByRole("button", {
+      name: "Evidence from transcript",
+    });
+    const snippet = () =>
+      toggle.parentElement?.querySelector(".evidence-chip-snippet") ?? null;
+    expect(toggle.lastElementChild?.classList).toContain("expander-chevron");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(snippet()).toBeNull();
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(snippet()?.textContent).toContain(
+      "I'll send the revised quote on Monday.",
+    );
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(snippet()).toBeNull());
+  });
+});
+
 describe("the source an evidence chip names", () => {
   const LEAD_REF = "lead:019fff1e-8439-75fe-adfe-78ab4b497f12";
 
