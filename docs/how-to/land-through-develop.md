@@ -36,11 +36,13 @@ CodeRabbit review; the nightly `develop` into `main` pull request does.
 
 ```sh
 git switch -c <type>/<slug> origin/develop
-# work, then the smallest lane, then:
+# make the first change and commit it; a pull request needs one commit
+git push -u origin <type>/<slug>
+gh pr create --draft --base develop
+# work and push to the draft, with the smallest lane, then:
 make check
 FE_UAT_BASE_REF=origin/develop make fe-uat # for a frontend change
-git push -u origin <type>/<slug>
-gh pr create --base develop
+gh pr ready <n>
 gh pr merge <n> --squash
 ```
 

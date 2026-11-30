@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { RotateCw } from "lucide-react";
 import { useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button, Modal } from "../../design-system/atoms";
-import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
-import { IconAction } from "../../design-system/iconaction";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessengerContext, MessengerScope } from "./messenger.queries";
@@ -18,15 +15,11 @@ export function MessengerAudience({
   scope,
   changed,
   onReview,
-  onRefresh,
-  refreshing,
 }: Readonly<{
   context: MessengerContext;
   scope: MessengerScope;
   changed: boolean;
   onReview: () => void;
-  onRefresh?: () => void;
-  refreshing?: boolean;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -35,44 +28,26 @@ export function MessengerAudience({
   const [open, Open] = useState(false);
   const [shown, Shown] = useState(100);
   const room = context.conversation;
+  const count = plural("messenger.audienceCount", room.members.length, {
+    count: formatNumber(room.members.length, locale),
+  });
   return (
     <>
       <div className="messenger-audience-head">
-        <span>
-          {room.name} ·{" "}
-          {room.access === "workspace"
-            ? t("messenger.accessWorkspace")
-            : plural("messenger.audienceCount", room.members.length, {
-                count: formatNumber(room.members.length, locale),
-              })}
-        </span>
-        {room.source_url && /^https:\/\//.test(room.source_url) && (
-          <AppLink href={room.source_url}>{t("messenger.openSource")}</AppLink>
-        )}
-        <Button variant="ghost" onClick={() => Open(true)}>
-          {t("messenger.viewAudience")}
+        <Button
+          className="messenger-member-count"
+          variant="ghost"
+          aria-label={`${t(changed ? "messenger.reviewAudience" : "messenger.viewAudience")}, ${count}`}
+          onClick={() => Open(true)}
+        >
+          {count}
         </Button>
-        {onRefresh && (
-          <IconAction
-            inline
-            label={t("messenger.refresh")}
-            icon={<RotateCw aria-hidden="true" />}
-            disabled={refreshing}
-            onClick={onRefresh}
-          />
+        {room.source_url && /^https:\/\//.test(room.source_url) && (
+          <AppLink className="messenger-provider-link" href={room.source_url}>
+            {t("messenger.openSource")}
+          </AppLink>
         )}
       </div>
-      {room.access !== "workspace" && (
-        <p>{t(accessLabel(room.access, room.kind))}</p>
-      )}
-      {changed && (
-        <Callout tone="warning" title={t("messenger.audienceChanged")}>
-          <Button variant="ghost" onClick={() => Open(true)}>
-            {t("messenger.reviewAudience")}
-          </Button>
-        </Callout>
-      )}
-      {room.external && <p>{t("messenger.externalAudience")}</p>}
       <Modal
         intent="drawer-reading"
         open={open}

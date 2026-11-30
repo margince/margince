@@ -41,7 +41,7 @@ export function MessengerComposer({
   context: MessengerContext;
   root: string;
   draftKey: string;
-  onSent: () => void;
+  onSent: (message: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -67,7 +67,7 @@ export function MessengerComposer({
     Result(attempt);
     if (attempt.state === "accepted") {
       Draft(readMessengerDraft(draftKey));
-      onSent();
+      onSent(attempt.provider_message_id);
       return;
     }
     if (attempt.state === "failed") {
@@ -126,27 +126,51 @@ export function MessengerComposer({
       >
         <p>{t("messenger.newAttemptWarning")}</p>
       </ConfirmModal>
-      <Textarea
-        aria-label={t("messenger.write", { name: context.conversation.name })}
-        value={draft.text}
-        rows={3}
-        disabled={busy || locked}
-        onChange={(event) =>
-          update({ ...draft, text: event.target.value, request: null })
-        }
-        onKeyDown={(event) => {
-          const touch = window.matchMedia("(pointer:coarse)").matches;
-          if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !isImeCommit(event) &&
-            !touch
-          ) {
-            event.preventDefault();
-            submit();
+      <div className="messenger-input-row">
+        <Textarea
+          aria-label={
+            root
+              ? t("messenger.reply")
+              : t("messenger.write", { name: context.conversation.name })
           }
-        }}
-      />
+          value={draft.text}
+          grow
+          rows={2}
+          disabled={busy || locked}
+          onChange={(event) =>
+            update({ ...draft, text: event.target.value, request: null })
+          }
+          onKeyDown={(event) => {
+            const touch = window.matchMedia("(pointer:coarse)").matches;
+            if (
+              event.key === "Enter" &&
+              !event.shiftKey &&
+              !isImeCommit(event) &&
+              !touch
+            ) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <Button
+          variant="primary"
+          pending={send.isPending}
+          disabled={
+            !canMutate || cooling || busy || locked || !draft.text.trim()
+          }
+          reason={sendRefusal(t, {
+            canMutate,
+            cooling,
+            locked,
+            empty: !draft.text.trim(),
+          })}
+          onClick={submit}
+        >
+          <Send aria-hidden="true" />
+          {t("messenger.send")}
+        </Button>
+      </div>
       {!me.isPending && !canMutate && <p>{t("settings.seatRefused")}</p>}
       <small>{t("messenger.sendingAs", { name: context.sender.name })}</small>
       {error && (
@@ -197,28 +221,11 @@ export function MessengerComposer({
           </Button>
         </div>
       )}
-      <div className="messenger-send-actions">
-        {result?.state === "accepted" && (
-          <small role="status">{t("messenger.accepted")}</small>
-        )}
-        <Button
-          variant="primary"
-          pending={send.isPending}
-          disabled={
-            !canMutate || cooling || busy || locked || !draft.text.trim()
-          }
-          reason={sendRefusal(t, {
-            canMutate,
-            cooling,
-            locked,
-            empty: !draft.text.trim(),
-          })}
-          onClick={submit}
-        >
-          <Send aria-hidden="true" />
-          {t("messenger.send")}
-        </Button>
-      </div>
+      {result?.state === "accepted" && (
+        <span className="sr-only" role="status">
+          {t("messenger.accepted")}
+        </span>
+      )}
     </div>
   );
 }

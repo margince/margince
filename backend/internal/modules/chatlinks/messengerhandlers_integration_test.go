@@ -59,16 +59,26 @@ func TestMessengerHTTPReturnsOnlyTheParticipantsProviderReceipt(t *testing.T) {
 	}
 }
 
-func TestUnlinkedRecordCanOpenMessengerAndKeepsHistoryEmpty(t *testing.T) {
-	client := &receiptClient{}
-	e, _ := setupMessengerSend(t, client)
+func TestRecordMessengerOnlyOpensItsLinkedChannel(t *testing.T) {
+	e, in := setupUnlinkedMessenger(t, &receiptClient{})
 	handler := NewHandlers(e.store, nil)
-	request := httptest.NewRequest(http.MethodPost, "/conversation", strings.NewReader(`{"conversation_id":"ROOM"}`)).WithContext(e.seat(e.rep))
-	request.Header.Set("Content-Type", "application/json")
-	response := httptest.NewRecorder()
-	handler.OpenMessengerConversation(response, request, "slack", "deal", crmcontracts.Id(e.deal))
+	open := func(body string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, "/conversation", strings.NewReader(body)).WithContext(e.seat(e.rep))
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		handler.OpenMessengerConversation(response, request, "slack", "deal", crmcontracts.Id(e.deal))
+		return response
+	}
+	if response := open(`{"conversation_id":"ROOM"}`); response.Code != http.StatusNotFound {
+		t.Fatalf("unlinked open: %d %s", response.Code, response.Body.String())
+	}
+	e.linkMessengerRoom(e.seat(e.rep), t, RecordDeal, e.deal, in.Conversation)
+	if response := open(`{"conversation_id":"OTHER"}`); response.Code != http.StatusNotFound {
+		t.Fatalf("unrelated open: %d %s", response.Code, response.Body.String())
+	}
+	response := open(`{"conversation_id":"ROOM"}`)
 	if response.Code != http.StatusOK {
-		t.Fatalf("open: %d %s", response.Code, response.Body.String())
+		t.Fatalf("linked open: %d %s", response.Code, response.Body.String())
 	}
 	var result crmcontracts.MessengerContext
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
@@ -76,9 +86,6 @@ func TestUnlinkedRecordCanOpenMessengerAndKeepsHistoryEmpty(t *testing.T) {
 	}
 	if result.Conversation.Id != "ROOM" || result.AudienceKey == "" || result.Sender.Id != "REP" {
 		t.Fatalf("conversation context: %+v", result)
-	}
-	if n := e.count(t, "SELECT count(*) FROM chat_link"); n != 0 {
-		t.Fatalf("opening messenger created %d links", n)
 	}
 	if n := e.count(t, "SELECT count(*) FROM activity"); n != 0 {
 		t.Fatalf("opening messenger filed %d activities", n)

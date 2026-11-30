@@ -287,7 +287,7 @@ func (s *Store) queueSyncChanges(ctx context.Context, tx pgx.Tx, before, after L
 			return err
 		}
 	}
-	if before.PostDisabled && !after.PostDisabled {
+	if (before.PostDisabled || before.NeedsPostingReview()) && !after.PostDisabled && !after.NeedsPostingReview() {
 		if err := s.jobs.EnqueueFlushTx(ctx, tx, after.ID); err != nil {
 			return err
 		}
@@ -299,8 +299,13 @@ func (options SyncOptions) validateTarget(before Link) error {
 	if options.ExpectedLink != nil && *options.ExpectedLink != before.ID || options.ExpectedVersion != nil && *options.ExpectedVersion != before.Version {
 		return apperrors.ErrConflict
 	}
-	if options.Post != nil && *options.Post && !before.PostSupported {
-		return apperrors.ErrInvalidArgument
+	if options.Post != nil && *options.Post {
+		if !before.PostSupported {
+			return apperrors.ErrInvalidArgument
+		}
+		if before.NeedsPostingReview() && (options.ExpectedLink == nil || options.ExpectedVersion == nil) {
+			return apperrors.ErrConflict
+		}
 	}
 	return nil
 }
@@ -351,6 +356,9 @@ func prepareSyncPatch(ctx context.Context, tx pgx.Tx, before Link, options SyncO
 	}
 	patch.Set("read_disabled", before.ReadDisabled, readDisabled)
 	patch.Set("post_disabled", before.PostDisabled, postDisabled)
+	if options.Post != nil && *options.Post && before.NeedsPostingReview() {
+		patch.Set("last_post_error", before.postError, (*string)(nil))
+	}
 	if before.ReadDisabled && !readDisabled {
 		var since time.Time
 		if err := tx.QueryRow(ctx, "SELECT now()").Scan(&since); err != nil {

@@ -167,7 +167,10 @@ export function LinkExistingDialog({
             <Select
               id={control.id}
               aria-describedby={control["aria-describedby"]}
-              options={verbosityOptions(t)}
+              options={verbosityOptions(t).filter(
+                (option) =>
+                  option.value === "important" || option.value === "silent",
+              )}
               value={verbosity}
               onChange={(value) => {
                 if (isVerbosity(value)) setVerbosity(value);

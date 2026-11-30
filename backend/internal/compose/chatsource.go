@@ -89,12 +89,29 @@ func (h chatSourceHandlers) GetChatSummarySource(w http.ResponseWriter, r *http.
 	if proofErr == nil && current == binding && link != "" {
 		until := h.now().Add(30 * time.Second)
 		out.Available, out.Url, out.ValidUntil = true, &link, &until
+	} else {
+		reason := crmcontracts.ChatSourceAccessUnavailableReason("source_changed")
+		if current == binding {
+			reason = chatSourceReason(proofErr)
+		}
+		out.UnavailableReason = &reason
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+func chatSourceReason(err error) crmcontracts.ChatSourceAccessUnavailableReason {
+	switch {
+	case errors.Is(err, chatlinks.ErrSourceAccountDisconnected):
+		return "connect_account"
+	case errors.Is(err, messaging.ErrUnauthorized), errors.Is(err, messaging.ErrForbidden):
+		return "access_lost"
+	default:
+		return "missing_source"
+	}
+}
+
 func chatSourceUnavailable(err error) bool {
-	return errors.Is(err, messaging.ErrUnauthorized) || errors.Is(err, messaging.ErrUnavailable) || errors.Is(err, messaging.ErrUnsupported) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, capture.ErrNoConnection) || errors.Is(err, chatlinks.ErrBotNotConnected)
+	return errors.Is(err, chatlinks.ErrSourceAccountDisconnected) || errors.Is(err, messaging.ErrForbidden) || errors.Is(err, messaging.ErrUnauthorized) || errors.Is(err, messaging.ErrUnavailable) || errors.Is(err, messaging.ErrUnsupported) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, capture.ErrNoConnection) || errors.Is(err, chatlinks.ErrBotNotConnected)
 }
 
 // DraftMessengerOutcome requires an attended selection before private content reaches the summary lane.
