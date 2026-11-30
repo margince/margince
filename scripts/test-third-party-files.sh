@@ -156,8 +156,8 @@ for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     cdx.write_text(json.dumps({"components": [
         {"type": "file", "name": name},
         {"type": "library", "name": "/package/name", "licenses": [
-            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/LICENSE"}},
-            {"license": {"name": "Notice", "url": "https://example.org/NOTICE"}},
+            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/LICENSE"}},
+            {"license": {"name": "Notice", "url": "https://example.test/NOTICE"}},
             {"license": {"name": "Remote file", "url": "file://server/share/LICENSE"}},
         ]},
     ]}))
@@ -172,7 +172,7 @@ for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     assert components[0]["name"] == path, components
     assert components[1]["name"] == "/package/name", components
     assert [item["license"]["url"] for item in components[1]["licenses"]] == [
-        "https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#LICENSE", "https://example.org/NOTICE", "file://server/share/LICENSE",
+        "https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#LICENSE", "https://example.test/NOTICE", "file://server/share/LICENSE",
     ]
     first = [item.read_bytes() for item in (cdx, s22, s30)]
     subprocess.run(command, check=True)
@@ -194,7 +194,7 @@ s22.write_text(json.dumps({
         {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": kept},
         {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": missing},
     ],
-    "hasExtractedLicensingInfos": [{"seeAlsos": ["file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/NOTICE"]}],
+    "hasExtractedLicensingInfos": [{"seeAlsos": ["file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/NOTICE"]}],
 }))
 s30.write_text(json.dumps({"@graph": [
     {"type": "software_File", "spdxId": root, "name": "", "verifiedUsing": [{"hashValue": zero}]},
@@ -206,13 +206,13 @@ s30.write_text(json.dumps({"@graph": [
     {"type": "Relationship", "spdxId": "mixed", "from": "sbom", "to": [root, kept, missing]},
     {"type": "Relationship", "spdxId": "unknown", "from": "sbom", "to": [missing]},
     {"type": "Relationship", "spdxId": "empty", "from": "sbom", "to": []},
-    {"type": "expandedlicensing_CustomLicense", "expandedlicensing_seeAlso": ["file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/NOTICE"]},
+    {"type": "expandedlicensing_CustomLicense", "expandedlicensing_seeAlso": ["file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/NOTICE"]},
 ]}))
 subprocess.run(command, check=True)
 doc = json.loads(s22.read_text())
 assert [item["SPDXID"] for item in doc["files"]] == [kept]
 assert [item["relatedSpdxElement"] for item in doc["relationships"]] == [kept, missing]
-assert doc["hasExtractedLicensingInfos"][0]["seeAlsos"] == ["https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#NOTICE"]
+assert doc["hasExtractedLicensingInfos"][0]["seeAlsos"] == ["https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#NOTICE"]
 graph = json.loads(s30.read_text())["@graph"]
 assert [item["spdxId"] for item in graph if item["type"] == "software_File"] == [kept]
 assert next(item["element"] for item in graph if item["type"] == "software_Sbom") == [kept, missing, "mixed", "unknown", "empty"]
@@ -220,7 +220,7 @@ assert {item["spdxId"]: item["to"] for item in graph if item["type"] == "Relatio
     "mixed": [kept, missing], "unknown": [missing], "empty": [],
 }
 assert next(item["expandedlicensing_seeAlso"] for item in graph if item["type"] == "expandedlicensing_CustomLicense") == [
-    "https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#NOTICE",
+    "https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#NOTICE",
 ]
 first = [item.read_bytes() for item in (cdx, s22, s30)]
 subprocess.run(command, check=True)

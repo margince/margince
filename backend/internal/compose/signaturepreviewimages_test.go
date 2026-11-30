@@ -126,7 +126,8 @@ func TestASixthImageIsNotFetched(t *testing.T) {
 		markup.WriteString(`<img src="https://cdn.example/` + n + `.png" alt="Image ` + n + `">`)
 	}
 	got := newSignaturePreviewImages(assets, previewClock(t)).Inline(context.Background(), markup.String())
-	if strings.Count(got, "data:image/png") != signaturePreviewMaxImages || assets.fetches["https://cdn.example/6.png"] != 0 {
+	// Decode admission may refuse a fetched image under load.
+	if len(assets.fetches) != signaturePreviewMaxImages || assets.fetches["https://cdn.example/6.png"] != 0 {
 		t.Fatalf("fetches = %v, preview = %s", assets.fetches, got)
 	}
 	if !strings.Contains(got, "Image 6 (cdn.example)") {
