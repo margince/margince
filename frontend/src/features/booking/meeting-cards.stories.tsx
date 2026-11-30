@@ -56,11 +56,18 @@ export const SetupPhone: Story = {
 const refused = () =>
   jsonResponse({ title: "Service unavailable", status: 503 }, 503);
 
+// One mail vendor ready and no connection: the seed and the read answer alike.
+const READY_VENDOR = {
+  data: [],
+  providers: [{ provider: "gmail", reason: "ready" }],
+};
+
 /** A connect press the server refused: the reason sits under the steps. */
 export const ConnectRefusal: Story = {
   render: bookingFrame(
     () => <MeetingSetupCard hoursChosen={false} hasLink />,
     {
+      "GET /connectors": () => jsonResponse(READY_VENDOR),
       "POST /connectors/gcal/connect": refused,
       "POST /connectors/graphcal/connect": refused,
     },
@@ -70,9 +77,8 @@ export const ConnectRefusal: Story = {
       const client = storyQueryClient();
       client.setQueryData(["connectors"], {
         notConfigured: false,
-        data: [],
-        providers: [{ provider: "gmail", reason: "ready" }],
         captureAllowed: true,
+        ...READY_VENDOR,
       });
       return client;
     },
