@@ -147,7 +147,10 @@ func TestAMembersAgentGetsTheMembersLiveGrantsAndKeepsItsPassportScopes(t *testi
 	if err != nil {
 		t.Fatalf("the member's own agent was refused the member's authority: %v", err)
 	}
-	got, _ := principal.Actor(live)
+	got, ok := principal.Actor(live)
+	if !ok {
+		t.Fatal("the member's authority carries no actor")
+	}
 	if got.Type != principal.PrincipalAgent || got.PassportID != stale.PassportID || !got.Scopes.Has(principal.ScopeSend) || got.Scopes.Has(principal.ScopeWrite) {
 		t.Fatalf("the agent lost its own identity or passport scopes: %+v", got)
 	}

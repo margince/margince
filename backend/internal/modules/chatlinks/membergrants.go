@@ -56,13 +56,18 @@ func (s *Store) WithMemberAuthority(authority MemberAuthority) *Store {
 // memberAdmission decides who may act through a member's personal chat account.
 type memberAdmission func(context.Context) error
 
-var (
-	// memberOnly keeps personal reads and sends to the member themself.
-	memberOnly memberAdmission = auth.RequireHuman
-	// memberOrItsAgent lets the member's own agent prove, with the member's
-	// account, that the member can see a channel before linking it.
-	memberOrItsAgent memberAdmission = auth.RequireHumanOrItsAgent
-)
+// memberOnly keeps personal reads and sends to the member themself.
+func memberOnly(ctx context.Context) error { return auth.RequireHuman(ctx) }
+
+// memberOrItsAgent lets the member's own agent prove, with the member's account,
+// that the member can see a channel before linking it. Linking is a send, so the
+// passport must hold that scope on every door, as the MCP tool requires.
+func memberOrItsAgent(ctx context.Context) error {
+	if p, ok := principal.Actor(ctx); ok && p.ActsAsItsUser() && !p.Scopes.Has(principal.ScopeSend) {
+		return &auth.ScopeRequiredError{Scope: principal.ScopeSend}
+	}
+	return auth.RequireHumanOrItsAgent(ctx)
+}
 
 func (s *Store) readMemberTx(ctx context.Context, tx pgx.Tx) (context.Context, error) {
 	return s.readMemberTxAs(ctx, tx, memberOnly)

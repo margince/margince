@@ -16,7 +16,7 @@ import (
 
 // MemberAuthority reloads the member's role and seat before using stored credentials.
 // An agent acting for the member gets the member's live grants and keeps its own
-// passport scopes; the store decides which uses admit an agent at all.
+// passport scopes. The store decides which uses admit an agent at all.
 func MemberAuthority(ctx context.Context, tx pgx.Tx) (context.Context, error) {
 	member, ok := principal.Actor(ctx)
 	if !ok || !member.HumanOrItsAgent() || member.UserID.IsZero() {

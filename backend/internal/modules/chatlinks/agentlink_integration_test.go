@@ -53,12 +53,25 @@ func (e *linkEnv) editor() context.Context {
 }
 
 // agentOf is the member's own agent: a passport acting for them with their grants.
-func agentOf(member context.Context) context.Context {
-	p, _ := principal.Actor(member)
+func agentOf(member context.Context, t *testing.T, scopes ...principal.Scope) context.Context {
+	t.Helper()
+	p := actorOf(member, t)
 	p.Type, p.ID = principal.PrincipalAgent, "agent:"+ids.NewV7().String()
 	p.PassportID, p.OnBehalfOf = ids.NewV7(), p.UserID
-	p.Scopes = principal.NewScopeSet(principal.ScopeRead, principal.ScopeWrite, principal.ScopeSend)
+	if len(scopes) == 0 {
+		scopes = []principal.Scope{principal.ScopeRead, principal.ScopeWrite, principal.ScopeSend}
+	}
+	p.Scopes = principal.NewScopeSet(scopes...)
 	return principal.WithActor(member, p)
+}
+
+func actorOf(ctx context.Context, t *testing.T) principal.Principal {
+	t.Helper()
+	p, ok := principal.Actor(ctx)
+	if !ok {
+		t.Fatal("the seat carries no actor")
+	}
+	return p
 }
 
 func slackLink(channel string) LinkRequest {
@@ -71,7 +84,7 @@ func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *t
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
 		t.Fatal(err)
 	}
-	agent := agentOf(member)
+	agent := agentOf(member, t)
 	first, err := e.store.Link(agent, RecordDeal, e.deal, slackLink("team-acme"))
 	if err != nil {
 		t.Fatalf("the member's agent could not link a channel the member can see: %v", err)
@@ -108,7 +121,7 @@ func TestTheAgentMayProveChannelAccessButNeverOpensTheMembersPersonalMessages(t 
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
 		t.Fatal(err)
 	}
-	agent := agentOf(member)
+	agent := agentOf(member, t)
 	if _, _, err := e.store.OpenMember(agent, ProviderSlack); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("an agent opened the member's personal client: %v", err)
 	}
@@ -123,11 +136,23 @@ func TestTheAgentMayProveChannelAccessButNeverOpensTheMembersPersonalMessages(t 
 	}
 }
 
+func TestAnAgentWhosePassportMayNotSendCannotLink(t *testing.T) {
+	e := agentLinkEnv(t)
+	member := e.editor()
+	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
+		t.Fatal(err)
+	}
+	writer := agentOf(member, t, principal.ScopeRead, principal.ScopeWrite)
+	if _, err := e.store.Link(writer, RecordDeal, e.deal, slackLink("team-acme")); !errors.Is(err, apperrors.ErrScopeExceeded) {
+		t.Fatalf("a passport without send linked through the member's account: %v", err)
+	}
+}
+
 func TestAnAgentIsRefusedTheLinkItsMemberCouldNotMake(t *testing.T) {
 	e := agentLinkEnv(t)
 	member := e.editor()
 	_, humanErr := e.store.Link(member, RecordDeal, e.deal, slackLink("team-acme"))
-	_, agentErr := e.store.Link(agentOf(member), RecordDeal, e.deal, slackLink("team-acme"))
+	_, agentErr := e.store.Link(agentOf(member, t), RecordDeal, e.deal, slackLink("team-acme"))
 	if !errors.Is(humanErr, messaging.ErrUnauthorized) || !errors.Is(agentErr, messaging.ErrUnauthorized) {
 		t.Fatalf("without the member's own account both must be refused alike: member %v, agent %v", humanErr, agentErr)
 	}
@@ -139,7 +164,7 @@ func TestWorkThatActsForNoMemberCannotLinkThroughAPersonalAccount(t *testing.T) 
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
 		t.Fatal(err)
 	}
-	p, _ := principal.Actor(member)
+	p := actorOf(member, t)
 	p.Type, p.ID, p.OnBehalfOf = principal.PrincipalAgent, "agent:automatic", p.UserID
 	automatic := principal.WithActor(member, p)
 	if _, err := e.store.Link(automatic, RecordDeal, e.deal, slackLink("team-acme")); !errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -166,7 +191,7 @@ func TestAMembersAgentConfirmsTheSameDispactChannelWithTheMembersAccount(t *test
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderDispact, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
 		t.Fatal(err)
 	}
-	after, err := e.store.Link(agentOf(member), RecordDeal, e.deal, request)
+	after, err := e.store.Link(agentOf(member, t), RecordDeal, e.deal, request)
 	if err != nil {
 		t.Fatalf("the member's agent could not confirm the channel the member can see: %v", err)
 	}
