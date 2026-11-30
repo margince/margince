@@ -256,8 +256,10 @@ func TestADeltaRoundHoldsOnePageAndAnExactCensus(t *testing.T) {
 // uninterrupted round ends. Each restart reads again at most one checkpoint's
 // worth of pages.
 func TestAnInterruptedRoundConvergesOnTheUninterruptedOne(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ n, every int }{{1_000, 1}, {10_000, 1}, {100_000, 50}} {
 		t.Run(strconv.Itoa(tc.n), func(t *testing.T) {
+			t.Parallel()
 			entries := pagedEntries(tc.n)
 			whole, wholeAPI := runRound(t, newPagedProvider(t, entries), cursorState{})
 			if whole.restarts != 0 {
