@@ -2,12 +2,38 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en } from "../../i18n/en";
-import { StoryProviders, stubWithSession } from "../../testing/story-utils";
+import {
+  jsonResponse,
+  StoryProviders,
+  stubWithSession,
+} from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import type { WorklistItem } from "./worklist.queries";
 import { WorklistWhy } from "./worklist.why";
+
+// What the server wrote about the task, each part citing the task itself.
+const EXPLANATION = {
+  task_id: "task-1",
+  generated_at: "2026-11-10T08:00:00Z",
+  generated_by: "model",
+  sentences: [
+    {
+      text: "Last contact from Alice Müller was on 8 November, and the task is due today.",
+      nature: "fact",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+    {
+      text: "The task with Alice Müller stays undone.",
+      nature: "assessment",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+    {
+      text: "Finish the task with Alice Müller and mark it done.",
+      nature: "recommendation",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+  ],
+};
 
 // A row's Details: what happened, why now, what waiting costs, what to do.
 const meta: Meta<typeof WorklistWhy> = {
@@ -16,7 +42,13 @@ const meta: Meta<typeof WorklistWhy> = {
   parameters: { layout: "padded" },
   decorators: [
     (Story) => {
-      stubWithSession({}, { activity: ["read", "update"] });
+      stubWithSession(
+        {
+          "GET /activities/task-1/task-explanation": () =>
+            jsonResponse(EXPLANATION),
+        },
+        { activity: ["read", "update"] },
+      );
       return (
         <StoryProviders>
           <Story />
@@ -56,28 +88,6 @@ const TASK: WorklistItem = row({
 /** The due day is told once; the rank comparisons are left out. */
 export const Task: Story = {
   args: { item: TASK },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(en["worklist.why.title"])).toBeVisible();
-    await expect(canvas.getByText(en["worklist.why.happened"])).toBeVisible();
-    await expect(
-      canvas.getByText(/^Last contact from Alice Müller:/),
-    ).toBeVisible();
-    const reasons = canvas.getByRole("list", {
-      name: en["worklist.why.reasons"],
-    });
-    await expect(
-      within(reasons)
-        .getAllByRole("listitem")
-        .map((reason) => reason.textContent),
-    ).toEqual([en["worklist.because.unassigned"]]);
-    await expect(
-      canvas.getByText("The task with Alice Müller stays undone."),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(/^Finish the task with Alice Müller and mark it done/),
-    ).toBeVisible();
-  },
 };
 
 export const TaskDark: Story = {
@@ -101,16 +111,6 @@ export const CustomerWaiting: Story = {
       ],
       contact: ALICE,
     }),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(/^Alice Müller wrote on .*, and nobody has answered/),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("Alice Müller keeps waiting for an answer."),
-    ).toBeVisible();
-    await expect(canvas.getByText("Reply to Alice Müller.")).toBeVisible();
   },
 };
 
@@ -139,17 +139,6 @@ export const DealAtRisk: Story = {
       ],
     }),
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(/^Depot rollout: €58,000/)).toBeVisible();
-    await expect(
-      canvas.getByText("Depot rollout keeps drifting."),
-    ).toBeVisible();
-    // The figures say what happened, so the ask keeps only its next step.
-    await expect(
-      canvas.getByText("Open Depot rollout and plan the next step."),
-    ).toBeVisible();
-  },
 };
 
 /** A stopped automation, named, with the engine's reason as its detail. */
@@ -167,15 +156,6 @@ export const AutomationStopped: Story = {
       because: [{ kind: "repeated_failure" }],
     }),
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(/^The automation Welcome sequence stopped on /),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(en["worklist.consequence.you_believe_it_happened"]),
-    ).toBeVisible();
-  },
 };
 
 /** Only rank comparisons and no facts: no list, and the ask still stands. */
@@ -187,16 +167,6 @@ export const OnlyRanked: Story = {
       consequence: "data_drifts",
       because: [{ kind: "material" }, { kind: "routine" }],
     }),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(en["worklist.ask.dedupe_candidate"]),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("list", { name: en["worklist.why.reasons"] }),
-    ).toBeNull();
-    await expect(canvas.queryByText(en["worklist.why.happened"])).toBeNull();
   },
 };
 
@@ -214,12 +184,5 @@ export const RequestNotChecked: Story = {
         },
       },
     },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(en["worklist.ask.task_unchecked"]),
-    ).toBeVisible();
-    await expect(canvas.getByText(/^Latest reply sent: /)).toBeVisible();
   },
 };

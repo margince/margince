@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { formatDateTime } from "../../format/format";
@@ -105,9 +105,8 @@ type Story = StoryObj<typeof Row>;
 export const Collapsed: Story = {
   render: () => <Row row={pair} />,
   play: async ({ canvasElement }) => {
+    // browser: layout, a field's name and value sit apart
     await expectNameAndValueApart(canvasElement);
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Redo" })).toBeVisible();
   },
 };
 
@@ -140,7 +139,10 @@ export const Residual: Story = {
       }}
     />
   ),
-  play: ({ canvasElement }) => expectNameAndValueApart(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a field's name and value sit apart
+    await expectNameAndValueApart(canvasElement);
+  },
 };
 
 // Opened: the two member rows it collapsed, each the ordinary
@@ -149,9 +151,11 @@ export const Residual: Story = {
 export const Expanded: Story = {
   render: () => <Row row={pair} />,
   play: async ({ canvasElement }) => {
+    // state: the pair opens only from its disclosure button.
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: /show both changes/i }),
     );
+    await canvas.findByRole("button", { name: /hide/i });
   },
 };

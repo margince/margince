@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { waitingEmailRow } from "../../testing/brief.fixtures";
@@ -164,11 +164,12 @@ export const MoreOpen: Story = {
     return <WorklistRow {...args} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the panel opens only from the count that triggers it.
     const canvas = within(canvasElement);
-    // By ROLE and by its own name: the count IS the trigger, so a frame that
-    // reached for it by class would pass over a press a reader cannot make.
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Details" }),
+    const details = await canvas.findByRole("button", { name: "Details" });
+    await userEvent.click(details);
+    await waitFor(() =>
+      expect(details).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };

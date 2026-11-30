@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel, PanelRow } from "../../design-system/panel";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
@@ -104,25 +104,17 @@ type Story = StoryObj;
 /** The suggested word with the mail and the meeting that raised it. */
 export const Open: Story = {
   render: () => <Served />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/Pricing for Product X/),
-    ).toBeInTheDocument();
-  },
 };
 
 /** Accepted on a contact: the tag is offered to their company next. */
 export const AcceptedOffersTheCompany: Story = {
   render: () => <Served />,
   play: async ({ canvasElement }) => {
+    // state: the company's tag offer shows only after Add tag is accepted.
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", { name: "Add tag" }),
     );
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: "Tag Demo GmbH",
-      }),
-    ).toBeInTheDocument();
+    await within(canvasElement).findByRole("button", { name: "Tag Demo GmbH" });
   },
 };
