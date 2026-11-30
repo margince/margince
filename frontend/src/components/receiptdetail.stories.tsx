@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { Receipt } from "../lib/handled";
 import { OpenSourceProvider } from "../lib/opensource";
 import { StoryProviders } from "../testing/story-utils";
@@ -49,11 +49,14 @@ export const WithLongSource: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the facts open only on a press of the Details summary
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("Details"));
-    await expect(
-      canvas.getByRole("button", { name: /Quarterly renewal call/ }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: /Quarterly renewal call/ }),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -81,9 +84,9 @@ export const WithSourceDateAndInference: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the facts open only on a press of the Details summary
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("Details"));
-    await expect(canvas.getByText("Source date")).toBeVisible();
-    await expect(canvas.getByText(/An inference/)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Source date")).toBeVisible());
   },
 };

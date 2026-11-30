@@ -1,0 +1,30 @@
+{
+  "team": "e2e-team",
+  "members": [
+    {"id": "U-ADMIN", "name": "Admin", "email": "admin@demo.test", "token": "pat_e2e_admin"}
+  ],
+  "channels": [
+    {
+      "slug": "reply-renewal",
+      "kind": "private",
+      "messages": [
+        {"seq": 1, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test", "at": "2026-11-23T09:12:00Z",
+         "text": "Can you hold the renewal offer until the end of next month? Our board meets on the 18th."},
+        {"seq": 2, "thread": 1, "user": "Admin", "email": "admin@demo.test", "at": "2026-11-23T09:40:00Z",
+         "text": "Yes. We hold the offer at the current price until the end of next month, and the board date works for us."},
+        {"seq": 3, "user": "Jonas Reinhard", "email": "jonas.reinhard@replydeutschland.test", "at": "2026-11-24T15:05:00Z",
+         "text": "Thanks. Please send the contract draft to legal@replydeutschland.test by Friday."}
+      ]
+    },
+    {
+      "slug": "koerber-rollout",
+      "kind": "private",
+      "messages": [
+        {"seq": 1, "user": "Admin", "email": "admin@demo.test", "at": "2026-11-20T08:00:00Z",
+         "text": "Kick-off for the sensor rollout is on Tuesday."}
+      ]
+    },
+    {"slug": "vorort-ausbau", "kind": "private", "messages": []},
+    {"slug": "lobby", "kind": "public", "messages": []}
+  ]
+}

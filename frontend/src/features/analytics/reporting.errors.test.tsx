@@ -108,6 +108,30 @@ it.each(cases)(
   },
 );
 
+it("lets the reader close a history that opened by itself on a failed read", async () => {
+  const user = userEvent.setup({ delay: null });
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /analytics/reports/report/editions": denied,
+  });
+  render(
+    <StoryProviders>
+      <ReportingReportDetail reportId="report" />
+    </StoryProviders>,
+  );
+  const summary = (await screen.findByText(en["reporting.history"])).closest(
+    "summary",
+  );
+  if (summary === null) throw new Error("the history has no summary");
+  await waitFor(() => expect(summary).toHaveAttribute("aria-expanded", "true"));
+
+  await user.click(summary);
+
+  await waitFor(() =>
+    expect(summary).toHaveAttribute("aria-expanded", "false"),
+  );
+});
+
 it("keeps a rejected schedule edit open with the entered cadence", async () => {
   const user = userEvent.setup({ delay: null });
   const close = vi.fn();

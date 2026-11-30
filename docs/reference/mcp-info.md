@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.2 KB |
+| Tool catalog | 245.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64186 |
+| Approx. wire tokens | 64319 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 33.9 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 148.6 KB | 60% | Yes, every step |
+| Input schemas | 149.2 KB | 60% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **199.8 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **200.3 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -1299,8 +1299,16 @@ withdraw_owner_identity.)
       "description": "import_linkedin_connections, import_vcards, upload_corpus_document only: The file's name, with its extension",
       "type": "string"
     },
+    "id": {
+      "description": "archive_corpus, cancel_import_run, disconnect_channel, lift_counterparty_hold, lift_exclusion, remove_consumer_mail_domain, restore_corpus, restore_owner_identity, set_channel_verbosity, undo_import_run, unlink_channel, update_corpus, update_import_run, upload_corpus_document, validate_import_run, withdraw_owner_identity only",
+      "type": "string"
+    },
     "idempotency_key": {
       "maxLength": 255,
+      "type": "string"
+    },
+    "record_type": {
+      "description": "set_channel_verbosity, unlink_channel only",
       "type": "string"
     },
     "request_body": {
@@ -10182,6 +10190,10 @@ start_backfill, start_search_reindex; requires passport scope "enrich".)
     },
     "idempotency_key": {
       "maxLength": 255,
+      "type": "string"
+    },
+    "record_type": {
+      "description": "file_channel_message only",
       "type": "string"
     },
     "request_body": {

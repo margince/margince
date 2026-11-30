@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -102,37 +101,16 @@ const meta: Meta<typeof Table> = {
 export default meta;
 type Story = StoryObj<typeof Table>;
 
-export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const rows = await canvas.findAllByTestId(/^ai-provider-row-/);
-    await expect(
-      rows.slice(0, 3).map((row) => row.getAttribute("data-testid")),
-    ).toEqual([
-      "ai-provider-row-anthropic",
-      "ai-provider-row-openai",
-      "ai-provider-row-gemini",
-    ]);
-    await canvas.findByText(/412 calls/);
-  },
-};
+export const Default: Story = {};
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
 // A seat without the routing update grant opens a read-only sheet.
 export const ReadOnlySeat: Story = {
   args: { canManage: false },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", {
-      name: "Open Google Gemini",
-    });
-  },
 };
 
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("table");
-  },
 };

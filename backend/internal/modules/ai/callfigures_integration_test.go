@@ -34,7 +34,7 @@ func seedFigures(t *testing.T) figuresFixture {
 	ws, ctx := env.seedWorkspace(ctx, t)
 	db := env.dbFor(ws)
 	meter := NewCallMeter(db)
-	task := Task("figures_" + ids.NewV7().String()[:8])
+	task := Task("figures_" + ids.NewV7().String()[24:])
 	env.insertRate(ctx, t, ModelRate{
 		Provider: providerOpenAICompatible, ModelID: "openai/gpt-oss-120b",
 		InputPerMTokMicroUSD: 1_000_000, OutputPerMTokMicroUSD: 2_000_000, EffectiveDate: time.Now().AddDate(0, 0, -1),
@@ -176,7 +176,7 @@ func TestARefusedLadderIsUnansweredInTheFlowButNoProviderFailure(t *testing.T) {
 	env := setupRateStore(t)
 	ws, ctx := env.seedWorkspace(context.Background(), t)
 	meter := NewCallMeter(env.dbFor(ws))
-	task := Task("refused_" + ids.NewV7().String()[:8])
+	task := Task("refused_" + ids.NewV7().String()[24:])
 	logical := ids.NewV7()
 	attempt := func(n int, tier Tier, reason, sentinel string) Call {
 		return Call{
@@ -224,7 +224,7 @@ func TestCallStatsLeaveACanceledCallOutOfTheFailures(t *testing.T) {
 	ctx := context.Background()
 	ws, ctx := env.seedWorkspace(ctx, t)
 	db := env.dbFor(ws)
-	task := Task("canceled_" + ids.NewV7().String()[:8])
+	task := Task("canceled_" + ids.NewV7().String()[24:])
 	for _, sentinel := range []string{sentinelCanceled, sentinelProviderError} {
 		if err := NewCallMeter(db).Record(ctx, []Call{{
 			Kind: callKindCompletion, Task: task, Tier: TierCheapCloud, Provider: providerOpenAICompatible,
