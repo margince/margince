@@ -292,6 +292,9 @@ describe("logging a meeting where one owes its outcome", () => {
     render();
     const user = await logMeeting();
     expect(await screen.findByText(QUESTION)).toBeTruthy();
+    expect(
+      screen.getByRole("radio", { name: en["log.recordOfMeetingYes"] }),
+    ).toHaveProperty("checked", true);
     await user.click(screen.getByRole("button", { name: "Log" }));
 
     await waitFor(() =>

@@ -46,6 +46,7 @@ export const SearchByEmail: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the picked member shows only after a search by email and a pick
     const user = userEvent.setup();
     const trigger = await within(canvasElement).findByRole("combobox");
     await waitFor(() => expect(trigger).toHaveTextContent("Member 0"));
@@ -56,7 +57,7 @@ export const SearchByEmail: Story = {
       "member13@",
     );
     await user.click(body.getByRole("option", { name: "Member 13" }));
-    await expect(trigger).toHaveTextContent("Member 13");
+    await waitFor(() => expect(trigger).toHaveTextContent("Member 13"));
   },
 };
 export const SearchByEmailDark: Story = {

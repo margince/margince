@@ -152,6 +152,25 @@ describe("a date field in a create form", () => {
     expect(document.activeElement).toBe(close);
   });
 
+  it("refuses a day the calendar has no such date for, and sends nothing", async () => {
+    const user = userEvent.setup();
+    const { create } = renderNewDeal();
+    await user.click(screen.getByText("New deal"));
+    await user.type(screen.getByLabelText(/Deal name/i), "Probe");
+    const close = screen.getByRole("textbox", {
+      name: englishCopy["create.expectedClose"],
+    });
+    await user.type(close, "31/02/2027");
+    await user.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(
+      await screen.findByText("There is no 31/02/2027 in the calendar."),
+    ).toBeTruthy();
+    expect(close.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(close);
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("puts the server's range refusal on the date, focuses it, and drops it once the day changes", async () => {
     const user = userEvent.setup();
     renderNewDeal(

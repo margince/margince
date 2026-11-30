@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Field } from "../design-system/atoms";
 import { LocaleProvider, useT } from "../i18n";
 import { fieldControl } from "./create.controls";
@@ -56,14 +56,13 @@ function Controls() {
 export const TextAndDate: Story = {
   render: () => <Controls />,
   play: async ({ canvasElement }) => {
+    // state: the calendar opens only on a press of its button
     const canvas = within(canvasElement);
-    const date = await canvas.findByRole("textbox", { name: /Due date/ });
-    await expect(date).toBeTruthy();
+    await canvas.findByRole("textbox", { name: /Due date/ });
     await userEvent.click(canvas.getByRole("button", { name: /^Choose date/ }));
-    const dialog = await within(document.body).findByRole("dialog", {
+    await within(document.body).findByRole("dialog", {
       name: /^Choose date/,
     });
-    await expect(dialog).toBeTruthy();
   },
 };
 
