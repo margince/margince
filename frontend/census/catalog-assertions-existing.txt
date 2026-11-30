@@ -125,7 +125,7 @@ src/features/capture/connect-flow.test.tsx	2ebe3f9b88ef8e33e351 69c9d0b1d436dac4
 src/features/capture/connectors.stories.tsx	b9a7e0416720d133184d
 src/features/capture/connectors.test.tsx	5a9438f460016a94eea5 77fe0fd90709a4dc8e5f 96ab88b8f9e8a67868f8 b266e34ec55cbaae3b17 ca59d979f5eccca2d952
 src/features/capture/imap-connect-form.test.tsx	28608adb20a43c46a233 390d01f13a0ba076a871 42f40c42a1431a57f3a9 750166fecc01017d802e 9388ea216ed9abcddc99 e11cb3269f19759009d5
-src/features/capture/own-domains.test.tsx	9697ba98e123d37231e5 f1e66e766eb2170daff9
+src/features/capture/own-domains.test.tsx	9697ba98e123d37231e5
 src/features/companies/companies.record.test.tsx	9a41bb8809d44744db9b
 src/features/companies/company-context.onboarding.stories.tsx	45d58cc6090c7376d25b
 src/features/companies/company-context.stories.tsx	2179c4bbe2c62d8b6c15
