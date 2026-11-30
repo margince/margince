@@ -108936,7 +108936,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The identical file the record already held, answered for `reuse_identical`. Nothing was stored. */
+            /** @description The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
             200: {
                 headers: {
                     Location?: string;

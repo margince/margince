@@ -39,17 +39,7 @@ var _ capture.FileKeeper = FileKeeper{}
 func (k FileKeeper) Stage(
 	ctx context.Context, files []capture.CapturedFile,
 ) ([]capture.StagedFile, error) {
-	owned := make([]activities.CapturedFile, 0, len(files))
-	for _, file := range files {
-		owned = append(owned, activities.CapturedFile{
-			PartID:       file.PartID,
-			Filename:     file.Filename,
-			ContentType:  file.ContentType,
-			DeclaredType: file.DeclaredType,
-			Body:         file.Body,
-		})
-	}
-	staged, err := k.Store.StageCapturedFiles(ctx, owned)
+	staged, err := k.Store.StageCapturedFiles(ctx, activityFiles(files))
 	if err != nil {
 		return nil, err
 	}
@@ -60,6 +50,17 @@ func (k FileKeeper) Stage(
 		out = append(out, file)
 	}
 	return out, nil
+}
+
+func activityFiles(files []capture.CapturedFile) []activities.CapturedFile {
+	owned := make([]activities.CapturedFile, 0, len(files))
+	for _, file := range files {
+		owned = append(owned, activities.CapturedFile{
+			PartID: file.PartID, Filename: file.Filename, ContentType: file.ContentType,
+			DeclaredType: file.DeclaredType, Body: file.Body,
+		})
+	}
+	return owned
 }
 
 // Discard deletes the bytes of staged files no row names.
@@ -104,6 +105,11 @@ func (k FileKeeper) Record(
 	}, owned)
 }
 
+// MissingMailParts lets capture avoid staging files the activity already holds.
+func (k FileKeeper) MissingMailParts(ctx context.Context, tx pgx.Tx, id ids.ActivityID, from capture.FileSource, files []capture.CapturedFile) ([]string, error) {
+	return activities.MissingCapturedMailParts(ctx, tx, id, activities.CapturedFileSource{System: from.System, MessageID: from.MessageID}, activityFiles(files))
+}
+
 // RecordCopiedWithheld files a copied message's files by size and fingerprint only.
 func (k FileKeeper) RecordCopiedWithheld(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
@@ -137,22 +143,12 @@ func (k FileKeeper) AdoptWithheld(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
 	from capture.FileSource, files []capture.CapturedFile,
 ) (int, error) {
-	carried := make([]activities.CapturedFile, 0, len(files))
-	for _, file := range files {
-		carried = append(carried, activities.CapturedFile{
-			PartID:       file.PartID,
-			Filename:     file.Filename,
-			ContentType:  file.ContentType,
-			DeclaredType: file.DeclaredType,
-			Body:         file.Body,
-		})
-	}
 	return k.Store.AdoptWithheldFiles(ctx, tx, activityID, activities.CapturedFileSource{
 		System:     from.System,
 		MessageID:  from.MessageID,
 		CapturedBy: from.CapturedBy,
 		Category:   from.Category,
-	}, carried)
+	}, activityFiles(files))
 }
 
 // Stored reports where each staged file landed in the object store.

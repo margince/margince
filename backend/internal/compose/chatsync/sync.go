@@ -309,7 +309,6 @@ var chatMilestones = map[string]string{
 var chatIgnoredEvents = map[string]bool{
 	"deal.created":                     true,
 	"deal.merged":                      true,
-	"deal.erased":                      true,
 	"project.created":                  true,
 	"project.health_assessed":          true,
 	"activity.archived":                true,

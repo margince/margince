@@ -103,6 +103,7 @@ type Sink struct {
 	// an importer asserted. Nil leaves an asserted incumbent alone, which is
 	// the behaviour that predates the take-over.
 	takeOverAsserted AssertedTakeOver
+	proveTakeOver    AssertedTakeOverProof
 	// claimOwnSentMail corrects a colleague's earlier reading of this seat's
 	// sent mail; nil leaves the first reading standing.
 	claimOwnSentMail OwnSentMailClaim

@@ -32,6 +32,11 @@ provider record ──▶ connector.Normalize ──▶ Sink.Upsert  (ONE transa
               idempotent on (source_system, source_id) — a replay is a free no-op
 ```
 
+When a mailbox takes over an imported email, capture keeps the attachments on the same activity.
+Re-reading that message in the same mailbox fills in attachments an earlier take-over missed. A
+private thread or copied-only message keeps attachment names and sizes without file bytes. When
+the importer and mailbox both bring a file with the same SHA-256, the activity keeps one file.
+
 Four rules sit on top of that write:
 
 - **connector ≤ human.** A connector's declared scopes must be a part of the granting human's *live*
