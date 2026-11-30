@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -15,10 +15,14 @@ export default {
 } satisfies Meta;
 export const Retired: StoryObj = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByText(englishCopy["reporting.targetHistory"], {
-        selector: ".disclosure-label",
-      }),
+    // state: the history opens only on a press of its disclosure
+    const label = within(canvasElement).getByText(
+      englishCopy["reporting.targetHistory"],
+      { selector: ".disclosure-label" },
+    );
+    await userEvent.click(label);
+    await waitFor(() =>
+      expect(label.closest("details")).toHaveAttribute("open"),
     );
   },
   render: () => {
