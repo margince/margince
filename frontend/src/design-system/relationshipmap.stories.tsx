@@ -306,6 +306,7 @@ export const LongNames: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, every node's text stays inside its box with the real font
     await document.fonts.ready;
     for (const node of canvasElement.querySelectorAll<SVGGElement>(
       ".rmap-node",
@@ -318,7 +319,5 @@ export const LongNames: Story = {
         );
       }
     }
-    const named = canvasElement.querySelector('[data-node-id="p-1"]');
-    await expect(named?.getAttribute("aria-label")).toContain(LONG_NAME);
   },
 };

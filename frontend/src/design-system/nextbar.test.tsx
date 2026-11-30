@@ -46,6 +46,16 @@ describe("the Next bar", () => {
     expect(onOpen).toHaveBeenCalledOnce();
   });
 
+  it("counts the other tasks in the link's name", () => {
+    render(
+      <NextBar
+        title="Send the paperwork"
+        more={{ count: 2, onOpen: vi.fn() }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "+2 tasks" })).toBeVisible();
+  });
+
   it("draws no task link when there is no other task", () => {
     render(
       <NextBar title="Reply to Dana" more={{ count: 0, onOpen: vi.fn() }} />,
