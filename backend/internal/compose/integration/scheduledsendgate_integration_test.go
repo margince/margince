@@ -63,6 +63,17 @@ func (p *preflightEnv) countRows(t *testing.T) int {
 	return n
 }
 
+// footprint counts what a refusal could leave behind besides scheduled_send
+// rows: reviews a human would act on, and audit rows.
+func (p *preflightEnv) footprint(t *testing.T) (reviews, audits int) {
+	t.Helper()
+	if err := p.Owner.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM communication_review), (SELECT count(*) FROM audit_log)`).
+		Scan(&reviews, &audits); err != nil {
+		t.Fatalf("counting what a refusal left: %v", err)
+	}
+	return reviews, audits
+}
+
 // A message the engine already refuses is turned away at scheduling, with the
 // recipient and the reason, and no row waits to fire.
 //
@@ -84,8 +95,12 @@ func TestSchedulingTurnsAwayAMessageTheEngineAlreadyRefuses(t *testing.T) {
 			} `json:"refusals"`
 		} `json:"details"`
 	}
+	reviewsBefore, auditsBefore := p.footprint(t)
 	status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email",
 		p.scheduleBody(clocktest.Now(t).Add(2*time.Hour), nil), nil, &refused)
+	if reviews, audits := p.footprint(t); reviews != reviewsBefore || audits != auditsBefore {
+		t.Fatalf("a refused schedule left %d review(s) and %d audit row(s), want none of either", reviews-reviewsBefore, audits-auditsBefore)
+	}
 	if status != http.StatusConflict || refused.Code != "consent_not_granted" {
 		t.Fatalf("scheduling a refused message → %d %q, want 409 consent_not_granted", status, refused.Code)
 	}
@@ -198,10 +213,14 @@ func TestARefusedReplacementLeavesTheOriginalWaiting(t *testing.T) {
 	original := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
 	p.withdrawConsent(t)
 
+	reviewsBefore, auditsBefore := p.footprint(t)
 	status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email",
 		p.scheduleBody(clocktest.Now(t).Add(3*time.Hour), AnyMap{"replaces_scheduled_send_id": original.String()}), nil, new(AnyMap))
 	if status != http.StatusConflict {
 		t.Fatalf("scheduling a refused replacement → %d, want 409", status)
+	}
+	if reviews, audits := p.footprint(t); reviews != reviewsBefore || audits != auditsBefore {
+		t.Fatalf("a refused replacement left %d review(s) and %d audit row(s), want none of either", reviews-reviewsBefore, audits-auditsBefore)
 	}
 	if got, _ := p.scheduledStatus(t, original); got != activities.ScheduledStatusScheduled {
 		t.Fatalf("the original reads %q after its replacement was refused, want still scheduled", got)
@@ -233,9 +252,10 @@ func TestARefusedReplacementCanNeverBeReleasedBesideItsOriginal(t *testing.T) {
 			t.Fatalf("%s: a refused replacement → %d, want 409", name, status)
 		}
 		if refused.Details.ReviewID != "" {
-			if code := confirmReviewAs(t, p.AppEnv, refused.Details.ReviewID); code < 400 {
-				t.Fatalf("%s: an exception recorded for a refused replacement → %d, want it refused: nothing is held to resume", name, code)
-			}
+			t.Fatalf("%s: a refused replacement names review %s, want none: nothing is held to decide", name, refused.Details.ReviewID)
+		}
+		if reviews, _ := p.footprint(t); reviews != 0 {
+			t.Fatalf("%s: %d communication_review row(s) after a refused replacement, want 0", name, reviews)
 		}
 	}
 	if got := p.countRows(t); got != 1 {

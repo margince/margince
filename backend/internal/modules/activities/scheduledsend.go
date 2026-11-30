@@ -339,9 +339,9 @@ func (s *Store) scheduleSend(
 	// Prepared and asked as the fire will be. A refusal is never held, so the
 	// sender keeps the message in the composer and nothing is accepted.
 	var prepared PreparedSend
-	if err := s.checkAs(ctx, schedulerOfActor(actor), stager, func(ctx context.Context) (PreparedSend, error) {
+	if err := s.checkAs(ctx, schedulerOfActor(actor), stager, func(ctx context.Context, quiet *Store) (PreparedSend, error) {
 		var err error
-		prepared, err = s.PrepareSend(ctx, origin, in, gate, stager)
+		prepared, err = quiet.PrepareSend(ctx, origin, in, gate, stager)
 		return prepared, err
 	}, origin); err != nil {
 		return ScheduledSend{}, s.answerRefusal(ctx, origin, in, stager, err, false)
@@ -363,6 +363,9 @@ func (s *Store) scheduleSend(
 	}
 
 	err = s.tx(ctx, func(tx pgx.Tx) error {
+		if err := s.fileTypedRecipientsTx(ctx, tx, origin, in.Recipients); err != nil {
+			return err
+		}
 		prov := provenanceOf(actor)
 		// The row's stamps come back from the insert, so the answer to a
 		// scheduling carries the times a later read of the same row shows.

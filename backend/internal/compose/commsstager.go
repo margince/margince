@@ -56,6 +56,7 @@ var (
 	_ activities.HoldRefusalRecorder   = commsStager{}
 	_ activities.UnheldRefusalRecorder = commsStager{}
 	_ activities.SchedulePreflight     = commsStager{}
+	_ activities.UnrecordedRefusal     = commsStager{}
 	_ activities.LiveInstructionLookup = commsStager{}
 )
 
@@ -192,11 +193,11 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 // and records nothing. Preview and staging run the same decideOne over the same
 // request, so the fire does not refuse a schedule accepted here unless the
 // record changed.
-func (s commsStager) PreflightSend(ctx context.Context, req commsauthz.Request) error {
+func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {
 	if s.authority == nil {
 		return errors.New("compose: no authorization authority is wired on this send path")
 	}
-	set, err := s.authority.Preview(ctx, req)
+	set, err := s.authority.PreviewTx(ctx, tx, req)
 	if err != nil {
 		return err
 	}
@@ -270,6 +271,16 @@ func (s commsStager) RecordPendingReview(ctx context.Context, err error, intentI
 		return pending.cause
 	}
 	return s.authority.Refused(ctx, review, pending.set, pending.cause, actionsForRefusal(ctx, review))
+}
+
+// RefuseWithoutReview is the refusal of a schedule or a replacement: the
+// recipients that stopped it, with no review, audit row or footer hold written.
+func (s commsStager) RefuseWithoutReview(err error) error {
+	var pending *pendingReviewError
+	if !errors.As(err, &pending) {
+		return err
+	}
+	return consent.RefusedUnrecorded(pending.set, pending.cause)
 }
 
 // RecordReviewForHoldTx opens RecordPendingReview's review on the hold's

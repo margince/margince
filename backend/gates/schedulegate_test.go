@@ -5,166 +5,183 @@
 
 package gates
 
-// Every way to put a message on the schedule asks the send engine first.
-//
-// A message the engine already refuses would show as scheduled and be held when
-// it came due. The check is checkAs, and Store.PreflightWaiting reaches it for
-// a message already waiting. This census finds every writer that makes a row
-// wait for its moment, by INSERT or by moving it to 'scheduled'. A new door
-// cannot then schedule around the check.
+// Every way to put a message on the schedule asks the send engine first. A
+// message it refuses would show as scheduled and be held when it came due.
+// The check is checkAs, and Store.PreflightWaiting reaches it for a message
+// already waiting. This census reads each function of the tree. It finds the
+// ones that insert into scheduled_send, move a row to 'scheduled' or call a
+// function that does. Each must call the check before the write.
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// scheduleWriters are the only files that may insert into scheduled_send.
-// scheduledsend.go writes a message waiting for its moment. holdforreview.go
-// writes status 'held', which waits for a human and has no timer.
-var scheduleWriters = []string{
-	"internal/modules/activities/scheduledsend.go",
-	"internal/modules/activities/holdforreview.go",
+// scheduleChecks are the calls that ask the send engine about a message.
+var scheduleChecks = map[string]bool{
+	"checkAs":          true,
+	"PreflightWaiting": true,
+	"assess":           true,
 }
 
-// schedulingMovers are the only files that move an existing row to 'scheduled'.
-var schedulingMovers = []string{"internal/modules/activities/scheduledsendstore.go"}
+// scheduleMovers are the calls that move an existing row to 'scheduled'.
+var scheduleMovers = map[string]bool{"RescheduleInTx": true, "MoveHeldTx": true}
 
-// moveGuard names what a file that calls RescheduleInTx or MoveHeldTx runs
-// before it schedules.
-type moveGuard struct{ file, runs string }
-
-var moveGuards = []moveGuard{
-	{"internal/modules/activities/scheduledsendstore.go", "s.PreflightWaiting(ctx, id, gate, stager)"},
-	{"internal/compose/scheduledsendheld.go", "store.PreflightWaiting(ctx, id, gate, stager)"},
-	{"internal/compose/sendlater/sendlater.go", "s.assess(ctx, admitted.Intent)"},
-}
-
-func guardOf(path string) (moveGuard, bool) {
-	for _, guard := range moveGuards {
-		if guard.file == path {
-			return guard, true
-		}
-	}
-	return moveGuard{}, false
-}
+// unguardedWriters are the functions that write the schedule without asking
+// the engine themselves, each with the reason that holds.
+var unguardedWriters = gatekit.Waive(map[string]string{
+	"internal/modules/activities/scheduledsendstore.go:RescheduleInTx": "the write primitive; every caller of it is a writer this census checks",
+	"internal/modules/activities/heldlater.go:MoveHeldTx":              "forwards to RescheduleInTx; every caller of it is a writer this census checks",
+	"internal/modules/activities/holdforreview.go:holdOrReuseTx":       "inserts status 'held', which waits for a human and has no timer",
+})
 
 var (
 	insertsScheduled = regexp.MustCompile(`(?is)insert\s+into\s+scheduled_send\b`)
-	scheduleUpdate   = regexp.MustCompile("(?is)update\\s+scheduled_send\\b([^`]*)")
+	scheduleUpdate   = regexp.MustCompile(`(?is)update\s+scheduled_send\b(.*)`)
 	scheduleSets     = regexp.MustCompile(`(?is)\bstatus\s*=\s*'scheduled'`)
 	scheduleWhere    = regexp.MustCompile(`(?i)\bwhere\b`)
-	callsMover       = regexp.MustCompile(`\b(?:RescheduleInTx|MoveHeldTx)\(`)
 )
 
-// scheduleFindings names what a source file does to the schedule.
-func scheduleFindings(text string) (inserts, moves, callers bool) {
-	for _, statement := range scheduleUpdate.FindAllStringSubmatch(text, -1) {
-		assigned := statement[1]
+// scheduleWriter is one function that writes the schedule.
+type scheduleWriter struct {
+	key string
+	// write is where the first write or move sits; check is where the first
+	// engine check sits, zero when there is none.
+	write, check token.Pos
+}
+
+func (w scheduleWriter) guarded() bool { return w.check != token.NoPos && w.check < w.write }
+
+// sqlWritesSchedule reports whether one statement inserts a scheduled_send row
+// or sets a row's status to 'scheduled'.
+func sqlWritesSchedule(statement string) bool {
+	if insertsScheduled.MatchString(statement) {
+		return true
+	}
+	for _, update := range scheduleUpdate.FindAllStringSubmatch(statement, -1) {
+		assigned := update[1]
 		if loc := scheduleWhere.FindStringIndex(assigned); loc != nil {
 			assigned = assigned[:loc[0]]
 		}
 		if scheduleSets.MatchString(assigned) {
-			moves = true
+			return true
 		}
 	}
-	return insertsScheduled.MatchString(text), moves, callsMover.MatchString(text)
+	return false
+}
+
+// scheduleWritersIn finds each function of one Go file that writes the
+// schedule. Package-level statements are read too, as "<package>".
+func scheduleWritersIn(t *testing.T, path, text string) []scheduleWriter {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), path, text, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatalf("%s does not parse: %v", path, err)
+	}
+	var out []scheduleWriter
+	for _, decl := range file.Decls {
+		name := "<package>"
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			name = fn.Name.Name
+		}
+		writer := scheduleWriter{key: path + ":" + name}
+		ast.Inspect(decl, func(node ast.Node) bool {
+			switch n := node.(type) {
+			case *ast.BinaryExpr, *ast.BasicLit:
+				if statements := gatekit.SQLStatementsOf(n); len(statements) > 0 {
+					for _, statement := range statements {
+						if sqlWritesSchedule(statement) && writer.write == token.NoPos {
+							writer.write = n.Pos()
+						}
+					}
+					return false
+				}
+			case *ast.CallExpr:
+				callee := scheduleCallee(n.Fun)
+				if scheduleMovers[callee] && callee != name && writer.write == token.NoPos {
+					writer.write = n.Pos()
+				}
+				if scheduleChecks[callee] && writer.check == token.NoPos {
+					writer.check = n.Pos()
+				}
+			}
+			return true
+		})
+		if writer.write != token.NoPos {
+			out = append(out, writer)
+		}
+	}
+	return out
+}
+
+func scheduleCallee(fun ast.Expr) string {
+	switch f := fun.(type) {
+	case *ast.Ident:
+		return f.Name
+	case *ast.SelectorExpr:
+		return f.Sel.Name
+	}
+	return ""
 }
 
 func TestEveryWriterOfAScheduledMessageAsksTheEngineFirst(t *testing.T) {
 	t.Parallel()
-	inserting, moving, calling := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	defer unguardedWriters.AssertAllMatched(t)
+	seen := map[string]bool{}
 	walkTextFiles(t, "internal", func(path, text string) {
 		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasSuffix(path, "_gen.go") {
 			return
 		}
-		inserts, moves, callers := scheduleFindings(text)
-		if inserts {
-			inserting[path] = true
-			if !slices.Contains(scheduleWriters, path) {
-				t.Errorf("%s inserts into scheduled_send and is not a known writer.\n\n"+
-					"A row that waits for its moment must pass checkAs first. Route the message through "+
-					"Store.SendOrSchedule, or add the file to scheduleWriters with the reason it needs no check.", path)
+		for _, writer := range scheduleWritersIn(t, path, text) {
+			seen[writer.key] = true
+			if writer.guarded() || unguardedWriters.Waived(t, writer.key) {
+				continue
 			}
-		}
-		if moves {
-			moving[path] = true
-			if !slices.Contains(schedulingMovers, path) {
-				t.Errorf("%s moves a scheduled_send row to 'scheduled' and is not a known mover; its caller must "+
-					"run Store.PreflightWaiting first", path)
-			}
-		}
-		if callers && !strings.HasSuffix(path, "scheduledsendstore.go") && !strings.HasSuffix(path, "heldlater.go") {
-			calling[path] = true
-			if _, guarded := guardOf(path); !guarded {
-				t.Errorf("%s calls RescheduleInTx or MoveHeldTx without a named guard in moveGuards", path)
-			}
-		}
-		if guard, ok := guardOf(path); ok && !strings.Contains(text, guard.runs) {
-			t.Errorf("%s no longer contains %q: its move to 'scheduled' is unchecked", path, guard.runs)
+			t.Errorf("%s writes the schedule without asking the engine first.\n\n"+
+				"Call checkAs (a new message), PreflightWaiting (a message already waiting) or the "+
+				"held-move assessment before the write, or add the function to unguardedWriters with the reason.", writer.key)
 		}
 	})
-	for _, want := range scheduleWriters {
-		if !inserting[want] {
-			t.Errorf("%s is listed as a writer of scheduled_send but no longer inserts into it; "+
-				"the census read a smaller tree than it names", want)
-		}
+	if len(seen) == 0 {
+		t.Fatal("the census found no function that writes the schedule; it read a smaller tree than the one that exists")
 	}
-	for _, want := range schedulingMovers {
-		if !moving[want] {
-			t.Errorf("%s is listed as the mover to 'scheduled' but the census no longer sees it move one", want)
-		}
-	}
-	for _, guard := range moveGuards {
-		if want := guard.file; !calling[want] && !strings.HasSuffix(want, "scheduledsendstore.go") {
-			t.Errorf("%s is listed as a caller of RescheduleInTx or MoveHeldTx but the census does not see it call", want)
+	for _, want := range []string{
+		"internal/modules/activities/scheduledsend.go:scheduleSend",
+		"internal/modules/activities/scheduledsendstore.go:RescheduleScheduledSend",
+		"internal/compose/scheduledsendheld.go:heldAcceptEffect",
+	} {
+		if !seen[want] {
+			t.Errorf("%s is a known door to the schedule but the census does not see it write one", want)
 		}
 	}
 }
 
-// The census sees a writer it was not told about, so a short read of the tree
-// fails instead of passing.
+// The census sees a function it was not told about, so a short read of the
+// tree fails instead of passing.
 func TestTheScheduleCensusSeesAPlantedWriter(t *testing.T) {
 	t.Parallel()
-	for name, source := range map[string]string{
-		"an insert":          "tx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)",
-		"a move":             "tx.Exec(ctx, `UPDATE scheduled_send SET held_reason = NULL,\n status = 'scheduled' WHERE id = $1`)",
-		"a caller of a move": "store.RescheduleInTx(ctx, tx, id, sched, 1, row, timer)",
-	} {
-		inserts, moves, callers := scheduleFindings(source)
-		if !inserts && !moves && !callers {
-			t.Errorf("the census does not see %s", name)
+	const unchecked = "package activities\nfunc plantedDoor() {\n\ttx.Exec(ctx, `UPDATE scheduled_send SET held_reason = NULL,\n status = 'scheduled' WHERE id = $1`)\n}\n"
+	const checked = "package activities\nfunc door() {\n\ts.checkAs()\n\ttx.Exec(ctx, `INSERT INTO scheduled_send (id) VALUES ($1)`)\n}\n"
+	const mover = "package compose\nfunc door() {\n\tstore.RescheduleInTx(ctx, tx, id)\n}\n"
+	const split = "package activities\nfunc door() {\n\ttx.Exec(ctx, \"UPDATE scheduled_send SET \"+\"status = 'scheduled'\")\n}\n"
+	for name, source := range map[string]string{"an unchecked move": unchecked, "a caller of a mover": mover, "a split statement": split} {
+		writers := scheduleWritersIn(t, "x.go", source)
+		if len(writers) != 1 || writers[0].guarded() {
+			t.Errorf("the census does not flag %s as an unguarded writer: %+v", name, writers)
 		}
 	}
-	if inserts, moves, _ := scheduleFindings("tx.Exec(ctx, `UPDATE scheduled_send SET status = 'cancelled' WHERE id = $1`)"); inserts || moves {
-		t.Error("the census reports a cancel as a schedule")
+	if writers := scheduleWritersIn(t, "x.go", checked); len(writers) != 1 || !writers[0].guarded() {
+		t.Errorf("the census does not see the check before the write: %+v", writers)
 	}
-}
-
-func TestSchedulingAsksTheEngineBeforeItWritesAnything(t *testing.T) {
-	t.Parallel()
-	for source, from := range map[string]string{
-		"func (s *Store) scheduleSend(":            "s.checkAs(ctx, schedulerOfActor(actor), stager,",
-		"func (s *Store) RescheduleScheduledSend(": "s.PreflightWaiting(ctx, id, gate, stager)",
-	} {
-		body := readHeldTwinSource(t, "internal/modules/activities/"+map[string]string{
-			"func (s *Store) scheduleSend(":            "scheduledsend.go",
-			"func (s *Store) RescheduleScheduledSend(": "scheduledsendstore.go",
-		}[source], source)
-		check := strings.Index(body, from)
-		write := strings.Index(body, "s.tx(ctx, func(tx pgx.Tx) error {\n\t\treturn s.RescheduleInTx")
-		if source == "func (s *Store) scheduleSend(" {
-			write = strings.Index(body, "s.tx(ctx")
-		}
-		switch {
-		case check < 0:
-			t.Fatalf("%s no longer calls %s: a message the engine refuses would be accepted for later", source, from)
-		case write < 0:
-			t.Fatalf("%s no longer opens its write here; the gate cannot tell where the write begins", source)
-		case check > write:
-			t.Fatalf("%s asks the engine after it opens the transaction that writes", source)
-		}
+	cancel := "package a\nfunc c() { tx.Exec(ctx, `UPDATE scheduled_send SET status = 'cancelled' WHERE status = 'scheduled'`) }\n"
+	if writers := scheduleWritersIn(t, "x.go", cancel); len(writers) != 0 {
+		t.Errorf("the census reports a cancel as a schedule: %+v", writers)
 	}
 }
 

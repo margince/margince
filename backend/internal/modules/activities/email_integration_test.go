@@ -89,7 +89,7 @@ func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryReques
 
 // PreflightSend allows every message: these tests are about what the send path
 // writes, and the engine's answer is covered where the engine runs.
-func (r *recordingStager) PreflightSend(context.Context, commsauthz.Request) error {
+func (r *recordingStager) PreflightSend(context.Context, pgx.Tx, commsauthz.Request) error {
 	r.preflights++
 	return nil
 }

@@ -34,7 +34,14 @@ import (
 // the resolution — the authorization order, the consent gate, deliverability,
 // identity minting, single-transaction staging — is reached by both.
 func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (crmcontracts.Activity, error) {
-	prepared, err := s.PrepareSend(ctx, origin, in, gate, stager)
+	// A replacement files its typed addresses in the transaction that accepts
+	// it, so a refused one leaves no contact. A plain send files them first.
+	replacing := !in.Replaces.IsZero()
+	preparer := s
+	if replacing {
+		preparer = s.withoutFiling()
+	}
+	prepared, err := preparer.PrepareSend(ctx, origin, in, gate, stager)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
@@ -44,10 +51,15 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
 			return err
 		}
+		if replacing {
+			if err := s.fileTypedRecipientsTx(ctx, tx, origin, in.Recipients); err != nil {
+				return err
+			}
+		}
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, in.Replaces.IsZero())
+		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
 	}
 	return sent, nil
 }
@@ -56,14 +68,14 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 // reads. A consent refusal is held and recorded, so its review binds to a
 // message a human can resume. Any other failure comes back unchanged.
 //
-// It runs after the transaction unwound (see RefusalRecorder), and the hold
-// comes first because the review's foreign key names the held row. hold is
-// false for a schedule or a replacement, which stay in the composer.
+// The hold comes first because the review's foreign key names the held row.
+// hold is false for a schedule or a replacement. It stays in the composer, and
+// the answer names the refused recipients without a hold, review or audit row.
 func (s *Store) answerRefusal(ctx context.Context, origin SendOrigin, in SendEmailInput, stager DeliveryStager, err error, hold bool) error {
-	var held heldMessage
-	if hold {
-		held = s.holdRefusedSend(ctx, origin, in, err)
+	if !hold {
+		return refuseWithoutReview(stager, err)
 	}
+	held := s.holdRefusedSend(ctx, origin, in, err)
 	if held.erased {
 		return err
 	}

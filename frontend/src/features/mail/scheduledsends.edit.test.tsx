@@ -189,6 +189,29 @@ async function reschedule(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 
+it("sends the edited copy once when a moment is chosen, and not again on a later render", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  const tomorrow = await screen.findByRole("button", {
+    name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+  });
+  await user.dblClick(tomorrow);
+  const posts = () => sent.filter((call) => call.key === "POST /emails");
+  await waitFor(() => expect(posts()).toHaveLength(1));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  });
+  expect(posts()).toHaveLength(1);
+});
+
 it("opens the picker on Reschedule and sends nothing until a moment is chosen", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);

@@ -25,7 +25,8 @@ import (
 type SchedulePreflight interface {
 	// FireAuthority is ctx acting as the fire will act for this scheduler.
 	FireAuthority(ctx context.Context, who Scheduler) (context.Context, error)
-	PreflightSend(ctx context.Context, req commsauthz.Request) error
+	// PreflightSend asks on tx, which the caller rolls back.
+	PreflightSend(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error
 }
 
 // Scheduler is who a scheduled message fires as, in the terms the row stores.
@@ -52,6 +53,9 @@ type LiveInstructionLookup interface {
 	HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error)
 }
 
+// errPreflightDone rolls the preflight transaction back once it has its answer.
+var errPreflightDone = errors.New("activities: preflight complete")
+
 var errNoSchedulePreflight = errors.New("activities: scheduling has no send authorization check wired")
 
 // preflightPrepared asks what the send asks, in the order the send asks it:
@@ -63,12 +67,22 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 	if !ok {
 		return errNoSchedulePreflight
 	}
-	if err := s.tx(ctx, func(tx pgx.Tx) error {
-		return s.resolveRecipients(ctx, tx, origin, prepared.in.Recipients)
-	}); err != nil {
-		return err
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if err := s.fileTypedRecipientsTx(ctx, tx, origin, prepared.in.Recipients); err != nil {
+			return err
+		}
+		if err := s.resolveRecipients(ctx, tx, origin, prepared.in.Recipients); err != nil {
+			return err
+		}
+		if err := preflight.PreflightSend(ctx, tx, prepared.Authorization()); err != nil {
+			return err
+		}
+		return errPreflightDone
+	})
+	if errors.Is(err, errPreflightDone) {
+		return nil
 	}
-	return preflight.PreflightSend(ctx, prepared.Authorization())
+	return err
 }
 
 // PreflightWaiting runs the schedule-time check over a message that is already
@@ -107,8 +121,8 @@ func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentG
 	if err != nil {
 		return err
 	}
-	return s.checkAs(ctx, who, stager, func(ctx context.Context) (PreparedSend, error) {
-		return s.PrepareSend(ctx, origin, in, gate, stager)
+	return s.checkAs(ctx, who, stager, func(ctx context.Context, quiet *Store) (PreparedSend, error) {
+		return quiet.PrepareSend(ctx, origin, in, gate, stager)
 	}, origin)
 }
 
@@ -116,7 +130,7 @@ func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentG
 // rebuilt for who scheduled it. The answer at scheduling is then the fire's.
 func (s *Store) checkAs(
 	ctx context.Context, who Scheduler, stager DeliveryStager,
-	prepare func(context.Context) (PreparedSend, error), origin SendOrigin,
+	prepare func(context.Context, *Store) (PreparedSend, error), origin SendOrigin,
 ) error {
 	preflight, ok := stager.(SchedulePreflight)
 	if !ok {
@@ -126,7 +140,7 @@ func (s *Store) checkAs(
 	if err != nil {
 		return err
 	}
-	prepared, err := prepare(fireCtx)
+	prepared, err := prepare(fireCtx, s.withoutFiling())
 	if err != nil {
 		return err
 	}
