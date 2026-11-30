@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { act, cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { navigate } from "../lib/router";
@@ -52,6 +52,19 @@ describe("the phone More menu", () => {
     expect(document.querySelector(".railscrim")).toBeNull();
     expect(more().getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector<HTMLElement>(".main")?.inert).toBe(false);
+  });
+
+  it("claims the current page on the menu's own row", async () => {
+    const user = userEvent.setup();
+    renderPhoneShell("#/analytics");
+    await user.click(more());
+
+    const open = document.querySelector<HTMLElement>(".railmenu");
+    if (!open) throw new Error("the More menu did not open");
+    const row = within(open).getByRole("link", {
+      name: "Analytics",
+    });
+    expect(row.getAttribute("aria-current")).toBe("page");
   });
 
   it("closes when only the address's query changes", async () => {

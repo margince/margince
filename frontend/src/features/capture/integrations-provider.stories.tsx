@@ -154,6 +154,7 @@ export const OperatorNotYetConnectedPhone: Story = {
 export const ConnectDialog: Story = {
   render: cardStory(OPERATOR, [unconnected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog is portalled and exists only once Connect is pressed
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", { name: /connect/i }),
@@ -290,6 +291,7 @@ export const OperatorValidating: Story = {
 export const DeleteDataDialog: Story = {
   render: cardStory(OPERATOR, [connected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog is portalled and exists only once its menu verb is pressed
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {

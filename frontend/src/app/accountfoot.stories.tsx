@@ -20,6 +20,7 @@ const meta: Meta<typeof SignOutRow> = {
   component: SignOutRow,
   parameters: { layout: "fullscreen" },
   play: async (context) => {
+    // state: the refusal shows only after a press on Sign out that the server turns down
     await openMenu(context);
     const canvas = within(context.canvasElement);
     await userEvent.click(canvas.getByRole("menuitem", { name: "Sign out" }));

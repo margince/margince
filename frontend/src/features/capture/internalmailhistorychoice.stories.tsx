@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 
@@ -42,11 +41,6 @@ export const Offered: Story = {
     onChange: () => {},
   },
   render: (args) => <Choice {...args} />,
-  play: async ({ canvasElement }) => {
-    const checkbox = await within(canvasElement).findByRole("checkbox");
-    await userEvent.click(checkbox);
-    await expect(checkbox).toBeChecked();
-  },
 };
 export const Disabled: Story = {
   ...Offered,

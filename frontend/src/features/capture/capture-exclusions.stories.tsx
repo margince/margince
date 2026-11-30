@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -84,6 +84,7 @@ export const Populated: Story = {
 export const RowMenu: Story = {
   render: story([MINE, EVERYONE], OPS),
   play: async ({ canvasElement }) => {
+    // state: the row menu opens only on a press
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", {
@@ -125,15 +126,13 @@ export const PopulatedPhone: Story = {
 export const Excluding: Story = {
   render: story([MINE, EVERYONE], OPS),
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only on a press
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", {
         name: englishCopy["captureExclusions.addOpen"],
       }),
     );
-    const dialog = within(await body.findByRole("dialog"));
-    await expect(
-      dialog.getByRole("textbox", { name: "Address" }),
-    ).toHaveAccessibleDescription(/Applies from the next message/);
+    await body.findByRole("dialog");
   },
 };

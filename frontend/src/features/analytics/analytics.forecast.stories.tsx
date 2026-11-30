@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
@@ -192,11 +192,15 @@ export const RecordingACall: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the call editor opens only on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["forecast.updateCall"],
       }),
     );
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["forecast.saveCall"],
+    });
   },
 };
 
@@ -288,10 +292,13 @@ export const SnapshotRecipientBeforeTheLandingWasKept: Story = {
 export const CallHistory: Story = {
   ...EveryDealPriced,
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByText(
-        englishCopy["forecast.callHistory"],
-      ),
+    // state: the history opens only on a press, and fetches then
+    const summary = await within(canvasElement).findByText(
+      englishCopy["forecast.callHistory"],
+    );
+    await userEvent.click(summary);
+    await waitFor(() =>
+      expect(summary.closest("details")).toHaveAttribute("open"),
     );
   },
 };
