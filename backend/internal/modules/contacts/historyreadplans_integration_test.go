@@ -63,7 +63,7 @@ func (n mailboxPlanNode) boundsHistoryRows(limit int) bool {
 // historyScale sizes the history fixture and the bounds its reads are held to.
 // The bench seeds an installation large enough that Postgres picks a real
 // installation's plan. The gate seeds a small one, where a scan looks cheap,
-// and turns off the scans a large installation never picks for these reads.
+// and turns off the scans and merge joins a large one never picks for these reads.
 type historyScale struct {
 	background, hot, meetings, channel int
 	small                              bool
@@ -77,7 +77,9 @@ func (s historyScale) plan(ctx context.Context, tx pgx.Tx, mode string) error {
 	if !s.small {
 		return nil
 	}
-	_, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = off`)
+	// A merge join over a whole index also looks cheap on a small table, and the
+	// planner picks it on some runs and not others.
+	_, err := tx.Exec(ctx, `SELECT set_config('enable_seqscan', 'off', true), set_config('enable_mergejoin', 'off', true)`)
 	return err
 }
 
