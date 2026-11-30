@@ -77,8 +77,9 @@ func (g *recordingConsentGate) RequireGrantedForRecipients(_ context.Context, re
 // recordingStager captures what the send path hands the delivery machinery,
 // and can refuse, so a staging failure's effect on the activity is provable.
 type recordingStager struct {
-	staged []DeliveryRequest
-	err    error
+	staged     []DeliveryRequest
+	err        error
+	preflights int
 }
 
 func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryRequest) error {
@@ -88,7 +89,15 @@ func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryReques
 
 // PreflightSend allows every message: these tests are about what the send path
 // writes, and the engine's answer is covered where the engine runs.
-func (r *recordingStager) PreflightSend(context.Context, commsauthz.Request) error { return nil }
+func (r *recordingStager) PreflightSend(context.Context, commsauthz.Request) error {
+	r.preflights++
+	return nil
+}
+
+// FireAuthority acts as the caller, which these tests already are.
+func (r *recordingStager) FireAuthority(ctx context.Context, _ Scheduler) (context.Context, error) {
+	return ctx, nil
+}
 
 // only returns the single staged request, failing the test when the send
 // path staged anything other than exactly one.

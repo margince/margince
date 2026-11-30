@@ -7,27 +7,157 @@ import (
 	"context"
 	"errors"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
 // SchedulePreflight asks the send engine about a prepared message without
-// staging it, with the decision staging takes at send time. It answers nil when
-// the message may go and the refusal staging would raise when it may not.
+// staging it. It decides as staging does at send time, under the authority the
+// fire rebuilds. It answers nil when the message may go, else the refusal.
 //
 // It sits on the delivery stager because compose builds the one stager that
-// owns the engine. A stager that cannot preflight fails closed with
-// errNoSchedulePreflight, so no schedule is accepted unchecked.
+// owns the engine. A stager that cannot preflight fails closed, so no schedule
+// is accepted unchecked.
 type SchedulePreflight interface {
+	// FireAuthority is ctx acting as the fire will act for this scheduler.
+	FireAuthority(ctx context.Context, who Scheduler) (context.Context, error)
 	PreflightSend(ctx context.Context, req commsauthz.Request) error
+}
+
+// Scheduler is who a scheduled message fires as, in the terms the row stores.
+type Scheduler struct {
+	UserID       ids.UUID
+	Agent        bool
+	AgentActorID string
+	Passport     ids.UUID
+	OnBehalfOf   ids.UUID
+}
+
+// schedulerOfActor describes the principal that is scheduling, as the row
+// would record it.
+func schedulerOfActor(p principal.Principal) Scheduler {
+	if p.Type == principal.PrincipalHuman {
+		return Scheduler{UserID: p.UserID}
+	}
+	return Scheduler{UserID: p.UserID, Agent: true, AgentActorID: p.ID, Passport: p.PassportID, OnBehalfOf: p.OnBehalfOf}
+}
+
+// LiveInstructionLookup tells whether a recorded exception stands over a
+// scheduled message, which the fire then checks and spends.
+type LiveInstructionLookup interface {
+	HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error)
 }
 
 var errNoSchedulePreflight = errors.New("activities: scheduling has no send authorization check wired")
 
-// preflightSchedule runs the engine over a prepared message at schedule time.
-func preflightSchedule(ctx context.Context, stager DeliveryStager, prepared PreparedSend) error {
+// preflightPrepared asks what the send asks, in the order the send asks it:
+// the addressees the sender may see first, then the engine. A refusal about an
+// address the sender cannot see would otherwise tell them what the engine
+// knows of that contact.
+func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager DeliveryStager, prepared PreparedSend) error {
 	preflight, ok := stager.(SchedulePreflight)
 	if !ok {
 		return errNoSchedulePreflight
 	}
+	if err := s.tx(ctx, func(tx pgx.Tx) error {
+		return s.resolveRecipients(ctx, tx, origin, prepared.in.Recipients)
+	}); err != nil {
+		return err
+	}
 	return preflight.PreflightSend(ctx, prepared.Authorization())
+}
+
+// PreflightWaiting runs the schedule-time check over a message that is already
+// waiting, scheduled or held, before it is moved to a new moment. A message
+// with a recorded exception is left to the fire, which spends it.
+func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentGate, stager DeliveryStager) error {
+	var (
+		row   claimedSend
+		found bool
+	)
+	if err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		row, found, err = s.rowWhere(ctx, tx, id, "", "status IN ('scheduled','held')")
+		return err
+	}); err != nil {
+		return err
+	}
+	if !found {
+		return apperrors.ErrNotFound
+	}
+	if err := refuseAnotherSeatsHold(ctx, row); err != nil {
+		return err
+	}
+	if lookup, ok := stager.(LiveInstructionLookup); ok {
+		live, err := lookup.HasLiveInstruction(ctx, id)
+		if err != nil || live {
+			return err
+		}
+	}
+	origin, in, err := row.replay()
+	if err != nil {
+		return err
+	}
+	in.ResumingIntentID = id
+	who, err := s.schedulerOfRow(ctx, id)
+	if err != nil {
+		return err
+	}
+	return s.checkAs(ctx, who, stager, func(ctx context.Context) (PreparedSend, error) {
+		return s.PrepareSend(ctx, origin, in, gate, stager)
+	}, origin)
+}
+
+// checkAs prepares a message and asks the engine about it under the authority
+// rebuilt for who scheduled it. The answer at scheduling is then the fire's.
+func (s *Store) checkAs(
+	ctx context.Context, who Scheduler, stager DeliveryStager,
+	prepare func(context.Context) (PreparedSend, error), origin SendOrigin,
+) error {
+	preflight, ok := stager.(SchedulePreflight)
+	if !ok {
+		return errNoSchedulePreflight
+	}
+	fireCtx, err := preflight.FireAuthority(ctx, who)
+	if err != nil {
+		return err
+	}
+	prepared, err := prepare(fireCtx)
+	if err != nil {
+		return err
+	}
+	return s.preflightPrepared(fireCtx, origin, stager, prepared)
+}
+
+// schedulerOfRow reads who a waiting message fires as.
+func (s *Store) schedulerOfRow(ctx context.Context, id ids.UUID) (Scheduler, error) {
+	var (
+		who                Scheduler
+		kind               string
+		actorID            *string
+		passport, onBehalf *ids.UUID
+	)
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT scheduled_by, principal_kind, agent_actor_id, agent_passport_id, agent_on_behalf_of
+			  FROM scheduled_send WHERE id = $1`, id).Scan(&who.UserID, &kind, &actorID, &passport, &onBehalf)
+	})
+	if err != nil {
+		return Scheduler{}, err
+	}
+	who.Agent = kind == principalKindAgent
+	if actorID != nil {
+		who.AgentActorID = *actorID
+	}
+	if passport != nil {
+		who.Passport = *passport
+	}
+	if onBehalf != nil {
+		who.OnBehalfOf = *onBehalf
+	}
+	return who, nil
 }

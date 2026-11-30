@@ -177,13 +177,19 @@ func (s *Store) readHeldRow(ctx context.Context, tx pgx.Tx, id ids.UUID) (claime
 // heldRow is the one query both spellings run, so the claim and the read cannot
 // come to disagree about which rows are resumable.
 func (s *Store) heldRow(ctx context.Context, tx pgx.Tx, id ids.UUID, lock string) (claimedSend, bool, error) {
+	return s.rowWhere(ctx, tx, id, lock, "status = 'held' AND held_reason = ANY($2)", heldreason.Reviewable())
+}
+
+// rowWhere reads one scheduled row as the fire reads it, under a condition the
+// caller names. Its args follow the id as $2 onward.
+func (s *Store) rowWhere(ctx context.Context, tx pgx.Tx, id ids.UUID, lock, where string, args ...any) (claimedSend, bool, error) {
 	var c claimedSend
 	err := tx.QueryRow(ctx, `
 		SELECT `+scheduleInstantSQL+`, origin_kind, anchor_activity_id,
 		       origin_links, also_links, payload, payload_version, version,
-		       scheduled_by, nullif(payload->>'pending_draft_id', '')::uuid, created_at, held_reason
+		       scheduled_by, nullif(payload->>'pending_draft_id', '')::uuid, created_at, coalesce(held_reason, '')
 		  FROM scheduled_send
-		 WHERE id = $1 AND status = 'held' AND held_reason = ANY($2)`+lock, id, heldreason.Reviewable()).
+		 WHERE id = $1 AND `+where+lock, append([]any{id}, args...)...).
 		Scan(&c.ScheduledAt, &c.OriginKind, &c.Anchor,
 			&c.OriginLinks, &c.AlsoLinks, &c.Payload, &c.Version, &c.RowVersion, &c.ScheduledBy, &c.PendingDraftID, &c.CreatedAt, &c.HeldReason)
 	if errors.Is(err, pgx.ErrNoRows) {

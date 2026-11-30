@@ -204,7 +204,7 @@ var _ activities.HeldNotifier = scheduledSendHeldNotifier{}
 //
 // "Yes, still send this", shortly; a rep who wants a moment reschedules the
 // message. The gates run again at fire, so accepting without a fix holds again.
-func heldAcceptEffect(svc *approvals.Service, store *activities.Store, timer activities.ScheduleTimer) approvals.ApprovedEffect {
+func heldAcceptEffect(svc *approvals.Service, store *activities.Store, timer activities.ScheduleTimer, gate activities.ConsentGate, stager activities.DeliveryStager) approvals.ApprovedEffect {
 	return func(ctx context.Context, approvalID ids.ApprovalID, proposedChange json.RawMessage, diffHash string) error {
 		id, err := heldMessageID(proposedChange)
 		if err != nil {
@@ -214,6 +214,11 @@ func heldAcceptEffect(svc *approvals.Service, store *activities.Store, timer act
 		// hold that raised this card bumped it.
 		current, err := store.GetScheduledSend(ctx, id)
 		if err != nil {
+			return err
+		}
+		// The check a new schedule passes. A message the engine still refuses
+		// is not re-armed, and the card stays open with the reason.
+		if err := store.PreflightWaiting(ctx, id, gate, stager); err != nil {
 			return err
 		}
 		// RedeemAndApply, not a bare call: the approval is consumed and the
@@ -264,13 +269,13 @@ func heldMessageID(proposedChange json.RawMessage) (ids.UUID, error) {
 //
 // Insert-only runner: the api enqueues and the worker runs it. A pool with no
 // runner reports false, and TestEveryRegisteredEffectKind… makes that loud.
-func heldSendActors(pool *pgxpool.Pool) (*activities.Store, scheduleTimer, bool) {
+func heldSendActors(pool *pgxpool.Pool) (*activities.Store, scheduleTimer, DeliveryMachinery, bool) {
 	if pool == nil {
-		return nil, scheduleTimer{}, false
+		return nil, scheduleTimer{}, nil, false
 	}
 	inserter, err := jobs.NewInserter(pool, slog.New(slog.DiscardHandler))
 	if err != nil {
-		return nil, scheduleTimer{}, false
+		return nil, scheduleTimer{}, nil, false
 	}
-	return sendStore(pool, SendPath{}), NewScheduleTimer(inserter), true
+	return sendStore(pool, SendPath{}), NewScheduleTimer(inserter), NewDeliveryStager(pool, inserter), true
 }

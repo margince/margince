@@ -47,7 +47,7 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err)
+		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, in.Replaces.IsZero())
 	}
 	return sent, nil
 }
@@ -56,11 +56,14 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 // reads. A consent refusal is held and recorded, so its review binds to a
 // message a human can resume. Any other failure comes back unchanged.
 //
-// Sending now and scheduling share it, so a refusal reads the same either way.
 // It runs after the transaction unwound (see RefusalRecorder), and the hold
-// comes first because the review's foreign key names the held row.
-func (s *Store) answerRefusal(ctx context.Context, origin SendOrigin, in SendEmailInput, stager DeliveryStager, err error) error {
-	held := s.holdRefusedSend(ctx, origin, in, err)
+// comes first because the review's foreign key names the held row. hold is
+// false for a schedule or a replacement, which stay in the composer.
+func (s *Store) answerRefusal(ctx context.Context, origin SendOrigin, in SendEmailInput, stager DeliveryStager, err error, hold bool) error {
+	var held heldMessage
+	if hold {
+		held = s.holdRefusedSend(ctx, origin, in, err)
+	}
 	if held.erased {
 		return err
 	}

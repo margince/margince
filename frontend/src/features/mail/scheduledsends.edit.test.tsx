@@ -170,6 +170,58 @@ it("offers Edit on a new message and a reply, not on a marketing send", async ()
   ).toBeVisible();
 });
 
+/** Reschedule opens the picker, and choosing a moment sends the edited copy. */
+async function reschedule(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  const picker = within(
+    await screen.findByRole("dialog", {
+      name: englishCopy["compose.scheduleSend"],
+    }),
+  );
+  await user.click(
+    await picker.findByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  );
+}
+
+it("opens the picker on Reschedule and sends nothing until a moment is chosen", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["compose.reschedule"],
+    }),
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  ).toBeVisible();
+  expect(sent.some((call) => call.key === "POST /emails")).toBe(false);
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+    }),
+  );
+  await waitFor(() =>
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
+  );
+  const create = sent.find((call) => call.key === "POST /emails");
+  expect(create?.body).toMatchObject({
+    replaces_scheduled_send_id: NEW_MESSAGE.id,
+  });
+  expect(create?.body).toHaveProperty("scheduled_at");
+  expect(create?.body).toHaveProperty("scheduled_intent");
+});
+
 it("opens the composer on the message as it was scheduled", async () => {
   const user = userEvent.setup();
   mount([NEW_MESSAGE]);
@@ -194,11 +246,7 @@ it("sends the edited copy naming the original, and cancels nothing itself", asyn
   await user.clear(subject);
   await user.type(subject, "The renewal quote, revised");
   writeMessage("Body", "Here is the revised quote.");
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.reschedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
@@ -304,11 +352,7 @@ it("leaves the original waiting when the new send is refused", async () => {
   await user.click(
     await screen.findByRole("button", { name: "Edit: The renewal quote" }),
   );
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.reschedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
@@ -342,11 +386,7 @@ it("writes a reply again on its thread and names the old one in the send", async
     await screen.findByRole("button", { name: "Edit: Re: the quote" }),
   );
   expect(await screen.findByLabelText("Subject")).toHaveValue("Re: the quote");
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.reschedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key.endsWith("/send-email"))).toBe(true),
   );
@@ -397,11 +437,7 @@ it("opens on the message's own read and keeps its markup, files and draft when s
   const composer = within(await screen.findByRole("dialog"));
   expect(composer.getByText("quote.pdf")).toBeVisible();
   expect(composer.getByText("terms.pdf")).toBeVisible();
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.reschedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );
@@ -424,11 +460,7 @@ it("sends without a seeded file the reader removed", async () => {
   await user.click(
     await screen.findByRole("button", { name: "Remove quote.pdf" }),
   );
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["compose.reschedule"],
-    }),
-  );
+  await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
   );

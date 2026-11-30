@@ -28,7 +28,7 @@ import { FieldNeed, toBox } from "./composehead";
 import type { Refusal } from "./composerefusal";
 import type { useSavedDraft } from "./composesaveddraft";
 import { SavedDraftFailure } from "./composesaveddraftnotices";
-import { momentOf, ScheduleMenu, scheduledSendLabel } from "./composeschedule";
+import { ScheduleMenu, scheduledSendLabel } from "./composeschedule";
 import type { ComposeSend } from "./composesend";
 import { SignOffPreview } from "./composesignoff";
 import type { VoiceDraft } from "./composevoicedraft";
@@ -197,8 +197,6 @@ export function ComposeFoot({
           held={held}
           showMenu={!isChannelReply}
           onPickMoment={onPickMoment}
-          sendAt={sendAt}
-          zone={zone}
           holdId={holdId}
           addressRefused={addressRefused}
         />
@@ -236,8 +234,6 @@ function SendButtons({
   held,
   showMenu,
   onPickMoment,
-  sendAt,
-  zone,
   holdId,
   addressRefused,
 }: Readonly<{
@@ -247,8 +243,6 @@ function SendButtons({
   held: boolean;
   showMenu: boolean;
   onPickMoment: () => void;
-  sendAt: string;
-  zone: string;
   holdId: string;
   addressRefused: boolean;
 }>) {
@@ -271,13 +265,7 @@ function SendButtons({
         </Button>
         <Button
           variant="ghost"
-          onClick={() => {
-            // A moment still ahead is sent as chosen; an overdue or unchosen
-            // one is picked first.
-            const at = momentOf(sendAt, zone);
-            if (at && at.getTime() > Date.now()) send.confirm();
-            else onPickMoment();
-          }}
+          onClick={onPickMoment}
           disabled={held || hold.blocks}
           reasonId={heldBy}
         >

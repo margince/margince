@@ -292,7 +292,7 @@ func holdOrReuseTx(
 // decided it may not go to these recipients, and somebody has to decide what
 // happens next. That is the one case with something to resume.
 func (s *Store) holdRefusedSend(ctx context.Context, origin SendOrigin, in SendEmailInput, cause error) heldMessage {
-	if !errors.Is(cause, apperrors.ErrConsentNotGranted) {
+	if !errors.Is(cause, apperrors.ErrConsentNotGranted) || !in.Replaces.IsZero() {
 		return heldMessage{}
 	}
 	return s.holdForReview(ctx, origin, in)

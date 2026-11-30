@@ -628,7 +628,7 @@ func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
 	}
 
 	// The rep fixes the problem and clicks Accept.
-	p.grantCorrespondenceConsent(t)
+	p.restoreConsent(t)
 	if status := p.Call(t, "POST", "/v1/approvals/"+card.ID+"/approve", AnyMap{}, nil, nil); status != http.StatusOK {
 		t.Fatalf("accepting the card → %d, want 200", status)
 	}

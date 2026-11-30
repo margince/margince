@@ -23,7 +23,6 @@ package integration
 import (
 	"context"
 	"fmt"
-	"maps"
 	"testing"
 	"time"
 
@@ -41,11 +40,6 @@ import (
 // SendOrSchedule the tool surface calls.
 func (p *preflightEnv) scheduleAsAgent(t *testing.T, actor principal.Principal, at time.Time) ids.UUID {
 	t.Helper()
-	// The engine reads the anchor's deal as the scheduler. An agent that may not
-	// read deals has no evidence for a follow-up.
-	objects := map[string]principal.ObjectGrant{"deal": {Read: true}}
-	maps.Copy(objects, actor.Permissions.Objects)
-	actor.Permissions.Objects = objects
 	anchor, err := ids.Parse(p.activityID)
 	if err != nil {
 		t.Fatalf("the fixture activity id does not parse: %v", err)

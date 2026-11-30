@@ -251,7 +251,7 @@ You see "Email scheduled. It has not been sent yet." with a link to **Scheduled 
 > The email is sent at the selected time, and the consent and mailbox checks run
 > again then. Until then it can be moved or deleted from Scheduled messages.
 
-Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it, record an exception where your role allows one, or keep a draft. The check runs again at the send time.
+Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
 Also called: send later, delayed send, timed email.
 

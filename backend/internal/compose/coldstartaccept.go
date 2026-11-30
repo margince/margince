@@ -89,8 +89,8 @@ func approvalsServiceTelling(pool *pgxpool.Pool, notices *siteLeadNoticeLane) *a
 	// A held message registers both halves, because its subject is already
 	// waiting. Accept re-arms it and Reject abandons it; a dismissal alone would
 	// report a decision the message never heard.
-	if sendStore, timer, ok := heldSendActors(pool); ok {
-		svc.WithEffect(heldScheduledSendKind, heldAcceptEffect(svc, sendStore, timer))
+	if sendStore, timer, delivery, ok := heldSendActors(pool); ok {
+		svc.WithEffect(heldScheduledSendKind, heldAcceptEffect(svc, sendStore, timer, consentGateFor(pool), delivery))
 		svc.WithDeclinedEffect(heldScheduledSendKind, heldDeclineEffect(sendStore))
 	}
 	// The provider is rebuilt as workflows.go builds the one an automation

@@ -222,7 +222,7 @@ func readScheduledSendTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Scheduled
 //
 // The expected version is required rather than optional: two surfaces moving
 // one message must not silently resolve to whichever wrote last.
-func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched SendSchedule, expectedVersion int64, timer ScheduleTimer) (ScheduledSend, error) {
+func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched SendSchedule, expectedVersion int64, timer ScheduleTimer, gate ConsentGate, stager DeliveryStager) (ScheduledSend, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return ScheduledSend{}, err
 	}
@@ -244,6 +244,10 @@ func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched 
 		}
 	}
 
+	// The check a new schedule passes. A refusal leaves the row as it is.
+	if err := s.PreflightWaiting(ctx, id, gate, stager); err != nil {
+		return ScheduledSend{}, err
+	}
 	if err := s.tx(ctx, func(tx pgx.Tx) error {
 		return s.RescheduleInTx(ctx, tx, id, sched, expectedVersion, current, timer)
 	}); err != nil {

@@ -108,7 +108,7 @@ func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request
 		writeStoreErr(w, r, &InvalidScheduleError{Field: FieldScheduledAt, Reason: "is required when rescheduling"})
 		return
 	}
-	row, err := h.store.RescheduleScheduledSend(r.Context(), ids.UUID(id), *schedule, *version, h.timer)
+	row, err := h.store.RescheduleScheduledSend(r.Context(), ids.UUID(id), *schedule, *version, h.timer, h.consent, h.delivery)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

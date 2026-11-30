@@ -9,15 +9,18 @@ package integration
 // copy replaces its original in one transaction.
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // scheduleBody is the reply a sender schedules, as the composer posts it.
@@ -38,6 +41,25 @@ func (p *preflightEnv) scheduleBody(at time.Time, extra AnyMap) AnyMap {
 func (p *preflightEnv) countScheduled(t *testing.T) int {
 	t.Helper()
 	return len(p.listScheduledIDs(t, activities.ScheduledStatusScheduled))
+}
+
+// restoreConsent lifts what withdrawConsent set: the grant is back and a live
+// deal evidences the message again, so the send check passes.
+func (p *preflightEnv) restoreConsent(t *testing.T) {
+	t.Helper()
+	p.grantCorrespondenceConsent(t)
+	p.stakeADeal(t)
+}
+
+// countRows counts every scheduled_send row whatever its status, so a refused
+// message that was held for review shows up as the second row it is.
+func (p *preflightEnv) countRows(t *testing.T) int {
+	t.Helper()
+	var n int
+	if err := p.Owner.QueryRow(t.Context(), `SELECT count(*) FROM scheduled_send`).Scan(&n); err != nil {
+		t.Fatalf("counting scheduled sends: %v", err)
+	}
+	return n
 }
 
 // A message the engine already refuses is turned away at scheduling, with the
@@ -70,11 +92,11 @@ func TestSchedulingTurnsAwayAMessageTheEngineAlreadyRefuses(t *testing.T) {
 		refused.Details.Refusals[0].ReasonCode == "" {
 		t.Fatalf("the refusal names %+v, want the blocked recipient and the engine's reason", refused.Details.Refusals)
 	}
-	if refused.Details.ReviewID == "" {
-		t.Fatal("the refusal carries no review, so the sender cannot record an exception before scheduling")
+	if len(refused.Details.AvailableActions) != 0 {
+		t.Fatalf("a refused schedule offers %v, want no recorded exception for a message nobody accepted", refused.Details.AvailableActions)
 	}
-	if got := p.countScheduled(t); got != 0 {
-		t.Fatalf("%d message(s) wait to fire after a refused schedule, want 0", got)
+	if got := p.countRows(t); got != 0 {
+		t.Fatalf("%d scheduled_send row(s) of any status after a refused schedule, want 0: the sender keeps it in the composer", got)
 	}
 	if got := p.countDeliveries(t); got != 0 {
 		t.Fatalf("a refused schedule staged %d deliveries, want 0", got)
@@ -182,6 +204,139 @@ func TestARefusedReplacementLeavesTheOriginalWaiting(t *testing.T) {
 	}
 	if got, _ := p.scheduledStatus(t, original); got != activities.ScheduledStatusScheduled {
 		t.Fatalf("the original reads %q after its replacement was refused, want still scheduled", got)
+	}
+	if got := p.countRows(t); got != 1 {
+		t.Fatalf("%d scheduled_send row(s) of any status after a refused replacement, want only the original", got)
+	}
+}
+
+// The exploit this closes: a refused replacement was held as a second message,
+// and a later exception or reschedule released it beside the original. Whatever
+// the sender does next, at most one of the two ever goes out.
+func TestARefusedReplacementCanNeverBeReleasedBesideItsOriginal(t *testing.T) {
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
+	original := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	p.withdrawConsent(t)
+
+	var refused struct {
+		Details struct {
+			ReviewID string `json:"review_id"`
+		} `json:"details"`
+	}
+	for name, at := range map[string]time.Time{"schedule": clocktest.Now(t).Add(3 * time.Hour), "send now": {}} {
+		status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email",
+			p.scheduleBody(at, AnyMap{"replaces_scheduled_send_id": original.String()}), nil, &refused)
+		if status != http.StatusConflict {
+			t.Fatalf("%s: a refused replacement → %d, want 409", name, status)
+		}
+		if refused.Details.ReviewID != "" {
+			if code := confirmReviewAs(t, p.AppEnv, refused.Details.ReviewID); code < 400 {
+				t.Fatalf("%s: an exception recorded for a refused replacement → %d, want it refused: nothing is held to resume", name, code)
+			}
+		}
+	}
+	if got := p.countRows(t); got != 1 {
+		t.Fatalf("%d scheduled_send row(s) after refused replacements, want only the original", got)
+	}
+	p.makeDue(t, original)
+	p.fire(t, original)
+	if got := p.countDeliveries(t); got != 0 {
+		t.Fatalf("%d deliveries with consent withdrawn, want 0 from the original", got)
+	}
+}
+
+// A reschedule asks the engine as a new schedule does. A refused one keeps the
+// row and its moment, and the same move passes once the refusal is gone.
+func TestRescheduleAsksTheSendCheckLikeAScheduleDoes(t *testing.T) {
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	var row struct {
+		Version int64 `json:"version"`
+	}
+	if status := p.Call(t, "GET", "/v1/scheduled-sends/"+id.String(), nil, nil, &row); status != http.StatusOK {
+		t.Fatalf("reading the row → %d", status)
+	}
+	move := AnyMap{"scheduled_at": clocktest.Now(t).Add(5 * time.Hour).UTC().Format(time.RFC3339), "scheduled_tz": "Europe/Berlin"}
+	headers := map[string]string{"If-Match": fmt.Sprint(row.Version)}
+
+	p.withdrawConsent(t)
+	var refused AnyMap
+	if status := p.Call(t, "PATCH", "/v1/scheduled-sends/"+id.String(), move, headers, &refused); status != http.StatusConflict {
+		t.Fatalf("rescheduling a message the engine now refuses → %d %v, want 409", status, refused)
+	}
+	var after struct {
+		Version     int64  `json:"version"`
+		ScheduledAt string `json:"scheduled_at"`
+	}
+	if status := p.Call(t, "GET", "/v1/scheduled-sends/"+id.String(), nil, nil, &after); status != http.StatusOK || after.Version != row.Version {
+		t.Fatalf("a refused reschedule changed the row: %d %+v, want version %d", status, after, row.Version)
+	}
+
+	p.restoreConsent(t)
+	if status := p.Call(t, "PATCH", "/v1/scheduled-sends/"+id.String(), move, headers, new(AnyMap)); status != http.StatusOK {
+		t.Fatalf("rescheduling once the refusal is gone → %d, want 200", status)
+	}
+}
+
+// The fire's authority decides at scheduling. A passport that is no longer live
+// cannot send, and the schedule it asks for is turned away rather than held later.
+func TestAnAgentScheduleIsJudgedAsItsFireWillBe(t *testing.T) {
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
+	user := uuidOf(t, p.user)
+	passport := p.issuePassport(t)
+	agent := principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:" + passport.String(), PassportID: passport,
+		UserID: user, OnBehalfOf: user, SeatType: principal.SeatFull,
+		Permissions: principal.Permissions{
+			RoleKeys: []string{"admin"},
+			Objects: map[string]principal.ObjectGrant{
+				objActivity: {Create: true, Read: true, Update: true},
+				objContact:  {Create: true, Read: true, Update: true},
+			},
+			RowScope: principal.RowScopeAll,
+		},
+	}
+	id := p.scheduleAsAgent(t, agent, clocktest.Now(t).Add(2*time.Hour))
+	p.revokePassport(t, passport)
+	if _, err := compose.ScheduleAsAgentForTest(t.Context(), p.Pool, p.workspaceID(t), agent,
+		ids.From[ids.ActivityKind](uuidOf(t, p.activityID)),
+		activities.SendEmailInput{Recipients: []string{"buyer@preflight.test"}, Subject: "Again", Body: "Again.", ConsentPurpose: "transactional"},
+		clocktest.Now(t).Add(4*time.Hour), compose.SendOrigin{PublicBaseURL: preflightBaseURL}); err == nil {
+		t.Fatal("an agent whose passport is revoked scheduled a message its fire would hold")
+	}
+	if got := p.countRows(t); got != 1 {
+		t.Fatalf("%d scheduled_send row(s), want only the first agent schedule %s", got, id)
+	}
+}
+
+// A switched-off record kind takes no new filing on an immediate send either,
+// and a send naming nothing of the kind is unchanged.
+func TestASendNamingASwitchedOffRecordKindIsRefused(t *testing.T) {
+	var disabled []string
+	p := setupPreflightAt(t, func(string) []compose.Option {
+		return []compose.Option{preflightGmailApp(), compose.WithDisabledCoreFeatures(disabled)}
+	})
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
+	company := p.seedCompany(t, "Soon hidden")
+	disabled = []string{"companies"}
+	p.Close()
+	p.AppEnv = p.Reboot(t)
+
+	body := p.scheduleBody(time.Time{}, AnyMap{"also_links": []AnyMap{{"entity_type": "company", "entity_id": company.String()}}})
+	if status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email", body, nil, new(AnyMap)); status != http.StatusForbidden {
+		t.Fatalf("an immediate send filed under a switched-off kind → %d, want 403", status)
+	}
+	if got := p.countDeliveries(t); got != 0 {
+		t.Fatalf("%d deliveries staged behind the refused send, want 0", got)
+	}
+	if status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email", p.scheduleBody(time.Time{}, nil), nil, new(AnyMap)); status != http.StatusAccepted {
+		t.Fatalf("the same send naming no switched-off kind → %d, want 202", status)
 	}
 }
 

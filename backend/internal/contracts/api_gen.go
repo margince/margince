@@ -70299,10 +70299,12 @@ type SendCompanyEmailRequest struct {
 	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
 	// sender edits a waiting or held message and sends or reschedules the edited copy. The
 	// old message is cancelled in the SAME transaction that accepts this one, so the edited
-	// copy and its original can never both go out. If the original already fired, was
-	// cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
-	// fired or cancelled) or 404. A message refused by the send check commits nothing, so
-	// the original stays as it was.
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
 	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
 
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its
@@ -70510,10 +70512,12 @@ type SendEmailRequest struct {
 	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
 	// sender edits a waiting or held message and sends or reschedules the edited copy. The
 	// old message is cancelled in the SAME transaction that accepts this one, so the edited
-	// copy and its original can never both go out. If the original already fired, was
-	// cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
-	// fired or cancelled) or 404. A message refused by the send check commits nothing, so
-	// the original stays as it was.
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
 	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
 
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its

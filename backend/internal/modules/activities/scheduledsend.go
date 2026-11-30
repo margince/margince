@@ -329,17 +329,6 @@ func (s *Store) scheduleSend(
 	if err := validateSchedule(sched, s.now()); err != nil {
 		return ScheduledSend{}, err
 	}
-	prepared, err := s.PrepareSend(ctx, origin, in, gate, stager)
-	if err != nil {
-		return ScheduledSend{}, err
-	}
-	// A refusal answers like a refused immediate send, with its review. The
-	// sender stays in the composer to correct it or record an exception.
-	if err := preflightSchedule(ctx, stager, prepared); err != nil {
-		return ScheduledSend{}, s.answerRefusal(ctx, origin, in, stager, err)
-	}
-	in.SendingEntity = prepared.in.SendingEntity
-
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
 		return ScheduledSend{}, err
@@ -347,6 +336,17 @@ func (s *Store) scheduleSend(
 	if actor.UserID == (ids.UUID{}) {
 		return ScheduledSend{}, errNoSchedulingUser
 	}
+	// Prepared and asked as the fire will be. A refusal is never held, so the
+	// sender keeps the message in the composer and nothing is accepted.
+	var prepared PreparedSend
+	if err := s.checkAs(ctx, schedulerOfActor(actor), stager, func(ctx context.Context) (PreparedSend, error) {
+		var err error
+		prepared, err = s.PrepareSend(ctx, origin, in, gate, stager)
+		return prepared, err
+	}, origin); err != nil {
+		return ScheduledSend{}, s.answerRefusal(ctx, origin, in, stager, err, false)
+	}
+	in.SendingEntity = prepared.in.SendingEntity
 
 	row := freshScheduledRow(origin, in, sched, actor.UserID)
 	payload, err := json.Marshal(row.frozen)

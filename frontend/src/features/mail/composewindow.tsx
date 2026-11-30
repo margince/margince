@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
@@ -310,7 +310,7 @@ export function ComposeWindow({
   });
   return (
     <>
-      <MomentDialog picker={momentPicker} fields={fields} />
+      <MomentDialog picker={momentPicker} fields={fields} send={send} />
       {open && (
         <ComposeFrame
           title={title}
@@ -441,20 +441,43 @@ function useMomentPicker() {
   return { open, pick: () => setOpen(true), close: () => setOpen(false) };
 }
 
+// An edited scheduled message is sent once its new moment is chosen. The send
+// waits a render, so it reads the moment that was just set.
+function useSendAfterPick(
+  confirm: () => void,
+  editing: boolean,
+): (() => void) | undefined {
+  const [picked, setPicked] = useState(false);
+  useEffect(() => {
+    if (picked) {
+      setPicked(false);
+      confirm();
+    }
+  }, [picked, confirm]);
+  return editing ? () => setPicked(true) : undefined;
+}
+
 function MomentDialog({
   picker,
   fields,
+  send,
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
+  /** The edit of a scheduled message sends once a moment is chosen. */
+  send: ReturnType<typeof useComposeSend>;
 }>) {
+  const onChosen = useSendAfterPick(send.confirm, send.editing);
   const now = new Date();
   return (
     <ScheduleDialogOnDemand
       open={picker.open}
       onClose={picker.close}
       {...fields.scheduleControl}
-      onChoose={fields.setSendAt}
+      onChoose={(next) => {
+        fields.setSendAt(next);
+        onChosen?.();
+      }}
       now={now}
       sampledAt={now.getTime()}
     />

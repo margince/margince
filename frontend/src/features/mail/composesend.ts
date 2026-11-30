@@ -354,6 +354,7 @@ export function useComposeSend({
     flagged,
     fieldsRef,
     confirm,
+    editing: replaces !== undefined,
     confirmNow,
     clearAttempt: () => setAttempted(false),
     directSent,
