@@ -49,7 +49,8 @@ export function JsonField({
     /** 1-based lines the gutter marks. */
     problemLines?: readonly number[];
     invalid?: boolean;
-  }>) {
+  }
+>) {
   const gutter = useRef<HTMLDivElement>(null);
   const lines = Math.max(value.split("\n").length, 1);
   const marked = new Set(problemLines);

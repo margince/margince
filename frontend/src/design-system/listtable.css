@@ -1645,7 +1645,7 @@
   /* The dot ends a fact another follows, as a timeline head's does, so a wrapped
    * line never opens on one; a screen reader hears the facts' labels instead. */
   .lt-table.lt-phonerows
-  .lt-fact:not(:empty):has(~ .lt-fact:not(:empty))::after {
+    .lt-fact:not(:empty):has(~ .lt-fact:not(:empty))::after {
     content: "·" / "";
     margin-inline-start: var(--space-1);
   }

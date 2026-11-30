@@ -263,6 +263,21 @@ export const FilterAttributeStep: Story = {
   },
 };
 
+function CallerPagedTable() {
+  const [page, setPage] = useState(3);
+  return (
+    <div style={{ display: "grid", gap: "var(--space-2)" }}>
+      <Surface
+        rows={companies(60)}
+        page={page}
+        onPage={setPage}
+        // Page numbers stay ungrouped so the caption matches the pager's input.
+        caption={`The caller is holding page ${ordinalNumber(page)}`}
+      />
+    </div>
+  );
+}
+
 // The same pager, with the PAGE held by the caller. A list screen keeps it in
 // the address, so a reader who paged through a list and opened a record comes
 // back to the page they left; here the holder is a story so the contract is
@@ -275,25 +290,7 @@ export const FilterAttributeStep: Story = {
 // settles a tick after mount — and a reset that believed those took the reader
 // off the page their own address had asked for.
 export const PagedByTheCaller: Story = {
-  render: () => {
-    function Holder() {
-      const [page, setPage] = useState(3);
-      return (
-        <div style={{ display: "grid", gap: "var(--space-2)" }}>
-          <Surface
-            rows={companies(60)}
-            page={page}
-            onPage={setPage}
-            // A page number is a POSITION, so it stays bare in every locale:
-            // grouped, page 1204 reads "1.204" and stops matching the page a
-            // reader types into the box beside it.
-            caption={`The caller is holding page ${ordinalNumber(page)}`}
-          />
-        </div>
-      );
-    }
-    return <Holder />;
-  },
+  render: CallerPagedTable,
 };
 
 // hasMore is what a keyset cursor reports: no total, so the pager numbers the

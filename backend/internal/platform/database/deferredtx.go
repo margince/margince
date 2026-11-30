@@ -251,10 +251,11 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 		}
 		return d.Tx.SendBatch(ctx, b)
 	}
-	batch := &pgx.Batch{}
-	taken := d.take(batch)
+	batch := *b
+	batch.QueuedQueries = nil
+	taken := d.take(&batch)
 	batch.QueuedQueries = append(batch.QueuedQueries, b.QueuedQueries...)
-	br := d.Tx.SendBatch(ctx, batch)
+	br := d.Tx.SendBatch(ctx, &batch)
 	if err := readTaken(br, taken); err != nil {
 		return pgx.FailedBatchResults(b, errors.Join(err, br.Close()))
 	}

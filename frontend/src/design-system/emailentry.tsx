@@ -345,7 +345,8 @@ export function EmailEntry({
     | { onSelect: () => void; selected: boolean; disabled?: boolean }
     | { onOpen: () => void }
     | { onOpen: undefined; whyNotOpenable: NoOpenReason }
-    | { whyNotOpenable: NoOpenReason }>) {
+    | { whyNotOpenable: NoOpenReason }
+  >) {
   const t = useT();
   const row = rowFields(summary, t);
   const Kind = row.invitation || row.change ? CalendarClock : Mail;

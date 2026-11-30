@@ -215,3 +215,30 @@ func TestACancelledBatchKeepsItsFailureAndClosesItsTransaction(t *testing.T) {
 		})
 	}
 }
+
+func TestABatchKeepsItsTransactionOptionsAfterALane(t *testing.T) {
+	t.Parallel()
+
+	meteredSnapshot(t, func(ctx context.Context, tx pgx.Tx) {
+		if err := database.WithDegradableRead(ctx, time.Second, func(ctx context.Context) error {
+			selectOne(ctx, t, tx)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		batch := &pgx.Batch{}
+		batch.BeginTx(pgx.TxOptions{})
+		batch.Queue(`SELECT 1`)
+		results := tx.SendBatch(ctx, batch)
+		if err := results.Close(); err == nil {
+			t.Fatal("a transaction batch was accepted inside an existing transaction")
+		}
+		batchTx := results.Tx()
+		if batchTx == nil {
+			t.Fatal("the rejected transaction batch has no closed transaction")
+		}
+		if _, err := batchTx.Exec(ctx, `SELECT 1`); !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("the rejected batch transaction answered %v, want closed", err)
+		}
+	})
+}

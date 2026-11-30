@@ -144,6 +144,55 @@ func TestGenerateSourceStructifiesEmptyEventPayload(t *testing.T) {
 	}
 }
 
+func TestEmptyEventAliasesAreParsedAsGo(t *testing.T) {
+	t.Parallel()
+
+	spec, err := openapi3.NewLoader().LoadFromData([]byte(nilPayloadFixtureSpec))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name         string
+		declarations string
+		wantError    bool
+	}{
+		{"interface alias", "type PublicEventNil = map[string]interface{}", false},
+		{"any alias", "type PublicEventNil = map[string]any", false},
+		{"spaced alias", "type PublicEventNil = map [ string ] interface { }", false},
+		{"multiline alias", "type PublicEventNil = map[string]interface {\n}", false},
+		{"non-string key", "type PublicEventNil = map[int]any", true},
+		{"non-empty value", "type PublicEventNil = map[string]int", true},
+		{"non-empty interface", "type PublicEventNil = map[string]interface { Value() string }", true},
+		{"named map", "type PublicEventNil map[string]any", true},
+		{"generic alias", "type PublicEventNil[T any] = map[string]any", true},
+		{"missing declaration", "type Other = map[string]any", true},
+		{"local declaration", "func other() { type PublicEventNil = map[string]any }", true},
+		{"duplicate declarations", "type PublicEventNil = map[string]any\ntype PublicEventNil = map[string]any", true},
+		{"malformed source", "type PublicEventNil = map[", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := "package testpkg\n" + tc.declarations + "\ntype Extra = map[string]any\n"
+			got, err := structifyEmptyEventPayloads(body, spec)
+			if tc.wantError {
+				if err == nil {
+					t.Fatal("an unexpected payload declaration was accepted")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, "type PublicEventNil struct{}") {
+				t.Errorf("the empty event has no defined struct: %s", got)
+			}
+			if !strings.Contains(got, "type Extra = map[string]any") {
+				t.Errorf("an unrelated map alias changed: %s", got)
+			}
+		})
+	}
+}
+
 // TestGenerateSourceRejectsFractionalVersion proves a non-integer x-version is
 // rejected rather than silently truncated (1.5 -> 1), which would let a
 // malformed contract pass the generated version gate.
