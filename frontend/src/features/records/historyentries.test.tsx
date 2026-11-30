@@ -387,7 +387,7 @@ describe("a change made through an agent client", () => {
     ["de", 0],
     ["vi", 0],
   ] as const)(
-    "names the person and the client in %s, and draws the server's sentence only where it is the same",
+    "names the contact and the client in %s, and draws the server's sentence only where it is the same",
     async (locale, serverSentences) => {
       vi.stubGlobal("fetch", servingOnePage([viaClient]));
       render(<RecordHistory kind="deal" id="d1" currency="EUR" />, locale);
