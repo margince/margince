@@ -97,7 +97,7 @@ func (t *countingTracer) total() int {
 }
 
 // tracedPool opens a second app-role pool that counts its statements.
-func tracedPool(t *testing.T, tracer *countingTracer) *pgxpool.Pool {
+func tracedPool(t *testing.T, tracer pgx.QueryTracer) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("MARGINCE_TEST_APP_DSN")
 	if dsn == "" {
