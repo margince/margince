@@ -1,5 +1,11 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../../i18n/en";
@@ -46,6 +52,23 @@ describe("the meeting brief drawer", () => {
     );
     await waitFor(() => expect(urls).toHaveLength(1));
     expect(urls[0]).toBe("/activities/a-1/meeting-brief");
+  });
+
+  it("opens as a dialog headed by the meeting brief's title", async () => {
+    seen({
+      "GET /activities/a-1/meeting-brief": () => jsonResponse(briefReady),
+    });
+    render(
+      <StoryProviders>
+        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+      </StoryProviders>,
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(
+      await dialog.findByRole("heading", {
+        name: englishCopy["contact.meeting.title"],
+      }),
+    ).toBeTruthy();
   });
 
   it("asks for nothing while it is closed", () => {

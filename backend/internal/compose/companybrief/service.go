@@ -143,6 +143,20 @@ func (s *Service) assemble(
 	return in, view.Scope, nil
 }
 
+// read assembles what the brief is written from and what that fingerprints as.
+// The save runs it again, so both must derive the fingerprint the same way.
+func (s *Service) read(
+	ctx context.Context, companyID ids.CompanyID, projectID *ids.ProjectID, lang string,
+) (Input, *crmcontracts.ProjectScope, string, error) {
+	in, scope, err := s.assemble(ctx, companyID, true, projectID, lang)
+	if err != nil {
+		return Input{}, nil, "", err
+	}
+	in = in.WordedIn(lang)
+	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	return in, scope, fingerprint, err
+}
+
 // Get serves the brief, regenerating when the cache no longer matches.
 // force skips the cache entirely — the explicit refresh.
 func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyBrief, error) {
@@ -170,12 +184,7 @@ func (s *Service) GetScoped(
 	// brief can only be written from what this caller may see, and an
 	// account they cannot read refuses before any cache is consulted.
 	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
-	in, scope, err := s.assemble(ctx, companyID, true, projectID, lang)
-	if err != nil {
-		return crmcontracts.CompanyBrief{}, err
-	}
-	in = in.WordedIn(lang)
-	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	in, scope, fingerprint, err := s.read(ctx, companyID, projectID, lang)
 	if err != nil {
 		return crmcontracts.CompanyBrief{}, err
 	}
@@ -214,7 +223,11 @@ func (s *Service) GetScoped(
 	if laneFailed || withheld {
 		return s.enrich(ctx, written.wire(companyID, scope))
 	}
-	if err := s.save(ctx, userID, companyID, written); err != nil {
+	standing := func(ctx context.Context) (string, error) {
+		_, _, current, err := s.read(ctx, companyID, projectID, lang)
+		return current, err
+	}
+	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
 		return crmcontracts.CompanyBrief{}, err
 	}
 	return s.enrich(ctx, written.wire(companyID, scope))
@@ -403,7 +416,9 @@ func (s *Service) cached(ctx context.Context, userID ids.UserID, companyID ids.C
 	return out, true, nil
 }
 
-func (s *Service) save(ctx context.Context, userID ids.UserID, companyID ids.CompanyID, brief stored) error {
+func (s *Service) save(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, brief stored, standing generatedsummary.Standing,
+) error {
 	// The whole envelope, so a later read can tell which shape it is holding.
 	// Storing the sentence list alone dropped both the version and the
 	// sections it was meant to guard.
@@ -417,7 +432,7 @@ func (s *Service) save(ctx context.Context, userID ids.UserID, companyID ids.Com
 			GeneratedAt: brief.GeneratedAt,
 			GeneratedBy: string(brief.GeneratedBy),
 			Payload:     payload,
-		})
+		}, standing)
 }
 
 // actingUser resolves the human this brief belongs to. Acknowledging that

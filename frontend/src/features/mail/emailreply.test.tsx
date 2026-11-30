@@ -202,6 +202,16 @@ describe("answering the message the drawer is showing", () => {
     expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
   });
 
+  it("keeps More for a seat that may not write but may file the message elsewhere", () => {
+    draw(actions({ can_reply: false, can_forward: false, can_relink: true }));
+
+    expect(
+      screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
+    ).toBeTruthy();
+    expect(reply()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
+  });
+
   it("leads an invitation with its answers and keeps Reply quiet beside them", () => {
     const base = presentation({});
     draw(
