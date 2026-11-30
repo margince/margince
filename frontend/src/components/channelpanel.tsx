@@ -135,7 +135,7 @@ function UnlinkedBody({
   const t = useT();
   const link = useLinkChannel(record, onCreated);
   const service = useMessengerService();
-  const provider = messengerServiceInUse(service.data) ?? "dispact";
+  const provider = messengerServiceInUse(service.data);
   const createFailed = link.isError && link.variables?.mode === "create";
   return (
     <>
@@ -148,7 +148,7 @@ function UnlinkedBody({
         </OverviewList>
       )}
       <QueryStates query={service} pendingLabel={t("messenger.loading")}>
-        {service.data?.providers?.length ? (
+        {provider ? (
           <p>
             <ProviderMark providerKey={provider} />{" "}
             {MESSENGER_PROVIDERS.find((item) => item.value === provider)?.label}
@@ -157,7 +157,7 @@ function UnlinkedBody({
           <p>{t("messenger.chooseService")}</p>
         )}
       </QueryStates>
-      {canEdit && Boolean(service.data?.providers?.length) && (
+      {canEdit && provider && (
         <div className="card-actions">
           {provider !== "teams" && (
             <Button
