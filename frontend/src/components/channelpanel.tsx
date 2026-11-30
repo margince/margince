@@ -35,7 +35,10 @@ import { ChannelSyncEnded } from "./channelsyncended";
 import { ChannelSyncHealth } from "./channelsynchealth";
 import { ChannelSyncSettings } from "./channelsyncsettings";
 import { MESSENGER_PROVIDERS } from "./messenger/messenger.queries";
-import { useMessengerService } from "./messenger/messenger.service";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "./messenger/messenger.service";
 
 type ChannelLinkState = components["schemas"]["ChannelLinkState"];
 type ChannelLink = components["schemas"]["ChannelLink"];
@@ -132,8 +135,7 @@ function UnlinkedBody({
   const t = useT();
   const link = useLinkChannel(record, onCreated);
   const service = useMessengerService();
-  const provider =
-    service.data?.active_provider ?? service.data?.providers?.[0] ?? "dispact";
+  const provider = messengerServiceInUse(service.data) ?? "dispact";
   const createFailed = link.isError && link.variables?.mode === "create";
   return (
     <>
@@ -192,8 +194,7 @@ export function LinkRecordChannelAction({
   label,
 }: Readonly<{ record: RecordRef; label: string }>) {
   const service = useMessengerService();
-  const provider =
-    service.data?.active_provider ?? service.data?.providers?.[0];
+  const provider = messengerServiceInUse(service.data);
   const [open, setOpen] = useState(false);
   const link = useLinkChannel(record);
   const linkable = useLinkableChannels(

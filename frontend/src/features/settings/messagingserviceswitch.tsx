@@ -9,7 +9,10 @@ import {
   MESSENGER_PROVIDERS,
   type MessengerProvider,
 } from "../../components/messenger/messenger.queries";
-import { useMessengerService } from "../../components/messenger/messenger.service";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "../../components/messenger/messenger.service";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
@@ -37,7 +40,7 @@ export function MessagingServiceSwitch() {
   const [intent, Intent] = useState<"select" | "disconnect" | null>(null);
   const [choice, Choose] = useState<MessengerProvider | null>(null);
   const [plan, Plan] = useState<Distribution | null>(null);
-  const active = service.data?.active_provider ?? service.data?.providers?.[0];
+  const active = messengerServiceInUse(service.data);
   const selected = choice ?? active ?? "dispact";
   const distribution = plan ?? service.data?.history_profile?.distribution;
   const change = useMutation({

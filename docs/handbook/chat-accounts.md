@@ -2,7 +2,7 @@
 <!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go -->
 # Your chat accounts
 
-The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect or sync your chats, and Margince never reads them. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
+The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
 
 ### How do I confirm my chat account?
 To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Verify your chat accounts for forwarding** card.

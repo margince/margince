@@ -18555,7 +18555,7 @@ export const en = {
   "account.chatZalo": "Your Zalo account",
   "account.chatGroup": "Verify your chat accounts for forwarding",
   "account.chatGroupHelp":
-    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. It never reads or syncs your own chats.",
+    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. Confirming an account does not connect it to Margince or sync its chats.",
   "account.chatAdminLink":
     "Administrators set up the company accounts (WhatsApp Business, Telegram Business and Zalo Official Account) under Settings → Integrations → Messaging accounts.",
   "account.chatAdminOpen": "Open Messaging accounts",

@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useId } from "react";
-import { useMessengerService } from "../../components/messenger/messenger.service";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "../../components/messenger/messenger.service";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { useT } from "../../i18n";
@@ -19,8 +22,7 @@ export function MessagingProvidersPanel({
   dispactBot,
 }: Readonly<{ dispactBot: (selected: boolean) => ReactNode }>) {
   const service = useMessengerService();
-  const selected =
-    service.data?.active_provider ?? service.data?.providers?.[0];
+  const selected = messengerServiceInUse(service.data);
   return (
     <>
       <MessagingServiceSwitch />
