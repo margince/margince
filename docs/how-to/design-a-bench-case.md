@@ -1,8 +1,9 @@
 # Design a daily-use bench case
 
 For an engineer who adds a case to `make bench-daily` or changes one. The bench signs in real seats, sends
-the requests a screen sends over HTTP, and judges each one against a published budget. Its files are
-`backend/internal/compose/integration/daily_*_bench_test.go`. It writes two generated pages:
+the requests a screen sends over HTTP, and judges each one against a published budget. Its flows, seeding and judging live in
+`backend/internal/compose/integration/daily_*_test.go`, which the integration lane runs; only the
+measuring tests stay in `*_bench_test.go`, behind the `bench` tag, because they need a seeded database. It writes two generated pages:
 [performance-budgets.md](../reference/performance-budgets.md) for engineers and
 [benchmark.md](../reference/benchmark.md) for readers who want the answer in plain words.
 
