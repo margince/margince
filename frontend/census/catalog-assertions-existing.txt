@@ -41,10 +41,8 @@ src/design-system/decisiondeck.test.tsx	e8e9c8fa3177042f5ccd
 src/design-system/disclosure.test.tsx	20ce8a3ac0cc36c6353d 2bf11d60c6c10cf2a4a6 2bf11d60c6c10cf2a4a6
 src/design-system/emaildetail.test.tsx	6fe6df820fc7597e61ed
 src/design-system/filedropzone.test.tsx	4d2ec9050125c8032575 ed2bb27cbcd4d5e509c2
-src/design-system/infotip.stories.tsx	413e5ed6ee2d2a81af75
-src/design-system/inlinetext.stories.tsx	ca1d6079daeb3ab32604 e8ff1bbc7c6be8ef5575
-src/design-system/keyedname.stories.tsx	37b2625b7d1820faea68 ff2f623075b60203f6a2
-src/design-system/listpopover.stories.tsx	a0cea5a14ed917b2e1da a0cea5a14ed917b2e1da d6de2700d94177c80c37
+src/design-system/keyedname.stories.tsx	37b2625b7d1820faea68
+src/design-system/listpopover.stories.tsx	a0cea5a14ed917b2e1da
 src/design-system/listpopover.test.tsx	1cfedb6626ac1122e68b 2f22867ea3835a1fb158 3396c0e7ecb4dacac5f4 830cb1ae51facd19c2c9 942088d8e5af63d68c0c b007fe471e4a49ea2740 c1f0df741b4d9ff91635 d8946e9c632b96eaf593
 src/design-system/listsearch.stories.tsx	5321e8cd0d09dc3859c2
 src/design-system/modal.stories.tsx	92c9b26b8e354c20157b

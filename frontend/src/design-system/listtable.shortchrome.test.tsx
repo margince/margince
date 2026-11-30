@@ -70,6 +70,12 @@ describe("a short list that hides its chrome", () => {
     expect(screen.queryByText(/1-3 of 3/)).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
+    expect(
+      screen.queryByRole("combobox", {
+        name: englishCopy["table.rowsPerPage"],
+      }),
+    ).toBeNull();
+    expect(screen.queryByText(/sorted by/)).toBeNull();
   });
 
   // The rows in hand never include archived ones, so a list of only archived
@@ -150,6 +156,10 @@ describe("a short list that hides its chrome", () => {
   it("keeps every dial past the smallest page size", () => {
     render(<Short rows={testRows(40)} />);
     expect(screen.getByRole("searchbox")).toBeTruthy();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
+    expect(
+      screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
+    ).toBeTruthy();
     expect(document.querySelector(".lt-count")).toHaveTextContent("1-25 of 40");
   });
 });

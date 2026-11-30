@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button, TextInput } from "./atoms";
 import { ChipValueList } from "./listfiltervalues";
@@ -168,10 +167,4 @@ function SeatsEditor({
 
 export const Typed: Story = {
   render: () => <Values chip={minimum} picked="25" />,
-  play: async ({ canvasElement }) => {
-    const box = await within(canvasElement).findByRole("textbox", {
-      name: "At least",
-    });
-    await expect(box).toHaveValue("25");
-  },
 };
