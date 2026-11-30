@@ -243,3 +243,4 @@ dump.rdb
 __pycache__/
 *.pyc
 /backend/gen-composition
+backend/internal/compose/integration/config/
