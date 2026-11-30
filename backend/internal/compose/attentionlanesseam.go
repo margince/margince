@@ -67,6 +67,7 @@ type attentionDecay struct {
 	pool  *pgxpool.Pool
 	store *contacts.Store
 	now   func() time.Time
+	caps  laneScanCaps
 }
 
 // quietSuggestionCeilingDays: a silence longer than this leaves the Worklist;
@@ -93,7 +94,7 @@ func (d attentionDecay) Lapsed(
 		QuietBefore:  now.AddDate(0, 0, -(relstrength.QuietDays - 1)),
 		TouchedAfter: quietCeilingFrom(now),
 		AsOf:         now,
-		Limit:        decayCandidateCap * decayCandidatePages,
+		Limit:        d.caps.decayPage() * d.caps.decayPageCount(),
 		// Contacts this reader set aside, and senders capture judged
 		// personal, an advisor or noise, are removed before the cap. Each
 		// module renders the rule over its own table, and search takes it as
@@ -128,7 +129,7 @@ func (d attentionDecay) Lapsed(
 			return err
 		}
 		exhausted = len(quiet) < read.Limit
-		for page := range slices.Chunk(quiet, decayCandidateCap) {
+		for page := range slices.Chunk(quiet, d.caps.decayPage()) {
 			if len(lapsed) >= decayLaneCap {
 				exhausted = false
 				break
