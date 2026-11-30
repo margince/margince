@@ -619,6 +619,18 @@ describe("AccountMenu for a seat with a picture", () => {
   });
 });
 
+describe("AccountMenu for a seat with no picture", () => {
+  it("draws the initials, and no picture, in the trigger and in the menu's head", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<AccountMenu />);
+    const trigger = glyphTrigger();
+    expect(trigger.querySelector(".avatar-photo")).toBeNull();
+    expect(trigger.querySelector(".avatar")?.textContent).toBe("TU");
+    await openMenu(user, trigger);
+    expect(container.querySelector(".acctmenuwho .avatar-photo")).toBeNull();
+  });
+});
+
 describe("AccountMenu before /me names the seat", () => {
   it("starts on Settings and walks only the rows it draws", async () => {
     const user = userEvent.setup();

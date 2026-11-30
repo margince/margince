@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { useOpenApproval } from "../lib/openapproval";
+import { PENDING_CLOSE_DATE_APPROVAL } from "../testing/approvalhost.fixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -25,18 +26,7 @@ export const OpensFromRecord: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ deal: ["read", "update"] }),
-      "GET /approvals/ap-1": () =>
-        jsonResponse({
-          id: "ap-1",
-          kind: "close_date_correction",
-          status: "pending",
-          summary: "Confirm the real close date",
-          proposed_by: "system:close-date",
-          proposed_change: { deal_id: "d1", expected_close_date: "2026-11-15" },
-          created_at: "2026-08-20T09:00:00Z",
-          target_entity_type: "deal",
-          target_entity_id: "d1",
-        }),
+      "GET /approvals/ap-1": () => jsonResponse(PENDING_CLOSE_DATE_APPROVAL),
     });
     return (
       <StoryProviders>
@@ -54,7 +44,7 @@ export const OpensFromRecord: Story = {
       }),
     );
     const dialog = await visibleDialog();
-    await within(dialog).findByText("Confirm the real close date");
+    await within(dialog).findByText(PENDING_CLOSE_DATE_APPROVAL.summary);
   },
 };
 export const OpensFromRecordDark: Story = {

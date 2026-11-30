@@ -7,17 +7,18 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "../design-system/atoms";
 import { useOpenSource } from "../lib/opensource";
+import { MEETING_SOURCE } from "../testing/meetingsource.fixture";
+import { meFixture } from "../testing/mefixture";
 import { SourceHost } from "../testing/sourcehost";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../testing/story-utils";
 
 afterEach(cleanup);
-
-const SUBJECT = "Pricing discussion";
 
 function OpenMeeting() {
   const open = useOpenSource();
@@ -28,21 +29,16 @@ function OpenMeeting() {
 
 describe("the shell's source host", () => {
   it("opens a meeting's drawer on the activity a control names", async () => {
+    const grants = { activity: ["read"] } as const;
     installFetchStub({
-      "GET /me": meRoute({ activity: ["read"] }),
-      "GET /activities/meeting-1": () =>
-        jsonResponse({
-          id: "meeting-1",
-          kind: "meeting",
-          subject: SUBJECT,
-          body: "Pat: I will send revised pricing.",
-          occurred_at: "2024-10-18T10:00:00Z",
-          content_state: "available",
-          links: [],
-        }),
+      "GET /me": meRoute(grants),
+      "GET /activities/meeting-1": () => jsonResponse(MEETING_SOURCE),
     });
+    // Seeded, so the absence checked before the press is not a read still in flight.
+    const client = storyQueryClient();
+    client.setQueryData(["me"], meFixture({ allow: grants }));
     render(
-      <StoryProviders>
+      <StoryProviders client={client}>
         <SourceHost>
           <OpenMeeting />
         </SourceHost>
@@ -55,6 +51,8 @@ describe("the shell's source host", () => {
       .click(screen.getByRole("button", { name: "Read meeting source" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(SUBJECT)).toBeTruthy();
+    expect(
+      await within(dialog).findByText(MEETING_SOURCE.subject),
+    ).toBeTruthy();
   });
 });

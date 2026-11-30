@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { useOpenSource } from "../lib/opensource";
+import { MEETING_SOURCE } from "../testing/meetingsource.fixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -27,16 +28,7 @@ export const Meeting: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["read"] }),
-      "GET /activities/meeting-1": () =>
-        jsonResponse({
-          id: "meeting-1",
-          kind: "meeting",
-          subject: "Pricing discussion",
-          body: "Pat: I will send revised pricing.",
-          occurred_at: "2024-10-18T10:00:00Z",
-          content_state: "available",
-          links: [],
-        }),
+      "GET /activities/meeting-1": () => jsonResponse(MEETING_SOURCE),
     });
     return (
       <StoryProviders>
@@ -54,7 +46,7 @@ export const Meeting: Story = {
       }),
     );
     await visibleDialog();
-    await within(document.body).findByText("Pricing discussion");
+    await within(document.body).findByText(MEETING_SOURCE.subject);
   },
 };
 export const MeetingDark: Story = { ...Meeting, globals: { theme: "dark" } };

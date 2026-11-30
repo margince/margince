@@ -7,11 +7,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "../design-system/atoms";
 import { useOpenApproval } from "../lib/openapproval";
+import { PENDING_CLOSE_DATE_APPROVAL } from "../testing/approvalhost.fixture";
+import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../testing/story-utils";
 import { ApprovalHost } from "./approvalhost";
 // Load the lazy drawer's module before the first wait, so no case pays its compile.
@@ -19,31 +22,22 @@ import "../features/automations/approvaldrawer";
 
 afterEach(cleanup);
 
-const SUMMARY = "Confirm the real close date";
-
 function OpenDecision() {
   const open = useOpenApproval();
   return <Button onClick={() => open?.("ap-1")}>Open pending decision</Button>;
 }
 
 function mount() {
+  const grants = { deal: ["read", "update"] } as const;
   installFetchStub({
-    "GET /me": meRoute({ deal: ["read", "update"] }),
-    "GET /approvals/ap-1": () =>
-      jsonResponse({
-        id: "ap-1",
-        kind: "close_date_correction",
-        status: "pending",
-        summary: SUMMARY,
-        proposed_by: "system:close-date",
-        proposed_change: { deal_id: "d1", expected_close_date: "2026-11-15" },
-        created_at: "2026-08-20T09:00:00Z",
-        target_entity_type: "deal",
-        target_entity_id: "d1",
-      }),
+    "GET /me": meRoute(grants),
+    "GET /approvals/ap-1": () => jsonResponse(PENDING_CLOSE_DATE_APPROVAL),
   });
+  // Seeded, so the absence checked before the press is not a read still in flight.
+  const client = storyQueryClient();
+  client.setQueryData(["me"], meFixture({ allow: grants }));
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <ApprovalHost>
         <OpenDecision />
       </ApprovalHost>
@@ -61,6 +55,8 @@ describe("the shell's decision host", () => {
       .click(screen.getByRole("button", { name: "Open pending decision" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText(SUMMARY)).toBeTruthy();
+    expect(
+      await within(dialog).findByText(PENDING_CLOSE_DATE_APPROVAL.summary),
+    ).toBeTruthy();
   });
 });

@@ -5,11 +5,13 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { closeAsk, openAsk } from "../lib/urlstate";
+import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
+  storyQueryClient,
 } from "../testing/story-utils";
 import { AskFromAddress } from "./askfromaddress";
 
@@ -22,12 +24,16 @@ const QUESTION = "How do we prepare a sales review?";
 
 describe("the Ask dialog the address opens", () => {
   it("opens with the question the address carries, and not before", async () => {
+    const grants = { knowledge_corpus: ["read"] } as const;
     installFetchStub({
-      "GET /me": meRoute({ knowledge_corpus: ["read"] }),
+      "GET /me": meRoute(grants),
       "GET /knowledge/corpora": () => jsonResponse({ items: [] }),
     });
+    // Seeded, so the absence checked before the address opens it is not a read in flight.
+    const client = storyQueryClient();
+    client.setQueryData(["me"], meFixture({ allow: grants }));
     render(
-      <StoryProviders>
+      <StoryProviders client={client}>
         <AskFromAddress />
       </StoryProviders>,
     );

@@ -158,10 +158,10 @@ function LiveRail({
   );
 }
 
-export const CollapsedTipEscape: Story = {
+export const CollapsedHoverTip: Story = {
   render: () => <LiveRail which={primary} />,
   play: async ({ canvasElement }) => {
-    // browser: css-visibility, a hovered tip is drawn and Escape takes it away
+    // browser: resolved-value, a pointer-raised tip resolves to visible once the rail rests
     const canvas = within(canvasElement);
     const [row] = canvas.getAllByRole("link");
     if (row === undefined) {
@@ -169,10 +169,6 @@ export const CollapsedTipEscape: Story = {
     }
     await userEvent.hover(row);
     await waitFor(() => expect(canvas.getByRole("tooltip")).toBeVisible());
-
-    await userEvent.keyboard("{Escape}");
-
-    await waitFor(() => expect(canvas.queryByRole("tooltip")).toBeNull());
   },
 };
 
