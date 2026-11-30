@@ -1,0 +1,118 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
+import { installComposeClock, pressSend } from "./compose.testkit";
+import {
+  composer,
+  jsonResponse,
+  render,
+  SAVED,
+  stubRoutes,
+} from "./compose-saveddraft.testkit";
+
+const REFUSAL = {
+  address: "buyer@acme.test",
+  reason_code: "deal_not_requested",
+  category: "active_deal_followup",
+};
+
+beforeEach(installComposeClock);
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("puts an AI draft back with its disclosure", async () => {
+  stubRoutes({
+    "GET /mail-drafts": () =>
+      jsonResponse({
+        ...SAVED,
+        editor_state: {
+          intent: "Ask about the seat count",
+          ai_generated: true,
+          ai_disclosure: "Drafted with AI assistance. Review before sending.",
+          served_body: SAVED.body,
+        },
+      }),
+  });
+  render(composer(vi.fn()));
+  await screen.findByText(englishCopy["compose.savedDraftRestored"]);
+  expect(
+    await screen.findByRole("heading", {
+      name: englishCopy["compose.aiDisclosureTitle"],
+    }),
+  ).toBeTruthy();
+});
+
+it("puts back the deal a draft was about, and leaves the engine to answer at Send", async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const sent = stubRoutes({
+    "GET /mail-drafts": () =>
+      jsonResponse({
+        ...SAVED,
+        communication_context: "active_deal_followup",
+        editor_state: {
+          filing: [{ anchor_type: "deal", anchor_id: "deal-scope" }],
+        },
+      }),
+    "GET /contacts/p-1/360": () =>
+      jsonResponse({
+        as_of: "2026-09-20T09:05:00Z",
+        sections_omitted: [],
+        contact: { id: "p-1", full_name: "Buyer" },
+        deal_roles: {
+          data: [
+            {
+              relationship_id: "seat-scope",
+              deal_id: "deal-scope",
+              deal_title: "Seat expansion",
+              deal_status: "open",
+              seat_current: true,
+              role: "champion",
+            },
+          ],
+          page: { has_more: false },
+        },
+      }),
+    "POST /emails": () =>
+      jsonResponse(
+        {
+          code: "consent_not_granted",
+          title: "Conflict",
+          status: 409,
+          details: {
+            review_id: "01a0aaaa-bbbb-7ccc-8ddd-eeeeffff0003",
+            available_actions: [],
+            refusals: [REFUSAL],
+            review: {
+              id: "01a0aaaa-bbbb-7ccc-8ddd-eeeeffff0003",
+              state: "needs_context",
+              reason_code: "deal_not_requested",
+              refusals: [REFUSAL],
+            },
+          },
+        },
+        409,
+      ),
+  });
+  render(composer(vi.fn()));
+  await screen.findByText(englishCopy["compose.savedDraftRestored"]);
+  const deal = await screen.findByRole("combobox", {
+    name: englishCopy["compose.aboutDeal"],
+  });
+  expect(deal.textContent).toContain("Seat expansion");
+  expect(sent.some((call) => call.key === "POST /emails")).toBe(false);
+  await pressSend(user);
+  expect(
+    await screen.findByText(
+      /No reason to contact buyer@acme.test is on record/,
+    ),
+  ).toBeTruthy();
+});
