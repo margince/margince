@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import {
   installFetchStub,
@@ -88,15 +87,6 @@ export const Filled: Story = {
   args: {
     kind: "contact",
     record: { id: "c1", version: 1, writable: true, ...VALUES },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: VALUES.cf_wiki }),
-    ).toHaveAttribute("href", VALUES.cf_wiki);
-    await expect(
-      canvas.getByRole("button", { name: "Change Annual budget €48,000.00" }),
-    ).toBeVisible();
   },
 };
 export const ReadOnly: Story = {

@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -339,6 +340,60 @@ describe("adding a relationship", () => {
   it("opens a missing seat's role in the reader's words and seats it by its key", async () => {
     const posted = await seatMaiAsChampion();
     expect(posted[0]).toMatchObject({ role: "champion" });
+  });
+
+  it("describes the verb by the gap it fills", async () => {
+    stubWithSession({}, { relationship: ["read", "create"] });
+    renderWithQueryClient(
+      <>
+        <p id="missing-seat">Missing: an engaged champion</p>
+        <AddRelationshipAction
+          scope={dealScope}
+          seatRole="champion"
+          describedBy="missing-seat"
+        />
+      </>,
+    );
+
+    expect(
+      await screen.findByTestId("add-relationship"),
+    ).toHaveAccessibleDescription("Missing: an engaged champion");
+  });
+
+  it("finds a closed deal by its name and shows its status", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 5 });
+    stubWithSession(
+      {
+        "GET /deals": (_body, url) =>
+          jsonResponse({
+            data:
+              url.searchParams.get("q") &&
+              url.searchParams.get("status") === "won"
+                ? [{ id: "closed", name: "Renewal paperwork", status: "won" }]
+                : [],
+            page: { has_more: false },
+          }),
+      },
+      { relationship: ["create"], deal: ["read"], contact: ["read"] },
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderWithQueryClient(
+      <AddRelationshipAction
+        scope={contactScope}
+        only={{ kind: "deal_stakeholder", label: "rel.seatOnDeal" }}
+      />,
+    );
+
+    await user.click(await screen.findByTestId("add-relationship"));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByRole("searchbox"), "Renewal");
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
+    expect(
+      await dialog.findByRole("button", { name: "Renewal paperwork Won" }),
+    ).toBeVisible();
   });
 
   it("seats the role by its key when the reader types its label back", async () => {
