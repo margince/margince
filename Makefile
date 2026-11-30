@@ -2068,13 +2068,16 @@ sbom-supplement:
 ## Module-cache licence URLs need an empty authority: $GOPATH is a path, not a host.
 ## SPDX directory entries carry only a zero SHA1. Regular files have a nonzero hash,
 ## so removing empty names and entries with no real hash keeps the file sets equal.
+## Remove references to those entries with them; unknown references still reach validation.
 sbom-normalize:
 	@test -f $(SBOM_DIR)/margince.cdx.json || { echo "FAIL: no SBOM found — run 'make sbom' first"; exit 1; }
 	@set -e; prefix="/src/$(SBOM_SRC)/"; zero=0000000000000000000000000000000000000000; \
-	  cdx=$(SBOM_DIR)/margince.cdx.json; s22=$(SBOM_DIR)/margince.spdx221.json; s30=$(SBOM_DIR)/margince.spdx300.json; \
-	  jq --arg scan_root "$$prefix" -f sbom-schemas/cyclonedx-paths.jq "$$cdx" > "$$cdx.tmp" && mv "$$cdx.tmp" "$$cdx"; \
-	  jq --arg z "$$zero" '.files |= map(select((.fileName | length) > 0 and (.checksums | any(.checksumValue != $$z))))' "$$s22" > "$$s22.tmp" && mv "$$s22.tmp" "$$s22"; \
-	  jq --arg z "$$zero" '."@graph" |= map(select((.type != "software_File") or (((.name // "") | length) > 0 and ((.verifiedUsing // []) | any(.hashValue != $$z)))))' "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
+	  for format in cdx spdx221 spdx300; do \
+	    file="$(SBOM_DIR)/margince.$$format.json"; \
+	    jq --arg format "$$format" --arg scan_root "$$prefix" --arg zero "$$zero" \
+	      -f sbom-schemas/normalize.jq "$$file" > "$$file.tmp"; \
+	    mv "$$file.tmp" "$$file"; \
+	  done
 
 ## sbom-parity — the dist gate's own comparison, run locally: the three SBOMs must
 ## enumerate the identical set of repo-relative files. Fails the build on any diff, so
