@@ -17,7 +17,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // notesSubjects is the subject Google gives the notes of one meeting, per account language.
@@ -33,46 +32,12 @@ var notesSubjects = map[string]func(title string, sent time.Time) string{
 	},
 }
 
-// bookedMeeting writes the meeting a public booking creates: source
-// public_booking, the host as its organizer. It goes through the activities
-// store as the booking does.
-func bookedMeeting(t *testing.T, env captureEnv, title string, start time.Time) ids.UUID {
-	t.Helper()
-	e := env.e
-	ctx := principal.WithActor(readerCtx(e, e.Rep1), principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,
-		Permissions: principal.Permissions{
-			Objects:  map[string]principal.ObjectGrant{"activity": {Create: true, Read: true}, "contact": {Read: true}},
-			RowScope: principal.RowScopeAll,
-		},
-	})
-	host := ids.From[ids.UserKind](e.Rep1)
-	logged, _, err := activities.NewStore(e.DB()).LogActivity(ctx, activities.LogActivityInput{
-		Kind: "meeting", Subject: &title, OccurredAt: &start, HostUserID: &host, Source: "public_booking",
-	})
-	if err != nil {
-		t.Fatalf("logging the booked meeting: %v", err)
-	}
-	return ids.UUID(logged.Id)
-}
-
-// A booked meeting names its host as a participant with a user id, which is
-// what the notes matcher requires of the mailbox owner.
-func TestABookedMeetingStampsItsHostAsAParticipantWithAUser(t *testing.T) {
-	env := newCaptureEnv(t)
-	meeting := bookedMeeting(t, env, meetingTitle, captureNow.Add(-4*time.Hour))
-
-	if got := countRows(t, env.e, `SELECT count(*) FROM activity_participant
-		WHERE activity_id = '`+meeting.String()+`' AND user_id = '`+env.e.Rep1.String()+`'`); got != 1 {
-		t.Errorf("%d participant rows carry the host's user id, want 1", got)
-	}
-}
-
-// The notes land as the transcript of a calendar-synced meeting and of a
-// booked one, in each language Google writes the subject in.
+// The notes land as the transcript of a calendar-synced meeting in each
+// language Google writes the subject in. The public booking path has its own
+// test beside the booking one.
 func TestANotesMailInAnyLanguageLandsOnItsMeeting(t *testing.T) {
 	for language, subject := range notesSubjects {
-		t.Run("synced meeting, "+language, func(t *testing.T) {
+		t.Run(language, func(t *testing.T) {
 			start := captureNow.Add(-4 * time.Hour)
 			w := syncedMeetings(t, map[string]time.Time{"review": start}, meetingTitle)
 
@@ -81,17 +46,48 @@ func TestANotesMailInAnyLanguageLandsOnItsMeeting(t *testing.T) {
 
 			assertNotesLanded(t, w.env, gcalMeeting(t, w.env.e))
 		})
-		t.Run("booked meeting, "+language, func(t *testing.T) {
-			env := newCaptureEnv(t)
-			start := captureNow.Add(-4 * time.Hour)
-			meeting := bookedMeeting(t, env, meetingTitle, start)
+	}
+}
 
-			sent := start.Add(2 * time.Hour)
-			env.sync(t, notesMailWithSubject("lang-booked@google.com", subject(meetingTitle, sent), captureOwner, sent, true))
+// Meetings of one recurring series share a title. The date in the subject says
+// which one the notes are about, and a mail that arrives days late still finds
+// the older meeting.
+func TestTheSubjectDatePicksAmongMeetingsOfOneTitle(t *testing.T) {
+	older, newer := captureNow.Add(-76*time.Hour), captureNow.Add(-4*time.Hour)
+	for name, test := range map[string]struct {
+		named, sent time.Time
+		want        string
+	}{
+		"the newer meeting on its day":      {newer, newer.Add(2 * time.Hour), "newer"},
+		"the older meeting named days late": {older, captureNow, "older"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := syncedMeetings(t, map[string]time.Time{"older": older, "newer": newer}, meetingTitle)
 
-			assertNotesLanded(t, env, meeting)
+			w.env.sync(t, notesMailWithSubject("lang-date@google.com", notesSubjects["German"](meetingTitle, test.named), captureOwner, test.sent, true))
+
+			var recorded string
+			if err := w.env.e.Owner.QueryRow(t.Context(), `SELECT m.source_id FROM activity t JOIN activity m ON m.id = t.source_activity_id
+				WHERE t.source_system = 'transcript' AND starts_with(t.source_id, 'mail:')`).Scan(&recorded); err != nil {
+				t.Fatalf("reading the meeting the notes landed on: %v", err)
+			}
+			if recorded != test.want {
+				t.Errorf("notes landed on the %q meeting, want %q", recorded, test.want)
+			}
 		})
 	}
+}
+
+// A date Google writes in a form that cannot be read leaves the time the mail
+// was sent to pick the meeting.
+func TestASubjectWithoutAReadableDateFallsBackToTheDayOfTheMail(t *testing.T) {
+	start := captureNow.Add(-4 * time.Hour)
+	w := syncedMeetings(t, map[string]time.Time{"review": start}, meetingTitle)
+
+	sent := start.Add(2 * time.Hour)
+	w.env.sync(t, notesMailWithSubject("lang-nodate@google.com", "Notizen: \u201e"+meetingTitle+"\u201c 11/12/2026", captureOwner, sent, true))
+
+	assertNotesLanded(t, w.env, gcalMeeting(t, w.env.e))
 }
 
 func assertNotesLanded(t *testing.T, env captureEnv, meeting ids.UUID) {
@@ -116,7 +112,7 @@ func TestAGermanNotesMailForNoMeetingLeavesATrace(t *testing.T) {
 	assertUnmatchedTrace(t, w.env, "lang-none@google.com", activities.NotesMailNoMeeting)
 }
 
-// Two meetings share the title, so a German notes mail attaches to neither and
+// Two meetings share the title and the date, so a German notes mail attaches to neither and
 // says that it could not tell them apart.
 func TestAGermanNotesMailNamingTwoMeetingsLeavesATrace(t *testing.T) {
 	start := captureNow.Add(-5 * time.Hour)

@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -112,12 +113,8 @@ func (s *Sink) landNotesMail(
 // owner itself. A forwarded copy, a list relay or a mail the owner only received
 // as a copy proves nothing about the owner's own meetings.
 func deliveredDirectlyTx(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields) (bool, error) {
-	forwardedSubject := func(subject string) bool {
-		folded := strings.ToLower(strings.TrimSpace(subject))
-		return strings.HasPrefix(folded, "fwd:") || strings.HasPrefix(folded, "fw:")
-	}
 	if fields.Envelope == nil || rec.Forwarded != nil || fields.forwardedFrom != nil ||
-		rec.SenderAuthentication.GroupRelayed || forwardedSubject(fields.Subject) {
+		rec.SenderAuthentication.GroupRelayed || geminiwording.IsForwardedSubject(fields.Subject) {
 		return false, nil
 	}
 	self, err := ownerIdentitiesTx(ctx, tx)

@@ -61,9 +61,11 @@ type MeetingNotesMailInput struct {
 }
 
 // notesMailMeetingSQL lists the live meetings the mailbox owner is on, and may
-// read. Each has the title the subject names, compared whole. Each started
-// within notesMailWindow before the mail. A transcript is not a meeting.
-func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title string) (string, []any, error) {
+// read. Each has the title the subject names, compared whole. A transcript is
+// not a meeting. With a date, a meeting counts when it began on that day in the
+// installation zone and before the mail. Without one, it counts when it began
+// within notesMailWindow before the mail.
+func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title string, day time.Time) (string, []any, error) {
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
@@ -71,14 +73,20 @@ func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title st
 		return "", nil, err
 	}
 	titleArg, ownerArg := "$"+strconv.Itoa(arg(title)), "$"+strconv.Itoa(arg(in.Owner))
-	from := "$" + strconv.Itoa(arg(in.SentAt.Add(-notesMailWindow))) + "::timestamptz"
 	until := "$" + strconv.Itoa(arg(in.SentAt.Add(time.Second))) + "::timestamptz"
+	when := occurredday.StartSQL("a") + " < " + until
+	if day.IsZero() {
+		from := "$" + strconv.Itoa(arg(in.SentAt.Add(-notesMailWindow))) + "::timestamptz"
+		when = occurredday.WithinSQL("a", from, until)
+	} else {
+		when += " AND " + occurredday.StartsOnSQL("a", "$"+strconv.Itoa(arg(day.Format(time.DateOnly)))+"::date")
+	}
 	return `
 	SELECT a.id FROM activity a
 	 WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND a.restricted_at IS NULL
 	   AND a.source_system IS DISTINCT FROM '` + transcriptSourceSystem + `'
 	   AND lower(regexp_replace(btrim(coalesce(a.subject, '')), '\s+', ' ', 'g')) = ` + titleArg + `
-	   AND ` + occurredday.WithinSQL("a", from, until) + `
+	   AND ` + when + `
 	   AND EXISTS (SELECT 1 FROM activity_participant o WHERE o.activity_id = a.id AND o.user_id = ` + ownerArg + `
 	        AND ` + auth.ParticipantStandsSQL("o", "a") + `)
 	   AND ` + scope + `
@@ -93,25 +101,19 @@ const (
 	NotesMailSeveralMeetings = "several_meetings"
 )
 
-// notesMailMeetingTx answers the one meeting a notes mail names. Two candidates
-// name none: the mail cannot say which meeting it is about. A meeting found
-// answers an empty miss; otherwise miss is one of the NotesMail constants.
+// notesMailMeetingTx answers the one meeting a notes mail names. The subject's
+// date picks among meetings of one title. A subject with no readable date falls
+// back to the window before the mail was sent. Two
+// candidates name none: the mail cannot say which meeting it is about. A
+// meeting found answers an empty miss; otherwise miss is a NotesMail constant.
 func notesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput) (id ids.ActivityID, miss string, err error) {
-	title, ok := geminiwording.NotesTitle(in.Subject)
+	notes, ok := geminiwording.ParseNotes(in.Subject)
 	if !ok {
 		return ids.ActivityID{}, NotesMailSubjectUnread, nil
 	}
-	query, args, err := notesMailMeetingSQL(ctx, in, title)
+	candidates, err := notesMailCandidatesTx(ctx, tx, in, notes.Title, notes.Date)
 	if err != nil {
 		return ids.ActivityID{}, "", err
-	}
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return ids.ActivityID{}, "", fmt.Errorf("activities: finding the meeting a notes mail names: %w", err)
-	}
-	candidates, err := pgx.CollectRows(rows, pgx.RowTo[ids.ActivityID])
-	if err != nil {
-		return ids.ActivityID{}, "", fmt.Errorf("activities: reading the meetings a notes mail may name: %w", err)
 	}
 	switch len(candidates) {
 	case 0:
@@ -120,6 +122,22 @@ func notesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput
 		return candidates[0], "", nil
 	}
 	return ids.ActivityID{}, NotesMailSeveralMeetings, nil
+}
+
+func notesMailCandidatesTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, title string, day time.Time) ([]ids.ActivityID, error) {
+	query, args, err := notesMailMeetingSQL(ctx, in, title, day)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("activities: finding the meeting a notes mail names: %w", err)
+	}
+	candidates, err := pgx.CollectRows(rows, pgx.RowTo[ids.ActivityID])
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading the meetings a notes mail may name: %w", err)
+	}
+	return candidates, nil
 }
 
 // meetingHoldsTranscriptTx reports whether a live transcript already records
