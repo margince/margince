@@ -50,7 +50,7 @@ func seedBulkContacts(t *testing.T, e *integration.Env, owner ids.UUID, n int) [
 	for i := range n {
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
-			FullName: fmt.Sprintf("Bulk Contact %d %s", i, ids.NewV7().String()[:8]), OwnerID: &ownerID,
+			FullName: fmt.Sprintf("Bulk Contact %d %s", i, ids.NewV7().String()[24:]), OwnerID: &ownerID,
 		})
 		if err != nil {
 			t.Fatalf("seeding contact %d: %v", i, err)
@@ -556,7 +556,7 @@ func seedBulkCompanies(t *testing.T, e *integration.Env, owner ids.UUID, n int) 
 	for i := range n {
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
-			DisplayName: fmt.Sprintf("Bulk Company %d %s", i, ids.NewV7().String()[:8]), OwnerID: &ownerID,
+			DisplayName: fmt.Sprintf("Bulk Company %d %s", i, ids.NewV7().String()[24:]), OwnerID: &ownerID,
 		})
 		if err != nil {
 			t.Fatalf("seeding company %d: %v", i, err)
@@ -574,7 +574,7 @@ func seedBulkDeals(t *testing.T, e *integration.Env, owner ids.UUID, n int) []cr
 		ownerID := ids.From[ids.UserKind](owner)
 		created, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 			Source: "manual",
-			Name:   fmt.Sprintf("Bulk Deal %d %s", i, ids.NewV7().String()[:8]), PipelineID: pipeline, StageID: open, OwnerID: &ownerID,
+			Name:   fmt.Sprintf("Bulk Deal %d %s", i, ids.NewV7().String()[24:]), PipelineID: pipeline, StageID: open, OwnerID: &ownerID,
 		})
 		if err != nil {
 			t.Fatalf("seeding deal %d: %v", i, err)

@@ -68,6 +68,7 @@ export const Dated: Story = { render: () => <Pick /> };
 export const MovePastDate: Story = {
   render: () => <Pick />,
   play: async ({ canvasElement }) => {
+    // state: the past-date warning shows only after a day is typed
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.tripleClick(
@@ -83,6 +84,7 @@ export const MovePastDate: Story = {
 export const NoDayChosen: Story = {
   render: () => <Pick dueAt={null} />,
   play: async ({ canvasElement }) => {
+    // state: the required notice shows only after Move is pressed
     const canvas = within(canvasElement);
     await userEvent
       .setup()
@@ -95,6 +97,7 @@ export const NoDayChosen: Story = {
 export const NothingChanged: Story = {
   render: () => <Pick />,
   play: async ({ canvasElement }) => {
+    // state: the unchanged notice shows only after Move is pressed
     const canvas = within(canvasElement);
     await userEvent
       .setup()

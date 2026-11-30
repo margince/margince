@@ -77,7 +77,7 @@ func TestACommitThatHasStartedFinishesWhenItsContextEnds(t *testing.T) {
 // COMMIT, and answers the table and the lock key.
 func commitProbe(t *testing.T, pool *pgxpool.Pool) (string, int64) {
 	t.Helper()
-	name := "commit_probe_" + ids.NewV7().String()[:8]
+	name := "commit_probe_" + ids.NewV7().String()[24:]
 	table, fn := pgx.Identifier{name}.Sanitize(), pgx.Identifier{name + "_wait"}.Sanitize()
 	key := rand.Int64()
 	setup := []string{
