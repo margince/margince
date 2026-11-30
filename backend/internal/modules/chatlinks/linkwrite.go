@@ -315,7 +315,7 @@ func (s *Store) holdLinkParticipant(ctx context.Context, tx pgx.Tx, kind string,
 		return ctx, nil
 	}
 	var err error
-	ctx, err = s.holdMemberTx(ctx, tx)
+	ctx, err = s.holdMemberTxAs(ctx, tx, memberOrItsAgent)
 	if err != nil {
 		return ctx, err
 	}

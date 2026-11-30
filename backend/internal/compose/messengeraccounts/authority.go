@@ -14,10 +14,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
 
-// MemberAuthority reloads the sender’s role and seat before using stored credentials.
+// MemberAuthority reloads the member's role and seat before using stored credentials.
+// An agent acting for the member gets the member's live grants and keeps its own
+// passport scopes; the store decides which uses admit an agent at all.
 func MemberAuthority(ctx context.Context, tx pgx.Tx) (context.Context, error) {
 	member, ok := principal.Actor(ctx)
-	if !ok || member.Type != principal.PrincipalHuman || member.UserID.IsZero() {
+	if !ok || !member.HumanOrItsAgent() || member.UserID.IsZero() {
 		return nil, apperrors.ErrPermissionDenied
 	}
 	rbac, seat, err := identity.HeldAuthorityTx(ctx, tx, member.UserID)
