@@ -126,7 +126,7 @@ func numericDay(m []string) time.Time {
 		return time.Time{}
 	case sep == "." || a > 12:
 		return validDate(c, b, a)
-	case b > 12:
+	case b > 12 || a == b:
 		return validDate(c, a, b)
 	}
 	return time.Time{}
