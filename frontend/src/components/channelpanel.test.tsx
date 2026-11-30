@@ -26,6 +26,7 @@ const LINK_PATH = `/v1/channel-links/deal/${DEAL_ID}`;
 const link: components["schemas"]["ChannelLink"] = {
   id: "018f3a1b-0000-7000-8000-00000000c101",
   provider: "dispact",
+  native_identity: true,
   channel_slug: "deal-acme-renewal",
   channel_name: "Acme renewal",
   channel_url: "https://chat.example.com/acme/channels/deal-acme-renewal",
@@ -196,7 +197,7 @@ describe("ChannelPanel", () => {
       within(dialog).getByRole("combobox", {
         name: englishCopy["channelLink.verbosity"],
       }),
-      "Milestones only",
+      englishCopy["channelLink.verbosity.silent"],
     );
     await user.click(
       within(dialog).getByRole("button", {
@@ -211,7 +212,7 @@ describe("ChannelPanel", () => {
           provider: "dispact",
           mode: "existing",
           channel: "deal-acme-renewal",
-          verbosity: "milestones",
+          verbosity: "silent",
           summarize_history: true,
         },
       },
@@ -290,7 +291,11 @@ describe("ChannelPanel", () => {
     expect(verbosity).toHaveTextContent(
       englishCopy["channelLink.verbosity.important"],
     );
-    await pickOption(user, verbosity, "Silent (card only)");
+    await pickOption(
+      user,
+      verbosity,
+      englishCopy["channelLink.verbosity.silent"],
+    );
     await waitFor(() =>
       expect(writes).toEqual([
         { method: "PATCH", body: { verbosity: "silent" } },
@@ -303,61 +308,37 @@ describe("ChannelPanel", () => {
     );
   });
 
-  it("changes message detail without rewriting frequency or either sync direction", async () => {
-    const writes = stubServer(
-      { state: "linked", link: { ...link, message_detail: "brief" } },
-      (write) =>
-        jsonResponse({
-          state: "linked",
-          link: { ...link, message_detail: "brief", ...(write.body as object) },
+  it.each(["everything", "milestones", "important", "silent"] as const)(
+    "keeps the stored %s posting preference when opening Manage",
+    async (verbosity) => {
+      const writes = stubServer({
+        state: "linked",
+        link: { ...link, verbosity, message_detail: "full" },
+      });
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(await screen.findByRole("button", { name: "Manage" }));
+      expect(screen.getAllByRole("combobox")).toHaveLength(1);
+      expect(
+        screen.getByRole("combobox", {
+          name: englishCopy["channelLink.verbosity"],
         }),
-    );
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(await screen.findByRole("button", { name: "Manage" }));
-    const detail = screen.getByRole("combobox", {
-      name: englishCopy["channelLink.messageDetail"],
-    });
-    await pickOption(user, detail, "Full");
-    await waitFor(() =>
-      expect(writes).toEqual([
-        {
-          method: "PATCH",
-          body: { message_detail: "full", expected_link_id: link.id },
-        },
-      ]),
-    );
-    await waitFor(() => expect(detail).toHaveTextContent("Full"));
-    expect(
-      screen.getByRole("combobox", {
-        name: englishCopy["channelLink.verbosity"],
-      }),
-    ).toHaveTextContent(englishCopy["channelLink.verbosity.important"]);
-    expect(
-      screen.getByRole("switch", {
-        name: englishCopy["channelLink.readDirection"],
-      }),
-    ).toBeChecked();
-    expect(
-      screen.getByRole("switch", {
-        name: englishCopy["channelLink.postDirection"],
-      }),
-    ).toBeChecked();
-  });
+      ).toHaveTextContent(englishCopy[`channelLink.verbosity.${verbosity}`]);
+      expect(writes).toEqual([]);
+    },
+  );
 
   it("unlinks only after the reader confirms", async () => {
     const writes = stubServer({ state: "linked", link });
     const user = userEvent.setup();
     renderPanel();
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["record.moreActions"],
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Manage" }));
     await user.click(
       await screen.findByRole("button", { name: "Unlink Acme renewal" }),
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog", {
+      name: englishCopy["channelLink.unlinkTitle"],
+    });
     expect(
       within(dialog).getByText(englishCopy["channelLink.unlinkBody"]),
     ).toBeInTheDocument();
@@ -368,20 +349,25 @@ describe("ChannelPanel", () => {
     );
   });
 
-  it("says a paused channel lost its chat and offers Unlink in view", async () => {
+  it("reports a pause and puts Unlink in Manage", async () => {
     stubServer({ state: "paused", link: { ...link, status: "channel_gone" } });
     renderPanel();
     expect(
       await screen.findByText(englishCopy["channelLink.paused"]),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Unlink Acme renewal" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Unlink Acme renewal" }),
+    ).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Manage" }));
     expect(
-      screen.queryByRole("combobox", {
+      screen.getByRole("button", { name: "Unlink Acme renewal" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("combobox", {
         name: englishCopy["channelLink.verbosity"],
       }),
-    ).toBeNull();
+    ).toBeDisabled();
   });
 
   it("switches each sync direction without changing the other", async () => {

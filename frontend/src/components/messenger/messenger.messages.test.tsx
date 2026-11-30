@@ -3,6 +3,7 @@ import { en as englishCopy } from "../../i18n/en";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -77,8 +78,8 @@ it("refreshes the actual recipients and requires review before writing to a chan
       ],
     },
   };
-  await user.click(
-    screen.getByRole("button", { name: englishCopy["messenger.refresh"] }),
+  await act(() =>
+    client.invalidateQueries({ queryKey: ["messenger-context"] }),
   );
   expect(
     await screen.findByText(englishCopy["messenger.audienceChanged"]),
@@ -86,7 +87,7 @@ it("refreshes the actual recipients and requires review before writing to a chan
   await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
   await user.click(
     screen.getByRole("button", {
-      name: englishCopy["messenger.reviewAudience"],
+      name: new RegExp(englishCopy["messenger.reviewAudience"]),
     }),
   );
   const dialog = await screen.findByRole("dialog");
@@ -242,7 +243,6 @@ it.each([
         mutations: { retry: false },
       },
     });
-    const user = userEvent.setup();
     render(
       <QueryClientProvider client={client}>
         <LocaleProvider initial="en">
@@ -255,8 +255,8 @@ it.each([
     ).toBeVisible();
     expect(screen.getByRole("textbox")).toBeVisible();
     failed = true;
-    await user.click(
-      screen.getByRole("button", { name: englishCopy["messenger.refresh"] }),
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["messenger-messages"] }),
     );
     await screen.findByText("Reading is temporarily unavailable");
     await waitFor(() => {

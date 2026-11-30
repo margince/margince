@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
@@ -14,12 +14,10 @@ import { problemCodeOf, problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { MessengerAudience } from "./messenger.audience";
 import { MessengerComposer } from "./messenger.composer";
-import { MessengerOutcome } from "./messenger.outcome";
 import {
   type MessengerContext,
   type MessengerPage,
   type MessengerScope,
-  useMessengerConversation,
   useMessengerMessages,
   useMessengerPage,
 } from "./messenger.queries";
@@ -28,21 +26,19 @@ export function MessengerMessages({
   scope,
   context,
   seat,
+  initialRoot = "",
+  frame,
 }: Readonly<{
   scope: MessengerScope;
   context: MessengerContext;
   seat: string;
+  initialRoot?: string;
+  frame?: (aside: ReactNode, body: ReactNode) => ReactNode;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const [reviewed, Reviewed] = useState(context.audience_key);
-  const [root, Root] = useState("");
-  const current = useMessengerConversation(
-    scope,
-    context.conversation.id,
-    false,
-  );
+  const [reviewed, setReviewed] = useState(context.audience_key);
+  const [root, setRoot] = useState(initialRoot);
+  const changed = reviewed !== context.audience_key;
   const query = useMessengerMessages(
     scope,
     context.conversation.id,
@@ -53,29 +49,20 @@ export function MessengerMessages({
       ? 60000
       : 15000,
   );
-  return (
+
+  const aside = (
+    <MessengerAudience
+      scope={scope}
+      context={context}
+      changed={changed}
+      onReview={() => setReviewed(context.audience_key)}
+    />
+  );
+  const body = (
     <div className="messenger-conversation">
-      <MessengerAudience
-        scope={scope}
-        context={context}
-        refreshing={query.isFetching || current.isFetching}
-        onRefresh={() => {
-          void query.refetch();
-          void current.refetch();
-        }}
-        changed={reviewed !== context.audience_key}
-        onReview={() => Reviewed(context.audience_key)}
-      />
-      {query.dataUpdatedAt > 0 && (
-        <p className="t-caption">
-          {t("messenger.lastChecked", {
-            at: formatDateTime(
-              new Date(query.dataUpdatedAt).toISOString(),
-              locale,
-              zone,
-            ),
-          })}
-        </p>
+      {changed && <p role="status">{t("messenger.audienceChanged")}</p>}
+      {context.conversation.external && (
+        <p>{t("messenger.externalAudience")}</p>
       )}
       <MessengerThread
         key={root}
@@ -83,11 +70,20 @@ export function MessengerMessages({
         context={context}
         seat={seat}
         root={root}
-        onRoot={Root}
-        audienceReviewed={reviewed === context.audience_key}
+        onRoot={setRoot}
+        canLeaveThread={root !== initialRoot}
+        audienceReviewed={!changed}
         query={query}
       />
     </div>
+  );
+  return frame ? (
+    frame(aside, body)
+  ) : (
+    <>
+      {aside}
+      {body}
+    </>
   );
 }
 
@@ -97,6 +93,7 @@ function MessengerThread({
   seat,
   root,
   onRoot,
+  canLeaveThread,
   audienceReviewed,
   query,
 }: Readonly<{
@@ -105,6 +102,7 @@ function MessengerThread({
   seat: string;
   root: string;
   onRoot: (id: string) => void;
+  canLeaveThread: boolean;
   audienceReviewed: boolean;
   query: ReturnType<typeof useMessengerMessages>;
 }>) {
@@ -113,6 +111,7 @@ function MessengerThread({
   const pagination = useMessengerPage();
   const [frozen, Frozen] = useState<MessengerPage | null>(null);
   const [pages, Pages] = useState<MessengerPage[]>([]);
+  const [lastSent, setLastSent] = useState("");
   const box = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ height: number; top: number } | null>(null);
   const snapshot = frozen ?? query.data;
@@ -170,17 +169,7 @@ function MessengerThread({
   ]);
   return (
     <div className="messenger-conversation">
-      <MessengerOutcome
-        scope={scope}
-        conversation={conversation.id}
-        root={root}
-        supportsDraft={conversation.supports_outcome_draft}
-        messageIds={messages
-          .filter((message) => !message.deleted)
-          .slice(-100)
-          .map((message) => message.id)}
-      />
-      {root && (
+      {canLeaveThread && (
         <Button onClick={() => onRoot("")}>{t("messenger.back")}</Button>
       )}
       {query.isError && retainSnapshot && (
@@ -215,6 +204,10 @@ function MessengerThread({
             {messages.map((message) => (
               <MessengerMessageRow
                 key={message.id}
+                justSent={
+                  message.id === lastSent &&
+                  message.author === context.sender.id
+                }
                 message={message}
                 context={context}
                 root={root}
@@ -251,7 +244,8 @@ function MessengerThread({
         draftKey={draftKey}
         readable={!query.isError || retainSnapshot}
         reviewed={audienceReviewed}
-        onSent={() => {
+        onSent={(message) => {
+          setLastSent(message);
           Frozen(null);
           Pages([]);
           void query.refetch();
@@ -266,7 +260,9 @@ function MessengerMessageRow({
   context,
   root,
   onRoot,
+  justSent,
 }: Readonly<{
+  justSent: boolean;
   message: MessengerPage["messages"][number];
   context: MessengerContext;
   root: string;
@@ -291,6 +287,7 @@ function MessengerMessageRow({
         <time dateTime={message.at}>
           {formatDateTime(message.at, locale, zone)}
         </time>
+        {justSent && <span>{t("messenger.sent")}</span>}
       </div>
       <div className="messenger-message-text">
         <NoteMarkdown
@@ -332,7 +329,7 @@ function MessengerWriting({
   draftKey: string;
   readable: boolean;
   reviewed: boolean;
-  onSent: () => void;
+  onSent: (message: string) => void;
 }>) {
   const t = useT();
   if (!readable || !reviewed) return null;

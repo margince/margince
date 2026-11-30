@@ -42,6 +42,9 @@ const (
 )
 
 // Link is one record's channel.
+// PostReviewRequired records that channel confirmation has left automatic posting paused.
+const PostReviewRequired = "posting_review_required"
+
 type Link struct {
 	WorkspaceName       string
 	CardPaused          bool
@@ -67,6 +70,7 @@ type Link struct {
 	BackfillRequested   bool
 	ReadDisabled        bool
 	PostDisabled        bool
+	postError           *string
 	ReadSince           *time.Time
 	Status              string
 	Version             int64
@@ -119,14 +123,19 @@ func (s *Store) WithVault(vault func() keyvault.Vault) *Store {
 	return s
 }
 
+// NeedsPostingReview keeps the saved preference apart from its current suspension.
+func (l Link) NeedsPostingReview() bool {
+	return l.postError != nil && *l.postError == PostReviewRequired
+}
+
 const linkColumns = `id, connection_id, provider, channel_slug, channel_name, deal_id, project_id, verbosity,
-	coalesce(card_message_id, ''), coalesce(card_fingerprint, ''), history_cursor, backfill_requested, status, version, created_at, company_id, read_disabled, post_disabled, read_since, message_detail,coalesce(root_id,''),include_history,post_supported,native_identity,card_paused,coalesce(card_generation::text,'')`
+	coalesce(card_message_id, ''), coalesce(card_fingerprint, ''), history_cursor, backfill_requested, status, version, created_at, company_id, read_disabled, post_disabled, read_since, message_detail,coalesce(root_id,''),include_history,post_supported,native_identity,card_paused,coalesce(card_generation::text,''),last_post_error`
 
 func scanLink(row pgx.Row) (Link, error) {
 	var l Link
 	err := row.Scan(&l.ID, &l.ConnectionID, &l.Provider, &l.ChannelSlug, &l.ChannelName, &l.DealID, &l.ProjectID,
 		&l.Verbosity, &l.CardMessageID, &l.CardFingerprint, &l.HistoryCursor, &l.BackfillRequested,
-		&l.Status, &l.Version, &l.CreatedAt, &l.CompanyID, &l.ReadDisabled, &l.PostDisabled, &l.ReadSince, &l.storedMessageDetail, &l.RootID, &l.IncludeHistory, &l.PostSupported, &l.NativeIdentity, &l.CardPaused, &l.CardGeneration)
+		&l.Status, &l.Version, &l.CreatedAt, &l.CompanyID, &l.ReadDisabled, &l.PostDisabled, &l.ReadSince, &l.storedMessageDetail, &l.RootID, &l.IncludeHistory, &l.PostSupported, &l.NativeIdentity, &l.CardPaused, &l.CardGeneration, &l.postError)
 	switch {
 	case l.storedMessageDetail != nil:
 		l.MessageDetail = *l.storedMessageDetail
@@ -190,5 +199,6 @@ func auditImage(l Link) map[string]any {
 		"message_detail": l.storedMessageDetail,
 		"status":         l.Status,
 		"read_disabled":  l.ReadDisabled, "post_disabled": l.PostDisabled,
+		"posting_review_required": l.NeedsPostingReview(),
 	}
 }

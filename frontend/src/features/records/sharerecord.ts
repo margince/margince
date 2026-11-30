@@ -5,12 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { RecordType } from "../../components/share.parts";
 import { useCanWrite } from "../../lib/capability";
 import { problemStatus, SHOWN_REFUSALS } from "../../lib/problem";
-import { recordRead } from "../../lib/recordread";
 import {
   useActionRefusal,
   useKindWriteRefusal,
   useMeSettled,
 } from "../../lib/writerefusal";
+import { recordRead } from "./recordread";
 
 export type ShareStanding =
   | Readonly<{ state: "pending" }>

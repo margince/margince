@@ -50900,7 +50900,7 @@ components:
       additionalProperties: false
       required: [pending_conversations, failed_conversations, pending_crm_updates, unconfirmed_deliveries]
       properties:
-        delivery_error: { type: [string, 'null'], enum: [audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null], x-extensible-enum: true }
+        delivery_error: { type: [string, 'null'], enum: [posting_review_required, audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null], x-extensible-enum: true }
         notifications_delayed: { type: boolean, description: Teams push notifications need recovery; periodic source reads continue independently. }
         coverage_at: { type: [string, 'null'], format: date-time, description: Metadata discovery checked through this time. Pending recaps are reported separately. }
         last_error: { type: [string, 'null'], enum: [history_profile, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null], x-extensible-enum: true }
@@ -51079,6 +51079,11 @@ components:
       required: [available, user_id]
       properties:
         available: { type: boolean }
+        unavailable_reason:
+          type: string
+          enum: [connect_account, missing_source, access_lost, source_changed]
+          x-extensible-enum: true
+          description: The recovery reason, without identifying any private source.
         user_id: { type: string, format: uuid }
         url: { type: string, maxLength: 8192 }
         valid_until: { type: string, format: date-time }

@@ -128,6 +128,11 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
+    messenger: [
+      "messenger.verb",
+      "messenger.myAccounts",
+      "messenger.setupDetails",
+    ],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
@@ -279,7 +284,6 @@ export const SETTINGS_SECTIONS = {
     telegram: [
       "settings.part.integrations.telegram",
       "messenger.serviceTitle",
-      "messenger.myAccounts",
       "messenger.apps",
       "messenger.setupDetails",
       "channelProfile.distribution",
