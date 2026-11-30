@@ -41,7 +41,7 @@ func TestTheToolRoleMatrixCoversEveryServedAction(t *testing.T) {
 		}
 	}
 	served := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.Unlisted {
 			continue
 		}

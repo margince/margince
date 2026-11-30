@@ -49,7 +49,7 @@ func TestReadingAPartnerStaysOpenToAgents(t *testing.T) {
 // carries no tier. The tool's argument list and the request type generated from the
 // contract both leave out everything commercial.
 func TestTheAgentPartnerSetUpCannotCarryATier(t *testing.T) {
-	spec, registered := NewRegistry(nil, SendPath{}).Spec("set_up_partner")
+	spec, registered := servedSurface(t).Spec("set_up_partner")
 	if !registered {
 		t.Fatal("set_up_partner is not registered")
 	}

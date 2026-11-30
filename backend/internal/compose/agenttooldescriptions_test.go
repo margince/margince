@@ -26,6 +26,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/agents"
@@ -372,8 +373,15 @@ func specsNamed(t *testing.T, names []string) []mcp.ToolSpec {
 // which is an installation's own arithmetic to do.
 func servedSurface(t *testing.T) *agents.Registry {
 	t.Helper()
-	return NewRegistry(nil, SendPath{})
+	if len(composedToolNames()) > 0 {
+		t.Fatal("servedSurface is the registry without extension tools; a test that composes some builds its own")
+	}
+	return servedRegistry()
 }
+
+// servedRegistry is built once per test binary for the tests that only read it.
+// Specs, Spec and ListedSpecs hand each caller its own copy of every spec.
+var servedRegistry = sync.OnceValue(func() *agents.Registry { return NewRegistry(nil, SendPath{}) })
 
 // toolsListDescriptions is what an MCP client is actually served, read off a
 // real request to the real hosted handler — not off the helper the console also

@@ -4,12 +4,14 @@
 package auth
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -93,9 +95,19 @@ func TestAProjectCannotHoldAnOwnerRow(t *testing.T) {
 // once accepted.
 func tablesWhoseCheckAdmitsOwner(t *testing.T) []string {
 	t.Helper()
+	tables, err := ownerAdmittingTables()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return slices.Clone(tables)
+}
+
+// ownerAdmittingTables reads the migrations once per test binary: two tests ask,
+// and each read takes seconds.
+var ownerAdmittingTables = sync.OnceValues(func() ([]string, error) {
 	entries, err := os.ReadDir(coreMigrationsDir)
 	if err != nil {
-		t.Fatalf("reading %s: %v", coreMigrationsDir, err)
+		return nil, fmt.Errorf("reading %s: %w", coreMigrationsDir, err)
 	}
 	names := make([]string, 0, len(entries))
 	for _, e := range entries {
@@ -112,7 +124,7 @@ func tablesWhoseCheckAdmitsOwner(t *testing.T) []string {
 		path := filepath.Join(coreMigrationsDir, name)
 		raw, err := os.ReadFile(path) // #nosec G304 -- a *.up.sql name from the trusted migrations tree, test-only
 		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
+			return nil, fmt.Errorf("reading %s: %w", path, err)
 		}
 		// Through the renames the migrations themselves declare, so a CHECK on a
 		// table since renamed is filed under the name the predicate beside it uses.
@@ -137,8 +149,8 @@ func tablesWhoseCheckAdmitsOwner(t *testing.T) []string {
 		}
 	}
 	sort.Strings(out)
-	return out
-}
+	return out, nil
+})
 
 // createTableHeader opens a CREATE TABLE body; the table name is the capture.
 var createTableHeader = regexp.MustCompile(`(?is)CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\(`)
