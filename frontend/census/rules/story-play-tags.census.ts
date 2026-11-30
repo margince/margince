@@ -215,7 +215,7 @@ export const untaggedKeys = (census: PlayCensus): string[] =>
 
 // The waiver list's length. It may only fall: a change that tags a play
 // removes its line and lowers this number with it.
-export const WAIVED_PLAYS = 1074;
+export const WAIVED_PLAYS = 813;
 
 /** Every finding over a census, once the waiver list's text is applied. */
 export function playFindings(

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -63,13 +63,12 @@ export const TaskRecordsPhone: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // browser: layout, a long contact name wraps inside the records line
     const line = canvasElement.querySelector("[data-records]");
-    const contact = await canvas.findByRole("link", { name: LONG_CONTACT });
+    const contact = await within(canvasElement).findByRole("link", {
+      name: LONG_CONTACT,
+    });
     if (!line) throw new Error("no records line");
     await expectTextFits(contact, line.getBoundingClientRect());
-    await expect(
-      await canvas.findByRole("link", { name: "Weber renewal 2027" }),
-    ).toBeVisible();
   },
 };

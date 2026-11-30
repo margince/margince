@@ -308,7 +308,7 @@ func TestOnlyASameSubjectReplyToTheSenderAnswers(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			o := setupOwed(t)
 			o.contact(t, "Pat Buyer", "pat@customer.example")
-			subject := "Quote " + ids.NewV7().String()[:8]
+			subject := "Quote " + ids.NewV7().String()[24:]
 			asked := o.customerWrites(t, "pat@customer.example", subject, o.now.Add(-3*time.Hour))
 			answerAttempt(o, subject)
 			if !o.unanswered(t, asked) {

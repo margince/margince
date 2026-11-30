@@ -196,7 +196,7 @@ func scenarios() []scenario {
 			}
 		}},
 		{"website save", "company", func(t *testing.T, e *integration.Env) ids.UUID {
-			website := "https://home-a-" + ids.NewV7().String()[:8] + ".test"
+			website := "https://home-a-" + ids.NewV7().String()[24:] + ".test"
 			saved, err := e.Contacts.SaveCompany(adminWithSettings(e), contacts.SaveCompanyInput{DisplayName: "Own House", Website: &website})
 			if err != nil {
 				t.Fatalf("save the company: %v", err)
@@ -232,7 +232,7 @@ func scenarios() []scenario {
 			}
 		}},
 		{"signature number", "contact", func(t *testing.T, e *integration.Env) ids.UUID {
-			id, _ := seedMail(t, e, "sig-"+ids.NewV7().String()[:8]+"@example.test", "Best,\nMail Contact\nCTO\n+49 30 7654321")
+			id, _ := seedMail(t, e, "sig-"+ids.NewV7().String()[24:]+"@example.test", "Best,\nMail Contact\nCTO\n+49 30 7654321")
 			setPhones(t, e, id, contactPhone("+4930111001"))
 			setPhones(t, e, id, contactPhone("+4930111002"))
 			return id
