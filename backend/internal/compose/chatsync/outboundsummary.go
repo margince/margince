@@ -56,12 +56,17 @@ func (w *Flusher) outboundSummary(ctx context.Context, link chatlinks.Link, reco
 	if err != nil {
 		return "", err
 	}
-	parts := []string{reply.Summary}
-	if len(reply.Decisions) > 0 {
-		parts = append(parts, "Decisions: "+strings.Join(reply.Decisions, "; "))
+	summary, lists := recapContent(reply)
+	decisions, questions := lists[0], lists[1]
+	var parts []string
+	if summary != "" {
+		parts = append(parts, summary)
 	}
-	if len(reply.OpenQuestions) > 0 {
-		parts = append(parts, "Open questions: "+strings.Join(reply.OpenQuestions, "; "))
+	if len(decisions) > 0 {
+		parts = append(parts, "Decisions: "+strings.Join(decisions, "; "))
+	}
+	if len(questions) > 0 {
+		parts = append(parts, "Open questions: "+strings.Join(questions, "; "))
 	}
 	return strings.Join(parts, "\n"), nil
 }

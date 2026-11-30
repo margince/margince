@@ -104,7 +104,9 @@ it("shows a confirmed account with its hidden number and removes it", async () =
   ];
   const user = userEvent.setup();
   show();
-  expect(await screen.findByText("Confirmed: …4821")).toBeInTheDocument();
+  expect(
+    await screen.findByText("Confirmed for forwarding: …4821"),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Remove" }));
   await waitFor(() =>
     expect(sent).toContainEqual({

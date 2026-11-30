@@ -106,7 +106,7 @@ src/features/automations/automations.instances.test.tsx	3ee1fa9dfb592137e56e d76
 src/features/automations/automations.refusal.test.tsx	08acd36f4452a8aeef6a 08acd36f4452a8aeef6a
 src/features/automations/automations.renewal.test.tsx	261c0c90fc67e4fcbe18
 src/features/automations/automations.stories.tsx	261c0c90fc67e4fcbe18
-src/features/automations/automations.test.tsx	09ddff492df196d50783 261c0c90fc67e4fcbe18 35c4b302b2f838996d21 d004cc3978889274073a f0fa48f16ac4504ee4c0
+src/features/automations/automations.test.tsx	09ddff492df196d50783 35c4b302b2f838996d21 d004cc3978889274073a f0fa48f16ac4504ee4c0
 src/features/automations/extension-access.test.tsx	3b7bbc950af8084d1aee 61d62b4c12e84b5914ad
 src/features/automations/oauth-app.test.tsx	2e0ff564164f5acdc7e7 4ab6629a28d776410925 65ca1d551a71145aca1e 8119b5e328f89d6a8991 b985b265339eb326d841 c989a24fc9671e6f590b db2a732b3f507c2ee30a
 src/features/automations/oauthconsent.stories.tsx	606b73bf7e3ea43b0d49

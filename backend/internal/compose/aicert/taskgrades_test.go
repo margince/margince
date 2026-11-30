@@ -77,6 +77,7 @@ func loadGradeTrees(t *testing.T) gradeTrees {
 // The committed table is what the committed corpus, census and records give.
 // A re-run or a prompt edit that moves a grade fails here until `make gen`.
 func TestTheTaskGradeTableIsCurrent(t *testing.T) {
+	t.Parallel()
 	trees := loadGradeTrees(t)
 	want, err := RenderTaskGrades(trees.rows)
 	if err != nil {
@@ -106,13 +107,15 @@ func TestTheTaskGradeTableIsCurrent(t *testing.T) {
 // grades a preset's first rung by PresetRungs. Under every committed preset the
 // two agree task by task. Otherwise an admin reads two grades for one setup.
 func TestSettingsGradesEveryPresetLikeTheReport(t *testing.T) {
+	t.Parallel()
 	trees := loadGradeTrees(t)
+	readiness, err := ReadPresetReadiness(context.Background(), trees.corpus, trees.census, trees.records)
+	if err != nil {
+		t.Fatalf("stamping the corpus: %v", err)
+	}
 	compared := 0
 	for file, cfg := range trees.presets {
-		rungs, err := PresetRungs(context.Background(), cfg, trees.corpus, trees.census, trees.records)
-		if err != nil {
-			t.Fatalf("preset %s: %v", file, err)
-		}
+		rungs := PresetRungs(cfg, readiness)
 		routes := map[string]*ai.Certification{}
 		for _, row := range ai.FeatureRoutes(cfg, cfg, ai.BandNormal) {
 			if row.Certification != nil {

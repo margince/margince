@@ -194,7 +194,7 @@ export const en = {
     "Home groups invoices past this age at the bottom. It starts at 365 days. Company totals stay the same.",
   "payments.ageRefusal": "Enter a whole number from 1 to 3,650 days.",
   "messenger.deliveryPending":
-    "This delivery is still in progress. Check its receipt before starting another attempt.",
+    "Still sending. Check send status before starting again.",
   "messenger.accessWorkspace":
     "This is a public channel. Colleagues who have not joined can also read it.",
   "messenger.accessTeam": "Team channel: the full team can read.",
@@ -215,19 +215,19 @@ export const en = {
   "messenger.teamMatches":
     "All verified assigned members are in this conversation.",
   "messenger.messageRequired": "Write a message before sending.",
-  "channelDelivery.copyDetails": "Provider copy details",
+  "channelDelivery.copyDetails": "Earlier posts",
   "channelDelivery.review": "Delivery history",
   "channelDelivery.cardPaused": "Overview card updates are paused",
   "channelDelivery.cardPausedHelp":
-    "An overview card had no confirmed receipt. Other eligible CRM updates can continue. A previous card may still exist in the channel.",
+    "Check the channel for the earlier overview card. Other CRM posts can still go out.",
   "channelDelivery.restart": "Create a new overview card",
   "channelDelivery.restartTitle": "Create one new overview card",
   "channelDelivery.title": "Review uncertain delivery",
   "channelDelivery.skip": "Skip these retries",
   "channelDelivery.restartWarning":
-    "A previous overview card may still exist. This creates one new card and resumes its automatic updates. It does not edit or remove the unconfirmed copy.",
+    "The earlier card may still be in the channel. This posts a new card and resumes automatic card updates.",
   "channelDelivery.help":
-    "Check the channel before retrying. A previous copy may still arrive. Skipping stops retries for the selected updates.",
+    "Check the channel before retrying. A previous post may still arrive.",
   "channelDelivery.linkChanged":
     "The linked channel changed. Close this review and open it again.",
   "channelDelivery.reviewFirst":
@@ -239,9 +239,9 @@ export const en = {
   "channelDelivery.updates_other": "CRM updates: {count}",
   "channelInstall.slackReader":
     "The shared Slack bot reads channel history and replies using its own permissions. Add the bot to each linked channel. Personal Messenger consent is separate.",
-  "channelProfile.distribution": "Slack app distribution",
+  "channelProfile.distribution": "Slack app type",
   "channelProfile.declaration":
-    "Choose how this app is distributed. Margince records your declaration and the documented history limits when you install or reconnect it.",
+    "Choose how this Slack app is distributed. Margince uses that to apply Slack’s history limits.",
   "channelProfile.internal": "Internal Slack app",
   "channelProfile.marketplace": "Slack Marketplace app",
   "channelProfile.nonMarketplace": "Commercial app outside Slack Marketplace",
@@ -249,9 +249,9 @@ export const en = {
   "channelProfile.missing":
     "History limits have not been confirmed for this installation.",
   "channelProfile.reconnect":
-    "Ask an administrator to reconnect the shared Slack bot, confirm the app distribution and approve the listed bot permissions. Add the bot to each linked channel. Complete summaries need confirmed access and supported history limits.",
+    "Ask an administrator to reconnect the Slack bot, confirm the app type and approve its permissions. Add the bot to each linked channel.",
   "channelProfile.unsupported":
-    "This app has reduced history limits. Complete automatic summaries and immediate outcome drafts are unavailable. Personal Messenger reads must wait between requests; permitted sends remain available.",
+    "Slack limits how often this app can read messages. Automatic channel recaps are off. Reading in Messenger may take longer.",
   "channelProfile.limits":
     "History: {history} requests/minute, {historyPage} messages/page. Threads: {replies} requests/minute, {repliesPage} messages/page.",
   "channelProfile.provenance":
@@ -18550,18 +18550,24 @@ export const en = {
   "account.pictureEdit": "Edit profile picture",
   "account.pictureSaved": "Picture saved",
   "account.pictureRemoved": "Picture removed",
-  "account.chatWhatsapp": "WhatsApp account",
-  "account.chatTelegram": "Telegram account",
-  "account.chatZalo": "Zalo account",
+  "account.chatWhatsapp": "Your WhatsApp account",
+  "account.chatTelegram": "Your Telegram account",
+  "account.chatZalo": "Your Zalo account",
+  "account.chatGroup": "Verify your chat accounts for forwarding",
+  "account.chatGroupHelp":
+    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. Confirming an account does not connect it to Margince or sync its chats.",
+  "account.chatAdminLink":
+    "Administrators set up the company accounts (WhatsApp Business, Telegram Business and Zalo Official Account) under Settings → Integrations → Messaging accounts.",
+  "account.chatAdminOpen": "Open Messaging accounts",
   "account.chatZaloSubmissionHelp":
     "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
   "account.chatHelp":
-    "Confirm your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
+    "Confirm that you forward from your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":
     "Send this code as a message from your {network} account to a company {network} account within 10 minutes: {code}",
   "account.chatWaiting":
     "A code is waiting. Send it from your {network} account to a company {network} account, or start again for a new one.",
-  "account.chatConfirmed": "Confirmed: {account}",
+  "account.chatConfirmed": "Confirmed for forwarding: {account}",
   "account.chatConfirm": "Confirm with a code",
   "account.chatRemove": "Remove",
   "account.chatRemoved": "Account removed",
@@ -25536,10 +25542,10 @@ export const en = {
   "messenger.sendProblem": "Your message could not be confirmed",
   "messenger.failed": "The message was not sent. Your draft is still here.",
   "messenger.checkDelivery":
-    "Delivery is unconfirmed. Check the receipt before sending again.",
-  "messenger.checkReceipt": "Check receipt",
+    "Check the conversation before sending again. The message may already be there.",
+  "messenger.checkReceipt": "Check send status",
   "messenger.sent": "Sent",
-  "messenger.accepted": "Accepted by provider",
+  "messenger.accepted": "Sent to the messaging app",
   "messenger.send": "Send",
   "messenger.audienceUnknown":
     "The full audience cannot be verified. Sending is unavailable.",
@@ -25569,10 +25575,10 @@ export const en = {
   "messenger.deleted": "Message deleted",
   "messenger.edited": "Edited",
   "messenger.failureAccess":
-    "Check conversation access and app permissions in your messaging app. An administrator may need to renew consent.",
+    "Check your access in the messaging app. An admin may need to renew app consent.",
   "messenger.slackPlan":
-    "Confirm how your Slack app is distributed. This reading plan also applies to personal Messenger without a shared bot.",
-  "messenger.chooseSlackPlan": "Choose the actual app distribution",
+    "The Slack app type sets how often Messenger can read messages, even without a shared bot.",
+  "messenger.chooseSlackPlan": "Choose the Slack app type",
   "messenger.disconnectServiceBody":
     "Disconnect this service and its personal accounts, and end its channel links. History stays. Choose a service before connecting again.",
   "messenger.loading": "Loading conversation…",
@@ -25580,7 +25586,7 @@ export const en = {
   "messenger.more": "Load more",
 
   "messenger.connect": "Connect my account",
-  "messenger.settings": "Messaging provider settings",
+  "messenger.settings": "Messenger sign-in",
   "messenger.connectProblem": "Account connection could not start",
   "oauthApp.slack.title": "Slack app",
   "oauthApp.slack.sub": "The app behind native Slack messaging.",
@@ -25589,7 +25595,7 @@ export const en = {
   "oauthApp.slack.clientIdPlaceholder": "Slack client ID",
   "oauthApp.slack.removeConfirmTitle": "Remove the Slack app?",
   "oauthApp.slack.removeConfirmBody":
-    "Participant accounts need this app to connect and renew consent.",
+    "This app is required to connect Slack accounts and renew access.",
   "oauthApp.slack.save": "Save Slack app",
   "oauthApp.slack.removeSecret": "The stored app secret is deleted.",
   "oauthApp.slack.removeUsedBy":
@@ -25612,7 +25618,7 @@ export const en = {
   "oauthApp.drawer.slack.step1Link": "Open Slack app console",
   "oauthApp.drawer.slack.scopesTitle": "Allow participant messaging",
   "oauthApp.drawer.slack.scopesBody":
-    "Under “OAuth & Permissions”, configure the participant scopes shown in Messaging providers. Each person grants access with Connect my account.",
+    "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
   "oauthApp.redirect.messenger_connect": "Messenger account",
@@ -25620,12 +25626,23 @@ export const en = {
   "messenger.disconnectTitle": "Disconnect this messaging account?",
   "messenger.disconnectBody":
     "Messenger stops reading and sending through your account. Existing provider conversations remain with their participants.",
-  "messenger.myAccounts": "Your Messenger account",
+  "messenger.teamGroupAnswer":
+    "One service for your company. Messenger and channel links use it. Its shared setup follows the choice.",
+  "messenger.customerGroup": "Customer messaging",
+  "messenger.customerGroupAnswer":
+    "The business accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.serviceChoice": "Company service",
+  "messenger.signInTitle": "Messenger sign-in",
+  "messenger.signInHelp":
+    "Signing in authorizes Messenger to read and send messages as you through the service your company chose. Company setup stays under Settings → Integrations.",
+  "messenger.signInNoService":
+    "Your company has not chosen a messaging service yet. An administrator chooses it under Settings → Integrations → Messaging accounts.",
+  "messenger.companySetup": "Company messaging setup",
   "messenger.apps": "Messaging apps",
   "messenger.setupDetails": "Account setup details",
-  "messenger.appReady": "The app is configured for participant consent.",
+  "messenger.appReady": "Ready to connect accounts.",
   "messenger.appMissing":
-    "An administrator needs to complete app setup before accounts can connect.",
+    "An administrator must finish setting up the app first.",
   "messenger.participantScopes": "Required participant permissions",
   "messenger.teamsTenant":
     "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
@@ -25633,21 +25650,21 @@ export const en = {
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",
   "messenger.newAttemptWarning":
-    "Check the conversation for your previous message. A new send may duplicate it. Your text stays here for editing.",
+    "Check the conversation first. Sending again may create a duplicate.",
   "messenger.noTeam":
     "No owner or team assignments on this record yet. Choose people or a channel.",
   "messenger.failureReconnect":
     "Reconnect the account before sending again. Your draft is kept.",
   "messenger.failureUnavailable":
-    "This conversation is unavailable. Choose another destination. Your draft is kept.",
+    "This conversation is unavailable. Your draft is still here.",
   "messenger.failureReview":
-    "Review the recipients and message. The provider rejected this send.",
+    "The messaging app rejected the message. Check the recipients and message.",
   "messenger.failureUnsupported":
-    "This provider cannot send to the selected destination.",
+    "The messaging app cannot send to this conversation.",
   "messenger.failureAuthorization":
-    "Your access changed before sending. Reopen the conversation and review the recipients.",
+    "Your access changed. Reopen the conversation and review who can read it.",
   "messenger.failureRate":
-    "The provider asked Margince to wait. Your draft is kept.",
+    "The messaging app is limiting sends. Your draft is still here.",
   "messenger.retryAfter": "You can send again after {at}.",
   "messenger.audienceCount_one": "{count} member",
   "messenger.audienceCount_other": "{count} members",
@@ -25663,33 +25680,32 @@ export const en = {
   "messenger.accountMenu": "Messaging account",
   "channelLink.detailBrief": "Brief",
   "channelLink.detailFull": "Full",
-  "channelLink.coverageThrough":
-    "Conversation discovery checked through {at}. Pending recaps are listed below.",
-  "channelLink.notificationsDelayed": "Channel notifications need recovery",
+  "channelLink.coverageThrough": "Channel checked through {at}.",
+  "channelLink.syncDetails": "Sync details",
+  "channelLink.notificationsDelayed": "Channel updates are delayed",
   "channelLink.notificationsPolling":
-    "Periodic source checks continue. New messages may take longer to appear while the connection recovers.",
+    "Margince still checks the channel for new messages.",
   "channelLink.conversationQueue":
-    "Recaps pending: {pending}. Conversations needing another attempt: {failed}.",
+    "Recaps waiting ({pending}). Conversations to check again ({failed}).",
   "channelLink.syncNeedsAttention": "Some channel updates are waiting",
   "channelLink.outboundQueue_one": "CRM updates waiting to be sent: {count}.",
   "channelLink.outboundQueue_other": "CRM updates waiting to be sent: {count}.",
-  "channelLink.deliveryUnconfirmed": "Channel delivery is unconfirmed",
+  "channelLink.deliveryUnconfirmed": "Unconfirmed CRM posts",
   "channelLink.deliveryUnconfirmedHelp":
-    "A provider did not confirm delivery. Margince will not automatically resend this post. Open the channel to check what arrived.",
+    "Open the channel to see which posts arrived. These posts are never resent automatically.",
   "channelLink.sourceIncomplete":
-    "An update is waiting because the complete source message is unavailable. Other eligible updates can continue. Check the original activity and its capture status.",
-  "channelLink.sourceTooLong":
-    "A conversation exceeds the complete-read limit. It has not been summarized in part. Other conversations continue syncing.",
+    "Check the original activity. Margince needs the full message to post this update.",
+  "channelLink.sourceTooLong": "This conversation is too long to summarize.",
   "channelLink.summaryWaiting":
-    "A summary is waiting for the configured AI model. Its source has not been marked as summarized.",
+    "The AI model is unavailable. The recap is still queued.",
   "channelLink.providerWaiting":
-    "The provider asked Margince to wait. Sync will resume after its retry window.",
+    "Sync will resume when the messaging app allows it.",
   "channelLink.sourceAccessLost":
-    "Margince cannot currently read the linked source. Check the app installation and channel membership.",
+    "Check whether the shared bot is still in the channel and has access.",
   "channelLink.sourceChanged":
-    "The source changed during processing. Margince will read it again before saving a recap.",
+    "The conversation changed. Margince will read it again.",
   "channelLink.sourceUnavailable":
-    "A complete source read is temporarily unavailable. Existing recaps are kept and the conversation will be checked again.",
+    "Margince could not read the full conversation. It will try again.",
   "timeline.chatSummary.connectSource": "Connect Messenger to open the source",
   "timeline.chatSummary.sourceNoAccess":
     "You no longer have access to the original message.",
@@ -25698,17 +25714,23 @@ export const en = {
   "timeline.chatSummary.sourceChecking": "Checking source access…",
   "timeline.chatSummary.sourceUnavailable":
     "Source access could not be verified.",
-  "channelEnded.title": "Sync ended {at}",
-  "channelEnded.retention":
-    "Eligible History remains under its existing access and retention rules. No channel changes after the last coverage time are reflected here.",
-  "channelEnded.read": "Channel coverage through {at}.",
-  "channelEnded.noRead": "No successful channel coverage was recorded.",
-  "channelEnded.posted": "Last confirmed CRM update: {at}.",
-  "channelEnded.noPost": "No confirmed CRM update was recorded.",
-  "channelEnded.copies":
-    "Provider update messages retained: {retained}. Messages confirmed rewritten without withdrawn content: {redacted}. This does not confirm removal of other copies.",
-  "channelEnded.action":
-    "Provider-side review is needed: {withdrawals} unverified withdrawals and {unknown} unconfirmed deliveries. Check the channel before taking further action.",
+  "channelEnded.endedAt": "Sync ended on {at}.",
+  "channelEnded.retained_one": "{count} CRM post kept in the channel",
+  "channelEnded.retained_other": "{count} CRM posts kept in the channel",
+  "channelEnded.redacted_one": "{count} CRM post edited to remove content",
+  "channelEnded.redacted_other": "{count} CRM posts edited to remove content",
+  "channelEnded.checkRemovals":
+    "Check whether withdrawn content is still in the channel.",
+  "channelEnded.checkDeliveries": "Check which CRM posts arrived.",
+  "channelEnded.otherCopies": "Other copies may still show the old content.",
+  "channelEnded.title": "Channel sync ended",
+  "channelEnded.retention": "Look for earlier recaps in History.",
+  "channelEnded.read": "Last channel check on {at}.",
+  "channelEnded.noRead": "No channel check completed.",
+  "channelEnded.posted": "Last confirmed CRM post on {at}.",
+  "channelEnded.checkPosts": "Check earlier CRM posts",
+  "channelEnded.checkPreviousPosts":
+    "Check posts from the last {provider} channel",
   "channelPreview.dispactReconnect":
     "Reconnect the shared Dispact bot with permission to read channel members.",
   "channelPreview.dispactAskAdmin":
@@ -25719,15 +25741,15 @@ export const en = {
   "channelPreview.loading": "Checking audience and outgoing content…",
   "channelPreview.thread": "Updates will go into the selected thread.",
   "channelPreview.channel": "Updates will go into this channel.",
-  "channelPreview.audience": "Current human audience",
+  "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
     "Frequency: {frequency}. Message detail: {detail}.",
   "channelPreview.overview": "Current overview card",
-  "channelPreview.updates": "Eligible queued updates",
+  "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":
-    "There are no eligible updates queued. Enabling delivery starts with future changes; it does not replay earlier history.",
+    "No updates ready to post. Turning on CRM posts will share future changes.",
   "channelPreview.excluded":
-    "Some queued updates are excluded from this preview because they cannot be shared with the complete audience.",
+    "Some updates are hidden because not everyone in the channel can read them.",
   "channelHandoff.title": "Review delivery handoff",
   "channelHandoff.noOutgoing":
     "Automatic CRM posts are off or unavailable for this channel. Starting delivery does not turn them on.",
@@ -25748,17 +25770,16 @@ export const en = {
   "channelHandoff.target": "Project target: {at}.",
   "channelHandoff.noTarget": "No project target date is recorded.",
   "channelHandoff.promises": "Open project commitments and dates",
-  "channelHandoff.noPromises":
-    "No readable open project commitments were returned.",
-  "channelHandoff.partial": "Some handoff information is withheld",
+  "channelHandoff.noPromises": "No open commitments you can see.",
+  "channelHandoff.partial": "Limited handoff view",
   "channelHandoff.omitted":
-    "Your permissions exclude some sections. A missing section does not mean there is nothing outstanding.",
+    "Some handoff details need more access. More work may still be open.",
   "channelHandoff.gaps": "Gaps to resolve at handoff",
   "channelInstall.slackHistoryProfile":
     "Channel sync needs Slack’s standard history limits, available to Marketplace-approved apps and internal apps. With the one-request-per-minute limit, complete thread verification stays paused; use an eligible app profile.",
   "channelLink.outboundNeedsAttention": "CRM sharing needs attention",
   "channelLink.audienceNeedsReview":
-    "The channel audience could not be cleared for this record. Automatic sharing is paused. Review channel members and their record access, then use Manage to review delivery again.",
+    "CRM posts are paused. Check who can read the channel and the record, then review posting in Manage.",
   "timeline.filters.chatProvider": "Channel recap source",
   "timeline.filters.allProviders": "All sources",
   "timeline.filters.providerOmitsLimited":
