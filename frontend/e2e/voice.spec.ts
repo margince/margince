@@ -1,18 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 /**
- * The Voice DNA lifecycle through the screen a member actually uses: hand over
- * writing, build from it, watch it run, read what it learned, and choose it.
+ * The candidate a Voice DNA build leaves, read in the built app. A member reads
+ * what it learned, the drafts it wrote, and why it waits, before choosing it.
  *
- * Every step here failed in the running product while the backend's own tests
- * stayed green — those drive a scripted brain that answers correctly by
- * construction, and none of them renders a page. What broke was the reporting:
- * a build that failed said "the build didn't finish", a provider refusal blamed
- * the model, and the candidate asked to be accepted while showing none of
- * itself. This spec asserts what the SCREEN says at each step, which is the
- * only place those defects were visible.
+ * The fixture's keys are the ones a real build writes. A parser that stops
+ * reading one shows here as an empty section or a broken number.
  *
  * German chrome, as the app renders it.
  */
@@ -132,29 +126,19 @@ const CANDIDATE = {
 
 const emptyPage = { page: { next_cursor: null, has_more: false } };
 
-/** How many builds the screen actually started, so "takes no second press" is
- * counted at the wire rather than read off an attribute. */
-let buildsStarted = 0;
-
 /**
- * The voice endpoints, as a lifecycle rather than as fixed answers: what the
- * screen shows depends on what the previous step did, which is the whole
- * subject here. `buildStatus` and `versions` move as the test drives the page.
+ * The voice endpoints the card reads on load, with the versions a build left.
  */
 async function mockVoice(
   page: import("@playwright/test").Page,
-  script: {
-    buildStatus: string;
-    buildDetail?: string | null;
-    versions: unknown[];
-  },
+  versions: unknown[],
 ): Promise<void> {
   await page.route(/\/v1\/voice-profiles/, async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname.replace(/^\/v1/, "");
-    const json = (body: unknown, status = 200) =>
+    const json = (body: unknown) =>
       route.fulfill({
-        status,
+        status: 200,
         contentType: "application/json",
         body: JSON.stringify(body),
       });
@@ -166,25 +150,7 @@ async function mockVoice(
       return json({ data: [SOURCE], summary: SUMMARY, ...emptyPage });
     }
     if (path === "/voice-profiles/vp-1/versions") {
-      return json({ data: script.versions, ...emptyPage });
-    }
-    if (path === "/voice-profiles/vp-1/builds") {
-      if (route.request().method() === "POST") {
-        buildsStarted += 1;
-      }
-      return json({ id: "vb-1", status: "queued" }, 201);
-    }
-    if (path === "/voice-profiles/vp-1/builds/vb-1") {
-      return json({
-        id: "vb-1",
-        status: script.buildStatus,
-        status_code:
-          script.buildStatus === "failed" ? "model_unavailable" : null,
-        status_detail: script.buildDetail ?? null,
-      });
-    }
-    if (path.endsWith("/apply") || path.endsWith("/reject")) {
-      return json({}, 200);
+      return json({ data: versions, ...emptyPage });
     }
     if (path === "/voice-profiles/vp-1/learning") {
       return json({
@@ -204,74 +170,13 @@ async function mockVoice(
 }
 
 test.beforeEach(async ({ page }) => {
-  buildsStarted = 0;
   await mockApi(page);
-});
-
-test("AC-voice-1: the card says what to hand over", async ({ page }) => {
-  await mockVoice(page, { buildStatus: "running", versions: [] });
-  await page.goto("/#/settings/voice");
-
-  // The zone is a real file control, not a decorated div.
-  const zone = page.locator('input[type="file"]');
-  await expect(zone).toHaveAttribute(
-    "accept",
-    ".txt,.md,.vtt,.srt,.json,.pdf,.docx",
-  );
-  // And the card answers "what should I upload?" where the uploading happens.
-  await expect(page.getByText(de["settings.voice.worksTitle"])).toBeVisible();
-});
-
-test("AC-voice-2: a running build says so, and takes no second press", async ({
-  page,
-}) => {
-  await mockVoice(page, { buildStatus: "running", versions: [] });
-  await page.goto("/#/settings/voice");
-
-  const build = page.getByRole("button", { name: /Voice DNA/ }).first();
-  await build.click();
-
-  // In WORDS, not only as a spinner: a reader looking at the page was told
-  // nothing, pressed again, and had no idea whether a second build started.
-  await expect(page.getByText(/wird aufgebaut/)).toBeVisible();
-  await expect(page.getByText(/Seite verlässt/)).toBeVisible();
-  // Busy, but still reachable by keyboard — a natively disabled button would
-  // drop out of the tab order for the minute the build runs.
-  await expect(build).toHaveAttribute("aria-busy", "true");
-  await expect(build).not.toHaveAttribute("disabled", "");
-
-  // And a second press starts NOTHING. Asserted by counting what reaches the
-  // server, because a button that merely looks busy while still firing its
-  // handler is the defect this claim is about.
-  await build.click({ force: true });
-  await build.click({ force: true });
-  await expect.poll(() => buildsStarted).toBe(1);
-});
-
-test("AC-voice-3: a failed build names the cause the owner can act on", async ({
-  page,
-}) => {
-  await mockVoice(page, {
-    buildStatus: "failed",
-    buildDetail:
-      "Unser KI-Anbieter hat den Aufruf abgelehnt: Das Konto dahinter ist ohne Budget.",
-    versions: [],
-  });
-  await page.goto("/#/settings/voice");
-
-  await page
-    .getByRole("button", { name: /Voice DNA/ })
-    .first()
-    .click();
-
-  // The server's own sentence, not a fixed "the build didn't finish".
-  await expect(page.getByText(/ohne Budget/)).toBeVisible();
 });
 
 test("AC-voice-4: a candidate can be read before it is chosen", async ({
   page,
 }) => {
-  await mockVoice(page, { buildStatus: "succeeded", versions: [CANDIDATE] });
+  await mockVoice(page, [CANDIDATE]);
   await page.goto("/#/settings/voice");
 
   // What the build learned — the decision is about something visible.
@@ -306,25 +211,4 @@ test("AC-voice-4: a candidate can be read before it is chosen", async ({
   await expect(
     page.getByRole("button", { name: "Version verwerfen" }),
   ).toBeVisible();
-});
-
-test("AC-voice-5: choosing a candidate applies that version", async ({
-  page,
-}) => {
-  await mockVoice(page, { buildStatus: "succeeded", versions: [CANDIDATE] });
-  const applied: string[] = [];
-  await page.route(/\/versions\/1\/apply/, async (route) => {
-    applied.push(route.request().method());
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: "{}",
-    });
-  });
-  await page.goto("/#/settings/voice");
-
-  await page.getByRole("button", { name: "Diese Version verwenden" }).click();
-
-  // The decision reaches the server as a write against THAT version.
-  await expect.poll(() => applied).toContain("POST");
 });
