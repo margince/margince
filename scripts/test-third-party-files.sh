@@ -151,5 +151,26 @@ run("supplement", sboms, True)
 assert len([item for item in json.loads(s30.read_text())["@graph"] if item.get("type") == "expandedlicensing_ListedLicense"]) == 1
 cdx.write_text(json.dumps({"components": []}))
 assert "omitted copied file" in run("supplement", sboms, False)
+
+for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
+    cdx.write_text(json.dumps({"components": [
+        {"type": "file", "name": name},
+        {"type": "library", "name": "/package/name"},
+    ]}))
+    s22.write_text(json.dumps({"files": [{"fileName": path, "checksums": [{"checksumValue": "1234"}]}]}))
+    s30.write_text(json.dumps({"@graph": [
+        {"type": "software_File", "name": path, "spdxId": "urn:file:mark", "verifiedUsing": [{"hashValue": "1234"}]},
+    ]}))
+    command = ["make", "-s", "--no-print-directory", "-C", str(source),
+               "sbom-normalize", f"SBOM_DIR={sboms}", "SBOM_SRC=.tmp/sbom-src"]
+    subprocess.run(command, check=True)
+    components = json.loads(cdx.read_text())["components"]
+    assert components[0]["name"] == path, components
+    assert components[1]["name"] == "/package/name", components
+    first = [item.read_bytes() for item in (cdx, s22, s30)]
+    subprocess.run(command, check=True)
+    assert first == [item.read_bytes() for item in (cdx, s22, s30)]
+    run("supplement", sboms, True)
+    run("parity", sboms, True)
 print(f"OK: third-party provenance and SBOM licence checks pass {count} cases")
 PY
