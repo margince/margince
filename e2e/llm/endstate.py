@@ -851,6 +851,8 @@ def _channel_problem(session, want, record_id):
     link reads as "<name> (paused)", and a record with no link as (none)."""
     state = _channel_link(session, want, record_id)
     name = (state.get("link") or {}).get("channel_name")
+    if state.get("state") in ("linked", "paused") and not name:
+        raise Unreadable(f"read_details channel_link on {_where(want)} answered a link with no channel name")
     actual = {"linked": name, "paused": f"{name} (paused)"}.get(state.get("state"), "(none)")
     if actual == want.value:
         return ""

@@ -46,9 +46,6 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 			t.Errorf("%s: %+v %v", slug, channel, err)
 		}
 	}
-	if channel, err := canonical.Channel(ctx, "board-room"); err != nil || channel.BotIsMember {
-		t.Errorf("board-room must exist without the bot: %+v %v", channel, err)
-	}
 	located, err := canonical.LocateMessage(ctx, dispacttest.ChannelID("reply-renewal"), dispacttest.TS(2))
 	if err != nil || located.Root != dispacttest.MessageID("reply-renewal", 1) {
 		t.Fatalf("the reply in reply-renewal: %+v %v", located, err)

@@ -839,6 +839,11 @@ class PanelReadersTest(unittest.TestCase):
         self.assertEqual(self.read(none, ['deal "Rheinufer Netzmodernisierung" channel_verbosity=silent']),
                          ['ended with deal "Rheinufer Netzmodernisierung" channel_verbosity=(none), wanted silent'])
 
+    def test_a_link_with_no_channel_name_is_unreadable_not_a_score(self):
+        nameless = {("read_details", "channel_link"): {"state": "linked", "link": {}}}
+        with self.assertRaises(endstate.Unreadable):
+            self.read(nameless, ['deal "Rheinufer Netzmodernisierung" channel=reply-renewal'])
+
     def test_a_channel_is_read_on_a_deal_only(self):
         with self.assertRaisesRegex(ValueError, "channel is read on a deal"):
             endstate.parse('company "Herzog Fertigung GmbH" channel=lobby')

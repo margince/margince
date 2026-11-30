@@ -199,10 +199,11 @@ FAKECHAT_PID=""
 cleanup() {
   if [[ "$KEEP" = "1" ]]; then
     echo "stack left up (DEV_SLUG=$SLUG); stop it with: make dev-stop DEV_SLUG=$SLUG"
+    if [[ -n "$FAKECHAT_PID" ]]; then echo "fake chat left up at ${E2E_LLM_FAKECHAT_URL:-?}; stop it with: kill $FAKECHAT_PID"; fi
   else
     (cd "$ROOT" && make dev-stop DEV_SLUG="$SLUG" >/dev/null 2>&1) || true
+    if [[ -n "$FAKECHAT_PID" ]]; then kill "$FAKECHAT_PID" 2>/dev/null || true; fi
   fi
-  if [[ -n "$FAKECHAT_PID" ]]; then kill "$FAKECHAT_PID" 2>/dev/null || true; fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT

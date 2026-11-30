@@ -32,7 +32,7 @@ type fixture struct {
 }
 
 // load builds the native-mode fake a fixture describes. A channel's kind is
-// private (the bot is in it), public, or without_bot.
+// private, with the bot in it, or public.
 func load(raw []byte) (*dispacttest.Server, error) {
 	var f fixture
 	if err := json.Unmarshal(raw, &f); err != nil {
@@ -48,10 +48,8 @@ func load(raw []byte) (*dispacttest.Server, error) {
 			chat.AddChannel(ch.Slug)
 		case "public":
 			chat.AddPublicChannel(ch.Slug)
-		case "without_bot":
-			chat.AddChannelWithoutBot(ch.Slug)
 		default:
-			return nil, fmt.Errorf("fakechat: channel %q has kind %q, want private, public or without_bot", ch.Slug, ch.Kind)
+			return nil, fmt.Errorf("fakechat: channel %q has kind %q, want private or public", ch.Slug, ch.Kind)
 		}
 		replies := map[int64]int{}
 		for _, m := range ch.Messages {

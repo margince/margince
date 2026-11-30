@@ -25,7 +25,6 @@
       ]
     },
     {"slug": "vorort-ausbau", "kind": "private", "messages": []},
-    {"slug": "lobby", "kind": "public", "messages": []},
-    {"slug": "board-room", "kind": "without_bot", "messages": []}
+    {"slug": "lobby", "kind": "public", "messages": []}
   ]
 }

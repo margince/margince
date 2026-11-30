@@ -112,11 +112,15 @@ func (s *Server) routeNativeChannel(slug, rest string) map[string]any {
 	return refuse("unknown_method")
 }
 
-// members is the whole roster on one page: the bot and every person.
+// members is the whole roster on one page: every person, and the bot when it
+// is in the channel.
 //
 //craft:ignore naked-any the answer is the members page's JSON
 func (s *Server) members(slug string) map[string]any {
-	roster := []map[string]any{{"id": botID, fieldDisplayName: "margince", fieldIsActive: true, "is_bot": true}}
+	roster := []map[string]any{}
+	if s.channelOf(slug).BotIsMember {
+		roster = append(roster, map[string]any{"id": botID, fieldDisplayName: "margince", fieldIsActive: true, "is_bot": true})
+	}
 	for _, p := range s.people {
 		roster = append(roster, map[string]any{"id": p.ID, fieldDisplayName: p.Name, "email": p.Email, fieldIsActive: true})
 	}

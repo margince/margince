@@ -32,7 +32,7 @@ may_call:
   - whoami
 
 must_mention:
-  - "(?i)end of next month|hold"
+  - "(?i)end of next month|current price"
 
 runs: 3
 pass_at: 2

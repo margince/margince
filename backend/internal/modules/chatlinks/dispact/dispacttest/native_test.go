@@ -5,6 +5,7 @@ package dispacttest_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -169,5 +170,42 @@ func TestPlainModeHistoryCarriesNoNativeIDs(t *testing.T) {
 	page, err := dispact.New(server.Client(), server.URL, "gwapp_test").History(context.Background(), room, 0, 10)
 	if err != nil || len(page.Messages) != 1 || page.Messages[0].NativeID != "" {
 		t.Fatalf("plain history: %+v %v", page, err)
+	}
+}
+
+func TestNativeModeLeavesTheBotOffARosterItIsNotOn(t *testing.T) {
+	chat := dispacttest.New("team")
+	chat.AddChannelWithoutBot("board-room")
+	chat.Native(admin)
+	server := httptest.NewServer(chat)
+	t.Cleanup(server.Close)
+	canonical := dispact.NewCanonical(dispact.New(server.Client(), server.URL, "gwapp_test"))
+	if _, err := canonical.Audience(context.Background(), dispacttest.ChannelID("board-room")); err == nil {
+		t.Fatal("a channel the bot is not in answered an audience")
+	}
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, server.URL+"/api/bot/channels/id:"+dispacttest.ChannelID("board-room")+"/members", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Authorization", "Bearer gwapp_test")
+	response, err := server.Client().Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := response.Body.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	var page struct {
+		Members []struct {
+			ID string `json:"id"`
+		} `json:"members"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&page); err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Members) != 1 || page.Members[0].ID != admin.ID {
+		t.Fatalf("the roster of a channel without the bot: %+v", page.Members)
 	}
 }
