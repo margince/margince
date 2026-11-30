@@ -321,10 +321,6 @@ describe("the lines an evidence chip was read from", () => {
   });
 });
 
-// A chip exists to make a claim checkable by a reader. A record reference —
-// the shape the contract documents an evidence source to be — is checkable by
-// the system and by nobody else, so the reader gets the record KIND and the row
-// id stays in the title.
 describe("a collapsed evidence chip", () => {
   it("opens its snippet on a press and puts it away on the next", async () => {
     const user = userEvent.setup();
@@ -359,6 +355,10 @@ describe("a collapsed evidence chip", () => {
   });
 });
 
+// A chip exists to make a claim checkable by a reader. A record reference —
+// the shape the contract documents an evidence source to be — is checkable by
+// the system and by nobody else, so the reader gets the record KIND and the row
+// id stays in the title.
 describe("the source an evidence chip names", () => {
   const LEAD_REF = "lead:019fff1e-8439-75fe-adfe-78ab4b497f12";
 

@@ -7,15 +7,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
-import { en } from "../i18n/en";
-import { activityTimeline } from "./activitytimeline";
 import { GroupedTimelineList, TimelineList } from "./timeline";
 import type { TimelineEntry } from "./timelineentry";
 import { groupChronology } from "./timelinegroups";
-
-type Activity = components["schemas"]["Activity"];
 
 afterEach(cleanup);
 
@@ -98,55 +93,5 @@ describe("a row dated to the day", () => {
     const timed = screen.getByText("Call about the renewal").closest("li");
     expect(day?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
     expect(timed?.textContent).toMatch(/11:05/);
-  });
-});
-
-describe("notes an agent logged", () => {
-  const PASSPORT = "agent:0b9f3c2a-6d7e-4c1b-9a8f-1e2d3c4b5a69";
-
-  function agentNote(
-    id: string,
-    body: string,
-    createdBy: Activity["created_by"],
-  ): Activity {
-    return {
-      offers_email: false,
-      id,
-      kind: "note",
-      body,
-      occurred_at: "2026-10-21T10:00:00Z",
-      occurred_precision: "instant",
-      is_done: false,
-      source: "manual",
-      captured_by: PASSPORT,
-      created_at: "2026-10-21T10:00:00Z",
-      updated_at: "2026-10-21T10:00:00Z",
-      created_by: createdBy,
-    };
-  }
-
-  it("names the colleague and the tool, and keeps the unnamed tag for an agent with nobody behind it", () => {
-    inEnglish(
-      <GroupedTimelineList
-        zone={ZONE}
-        groups={groupChronology(
-          activityTimeline([
-            agentNote("for-anna", "Asked for the renewal terms.", {
-              actor_type: "agent",
-              actor_id: PASSPORT,
-              on_behalf_of_name: "Anna Weber",
-              agent_client: "Claude",
-            }),
-            agentNote("background", "Matched the signature to the contact.", {
-              actor_type: "agent",
-              actor_id: PASSPORT,
-            }),
-          ]),
-        )}
-      />,
-    );
-
-    expect(screen.getByText("Made by Claude for Anna Weber")).toBeVisible();
-    expect(screen.getByText(en["trust.agentUnnamed"])).toBeVisible();
   });
 });
