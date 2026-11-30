@@ -19,7 +19,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getkin/kin-openapi/openapi3"
 	chi "github.com/go-chi/chi/v5"
 
 	"github.com/margince/margince/backend/internal/modules/agents"
@@ -194,10 +193,7 @@ func TestEverySinglePurposeToolRouteDecodesTheBodyItsContractDeclares(t *testing
 // its decoder goes on being proved against an empty payload alone.
 func operationsDeclaringARequestBody(t *testing.T) map[string]bool {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../api/crm.yaml")
-	if err != nil {
-		t.Fatalf("loading the contract: %v", err)
-	}
+	doc := loadContract(t)
 	declaring := map[string]bool{}
 	for _, item := range doc.Paths.Map() {
 		for _, op := range item.Operations() {

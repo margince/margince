@@ -176,8 +176,8 @@ func (s *Store) LandMeetingNotesMailTx(ctx context.Context, tx pgx.Tx, in Meetin
 		return false, miss, err
 	}
 	key := notesMailKeyPrefix + in.MessageID
-	if free, err := lockNotesMailMeetingTx(ctx, tx, in, id, key); err != nil || !free {
-		return false, "", err
+	if free, miss, err := lockNotesMailMeetingTx(ctx, tx, in, id, key); err != nil || !free {
+		return false, miss, err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
 		return false, "", err
@@ -207,20 +207,20 @@ func (s *Store) LandMeetingNotesMailTx(ctx context.Context, tx pgx.Tx, in Meetin
 // may go on. The attendee lock comes before the row lock. The match was read
 // before the locks, so it is asked again under them. A title, start or guest
 // that changed since no longer names this meeting. A meeting with a transcript
-// takes no second one.
-func lockNotesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, id ids.ActivityID, key string) (bool, error) {
+// takes no second one. A recheck that finds no single meeting returns its miss.
+func lockNotesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, id ids.ActivityID, key string) (free bool, miss string, err error) {
 	if err := storekit.LockWriteIdentity(ctx, tx, "activity_source", transcriptSourceSystem+":"+key); err != nil {
-		return false, err
+		return false, "", err
 	}
 	if err := storekit.LockMeetingAttendeeChecks(ctx, tx, id.UUID); err != nil {
-		return false, err
+		return false, "", err
 	}
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
-		return false, err
+		return false, "", err
 	}
 	if again, miss, err := notesMailMeetingTx(ctx, tx, in); err != nil || miss != "" || again != id {
-		return false, err
+		return false, miss, err
 	}
 	held, err := meetingHoldsTranscriptTx(ctx, tx, id)
-	return !held, err
+	return !held, "", err
 }

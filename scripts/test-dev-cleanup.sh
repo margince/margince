@@ -763,7 +763,9 @@ tagger=$!
 exec 9>"$boot_dir/quiet"
 echo 'level=INFO msg="the first line of a quiet server"' >&9
 arrived=no
-for _ in $(seq 1 50); do
+# The loop ends when the line lands; 30 s only bounds a tagger that never
+# writes, since starting awk on a loaded runner has taken longer than 5 s.
+for _ in $(seq 1 300); do
     if [[ -s "$log" ]]; then arrived=yes; break; fi
     sleep 0.1
 done

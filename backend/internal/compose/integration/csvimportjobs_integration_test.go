@@ -245,11 +245,14 @@ func TestAShutdownFlushesAndSnoozesWithoutFailing(t *testing.T) {
 	store := blobstore.NewMemory()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(store))
 	e.BootstrapWorkspace(t)
-	const rows = 1000
+	// One slice holds the whole file and writes progress every few rows, so the
+	// stop lands in a running slice with rows left.
+	const flushRows = 5
+	const rows = 6 * flushRows
 	run := testedLeadRun(t, e, leadFile(rows))
 
 	runner, _, _ := jobtest.StartTestJobRunner(t, e.Pool, compose.JobRunnerConfig{
-		Blobstore: store, ImportUploadCap: compose.DefaultUploadLimits().CSVImport,
+		Blobstore: store, ImportUploadCap: compose.DefaultUploadLimits().CSVImport, ImportFlushRows: flushRows,
 	})
 	approveQueued(t, e, run.ID)
 	landed := awaitCheckpoint(t, e, run.ID)

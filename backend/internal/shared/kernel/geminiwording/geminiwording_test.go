@@ -81,6 +81,7 @@ func TestParseNotesReadsTheDateInEveryFormGoogleWritesIt(t *testing.T) {
 		"Notes: \u201cX\u201d 11/25/2026":             time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC),
 		"Notes: \u201cX\u201d 25/11/2026":             time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC),
 		"Notes: \u201cX\u201d 11/12/2026":             {},
+		"Notes: \u201cX\u201d 11/11/2026":             time.Date(2026, 11, 11, 0, 0, 0, 0, time.UTC),
 		"Notes: \u201cX\u201d 31.02.2026":             {},
 		"Notes: \u201cX\u201d":                        {},
 	} {

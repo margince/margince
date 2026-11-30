@@ -34,7 +34,7 @@ func TestASliceEndsBeforeItsJobTimesOut(t *testing.T) {
 func TestASliceBudgetEndsBySlicedRowsOrTime(t *testing.T) {
 	t.Parallel()
 	start := time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)
-	got := importSliceBudgetOn(func() time.Time { return start })
+	got := importSliceBudgetOn(func() time.Time { return start }, 0, 0)
 	if got.Clock == nil || !got.Clock().Equal(start) {
 		t.Fatal("the budget does not keep the slicer's clock")
 	}

@@ -20,8 +20,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/getkin/kin-openapi/openapi3"
-
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/mailrole"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -354,10 +352,7 @@ func callsApplyNoise(clause *ast.CaseClause) bool {
 
 func blockedDomainSenderKinds(t *testing.T) map[string]bool {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile(contractFile)
-	if err != nil {
-		t.Fatalf("load contract: %v", err)
-	}
+	doc := loadContract(t)
 	blocked := doc.Components.Schemas["BlockedDomain"]
 	if blocked == nil || blocked.Value == nil || blocked.Value.Properties["sender_kind"] == nil {
 		t.Fatal("BlockedDomain.sender_kind is absent from the contract")
