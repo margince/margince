@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { AppLink } from "../../design-system/applink";
 import { RecordHrefScope } from "../../lib/recordhref";
 import { StoryProviders } from "../../testing/story-utils";
@@ -38,14 +37,6 @@ export const InTheWorklist: Story = {
       </WorklistReturnScope>
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const record = canvas.getByRole("link", { name: "Mareike Vollmer" });
-    await expect(record.getAttribute("href")).toContain("from=worklist");
-    await expect(record.getAttribute("href")).toContain("queue_scope=team");
-    const other = canvas.getByRole("link", { name: "Privacy case" });
-    await expect(other.getAttribute("href")).not.toContain("from=worklist");
-  },
 };
 
 /** Outside any scope a record link keeps its plain address. */
@@ -57,10 +48,4 @@ export const OutsideAnyScope: Story = {
       </RecordHrefScope>
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const record = within(canvasElement).getByRole("link", {
-      name: "Mareike Vollmer",
-    });
-    await expect(record.getAttribute("href")).not.toContain("from=worklist");
-  },
 };

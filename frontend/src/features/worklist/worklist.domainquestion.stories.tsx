@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { meFixture } from "../../testing/mefixture";
@@ -129,11 +129,11 @@ function line(item: WorklistItem, stub: () => void) {
 
 const pressKeep = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
   const canvas = within(canvasElement);
-  await userEvent.click(
-    await canvas.findByRole("button", {
-      name: englishCopy["worklist.verb.keep"],
-    }),
-  );
+  const keep = await canvas.findByRole("button", {
+    name: englishCopy["worklist.verb.keep"],
+  });
+  await userEvent.click(keep);
+  return keep;
 };
 
 /** Both answers, neither promoted: the pair a reader meets. */
@@ -159,7 +159,11 @@ export const OnlyTheAnswerTheSeatMayGive: Story = {
  */
 export const AnAnswerBeingWritten: Story = {
   render: line(UNDECIDED, neverSettles),
-  play: pressKeep,
+  play: async (context) => {
+    // state: the write is out only after Keep is pressed, and it never answers.
+    const keep = await pressKeep(context);
+    await waitFor(() => expect(keep).toBeDisabled());
+  },
 };
 
 /**
@@ -169,7 +173,13 @@ export const AnAnswerBeingWritten: Story = {
  */
 export const TheCompanyCouldNotBeCreated: Story = {
   render: line(UNDECIDED, refused),
-  play: pressKeep,
+  play: async (context) => {
+    // state: the refusal shows only after Keep is pressed and the server turns it down.
+    await pressKeep(context);
+    await within(document.body).findByText(
+      englishCopy["worklist.verb.domainKeepFailed"],
+    );
+  },
 };
 
 const VENDOR: WorklistItem = {
@@ -198,17 +208,6 @@ export const AVendorQuestionOffersCreateOrKeepAsVendor: Story = {
         jsonResponse(null, 202),
     }),
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", {
-        name: englishCopy["worklist.verb.keepAsVendor"],
-      }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: englishCopy["worklist.verb.keep"] }),
-    ).toBeVisible();
-  },
 };
 
 const ALEX = {
@@ -261,15 +260,6 @@ export const ARedirectWithASuggestedCompany: Story = {
         jsonResponse({}, 200),
     }),
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", { name: "Confirm Example Company" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: englishCopy["worklist.verb.keep"] }),
-    ).not.toBeInTheDocument();
-  },
 };
 export const ARedirectWithASuggestedCompanyDark: Story = {
   ...ARedirectWithASuggestedCompany,

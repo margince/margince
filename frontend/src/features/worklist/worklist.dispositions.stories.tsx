@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { en } from "../../i18n/en";
@@ -92,12 +92,14 @@ type Story = StoryObj<typeof RowActs>;
 // The row's menu, opened. Shared by the stories of the open menu, which differ
 // only in their theme, so the gesture is spelled once.
 const openTheMenu: Story["play"] = async ({ canvasElement }) => {
+  // state: the menu opens only from the row's own menu button.
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", {
       name: en["worklist.rowMenu"].replace("{title}", WAITING.title ?? ""),
     }),
   );
+  await screen.findByRole("button", { name: "Not mine" });
 };
 
 /**
@@ -134,8 +136,10 @@ export const NotMineExplainsItself: Story = {
     return <RowActs {...args} />;
   },
   play: async (context) => {
+    // state: the hint shows only once keyboard focus reaches Not mine in the open menu.
     await openTheMenu(context);
     (await screen.findByRole("button", { name: "Not mine" })).focus();
+    await screen.findByRole("tooltip");
   },
 };
 
@@ -199,7 +203,10 @@ export const AJudgementBeingWritten: Story = {
     return <RowActs {...args} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the write is out only after Done is pressed, and it never answers.
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "Done" }));
+    const done = await canvas.findByRole("button", { name: "Done" });
+    await userEvent.click(done);
+    await waitFor(() => expect(done).toHaveAttribute("aria-busy", "true"));
   },
 };

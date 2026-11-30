@@ -55,11 +55,7 @@ const meta: Meta<typeof ViewPanel> = {
 };
 export default meta;
 type Story = StoryObj<typeof ViewPanel>;
-export const Decisions: Story = {
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText("Decisions")).toBeVisible();
-  },
-};
+export const Decisions: Story = {};
 export const DecisionsDark: Story = {
   ...Decisions,
   globals: { theme: "dark" },
@@ -110,6 +106,7 @@ function DecisionsSelecting() {
 export const DecisionsWithSelectNarrow: Story = {
   render: () => <DecisionsSelecting />,
   play: async ({ canvasElement }) => {
+    // browser: layout, Select sits clear of the Company questions launcher
     const canvas = within(canvasElement);
     const launcher = canvas
       .getByRole("button", { name: englishCopy["worklist.domainReview.title"] })

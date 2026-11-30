@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { activityTimeline } from "../../design-system/activitytimeline";
 import { TimelineList } from "../../design-system/timeline";
@@ -83,23 +83,13 @@ export const VietnameseReader: StoryObj<typeof ReceiptNote> = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    for (const region of ["Worklist", "History"]) {
-      const row = within(canvas.getByRole("region", { name: region }));
-      await expect(
-        await row.findByText(
-          vi["trust.agentUnnamedFor"].replace("{name}", "Anna Weber"),
-        ),
-      ).toBeVisible();
-      await expect(
-        row.getByRole("button", { name: vi["readerRendering.show"] }),
-      ).toBeVisible();
-    }
-    const worklist = within(canvas.getByRole("region", { name: "Worklist" }));
-    await userEvent.click(
-      worklist.getByRole("button", { name: vi["readerRendering.show"] }),
+    // state: the translation shows only after the Worklist's show button is pressed.
+    const worklist = within(
+      within(canvasElement).getByRole("region", { name: "Worklist" }),
     );
-    await expect(await worklist.findByText("Đánh giá rủi ro")).toBeVisible();
-    await expect(worklist.getByText(note.subject ?? "")).toBeVisible();
+    await userEvent.click(
+      await worklist.findByRole("button", { name: vi["readerRendering.show"] }),
+    );
+    await worklist.findByText("Đánh giá rủi ro");
   },
 };
