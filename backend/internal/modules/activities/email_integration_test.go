@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -76,13 +77,26 @@ func (g *recordingConsentGate) RequireGrantedForRecipients(_ context.Context, re
 // recordingStager captures what the send path hands the delivery machinery,
 // and can refuse, so a staging failure's effect on the activity is provable.
 type recordingStager struct {
-	staged []DeliveryRequest
-	err    error
+	staged     []DeliveryRequest
+	err        error
+	preflights int
 }
 
 func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryRequest) error {
 	r.staged = append(r.staged, in)
 	return r.err
+}
+
+// PreflightSend allows every message: these tests are about what the send path
+// writes, and the engine's answer is covered where the engine runs.
+func (r *recordingStager) PreflightSend(context.Context, pgx.Tx, commsauthz.Request) error {
+	r.preflights++
+	return nil
+}
+
+// FireAuthority acts as the caller, which these tests already are.
+func (r *recordingStager) FireAuthority(ctx context.Context, _ Scheduler) (context.Context, error) {
+	return ctx, nil
 }
 
 // only returns the single staged request, failing the test when the send

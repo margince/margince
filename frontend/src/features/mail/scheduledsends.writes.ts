@@ -5,16 +5,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
-import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
+import { momentLabel } from "./composeschedule";
+import { messageZone } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
 
-type Withdraw = Readonly<{ id: string }>;
+type Removal = Readonly<{ id: string }>;
 
 /** The queue's two writes, and the one sentence a refusal of either becomes. */
-export function useQueueWrites(readerZone: string, onWithdrawn: () => void) {
+export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const t = useT();
   const { locale } = useLocale();
   const toast = useToast();
@@ -44,8 +45,8 @@ export function useQueueWrites(readerZone: string, onWithdrawn: () => void) {
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
   });
 
-  const withdraw = useMutation({
-    mutationFn: async ({ id }: Withdraw) => {
+  const remove = useMutation({
+    mutationFn: async ({ id }: Removal) => {
       unwrap(
         await api.POST("/scheduled-sends/{id}/cancel", {
           params: { path: { id } },
@@ -54,7 +55,7 @@ export function useQueueWrites(readerZone: string, onWithdrawn: () => void) {
       );
     },
     onSuccess: () => {
-      onWithdrawn();
+      onDeleted();
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     },
   });
@@ -67,7 +68,11 @@ export function useQueueWrites(readerZone: string, onWithdrawn: () => void) {
       onSuccess: (moved) => {
         toast.show(
           t("sched.moved", {
-            when: formatDateTime(moved.scheduled_at, locale, readerZone),
+            when: momentLabel(
+              new Date(moved.scheduled_at),
+              locale,
+              messageZone(moved, readerZone),
+            ),
           }),
           {
             action: undoAction(t("sched.undo"), () => {
@@ -86,18 +91,18 @@ export function useQueueWrites(readerZone: string, onWithdrawn: () => void) {
   };
 
   // A 409 on either write means the row on screen is not the row on the server.
-  // It already fired, was withdrawn, or another surface moved it first.
+  // It already fired, was deleted, or another surface moved it first.
   // All three want a re-read, not a retry against a version that is gone.
   // It is told apart because "reload" is useless advice for a 500.
   const skew =
-    isVersionSkewOf(move.error) || isVersionSkewOf(withdraw.error)
+    isVersionSkewOf(move.error) || isVersionSkewOf(remove.error)
       ? t("sched.skew")
       : null;
   const writeError =
     skew === null
       ? ((move.isError ? problemMessageOf(move.error, t) : null) ??
-        (withdraw.isError ? problemMessageOf(withdraw.error, t) : null))
+        (remove.isError ? problemMessageOf(remove.error, t) : null))
       : null;
 
-  return { move, withdraw, moveWithUndo, skew, writeError };
+  return { move, remove, moveWithUndo, skew, writeError };
 }

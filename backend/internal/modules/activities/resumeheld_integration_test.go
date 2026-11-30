@@ -105,3 +105,33 @@ func TestOnlyTheAuthorResumesAHeldMessage(t *testing.T) {
 		t.Fatalf("the message reads %q after the refused resume, want held", status)
 	}
 }
+
+// Resuming a held message writes the release audit row the scheduled fire
+// writes, linking the scheduled row to its activity and its delivery.
+func TestResumingAHeldMessageAuditsItsReleaseLikeTheFireDoes(t *testing.T) {
+	e := setupSend(t)
+	ctx := e.as(principal.RowScopeAll)
+	store := e.store(stubUnsubscribeLinker{token: testUnsubscribeTok, ok: true})
+	intent := store.holdForReview(ctx, FromActivity(e.seedAnchor(t, "", "")), soloSendInput("transactional")).id
+	if intent.IsZero() {
+		t.Fatal("the refused message was not held")
+	}
+	sent, err := store.ResumeHeldSend(ctx, intent, stubConsentGate{}, &deliveryWritingStager{userID: e.rep})
+	if err != nil {
+		t.Fatalf("resuming the held message: %v", err)
+	}
+	var activity, delivery string
+	if err := e.owner.QueryRow(ctx, `
+		SELECT after->>'activity_id', after->>'delivery_id' FROM audit_log
+		 WHERE entity_type = 'scheduled_send' AND entity_id = $1 AND action = 'release'`, intent).
+		Scan(&activity, &delivery); err != nil {
+		t.Fatalf("a resumed held message wrote no release audit row: %v", err)
+	}
+	var wantDelivery string
+	if err := e.owner.QueryRow(ctx, `SELECT id::text FROM comms_outbound WHERE activity_id = $1`, ids.UUID(sent.Id)).Scan(&wantDelivery); err != nil {
+		t.Fatal(err)
+	}
+	if activity != ids.UUID(sent.Id).String() || delivery != wantDelivery {
+		t.Fatalf("release audit links activity %s and delivery %s, want %s and %s", activity, delivery, ids.UUID(sent.Id), wantDelivery)
+	}
+}

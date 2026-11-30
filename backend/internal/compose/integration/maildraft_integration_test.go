@@ -151,6 +151,7 @@ func TestErasingARecipientDeletesTheDraftsAddressedToThem(t *testing.T) {
 func TestAScheduledReplyTakesItsDraftWithIt(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	_, draft := p.saveReplyDraft(t, "Written the night before.", nil)
 
 	status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email", AnyMap{

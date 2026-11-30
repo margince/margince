@@ -78,6 +78,20 @@ func recordReviewForHoldTx(ctx context.Context, tx pgx.Tx, stager DeliveryStager
 	return recorder.RecordReviewForHoldTx(ctx, tx, refusal, intentID)
 }
 
+// UnrecordedRefusal answers a refused schedule or replacement. It names who
+// stopped the message and writes nothing: no review, no audit row, no hold.
+type UnrecordedRefusal interface {
+	RefuseWithoutReview(err error) error
+}
+
+// refuseWithoutReview is recordRefusal for a message nothing was accepted for.
+func refuseWithoutReview(stager DeliveryStager, err error) error {
+	if refuser, ok := stager.(UnrecordedRefusal); ok {
+		return refuser.RefuseWithoutReview(err)
+	}
+	return err
+}
+
 // recordRefusal gives a stager that keeps records the chance to keep this one,
 // once the transaction is done with. It answers the error either way, so a
 // composition with no recorder refuses exactly as it did before.

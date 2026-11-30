@@ -24334,6 +24334,27 @@ func (e ScheduledAgentName) Valid() bool {
 	}
 }
 
+// Defines values for ScheduledSendDeliveryStatus.
+const (
+	ScheduledSendDeliveryStatusInProgress ScheduledSendDeliveryStatus = "in_progress"
+	ScheduledSendDeliveryStatusParked     ScheduledSendDeliveryStatus = "parked"
+	ScheduledSendDeliveryStatusSent       ScheduledSendDeliveryStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the ScheduledSendDeliveryStatus enum.
+func (e ScheduledSendDeliveryStatus) Valid() bool {
+	switch e {
+	case ScheduledSendDeliveryStatusInProgress:
+		return true
+	case ScheduledSendDeliveryStatusParked:
+		return true
+	case ScheduledSendDeliveryStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScheduledSendHeldReason.
 const (
 	ScheduledSendHeldReasonConsentWithdrawn ScheduledSendHeldReason = "consent_withdrawn"
@@ -69246,6 +69267,14 @@ type ScheduledSend struct {
 	ConsentPurpose *string   `json:"consent_purpose,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
 
+	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
+	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
+
+	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
+
 	// DraftRef The voice-draft reference the send carries, frozen with it. Absent when none was given.
 	DraftRef *string `json:"draft_ref,omitempty"`
 
@@ -69315,6 +69344,9 @@ type ScheduledSend struct {
 	// ScheduledTz The IANA zone the human picked the moment in, kept so it re-renders as meant.
 	ScheduledTz string `json:"scheduled_tz"`
 
+	// SentAt When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+	SentAt *time.Time `json:"sent_at,omitempty"`
+
 	// Status `scheduled`: waiting; the rep may move or cancel it.
 	// `released` — it fired: the activity, the delivery row and the dispatch job exist,
 	// and the provider has not been called yet, so the delivery can still park or fail.
@@ -69330,6 +69362,11 @@ type ScheduledSend struct {
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
 }
+
+// ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+type ScheduledSendDeliveryStatus string
 
 // ScheduledSendHeldReason Why a human has to look at it. `consent_withdrawn` — a recipient withdrew consent
 // after it was scheduled. `sender_inactive` — the scheduler lost their seat or mailbox.
@@ -70292,6 +70329,17 @@ type SendCompanyEmailRequest struct {
 	// `invalid`.
 	RecipientCountries *[]RecipientCountry `json:"recipient_countries,omitempty"`
 
+	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+	// sender edits a waiting or held message and sends or reschedules the edited copy. The
+	// old message is cancelled in the SAME transaction that accepts this one, so the edited
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
+	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
+
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its
 	// local time and current timezone rules govern the send; this field is a
 	// compatibility cache. Without it, the supplied instant remains authoritative.
@@ -70493,6 +70541,17 @@ type SendEmailRequest struct {
 	// appear once, compared without case or surrounding space; a second entry is refused with 422
 	// `invalid`.
 	RecipientCountries *[]RecipientCountry `json:"recipient_countries,omitempty"`
+
+	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+	// sender edits a waiting or held message and sends or reschedules the edited copy. The
+	// old message is cancelled in the SAME transaction that accepts this one, so the edited
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
+	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
 
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its
 	// local time and current timezone rules govern the send; this field is a
@@ -107421,7 +107480,7 @@ type ServerInterface interface {
 	// Move a scheduled message to a different moment.
 	// (PATCH /scheduled-sends/{id})
 	RescheduleScheduledSend(w http.ResponseWriter, r *http.Request, id Id, params RescheduleScheduledSendParams)
-	// Withdraw a scheduled message before it fires.
+	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
 	// List the current host's connected calendars for scheduling settings.
@@ -114153,7 +114212,7 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Withdraw a scheduled message before it fires.
+// Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)

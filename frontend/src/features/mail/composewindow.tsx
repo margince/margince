@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
@@ -236,6 +236,7 @@ export function ComposeWindow({
     needsDeal: dealChoice.needsChoice,
     savedDraft,
     meeting,
+    replaces: edit?.replaces,
     onSent,
     onClose,
   });
@@ -309,7 +310,7 @@ export function ComposeWindow({
   });
   return (
     <>
-      <MomentDialog picker={momentPicker} fields={fields} />
+      <MomentDialog picker={momentPicker} fields={fields} send={send} />
       {open && (
         <ComposeFrame
           title={title}
@@ -414,6 +415,7 @@ export function ComposeWindow({
           </div>
           <ComposeFoot
             scheduling={scheduling}
+            editing={edit !== undefined}
             send={send}
             isChannelReply={isChannelReply}
             // The button stays live with fields outstanding, so a press can
@@ -439,20 +441,44 @@ function useMomentPicker() {
   return { open, pick: () => setOpen(true), close: () => setOpen(false) };
 }
 
+// An edited scheduled message is sent once its new moment is chosen. The send
+// waits a render, so it reads the moment that was just set.
+function useSendAfterPick(
+  confirm: () => void,
+  editing: boolean,
+): (() => void) | undefined {
+  const [chosen, setChosen] = useState(0);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (chosen !== sentFor.current) {
+      sentFor.current = chosen;
+      confirm();
+    }
+  }, [chosen, confirm]);
+  return editing ? () => setChosen((n) => n + 1) : undefined;
+}
+
 function MomentDialog({
   picker,
   fields,
+  send,
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
+  /** The edit of a scheduled message sends once a moment is chosen. */
+  send: ReturnType<typeof useComposeSend>;
 }>) {
+  const onChosen = useSendAfterPick(send.confirm, send.editing);
   const now = new Date();
   return (
     <ScheduleDialogOnDemand
       open={picker.open}
       onClose={picker.close}
       {...fields.scheduleControl}
-      onChoose={fields.setSendAt}
+      onChoose={(next) => {
+        fields.setSendAt(next);
+        onChosen?.();
+      }}
       now={now}
       sampledAt={now.getTime()}
     />

@@ -46,6 +46,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -53,7 +54,7 @@ import (
 // seedConsentedRecipient creates a contact with one address and a granted
 // transactional purpose — the minimum a send's consent gate demands of an
 // addressee, spelled once because a multi-recipient fixture needs it per head.
-func (p *preflightEnv) seedConsentedRecipient(t *testing.T, name, email string) {
+func (p *preflightEnv) seedConsentedRecipient(t *testing.T, name, email string) string {
 	t.Helper()
 	var contact struct {
 		ID string `json:"id"`
@@ -89,6 +90,7 @@ func (p *preflightEnv) seedConsentedRecipient(t *testing.T, name, email string) 
 	}, nil, nil); status != http.StatusOK {
 		t.Fatalf("grant consent for %s → %d", email, status)
 	}
+	return contact.ID
 }
 
 // privacyAdmin binds the context both privileged privacy paths demand: a HUMAN
@@ -131,6 +133,11 @@ func uuidOf(t *testing.T, raw string) ids.UUID {
 // scheduleFor issues a deferred send and returns the scheduled record's id.
 func (p *preflightEnv) scheduleFor(t *testing.T, at time.Time) ids.UUID {
 	t.Helper()
+	// Scheduling asks the engine what the fire will ask, so the fixture's bare
+	// "transactional" claim needs the evidence a real send carries.
+	if p.dealID == "" {
+		p.stakeADeal(t)
+	}
 	var scheduled struct {
 		ID     string `json:"id"`
 		Status string `json:"status"`
@@ -622,7 +629,7 @@ func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
 	}
 
 	// The rep fixes the problem and clicks Accept.
-	p.grantCorrespondenceConsent(t)
+	p.restoreConsent(t)
 	if status := p.Call(t, "POST", "/v1/approvals/"+card.ID+"/approve", AnyMap{}, nil, nil); status != http.StatusOK {
 		t.Fatalf("accepting the card → %d, want 200", status)
 	}
@@ -636,6 +643,33 @@ func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
 	}
 	if _, still := p.heldCardFor(t, id); still {
 		t.Error("the card outlived the rep's answer")
+	}
+}
+
+// Accept asks the send check before the decision. A message the engine still
+// refuses is not re-armed, and its card stays pending. The rep can fix the
+// cause and press Accept again.
+func TestAnAcceptTheEngineStillRefusesLeavesTheCardPending(t *testing.T) {
+	p := setupPreflight(t)
+	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+
+	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
+	p.withdrawConsent(t)
+	p.makeDue(t, id)
+	p.fire(t, id)
+	card, found := p.heldCardFor(t, id)
+	if !found {
+		t.Fatal("no card raised — this test is about accepting one")
+	}
+
+	if status := p.Call(t, "POST", "/v1/approvals/"+card.ID+"/approve", AnyMap{}, nil, nil); status != http.StatusConflict {
+		t.Fatalf("accepting a card the engine still refuses → %d, want 409", status)
+	}
+	if status, _ := p.scheduledStatus(t, id); status != activities.ScheduledStatusHeld {
+		t.Fatalf("a refused Accept left the message %q, want %q", status, activities.ScheduledStatusHeld)
+	}
+	if _, still := p.heldCardFor(t, id); !still {
+		t.Fatal("a refused Accept took the card out of the inbox; the decision committed although nothing was re-armed")
 	}
 }
 

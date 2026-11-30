@@ -35,7 +35,7 @@ function Outbox() {
   // A chrome control must not take the shell down. An answer that is not a
   // list, from a client and server on other versions, draws nothing.
   if (!Array.isArray(queue.data)) return null;
-  const { waiting, held } = queueCounts(queue.data);
+  const { upcoming: waiting, attention: held } = queueCounts(queue.data);
   const total = waiting + held;
 
   // The counts join the name, as the bell's do. `aria-label` replaces the
