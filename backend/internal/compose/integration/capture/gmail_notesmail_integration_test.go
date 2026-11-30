@@ -14,6 +14,7 @@ package capture
 import (
 	"errors"
 	"fmt"
+	"mime"
 	"strings"
 	"testing"
 	"time"
@@ -42,10 +43,17 @@ func geminiNotesMail(msgID string, sent time.Time, authentic bool) []byte {
 // notesMailAbout is geminiNotesMail for another title, another To line and a
 // subject prefix such as "Fwd: ".
 func notesMailAbout(msgID, title, to, prefix string, sent time.Time, authentic bool) []byte {
+	subject := fmt.Sprintf("%sNotes: \"%s\" %s", prefix, title, sent.Format("Jan 2, 2006"))
+	return notesMailWithSubject(msgID, subject, to, sent, authentic)
+}
+
+// notesMailWithSubject is a Gemini notes mail under the subject Google wrote in
+// the account's language. The subject travels RFC 2047 encoded, as a real mail's does.
+func notesMailWithSubject(msgID, subject, to string, sent time.Time, authentic bool) []byte {
 	raw := []byte(strings.Join([]string{
 		"From: Gemini Notes <gemini-notes@google.com>",
 		"To: " + to,
-		fmt.Sprintf("Subject: %sNotes: \"%s\" %s", prefix, title, sent.Format("Jan 2, 2006")),
+		"Subject: " + mime.QEncoding.Encode("utf-8", subject),
 		"Date: " + sent.Format(time.RFC1123Z),
 		"Message-ID: <" + msgID + ">",
 		"Content-Type: text/plain", "", notesBody,

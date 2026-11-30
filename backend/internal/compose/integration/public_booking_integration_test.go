@@ -290,6 +290,17 @@ func assertBookingProofAndProvenance(t *testing.T, e *apptest.AppEnv) {
 	if activitySource != "webform/public_booking" {
 		t.Fatalf("public booking captured as source=%q — a stranger's submission must not read as hand-entered", activitySource)
 	}
+
+	// The host is on the meeting as a user, which a Gemini notes mail's match requires.
+	var hostRows int
+	if err := e.Owner.QueryRow(context.Background(), `
+		SELECT count(*) FROM activity_participant p JOIN activity a ON a.id = p.activity_id
+		 WHERE a.kind = 'meeting' AND p.role = 'organizer' AND p.user_id IS NOT NULL`).Scan(&hostRows); err != nil {
+		t.Fatal(err)
+	}
+	if hostRows == 0 {
+		t.Fatal("a public booking names no host as an organizer participant with a user id")
+	}
 }
 
 // assertWithdrawalStandsAgainstBooking covers the consent-hijack guard:

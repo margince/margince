@@ -299,6 +299,12 @@ func StartSQL(alias string) string {
 	return StartAtSQL(alias+".occurred_at", alias+".occurred_precision")
 }
 
+// StartsOnSQL is true of the activity under alias that starts on the
+// installation's calendar day, a date expression the caller renders.
+func StartsOnSQL(alias, day string) string {
+	return TodaySQL(StartSQL(alias)) + " = " + day
+}
+
 // IsAnchorSQL is "at could be a date's Anchor": noon UTC to the microsecond. A day entry
 // is always stored there, so any other instant is a time of day.
 func IsAnchorSQL(at string) string {
