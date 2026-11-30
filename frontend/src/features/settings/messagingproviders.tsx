@@ -13,17 +13,18 @@ import { OAuthProviderRow } from "./oauth-apps-card";
 
 /** The company's team messaging service: the selector, then the shared setup
  *  of the service it selects. The Dispact bot panel belongs to the capture
- *  feature, so the page passes it in. */
+ *  feature, so the page passes it in. It is told whether Dispact is selected,
+ *  because a bot left from another choice must stay removable. */
 export function MessagingProvidersPanel({
   dispactBot,
-}: Readonly<{ dispactBot: ReactNode }>) {
+}: Readonly<{ dispactBot: (selected: boolean) => ReactNode }>) {
   const service = useMessengerService();
   const selected =
     service.data?.active_provider ?? service.data?.providers?.[0];
   return (
     <>
       <MessagingServiceSwitch />
-      {selected === "dispact" && dispactBot}
+      {dispactBot(selected === "dispact")}
       {(selected === "slack" || selected === "teams") && (
         <SharedAppSetup provider={selected} />
       )}

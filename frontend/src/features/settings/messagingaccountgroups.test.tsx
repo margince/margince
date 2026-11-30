@@ -27,7 +27,11 @@ function show(provider: "dispact" | "slack") {
   render(
     <StoryProviders>
       <MessagingAccountGroups
-        dispactBot={<section aria-label="Dispact bot stand-in" />}
+        dispactBot={(selected) => (
+          <section
+            aria-label={`Dispact bot stand-in, ${selected ? "selected" : "left over"}`}
+          />
+        )}
         customerPanels={<section aria-label="Customer panels stand-in" />}
       />
     </StoryProviders>,
@@ -43,17 +47,21 @@ it("draws the Dispact bot inside the team group and the customer panels in their
     name: en["messenger.customerGroup"],
   });
   expect(
-    await within(team).findByRole("region", { name: "Dispact bot stand-in" }),
+    await within(team).findByRole("region", {
+      name: "Dispact bot stand-in, selected",
+    }),
   ).toBeVisible();
   expect(
     within(customer).getByRole("region", { name: "Customer panels stand-in" }),
   ).toBeVisible();
   expect(
-    within(customer).queryByRole("region", { name: "Dispact bot stand-in" }),
+    within(customer).queryByRole("region", {
+      name: "Dispact bot stand-in, selected",
+    }),
   ).toBeNull();
 });
 
-it("draws the Slack app setup instead of the Dispact bot when Slack is selected", async () => {
+it("keeps the Dispact bot reachable beside the Slack setup when Slack is selected", async () => {
   show("slack");
   const team = await screen.findByRole("region", {
     name: en["messenger.serviceTitle"],
@@ -62,6 +70,6 @@ it("draws the Slack app setup instead of the Dispact bot when Slack is selected"
     await within(team).findByRole("region", { name: en["messenger.apps"] }),
   ).toBeVisible();
   expect(
-    screen.queryByRole("region", { name: "Dispact bot stand-in" }),
+    screen.queryByRole("region", { name: "Dispact bot stand-in, selected" }),
   ).toBeNull();
 });

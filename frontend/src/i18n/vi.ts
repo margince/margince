@@ -25370,7 +25370,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Mở bảng quản lý ứng dụng Slack",
   "oauthApp.drawer.slack.scopesTitle": "Cho phép người tham gia nhắn tin",
   "oauthApp.drawer.slack.scopesBody":
-    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị ở Dịch vụ nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
+    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt → Tích hợp → Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
   "oauthApp.drawer.slack.pasteBody":
     "Dán ID ứng dụng khách và bí mật từ Basic Information. Bí mật được mã hóa sau khi lưu.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",

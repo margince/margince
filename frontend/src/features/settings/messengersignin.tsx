@@ -16,16 +16,16 @@ import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
 import { navigate } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
+import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 
 /** You → Connections → Messenger: the member's own sign-in to the company's
  *  chosen messaging service. Company setup stays under Admin. */
 export function MessengerSignIn() {
   const t = useT();
-  const canManage = useCanWrite("capture_settings", "update");
+  const canManage = useCanOpenSettingsPage("integrations");
   const service = useMessengerService();
   const selected =
     service.data?.active_provider ?? service.data?.providers?.[0];

@@ -14,7 +14,7 @@ import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
-import { useSettingsReach } from "../../lib/settingsreach";
+import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 
 type Network = components["schemas"]["ChatNetwork"];
@@ -172,10 +172,7 @@ export function ChatIdentityRows({ toast }: Readonly<{ toast: Toast }>) {
  *  messages from. It verifies the forwarder; it never connects your chats. */
 export function ChatIdentitiesPanel({ toast }: Readonly<{ toast: Toast }>) {
   const t = useT();
-  const reach = useSettingsReach();
-  const setsUpCompanyAccounts = reach.acts.some(
-    (page) => page.id === "integrations",
-  );
+  const setsUpCompanyAccounts = useCanOpenSettingsPage("integrations");
   return (
     <Panel title={t("account.chatGroup")}>
       <PanelBody>

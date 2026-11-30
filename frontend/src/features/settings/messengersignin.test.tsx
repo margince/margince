@@ -47,7 +47,7 @@ it("offers a member the sign-in to the company service without any setup control
 it("points an administrator to the company setup", async () => {
   show(
     { providers: ["dispact"], active_provider: "dispact" },
-    { capture_settings: ["read", "update"] },
+    { channel_connection: ["read", "create", "update", "delete"] },
   );
   expect(
     await screen.findByRole("button", { name: en["messenger.companySetup"] }),
@@ -59,4 +59,15 @@ it("says no service is chosen yet", async () => {
   expect(
     await screen.findByText(en["messenger.signInNoService"]),
   ).toBeVisible();
+});
+
+it("shows the company setup shortcut exactly when the Integrations page opens", async () => {
+  show(
+    { providers: ["dispact"], active_provider: "dispact" },
+    { capture_settings: ["read", "update"] },
+  );
+  expect(await screen.findByText(en["messenger.signInHelp"])).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: en["messenger.companySetup"] }),
+  ).toBeNull();
 });

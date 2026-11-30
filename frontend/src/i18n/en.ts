@@ -25648,7 +25648,7 @@ export const en = {
   "oauthApp.drawer.slack.step1Link": "Open Slack app console",
   "oauthApp.drawer.slack.scopesTitle": "Allow participant messaging",
   "oauthApp.drawer.slack.scopesBody":
-    "Under “OAuth & Permissions”, configure the participant scopes shown in Messaging providers. Each person grants access with Connect my account.",
+    "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
   "oauthApp.redirect.messenger_connect": "Messenger account",

@@ -26089,7 +26089,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Slack-App-Konsole öffnen",
   "oauthApp.drawer.slack.scopesTitle": "Nachrichten von Mitgliedern erlauben",
   "oauthApp.drawer.slack.scopesBody":
-    "Richte unter OAuth & Permissions die in Nachrichtendienste gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
+    "Richte unter OAuth & Permissions die unter Einstellungen → Integrationen → Nachrichtenkonten gezeigten Mitgliederberechtigungen ein. Jede Person stimmt über Mein Konto verbinden zu.",
   "oauthApp.drawer.slack.pasteBody":
     "Füge die Client-ID und das Client-Secret aus Basic Information ein. Das Secret wird nach dem Speichern verschlüsselt.",
   "oauthApp.redirect.messenger_connect": "Messenger-Konto",

@@ -13,7 +13,10 @@ import { MessagingProvidersPanel } from "./messagingproviders";
 export function MessagingAccountGroups({
   dispactBot,
   customerPanels,
-}: Readonly<{ dispactBot: ReactNode; customerPanels: ReactNode }>) {
+}: Readonly<{
+  dispactBot: (selected: boolean) => ReactNode;
+  customerPanels: ReactNode;
+}>) {
   const t = useT();
   return (
     <>
