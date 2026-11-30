@@ -452,14 +452,17 @@ describe("LeadOriginsCard", () => {
     render(
       <Providers>
         <LeadOriginsCard />
+        <LeadHandlingCard />
       </Providers>,
     );
     const toggle = await screen.findByRole("switch", {
       name: "Trade show is active",
     });
+    await screen.findByTestId("lead-first-response-target");
     expect(toggle).toBeDisabled();
     expect(screen.queryByText(en["leadSources.removeOnlyTitle"])).toBeNull();
     expect(screen.queryByText(en["leadSources.addOnlyTitle"])).toBeNull();
+    expect(screen.queryByText(en["leadHandling.readOnly"])).toBeNull();
     expect(
       screen.queryByRole("button", { name: en["leadOrigins.addOpen"] }),
     ).toBeNull();

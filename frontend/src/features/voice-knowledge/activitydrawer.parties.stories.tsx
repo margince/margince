@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-
 import { StoryProviders } from "../../testing/story-utils";
 import { AttendeesLine } from "./activitydrawer.parties";
 import "../../design-system/emaildetail.css";

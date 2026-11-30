@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-
 import { StoryProviders } from "../../testing/story-utils";
 import { configuredAutomation } from "./automations.fixtures";
 import { AutomationRecipientSummary } from "./automations.recipient";

@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import type { RecordTimeline } from "../../design-system/recordtimeline";
 import type { Locale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -15,27 +14,14 @@ import {
 import { LeadHowItStands } from "./leadhowitstands";
 import type { Lead } from "./leads";
 import { useLeadPatch } from "./leads.patch";
+import { lead } from "./leads.testkit";
+import { timeline } from "./leadtimeline.testkit";
 
 afterEach(cleanup);
 
 type Activity = components["schemas"]["Activity"];
 
 const AS_OF = "2026-06-20T15:00:00Z";
-
-const lead: Lead = {
-  id: "l-1",
-  full_name: "Jonas Petersen",
-  email: "jonas@nordwind.example",
-  company_name: "Nordwind Logistik",
-  status: "contacted",
-  score: 72,
-  source: "manual",
-  captured_by: "human:u-1",
-  writable: true,
-  version: 1,
-  created_at: "2026-06-01T08:00:00Z",
-  updated_at: "2026-06-20T08:00:00Z",
-};
 
 function meeting(over: Partial<Activity>): Activity {
   return {
@@ -55,17 +41,6 @@ function meeting(over: Partial<Activity>): Activity {
   };
 }
 
-const thread = (activities: Activity[]): RecordTimeline => ({
-  activities,
-  hasNextPage: false,
-  isFetchingNextPage: false,
-  fetchNextPage: () => undefined,
-  isPending: false,
-  isSuccess: true,
-  isError: false,
-  refetch: () => undefined,
-});
-
 function Standing({
   activities,
   record,
@@ -76,7 +51,7 @@ function Standing({
       lead={record}
       writer={writer}
       terminalReasonId="lead-terminal"
-      thread={thread(activities)}
+      thread={timeline(activities)}
       asOf={AS_OF}
       onQualify={() => undefined}
       onDisqualify={() => undefined}

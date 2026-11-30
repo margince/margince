@@ -89,6 +89,25 @@ async function showEmptyFields(user: UserEvent) {
 }
 
 describe("a lead's edit dialogs", () => {
+  it("opens the owner list with the lead's own owner marked", async () => {
+    stubFetch(async (url) =>
+      url.includes("/users")
+        ? jsonResponse({
+            data: [{ id: "u-2", display_name: "Dana Fischer" }],
+            page: { next_cursor: null, has_more: false },
+          })
+        : jsonResponse({ ...lead, owner_id: "u-2" }),
+    );
+    render(<LeadScreen id="l-1" />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Edit Ownership" }));
+
+    expect(
+      await screen.findByRole("option", { name: "Dana Fischer" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
   it("opens About on the job title the lead holds", async () => {
     serve({ ...linked, title: "Head of fleet" });
     render(<LeadScreen id="l-1" />);

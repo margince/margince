@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
   bookingConnection,
@@ -15,7 +16,12 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { BookingScreen } from "./book";
-export function bookingFrame(view: () => ReactNode, overrides: RouteMap = {}) {
+// `client` builds the query client a story seeds before the screen mounts.
+export function bookingFrame(
+  view: () => ReactNode,
+  overrides: RouteMap = {},
+  client?: () => QueryClient,
+) {
   return () => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["read", "create"] }),
@@ -66,7 +72,7 @@ export function bookingFrame(view: () => ReactNode, overrides: RouteMap = {}) {
         jsonResponse({ slots: bookingSlots, truncated: false }),
       ...overrides,
     });
-    return <StoryProviders>{view()}</StoryProviders>;
+    return <StoryProviders client={client?.()}>{view()}</StoryProviders>;
   };
 }
 export function bookingStory(hostSlug?: string, overrides: RouteMap = {}) {

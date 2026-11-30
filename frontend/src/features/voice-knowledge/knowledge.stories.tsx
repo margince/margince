@@ -185,7 +185,6 @@ async function chooseFromMenu(
   row: string,
   verb: string,
 ) {
-  // state: the confirm opens from the row menu by presses
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: `Actions for ${row}`,

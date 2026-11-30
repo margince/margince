@@ -13,11 +13,15 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { echoedQuery, SearchRoute, SearchScreen } from "./search";
 import { SearchHit } from "./searchhit";
+
+type EmailSummary = components["schemas"]["EmailSummary"];
+type SearchResult = components["schemas"]["SearchResult"];
 
 afterEach(() => {
   cleanup();
@@ -124,7 +128,7 @@ describe("deal and activity hits", () => {
 });
 
 describe("a mail hit's time", () => {
-  const mail = (over: object) => ({
+  const mail = (over: Partial<EmailSummary>): SearchResult => ({
     type: "activity",
     id: "m-1",
     title: "Acme renewal terms",
@@ -145,13 +149,10 @@ describe("a mail hit's time", () => {
       ...over,
     },
   });
-  const entry = async (hit: ReturnType<typeof mail>) => {
+  const entry = async (hit: SearchResult) => {
     render(
       <ul className="search-hits">
-        <SearchHit
-          hit={hit as Parameters<typeof SearchHit>[0]["hit"]}
-          onOpen={() => undefined}
-        />
+        <SearchHit hit={hit} onOpen={() => undefined} />
       </ul>,
     );
     return screen.findByRole("button", { name: /Acme renewal terms/ });

@@ -112,9 +112,8 @@ export const LogRefused: Story = {
       name: en["contact.action.email"],
     });
     const host = email.closest(".icon-action");
-    if (host) {
-      await userEvent.hover(host);
-    }
+    if (!host) throw new Error("the email verb sits outside its icon action");
+    await userEvent.hover(host);
     await waitFor(() =>
       expect(within(document.body).getByRole("tooltip")).toHaveTextContent(
         `${en["contact.action.email"]}. ${why}`,

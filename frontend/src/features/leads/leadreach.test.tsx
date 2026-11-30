@@ -9,25 +9,13 @@ import { useT } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { EmailValue, reachRows } from "./leadreach";
+import { lead as testLead } from "./leads.testkit";
 
 afterEach(cleanup);
 
 type Lead = components["schemas"]["Lead"];
 
-const lead: Lead = {
-  id: "l-1",
-  full_name: "Jonas Petersen",
-  email: "jonas@nordwind.example",
-  phone: "+49 30 1234567",
-  status: "contacted",
-  score: 72,
-  source: "manual",
-  captured_by: "human:u1",
-  writable: true,
-  version: 1,
-  created_at: "2026-01-01T00:00:00Z",
-  updated_at: "2026-01-01T00:00:00Z",
-};
+const lead: Lead = { ...testLead, phone: "+49 30 1234567" };
 
 function ReachRows({ shown }: Readonly<{ shown: Lead }>) {
   const t = useT();

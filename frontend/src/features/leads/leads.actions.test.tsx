@@ -12,26 +12,16 @@ import {
 } from "../../testing/story-utils";
 import { LeadActions } from "./leads.actions";
 import { useLeadPatch } from "./leads.patch";
+import { lead } from "./leads.testkit";
 
 afterEach(cleanup);
 
 type Lead = components["schemas"]["Lead"];
 
 const LEAD: Lead = {
-  id: "l-1",
-  full_name: "Jonas Petersen",
-  email: "jonas@nordwind.example",
+  ...lead,
   phone: "+49 40 1234 5678",
-  company_name: "Nordwind Logistik",
   title: "Head of Fleet",
-  status: "contacted",
-  score: 72,
-  source: "manual",
-  captured_by: "human:u1",
-  writable: true,
-  version: 1,
-  created_at: "2026-01-01T00:00:00Z",
-  updated_at: "2026-01-01T00:00:00Z",
 };
 
 function Verbs() {
