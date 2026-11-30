@@ -291,7 +291,7 @@ it("a task lead draws Done only once the read that weighs it has landed", async 
         landContact = land;
       }),
   });
-  render(triageOf([LEAD], 0));
+  render(triageOf([LEAD], LEAD));
   const card = within(await screen.findByRole("article"));
   const done = () => card.queryByRole("button", { name: en["tasks.complete"] });
   expect(done()).toBeNull();
@@ -324,10 +324,10 @@ it("Next task opens the following card, wraps past the last, and is absent alone
   const second = taskRow("task-2", "Send the sheet");
   stubReader();
   const chosen = vi.fn();
-  const triage = (rows: WorklistItem[], at: number) =>
-    triageOf(rows, at, chosen);
+  const triage = (rows: WorklistItem[], lead: WorklistItem) =>
+    triageOf(rows, lead, chosen);
   const user = userEvent.setup();
-  const view = render(triage([LEAD, second], 0));
+  const view = render(triage([LEAD, second], LEAD));
   const next = () =>
     screen.getByRole("button", { name: en["brief.focus.next"] });
 
@@ -336,11 +336,11 @@ it("Next task opens the following card, wraps past the last, and is absent alone
   await user.click(next());
   expect(chosen).toHaveBeenLastCalledWith(second);
 
-  view.rerender(triage([LEAD, second], 1));
+  view.rerender(triage([LEAD, second], second));
   await user.click(next());
   expect(chosen).toHaveBeenLastCalledWith(LEAD);
 
-  view.rerender(triage([LEAD], 0));
+  view.rerender(triage([LEAD], LEAD));
   expect(
     screen.queryByRole("button", { name: en["brief.focus.next"] }),
   ).toBeNull();
@@ -376,7 +376,7 @@ it("a card done from its own tick hands focus to the card that takes its place",
   stubReader();
   const second = taskRow("task-2", "Send the sheet");
   const third = taskRow("task-3", "Book the venue");
-  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
+  const triage = (rows: WorklistItem[]) => triageOf(rows, LEAD);
   const view = render(triage([LEAD, second, third]));
   screen.getByRole("button", { name: /^Mark done: Send the sheet/ }).focus();
 
@@ -392,7 +392,7 @@ it("a card done from its own tick hands focus to the card that takes its place",
 it("a card that leaves while focus is elsewhere moves no focus", () => {
   stubReader();
   const second = taskRow("task-2", "Send the sheet");
-  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
+  const triage = (rows: WorklistItem[]) => triageOf(rows, LEAD);
   const view = render(triage([LEAD, second]));
 
   view.rerender(triage([LEAD]));

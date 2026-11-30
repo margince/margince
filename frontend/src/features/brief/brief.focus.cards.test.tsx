@@ -33,12 +33,12 @@ const ACME_DEAL = {
 };
 
 function inHand(
-  rows: WorklistItem[],
-  at = 0,
+  rows: [WorklistItem, ...WorklistItem[]],
+  lead: WorklistItem = rows[0],
   onChoose: (item: WorklistItem) => void = () => {},
 ) {
   installFetchStub({ "GET /me": meRoute({}, { roles: ["rep"] }) });
-  return render(triageOf(rows, at, onChoose));
+  return render(triageOf(rows, lead, onChoose));
 }
 
 const card = async () =>
@@ -64,22 +64,28 @@ const nordwindRollout = (): WorklistItem => ({
 });
 
 it("puts a pressed row in hand, naming where it stands in the day", async () => {
-  const day = [
+  const pressed = taskRow(
+    "followup-3",
+    "Follow up on customer commitment 3",
+  );
+  const day: [WorklistItem, ...WorklistItem[]] = [
     waitingEmailRow(),
-    ...[1, 2, 3, 4, 5].map((n) =>
-      taskRow(`followup-${n}`, `Follow up on customer commitment ${n}`),
-    ),
+    taskRow("followup-1", "Follow up on customer commitment 1"),
+    taskRow("followup-2", "Follow up on customer commitment 2"),
+    pressed,
+    taskRow("followup-4", "Follow up on customer commitment 4"),
+    taskRow("followup-5", "Follow up on customer commitment 5"),
   ];
   const onChoose = vi.fn();
-  const view = inHand(day, 0, onChoose);
+  const view = inHand(day, day[0], onChoose);
   await userEvent.click(
     await screen.findByRole("button", {
       name: /^Follow up on customer commitment 3/,
     }),
   );
-  expect(onChoose).toHaveBeenCalledWith(day[3]);
+  expect(onChoose).toHaveBeenCalledWith(pressed);
   view.unmount();
-  inHand(day, 3);
+  inHand(day, pressed);
   const chosen = await card();
   expect(chosen.getByText("Follow up on customer commitment 3")).toBeTruthy();
   expect(chosen.getByText("4")).toBeTruthy();
@@ -196,7 +202,7 @@ function reachOut(primaryEmail: string | null, replyChannel: "email" | null) {
     replyChannel,
     primaryEmail,
   });
-  render(triageOf([CALL_BACK, taskRow("one", "Call the buyer")], 0));
+  render(triageOf([CALL_BACK, taskRow("one", "Call the buyer")], CALL_BACK));
 }
 
 it("a reach out to a contact with no address says so under the verbs", async () => {

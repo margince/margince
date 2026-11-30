@@ -16,16 +16,14 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 /** The day's cards with the one at `at` in hand. */
 export function triageOf(
   rows: WorklistItem[],
-  at: number,
+  lead: WorklistItem,
   onChoose: (item: WorklistItem) => void = () => {},
 ) {
-  const lead = rows[at];
-  if (lead === undefined) throw new Error("no row at that position");
   return (
     <StoryProviders>
       <Triage
         rows={rows}
-        at={at}
+        at={rows.indexOf(lead)}
         lead={lead}
         onChoose={onChoose}
         onOpenEmail={() => {}}
