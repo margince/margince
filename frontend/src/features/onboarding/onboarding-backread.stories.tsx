@@ -80,6 +80,7 @@ export const Counting: Story = {
     { "POST /connectors/gmail/backfill/preview": () => new Promise(() => {}) },
   ),
   play: async ({ canvasElement }) => {
+    // state: the count never settles, so only a pending stub reaches it
     const canvas = within(canvasElement);
     await canvas.findByText(/Counting messages/i);
   },
@@ -118,6 +119,7 @@ export const EstimateFailed: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the failure answers only the preview read, so no arg reaches it
     await within(canvasElement).findByText(/period could not be estimated/i);
   },
 };
@@ -208,6 +210,7 @@ export const RestartAfterCancel: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the new estimate answers only a press of Start, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Start a new import/ }),
@@ -229,6 +232,7 @@ export const Stopping: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a press of Stop, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /stop import/i }),

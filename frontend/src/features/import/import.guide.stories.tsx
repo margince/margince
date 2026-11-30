@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { formatFixture } from "../../testing/import.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { ColumnGuide, ColumnGuideButton } from "./import.guide";
@@ -25,8 +25,11 @@ const companyRef = contacts?.columns[2];
 
 function opened(label: string) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: label }),
+    // state: the guide opens only on a press of its trigger, so no arg reaches it
+    const trigger = within(canvasElement).getByRole("button", { name: label });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
   };
 }

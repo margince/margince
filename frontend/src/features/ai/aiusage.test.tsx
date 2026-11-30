@@ -359,6 +359,10 @@ it("names each arrow and switches the one table between tasks and days", async (
   expect(
     screen.queryByRole("table", { name: en["aiusage.spendLabel"] }),
   ).toBeNull();
+  expect(within(days).getByRole("columnheader", { name: "Day" })).toBeTruthy();
+  expect(
+    within(days).getByRole("columnheader", { name: en["aiusage.col.cost"] }),
+  ).toBeTruthy();
   // One line per day, summed over its tasks, in the reader's words.
   const day = screen.getByTestId("spend-day-2026-07-20");
   expect(day.querySelector("time[datetime='2026-07-20']")?.textContent).toBe(

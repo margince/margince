@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { pickOption } from "../../design-system/select-testing";
 import {
   installFetchStub,
@@ -73,6 +73,7 @@ async function submitAgainst(canvasElement: HTMLElement, status: number) {
   });
   const { canvas, user } = await fill(canvasElement);
   await user.click(canvas.getByRole("button", { name: /create company/i }));
+  await canvas.findByRole("alert");
 }
 
 /** The screen an operator's first visit lands on. */
@@ -85,7 +86,13 @@ export const Empty: Story = {};
  */
 export const Ready: Story = {
   play: async ({ canvasElement }) => {
-    await fill(canvasElement);
+    // state: typed values are local to the form, so no arg reaches them
+    const { canvas } = await fill(canvasElement);
+    await waitFor(() =>
+      expect(canvas.getByLabelText(/^password/i)).toHaveValue(
+        "correct horse battery",
+      ),
+    );
   },
 };
 
@@ -98,6 +105,7 @@ export const Ready: Story = {
  */
 export const PasswordTooShort: Story = {
   play: async ({ canvasElement }) => {
+    // state: typed values are local to the form, so no arg reaches them
     const canvas = within(canvasElement);
     const user = userEvent.setup({ delay: null });
     await user.type(
@@ -114,12 +122,16 @@ export const PasswordTooShort: Story = {
       "ilse@brandt.example",
     );
     await user.type(canvas.getByLabelText(/^password/i), "short");
+    await waitFor(() =>
+      expect(canvas.getByLabelText(/^password/i)).toHaveValue("short"),
+    );
   },
 };
 
 /** The token is not this installation's — check the server log from first start. */
 export const WrongToken: Story = {
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted claim, so no arg reaches it
     await submitAgainst(canvasElement, 401);
   },
 };
@@ -130,6 +142,7 @@ export const WrongToken: Story = {
  */
 export const AlreadyClaimed: Story = {
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted claim, so no arg reaches it
     await submitAgainst(canvasElement, 409);
   },
 };
