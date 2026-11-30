@@ -34,7 +34,9 @@ export default meta;
 type Story = StoryObj<typeof ConnectFlow>;
 
 async function next() {
+  // state: the sign-in step follows a press of Continue on the account step
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await screen.findByRole("button", { name: /^Continue to / });
 }
 
 export const ChooseAccount: Story = {};
@@ -85,6 +87,7 @@ export const MicrosoftSignIn: Story = {
 export const MicrosoftNotConfigured: Story = {
   args: { startFrom: "microsoft" },
   play: async () => {
+    // state: the refusal arrives once the vendor's own sign-in is pressed
     await next();
     await userEvent.click(
       screen.getByRole("button", { name: "Continue to Microsoft 365" }),
