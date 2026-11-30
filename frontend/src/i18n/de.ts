@@ -26160,18 +26160,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.sourceChecking": "Quellzugriff wird geprüft…",
   "timeline.chatSummary.sourceUnavailable":
     "Der Zugriff auf die Quelle konnte nicht bestätigt werden.",
-  "channelEnded.title": "Synchronisierung beendet: {at}",
+  "channelEnded.title": "Kanalsynchronisierung endete am {at}",
   "channelEnded.retention":
-    "Zulässige Verlaufseinträge bleiben nach den bestehenden Zugriffs- und Aufbewahrungsregeln erhalten. Kanaländerungen nach dem letzten Abdeckungszeitpunkt sind hier nicht berücksichtigt.",
-  "channelEnded.read": "Kanal geprüft bis {at}.",
-  "channelEnded.noRead": "Es wurde keine erfolgreiche Kanalabdeckung erfasst.",
-  "channelEnded.posted": "Letzte bestätigte CRM-Aktualisierung: {at}.",
-  "channelEnded.noPost":
-    "Es wurde keine bestätigte CRM-Aktualisierung erfasst.",
+    "Frühere Zusammenfassungen bleiben nach denselben Zugriffs- und Aufbewahrungsregeln im Verlauf.",
+  "channelEnded.read": "Margince hat den Kanal zuletzt am {at} geprüft.",
+  "channelEnded.noRead":
+    "Es ist keine abgeschlossene Kanalprüfung verzeichnet.",
+  "channelEnded.posted": "Letzter bestätigter CRM-Beitrag am {at}.",
+  "channelEnded.relink":
+    "Verknüpfe einen Kanal, um die Synchronisierung wieder zu starten.",
   "channelEnded.copies":
-    "Im Anbieterkanal verbleibende Aktualisierungen: {retained}. Nachrichten, die bestätigt ohne zurückgezogene Inhalte überarbeitet wurden: {redacted}. Das bestätigt keine Entfernung anderer Kopien.",
+    "CRM-Beiträge im Kanal ({retained}). Bestätigte Änderungen, die Inhalte entfernt haben ({redacted}). Andere Kopien können erhalten bleiben.",
+  "channelEnded.checkPosts": "Frühere CRM-Beiträge prüfen",
+  "channelEnded.checkPreviousPosts": "Frühere Beiträge in {provider} prüfen",
   "channelEnded.action":
-    "Prüfung beim Anbieter erforderlich: {withdrawals} unbestätigte Rücknahmen und {unknown} unbestätigte Zustellungen. Prüfe den Kanal vor weiteren Schritten.",
+    "Prüfe im Kanal unbestätigte Entfernungen ({withdrawals}) und unbestätigte Zustellungen ({unknown}).",
   "channelPreview.dispactReconnect":
     "Verbinde den gemeinsamen Dispact-Bot erneut und erlaube ihm, Kanalmitglieder zu lesen.",
   "channelPreview.dispactAskAdmin":

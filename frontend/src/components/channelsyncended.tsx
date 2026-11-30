@@ -14,7 +14,8 @@ type Ended = components["schemas"]["ChannelEndedSync"];
 export function ChannelSyncEnded({
   sync,
   canEdit,
-}: Readonly<{ sync: Ended; canEdit: boolean }>) {
+  canRelink,
+}: Readonly<{ sync: Ended; canEdit: boolean; canRelink: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -33,13 +34,14 @@ export function ChannelSyncEnded({
             })
           : t("channelEnded.noRead")}
       </p>
-      <p>
-        {sync.last_posted_at
-          ? t("channelEnded.posted", {
-              at: formatDateTime(sync.last_posted_at, locale, zone),
-            })
-          : t("channelEnded.noPost")}
-      </p>
+      {sync.last_posted_at && (
+        <p>
+          {t("channelEnded.posted", {
+            at: formatDateTime(sync.last_posted_at, locale, zone),
+          })}
+        </p>
+      )}
+      {canEdit && canRelink && <p>{t("channelEnded.relink")}</p>}
       {canEdit && <ChannelProviderCopies copies={sync} />}
     </Callout>
   );

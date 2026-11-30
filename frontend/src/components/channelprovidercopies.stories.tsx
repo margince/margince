@@ -21,7 +21,7 @@ export const RetainedAndUnverified: Story = {
       retained_messages: 2,
       confirmed_redactions: 1,
       unverified_withdrawals: 1,
-      unconfirmed_deliveries: 1,
+      unconfirmed_deliveries: 0,
     },
   },
 };

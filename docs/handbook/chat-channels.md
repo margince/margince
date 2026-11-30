@@ -77,10 +77,11 @@ confirming. The channel keeps its own save, send and detail settings.
 
 ## Stop sync and check send results
 
-**Unlink** stops reads, posts and queued work for that link. **Sync ended** retains the end
-time and the coverage and delivery times that were recorded. Allowed earlier History remains under
-its existing visibility and retention rules. It makes no claim about provider changes after the
-last coverage time.
+**Unlink** stops reads, posts and queued work for that link. With no linked channel, **Team chat**
+shows when sync ended. Earlier summaries stay in History under the same rules.
+
+After you link a channel, **Team chat** shows its status and tells you when past posts need a check.
+Choose **Preview and enable posts** to review who will see new CRM posts.
 
 Unlinking does not erase messages already delivered to the provider. Administrators can see
 confirmed rewrites from copies that still need a check and deliveries that need checking in the channel.

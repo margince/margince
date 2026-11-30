@@ -25715,17 +25715,19 @@ export const en = {
   "timeline.chatSummary.sourceChecking": "Checking source access…",
   "timeline.chatSummary.sourceUnavailable":
     "Source access could not be verified.",
-  "channelEnded.title": "Sync ended {at}",
+  "channelEnded.title": "Channel sync ended {at}",
   "channelEnded.retention":
-    "Eligible History remains under its existing access and retention rules. No channel changes after the last coverage time are reflected here.",
-  "channelEnded.read": "Channel coverage through {at}.",
-  "channelEnded.noRead": "No successful channel coverage was recorded.",
-  "channelEnded.posted": "Last confirmed CRM update: {at}.",
-  "channelEnded.noPost": "No confirmed CRM update was recorded.",
+    "Earlier recaps stay in History under the same access and retention rules.",
+  "channelEnded.read": "Margince last checked the channel at {at}.",
+  "channelEnded.noRead": "No completed channel check was recorded.",
+  "channelEnded.posted": "Last confirmed CRM post at {at}.",
+  "channelEnded.relink": "Link a channel to start syncing again.",
   "channelEnded.copies":
-    "Provider update messages retained: {retained}. Messages confirmed rewritten without withdrawn content: {redacted}. This does not confirm removal of other copies.",
+    "CRM posts kept in the channel ({retained}). Confirmed edits that removed content ({redacted}). Other copies may remain.",
+  "channelEnded.checkPosts": "Check earlier CRM posts",
+  "channelEnded.checkPreviousPosts": "Check earlier {provider} posts",
   "channelEnded.action":
-    "Provider-side review is needed: {withdrawals} unverified withdrawals and {unknown} unconfirmed deliveries. Check the channel before taking further action.",
+    "Review unconfirmed removals ({withdrawals}) and unconfirmed deliveries ({unknown}) in the channel.",
   "channelPreview.dispactReconnect":
     "Reconnect the shared Dispact bot with permission to read channel members.",
   "channelPreview.dispactAskAdmin":

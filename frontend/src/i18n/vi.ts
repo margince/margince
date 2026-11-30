@@ -25435,17 +25435,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.sourceChecking": "Đang kiểm tra quyền truy cập nguồn…",
   "timeline.chatSummary.sourceUnavailable":
     "Không thể xác minh quyền truy cập nguồn.",
-  "channelEnded.title": "Đã kết thúc đồng bộ lúc {at}",
+  "channelEnded.title": "Đồng bộ kênh kết thúc lúc {at}",
   "channelEnded.retention":
-    "Lịch sử đủ điều kiện được giữ theo quy tắc truy cập và lưu giữ hiện có. Các thay đổi trong kênh sau thời điểm bao phủ cuối cùng không được phản ánh ở đây.",
-  "channelEnded.read": "Đã kiểm tra kênh đến {at}.",
-  "channelEnded.noRead": "Chưa ghi nhận lần bao phủ kênh thành công.",
-  "channelEnded.posted": "Cập nhật CRM được xác nhận gần nhất: {at}.",
-  "channelEnded.noPost": "Chưa ghi nhận cập nhật CRM được xác nhận.",
+    "Các bản tóm tắt trước đây vẫn nằm trong Lịch sử theo cùng quy tắc truy cập và lưu giữ.",
+  "channelEnded.read": "Margince kiểm tra kênh lần cuối lúc {at}.",
+  "channelEnded.noRead": "Chưa ghi nhận lần kiểm tra kênh hoàn tất.",
+  "channelEnded.posted": "Bài đăng CRM được xác nhận gần nhất lúc {at}.",
+  "channelEnded.relink": "Liên kết một kênh để bắt đầu đồng bộ lại.",
   "channelEnded.copies":
-    "Tin cập nhật còn giữ tại nhà cung cấp: {retained}. Tin đã xác nhận sửa để bỏ nội dung bị thu hồi: {redacted}. Điều này không xác nhận việc xóa các bản sao khác.",
+    "Bài đăng CRM còn trong kênh ({retained}). Lượt chỉnh sửa đã xác nhận gỡ nội dung ({redacted}). Có thể vẫn còn bản sao khác.",
+  "channelEnded.checkPosts": "Kiểm tra bài đăng CRM trước đây",
+  "channelEnded.checkPreviousPosts":
+    "Kiểm tra bài đăng trước đây trên {provider}",
   "channelEnded.action":
-    "Cần kiểm tra tại nhà cung cấp: {withdrawals} lần thu hồi chưa xác minh và {unknown} lượt gửi chưa xác nhận. Kiểm tra kênh trước khi thực hiện bước tiếp theo.",
+    "Kiểm tra trong kênh các lượt gỡ chưa xác nhận ({withdrawals}) và lượt gửi chưa xác nhận ({unknown}).",
   "channelPreview.dispactReconnect":
     "Kết nối lại bot Dispact dùng chung và cấp quyền đọc danh sách thành viên kênh.",
   "channelPreview.dispactAskAdmin":

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { ActionRow } from "../design-system/actionrow";
 import { Button } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { CopyAction } from "../design-system/clipboardcopy";
@@ -21,32 +22,26 @@ import { QueryStates } from "../design-system/querystates";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { problemMessageOf, unwrap } from "../lib/problem";
+import {
+  CHANNEL_LINK_KEY,
+  linkPath,
+  type RecordRef,
+  useLinkableChannels,
+  useLinkChannel,
+} from "./channellink.queries";
 import { LinkExistingDialog } from "./channellinkdialog";
+import { ChannelCopyWarning } from "./channelprovidercopies";
 import { ChannelSyncEnded } from "./channelsyncended";
 import { ChannelSyncHealth } from "./channelsynchealth";
 import { ChannelSyncSettings } from "./channelsyncsettings";
-import {
-  MESSENGER_PROVIDERS,
-  type MessengerProvider,
-} from "./messenger/messenger.queries";
+import { MESSENGER_PROVIDERS } from "./messenger/messenger.queries";
 import { useMessengerService } from "./messenger/messenger.service";
 
-type LinkableChannel = components["schemas"]["LinkableChannel"];
 type ChannelLinkState = components["schemas"]["ChannelLinkState"];
 type ChannelLink = components["schemas"]["ChannelLink"];
 type ChannelInvites = components["schemas"]["ChannelInvites"];
-type LinkChannelRequest = components["schemas"]["LinkChannelRequest"];
-type RecordType = components["schemas"]["ChannelLinkRecordType"];
 
-// A deal and its project share one channel, so every record's read goes stale
-// when any link changes.
-export const CHANNEL_LINK_KEY = "channel-link";
-
-type RecordRef = Readonly<{ recordType: RecordType; recordId: string }>;
-
-function linkPath({ recordType, recordId }: RecordRef) {
-  return { params: { path: { record_type: recordType, id: recordId } } };
-}
+export { CHANNEL_LINK_KEY } from "./channellink.queries";
 
 /**
  * The team chat channel of a deal or project. It shows what it is linked to
@@ -77,9 +72,14 @@ export function ChannelPanel({
   return (
     <OverviewCard title={t("channelLink.title")}>
       <QueryStates query={query} pendingLabel={t("channelLink.title")}>
-        {state?.last_sync && (
-          <ChannelSyncEnded sync={state.last_sync} canEdit={canEdit} />
-        )}
+        {state?.last_sync &&
+          (state.state === "none" || state.state === "off") && (
+            <ChannelSyncEnded
+              sync={state.last_sync}
+              canEdit={canEdit}
+              canRelink={state.state === "none"}
+            />
+          )}
         {state?.state === "none" && (
           <UnlinkedBody record={ref} canEdit={canEdit} onCreated={setInvites} />
         )}
@@ -96,6 +96,7 @@ export function ChannelPanel({
               state.sync?.delivery_error === "access_lost"
             }
             canEdit={canEdit}
+            hasEndedSync={Boolean(state.last_sync)}
           />
         )}
         {state?.link && state.sync && state.state !== "paused" && (
@@ -104,65 +105,16 @@ export function ChannelPanel({
             reading={state.link.save_channel_updates !== false}
           />
         )}
+        {state?.link && state.last_sync && canEdit && (
+          <ChannelCopyWarning
+            copies={state.last_sync}
+            previousProvider={state.last_sync.provider}
+          />
+        )}
         {invites && <InvitesNotice invites={invites} />}
       </QueryStates>
     </OverviewCard>
   );
-}
-
-// The link verb both ways in: create posts no channel name, existing posts the
-// one the reader typed. Each caller passes the whole request, so a click never
-// sends a form state older than the one it was pressed on.
-function useLinkChannel(
-  record: RecordRef,
-  onCreated?: (invites: ChannelInvites | null) => void,
-) {
-  const t = useT();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: LinkChannelRequest) =>
-      unwrap(
-        await api.POST("/channel-links/{record_type}/{id}", {
-          ...linkPath(record),
-          body,
-        }),
-        t,
-      ),
-    onSuccess: async (answer, body) => {
-      if (body.mode === "create") onCreated?.(answer.invites ?? null);
-      await qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
-    },
-  });
-}
-
-// The channels the record can be linked to. It is read only while the dialog
-// is open, because the list is the bot's and changes in the chat.
-function useLinkableChannels(
-  record: RecordRef,
-  open: boolean,
-  provider: MessengerProvider,
-) {
-  const t = useT();
-  return useQuery({
-    queryKey: [
-      CHANNEL_LINK_KEY,
-      "linkable",
-      provider,
-      record.recordType,
-      record.recordId,
-    ],
-    enabled: open,
-    queryFn: async (): Promise<LinkableChannel[]> =>
-      unwrap(
-        await api.GET("/channel-links/{record_type}/{id}/channels", {
-          params: {
-            path: { record_type: record.recordType, id: record.recordId },
-            query: { provider },
-          },
-        }),
-        t,
-      ).channels,
-  });
 }
 
 function UnlinkedBody({
@@ -292,17 +244,23 @@ function LinkedBody({
   paused,
   postsBlocked,
   canEdit,
+  hasEndedSync,
 }: Readonly<{
   record: RecordRef;
   channel: ChannelLink;
   paused: boolean;
   postsBlocked: boolean;
   canEdit: boolean;
+  hasEndedSync: boolean;
 }>) {
   const t = useT();
   const qc = useQueryClient();
   const [manage, Manage] = useState(false);
   const [review, setReview] = useState(false);
+  const openReview = () => {
+    setReview(true);
+    Manage(true);
+  };
   return (
     <>
       <OverviewList>
@@ -340,10 +298,7 @@ function LinkedBody({
             <ConfirmChannelAction
               record={record}
               channel={channel}
-              onConfirmed={() => {
-                setReview(true);
-                Manage(true);
-              }}
+              onConfirmed={openReview}
             />
           )}
         </Callout>
@@ -367,7 +322,22 @@ function LinkedBody({
       </p>
       {channel.overview_card_paused && <p>{t("channelDelivery.cardPaused")}</p>}
       {canEdit && (
-        <Button onClick={() => Manage(true)}>{t("channelLink.manage")}</Button>
+        <ActionRow
+          primary={
+            hasEndedSync &&
+            !paused &&
+            channel.send_crm_updates === false &&
+            channel.can_send_crm_updates !== false && (
+              <Button variant="primary" onClick={openReview}>
+                {t("channelPreview.title")}
+              </Button>
+            )
+          }
+        >
+          <Button onClick={() => Manage(true)}>
+            {t("channelLink.manage")}
+          </Button>
+        </ActionRow>
       )}
       {manage && (
         <ChannelSyncSettings
