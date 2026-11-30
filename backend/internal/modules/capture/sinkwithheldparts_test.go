@@ -71,6 +71,10 @@ func (k *withheldOnlyKeeper) RecordWithheld(_ context.Context, _ pgx.Tx, _ ids.A
 	return k.fail
 }
 
+func (k *withheldOnlyKeeper) MissingMailParts(context.Context, pgx.Tx, ids.ActivityID, FileSource, []CapturedFile) ([]string, error) {
+	return nil, errors.New("a new activity does not check for imported file copies")
+}
+
 // A private message's files are named through the keeper, and a keeper that
 // cannot name them fails the capture rather than losing the list quietly. A
 // deployment with no keeper, or a message that carried nothing, names nothing.

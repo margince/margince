@@ -38338,7 +38338,7 @@ paths:
                   description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
       responses:
         '200':
-          description: The identical file the record already held, answered for `reuse_identical`. Nothing was stored.
+          description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
           headers:
             Location: { schema: { type: string } }
           content:

@@ -57,6 +57,8 @@ type FileKeeper interface {
 	// Record writes the rows, inside the transaction that captured the message.
 	Record(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
 		from FileSource, staged []StagedFile) error
+	MissingMailParts(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
+		from FileSource, files []CapturedFile) ([]string, error)
 	// RecordWithheld writes a row naming each file a private message carried,
 	// with no bytes stored: the name, size and type, and nothing to open.
 	RecordWithheld(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,

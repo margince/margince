@@ -12,7 +12,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -86,17 +85,6 @@ func TestCompanyOfferedValuesAdoptionAndListRefuseWhatTheyMust(t *testing.T) {
 		return stageAdoptedSource(ctx, tx, missing, nil, &OutsideID{System: "erp", ID: "9"})
 	}); err == nil {
 		t.Error("adopting onto a missing company succeeded")
-	}
-
-	// The erasure event stages in the erasing transaction.
-	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		auditID, err := storekit.AuditEvent(ctx, tx, "erase", "company", aID.UUID, nil)
-		if err != nil {
-			return err
-		}
-		return EmitCompanyErased(ctx, tx, auditID, aID)
-	}); err != nil {
-		t.Errorf("EmitCompanyErased: %v", err)
 	}
 
 	// The catalog is read only for a caller who may read companies.

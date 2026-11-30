@@ -151,7 +151,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 	var participant messaging.Client
 	_, canonical := session.Chat.(chatwire.RootReader)
 	if req.Provider != ProviderDispact || canonical {
-		grant, client, err := s.OpenMember(ctx, req.Provider)
+		grant, client, err := s.openMemberAs(ctx, req.Provider, memberOrItsAgent)
 		if err != nil {
 			return State{}, err
 		}
