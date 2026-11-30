@@ -116,8 +116,7 @@ type Story = StoryObj<typeof meta>;
 
 // Two of three keyed, the bound one without a key in the danger ink, and when
 // a vendor last answered.
-export const Operator: Story = {
-};
+export const Operator: Story = {};
 
 export const OperatorDark: Story = { globals: { theme: "dark" } };
 

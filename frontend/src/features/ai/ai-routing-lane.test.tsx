@@ -5,7 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { backendFor, render, ROUTING_READER } from "./ai-routing.testkit";
+import { backendFor, ROUTING_READER, render } from "./ai-routing.testkit";
 import { TiersTable } from "./ai-routing-lane";
 
 afterEach(() => {

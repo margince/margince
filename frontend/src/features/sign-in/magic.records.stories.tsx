@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
 import type { ComponentProps } from "react";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { MagicLine } from "../../lib/magic.queries";
 import {

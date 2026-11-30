@@ -88,7 +88,9 @@ export const ByDay: Story = {
   play: async ({ canvasElement }) => {
     // state: the days table shows only once the By day toggle is pressed
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "By day" }));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "By day" }),
+    );
     await canvas.findByRole("columnheader", { name: "Day" });
   },
 };

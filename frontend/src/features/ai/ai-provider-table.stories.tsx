@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -102,8 +101,7 @@ const meta: Meta<typeof Table> = {
 export default meta;
 type Story = StoryObj<typeof Table>;
 
-export const Default: Story = {
-};
+export const Default: Story = {};
 
 export const Dark: Story = { globals: { theme: "dark" } };
 
