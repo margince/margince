@@ -58,6 +58,17 @@ function shareColumn(): string[] {
     .map((row) => within(row).getAllByRole("cell")[index]?.textContent ?? "");
 }
 
+it("opens a company's deals from its count when the answer is complete", async () => {
+  draw(true);
+  expect(await screen.findByRole("link", { name: "4" })).toBeInTheDocument();
+});
+
+it("draws a capped answer's counts as plain figures, with no link", async () => {
+  draw(false);
+  expect(await screen.findByText("4")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "4" })).toBeNull();
+});
+
 it("states each company's share of the open pipeline in its own currency", () => {
   draw(true);
   expect(shareColumn()).toEqual([

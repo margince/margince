@@ -31,6 +31,7 @@ export const Closed: Story = { render: drawerStory };
 export const Open: Story = {
   render: drawerStory,
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled out of the canvas and exists only once pressed
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Explain Qualified, EUR",
