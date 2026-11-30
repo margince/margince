@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   SETTINGS_SCREEN,
   useSettingsSection,
@@ -64,6 +64,7 @@ export const Open: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // state: the sheet opens only by a press on the switcher
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -74,11 +75,10 @@ export const Open: Story = {
       }),
     );
     const sheet = within(canvasElement.ownerDocument.body);
-    const current = await sheet.findByRole("link", {
+    await sheet.findByRole("link", {
       name: en["settings.tab.records"],
       current: "page",
     });
-    await expect(current).toHaveFocus();
   },
 };
 

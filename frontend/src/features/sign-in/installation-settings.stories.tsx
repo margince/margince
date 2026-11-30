@@ -110,6 +110,7 @@ export const Editable: Story = { render: story(SETTINGS, MANAGER) };
 export const ProfileDialog: Story = {
   render: story(SETTINGS, MANAGER),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's Edit verb, so no arg reaches it
     await openFrom(canvasElement, /edit company time zone/i);
   },
 };
@@ -153,6 +154,7 @@ export const BaseCurrencyLockedDark: Story = {
   globals: { theme: "dark" },
   render: story(RATE_SHEET_LOCK, MANAGER),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's Edit verb, so no arg reaches it
     await openFrom(canvasElement, /edit company time zone/i);
   },
 };
@@ -184,6 +186,7 @@ export const EditablePhone: Story = {
 export const RegionalFormats: Story = {
   render: story(SETTINGS, MANAGER),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's Edit verb, so no arg reaches it
     await openFrom(canvasElement, /edit date format/i);
   },
 };

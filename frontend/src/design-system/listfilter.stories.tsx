@@ -67,7 +67,10 @@ export const LongValuePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   args: { chips: LONG_FILTER_CHIPS },
-  play: async ({ canvasElement }) => expectAppliedFiltersFit(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a long value stays inside the phone line
+    await expectAppliedFiltersFit(canvasElement);
+  },
 };
 
 export const LongValueWide: Story = {
@@ -75,5 +78,8 @@ export const LongValueWide: Story = {
   globals: { viewport: { value: "wide" } },
   tags: ["uat-wide"],
   args: { chips: LONG_FILTER_CHIPS },
-  play: async ({ canvasElement }) => expectAppliedFiltersOneLine(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, each applied filter stays on one line
+    await expectAppliedFiltersOneLine(canvasElement);
+  },
 };

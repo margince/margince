@@ -64,6 +64,7 @@ export const ReadOnly: Story = { render: story(MAPPED, false) };
 export const DuplicateRefused: Story = {
   render: story(MAPPED),
   play: async ({ canvasElement }) => {
+    // state: the warning shows only for a typed group, so no arg reaches it
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
     await waitFor(() => expect(add).toBeEnabled());
@@ -91,6 +92,7 @@ export const SaveRefused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a save, so no arg reaches it
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
     await waitFor(() => expect(add).toBeEnabled());
@@ -118,6 +120,7 @@ export const SaveRefusedPhone: Story = {
 export const AdminConfirm: Story = {
   render: story({ "crm-admins": "admin", Sales: "rep" }),
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens only after a role change is saved
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: "Role for the Sales group" }),

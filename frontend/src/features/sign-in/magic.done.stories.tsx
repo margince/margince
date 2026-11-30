@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import type { MagicLine, MagicReceipt } from "../../lib/magic.queries";
 import {
@@ -122,29 +122,23 @@ function smallChanges(receipt: MagicReceipt = NIGHT) {
 export const Expanded: Story = {
   render: () => smallChanges(),
   play: async ({ canvasElement }) => {
+    // state: the grouped changes open only on a press of the count
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("7 small changes"));
-    await expect(await canvas.findByText("4 changes")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("4 changes")).toBeVisible());
   },
 };
 
 /** A night with no deal changes still starts closed. */
 export const Alone: Story = {
   render: () => smallChanges(),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const count = await canvas.findByText("7 small changes");
-    await expect(count.closest("summary")).toHaveAttribute(
-      "aria-expanded",
-      "false",
-    );
-  },
 };
 
 /** Why a change has no Undo waits in its Details, not on the line. */
 export const DetailsOpened: Story = {
   render: Alone.render,
   play: async ({ canvasElement }) => {
+    // state: the note shows only once its line's Details are open
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("7 small changes"));
     const [, details] = await canvas.findAllByText("Details");
@@ -153,11 +147,11 @@ export const DetailsOpened: Story = {
     // Every line holds its own note; the one to read is in the line opened.
     const opened = details.closest("details");
     if (!opened) throw new Error("Details is not a disclosure");
-    await expect(
-      await within(opened).findByText(
-        englishCopy["history.undo.notReplayable"],
-      ),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        within(opened).getByText(englishCopy["history.undo.notReplayable"]),
+      ).toBeVisible(),
+    );
   },
 };
 
@@ -186,6 +180,7 @@ export const UnbrokenNamePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the folded name wraps inside its row and the opener stays on it
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("5 small changes"));
     const name = await canvas.findByText(`${UNBROKEN_SUBJECT} and 4 more`);

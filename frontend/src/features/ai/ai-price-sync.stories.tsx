@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -148,8 +148,11 @@ export const SyncedPhone: Story = {
 export const VendorOpen: Story = {
   ...Synced,
   play: async ({ canvasElement }) => {
+    // state: the vendor's prices show only once its fold is open
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByText("Anthropic"));
-    await canvas.findByText("claude-opus-4-8");
+    await waitFor(() =>
+      expect(canvas.getByText("claude-opus-4-8")).toBeVisible(),
+    );
   },
 };

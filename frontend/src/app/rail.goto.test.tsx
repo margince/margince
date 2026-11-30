@@ -41,10 +41,24 @@ describe("the destinations' go-to keys", () => {
     );
   });
 
-  it("show on an expanded row's tip, which the label already names", async () => {
-    render(<WorkspaceRail route={{ screen: "home" }} />);
-    act(() => screen.getByRole("link", { name: "Leads" }).focus());
-    expect((await screen.findByRole("tooltip")).textContent).toBe("G then L");
+  it.each([
+    ["Leads", "G then L"],
+    ["Contacts", "G then C"],
+  ])(
+    "show on an expanded %s row's tip, which the label already names",
+    async (label, keys) => {
+      render(<WorkspaceRail route={{ screen: "home" }} />);
+      act(() => screen.getByRole("link", { name: label }).focus());
+      expect((await screen.findByRole("tooltip")).textContent).toBe(keys);
+    },
+  );
+
+  it("add the label before the keys on a collapsed row's tip", async () => {
+    render(<WorkspaceRail route={{ screen: "home" }} collapsed />);
+    act(() => screen.getByRole("link", { name: "Contacts" }).focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      `${en["nav.contacts"]} · G then C`,
+    );
   });
 
   it("take the reader there on G, then the letter", async () => {

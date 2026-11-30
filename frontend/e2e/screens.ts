@@ -62,6 +62,9 @@ export const CORE_SCREENS = [
  * An address naming a page this mock's grants do not cover lands on the access
  * boundary, which renders cleanly. Axe and overflow then pass on a page the run
  * never meant to read, and the census counts one page too many.
+ *
+ * The heading is the shell's, so the page's own code is waited for too. A page
+ * whose chunk fails draws the card boundary in its place, and that fails here.
  */
 export async function expectSettingsViewLanded(page: Page, view: string) {
   if (!view.startsWith("settings/")) {
@@ -76,6 +79,15 @@ export async function expectSettingsViewLanded(page: Page, view: string) {
     page.locator(".pagetitle").getByRole("heading"),
     `#/${view} did not land on the ${tab} tab — the address fell back, so this sweep measured a page it never opened`,
   ).toHaveAccessibleName(de[`settings.tab.${tab}` as MessageKey]);
+  const loading = de["shell.pageLoading"].replace(
+    "{page}",
+    de[`settings.tab.${tab}` as MessageKey],
+  );
+  await expect(page.getByText(loading, { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText(de["card.errorTitle"]),
+    `#/${view} drew a broken card where the page belongs`,
+  ).toHaveCount(0);
 }
 
 /**

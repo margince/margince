@@ -70,6 +70,13 @@ function showing(identities: Record<string, unknown>[], routes: RouteMap = {}) {
   render(<OwnerIdentitiesCard />);
 }
 
+it("draws no table for an empty list", async () => {
+  showing([]);
+
+  expect(await screen.findByTestId("owner-identities-empty")).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
+});
+
 it("says a discovered alias was found rather than typed", async () => {
   showing([identity({ source: "delivered_to" })]);
 
