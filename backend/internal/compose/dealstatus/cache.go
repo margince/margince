@@ -55,7 +55,9 @@ func (s *Service) cached(ctx context.Context, userID ids.UserID, dealID ids.Deal
 	return out, true, nil
 }
 
-func (s *Service) save(ctx context.Context, userID ids.UserID, dealID ids.DealID, card stored) error {
+func (s *Service) save(
+	ctx context.Context, userID ids.UserID, dealID ids.DealID, card stored, standing generatedsummary.Standing,
+) error {
 	// Message summaries carry reader access and must never enter the shared payload.
 	card.ProjectionVersion = ProjectionVersion
 	briefevidence.Strip(cardEvidence(&card.Card))
@@ -69,7 +71,7 @@ func (s *Service) save(ctx context.Context, userID ids.UserID, dealID ids.DealID
 			GeneratedAt: card.GeneratedAt,
 			GeneratedBy: string(card.GeneratedBy),
 			Payload:     payload,
-		})
+		}, standing)
 }
 
 func decodeStored(payload []byte, into *stored) bool {

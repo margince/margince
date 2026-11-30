@@ -75,14 +75,12 @@ export default meta;
 
 type Story = StoryObj<typeof WorklistRow>;
 
-// The row's menu, opened. Its name ends with the row's title, so it is found by
-// the start of it.
 const openTheRowMenu: Story["play"] = async ({ canvasElement }) => {
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", {
-      name: (name) => name.startsWith("More actions for "),
-    }),
-  );
+  // state: the menu opens from the row's button, found by the start of its name.
+  const canvas = within(canvasElement);
+  const name = (label: string) => label.startsWith("More actions for ");
+  await userEvent.click(await canvas.findByRole("button", { name }));
+  await canvas.findByRole("button", { name, expanded: true });
 };
 
 const baseArgs = {
@@ -111,10 +109,12 @@ export const ANoticeSettling: Story = {
     return <WorklistRow {...args} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the write is out only after Acknowledge is pressed, and it never answers.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Acknowledge" }),
     );
+    await canvas.findByRole("button", { name: "Acknowledge", busy: true });
   },
 };
 
@@ -378,10 +378,12 @@ export const ATaskBeingHandedOn: Story = {
     return <WorklistRow {...args} />;
   },
   play: async (context) => {
+    // state: the hand-on form opens only from the row menu's Reassign.
     await openTheRowMenu(context);
     await userEvent.click(
       await within(document.body).findByRole("button", { name: "Reassign" }),
     );
+    await within(document.body).findByText("Reassign to");
   },
 };
 

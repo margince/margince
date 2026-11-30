@@ -36,6 +36,7 @@ export const Phone: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the currency code input appears only once the type is picked.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
@@ -75,11 +76,13 @@ export const LabelTaken: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back only from a submit the server turns down.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
       "Budget",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Add field" }));
+    await canvas.findByText(englishCopy["cf.labelTaken"]);
   },
 };

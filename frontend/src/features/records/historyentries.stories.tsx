@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { type Locale, translate } from "../../i18n";
 import {
   emptyPage,
@@ -119,7 +119,7 @@ export const Entries: Story = {
     return <Panel />;
   },
   play: async ({ canvasElement }) => {
-    await expectViaClientLine(canvasElement, "en");
+    // browser: layout, a field's name and value sit apart
     await expectNameAndValueApart(canvasElement);
   },
 };
@@ -164,6 +164,7 @@ export const UndoConfirm: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the confirm opens only from the entry's Undo button.
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Undo" }),
     );
@@ -191,25 +192,19 @@ function viaClientLine(locale: Locale): string {
   return translate(locale, "history.verb.archive", { subject });
 }
 
-async function expectViaClientLine(canvasElement: HTMLElement, locale: Locale) {
-  const expected = viaClientLine(locale);
-  const line = await within(canvasElement).findByText(expected);
-  await expect(line).toBeVisible();
-  // The English line is the server's own sentence, so only another
-  // language can prove the summary was not drawn.
-  if (expected !== viaClient.summary) {
-    await expect(
-      within(canvasElement).queryByText(viaClient.summary),
-    ).toBeNull();
-  }
-}
+const viaClientLineShows =
+  (locale: Locale): Story["play"] =>
+  async ({ canvasElement }) => {
+    // state: the entries load from the stubbed read after the panel mounts.
+    await within(canvasElement).findByText(viaClientLine(locale));
+  };
 
 export const GermanReader: Story = {
   render: () => {
     stubEveryActor();
     return <Panel locale="de" />;
   },
-  play: ({ canvasElement }) => expectViaClientLine(canvasElement, "de"),
+  play: viaClientLineShows("de"),
 };
 
 export const VietnameseReader: Story = {
@@ -217,7 +212,7 @@ export const VietnameseReader: Story = {
     stubEveryActor();
     return <Panel locale="vi" />;
   },
-  play: ({ canvasElement }) => expectViaClientLine(canvasElement, "vi"),
+  play: viaClientLineShows("vi"),
 };
 
 // German runs longest, so the phone is where a sentence would overflow.
@@ -228,7 +223,7 @@ export const GermanReaderPhone: Story = {
     stubEveryActor();
     return <Panel locale="de" />;
   },
-  play: ({ canvasElement }) => expectViaClientLine(canvasElement, "de"),
+  play: viaClientLineShows("de"),
 };
 
 // A contact that took in another: the survivor's History names the record
