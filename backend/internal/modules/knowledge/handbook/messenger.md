@@ -26,9 +26,8 @@ record can link one. Use **Confirm channel** if Margince asks to confirm an olde
 
 ## Check delivery
 
-A confirmed provider receipt marks the message accepted. When the result is unknown, first check
-the conversation and use the receipt check. The check reads the app's saved attempt record; it
-does not search the provider for a lost receipt.
+When a send result is missing, check the conversation before sending again. **Check send status**
+looks up the result saved in Margince.
 
 When companies or deals merge, saved delivery results follow the record you keep. If both records
 already opened a group with the same colleagues, that record keeps its existing group. A send with

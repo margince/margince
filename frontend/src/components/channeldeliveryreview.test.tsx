@@ -99,6 +99,25 @@ it("reviews only explicit receipt IDs and does not perform a messaging write", a
   });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+it("omits earlier posts when all copy counts are zero", async () => {
+  mount({
+    ...review,
+    provider_copies: {
+      retained_messages: 0,
+      confirmed_redactions: 0,
+      unverified_withdrawals: 0,
+      unconfirmed_deliveries: 0,
+    },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: en["channelDelivery.review"] }),
+  );
+  const history = await screen.findByRole("dialog");
+  await within(history).findByText(/CRM updates: 2/);
+  expect(
+    within(history).queryByText(en["channelDelivery.copyDetails"]),
+  ).toBeNull();
+});
 it("refuses a stale linked-channel response", async () => {
   const { write } = mount({ ...review, link_id: record });
   fireEvent.click(

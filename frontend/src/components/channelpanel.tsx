@@ -74,14 +74,15 @@ export function ChannelPanel({
       <QueryStates query={query} pendingLabel={t("channelLink.title")}>
         {state?.last_sync &&
           (state.state === "none" || state.state === "off") && (
-            <ChannelSyncEnded
-              sync={state.last_sync}
-              canEdit={canEdit}
-              canRelink={state.state === "none"}
-            />
+            <ChannelSyncEnded sync={state.last_sync} canEdit={canEdit} />
           )}
         {state?.state === "none" && (
-          <UnlinkedBody record={ref} canEdit={canEdit} onCreated={setInvites} />
+          <UnlinkedBody
+            record={ref}
+            canEdit={canEdit}
+            hasEndedSync={Boolean(state.last_sync)}
+            onCreated={setInvites}
+          />
         )}
         {state?.link && (
           <LinkedBody
@@ -120,10 +121,12 @@ export function ChannelPanel({
 function UnlinkedBody({
   record,
   canEdit,
+  hasEndedSync,
   onCreated,
 }: Readonly<{
   record: RecordRef;
   canEdit: boolean;
+  hasEndedSync: boolean;
   onCreated: (invites: ChannelInvites | null) => void;
 }>) {
   const t = useT();
@@ -134,12 +137,14 @@ function UnlinkedBody({
   const createFailed = link.isError && link.variables?.mode === "create";
   return (
     <>
-      <OverviewList>
-        <OverviewRow
-          title={t("channelLink.none")}
-          sub={t("channelLink.noneSub")}
-        />
-      </OverviewList>
+      {!hasEndedSync && (
+        <OverviewList>
+          <OverviewRow
+            title={t("channelLink.none")}
+            sub={t("channelLink.noneSub")}
+          />
+        </OverviewList>
+      )}
       <QueryStates query={service} pendingLabel={t("messenger.loading")}>
         {service.data?.providers?.length ? (
           <p>

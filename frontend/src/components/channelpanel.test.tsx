@@ -153,25 +153,113 @@ describe("ChannelPanel", () => {
   it("shows one ended-sync notice when the record has no replacement channel", async () => {
     stubServer({ state: "none", last_sync: endedSync });
     renderPanel();
-    const notices = await screen.findAllByText(/^Channel sync ended/);
+    const user = userEvent.setup();
+    const notices = await screen.findAllByText(
+      englishCopy["channelEnded.title"],
+    );
     expect(notices).toHaveLength(1);
     expect(
       screen.getByText(englishCopy["channelEnded.retention"]),
     ).toBeInTheDocument();
+    const history = screen.getByText(englishCopy["channelLink.syncDetails"]);
+    expect(history.closest("summary")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     expect(
-      screen.getByText(englishCopy["channelEnded.relink"]),
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.linkExisting"],
+      }),
     ).toBeInTheDocument();
+    await user.click(history);
+    expect(history.closest("summary")).toHaveAttribute("aria-expanded", "true");
     expect(
       screen.getByText(englishCopy["channelEnded.noRead"]),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        englishCopy["channelEnded.retained_other"].replace("{count}", "2"),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/edited to remove content/)).toBeNull();
   });
 
   it("explains that sync ended with the messaging service disconnected", async () => {
     stubServer({ state: "off", last_sync: endedSync });
     renderPanel();
-    expect(await screen.findByText(/^Channel sync ended/)).toBeInTheDocument();
-    expect(screen.queryByText(englishCopy["channelEnded.relink"])).toBeNull();
+    expect(
+      await screen.findByText(englishCopy["channelEnded.title"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["channelLink.linkExisting"],
+      }),
+    ).toBeNull();
   });
+
+  it("hides copy details and warnings in the read-only view", async () => {
+    stubServer({
+      state: "none",
+      last_sync: { ...endedSync, unverified_withdrawals: 1 },
+    });
+    const user = userEvent.setup();
+    renderPanel(false);
+    await user.click(
+      await screen.findByText(englishCopy["channelLink.syncDetails"]),
+    );
+    expect(
+      screen.getByText(englishCopy["channelEnded.noRead"]),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/CRM posts kept/)).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["channelEnded.checkPosts"]),
+    ).toBeNull();
+  });
+
+  it.each([
+    { unconfirmed_deliveries: 0, delivery_error: "delivery_unknown" },
+    { unconfirmed_deliveries: 1 },
+  ] satisfies Partial<NonNullable<ChannelLinkState["sync"]>>[])(
+    "shows one warning when either delivery signal is set (%j)",
+    async (signals) => {
+      stubServer({
+        state: "linked",
+        link,
+        sync: {
+          coverage_at: "2026-11-02T08:00:00Z",
+          pending_conversations: 3,
+          failed_conversations: 1,
+          pending_crm_updates: 0,
+          ...signals,
+        },
+      });
+      const user = userEvent.setup();
+      renderPanel();
+      expect(
+        await screen.findByText(englishCopy["channelLink.deliveryUnconfirmed"]),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(englishCopy["channelLink.outboundNeedsAttention"]),
+      ).toBeNull();
+      const details = screen.getByText(englishCopy["channelLink.syncDetails"]);
+      expect(details.closest("summary")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await user.click(details);
+      expect(details.closest("summary")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(
+        screen.getByText(
+          englishCopy["channelLink.conversationQueue"]
+            .replace("{pending}", "3")
+            .replace("{failed}", "1"),
+        ),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("shows the replacement channel and offers a fresh review for CRM posts", async () => {
     const writes = stubServer({
@@ -186,7 +274,7 @@ describe("ChannelPanel", () => {
         name: "Open Acme renewal in the team chat",
       }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^Channel sync ended/)).toBeNull();
+    expect(screen.queryByText(englishCopy["channelEnded.title"])).toBeNull();
     expect(
       screen.getByText(
         `${englishCopy["channelLink.readOn"]} · ${englishCopy["channelLink.postOff"]}`,
@@ -216,9 +304,14 @@ describe("ChannelPanel", () => {
     });
     renderPanel();
     expect(
-      await screen.findByText("Check earlier Slack posts"),
+      await screen.findByText(
+        englishCopy["channelEnded.checkPreviousPosts"].replace(
+          "{provider}",
+          "Slack",
+        ),
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^Channel sync ended/)).toBeNull();
+    expect(screen.queryByText(englishCopy["channelEnded.title"])).toBeNull();
   });
 
   it.each([
@@ -266,7 +359,7 @@ describe("ChannelPanel", () => {
     expect(
       await screen.findByText(englishCopy["channelLink.paused"]),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/^Channel sync ended/)).toBeNull();
+    expect(screen.queryByText(englishCopy["channelEnded.title"])).toBeNull();
     expect(
       screen.queryByRole("button", {
         name: englishCopy["channelPreview.title"],

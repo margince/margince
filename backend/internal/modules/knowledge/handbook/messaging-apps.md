@@ -9,7 +9,7 @@ Each app has limits. Connecting an app does not turn on every feature or give ev
 
 | What you want | Where to go | What happens |
 |---|---|---|
-| Ask a colleague a question | Messenger beside Email | A small window opens over the record. You choose the colleagues or conversation and send the message yourself. |
+| Write in the linked channel | Messenger beside Email | A small window opens over the record so you can send a message or reply. |
 | Keep key channel decisions on the record | Team chat on Overview | Margince reads the linked channel and saves relevant summaries to History when this setting is on. |
 | Tell the channel about changes in Margince | Manage on Team chat | Margince sends allowed record updates when you turn on this setting and approve the audience. |
 
@@ -73,7 +73,7 @@ Slack limits how quickly an app can read old messages and thread replies.
 Automatic summaries in Margince need either an app built for your own company or an app approved for the Slack app store.
 A commercial app without that approval can have lower limits. The current Margince connection cannot give automatic complete channel summaries under those limits.
 
-Personal Messenger also follows the reading limits set by Slack. A lower-limit connection can read a small page and then must wait. It cannot prepare an immediate outcome draft; you can still write and save the outcome yourself. Allowed CRM posts have separate access checks.
+Personal Messenger also follows the reading limits set by Slack. Lower limits can delay loading more messages. Allowed CRM posts have separate access checks.
 
 Your administrator records the way the app is shared in **Messaging accounts**, even when your team uses only personal Messenger. This is the way the app is shared, rather than your Slack subscription. Until confirmed, personal reading uses the lower limits.
 

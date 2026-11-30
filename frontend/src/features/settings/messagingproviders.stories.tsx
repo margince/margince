@@ -12,7 +12,7 @@ import { UNUSED_INSTALLATION_ROUTES } from "./settingspages.fixtures";
 const meta = {
   title: "Settings/Data/Integrations/Messaging providers",
   component: MessagingProvidersPanel,
-  args: { dispactBot: null },
+  args: { dispactBot: () => null },
   decorators: [
     (Story) => {
       installFetchStub({
