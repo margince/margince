@@ -187,7 +187,11 @@ func TestACancelledBatchKeepsItsFailureAndClosesItsTransaction(t *testing.T) {
 					if _, err := results.Exec(); !errors.Is(err, context.Canceled) {
 						t.Errorf("Exec answered %v, want cancellation", err)
 					}
-					if _, err := results.Query(); !errors.Is(err, context.Canceled) {
+					rows, err := results.Query()
+					if rows != nil {
+						rows.Close()
+					}
+					if !errors.Is(err, context.Canceled) {
 						t.Errorf("Query answered %v, want cancellation", err)
 					}
 					var one int
