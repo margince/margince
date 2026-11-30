@@ -70,8 +70,9 @@ type MeetingNotesWriter interface {
 	// It answers false when nothing landed.
 	LandTx(ctx context.Context, tx pgx.Tx, in MeetingNotesLanding) (bool, error)
 	// LandMailTx lands a Gemini notes mail as the transcript of the one meeting
-	// it names, and answers false when no single meeting matches.
-	LandMailTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMail) (bool, error)
+	// it names. It answers false when nothing landed, and then miss says why no
+	// single meeting matched, or is empty for any other reason.
+	LandMailTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMail) (landed bool, miss string, err error)
 }
 
 // WithNotesLanding returns a copy that reads meeting notes through notes.
