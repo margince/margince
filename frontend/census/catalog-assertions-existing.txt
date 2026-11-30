@@ -247,13 +247,10 @@ src/features/projects/contractform.stories.tsx	fd69ca9455c82485fd82
 src/features/projects/contractlifecycle.stories.tsx	fd69ca9455c82485fd82
 src/features/projects/contractlifecycle.test.tsx	4e9b5618d2ee030bb381 4e9b5618d2ee030bb381 5c0648c2034905603587 7fe7adb9d892b6245549 8f1dadbd0a396dc07b54 fad78431842b0eba8d20
 src/features/projects/partners.test.tsx	3a1410e169fbf933c961 aeb6d912387d19661ff1
-src/features/projects/project360.stories.tsx	a89371e5504edfc126a6
 src/features/projects/project360.test.tsx	338e940c70e86a61db62
 src/features/projects/projectcompanies.test.tsx	e14c9bcdaba89c655c72
 src/features/projects/projectdetails.edit.test.tsx	c78b502cf1db6c465838
-src/features/projects/projectdetails.stories.tsx	a89371e5504edfc126a6
 src/features/projects/projectphasehistory.stories.tsx	2bba25cba5d551b99fb0
-src/features/projects/projects.stories.tsx	6052a81962abeaa2022d
 src/features/projects/projects.test.tsx	44e23c2687fe583ee653
 src/features/records/customfields.auditrail.test.tsx	015a12e7fce00afb9c88 4383478a18c5309db059 b05b09d5b98170377649 b6e826478eefb3883174 ea8e1eed7c14d180a233 f9a77871841373296188
 src/features/records/customfields.builder.test.tsx	9cff816f72600b3b82e9 9cff816f72600b3b82e9 a519d19ff197b21bdb42 b6e90ca173a1e6cd4f86

@@ -71,6 +71,7 @@ function drawer(open: ProjectDrawerKind) {
 export const AllTasks: Story = {
   render: drawer("tasks"),
   play: async () => {
+    // state: the drawer draws its rows only after its reads answer.
     await screen.findByRole("dialog", { name: "All tasks" });
   },
 };
@@ -78,6 +79,7 @@ export const AllTasks: Story = {
 export const CompaniesAndContacts: Story = {
   render: drawer("contacts"),
   play: async () => {
+    // state: the drawer draws its rows only after its reads answer.
     await screen.findByRole("button", {
       name: "More actions for Relay Systems",
     });

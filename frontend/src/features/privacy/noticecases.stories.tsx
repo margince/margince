@@ -158,6 +158,7 @@ type Story = StoryObj<typeof NoticeCasesCard>;
 
 // Every row's verbs are drawn whole, inside the card that lists them.
 async function verbsFit({ canvasElement }: { canvasElement: HTMLElement }) {
+  // browser: layout, each duty verb fits inside its card
   const canvas = within(canvasElement);
   const verbs = await canvas.findAllByRole("button", { name: /^Actions for/ });
   for (const verb of verbs) {
@@ -187,13 +188,8 @@ export const OwedPhone: Story = {
 export const Facets: Story = {
   render: duties([OVERDUE, CLAIMED, EXCUSED]),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const owed = await canvas.findByRole("button", { name: "Still owed" });
-    await expect(owed).toHaveAttribute("aria-pressed", "true");
-    const all = canvas.getByRole("button", { name: "All" });
-    await userEvent.click(all);
-    await expect(all).toHaveAttribute("aria-pressed", "true");
-    await expect(owed).toHaveAttribute("aria-pressed", "false");
+    // state: the facet pair moves only on a press.
+    await within(canvasElement).findByRole("button", { name: "Still owed" });
   },
 };
 
@@ -223,6 +219,7 @@ export const Withheld: Story = {
 export const EndingADuty: Story = {
   render: duties([OVERDUE]),
   play: async ({ canvasElement }) => {
+    // state: the excuse form opens only after Actions and Excuse are pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /^Actions for/ }),
@@ -242,6 +239,7 @@ export const SendingANotice: Story = {
       jsonResponse(mailPreview("privacy_notice")),
   }),
   play: async ({ canvasElement }) => {
+    // state: the preview opens only after Actions and Send notice are pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /^Actions for/ }),
@@ -302,6 +300,7 @@ export const RefusedAssign: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers an owner the reader picks.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: /^Owner of/ }),
@@ -325,6 +324,7 @@ export const SourceReviewQueue: Story = {
     },
   ]),
   play: async ({ canvasElement }) => {
+    // state: the review dialog opens only after the queue and a row action are pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

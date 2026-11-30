@@ -92,6 +92,7 @@ function glideStarts(column: Element): Promise<void> {
 export const PressedAgainMidGlide: Story = {
   ...GrowsOnAPress,
   play: async ({ canvasElement }) => {
+    // browser: layout, a second press mid-glide leaves the toggle where it painted
     const canvas = within(canvasElement);
     const toggle = await canvas.findByRole("button", {
       name: "Show the details",

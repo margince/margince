@@ -74,6 +74,7 @@ export const EditingAListFilter: Story = { render: listFilter() };
 export const Changed: Story = {
   render: listFilter(),
   play: async ({ canvasElement }) => {
+    // state: the unsaved-changes notice follows an edit the reader types.
     const canvas = within(canvasElement);
     const industry = await canvas.findByDisplayValue(
       englishCopy["industry.manufacturing"],

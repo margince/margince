@@ -102,11 +102,17 @@ export const Empty: Story = { render: panel(shortlist, []) };
 export const HowChecksWork: Story = {
   ...LiveHistory,
   play: async ({ canvasElement }) => {
+    // state: the note opens only on a press of its trigger.
+    const canvas = within(canvasElement);
     await userEvent.click(
-      await within(canvasElement).findByRole("button", {
+      await canvas.findByRole("button", {
         name: en["lists.history.howChecks"],
       }),
     );
+    await canvas.findByRole("button", {
+      name: en["lists.history.howChecks"],
+      expanded: true,
+    });
   },
 };
 

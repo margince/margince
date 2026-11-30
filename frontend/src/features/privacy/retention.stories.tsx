@@ -129,10 +129,12 @@ export const RetainOnlyDark: Story = {
 export const CreateForm: Story = {
   render: retention(false),
   play: async ({ canvasElement }) => {
+    // state: the form opens only on a press of Add policy.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /add policy/i }),
     );
+    await screen.findByRole("dialog");
   },
 };
 
@@ -141,10 +143,12 @@ export const CreateForm: Story = {
 export const RowEditor: Story = {
   render: retention(true),
   play: async ({ canvasElement }) => {
+    // state: the editor opens only on a press of Edit.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit Won deals" }),
     );
+    await screen.findByRole("dialog");
   },
 };
 
@@ -166,6 +170,7 @@ export const DuplicateScope: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a window the reader types and sends.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /add policy/i }),
@@ -259,6 +264,7 @@ export const SaveRefused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a save the reader presses.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit Won deals" }),

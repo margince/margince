@@ -76,6 +76,7 @@ export const MovedByWin: Story = {
     deal_name: "Phase one licence",
   }),
   play: async ({ canvasElement }) => {
+    // state: the win line draws once the history read answers.
     await within(canvasElement).findByRole("link", {
       name: "Phase one licence",
     });
@@ -86,6 +87,7 @@ export const MovedByWin: Story = {
 export const MovedByUnseenWin: Story = {
   render: history({ kind: "deal_won", deal_id: null, deal_name: null }),
   play: async ({ canvasElement }) => {
+    // state: the win line draws once the history read answers.
     await within(canvasElement).findByText(/A deal was won/);
   },
 };
