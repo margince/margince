@@ -203,7 +203,9 @@ const (
 	// sitemap nudge and the debug probe's refusal of an http vendor host.
 	// Raised by 24 test lines for the document copy's PDF text for open models,
 	// which drives unexported compose code.
-	composeRootTestLines = 364_351
+	// Raised by 14 for the Messenger linked-record cases, which drive the
+	// unexported dispatch wiring.
+	composeRootTestLines = 364_365
 )
 
 // A read under these floors stopped early or read the wrong place, and would
