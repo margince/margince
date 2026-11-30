@@ -129,9 +129,11 @@ export const WithAiTool: Story = {
 export const WithAiToolOpen: Story = {
   render: act(state("cn.consent"), {}, undefined, ALL_READY, "on"),
   play: async ({ canvasElement }) => {
+    // state: the picker drawer opens only on Connect, so no arg reaches it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Connect" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

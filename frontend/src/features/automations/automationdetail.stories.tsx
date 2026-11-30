@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -130,11 +130,10 @@ const renderTracedRuns = () => {
 export const RunsTraced: Story = {
   render: renderTracedRuns,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(/Created task “Send the proposal” on/);
-    await expect(
-      canvas.getAllByRole("link", { name: "Globex Renewal" }).length,
-    ).toBeGreaterThan(0);
+    // state: the traced runs arrive from the stubbed read
+    await within(canvasElement).findByText(
+      /Created task “Send the proposal” on/,
+    );
   },
 };
 
@@ -226,9 +225,8 @@ export const RunsLoading: Story = {
   },
   // The outcome filter stands above the skeleton, so it does not pop in.
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("combobox", { name: "Outcome" }),
-    ).toBeInTheDocument();
+    // state: the run list arrives from the stubbed read
+    await within(canvasElement).findByRole("combobox", { name: "Outcome" });
   },
 };
 

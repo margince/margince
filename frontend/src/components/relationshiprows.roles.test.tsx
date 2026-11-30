@@ -198,6 +198,75 @@ describe("editing an employment role from a company", () => {
   );
 });
 
+describe("a row's reading and a refused removal", () => {
+  it("reads a deal role in the reader's words in the row, never as its key", async () => {
+    stubWithSession(
+      {
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [seat("economic_buyer")],
+            page: { next_cursor: null },
+          }),
+        [`GET /contacts/${CONTACT}`]: () =>
+          jsonResponse({ id: CONTACT, full_name: "Mai Trần" }),
+      },
+      { relationship: ["read", "update"] },
+    );
+    renderWithQueryClient(
+      <LocaleProvider initial="vi">
+        <RelationshipsTab scope={{ deal_id: DEAL }} />
+      </LocaleProvider>,
+    );
+
+    const table = await screen.findByRole("table");
+    expect(
+      await within(table).findByRole("cell", {
+        name: translate("vi", "co.roleLabel.economic_buyer"),
+      }),
+    ).toBeTruthy();
+    expect(within(table).queryByText("economic_buyer")).toBeNull();
+  });
+
+  it("keeps the remove dialog open and says why the server refused", async () => {
+    stubWithSession(
+      {
+        "GET /relationships": () =>
+          jsonResponse({
+            data: [seat("champion", "employment")],
+            page: { next_cursor: null },
+          }),
+        [`GET /contacts/${CONTACT}`]: () =>
+          jsonResponse({ id: CONTACT, full_name: "Mai Trần" }),
+        "DELETE /relationships/rel-1": () =>
+          jsonResponse(
+            {
+              type: "about:blank",
+              title: "Relationship in use",
+              status: 409,
+              detail: "This edge is the contact's current primary employment.",
+            },
+            409,
+          ),
+      },
+      { relationship: ["read", "create", "update", "delete"] },
+    );
+    const user = userEvent.setup();
+    renderWithQueryClient(<RelationshipsTab scope={{ company_id: COMPANY }} />);
+
+    await user.click(await screen.findByTestId("remove-relationship"));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Remove",
+      }),
+    );
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "This edge is the contact's current primary employment.",
+    );
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+});
+
 describe("the row dialogs", () => {
   it.each([
     ["deal_stakeholder", "Edit stakeholder", "Remove stakeholder?"],

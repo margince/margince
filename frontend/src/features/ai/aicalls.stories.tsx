@@ -259,6 +259,7 @@ export const FilteredByProvider: Story = {
     return view;
   },
   play: async ({ canvasElement }) => {
+    // state: the filter reads the page address, so no arg reaches it
     await within(canvasElement).findByRole("button", {
       name: englishCopy["aicalls.clear"],
     });
@@ -270,6 +271,7 @@ export const FilteredByProvider: Story = {
 export const FilteredEmpty: Story = {
   render: list([]),
   play: async ({ canvasElement }) => {
+    // state: the empty answer comes only after a search, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByRole("searchbox", {
@@ -282,6 +284,7 @@ export const FilteredEmpty: Story = {
 };
 
 async function openFirstCall(canvasElement: HTMLElement, expected: RegExp) {
+  // state: the drawer opens only on a row's Open, so no arg reaches it
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: new RegExp(
@@ -295,7 +298,10 @@ async function openFirstCall(canvasElement: HTMLElement, expected: RegExp) {
 
 export const DrawerOpen: Story = {
   render: list(calls),
-  play: ({ canvasElement }) => openFirstCall(canvasElement, /Response payload/),
+  play: async ({ canvasElement }) => {
+    // state: the drawer opens only on a row's Open, so no arg reaches it
+    await openFirstCall(canvasElement, /Response payload/);
+  },
 };
 export const DrawerOpenDark: Story = {
   ...DrawerOpen,
@@ -307,8 +313,10 @@ export const DrawerPayloadOff: Story = {
     capture: false,
     callDetail: { ...detail, payload_captured: false, payload: null },
   }),
-  play: ({ canvasElement }) =>
-    openFirstCall(canvasElement, /Payload capture is off/),
+  play: async ({ canvasElement }) => {
+    // state: the drawer opens only on a row's Open, so no arg reaches it
+    await openFirstCall(canvasElement, /Payload capture is off/);
+  },
 };
 
 export const ListPhone: Story = {
@@ -329,6 +337,7 @@ export const BrokerModelsAtSettingsWidth: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, five columns and unbroken model ids fit the settings column
     await within(canvasElement).findByText(/mistral-small-2603/);
     const scroller = canvasElement.querySelector(".table-scroll");
     await expect(scroller?.scrollWidth).toBeLessThanOrEqual(

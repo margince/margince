@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
-import type { RecordTimeline } from "../../design-system/recordtimeline";
 import { firstMessage } from "./leadcards";
+import { timeline } from "./leadtimeline.testkit";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -20,19 +20,6 @@ function row(extra: Partial<Activity>): Activity {
     created_at: "2026-08-02T09:00:00Z",
     updated_at: "2026-08-02T09:00:00Z",
     ...extra,
-  };
-}
-
-function timeline(activities: Activity[], hasNextPage = false): RecordTimeline {
-  return {
-    activities,
-    hasNextPage,
-    isFetchingNextPage: false,
-    fetchNextPage: () => undefined,
-    isPending: false,
-    isSuccess: true,
-    isError: false,
-    refetch: () => undefined,
   };
 }
 

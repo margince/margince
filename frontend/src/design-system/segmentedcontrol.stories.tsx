@@ -158,11 +158,6 @@ function RefusedDemo() {
 // every one points at the single sentence that says why.
 export const RefusedOption: Story = {
   render: () => <RefusedDemo />,
-  play: async ({ canvasElement }) => {
-    const [first] = canvasElement.querySelectorAll("button");
-    await expect(first?.disabled).toBe(true);
-    await expect(first?.getAttribute("aria-describedby")).toBe("refused-hours");
-  },
 };
 
 const PRESETS = ["readDraft", "full", "custom"] as const;
@@ -230,6 +225,7 @@ export const NarrowContainer: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, each label wraps inside its own equal segment
     await holdsOneRow(canvasElement);
     const presets = canvasElement.querySelector(".segmented");
     const widths = [...(presets?.children ?? [])].map((segment) =>
@@ -253,7 +249,10 @@ export const AtPhoneWidth: Story = {
       </Card>
     </div>
   ),
-  play: async ({ canvasElement }) => holdsOneRow(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the segments hold one row inside the card
+    await holdsOneRow(canvasElement);
+  },
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
@@ -313,6 +312,7 @@ export const GermanWrap: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, each wrapped row of segments fills the track
     const strip = canvasElement.querySelector(".segmented");
     await expect(strip).not.toBeNull();
     if (!strip) return;

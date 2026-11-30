@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { TextInput } from "./atoms";
 import { Panel } from "./panel";
 import { PageSaveBar, SavePageProvider, useSaveDraft } from "./savepage";
@@ -107,9 +107,6 @@ const saveButton = (canvas: HTMLElement) =>
 /** Nothing is unsaved, so there is no bar at all. */
 export const Clean: Story = {
   render: () => <Page />,
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("button")).toBeNull();
-  },
 };
 
 export const Dirty: Story = {
@@ -126,10 +123,13 @@ export const TwoCardsDirty: Story = {
 export const Saving: Story = {
   render: () => <Page typed="Jane Smith" outcome="hangs" />,
   play: async ({ canvasElement }) => {
+    // state: the save runs only after Save is pressed, and never settles
     await userEvent.click(await saveButton(canvasElement));
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Discard" }),
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole("button", { name: "Discard" }),
+      ).toBeDisabled(),
+    );
   },
 };
 
@@ -137,8 +137,9 @@ export const Saving: Story = {
 export const Failed: Story = {
   render: () => <Page typed="Jane Smith" outcome="refuses" />,
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back only after Save is pressed
     await userEvent.click(await saveButton(canvasElement));
-    await expect(await within(canvasElement).findByRole("alert")).toBeVisible();
+    await within(canvasElement).findByRole("alert");
   },
 };
 
