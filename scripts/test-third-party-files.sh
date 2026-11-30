@@ -156,7 +156,7 @@ for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     cdx.write_text(json.dumps({"components": [
         {"type": "file", "name": name},
         {"type": "library", "name": "/package/name", "licenses": [
-            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/package/LICENSE"}},
+            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/LICENSE"}},
             {"license": {"name": "Notice", "url": "https://example.org/NOTICE"}},
             {"license": {"name": "Remote file", "url": "file://server/share/LICENSE"}},
         ]},
@@ -172,7 +172,7 @@ for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     assert components[0]["name"] == path, components
     assert components[1]["name"] == "/package/name", components
     assert [item["license"]["url"] for item in components[1]["licenses"]] == [
-        "file:///$GOPATH/pkg/mod/package/LICENSE", "https://example.org/NOTICE", "file://server/share/LICENSE",
+        "https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#LICENSE", "https://example.org/NOTICE", "file://server/share/LICENSE",
     ]
     first = [item.read_bytes() for item in (cdx, s22, s30)]
     subprocess.run(command, check=True)
@@ -194,33 +194,33 @@ s22.write_text(json.dumps({
         {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": kept},
         {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": missing},
     ],
-    "hasExtractedLicensingInfos": [{"seeAlsos": ["file://$GOPATH/pkg/mod/package/NOTICE"]}],
+    "hasExtractedLicensingInfos": [{"seeAlsos": ["file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/NOTICE"]}],
 }))
 s30.write_text(json.dumps({"@graph": [
     {"type": "software_File", "spdxId": root, "name": "", "verifiedUsing": [{"hashValue": zero}]},
     {"type": "software_File", "spdxId": folder, "name": "vendor", "verifiedUsing": [{"hashValue": zero}]},
     {"type": "software_File", "spdxId": kept, "name": path, "verifiedUsing": [{"hashValue": "1234"}]},
-    {"type": "software_Sbom", "spdxId": "sbom", "element": [root, folder, kept, missing]},
+    {"type": "software_Sbom", "spdxId": "sbom", "element": [root, folder, kept, missing, "from-root", "to-folder", "mixed", "unknown", "empty"]},
     {"type": "Relationship", "spdxId": "from-root", "from": root, "to": [kept]},
     {"type": "Relationship", "spdxId": "to-folder", "from": "sbom", "to": [folder]},
     {"type": "Relationship", "spdxId": "mixed", "from": "sbom", "to": [root, kept, missing]},
     {"type": "Relationship", "spdxId": "unknown", "from": "sbom", "to": [missing]},
     {"type": "Relationship", "spdxId": "empty", "from": "sbom", "to": []},
-    {"type": "expandedlicensing_CustomLicense", "expandedlicensing_seeAlso": ["file://$GOPATH/pkg/mod/package/NOTICE"]},
+    {"type": "expandedlicensing_CustomLicense", "expandedlicensing_seeAlso": ["file://$GOPATH/pkg/mod/example.org/dependency@v1.2.3/NOTICE"]},
 ]}))
 subprocess.run(command, check=True)
 doc = json.loads(s22.read_text())
 assert [item["SPDXID"] for item in doc["files"]] == [kept]
 assert [item["relatedSpdxElement"] for item in doc["relationships"]] == [kept, missing]
-assert doc["hasExtractedLicensingInfos"][0]["seeAlsos"] == ["file:///$GOPATH/pkg/mod/package/NOTICE"]
+assert doc["hasExtractedLicensingInfos"][0]["seeAlsos"] == ["https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#NOTICE"]
 graph = json.loads(s30.read_text())["@graph"]
 assert [item["spdxId"] for item in graph if item["type"] == "software_File"] == [kept]
-assert next(item["element"] for item in graph if item["type"] == "software_Sbom") == [kept, missing]
+assert next(item["element"] for item in graph if item["type"] == "software_Sbom") == [kept, missing, "mixed", "unknown", "empty"]
 assert {item["spdxId"]: item["to"] for item in graph if item["type"] == "Relationship"} == {
     "mixed": [kept, missing], "unknown": [missing], "empty": [],
 }
 assert next(item["expandedlicensing_seeAlso"] for item in graph if item["type"] == "expandedlicensing_CustomLicense") == [
-    "file:///$GOPATH/pkg/mod/package/NOTICE",
+    "https://proxy.golang.org/example.org/dependency/@v/v1.2.3.zip#NOTICE",
 ]
 first = [item.read_bytes() for item in (cdx, s22, s30)]
 subprocess.run(command, check=True)

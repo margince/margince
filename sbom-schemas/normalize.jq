@@ -1,6 +1,9 @@
 def module_cache_url:
   if type == "string" then
-    if startswith("file://$GOPATH/") then "file:///" + ltrimstr("file://") else . end
+    if test("^file:///*\\$GOPATH/pkg/mod/[^@]+@[^/]+/.+$") then
+      capture("^file:///*\\$GOPATH/pkg/mod/(?<module>[^@]+)@(?<version>[^/]+)/(?<file>.+)$")
+      | "https://proxy.golang.org/\(.module)/@v/\(.version).zip#\(.file | @uri)"
+    else . end
   else . end;
 
 def regular_file($name; $hashes):
@@ -23,6 +26,7 @@ def spdx22:
 def spdx30:
   INDEX(."@graph"[] | select(.type == "software_File")
     | select(regular_file(.name; [.verifiedUsing[]?.hashValue]) | not); .spdxId) as $removed
+  | ."@graph" as $original
   | ."@graph" |= map(
       if .type == "software_File" then
         select(regular_file(.name; [.verifiedUsing[]?.hashValue]))
@@ -32,10 +36,12 @@ def spdx30:
             .to |= map(select($removed[.] | not))
             | select((.to | length) > 0)
           else . end
-      elif .type == "software_Sbom" then
-        .element |= map(select($removed[.] | not))
       else . end
     )
+  | INDEX(."@graph"[] | select(.spdxId != null); .spdxId) as $kept
+  | INDEX($original[] | select(.spdxId != null)
+      | select($kept[.spdxId] | not); .spdxId) as $discarded
+  | (."@graph"[] | select(.type == "software_Sbom") | .element) |= map(select($discarded[.] | not))
   | (."@graph"[].expandedlicensing_seeAlso[]?) |= module_cache_url;
 
 if $format == "cdx" then cyclonedx

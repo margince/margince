@@ -2065,7 +2065,7 @@ sbom-supplement:
 ## sbom-normalize — keep the three SBOMs' file names relative to the repository.
 ## CycloneDX uses the scan-root prefix or a virtual root slash; SPDX uses relative
 ## names. Strip those prefixes before copied-file licences are matched or signed.
-## Module-cache licence URLs need an empty authority: $GOPATH is a path, not a host.
+## Module-cache links use the versioned archive: cache placeholders cannot be fetched.
 ## SPDX directory entries carry only a zero SHA1. Regular files have a nonzero hash,
 ## so removing empty names and entries with no real hash keeps the file sets equal.
 ## Remove references to those entries with them; unknown references still reach validation.
