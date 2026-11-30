@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -28,6 +30,11 @@ import (
 // actionMeetingNotesMailFault is the system_log action of a notes mail whose
 // transcript could not be landed. The mail itself is still kept.
 const actionMeetingNotesMailFault = "capture_meeting_notes_mail_fault"
+
+// actionMeetingNotesMailUnmatched is the system_log action of a notes mail that
+// named no single meeting. The mail stays held under no record, so this row is
+// the only sign of why its notes reached no meeting.
+const actionMeetingNotesMailUnmatched = "capture_meeting_notes_mail_unmatched"
 
 // meetingNotesMailSenders are the Google senders whose mail is about a meeting.
 // The calendar sender is left out: an invitation is not notes.
@@ -82,12 +89,16 @@ func (s *Sink) landNotesMail(
 	if err != nil {
 		return fmt.Errorf("capture: opening the notes-mail savepoint: %w", err)
 	}
-	_, landErr := s.meetingNotes.LandMailTx(ctx, sp, MeetingNotesMail{
+	_, miss, landErr := s.meetingNotes.LandMailTx(ctx, sp, MeetingNotesMail{
 		MessageID: rec.NaturalKey.SourceID, Owner: ids.From[ids.UserKind](owner),
 		Subject: fields.Subject, SentAt: fields.OccurredAt, Text: notesText(fields.Body),
 	})
 	if landErr == nil {
-		return sp.Commit(ctx)
+		if err := sp.Commit(ctx); err != nil || miss == "" {
+			return err
+		}
+		slog.InfoContext(ctx, "capture: a notes mail names no single meeting", "reason", miss)
+		return s.logBreadcrumbTx(ctx, tx, actionMeetingNotesMailUnmatched, rec, miss)
 	}
 	if rbErr := sp.Rollback(ctx); rbErr != nil {
 		return errors.Join(landErr, rbErr)
@@ -102,12 +113,8 @@ func (s *Sink) landNotesMail(
 // owner itself. A forwarded copy, a list relay or a mail the owner only received
 // as a copy proves nothing about the owner's own meetings.
 func deliveredDirectlyTx(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, fields ActivityFields) (bool, error) {
-	forwardedSubject := func(subject string) bool {
-		folded := strings.ToLower(strings.TrimSpace(subject))
-		return strings.HasPrefix(folded, "fwd:") || strings.HasPrefix(folded, "fw:")
-	}
 	if fields.Envelope == nil || rec.Forwarded != nil || fields.forwardedFrom != nil ||
-		rec.SenderAuthentication.GroupRelayed || forwardedSubject(fields.Subject) {
+		rec.SenderAuthentication.GroupRelayed || geminiwording.IsForwardedSubject(fields.Subject) {
 		return false, nil
 	}
 	self, err := ownerIdentitiesTx(ctx, tx)
