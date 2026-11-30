@@ -77,15 +77,15 @@ confirming. The channel keeps its own save, send and detail settings.
 
 ## Stop sync and check send results
 
-**Unlink** stops reads, posts and queued work for that link. With no linked channel, **Team chat**
-shows when sync ended. Earlier summaries stay in History under the same rules.
+**Unlink** stops reads, posts and queued work for that link. Look for earlier summaries in **History**.
+**Sync details** shows when sync ended, the last channel check and the last confirmed CRM post.
 
 After you link a channel, **Team chat** shows its status and tells you when past posts need a check.
 Choose **Preview and enable posts** to review who will see new CRM posts.
 
-Unlinking does not erase messages already delivered to the provider. Administrators can see
-confirmed rewrites from copies that still need a check and deliveries that need checking in the channel.
-A confirmed rewrite does not prove that every other copy was removed.
+Posts can stay in the channel after unlinking. If you can edit the record, **Sync details** shows how
+many posts were kept or edited. Other copies can still show the old content. Check the channel if
+**Team chat** shows a warning.
 
 In **Manage → Delivery history**, **Review uncertain delivery** lets an authorized colleague stop retrying selected
 sends without a result. It does not mark them delivered or remove a provider copy. An overview card without a result stays paused until a separate confirmation requests a new card.

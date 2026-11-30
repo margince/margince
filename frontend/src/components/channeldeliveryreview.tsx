@@ -21,7 +21,10 @@ import { type Translator, useLocale, usePlural, useT } from "../i18n";
 import { problemMessageOf, unwrap } from "../lib/problem";
 import { useViewerZone } from "../lib/viewerzone";
 
-import { ChannelProviderCopies } from "./channelprovidercopies";
+import {
+  ChannelProviderCopies,
+  hasChannelCopyDetails,
+} from "./channelprovidercopies";
 
 type Link = components["schemas"]["ChannelLink"];
 type Kind = components["schemas"]["ChannelLinkRecordType"];
@@ -224,22 +227,22 @@ function DeliveryReviewBody({
     return review.deliveries.length > 0 ? (
       <p>{t("channelDelivery.reviewFirst")}</p>
     ) : null;
+  const copies = review.provider_copies;
+  const earlierPosts = copies && hasChannelCopyDetails(copies) && (
+    <Disclosure summary={t("channelDelivery.copyDetails")}>
+      <ChannelProviderCopies copies={copies} />
+    </Disclosure>
+  );
   if (review.deliveries.length === 0)
     return (
       <>
-        {review.provider_copies && (
-          <ChannelProviderCopies copies={review.provider_copies} />
-        )}
         <p>{t("channelDelivery.none")}</p>
+        {earlierPosts}
       </>
     );
   return (
     <>
-      {review.provider_copies && (
-        <Disclosure summary={t("channelDelivery.copyDetails")}>
-          <ChannelProviderCopies copies={review.provider_copies} />
-        </Disclosure>
-      )}
+      {earlierPosts}
       <ul aria-label={t("channelDelivery.list")}>
         {review.deliveries.map((item) => (
           <li key={item.id}>

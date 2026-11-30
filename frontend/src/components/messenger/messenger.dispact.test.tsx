@@ -98,7 +98,7 @@ it("connects a personal token through its own route and removes it from the acti
 it("explains missing installation setup before asking for a personal secret", async () => {
   mount(false);
   expect(
-    await screen.findByText(/An administrator needs to complete app setup/),
+    await screen.findByText(englishCopy["messenger.appMissing"]),
   ).toBeVisible();
   expect(
     screen.queryByRole("button", { name: englishCopy["messenger.connect"] }),
