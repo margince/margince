@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { en as englishCopy } from "../i18n/en";
+import { meFixture } from "../testing/mefixture";
 import {
   type Captured,
   createdActivity,
@@ -188,5 +190,47 @@ describe("the outcome of a task filed on no record", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the form on the records a task is filed on", () => {
+  it("asks which record when the task is filed on none", () => {
+    render(
+      <TaskOutcomeForm task={unfiled} onLogged={() => {}} onBack={() => {}} />,
+    );
+
+    expect(
+      screen.getByRole("searchbox", { name: englishCopy["tasks.log.record"] }),
+    ).toBeVisible();
+  });
+
+  it("opens with Mark done ticked and no file attached on a contact", async () => {
+    stubApi({
+      "GET /me": () =>
+        jsonResponse(
+          meFixture({
+            allow: { activity: ["create", "update"], contact: ["read"] },
+          }),
+        ),
+      "GET /installation/settings": () =>
+        jsonResponse({ max_upload_bytes: 10000000 }),
+    });
+    render(
+      <TaskOutcomeForm
+        task={{
+          ...unfiled,
+          links: [{ entity_type: "contact", entity_id: "p1" }],
+        }}
+        onLogged={() => {}}
+        onBack={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByRole("checkbox", { name: englishCopy["tasks.log.markDone"] }),
+    ).toBeChecked();
+    expect(
+      await screen.findByText(englishCopy["log.filesEmpty"]),
+    ).toBeVisible();
   });
 });
