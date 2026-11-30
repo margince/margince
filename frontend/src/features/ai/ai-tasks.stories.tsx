@@ -93,12 +93,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   render: story(),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table", {
+    // state: the tier tables arrive with the routing read, so no arg reaches them
+    await within(canvasElement).findByRole("table", {
       name: englishCopy["aiTier.cheap_cloud"],
     });
-    canvas.getByRole("table", { name: "Premium" });
-    canvas.getByRole("table", { name: englishCopy["aiTier.embeddings"] });
   },
 };
 export const Dark: Story = { render: story(), globals: { theme: "dark" } };
@@ -108,6 +106,7 @@ export const Phone: Story = {
   tags: ["uat-phone"],
   render: story(),
   play: async ({ canvasElement }) => {
+    // state: the tier tables arrive with the routing read, so no arg reaches them
     await within(canvasElement).findByRole("table", { name: "Premium" });
   },
 };

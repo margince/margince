@@ -53,6 +53,7 @@ export const AtTheBoundaryDark: Story = { globals: { theme: "dark" } };
  */
 export const TheFormOpen: Story = {
   play: async () => {
+    // state: the dialog opens only on the button press, so no arg reaches it
     await userEvent.click(
       await screen.findByRole("button", { name: englishCopy["password.open"] }),
     );

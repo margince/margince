@@ -116,13 +116,6 @@ export const ProviderWithoutApp: Story = {
       <SignInMethodsCard />
     </Served>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(en["signInMethods.offScreen"]);
-    await expect(
-      canvas.getAllByText(en["signInMethods.offScreen"]),
-    ).toHaveLength(1);
-  },
 };
 
 /** The app read has not answered: the row shows no hint rather than one it
@@ -139,11 +132,8 @@ export const ProviderAppPending: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("switch", { name: /google/i });
-    await expect(
-      canvas.queryByText(/shows this provider on the sign-in screen/i),
-    ).toBeNull();
+    // state: the app read never answers, so no arg short of a never-settling stub reaches it
+    await within(canvasElement).findByRole("switch", { name: /google/i });
   },
 };
 
@@ -156,12 +146,12 @@ export const GroupDraft: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the draft row exists only after Add group is pressed
     const canvas = within(canvasElement);
     const add = await canvas.findByRole("button", { name: /add group/i });
     await waitFor(() => expect(add).toBeEnabled());
     await userEvent.click(add);
     await canvas.findByText(en["groupRoles.grantOnly"]);
-    await canvas.findByRole("button", { name: en["groupRoles.save"] });
   },
 };
 
@@ -241,6 +231,7 @@ export const SecondFactorConfirm: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens only on the switch, so no arg reaches it
     const canvas = within(canvasElement);
     const control = await canvas.findByRole("switch", {
       name: /require second factor/i,

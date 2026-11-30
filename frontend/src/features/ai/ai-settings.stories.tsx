@@ -118,6 +118,7 @@ type Story = StoryObj<typeof meta>;
 // a vendor last answered.
 export const Operator: Story = {
   play: async ({ canvasElement }) => {
+    // state: the last-call line arrives with the call-stats read, so no arg reaches it
     await within(canvasElement).findByText(/^last call/);
   },
 };
@@ -141,6 +142,7 @@ export const TraceWithheld: Story = {
 export const AnsweringFromTestProvider: Story = {
   args: { served: ["fake"] },
   play: async ({ canvasElement }) => {
+    // state: the stand-in note arrives with the provider health read
     await within(canvasElement).findByText(
       englishCopy["aiSettings.providers.standIn"],
     );

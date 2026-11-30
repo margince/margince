@@ -60,6 +60,7 @@ type Story = StoryObj<typeof Lines>;
 
 export const CalledAndNot: Story = {
   play: async ({ canvasElement }) => {
+    // state: the figures arrive with the call-stats read, so no arg reaches them
     await within(canvasElement).findByText(/98 calls/);
   },
 };
