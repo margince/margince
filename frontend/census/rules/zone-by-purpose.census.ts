@@ -589,6 +589,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "TimelineList and GroupedTimelineList take their zone as a prop; the story has to hand them a named one to show the day and time each row renders.",
   },
   {
+    file: "design-system/timelinelist.test.tsx",
+    why: "Same prop, asserted: a day-dated row and a minute-dated row are told apart only against a zone the test chose.",
+  },
+  {
     file: "design-system/composed.test.tsx",
     why: "Same prop, asserted: the row's rendered time is only checkable against a zone the test chose.",
   },
