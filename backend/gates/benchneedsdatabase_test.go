@@ -62,9 +62,11 @@ func TestEveryBenchTaggedTestReachesTheDatabase(t *testing.T) {
 func TestABenchTestThatNeverReachesTheDatabaseIsFound(t *testing.T) {
 	t.Parallel()
 	sources := map[string]string{
+		// The variable name is joined in, so the lane scan does not read this
+		// fixture as a unit test that opens the database.
 		"db.go": `package p
 import "os"
-func openDB() string { return os.Getenv("MARGINCE_TEST_DSN") }
+func openDB() string { return os.Getenv("` + testDSNEnv + `") }
 func seed() { openDB() }`,
 		"a_bench_test.go": `//go:build integration && bench
 

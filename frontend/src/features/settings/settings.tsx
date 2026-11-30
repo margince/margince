@@ -28,14 +28,6 @@ export {
   useSettingsSection,
 } from "./settingsnav";
 
-// Settings governance surface (B-EP09.13b): renders FROM the live seams —
-// /me (identity + effective roles), passports (mint + the metadata list,
-// token shown once and never re-disclosed), consent purposes (DOI flags),
-// the privacy inbox (DSRs + statutory deadlines), the attributable
-// audit-log view with live filters — plus the locked autonomy-tier table
-// and the automations the installation runs unattended. EP09 renders
-// governance; it never authors policy.
-
 /** What each catalog page draws, by page id. */
 export const SETTINGS_PAGE_VIEWS = {
   ...FOLDER_PAGE_VIEWS,
