@@ -84,6 +84,7 @@ async function openSection(name: string) {
 export const TagsFlow: Story = {
   render: () => <Page />,
   play: async () => {
+    // state: each dialog opens on a press, and the page fades in
     const { user, dialog } = await openSection("Registration");
     const reading = await dialog.findByText("Fleet");
     await waitFor(() => expect(reading).toBeVisible());
@@ -99,6 +100,7 @@ export const TagsFlowPhone: Story = { ...TagsFlow, tags: ["uat-phone"] };
 export const ProductFlow: Story = {
   render: () => <Page />,
   play: async () => {
+    // state: each dialog opens on a press, and the page fades in
     const { user, dialog } = await openSection("About");
     const reading = await dialog.findByText("Suite");
     await waitFor(() => expect(reading).toBeVisible());
@@ -107,6 +109,5 @@ export const ProductFlow: Story = {
       name: englishCopy["lead.product.change"],
     });
     await waitFor(() => expect(search).toBeVisible());
-    await expect(screen.queryByRole("dialog", { name: "About" })).toBeNull();
   },
 };

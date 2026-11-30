@@ -51,11 +51,11 @@ describe("Record details", () => {
     expect(
       screen.getByRole("heading", { name: "Registration" }),
     ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: englishCopy["record.details.hideEmpty"],
-      }),
-    );
+    const hide = screen.getByRole("button", {
+      name: englishCopy["record.details.hideEmpty"],
+    });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(hide);
     expect(screen.queryByText("VAT ID")).toBeNull();
   });
 

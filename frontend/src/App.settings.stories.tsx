@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Suspense } from "react";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { SettingsScreen as SettingsRoute } from "./App.screens";
 import { SettingsScreen } from "./App.settings";
 import { runningDataTask } from "./features/settings/datataskshealth.fixtures";
@@ -73,11 +73,10 @@ export const ReviewedWork: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["homeRepair.preview"],
-      }),
-    ).toBeInTheDocument();
+    // state: the review arrives from the stubbed read
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["homeRepair.preview"],
+    });
   },
 };
 

@@ -193,6 +193,16 @@ it("takes any other length from 15 minutes to 8 hours and nothing outside it", a
   expect(writes[0]).toMatchObject({ location: "", video_call: true });
 });
 
+it("offers the presets and Other as one list under Length", async () => {
+  const user = userEvent.setup();
+  mount(legacy);
+  const length = await screen.findByRole("combobox", { name: "Length" });
+  await user.click(length);
+  const list = await screen.findByRole("listbox");
+  expect(within(list).getAllByRole("option")).toHaveLength(6);
+  expect(length.getAttribute("aria-expanded")).toBe("true");
+});
+
 it("replaces the address only after the confirmation", async () => {
   const user = userEvent.setup();
   const { writes } = mount(legacy);

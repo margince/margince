@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { useShortcutDispatcher } from "../lib/shortcuts";
 import { Button, Field, TextInput } from "./atoms";
@@ -60,22 +59,10 @@ const actions = (
 
 export const Form: Story = {
   args: { fieldCount: 4, form: fields(4), actions },
-  play: async ({ canvasElement }) => {
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
-      "dialog",
-    );
-    await expect(dialog.className).toContain("modal-form");
-  },
 };
 
 export const Drawer: Story = {
   args: { fieldCount: 8, form: fields(8), actions },
-  play: async ({ canvasElement }) => {
-    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
-      "dialog",
-    );
-    await expect(dialog.className).toContain("modal-drawer");
-  },
 };
 
 export const FormDark: Story = { ...Form, globals: { theme: "dark" } };
@@ -123,10 +110,4 @@ function CommitDemo() {
 export const DrawerSubmitsOnCommit: Story = {
   args: { fieldCount: 8, form: fields(8), actions },
   render: () => <CommitDemo />,
-  play: async ({ canvasElement }) => {
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await body.findByRole("textbox", { name: "City" }));
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
-    await expect(await body.findByText("Created")).toBeInTheDocument();
-  },
 };

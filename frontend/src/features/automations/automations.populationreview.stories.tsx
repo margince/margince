@@ -45,8 +45,8 @@ function Review({ fails = false }: Readonly<{ fails?: boolean }>) {
 export const MatchingRecords: Story = {
   render: () => <Review />,
   play: async ({ canvasElement }) => {
+    // state: the dialog fades in, so the line is visible only once it has opened
     const body = within(canvasElement.ownerDocument.body);
-    // The dialog fades in, so the line is visible only once it has opened.
     await waitFor(() => expect(body.getByText("Matches now: 4")).toBeVisible());
   },
 };
