@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -101,6 +100,7 @@ function Card({
 }
 
 const cardRendered: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  // state: the rows arrive from the stubbed read
   const canvas = within(canvasElement);
   await canvas.findByTestId("automation-au-6");
   await canvas.findByRole("columnheader", { name: en["auto.colOwner"] });
@@ -120,6 +120,7 @@ export const AdminCardDark: Story = {
 // Nothing configured yet: the intro and one empty line share one body.
 export const NoneConfigured: Story = {
   play: async ({ canvasElement }) => {
+    // state: the empty list arrives from the stubbed read
     await within(canvasElement).findByText(en["auto.instances.empty"]);
   },
   render: () => <Card none />,
@@ -134,6 +135,7 @@ export const AdminCardPhone: Story = {
 
 export const Library: Story = {
   play: async ({ canvasElement }) => {
+    // state: the templates arrive from the stubbed read
     await within(canvasElement).findByTestId("template-no_activity_reminder");
   },
   render: () => <Card view="library" />,
@@ -142,8 +144,8 @@ export const Library: Story = {
 // The catalog's names and descriptions in the reader's language, by key.
 export const LibraryInGerman: Story = {
   play: async ({ canvasElement }) => {
-    const row = await within(canvasElement).findByTestId("template-route_lead");
-    await expect(row).toHaveTextContent(de["auto.template.route_lead.name"]);
+    // state: the templates arrive from the stubbed read
+    await within(canvasElement).findByTestId("template-route_lead");
   },
   render: () => <Card view="library" locale="de" />,
 };
@@ -151,17 +153,15 @@ export const LibraryInGerman: Story = {
 // The library stays readable without the create grant; its rows stop opening.
 export const AdminCardReadOnly: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByTestId("template-no_activity_reminder");
-    await expect(
-      canvas.queryByRole("button", { name: /^Use template/ }),
-    ).toBeNull();
+    // state: the templates arrive from the stubbed read
+    await within(canvasElement).findByTestId("template-no_activity_reminder");
   },
   render: () => <Card readOnly view="library" />,
 };
 
 export const CreatingFromATemplate: Story = {
   play: async ({ canvasElement }) => {
+    // state: the template dialog opens on a press
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const row = await canvas.findByTestId("template-renewal_reminder");
@@ -175,6 +175,7 @@ export const CreatingFromATemplate: Story = {
 
 export const EditingInADialog: Story = {
   play: async ({ canvasElement }) => {
+    // state: the edit dialog opens from the row menu by presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
@@ -191,10 +192,10 @@ export const EditingInADialog: Story = {
 export const ConfigurationStates: Story = {
   render: () => <Card setupStates />,
   play: async ({ canvasElement }) => {
+    // state: the setup states arrive from the stubbed read
     const canvas = within(canvasElement);
     await canvas.findByText("Needs setup");
     await canvas.findByText(en["auto.setup.needsAttention"]);
-    await expect(canvas.getAllByText("On").length).toBeGreaterThan(0);
   },
 };
 

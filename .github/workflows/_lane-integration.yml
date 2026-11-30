@@ -70,7 +70,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # The `integration` flavour, which cache-warm.yml writes on `main` by
       # running one shard from source.
       - name: Restore the Go build cache
@@ -176,17 +178,13 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      # The test binaries come from the build job, but a shard still needs Go and
-      # this cache. It checks the binaries against its checkout with `go list`
-      # and the toolchain's version, and it runs gen-composition and
-      # tools/sql-census. Those builds are in the `integration` flavour that
-      # cache-warm.yml writes; without it each shard compiles them from cold.
-      - name: Restore the Go build cache
-        id: go-cache
-        uses: ./.github/actions/go-build-cache
-        with:
-          flavor: integration
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
+      # The test binaries and cmd/migrate come from the build job. A shard still
+      # needs Go to check the binaries against its checkout with `go list`, and
+      # to compile gen-composition and tools/sql-census. Those two compile
+      # cold faster than the `integration` build cache restores.
       - name: Expose the results service to the next steps
         uses: ./.github/actions/results-service-env
       # The same compose stack dev machines use (docker-compose.dev.yml:
@@ -400,7 +398,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Download the shard artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -465,7 +465,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # The extension migration gate (ADR-0120) — the ONE gate in the tier that
       # is not textual: it applies each unit's migrations as that unit's own
       # restricted ext_<name> role against a throwaway database and checks the

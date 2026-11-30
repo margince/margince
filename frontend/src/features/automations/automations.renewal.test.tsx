@@ -408,6 +408,7 @@ describe("renewal_reminder's schema-driven params (GH-706)", () => {
     const create = dialog.getByRole("button", { name: "Create" });
     expect(create).toBeDisabled();
     expect(dialog.getByText(en["auto.needs.dateField"])).toBeVisible();
+    expect(create).toHaveAccessibleDescription(en["auto.needs.dateField"]);
 
     await pickOption(
       user,

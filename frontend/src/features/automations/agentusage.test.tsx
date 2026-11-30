@@ -134,6 +134,32 @@ describe("AgentUsageByUserCard", () => {
     ).toHaveLength(2);
   });
 
+  it("names each role that raises one of the user's counts", async () => {
+    const [minh] = PAGE.data;
+    const page = {
+      ...PAGE,
+      data: [
+        {
+          ...minh,
+          allowance: {
+            ...minh?.allowance,
+            writes: { limit: 200, role_key: "ops" },
+          },
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      backendFor({ ai_diagnostics: ["read"] }, () => jsonResponse(page)),
+    );
+    render(<AgentUsageByUserCard />);
+
+    await screen.findByText("Minh Tran");
+    const check = screen.getByTestId("allowance-check");
+    expect(within(check).getByText("From Team Lead")).toBeTruthy();
+    expect(within(check).getByText("From Ops / Integrations")).toBeTruthy();
+  });
+
   it("still draws a user row from a server older than the roles", async () => {
     const { roles: _roles, allowance: _allowance, ...older } = PAGE.data[0];
     vi.stubGlobal(
