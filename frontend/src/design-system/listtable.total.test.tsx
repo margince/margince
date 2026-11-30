@@ -181,6 +181,25 @@ describe("the count line", () => {
   });
 });
 
+describe("the last page the total names", () => {
+  it("turns Next off", () => {
+    render(
+      <ListTable
+        rows={testRows(50)}
+        columns={columns}
+        rowKey={(row) => row.id}
+        unit="rows"
+        hasMore
+        total={3412}
+        page={137}
+        onPage={() => undefined}
+        jumped={{ from: 3400, rows: testRows(12), settled: true }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+});
+
 describe("the range under the pager", () => {
   const range = (container: HTMLElement) =>
     container.querySelector(".lt-range")?.textContent;

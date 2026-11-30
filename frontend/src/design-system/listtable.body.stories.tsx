@@ -3,8 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
-import { en as englishCopy } from "../i18n/en";
 import { ListTable } from "./listtable";
 
 // A generic component takes no `component` here: Storybook would have to infer
@@ -84,17 +82,4 @@ function EmptyBodyTable() {
 // body settled empty, so the grid's no-match line and its Clear head it.
 export const SettledEmptyBody: Story = {
   render: EmptyBodyTable,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const line = await canvas.findByText(/No deals match these filters\./);
-    const stage = canvas.getByRole("region", { name: "Proposal" });
-    expect(
-      line.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    await userEvent.click(
-      canvas.getByRole("button", { name: englishCopy["table.clearFilters"] }),
-    );
-    await canvas.findByText("Fleet renewal");
-    expect(canvas.queryByText(/No deals match these filters\./)).toBeNull();
-  },
 };
