@@ -3,7 +3,7 @@
 
 // Package dispacttest is an in-memory Dispact bot API for tests. It answers in
 // Dispact's own wire shape: HTTP 200 with an "ok" envelope, Slack-style "ts"
-// strings and the cursor under "response_metadata". Every test that talks to
+// strings and the cursor under fieldResponseMetadata. Every test that talks to
 // a fake Dispact uses this one. A drift from the real shapes then fails in one
 // place instead of passing in four.
 package dispacttest
@@ -66,9 +66,13 @@ type Server struct {
 	updates      map[string]string
 	reads        map[string]int
 	nextSeq      int64
+	// native answers as Dispact's native mode does; see Native.
+	native bool
+	people []Person
 }
 
 type channel struct {
+	NativeID    string `json:"id,omitempty"`
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
 	IsPrivate   bool   `json:"is_private"`
@@ -180,6 +184,15 @@ const (
 	fieldChannel       = "channel"
 	fieldMessage       = "message"
 	routeMessages      = "messages"
+	fieldMembers       = "members"
+	fieldDisplayName   = "display_name"
+	fieldChannelID     = "channel_id"
+	fieldHasMore       = "has_more"
+	fieldName          = "name"
+	fieldIsActive      = "is_active"
+	fieldNextCursor    = "next_cursor"
+	// fieldResponseMetadata holds a page's cursor, under Slack's name.
+	fieldResponseMetadata = "response_metadata"
 )
 
 // tsShape is how Dispact writes a message ts.
@@ -192,6 +205,10 @@ func TS(seq int64) string { return fmt.Sprintf("%d.%06d", seq/1_000_000, seq%1_0
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.native && !strings.HasPrefix(r.URL.Path, "/api/bot/") {
+		s.servePerson(w, r)
+		return
+	}
 	if r.Header.Get("Authorization") == "" {
 		reply(w, refuse("invalid_auth"))
 		return
@@ -212,7 +229,11 @@ func (s *Server) route(method string, u *url.URL, body map[string]any) map[strin
 	path := strings.TrimPrefix(u.Path, "/api/bot/")
 	switch {
 	case method == http.MethodGet && path == "me":
-		return map[string]any{"ok": true, "team": "Test team", "team_id": s.teamID, fieldBotID: botID, "bot_user": "margince"}
+		me := map[string]any{"ok": true, "team": "Test team", "team_id": s.teamID, fieldBotID: botID, "bot_user": "margince"}
+		if s.native {
+			me["capabilities"] = nativeCapabilities
+		}
+		return me
 	case method == http.MethodPost && path == "channels":
 		return s.create(body)
 	case method == http.MethodGet && path == "channels":
@@ -239,16 +260,17 @@ func (s *Server) list() map[string]any {
 		if ch.IsArchived || (ch.IsPrivate && !ch.BotIsMember) {
 			continue
 		}
-		out = append(out, map[string]any{"id": "id-" + slug, "name": slug, "is_private": ch.IsPrivate, "is_archived": false})
+		out = append(out, map[string]any{"id": s.channelID(slug), fieldName: slug, "is_private": ch.IsPrivate, "is_archived": false})
 	}
-	return map[string]any{"ok": true, "channels": out, "response_metadata": map[string]any{"next_cursor": ""}}
+	return map[string]any{"ok": true, "channels": out, fieldResponseMetadata: map[string]any{fieldNextCursor: ""}}
 }
 
 // routeChannel answers the routes under /api/bot/channels/{slug}.
 //
 //craft:ignore naked-any body and the answer are the JSON shapes of each route
 func (s *Server) routeChannel(method, path string, query url.Values, body map[string]any) map[string]any {
-	slug, rest, _ := strings.Cut(path, "/")
+	ref, rest, _ := strings.Cut(path, "/")
+	slug := s.slugOf(ref)
 	if _, known := s.lookup(slug); !known {
 		return refuse(errChannelNotFound)
 	}
@@ -257,7 +279,9 @@ func (s *Server) routeChannel(method, path string, query url.Values, body map[st
 		return map[string]any{"ok": true, fieldChannel: s.channelOf(slug)}
 	case method == http.MethodGet && rest == routeMessages:
 		return s.read(slug, query)
-	case method == http.MethodPost && rest == "members":
+	case s.native && method == http.MethodGet:
+		return s.routeNativeChannel(slug, rest)
+	case method == http.MethodPost && rest == fieldMembers:
 		emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails adds no one
 		for _, email := range emails {
 			if address, ok := email.(string); ok {
@@ -281,18 +305,21 @@ func (s *Server) lookup(slug string) (channel, bool) {
 
 func (s *Server) channelOf(slug string) channel {
 	ch, _ := s.lookup(slug)
+	if s.native {
+		ch.NativeID = s.channelID(slug)
+	}
 	return ch
 }
 
 //craft:ignore naked-any body is the create request's JSON
 func (s *Server) create(body map[string]any) map[string]any {
 	key, _ := body["external_key"].(string) //craft:ignore unchecked-type-assertion a create may name no key
-	name, _ := body["name"].(string)        //craft:ignore unchecked-type-assertion Dispact refuses a missing name below
+	name, _ := body[fieldName].(string)     //craft:ignore unchecked-type-assertion Dispact refuses a missing name below
 	if name == "" {
 		return refuse("invalid_payload")
 	}
 	if slug, ok := s.keys[key]; ok && key != "" {
-		return map[string]any{"ok": true, fieldChannel: slug, "channel_id": "id-" + slug, "created": false, "bot_is_member": true}
+		return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: "id-" + slug, "created": false, "bot_is_member": true}
 	}
 	if strings.HasPrefix(name, "dm:") {
 		return refuse("invalid_name")
@@ -307,13 +334,14 @@ func (s *Server) create(body map[string]any) map[string]any {
 	if key != "" {
 		s.keys[key] = slug
 	}
-	return map[string]any{"ok": true, fieldChannel: slug, "channel_id": "id-" + slug, "created": true, "bot_is_member": true}
+	return map[string]any{"ok": true, fieldChannel: slug, fieldChannelID: "id-" + slug, "created": true, "bot_is_member": true}
 }
 
 //craft:ignore naked-any body is the post request's JSON
 func (s *Server) post(body map[string]any) map[string]any {
-	slug, _ := body["channel"].(string) //craft:ignore unchecked-type-assertion a missing channel is refused below
+	ref, _ := body["channel"].(string)  //craft:ignore unchecked-type-assertion a missing channel is refused below
 	text, _ := body[fieldText].(string) //craft:ignore unchecked-type-assertion a missing text is refused below
+	slug := s.slugOf(ref)
 	ch, known := s.lookup(slug)
 	if !known {
 		return refuse(errChannelNotFound)
@@ -348,8 +376,9 @@ func (s *Server) post(body map[string]any) map[string]any {
 //
 //craft:ignore naked-any body is the update request's JSON
 func (s *Server) update(body map[string]any) map[string]any {
-	slug, _ := body["channel"].(string) //craft:ignore unchecked-type-assertion a missing channel matches no post
-	ts, _ := body["ts"].(string)        //craft:ignore unchecked-type-assertion a missing ts matches no post
+	ref, _ := body["channel"].(string) //craft:ignore unchecked-type-assertion a missing channel matches no post
+	ts, _ := body["ts"].(string)       //craft:ignore unchecked-type-assertion a missing ts matches no post
+	slug := s.slugOf(ref)
 	text, _ := body[fieldText].(string) //craft:ignore unchecked-type-assertion a missing text is refused below
 	if !tsShape.MatchString(ts) {
 		return refuse("invalid_ts")
@@ -392,12 +421,12 @@ func (s *Server) read(slug string, query url.Values) map[string]any {
 			more = true
 			break
 		}
-		out = append(out, wire(m))
+		out = append(out, s.wireIn(slug, m))
 		next = m.Seq
 	}
 	return map[string]any{
-		"ok": true, "messages": out, "has_more": more,
-		"response_metadata": map[string]any{"next_cursor": strconv.FormatInt(next, 10)},
+		"ok": true, "messages": out, fieldHasMore: more,
+		fieldResponseMetadata: map[string]any{fieldNextCursor: strconv.FormatInt(next, 10)},
 	}
 }
 
@@ -421,7 +450,7 @@ func wire(m Message) map[string]any {
 	if len(m.Files) > 0 {
 		files := make([]map[string]any, 0, len(m.Files))
 		for i, f := range m.Files {
-			files = append(files, map[string]any{"id": "F" + strconv.Itoa(i), "name": f.Name, "mimetype": f.MimeType, "size": 1})
+			files = append(files, map[string]any{"id": "F" + strconv.Itoa(i), fieldName: f.Name, "mimetype": f.MimeType, "size": 1})
 		}
 		out["files"] = files
 	}

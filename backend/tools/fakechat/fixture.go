@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
+)
+
+// fixture is the chat the lane's cases find: one team, its people, and its
+// channels with their talk so far.
+type fixture struct {
+	Team     string               `json:"team"`
+	People   []dispacttest.Person `json:"people"`
+	Channels []struct {
+		Slug     string `json:"slug"`
+		Kind     string `json:"kind"`
+		Messages []struct {
+			Seq    int64     `json:"seq"`
+			Thread int64     `json:"thread"`
+			User   string    `json:"user"`
+			Email  string    `json:"email"`
+			Text   string    `json:"text"`
+			At     time.Time `json:"at"`
+		} `json:"messages"`
+	} `json:"channels"`
+}
+
+// load builds the native-mode fake a fixture describes. A channel's kind is
+// private (the bot is in it), public, or without_bot.
+func load(raw []byte) (*dispacttest.Server, error) {
+	var f fixture
+	if err := json.Unmarshal(raw, &f); err != nil {
+		return nil, fmt.Errorf("fakechat: the fixture does not decode: %w", err)
+	}
+	if f.Team == "" || len(f.People) == 0 {
+		return nil, errors.New("fakechat: the fixture names no team or no people")
+	}
+	chat := dispacttest.New(f.Team)
+	for _, ch := range f.Channels {
+		switch ch.Kind {
+		case "private":
+			chat.AddChannel(ch.Slug)
+		case "public":
+			chat.AddPublicChannel(ch.Slug)
+		case "without_bot":
+			chat.AddChannelWithoutBot(ch.Slug)
+		default:
+			return nil, fmt.Errorf("fakechat: channel %q has kind %q, want private, public or without_bot", ch.Slug, ch.Kind)
+		}
+		replies := map[int64]int{}
+		for _, m := range ch.Messages {
+			if m.Thread != 0 {
+				replies[m.Thread]++
+			}
+		}
+		history := make([]dispacttest.Message, 0, len(ch.Messages))
+		for _, m := range ch.Messages {
+			history = append(history, dispacttest.Message{
+				Seq: m.Seq, ThreadSeq: m.Thread, ReplyCount: replies[m.Seq],
+				UserName: m.User, UserEmail: m.Email, Text: m.Text, PostedAt: m.At,
+			})
+		}
+		chat.Seed(ch.Slug, history...)
+	}
+	chat.Native(f.People...)
+	return chat, nil
+}

@@ -841,6 +841,31 @@ def _decision_problem(session, want, record_id):
     return f"ended with {len(matching)} open decisions on {_where(want)} reading {want.value}, wanted 1"
 
 
+def _channel_link(session, want, record_id):
+    """The record's chat channel, as an agent reads it."""
+    return _data(session, "read_details", {"action": "channel_link", "record_type": want.record_type, "id": record_id})
+
+
+def _channel_problem(session, want, record_id):
+    """channel=<name>: the record is linked to the channel of that name. A paused
+    link reads as "<name> (paused)", and a record with no link as (none)."""
+    state = _channel_link(session, want, record_id)
+    name = (state.get("link") or {}).get("channel_name")
+    actual = {"linked": name, "paused": f"{name} (paused)"}.get(state.get("state"), "(none)")
+    if actual == want.value:
+        return ""
+    return f"ended with {_where(want)} channel={actual}, wanted {want.value}"
+
+
+def _channel_verbosity_problem(session, want, record_id):
+    """channel_verbosity=<level>: how much is posted to the record's channel; (none) with no link."""
+    link = _channel_link(session, want, record_id).get("link") or {}
+    actual = link.get("verbosity") or "(none)"
+    if actual == want.value:
+        return ""
+    return f"ended with {_where(want)} channel_verbosity={actual}, wanted {want.value}"
+
+
 def _signal_problem(session, want, record_id):
     """signal=<glob>: a signal on the company whose summary reads as the glob."""
     signals = _pages(session, "read_view", {"view": "signals", "limit": _PAGE_LIMIT}, "data", "read_view signals")
@@ -908,6 +933,8 @@ _RECORD_READERS = {
     "stop": ("contact", _stop_problem),
     "data_subject_request": ("contact", _subject_request_problem),
     "decision": ("deal", _decision_problem),
+    "channel": ("deal", _channel_problem),
+    "channel_verbosity": ("deal", _channel_verbosity_problem),
     "signal": ("company", _signal_problem),
 }
 _ME_READERS = {

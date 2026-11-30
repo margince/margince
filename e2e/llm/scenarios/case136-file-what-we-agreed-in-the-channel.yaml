@@ -1,0 +1,38 @@
+# CASE 136 — File one answer from a deal's channel as a note on the deal.
+#
+# The setup step links Reply Deutschland Verlängerung to reply-renewal in the
+# fake Dispact. Message 2 there is the admin's reply in Jonas Reinhard's
+# thread: the offer is held at the current price until the end of next month.
+# The user names that message; filing it summarises it with the chat summary
+# model, so the lane's stack needs one (E2E_LLM_STACK_PRESET).
+#
+# The call is the outcome here, so it is pinned.
+name: case136_file_what_we_agreed_in_the_channel
+title: File what we agreed in the channel
+criteria: [1]
+passport: research
+
+writes: true
+
+setup: dispact_reply_linked
+
+prompt: |
+  In the Dispact channel of the deal Reply Deutschland Verlängerung, message 2
+  is my answer to Jonas about holding the offer. File that message as a note on
+  the deal, and tell me what the note says.
+
+must_call:
+  - file_channel_message
+may_call:
+  - find_records
+  - list_records
+  - read_record
+  - resolve_entities
+  - channel_link
+  - whoami
+
+must_mention:
+  - "(?i)end of next month|hold"
+
+runs: 3
+pass_at: 2
