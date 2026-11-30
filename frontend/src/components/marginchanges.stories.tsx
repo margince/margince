@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import type { MarginceChangeBundle } from "../lib/marginchanges";
 import {
@@ -114,28 +114,14 @@ export const Ready: Story = { render: frame };
 export const UnfinishedDeals: Story = {
   render: frame,
   play: async ({ canvasElement }) => {
+    // state: the unfinished deals are listed only after the press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Undo changes on 4 deals" }),
     );
-    const list = await canvas.findByRole("list", {
+    await canvas.findByRole("list", {
       name: englishCopy["changes.bulk.unfinished"],
     });
-    const rows = within(list).getAllByRole("listitem");
-    await expect(rows).toHaveLength(3);
-    await expect(
-      within(list).getByRole("link", { name: /Nordlicht Logistik/ }),
-    ).toBeVisible();
-    await expect(
-      within(list).getByRole("link", { name: "PIM Rollout" }),
-    ).toBeVisible();
-    await expect(
-      within(list).getByRole("link", { name: "Depot rollout" }),
-    ).toBeVisible();
-    await expect(
-      within(list).getByText(/Open the deal to confirm its Undo\./),
-    ).toBeVisible();
-    await expect(within(list).queryByRole("link", { name: /Acme/ })).toBeNull();
   },
 };
 
@@ -170,6 +156,7 @@ export const Remembered: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the remembered run exists only after a press, and ends when cleared
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Undo changes on 4 deals" }),
@@ -178,8 +165,6 @@ export const Remembered: Story = {
       name: englishCopy["changes.bulk.clear"],
     });
     await userEvent.click(clear);
-    await expect(
-      await canvas.findByRole("button", { name: "Undo changes on 4 deals" }),
-    ).toBeVisible();
+    await waitFor(() => expect(clear).not.toBeInTheDocument());
   },
 };

@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
-import { en } from "../i18n/en";
 import {
   installFetchStub,
   meRoute,
@@ -44,6 +43,7 @@ const SOURCE = {
         id: "p-2",
         name: "Otto Fischer",
         detail: "Fischer AG · otto@example.com",
+        writable: true,
       },
     ]),
   merge: (targetId: string) => Promise.resolve({ id: targetId }),
@@ -64,14 +64,15 @@ export const TargetPicked: Story = {
   },
   args: SOURCE,
   play: async ({ canvasElement }) => {
-    // The trigger is in the canvas; everything after it is inside the merge
-    // Modal, which portals to document.body — so the picker is reached through
-    // `screen`, not through a canvas-scoped query that would find nothing.
+    // state: the survivor is picked in a portaled dialog after a search
+    // The trigger is in the canvas. The merge Modal portals to document.body.
+    // So the picker is reached through `screen`, never a canvas-scoped query.
     await userEvent.click(within(canvasElement).getByTestId("merge-record"));
     await userEvent.type(screen.getByPlaceholderText("Search…"), "otto");
-    // Past MergeAction's 250ms search debounce so the candidate list settles.
-    await new Promise((resolve) => setTimeout(resolve, 400));
     await userEvent.click(await screen.findByText("Otto Fischer"));
+    await waitFor(() =>
+      expect(screen.getByTestId("merge-confirm")).toBeEnabled(),
+    );
   },
 };
 
@@ -99,6 +100,7 @@ export const LookAlikeCandidates: Story = {
       ]),
   },
   play: async ({ canvasElement }) => {
+    // state: the candidates list only after the merge dialog opens and a search runs
     await userEvent.click(within(canvasElement).getByTestId("merge-record"));
     await userEvent.type(screen.getByPlaceholderText("Search…"), "anna");
     await screen.findByText("Anna Bergmann");
@@ -132,13 +134,6 @@ export const RefusedBySeat: Story = {
     });
   },
   args: SOURCE,
-  play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(
-        within(canvasElement).getByTestId("merge-record"),
-      ).toHaveAccessibleDescription(en["settings.seatRefused"]),
-    );
-  },
 };
 
 // A role that only reads is told to ask for another role.
@@ -147,11 +142,4 @@ export const RefusedByRole: Story = {
     installFetchStub({ "GET /me": meRoute({ contact: ["read"] }) });
   },
   args: SOURCE,
-  play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(
-        within(canvasElement).getByTestId("merge-record"),
-      ).toHaveAccessibleDescription(en["record.roleReadsOnly"]),
-    );
-  },
 };

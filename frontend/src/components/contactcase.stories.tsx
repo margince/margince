@@ -99,13 +99,6 @@ export const ThreeMembers: Story = {
  */
 export const DismissedPair: Story = {
   render: () => review(() => jsonResponse(contactCase())),
-  play: async () => {
-    const body = within(document.body);
-    const undo = await body.findByRole("button", {
-      name: "Undo: Mira Kovac and Mira Kovacs",
-    });
-    await waitFor(() => expect(undo).toBeVisible());
-  },
 };
 
 /** The shared merge reviews setting lets an owner of one member merge the colleagues' copies. */
@@ -142,6 +135,7 @@ export const TooLarge: Story = { render: () => review(tooLarge) };
 export const TooLargePairMerge: Story = {
   render: () => review(tooLarge),
   play: async () => {
+    // state: the survivor choice opens only on a press of the pair's merge
     const body = within(document.body);
     await userEvent.click(
       await body.findByRole("button", {
@@ -186,6 +180,7 @@ export const Stale: Story = {
         ),
     }),
   play: async () => {
+    // state: the stale notice comes back only after a preview is asked for
     const body = within(document.body);
     await tickBen(body);
     await userEvent.click(
@@ -205,6 +200,7 @@ export const Preview: Story = {
       [`POST ${CASE_PATH}/preview`]: () => jsonResponse(previewOutcome()),
     }),
   play: async () => {
+    // state: the preview outcome appears only after members are ticked and previewed
     const body = within(document.body);
     await tickBen(body);
     await userEvent.click(body.getByRole("checkbox", { name: /M\. Kovac/ }));

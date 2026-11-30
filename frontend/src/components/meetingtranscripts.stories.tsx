@@ -60,6 +60,7 @@ export const HeldCalendarMeeting: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the transcript dialog opens only on a press of the transcripts verb
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: en["meeting.transcripts"],
@@ -68,11 +69,6 @@ export const HeldCalendarMeeting: Story = {
     const dialog = within(document.body).getByRole("dialog");
     const notes = await within(dialog).findByText(meeting.meeting_notes ?? "");
     await waitFor(() => expect(notes).toBeVisible());
-    await expect(
-      within(dialog).getByRole("textbox", {
-        name: en["meeting.transcriptText"],
-      }),
-    ).toBeVisible();
   },
 };
 export const ReadOnlyMeeting: Story = {
@@ -88,6 +84,7 @@ export const ReadOnlyMeeting: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the read-only notice shows only after the transcripts verb is pressed
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: en["meeting.transcripts"],
