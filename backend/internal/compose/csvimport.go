@@ -66,6 +66,9 @@ type importHandlers struct {
 	// registryForTest are tool registry options only the integration harness
 	// sets, such as how long preview_import waits for its test's report.
 	registryForTest []agents.RegistryOption
+	// importSliceRowsForTest is the ImportSliceRows of the import workers the
+	// integration harness builds beside this server.
+	importSliceRowsForTest int
 	// routesForTest wraps each /v1 route, signed in or public, in the
 	// integration harness only. It can record what their gates ask. Nil serves
 	// them as they are.

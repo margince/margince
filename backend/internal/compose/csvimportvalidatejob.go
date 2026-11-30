@@ -168,7 +168,7 @@ func testRunRefusal(err error) error {
 }
 
 // testRunProgress records how far a test run has matched its rows against the
-// estate, on its own connection, every importFlushEvery or importFlushRows.
+// estate, on its own connection. Its budget's FlushEvery and FlushRows say how often.
 type testRunProgress struct {
 	runs   *migration.RunStore
 	lease  migration.Lease

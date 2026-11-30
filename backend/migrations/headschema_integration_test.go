@@ -362,33 +362,70 @@ var schemaMoves = []struct {
 	}},
 }
 
+// headSchema rebuilds on a digest mismatch and on nothing else. So one class
+// proves the rebuild, and the rest only need the digest to see them move. Those
+// move inside a transaction that rolls back, and the schema never leaves head.
 func TestHeadSchemaRebuildsWhateverTheDigestClaimsToWatch(t *testing.T) {
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 
-	for _, move := range schemaMoves {
+	for i, move := range schemaMoves {
 		t.Run(move.name, func(t *testing.T) {
 			headSchema(t, conn)
-			settled := headRebuilds
-
 			stmt := move.find(t, conn)
 			if stmt == "" {
 				t.Fatalf("this schema has no object to move for %q — the digest still claims to cover that class, "+
 					"so either the class is gone and the digest should say so, or this query stopped finding it", move.name)
 			}
-			if _, err := conn.Exec(context.Background(), stmt); err != nil {
-				t.Fatalf("moving the schema off head with %q: %v", stmt, err)
+			if i == 0 {
+				rebuildsAfter(t, conn, stmt)
+				return
 			}
-
-			headSchema(t, conn)
-			if headRebuilds != settled+1 {
-				t.Fatalf("headSchema did not rebuild after %q (%d rebuilds, want %d) — "+
-					"the ledger still reads head, so the digest is the only thing that can see this", move.name, headRebuilds, settled+1)
-			}
-			if catalogDigest(t, conn) != headFingerprint {
-				t.Fatal("the rebuilt catalog does not match the head this process built")
-			}
+			digestSees(t, conn, stmt)
 		})
+	}
+}
+
+// rebuildsAfter moves the schema off head with stmt and asserts headSchema
+// rebuilds it, back to the head this process built.
+func rebuildsAfter(t *testing.T, conn *pgx.Conn, stmt string) {
+	t.Helper()
+	settled := headRebuilds
+	if _, err := conn.Exec(context.Background(), stmt); err != nil {
+		t.Fatalf("moving the schema off head with %q: %v", stmt, err)
+	}
+	headSchema(t, conn)
+	if headRebuilds != settled+1 {
+		t.Fatalf("headSchema did not rebuild after %q (%d rebuilds, want %d) — "+
+			"the ledger still reads head, so the digest is the only thing that can see this", stmt, headRebuilds, settled+1)
+	}
+	if catalogDigest(t, conn) != headFingerprint {
+		t.Fatal("the rebuilt catalog does not match the head this process built")
+	}
+}
+
+// digestSees moves the schema off head with stmt in a transaction, asserts the
+// digest no longer reads head, and rolls the move back.
+func digestSees(t *testing.T, conn *pgx.Conn, stmt string) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatalf("opening the transaction to move the schema in: %v", err)
+	}
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil {
+			t.Fatalf("rolling back %q: %v", stmt, err)
+		}
+		if catalogDigest(t, conn) != headFingerprint {
+			t.Fatalf("rolling back %q left the schema off head", stmt)
+		}
+	}()
+	if _, err := tx.Exec(ctx, stmt); err != nil {
+		t.Fatalf("moving the schema off head with %q: %v", stmt, err)
+	}
+	if catalogDigest(t, conn) == headFingerprint {
+		t.Fatalf("the digest still reads head after %q, so headSchema would hand that schema on as head", stmt)
 	}
 }
 
