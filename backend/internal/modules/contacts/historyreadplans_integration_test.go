@@ -62,8 +62,8 @@ func (n mailboxPlanNode) boundsHistoryRows(limit int) bool {
 
 // historyScale sizes the history fixture and the bounds its reads are held to.
 // The bench seeds an installation large enough that Postgres picks a real
-// installation's plan. The gate seeds a small one, where a scan looks cheap,
-// and turns off the scans and merge joins a large one never picks for these reads.
+// installation's plan. The gate seeds a small one, where a scan looks cheap.
+// It turns off the scans and merge joins a large one never picks for these reads.
 type historyScale struct {
 	background, hot, meetings, channel int
 	small                              bool
