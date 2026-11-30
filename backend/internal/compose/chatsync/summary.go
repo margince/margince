@@ -407,24 +407,54 @@ var noteHeadings = map[textlang.Lang][2]string{
 	textlang.Vietnamese: {"Quyết định", "Câu hỏi còn mở"},
 }
 
-// noteBody is the summary, then the decisions and the open questions.
 func noteBody(reply chatsummary.Reply) string {
 	headings, ok := noteHeadings[textlang.Detect(reply.Summary)]
 	if !ok {
 		headings = noteHeadings[textlang.English]
 	}
+	summary, lists := recapContent(reply)
 	var body strings.Builder
-	body.WriteString(reply.Summary)
-	for i, items := range [][]string{reply.Decisions, reply.OpenQuestions} {
+	body.WriteString(summary)
+	for i, items := range lists {
 		if len(items) == 0 {
 			continue
 		}
-		body.WriteString("\n\n" + headings[i] + ":")
+		if body.Len() > 0 {
+			body.WriteString("\n\n")
+		}
+		body.WriteString(headings[i] + ":")
 		for _, item := range items {
 			body.WriteString("\n- " + item)
 		}
 	}
 	return body.String()
+}
+
+func recapContent(reply chatsummary.Reply) (string, [2][]string) {
+	listed := make(map[string]bool)
+	var lists [2][]string
+	for i, items := range [2][]string{reply.Decisions, reply.OpenQuestions} {
+		seen := make(map[string]bool)
+		for _, item := range items {
+			line := recapLine(item)
+			if !seen[line] {
+				lists[i] = append(lists[i], item)
+				seen[line] = true
+				listed[line] = true
+			}
+		}
+	}
+	var kept []string
+	for line := range strings.SplitSeq(reply.Summary, "\n") {
+		if !listed[recapLine(line)] {
+			kept = append(kept, line)
+		}
+	}
+	return strings.TrimSpace(strings.Join(kept, "\n")), lists
+}
+
+func recapLine(line string) string {
+	return strings.TrimSuffix(strings.TrimSuffix(strings.Join(strings.Fields(line), " "), "."), "。")
 }
 
 func checkSummaryReply(raw string, in chatsummary.Input) error {

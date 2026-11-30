@@ -18,7 +18,6 @@ type Story = StoryObj<typeof meta>;
 export const HistoryRemains: Story = {
   args: {
     canEdit: true,
-    canRelink: true,
     sync: {
       provider: "slack",
       ended_at: "2026-06-02T10:00:00Z",
