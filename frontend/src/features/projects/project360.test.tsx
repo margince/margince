@@ -635,7 +635,7 @@ describe("Edit project in the More menu", () => {
     await user.clear(regionBox);
     await user.type(regionBox, "South");
     const name = dialog.getByRole("textbox", { name: /^Project name/ });
-    expect(name).toHaveValue("CRM rollout");
+    expect(name).toHaveProperty("value", "CRM rollout");
     await user.clear(name);
     await user.type(name, "CRM rollout two");
     await user.click(dialog.getByRole("button", { name: "Save" }));

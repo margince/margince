@@ -179,9 +179,8 @@ describe("saved views", () => {
       jsonResponse({
         data: [
           // A row from an older build, or one written by hand: required by
-          // the contract, absent here. A tab that lights up and restores
-          // nothing is worse than no tab, and reading it must not take the
-          // whole list screen down with it.
+          // the contract, absent here. A tab that restores nothing is worse
+          // than no tab. Reading it must not take the list screen down.
           {
             id: "v-2",
             owner_id: "u-1",
