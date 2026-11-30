@@ -42,7 +42,7 @@ func (e *dedupeEnv) seedUnrelatedMeetings(ctx context.Context, t *testing.T, cou
      FROM attendees RETURNING id, source_id)
   INSERT INTO activity_participant(activity_id,role,contact_id)
   SELECT m.id,'attendee',a.id FROM meetings m JOIN attendees a ON m.source_id='unrelated-meeting-'||(@after::int+a.n)`,
-				pgx.NamedArgs{"after": after, "batch": historyBatch})
+				pgx.NamedArgs{"after": after, "batch": min(historyBatch, count-after)})
 			return err
 		}); err != nil {
 			t.Fatal(err)
@@ -50,9 +50,7 @@ func (e *dedupeEnv) seedUnrelatedMeetings(ctx context.Context, t *testing.T, cou
 	}
 }
 
-const linkedChannelHistorySize = 20000
-
-func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, contact ids.ContactID) ids.UUID {
+func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, contact ids.ContactID, count int) ids.UUID {
 	t.Helper()
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		_, err := ResolveOrCreateChannelIdentity(ctx, tx, contact, connector.ChannelIdentity{
@@ -62,13 +60,13 @@ func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for after := 0; after < linkedChannelHistorySize; after += historyBatch {
+	for after := 0; after < count; after += historyBatch {
 		if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `WITH messages AS (
 				INSERT INTO activity (kind, direction, channel_provider, source, source_system, source_id, captured_by)
 				SELECT 'message', 'inbound', 'telegram', 'telegram', 'telegram',
 				       'bounded-channel-' || n, 'connector:telegram'
-				  FROM generate_series(@after::int + 1, @after::int + @batch::int) n
+				  FROM generate_series(@after::int + 1, @through::int) n
 				RETURNING id, source_id),
 			linked AS (
 				INSERT INTO activity_link (activity_id, entity_type, contact_id)
@@ -77,7 +75,7 @@ func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, 
 			SELECT m.id, 'from', 'bounded-channel-author',
 			       CASE WHEN m.source_id = 'bounded-channel-1' THEN NULL ELSE @contact::uuid END
 			  FROM messages m JOIN linked l ON l.activity_id = m.id`,
-				pgx.NamedArgs{"after": after, "batch": historyBatch, "contact": contact})
+				pgx.NamedArgs{"after": after, "through": min(after+historyBatch, count), "contact": contact})
 			return err
 		}); err != nil {
 			t.Fatal(err)
@@ -93,9 +91,9 @@ func (e *dedupeEnv) seedLinkedChannelHistory(ctx context.Context, t *testing.T, 
 	return unresolved
 }
 
-func theCohortHoldSeeksPastAnUnrelatedInstallation(t *testing.T, e *dedupeEnv) {
+func theCohortHoldSeeksPastAnUnrelatedInstallation(t *testing.T, e *dedupeEnv, scale historyScale) {
 	ctx := e.as()
-	e.seedUnrelatedMeetings(ctx, t, 20000)
+	e.seedUnrelatedMeetings(ctx, t, scale.meetings)
 
 	const address, retiredAddress = "cohort@bounded-cohort.test", "retired@bounded-cohort.test"
 	contact := ids.From[ids.ContactKind](e.plainContact(ctx, t, "Bounded Cohort", address))
@@ -120,7 +118,7 @@ func theCohortHoldSeeksPastAnUnrelatedInstallation(t *testing.T, e *dedupeEnv) {
 	slices.SortFunc(want, func(a, b ids.UUID) int { return bytes.Compare(a[:], b[:]) })
 
 	t.Run("unrelated history", func(t *testing.T) {
-		assertCohortHoldPlan(ctx, t, e, contact, want, 64, 512)
+		assertCohortHoldPlan(ctx, t, e, scale, contact, want, 64, 512)
 	})
 
 	// The narrowed read changes no outcome: the repair still files every
@@ -137,21 +135,21 @@ func theCohortHoldSeeksPastAnUnrelatedInstallation(t *testing.T, e *dedupeEnv) {
 		t.Error("the attendee row of the meeting does not name the contact after the repair")
 	}
 
-	channel := e.seedLinkedChannelHistory(ctx, t, contact)
+	channel := e.seedLinkedChannelHistory(ctx, t, contact, scale.channel)
 	analyzeAsOwner(t, "activity", "activity_participant", "activity_link", "contact_channel_identity")
 	t.Run("linked channel history", func(t *testing.T) {
-		assertCohortHoldPlan(ctx, t, e, contact, []ids.UUID{channel}, linkedChannelHistorySize+64, linkedChannelHistorySize*8+512)
+		assertCohortHoldPlan(ctx, t, e, scale, contact, []ids.UUID{channel}, scale.channel+64, scale.channel*8+512)
 	})
 }
 
-func assertCohortHoldPlan(ctx context.Context, t *testing.T, e *dedupeEnv, contact ids.ContactID, want []ids.UUID, rowLimit, bufferLimit int) {
+func assertCohortHoldPlan(ctx context.Context, t *testing.T, e *dedupeEnv, scale historyScale, contact ids.ContactID, want []ids.UUID, rowLimit, bufferLimit int) {
 	t.Helper()
 	recorder := &historyPlanTrace{}
 	for _, mode := range []string{"force_custom_plan", "force_generic_plan"} {
 		t.Run(mode, func(t *testing.T) {
 			if err := e.store.tx(ctx, func(nativeTx pgx.Tx) error {
 				tx := historyPlanTx{Tx: nativeTx, trace: recorder}
-				if _, err := tx.Exec(ctx, `SELECT set_config('plan_cache_mode',@mode,true)`, pgx.NamedArgs{"mode": mode}); err != nil {
+				if err := scale.plan(ctx, nativeTx, mode); err != nil {
 					return err
 				}
 				recorder.needle, recorder.query, recorder.args = "FOR NO KEY UPDATE", "", nil

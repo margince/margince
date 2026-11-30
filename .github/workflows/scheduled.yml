@@ -119,6 +119,10 @@ on:
         description: "Also run the Home growth bench (`make bench-growth`, the nightly size)"
         type: boolean
         default: false
+      plans:
+        description: "Also run the read-plan bench (`make bench-plans`, reads at volume)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -1112,12 +1116,57 @@ jobs:
           fi
           exit 1
 
+  # The read plans Postgres picks only at volume, on the nightly cron. Their small
+  # twins gate every PR. The step tells a bound the bench measured broken from a
+  # lane that never got to measure: only a failed test says a read broke.
+  read-plans:
+    name: read-plan bench (nightly)
+    outputs:
+      outcome: ${{ steps.bench.outputs.outcome }}
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && inputs.plans)
+    runs-on: ubuntu-latest
+    # The target gives each of its two packages a 15-minute go-test timeout.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Restore the Go build cache
+        uses: ./.github/actions/go-build-cache
+        with:
+          flavor: integration
+      - name: Start the dev infra stack (compose + app role)
+        run: make db-up
+      - name: Read-plan bench
+        id: bench
+        run: |
+          set -o pipefail
+          if make bench-plans 2>&1 | tee plans.log; then
+            echo "outcome=ok" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if grep -q "^--- FAIL: Test" plans.log; then
+            echo "outcome=breach" >> "$GITHUB_OUTPUT"
+          else
+            echo "outcome=lane-failed" >> "$GITHUB_OUTPUT"
+          fi
+          exit 1
+
   # The one job holding `issues: write`, and it runs no build code — the same
   # permission isolation sbom.yml's signing job uses. It must RUN when an upstream
   # fails, so it is guarded on !cancelled() rather than needs alone.
   report:
     name: report
-    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift, fe-clock-drift, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, vendor-live, role-sweep, home-growth]
+    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift, fe-clock-drift, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, vendor-live, role-sweep, home-growth, read-plans]
     # Every result, not only the failures — see the same condition in
     # main-health.yml for why. In short: the reporter now retracts a finding
     # whose check came back green, and a job gated on a failure is never reached
@@ -1186,4 +1235,6 @@ jobs:
           ROLE_SWEEP_RESULT: ${{ needs['role-sweep'].result }}
           GROWTH_RESULT: ${{ needs['home-growth'].result }}
           GROWTH_OUTCOME: ${{ needs['home-growth'].outputs.outcome }}
+          PLANS_RESULT: ${{ needs['read-plans'].result }}
+          PLANS_OUTCOME: ${{ needs['read-plans'].outputs.outcome }}
         run: ./scripts/scheduled-report.sh

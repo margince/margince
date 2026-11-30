@@ -21,15 +21,22 @@ import (
 
 // domainEvidenceSeeksPastAnEntireMatchingHistory runs on the history
 // background alone, whose every message is a day older than connected.
-func domainEvidenceSeeksPastAnEntireMatchingHistory(t *testing.T, e *dedupeEnv, connected time.Time) {
+func domainEvidenceSeeksPastAnEntireMatchingHistory(t *testing.T, e *dedupeEnv, connected time.Time, scale historyScale) {
 	ctx := e.as()
 	analyzeAsOwner(t, "activity", "activity_participant")
 	for _, mode := range []string{"force_custom_plan", "force_generic_plan"} {
 		for _, domain := range []string{"unrelated.test", "mail.unrelated.test", "absent.test"} {
 			t.Run(mode+"/"+domain, func(t *testing.T) {
 				err := e.store.tx(ctx, func(nativeTx pgx.Tx) error {
-					if _, err := nativeTx.Exec(ctx, "SET LOCAL plan_cache_mode="+mode); err != nil {
+					if err := scale.plan(ctx, nativeTx, mode); err != nil {
 						return err
+					}
+					// A bitmap scan reads every row of the domain and sorts them, which
+					// a small seed makes look cheaper than the ordered index seek.
+					if scale.small {
+						if _, err := nativeTx.Exec(ctx, `SET LOCAL enable_bitmapscan = off`); err != nil {
+							return err
+						}
 					}
 					trace := &historyPlanTrace{needle: "SELECT NOT EXISTS("}
 					tx := historyPlanTx{Tx: nativeTx, trace: trace}
