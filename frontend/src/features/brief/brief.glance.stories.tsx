@@ -80,7 +80,10 @@ export const Briefed: Story = {
     briefedAt: "2026-09-03T05:30:00Z",
     controls: <BriefDials address={{ view: "morning" }} onChange={noop} />,
   },
-  play: ({ canvasElement }) => expectDialPlacement(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
+    await expectDialPlacement(canvasElement);
+  },
 };
 export const BriefedPhone: Story = { ...Briefed, tags: ["uat-phone"] };
 export const BriefedDark: Story = {

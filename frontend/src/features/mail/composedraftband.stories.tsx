@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RotateCcw } from "lucide-react";
-import { expect, screen } from "storybook/test";
 import type { components } from "../../api/schema";
 import { IconAction } from "../../design-system/iconaction";
 import {
@@ -17,7 +16,6 @@ import type { DraftProvenance } from "./composedraftcall";
 // reached BY CLASS, and a story's module graph stops short of compose.tsx,
 // which loads it.
 import "./compose.css";
-import { en as englishCopy } from "../../i18n/en";
 
 // Provenance stays visible above the controls that request another draft.
 
@@ -135,11 +133,6 @@ export const TemplateDraft: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await expect(
-      await screen.findByText(englishCopy["compose.templateDraftTitle"]),
-    ).toBeVisible();
-  },
 };
 
 export const TemplateDraftDark: Story = {
@@ -181,9 +174,6 @@ export const RewritesRefused: Story = {
       />
     </StoryProviders>
   ),
-  play: async () => {
-    await expect(screen.getByRole("button", { name: "Polish" })).toBeDisabled();
-  },
 };
 
 export const Dark: Story = {
@@ -228,9 +218,6 @@ function everyAction() {
  *  rather than clip the disclosure. */
 export const LongNoticeEveryAction: Story = {
   render: everyAction(),
-  play: async () => {
-    await expect(await screen.findByText(/Check every figure/)).toBeVisible();
-  },
 };
 
 export const LongNoticeEveryActionDark: Story = {

@@ -148,10 +148,13 @@ export const RecipientBouncingDark: Story = {
 export const RecipientRefused: Story = {
   render: () => <Head start={[]} />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByLabelText("To"));
+    // state: the refusal answers a pasted list, which no arg pastes
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("To"));
     await userEvent.paste(
       "Lars Strojny <lars@brandt.example>; not-an-address, someone@else.example",
     );
+    await canvas.findByText(/Not an email address: not-an-address/);
   },
 };
 
@@ -169,8 +172,11 @@ export const CopiesOpenDark: Story = {
 export const RecipientRepeated: Story = {
   render: () => <Head openCopies />,
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByLabelText("Cc"));
+    // state: the refusal answers an address typed into Cc, which no arg types
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("Cc"));
     await userEvent.keyboard("ADA@BRANDT.EXAMPLE{Enter}");
+    await canvas.findByText("Already in To.");
   },
 };
 
@@ -178,8 +184,10 @@ export const RecipientRepeated: Story = {
 export const ColleaguesOnTyping: Story = {
   render: () => <Head start={[]} />,
   play: async ({ canvasElement }) => {
+    // state: the colleagues group opens after two typed letters, which no arg types
     await userEvent.click(within(canvasElement).getByLabelText("To"));
     await userEvent.keyboard("ar");
+    await within(document.body).findByRole("group", { name: "Colleagues" });
   },
 };
 

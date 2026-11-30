@@ -138,11 +138,12 @@ export const MovingAMessage: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the move control opens from the row's Reschedule button, which no arg presses
+    const canvas = within(canvasElement);
     await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: /Reschedule: /,
-      }),
+      await canvas.findByRole("button", { name: /Reschedule: / }),
     );
+    await canvas.findByRole("textbox", { name: /^New day for/ });
   },
 };
 
@@ -155,9 +156,11 @@ export const WithdrawConfirm: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens from the row's Withdraw button, which no arg presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: /Withdraw: / }),
     );
+    await within(document.body).findByRole("dialog");
   },
 };
 
@@ -198,9 +201,10 @@ export const TodayOnly: Story = {
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: /Today/ }),
-    );
+    // state: the Today cut is a pill the reader presses
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: /Today/ }));
+    await canvas.findByRole("button", { name: /Today/, pressed: true });
   },
 };
 
