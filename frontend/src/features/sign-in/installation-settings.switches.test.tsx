@@ -15,9 +15,6 @@ import {
 
 const SWITCH = "Show individual performance";
 
-const REFUSE = (field: string) =>
-  [{ field, code: "setting_invalid", message: "Refused." }] as const;
-
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -88,7 +85,13 @@ describe("the individual performance switch", () => {
   it("stays on and says the save failed when the server refuses it", async () => {
     const user = userEvent.setup();
     const { fetchMock } = backendFor(SETTINGS_EDITOR, {
-      refuse: REFUSE("installation.individual_performance"),
+      refuse: [
+        {
+          field: "installation.individual_performance",
+          code: "setting_invalid",
+          message: "Refused.",
+        },
+      ],
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<InstallationSettingsCard part="forecast" />);
@@ -105,7 +108,13 @@ describe("a refused calling switch", () => {
   it("stays on, says so and is described by the refusal", async () => {
     const user = userEvent.setup();
     const { fetchMock } = backendFor(SETTINGS_EDITOR, {
-      refuse: REFUSE("installation.call_whatsapp"),
+      refuse: [
+        {
+          field: "installation.call_whatsapp",
+          code: "setting_invalid",
+          message: "Refused.",
+        },
+      ],
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<InstallationSettingsCard />);
