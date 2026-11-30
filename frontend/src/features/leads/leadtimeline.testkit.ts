@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type { components } from "../../api/schema";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 
@@ -12,10 +13,10 @@ export function timeline(
     activities,
     hasNextPage,
     isFetchingNextPage: false,
-    fetchNextPage: () => undefined,
+    fetchNextPage: vi.fn(),
     isPending: false,
     isSuccess: true,
     isError: false,
-    refetch: () => undefined,
+    refetch: vi.fn(),
   };
 }

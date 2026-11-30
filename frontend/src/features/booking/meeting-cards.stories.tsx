@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { userEvent, within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
@@ -65,22 +66,25 @@ const READY_VENDOR = {
 /** A connect press the server refused: the reason sits under the steps. */
 export const ConnectRefusal: Story = {
   render: bookingFrame(
-    () => <MeetingSetupCard hoursChosen={false} hasLink />,
-    {
-      "GET /connectors": () => jsonResponse(READY_VENDOR),
-      "POST /connectors/gcal/connect": refused,
-      "POST /connectors/graphcal/connect": refused,
-    },
-    // Seeded, so the press below finds the one ready vendor instead of
-    // going to Connections before the read lands.
     () => {
+      // Seeded, so the press below finds the one ready vendor instead of
+      // going to Connections before the read lands.
       const client = storyQueryClient();
       client.setQueryData(["connectors"], {
         notConfigured: false,
         captureAllowed: true,
         ...READY_VENDOR,
       });
-      return client;
+      return (
+        <QueryClientProvider client={client}>
+          <MeetingSetupCard hoursChosen={false} hasLink />
+        </QueryClientProvider>
+      );
+    },
+    {
+      "GET /connectors": () => jsonResponse(READY_VENDOR),
+      "POST /connectors/gcal/connect": refused,
+      "POST /connectors/graphcal/connect": refused,
     },
   ),
   play: async ({ canvasElement }) => {
