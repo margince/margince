@@ -55,10 +55,7 @@ func urlTakingOperations(t *testing.T, doc *openapi3.T) map[string]string {
 }
 
 func TestUrlTakingOperationsAreNeverAutoExecuteForAgents(t *testing.T) {
-	doc, err := openapi3.NewLoader().LoadFromFile("../../api/crm.yaml")
-	if err != nil {
-		t.Fatalf("loading the contract: %v", err)
-	}
+	doc := loadContract(t)
 
 	taking := urlTakingOperations(t, doc)
 	if len(taking) == 0 {
@@ -145,10 +142,7 @@ func TestColdStartPreviewMatchesItsSiblingsTier(t *testing.T) {
 // row, and every row says what the contract says — so a new human-only read
 // is covered the day it is annotated.
 func TestEveryHumanOnlyReadReachesTheGate(t *testing.T) {
-	doc, err := openapi3.NewLoader().LoadFromFile("../../api/crm.yaml")
-	if err != nil {
-		t.Fatalf("loading the contract: %v", err)
-	}
+	doc := loadContract(t)
 
 	reads := 0
 	for path, item := range doc.Paths.Map() {

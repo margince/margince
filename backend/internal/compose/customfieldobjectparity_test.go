@@ -15,8 +15,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/getkin/kin-openapi/openapi3"
-
 	"github.com/margince/margince/backend/internal/modules/customfields"
 )
 
@@ -28,10 +26,7 @@ const contractFile = "../../api/crm.yaml"
 
 func customFieldObjectEnums(t *testing.T) map[string][]string {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile(contractFile)
-	if err != nil {
-		t.Fatalf("load contract: %v", err)
-	}
+	doc := loadContract(t)
 	out := map[string][]string{}
 	for _, schemaName := range []string{"CustomField", "CreateCustomFieldRequest"} {
 		schema := doc.Components.Schemas[schemaName]

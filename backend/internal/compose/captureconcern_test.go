@@ -9,8 +9,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/getkin/kin-openapi/openapi3"
-
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 )
@@ -21,10 +19,7 @@ func TestConcernKindsMatchTheContract(t *testing.T) {
 			t.Fatalf("unpublished concern %q", kind)
 		}
 	}
-	doc, err := openapi3.NewLoader().LoadFromFile(contractFile)
-	if err != nil {
-		t.Fatal(err)
-	}
+	doc := loadContract(t)
 	kinds := doc.Components.Schemas["CaptureConcernKind"].Value.Enum
 	if len(kinds) == 0 {
 		t.Fatal("empty concern vocabulary")
