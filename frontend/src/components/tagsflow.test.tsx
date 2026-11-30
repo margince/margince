@@ -6,61 +6,20 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { RecordDetails } from "../design-system/recorddetails";
 import { en as englishCopy } from "../i18n/en";
-import {
-  installFetchStub,
-  jsonResponse,
-  meRoute,
-  StoryProviders,
-} from "../testing/story-utils";
-import { useTagsFlow, useTagsRow } from "./tagsflow";
+import { meFixture } from "../testing/mefixture";
+import { storyQueryClient } from "../testing/story-utils";
+import { Page } from "./tagsflow.testkit";
 
 afterEach(cleanup);
 
-const tagged = {
-  data: [
-    {
-      tag_id: "t-1",
-      name: "Fleet",
-      archived: false,
-      assigned_at: "2026-01-02T00:00:00Z",
-    },
-  ],
-  withheld: false,
-};
-
-function Registration() {
-  const record = { id: "d-1", writable: true };
-  const rows = useTagsRow("deal", record);
-  const tags = useTagsFlow("deal", record);
-  return (
-    <>
-      <RecordDetails
-        sections={[
-          {
-            key: "registration",
-            label: "Registration",
-            rows,
-            edit: tags.flow && { onEdit: tags.flow.open },
-          },
-        ]}
-      />
-      {tags.element}
-    </>
+function page(grant: ("read" | "update")[], tags?: unknown) {
+  const client = storyQueryClient();
+  client.setQueryData(
+    ["me"],
+    meFixture({ allow: { deal: grant, tag: ["read"] }, seat: "full" }),
   );
-}
-
-function page(grant: ("read" | "update")[], tags: unknown = tagged) {
-  installFetchStub({
-    "GET /me": meRoute({ deal: grant, tag: ["read"] }, { seat: "full" }),
-    "GET /records/deal/d-1/tags": () => jsonResponse(tags),
-  });
-  render(
-    <StoryProviders>
-      <Registration />
-    </StoryProviders>,
-  );
+  render(<Page grant={grant} tags={tags} client={client} />);
 }
 
 describe("a record's Tags row", () => {

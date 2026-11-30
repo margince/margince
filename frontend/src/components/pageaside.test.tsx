@@ -61,8 +61,11 @@ describe("the details pane is open until folded", () => {
 
   it("starts folded when the reader last folded it", () => {
     localStorage.setItem(KEY, "1");
-    const { pane } = record();
+    const { pane, getByRole } = record();
     expect(pane()).toBeNull();
+    expect(
+      getByRole("button", { name: englishCopy["record.panel.showDetails"] }),
+    ).toBeInTheDocument();
   });
 
   it("remembers a fold and an unfold, and says which it offers", async () => {

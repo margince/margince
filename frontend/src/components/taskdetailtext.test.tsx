@@ -25,10 +25,8 @@ it("reads a system task's subject and body in the reader's language", () => {
     </StoryProviders>,
   );
 
+  expect(screen.getByText("Xem xét điều kiện của Example")).toBeInTheDocument();
   expect(
-    screen.getByText(systemTask.system_display?.subject ?? ""),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(systemTask.system_display?.body ?? ""),
+    screen.getByText("Xem xét bằng chứng và chọn bước tiếp theo."),
   ).toBeInTheDocument();
 });

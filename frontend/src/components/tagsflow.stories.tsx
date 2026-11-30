@@ -3,14 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
-import { RecordDetails } from "../design-system/recorddetails";
-import {
-  installFetchStub,
-  jsonResponse,
-  meRoute,
-  StoryProviders,
-} from "../testing/story-utils";
-import { useTagsFlow, useTagsRow } from "./tagsflow";
+import { Page } from "./tagsflow.testkit";
 
 // A record's Tags row reads its tags; its section's Edit opens their own editor.
 
@@ -20,54 +13,6 @@ const meta: Meta = {
 };
 export default meta;
 type Story = StoryObj;
-
-const tagged = {
-  data: [
-    {
-      tag_id: "t-1",
-      name: "Fleet",
-      archived: false,
-      assigned_at: "2026-01-02T00:00:00Z",
-    },
-  ],
-  withheld: false,
-};
-
-function Page({
-  grant,
-  tags = tagged,
-}: Readonly<{ grant: ("read" | "update")[]; tags?: unknown }>) {
-  installFetchStub({
-    "GET /me": meRoute({ deal: grant, tag: ["read"] }, { seat: "full" }),
-    "GET /records/deal/d-1/tags": () => jsonResponse(tags),
-  });
-  return (
-    <StoryProviders>
-      <Registration />
-    </StoryProviders>
-  );
-}
-
-function Registration() {
-  const record = { id: "d-1", writable: true };
-  const rows = useTagsRow("deal", record);
-  const tags = useTagsFlow("deal", record);
-  return (
-    <div style={{ maxWidth: 340 }}>
-      <RecordDetails
-        sections={[
-          {
-            key: "registration",
-            label: "Registration",
-            rows,
-            edit: tags.flow && { onEdit: tags.flow.open },
-          },
-        ]}
-      />
-      {tags.element}
-    </div>
-  );
-}
 
 export const OpensTheEditor: Story = {
   name: "Edit opens the tag editor",

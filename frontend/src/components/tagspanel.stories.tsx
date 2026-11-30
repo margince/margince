@@ -3,14 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { ToastProvider, ToastRegion } from "../design-system/toast";
-import {
-  installFetchStub,
-  jsonResponse,
-  meRoute,
-  StoryProviders,
-} from "../testing/story-utils";
-import { TagsPanel } from "./tagspanel";
+import { jsonResponse } from "../testing/story-utils";
+import { Served } from "./tagspanel.testkit";
 
 // Taking a tag off a record runs at once, with the toast's Undo as the way
 // back. The panel's read states are in companyrailtags.stories.tsx.
@@ -22,61 +16,6 @@ const meta: Meta = {
 export default meta;
 
 type Story = StoryObj;
-
-const COMPANY = "01a06151-0000-7000-8000-000000000001";
-
-const KEY_ACCOUNT = {
-  tag_id: "t-1",
-  name: "Key Account",
-  color: "amber",
-  archived: false,
-  assigned_at: "2026-03-03T10:00:00Z",
-  assigned_by: { display_name: "Lena Fischer", kind: "human" },
-};
-
-const CHURN_RISK = {
-  tag_id: "t-2",
-  name: "Churn Risk",
-  color: "rose",
-  archived: false,
-  assigned_at: "2026-02-01T10:00:00Z",
-  assigned_by: { display_name: "Lars Becker", kind: "human" },
-};
-
-const REMOVE = `DELETE /tags/${KEY_ACCOUNT.tag_id}/apply`;
-const RESTORE = `POST /tags/${KEY_ACCOUNT.tag_id}/apply/restore`;
-
-function Served({
-  restore,
-  retired = false,
-}: Readonly<{ restore?: () => Response; retired?: boolean }>) {
-  const removable = { ...KEY_ACCOUNT, archived: retired };
-  let carried = [removable, CHURN_RISK];
-  installFetchStub({
-    "GET /me": meRoute({ tag: ["read"] }),
-    [`GET /records/company/${COMPANY}/tags`]: () =>
-      jsonResponse({ data: carried, withheld: false }),
-    [REMOVE]: () => {
-      carried = [CHURN_RISK];
-      return jsonResponse({ audit_id: "0199a000-0000-7000-8000-0000000000a1" });
-    },
-    [RESTORE]: () => {
-      if (restore) {
-        return restore();
-      }
-      carried = [removable, CHURN_RISK];
-      return jsonResponse({});
-    },
-  });
-  return (
-    <StoryProviders>
-      <ToastProvider>
-        <TagsPanel entityType="company" entityID={COMPANY} canEdit />
-        <ToastRegion />
-      </ToastProvider>
-    </StoryProviders>
-  );
-}
 
 const pressRemove: Story["play"] = async ({ canvasElement }) => {
   const user = userEvent.setup();

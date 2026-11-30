@@ -123,30 +123,22 @@ export const Open: Story = { render: page(<Record />, true) };
 
 /**
  * Folded away: the work takes the whole width and the switch reads "show".
- * The play opens it, then folds it again.
+ * The play presses the switch and waits for the pane to arrive.
  */
 export const Folded: Story = {
   render: page(<Record />, false),
   play: async ({ canvasElement }) => {
-    // browser: layout, the pane stays mounted until the fold's exit has run
+    // state: the pane arrives only after the switch is pressed
     const canvas = within(canvasElement);
-    const user = userEvent.setup();
     // The switch renders nothing until the screen's `usePageAside` effect has
     // claimed the pane. That is a commit past mount, so the query waits for it.
-    await user.click(
+    await userEvent.click(
       await canvas.findByRole("button", {
         name: en["record.panel.showDetails"],
       }),
     );
     await waitFor(() =>
       expect(canvasElement.querySelector("aside")).not.toBeNull(),
-    );
-    await user.click(
-      canvas.getByRole("button", { name: en["record.panel.hideDetails"] }),
-    );
-    // Held exactly as long as the fold's exit runs (`usePresence`), then gone.
-    await waitFor(() =>
-      expect(canvasElement.querySelector("aside")).toBeNull(),
     );
   },
 };

@@ -38,9 +38,9 @@ describe("a task's terms", () => {
     expect(await screen.findByText(/^You · Due /)).toBeInTheDocument();
   });
 
-  it("says Unassigned beside an undated task", () => {
+  it("says Unassigned beside an undated task", async () => {
     draw({ assignee_id: null, due_at: null });
 
-    expect(screen.getByText(/^Unassigned · /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Unassigned · /)).toBeInTheDocument();
   });
 });

@@ -139,7 +139,7 @@ export const CreatedTask: Story = {
 export const PreviewRefused: Story = {
   render: picker(true),
   play: async () => {
-    // state: the handle button draws, held, only after the refused review answers
+    // state: the refusal reads only after the review is pressed and the server answers
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
@@ -151,8 +151,6 @@ export const PreviewRefused: Story = {
         name: englishCopy["inquiry.reviewSelection"],
       }),
     );
-    await screen.findByRole("button", {
-      name: englishCopy["inquiry.handleSelected"],
-    });
+    await screen.findByText("You cannot read these submissions.");
   },
 };

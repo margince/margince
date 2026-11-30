@@ -107,7 +107,6 @@ function Ownership({ contact }: Readonly<{ contact: Contact }>) {
 }
 
 async function openPill() {
-  // state: the panel opens only on a press of the access pill
   await userEvent.click(
     await screen.findByRole("button", { name: /Your access/ }),
   );
@@ -157,7 +156,10 @@ export const OpenAlreadyAsked: Story = {
       </StoryProviders>
     );
   },
-  play: openPill,
+  play: async () => {
+    // state: the withdraw offer shows only once the pill is open on a pending ask
+    await openPill();
+  },
 };
 
 /** The Ownership group's Access row with the ask as a ghost under a hairline. */
