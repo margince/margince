@@ -18,9 +18,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// spreadPageSize keeps a round of a hundred thousand messages to a hundred
-// pages, so walking it twice stays cheap.
-const spreadPageSize = 1_000
+// spreadPages is how many pages a round of the cap fills, whatever the cap.
+// A round then checkpoints as often at the small cap as at the real one.
+const spreadPages = 100
+
+// smallSeenCap is the cap the tests that capture every message run at. The
+// cap's own value is held by the tests that only tally or page.
+const smallSeenCap = 10_000
 
 // spreadProvider is an inbox of n messages one minute apart, ending an hour
 // before the test starts. Unlike pagedProvider it honours the receivedDateTime
@@ -29,15 +33,16 @@ const spreadPageSize = 1_000
 // churn ids appear in a round from the oldest message on and are not in the
 // tally, as messages moved out while the round ran.
 type spreadProvider struct {
-	base  time.Time
-	n     int
-	churn int
-	srv   *httptest.Server
+	base    time.Time
+	n       int
+	churn   int
+	seenCap int
+	srv     *httptest.Server
 }
 
-func newSpreadProvider(t *testing.T, n int) *spreadProvider {
+func newSpreadProvider(t *testing.T, seenCap, n int) *spreadProvider {
 	t.Helper()
-	p := &spreadProvider{n: n, base: clocktest.Now(t).Add(-time.Duration(n+60) * time.Minute).Truncate(time.Minute)}
+	p := &spreadProvider{n: n, seenCap: seenCap, base: clocktest.Now(t).Add(-time.Duration(n+60) * time.Minute).Truncate(time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/me/mailFolders/inbox/messages/delta", p.servePage)
 	mux.HandleFunc("/me/mailFolders/inbox/messages", p.serveTally)
@@ -50,6 +55,7 @@ func newSpreadProvider(t *testing.T, n int) *spreadProvider {
 func (p *spreadProvider) api() *httpAPI {
 	api := newHTTPAPI(p.srv.Client(), p.srv.URL, personalMailbox)
 	api.now = func() time.Time { return p.received(p.n).Add(time.Hour) }
+	api.seenCap = p.seenCap
 	return api
 }
 
@@ -105,8 +111,9 @@ func (p *spreadProvider) servePage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	from := first + page*spreadPageSize
-	to := min(from+spreadPageSize, p.n)
+	pageSize := p.seenCap / spreadPages
+	from := first + page*pageSize
+	to := min(from+pageSize, p.n)
 	value := make([]map[string]any, 0, to-from)
 	if from == 0 {
 		for i := range p.churn {
@@ -138,7 +145,7 @@ func (p *spreadProvider) serveTally(w http.ResponseWriter, r *http.Request) {
 // to within the bisection's resolution.
 func (p *spreadProvider) assertFits(t *testing.T, fits time.Time) {
 	t.Helper()
-	earliest := p.received(p.n - anchorFitTarget)
+	earliest := p.received(p.n - p.api().fitTarget())
 	if fits.Before(earliest) || fits.After(earliest.Add(anchorFitResolution)) {
 		t.Errorf("the anchor narrowed to %s, want the earliest point that fits, %s, within %s", fits, earliest, anchorFitResolution)
 	}
@@ -166,7 +173,7 @@ func (n *narrowRecorder) NarrowSyncAnchor(_ context.Context, from, to time.Time)
 // A fresh window the tally already puts past the cap narrows before the walk,
 // so no page is read and no message fetched twice.
 func TestAFreshAnchorPastTheCapNarrowsBeforeWalking(t *testing.T) {
-	p := newSpreadProvider(t, anchorSeenCap+20_000)
+	p := newSpreadProvider(t, anchorSeenCap, anchorSeenCap+20_000)
 	pages := 0
 	_, err := p.api().DeltaInit(context.Background(), "access", folderInbox, p.base, nil,
 		func(context.Context, DeltaPage) error { pages++; return nil })
@@ -179,7 +186,7 @@ func TestAFreshAnchorPastTheCapNarrowsBeforeWalking(t *testing.T) {
 // A window that fits by the tally can still outgrow the census while it is
 // walked, as mail moves. That round narrows too.
 func TestAnAnchorThatOutgrowsTheCapWhileWalkedNarrows(t *testing.T) {
-	p := newSpreadProvider(t, anchorSeenCap-1_000)
+	p := newSpreadProvider(t, anchorSeenCap, anchorSeenCap-1_000)
 	p.churn = 2_000
 	pages := 0
 	_, err := p.api().DeltaInit(context.Background(), "access", folderInbox, p.base, nil,
@@ -248,7 +255,7 @@ func pullNarrowed(t *testing.T, p *spreadProvider) narrowedFolder {
 // it fetches only the narrowed window.
 func TestAFolderPastTheCapReanchorsNarrowerAndRecordsTheSkippedSpan(t *testing.T) {
 	t.Parallel()
-	p := newSpreadProvider(t, anchorSeenCap+20_000)
+	p := newSpreadProvider(t, smallSeenCap, smallSeenCap+smallSeenCap/5)
 	got := pullNarrowed(t, p)
 	if inWindow := p.n - p.firstAtOrAfter(got.fits); got.api.fetches != inWindow {
 		t.Errorf("the folder fetched %d messages, want only the %d of the narrowed window", got.api.fetches, inWindow)
@@ -259,8 +266,8 @@ func TestAFolderPastTheCapReanchorsNarrowerAndRecordsTheSkippedSpan(t *testing.T
 // is dropped, so an interrupted retry resumes the narrowed one instead.
 func TestAFolderThatTripsTheCapMidWalkDropsTheOversizedRound(t *testing.T) {
 	t.Parallel()
-	p := newSpreadProvider(t, anchorSeenCap-1_000)
-	p.churn = 2_000
+	p := newSpreadProvider(t, smallSeenCap, smallSeenCap-smallSeenCap/100)
+	p.churn = smallSeenCap / 50
 	got := pullNarrowed(t, p)
 	if len(got.recorder.afterNarrow) == 0 {
 		t.Fatal("nothing was saved after the narrowing, so the oversized round is still the stored one")
@@ -282,7 +289,7 @@ func TestAFolderThatTripsTheCapMidWalkDropsTheOversizedRound(t *testing.T) {
 // With no engine to record the skipped span, the round stops as it did before
 // narrowing existed. A span skipped without a record is mail lost silently.
 func TestANarrowingNobodyRecordsStopsTheRound(t *testing.T) {
-	p := newSpreadProvider(t, anchorSeenCap+20_000)
+	p := newSpreadProvider(t, anchorSeenCap, anchorSeenCap+20_000)
 	api := &pagedAPI{API: p.api()}
 	conn := New(&fakeOAuth{access: "access-1"}, api)
 
