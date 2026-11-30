@@ -71,6 +71,7 @@ export const Refused: Story = {
     return <ExportButtons />;
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a press on Export CSV, so no prop shows it.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(canvas.getByRole("button", { name: "Export CSV" }));

@@ -147,6 +147,7 @@ export const Counted: Story = {
 export const NextPageComing: Story = {
   render: story({ match_count: 214, rows: 214 }, "held"),
   play: async ({ canvasElement }) => {
+    // state: the held next page follows the reader stepping past the rows in hand.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
@@ -157,6 +158,7 @@ export const NextPageComing: Story = {
     );
     await user.click(await page.findByRole("option", { name: "100 per page" }));
     await user.click(await canvas.findByRole("button", { name: "Next" }));
+    await canvas.findByRole("button", { name: "Page 2", busy: true });
   },
 };
 
@@ -173,6 +175,7 @@ export const Exporting: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the wait notice follows a press on Export CSV.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const exportButton = await canvas.findByRole("button", {

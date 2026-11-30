@@ -38,6 +38,7 @@ describe("ConsentPurposesCard", () => {
     expect(
       within(transactional).queryByText(en["privacy.purposeDoiBadge"]),
     ).toBeNull();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(1);
   });
 
   // G-3

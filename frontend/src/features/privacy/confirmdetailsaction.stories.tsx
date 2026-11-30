@@ -78,6 +78,7 @@ export const Ready: Story = { render: action(SEAT) };
 export const PreviewOpen: Story = {
   render: action(SEAT),
   play: async ({ canvasElement }) => {
+    // state: the mail preview opens only on a press of the ask.
     await userEvent.click(await askWhenSendable(canvasElement));
     await within(await screen.findByRole("dialog")).findByText(
       "Ihre Kontaktdaten prüfen",
@@ -95,6 +96,7 @@ export const PreviewOpenPhone: Story = {
 export const Sent: Story = {
   render: action(SEAT),
   play: async ({ canvasElement }) => {
+    // state: the sent note follows a confirm the reader presses in the preview.
     const canvas = within(canvasElement);
     await userEvent.click(await askWhenSendable(canvasElement));
     const dialog = within(await screen.findByRole("dialog"));
