@@ -122,6 +122,7 @@ func TestTheSweepSkipsExactlyWhatTheComposedSetRegisters(t *testing.T) {
 		t.Fatal("a served extension tool is missing from the skip set the sweep consults")
 	}
 	registered := false
+	// A registry of its own: the shared one was built without this tool.
 	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
 		if spec.Name == "yogi_quote" {
 			registered = true
@@ -170,7 +171,7 @@ func idArgByRecordType(t *testing.T) map[string]map[string]string {
 	t.Helper()
 
 	schemas := map[string]json.RawMessage{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		schemas[spec.Name] = spec.InputSchema
 	}
 
@@ -366,7 +367,7 @@ func TestAGenericIDNamesAGenericVerb(t *testing.T) {
 
 	genericIDs := map[string]bool{"record_id": true, "id": true}
 	checked := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		var schema struct {
 			Required   []string `json:"required"`
 			Properties map[string]struct {

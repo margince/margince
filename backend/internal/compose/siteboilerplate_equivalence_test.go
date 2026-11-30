@@ -13,12 +13,11 @@ import (
 )
 
 // The stripper's rune windows used to be taken by converting the WHOLE page to
-// []rune to keep its first 60 or 300 runes. Inside sharedOpening's
-// pages × offsets × pages loop that was ~430,000 full-page conversions per
-// round on a 60-page site, which is where a deep read's extraction step spent
-// its time (160 s of CPU on congnghesovst.net with the model faked out) and
-// most of the garbage a worker bursts to gigabytes on. The rewrite only reads
-// the runes it keeps; these tests hold it to the old code's exact answers.
+// []rune to keep its first 60 or 300 runes. That was ~430,000 full-page
+// conversions per round of sharedOpening's loop on a 60-page site. They were
+// most of a deep read's extraction CPU and of the garbage a worker bursts to
+// gigabytes on. The rewrite reads only the runes it keeps; these tests hold it
+// to the old code's exact answers.
 
 // chromeCorpusWords mixes scripts and widths on purpose: a window measured in
 // runes and cut in bytes is only exercised by text whose runes are not one byte.
@@ -93,9 +92,13 @@ func legacyPanicked(f func()) (panicked bool) {
 	return false
 }
 
+// chromeCorpusSeeds is how many random sites the stripper is compared on. The
+// old algorithm is the slow side of each comparison.
+const chromeCorpusSeeds = 40
+
 func TestTheChromeStripperAnswersExactlyAsItDidBefore(t *testing.T) {
 	compared, crashed := 0, 0
-	for seed := range int64(160) {
+	for seed := range int64(chromeCorpusSeeds) {
 		r := rand.New(rand.NewSource(seed))
 		pages := chromeCorpus(r, seed%2 == 1)
 		gotPages, gotBlocks := stripSharedPrefixBlocks(pages)
@@ -117,8 +120,8 @@ func TestTheChromeStripperAnswersExactlyAsItDidBefore(t *testing.T) {
 	}
 	// Guard the guard: a generator that only produced crashing corpora would
 	// pass this test while comparing nothing.
-	if compared < 120 {
-		t.Fatalf("only %d of 160 corpora were comparable (%d crashed the old code)", compared, crashed)
+	if compared < chromeCorpusSeeds*3/4 {
+		t.Fatalf("only %d of %d corpora were comparable (%d crashed the old code)", compared, chromeCorpusSeeds, crashed)
 	}
 	t.Logf("%d corpora matched byte-for-byte; %d crashed the old code and not the new", compared, crashed)
 }
