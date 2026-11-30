@@ -15,8 +15,6 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-const MEETING = HELD_MEETING;
-
 function rowOf(activity: typeof HELD_MEETING) {
   installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
   renderWithQueryClient(<MeetingRow activity={activity} />);
@@ -26,14 +24,14 @@ function rowOf(activity: typeof HELD_MEETING) {
 }
 
 it("shows a meeting logged by its day with no clock", async () => {
-  const row = await rowOf({ ...MEETING, occurred_precision: "day" });
+  const row = await rowOf({ ...HELD_MEETING, occurred_precision: "day" });
 
   expect(row).not.toBeNull();
   expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
 it("shows the span of a meeting logged at its hour", async () => {
-  const row = await rowOf(MEETING);
+  const row = await rowOf(HELD_MEETING);
 
   expect(row?.textContent).toMatch(/\d{1,2}:\d{2}/);
 });

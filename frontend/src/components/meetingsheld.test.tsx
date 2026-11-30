@@ -20,8 +20,6 @@ afterEach(() => {
 // day entry still reads its own date; an instant reads the viewer's zone.
 const VIEWER_ZONE = "Pacific/Kiritimati";
 
-const HELD = HELD_MEETING;
-
 it("shows a day entry with its own date and no clock, beside one with its hour", async () => {
   installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
   renderWithQueryClient(
@@ -30,13 +28,13 @@ it("shows a day entry with its own date and no clock, beside one with its hour",
         verbs={() => null}
         held={[
           {
-            ...HELD,
+            ...HELD_MEETING,
             id: "0198f011-dddd-7000-8000-000000000002",
             subject: "Site visit",
             occurred_at: "2026-09-24T12:00:00Z",
             occurred_precision: "day",
           },
-          HELD,
+          HELD_MEETING,
         ]}
       />
     </ViewerZoneProvider>,

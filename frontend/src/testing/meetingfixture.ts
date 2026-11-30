@@ -3,7 +3,7 @@
 
 import type { components } from "../api/schema";
 
-/** A held meeting logged at its hour, the one the meeting rows tests and stories draw. */
+/** A held meeting logged at its hour, the one the meeting rows tests draw. */
 export const HELD_MEETING: components["schemas"]["Activity"] = {
   id: "0198f011-cccc-7000-8000-000000000001",
   kind: "meeting",
