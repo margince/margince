@@ -2065,13 +2065,14 @@ sbom-supplement:
 ## sbom-normalize — keep the three SBOMs' file names relative to the repository.
 ## CycloneDX uses the scan-root prefix or a virtual root slash; SPDX uses relative
 ## names. Strip those prefixes before copied-file licences are matched or signed.
+## Module-cache licence URLs need an empty authority: $GOPATH is a path, not a host.
 ## SPDX directory entries carry only a zero SHA1. Regular files have a nonzero hash,
 ## so removing empty names and entries with no real hash keeps the file sets equal.
 sbom-normalize:
 	@test -f $(SBOM_DIR)/margince.cdx.json || { echo "FAIL: no SBOM found — run 'make sbom' first"; exit 1; }
 	@set -e; prefix="/src/$(SBOM_SRC)/"; zero=0000000000000000000000000000000000000000; \
 	  cdx=$(SBOM_DIR)/margince.cdx.json; s22=$(SBOM_DIR)/margince.spdx221.json; s30=$(SBOM_DIR)/margince.spdx300.json; \
-	  jq --arg p "$$prefix" '.components |= map(if .type == "file" then .name |= (ltrimstr($$p) | ltrimstr("/")) else . end)' "$$cdx" > "$$cdx.tmp" && mv "$$cdx.tmp" "$$cdx"; \
+	  jq --arg scan_root "$$prefix" -f sbom-schemas/cyclonedx-paths.jq "$$cdx" > "$$cdx.tmp" && mv "$$cdx.tmp" "$$cdx"; \
 	  jq --arg z "$$zero" '.files |= map(select((.fileName | length) > 0 and (.checksums | any(.checksumValue != $$z))))' "$$s22" > "$$s22.tmp" && mv "$$s22.tmp" "$$s22"; \
 	  jq --arg z "$$zero" '."@graph" |= map(select((.type != "software_File") or (((.name // "") | length) > 0 and ((.verifiedUsing // []) | any(.hashValue != $$z)))))' "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
 

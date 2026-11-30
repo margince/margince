@@ -155,7 +155,11 @@ assert "omitted copied file" in run("supplement", sboms, False)
 for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     cdx.write_text(json.dumps({"components": [
         {"type": "file", "name": name},
-        {"type": "library", "name": "/package/name"},
+        {"type": "library", "name": "/package/name", "licenses": [
+            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/package/LICENSE"}},
+            {"license": {"name": "Notice", "url": "https://example.org/NOTICE"}},
+            {"license": {"name": "Remote file", "url": "file://server/share/LICENSE"}},
+        ]},
     ]}))
     s22.write_text(json.dumps({"files": [{"fileName": path, "checksums": [{"checksumValue": "1234"}]}]}))
     s30.write_text(json.dumps({"@graph": [
@@ -167,6 +171,9 @@ for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
     components = json.loads(cdx.read_text())["components"]
     assert components[0]["name"] == path, components
     assert components[1]["name"] == "/package/name", components
+    assert [item["license"]["url"] for item in components[1]["licenses"]] == [
+        "file:///$GOPATH/pkg/mod/package/LICENSE", "https://example.org/NOTICE", "file://server/share/LICENSE",
+    ]
     first = [item.read_bytes() for item in (cdx, s22, s30)]
     subprocess.run(command, check=True)
     assert first == [item.read_bytes() for item in (cdx, s22, s30)]
