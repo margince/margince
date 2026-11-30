@@ -159,14 +159,21 @@ func Read(ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Su
 	return entry, stored, err
 }
 
-// A save takes its record's turn alone, and a purge shares the turn of every
-// record it names, each until it commits. A save and a purge of one record
-// then never run through each other, and two purges never wait on each other.
+// A save takes a turn alone and a purge shares it, each until it commits. A
+// save and a purge of one turn then never run through each other, and two
+// purges never wait on each other.
+//
+// A summary's turn is its record. A task explanation and a status line are
+// purged by what they may quote, which names no record, so each table is one turn.
 const (
 	takeTurnAlone = `SELECT pg_advisory_xact_lock(hashtextextended('generated_summary:' || $1::text, 0))`
+	shareTurn     = `SELECT pg_advisory_xact_lock_shared(hashtextextended('generated_summary:' || $1::text, 0))`
 	shareTurns    = `
 		SELECT pg_advisory_xact_lock_shared(hashtextextended('generated_summary:' || record::text, 0))
 		  FROM unnest($1::uuid[] || $2::uuid[]) AS record`
+
+	taskExplanationTurn = "task_explanation"
+	standingLineTurn    = "standing_line"
 )
 
 // Standing reads the fingerprint a record gives now. It runs inside the save's
@@ -183,23 +190,36 @@ type Standing func(context.Context) (string, error)
 func Save(
 	ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Subject, written Entry, standing Standing,
 ) error {
+	return inTurn(ctx, pool, subject.record.String(), written.Fingerprint, standing, func(tx pgx.Tx) error {
+		return SaveTx(ctx, tx, reader, subject, written)
+	})
+}
+
+// inTurn runs store with the turn held alone, and only while standing still
+// gives the fingerprint the prose was written from.
+func inTurn(
+	ctx context.Context, pool *pgxpool.Pool, turn, fingerprint string, standing Standing, store func(pgx.Tx) error,
+) error {
 	// Detached, because a snapshot opened before the model call cannot see the erasure.
 	return database.WithWriteTx(database.Detached(ctx), pool, func(ctx context.Context) error {
 		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, takeTurnAlone, subject.record)
+			// Set here, because under a stricter default the wait below would
+			// fix the snapshot before the purge it waits for commits.
+			if _, err := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL READ COMMITTED`); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, takeTurnAlone, turn)
 			return err
 		}); err != nil {
-			return fmt.Errorf("wait for a purge of the record's generated summaries: %w", err)
+			return fmt.Errorf("wait for a purge of generated prose: %w", err)
 		}
 		current, err := standing(ctx)
 		if err != nil {
 			return err
 		}
-		if current != written.Fingerprint {
+		if current != fingerprint {
 			return nil
 		}
-		return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-			return SaveTx(ctx, tx, reader, subject, written)
-		})
+		return database.WithTx(ctx, pool, store)
 	})
 }

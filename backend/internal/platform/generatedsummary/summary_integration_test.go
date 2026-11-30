@@ -180,6 +180,23 @@ func TestASummaryIsStoredOnlyWhileItsRecordStillReadsAsItWasWritten(t *testing.T
 	}
 }
 
+// The save reads its record again after waiting on a purge. That read must see
+// what committed during the wait, whatever isolation the pool defaults to.
+func TestASaveReadsItsRecordAgainUnderReadCommitted(t *testing.T) {
+	e := setup(t)
+	strict := e.tuned(t, "default_transaction_isolation", "repeatable read")
+	var level string
+	err := generatedsummary.Save(e.ctx, strict, e.reader(t), generatedsummary.CompanyBrief(e.company(t)),
+		written("any"), func(ctx context.Context) (string, error) {
+			return "any", database.WithTx(ctx, strict, func(tx pgx.Tx) error {
+				return tx.QueryRow(ctx, `SHOW transaction_isolation`).Scan(&level)
+			})
+		})
+	if err != nil || level != "read committed" {
+		t.Errorf("the record was read again under %q (err %v), want read committed", level, err)
+	}
+}
+
 // A purge holds a record's turn until it commits. A save holds it while it reads
 // the record again. Neither can run through the other, and another record's
 // save is not held up.
@@ -192,14 +209,11 @@ func TestASaveAndAPurgeOfRecordSummariesTakeTurns(t *testing.T) {
 		return generatedsummary.ForgetRecords(e.ctx, tx, []ids.UUID{company.UUID}, nil)
 	}
 
-	purging, err := e.pool.Begin(e.ctx)
-	if err != nil {
-		t.Fatalf("opening the purging transaction: %v", err)
-	}
+	purging := e.begin(t)
 	if err := purge(purging); err != nil {
 		t.Fatalf("purging in the open transaction: %v", err)
 	}
-	err = generatedsummary.Save(e.ctx, impatient, reader, brief, written("racing"), reads("racing"))
+	err := generatedsummary.Save(e.ctx, impatient, reader, brief, written("racing"), reads("racing"))
 	if !waitedOnALock(err) {
 		t.Errorf("a save beside an uncommitted purge returned %v, want it to wait for the purge", err)
 	}
@@ -281,14 +295,35 @@ func written(fingerprint string) generatedsummary.Entry {
 // an error instead of a test that hangs.
 func (e env) impatient(t *testing.T) *pgxpool.Pool {
 	t.Helper()
+	return e.tuned(t, "lock_timeout", "250ms")
+}
+
+func (e env) tuned(t *testing.T, setting, value string) *pgxpool.Pool {
+	t.Helper()
 	pool, err := testdb.OwnPoolWith(context.Background(), os.Getenv("MARGINCE_TEST_DSN"), func(cfg *pgxpool.Config) {
-		cfg.ConnConfig.RuntimeParams["lock_timeout"] = "250ms"
+		cfg.ConnConfig.RuntimeParams[setting] = value
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+// begin opens a transaction the test commits itself, and rolls it back when
+// the test ends first so its connection returns to the pool.
+func (e env) begin(t *testing.T) pgx.Tx {
+	t.Helper()
+	tx, err := e.pool.Begin(e.ctx)
+	if err != nil {
+		t.Fatalf("opening the transaction: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := tx.Rollback(e.ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("rolling back the open transaction: %v", err)
+		}
+	})
+	return tx
 }
 
 func waitedOnALock(err error) bool {
