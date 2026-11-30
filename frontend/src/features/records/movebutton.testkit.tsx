@@ -26,10 +26,9 @@ export function mountMove(
   const writes: string[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const request = input instanceof Request ? input : null;
-      const url = String(request ? request.url : input);
-      if (request && request.method !== "GET") writes.push(url);
+    vi.fn(async (request: Request) => {
+      const url = request.url;
+      if (request.method !== "GET") writes.push(url);
       if (url.endsWith("/v1/me")) {
         return Response.json(meFixture({ allow: { activity: [...allow] } }));
       }
