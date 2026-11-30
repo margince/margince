@@ -111,12 +111,14 @@ export const ReasonPicked: Story = {
   // The listbox is portalled to document.body, so the option is not inside
   // the story canvas — reaching for it through `canvasElement` finds nothing.
   play: async ({ canvasElement }) => {
+    // state: the reason is picked from the list by presses
     await userEvent.click(
       await within(canvasElement).findByLabelText("Reason"),
     );
     await userEvent.click(
       await within(document.body).findByRole("option", { name: "No budget" }),
     );
+    await within(canvasElement).findByText("No budget");
   },
 };
 

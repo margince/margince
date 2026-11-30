@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { en } from "../../i18n/en";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -39,7 +40,13 @@ const promotion = {
   failed: false,
 } as const;
 
-function open(lead: Lead, employer: object | undefined) {
+function open(
+  lead: Lead,
+  employer: object | undefined,
+  qualified: Parameters<
+    typeof LeadQualifyPreviewCard
+  >[0]["promotion"] = promotion,
+) {
   installFetchStub({
     "GET /me": meRoute({
       contact: ["read"],
@@ -58,7 +65,7 @@ function open(lead: Lead, employer: object | undefined) {
   });
   render(
     <StoryProviders>
-      <LeadQualifyPreviewCard lead={lead} promotion={promotion} />
+      <LeadQualifyPreviewCard lead={lead} promotion={qualified} />
     </StoryProviders>,
   );
 }
@@ -100,5 +107,30 @@ describe("the Qualified as card", () => {
     expect(screen.queryByText("Company")).not.toBeInTheDocument();
     expect(screen.queryByText("Later Employer GmbH")).not.toBeInTheDocument();
     expect(screen.queryByText("Deal")).not.toBeInTheDocument();
+  });
+
+  it("names how an inbound reply qualified the lead, in words and never as the stored trigger", async () => {
+    open({ ...promoted, qualified_deal_id: "d-1" }, undefined, {
+      outcome: "merged",
+      trigger: "inbound_reply",
+      evidenceNote: "Asked for a proposal.",
+      pending: false,
+      failed: false,
+    });
+    expect(
+      await screen.findByText(new RegExp(en["lead.trigger.inboundReply"])),
+    ).toBeVisible();
+    expect(screen.queryByText(/inbound_reply/)).not.toBeInTheDocument();
+  });
+
+  it("never prints a trigger it has no words for", async () => {
+    open({ ...promoted, qualified_deal_id: "d-1" }, undefined, {
+      outcome: "unknown",
+      trigger: "future_trigger",
+      pending: false,
+      failed: false,
+    });
+    await screen.findByRole("link", { name: "Dana Buyer" });
+    expect(screen.queryByText(/future_trigger/)).not.toBeInTheDocument();
   });
 });

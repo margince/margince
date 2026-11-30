@@ -85,6 +85,7 @@ export const DealsTab: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the Deals tab opens on a press
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Deals" }));
     await canvas.findByRole("heading", { name: "Deals" });
@@ -111,12 +112,14 @@ export const HistoryTab: Story = {
 export const HistorySearchOpen: Story = {
   ...HistoryTab,
   play: async ({ canvasElement }) => {
+    // state: the search row opens from its toggle on a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: englishCopy["timeline.filters.search"],
       }),
     );
+    await canvas.findByRole("searchbox");
   },
 };
 

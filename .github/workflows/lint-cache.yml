@@ -20,6 +20,7 @@ on:
       - ".github/workflows/lint-cache.yml"
       - ".github/actions/golangci-cache-key/**"
       - ".github/actions/go-build-cache/**"
+      - ".github/actions/go-module-cache/**"
       - ".github/actions/ci-image/**"
       - ".github/ci-image/**"
   workflow_dispatch:
@@ -91,12 +92,12 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # This job writes its branch's `lint` entry, so it compiles from empty, as
       # cache-warm.yml's writers do: an entry built on the one before keeps
       # every package any earlier tree held.
-      - name: Start from an empty build cache
-        run: go clean -cache
       - name: Compute the Go build cache key (this job writes it, never reads it)
         id: go-cache
         uses: ./.github/actions/go-build-cache

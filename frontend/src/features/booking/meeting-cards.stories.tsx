@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { userEvent, within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { bookingConnection, bookingProfile } from "../../testing/book.testkit";
-import { jsonResponse } from "../../testing/story-utils";
+import { jsonResponse, storyQueryClient } from "../../testing/story-utils";
 import { bookingFrame } from "./book.storykit";
 import { AvailabilityCard } from "./meeting-availability";
 import { MeetingCalendarCard } from "./meeting-calendar";
@@ -56,22 +57,43 @@ export const SetupPhone: Story = {
 const refused = () =>
   jsonResponse({ title: "Service unavailable", status: 503 }, 503);
 
+// One mail vendor ready and no connection: the seed and the read answer alike.
+const READY_VENDOR = {
+  data: [],
+  providers: [{ provider: "gmail", reason: "ready" }],
+};
+
 /** A connect press the server refused: the reason sits under the steps. */
 export const ConnectRefusal: Story = {
-  render: bookingFrame(() => <MeetingSetupCard hoursChosen={false} hasLink />, {
-    "GET /connectors": () =>
-      jsonResponse({
-        data: [],
-        providers: [{ provider: "gmail", reason: "ready" }],
-      }),
-    "POST /connectors/gcal/connect": refused,
-    "POST /connectors/graphcal/connect": refused,
-  }),
+  render: bookingFrame(
+    () => {
+      // Seeded, so the press below finds the one ready vendor instead of
+      // going to Connections before the read lands.
+      const client = storyQueryClient();
+      client.setQueryData(["connectors"], {
+        notConfigured: false,
+        captureAllowed: true,
+        ...READY_VENDOR,
+      });
+      return (
+        <QueryClientProvider client={client}>
+          <MeetingSetupCard hoursChosen={false} hasLink />
+        </QueryClientProvider>
+      );
+    },
+    {
+      "GET /connectors": () => jsonResponse(READY_VENDOR),
+      "POST /connectors/gcal/connect": refused,
+      "POST /connectors/graphcal/connect": refused,
+    },
+  ),
   play: async ({ canvasElement }) => {
+    // state: Connect is pressed and the server refuses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Connect/ }),
     );
+    await canvas.findAllByRole("alert");
   },
 };
 
@@ -137,10 +159,12 @@ export const AvailabilityDirty: Story = {
     onPage(<AvailabilityCard profile={bookingProfile} />),
   ),
   play: async ({ canvasElement }) => {
+    // state: a day is ticked by a press, and the save bar follows it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: "Saturday" }),
     );
+    await canvas.findByRole("button", { name: "Save" });
   },
 };
 /** The hours write refused: the save bar says so once. */
@@ -152,11 +176,13 @@ export const AvailabilityRefused: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: a day is ticked and saved by presses, and the server refuses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: "Saturday" }),
     );
     await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
+    await canvas.findByRole("alert");
   },
 };
 export const HoursOnly: Story = {
