@@ -39,30 +39,47 @@ type PresetRungState struct {
 	FallbackVerdict string
 }
 
+// PresetReadiness is every task the corpus certifies, with its scenarios and
+// its readiness rows. Stamping a task builds each scenario's request, so a
+// caller reading several presets stamps once and reads every preset from it.
+type PresetReadiness struct {
+	tasks     []ai.Task
+	scenarios map[ai.Task][]Scenario
+	rows      map[ai.Task][]ReadinessRow
+}
+
+// ReadPresetReadiness stamps each task of corpus once and reads its rows
+// against records.
+func ReadPresetReadiness(ctx context.Context, corpus []Scenario, census *aitasks.Registry, records []Record) (PresetReadiness, error) {
+	readiness := PresetReadiness{scenarios: map[ai.Task][]Scenario{}, rows: map[ai.Task][]ReadinessRow{}}
+	for _, sc := range corpus {
+		readiness.scenarios[ai.Task(sc.Task)] = append(readiness.scenarios[ai.Task(sc.Task)], sc)
+	}
+	for task := range readiness.scenarios {
+		readiness.tasks = append(readiness.tasks, task)
+	}
+	slices.Sort(readiness.tasks)
+	for _, task := range readiness.tasks {
+		rows, err := readinessOf(ctx, census, task, readiness.scenarios[task], records)
+		if err != nil {
+			return PresetReadiness{}, err
+		}
+		readiness.rows[task] = rows
+	}
+	return readiness, nil
+}
+
 // PresetRungs is routing's first rung and fallback for every task the corpus
 // certifies, each with the state `make e2e-ai-report` gives its record.
-func PresetRungs(ctx context.Context, routing ai.RoutingConfig, corpus []Scenario, census *aitasks.Registry, records []Record) ([]PresetRungState, error) {
-	byTask := map[ai.Task][]Scenario{}
-	for _, sc := range corpus {
-		byTask[ai.Task(sc.Task)] = append(byTask[ai.Task(sc.Task)], sc)
-	}
-	tasks := make([]ai.Task, 0, len(byTask))
-	for task := range byTask {
-		tasks = append(tasks, task)
-	}
-	slices.Sort(tasks)
+func PresetRungs(routing ai.RoutingConfig, readiness PresetReadiness) []PresetRungState {
 	var states []PresetRungState
-	for _, task := range tasks {
+	for _, task := range readiness.tasks {
 		if len(boundLadder(routing, task)) == 0 {
 			continue
 		}
-		rows, err := readinessOf(ctx, census, task, byTask[task], records)
-		if err != nil {
-			return nil, err
-		}
-		states = append(states, presetRungState(routing, task, byTask[task], rows))
+		states = append(states, presetRungState(routing, task, readiness.scenarios[task], readiness.rows[task]))
 	}
-	return states, nil
+	return states
 }
 
 // presetRungState reads task's two leading rungs under routing against rows.

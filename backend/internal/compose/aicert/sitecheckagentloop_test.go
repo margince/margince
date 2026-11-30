@@ -51,6 +51,7 @@ func replaceOnce(old, repl string) func(string) string {
 }
 
 func TestTheAgentLoopCheckDoesNotReachTheStoresBehindTheToolRegistry(t *testing.T) {
+	t.Parallel()
 	walk := agentLoopWalk(t, nil)
 	if got := len(walk.seen); got > 1500 {
 		t.Errorf("the check reaches %d declarations; a replay of one run needs a few hundred, and a count this high means the walk is in the stores again", got)

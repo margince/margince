@@ -494,6 +494,7 @@ func censusOfPromptCases(t *testing.T, cases promptCases) *aitasks.Registry {
 //
 // Holds the claim on ScenarioStamps.
 func TestScenarioStampsFoldIntoThePromptVersion(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the task census: %v", err)
@@ -575,6 +576,7 @@ func TestScenarioStampsRefusesTwoScenariosWithOneName(t *testing.T) {
 // changes nothing a model is sent, and a stamp that moved with it would discard
 // every measurement of a case nothing about which had changed.
 func TestMovingAScenarioFileDoesNotMoveItsStamp(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the task census: %v", err)
