@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-//go:build integration && bench
+//go:build integration
 
 package integration
 
@@ -102,7 +102,7 @@ var dailyFlows = []dailyFlow{
 	{Name: "lists", ID: "PERF-2", Budget: Perf2Budget, PerCall: true, Calls: listCalls},
 	{Name: "record_open", ID: "PERF-1", Budget: perf1RecordOpenBudget, PerCall: true, Calls: recordOpenCalls},
 	{Name: "contact_360", ID: "PERF-7", Budget: search.Perf7Budget, Calls: contact360Calls},
-	{Name: "contact_page", ID: "PERF-1", Budget: perf1RecordOpenBudget, PerCall: true, Recorded: true, Calls: contactPageCalls},
+	{Name: "contact_page", ID: "PERF-1", Budget: perf1RecordOpenBudget, PerCall: true, Calls: contactPageCalls},
 	{Name: "company_360", ID: "PERF-7", Budget: search.Perf7Budget, Calls: company360Calls},
 	{Name: "search_to_deal", Journey: true, Calls: searchToDealCalls},
 	{Name: "search_to_company", Journey: true, Calls: func(in dailyInput) []dailyCall {
