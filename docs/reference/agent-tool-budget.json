@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54161,
+    "tokens": 54160,
     "median_tool_tokens": 807,
     "mean_tool_tokens": 1127
   },

@@ -285,6 +285,7 @@ func TestIdempotencyKeyReplay_logActivity(t *testing.T) {
 func TestAScheduledSendReplayProbesTheScheduleNotTheActivity(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	route := "/v1/activities/" + p.activityID + "/send-email"
 	keyed := map[string]string{"Idempotency-Key": "schedule-retry-1"}
@@ -324,6 +325,7 @@ func TestAScheduledSendReplayProbesTheScheduleNotTheActivity(t *testing.T) {
 func TestAScheduledSendReplayRefusesAMessageThatIsNoLongerTheCallersOwn(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	route := "/v1/activities/" + p.activityID + "/send-email"
 	keyed := map[string]string{"Idempotency-Key": "schedule-retry-2"}

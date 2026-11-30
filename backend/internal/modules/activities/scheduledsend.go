@@ -174,6 +174,11 @@ type ScheduledSend struct {
 	ScheduledBy     ids.UUID
 	ActivityID      ids.UUID
 	HeldReason      string
+	// The delivery's state once the message fired: pending, sent or parked,
+	// why it parked, and when the provider confirmed it. Empty before the fire.
+	DeliveryStatus  string
+	DeliveryOutcome string
+	SentAt          *time.Time
 	// ReviewID is the live review over this message's refusal, or zero, and
 	// ReviewActions what the caller may do about it.
 	ReviewID      ids.UUID
@@ -328,6 +333,11 @@ func (s *Store) scheduleSend(
 	if err != nil {
 		return ScheduledSend{}, err
 	}
+	// A refusal answers like a refused immediate send, with its review. The
+	// sender stays in the composer to correct it or record an exception.
+	if err := preflightSchedule(ctx, stager, prepared); err != nil {
+		return ScheduledSend{}, s.answerRefusal(ctx, origin, in, stager, err)
+	}
 	in.SendingEntity = prepared.in.SendingEntity
 
 	actor, err := storekit.Actor(ctx)
@@ -375,18 +385,7 @@ func (s *Store) scheduleSend(
 		}).Scan(&row.CreatedAt, &row.UpdatedAt, &row.ScheduledWall, &row.ScheduledAt); err != nil {
 			return fmt.Errorf("scheduled send: recording the intention: %w", err)
 		}
-		if _, err := storekit.Audit(ctx, tx, "schedule", "scheduled_send", row.ID, nil, map[string]any{
-			FieldScheduledAt:     row.ScheduledAt,
-			FieldScheduledTZ:     row.ScheduledTZ,
-			fieldScheduledIntent: row.IntentWire(),
-			fieldSubject:         row.Subject,
-		}); err != nil {
-			return err
-		}
-		if err := discardComposedDraftTx(ctx, tx, in.MailDraftID, origin); err != nil {
-			return err
-		}
-		return timer.ScheduleTx(ctx, tx, row.ID, row.ScheduledAt)
+		return s.finishScheduleTx(ctx, tx, origin, in, row, timer)
 	})
 	if err != nil {
 		return ScheduledSend{}, err
@@ -407,92 +406,22 @@ var (
 	errNoSchedulingUser = errors.New("activities: a scheduled send needs a user to fire under")
 )
 
-func originKind(o SendOrigin) string {
-	if o.isReply() {
-		return "reply"
+// finishScheduleTx writes what must commit with the new row: its audit entry,
+// the discarded draft, the replaced message's cancellation and the timer.
+func (s *Store) finishScheduleTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, in SendEmailInput, row ScheduledSend, timer ScheduleTimer) error {
+	if _, err := storekit.Audit(ctx, tx, "schedule", "scheduled_send", row.ID, nil, map[string]any{
+		FieldScheduledAt:     row.ScheduledAt,
+		FieldScheduledTZ:     row.ScheduledTZ,
+		fieldScheduledIntent: row.IntentWire(),
+		fieldSubject:         row.Subject,
+	}); err != nil {
+		return err
 	}
-	return "account"
-}
-
-// nullableAnchor is the anchor a reply continues, or nil for an account-started
-// message — a typed pointer, which pgx writes as SQL NULL.
-func nullableAnchor(o SendOrigin) *ids.UUID {
-	if o.isReply() {
-		anchor := o.anchor.UUID
-		return &anchor
+	if err := discardComposedDraftTx(ctx, tx, in.MailDraftID, origin); err != nil {
+		return err
 	}
-	return nil
-}
-
-// marshalAlsoLinks freezes the records a REPLY was told to file itself under
-// beyond its anchor's, so a scheduled reply files the way an immediate one
-// does.
-//
-// It is a stored intention rather than something re-derived at fire, and it has
-// to be: the caller named these records at composition time, and there is
-// nothing at fire that could work out which ones they meant. The anchor's own
-// links are still resolved then, against the estate as it stands — a link added
-// to the conversation while the message waited belongs on it.
-//
-// Null when there are none, and null on an account origin, whose whole set is
-// origin_links. A reply that named nothing is every reply sent before the
-// column existed.
-// freshScheduledRow is the row a scheduling writes, as the list and the detail
-// will read it back. The 201 and the GET are one record: a create answer that
-// dropped the records or the claim would let a client ask the engine about a
-// different message than the one it just scheduled, and the account-send
-// preview refuses a message naming no records.
-func freshScheduledRow(origin SendOrigin, in SendEmailInput, sched SendSchedule, scheduledBy ids.UUID) ScheduledSend {
-	return ScheduledSend{
-		frozen:           freezePayload(in),
-		ID:               ids.NewV7(),
-		Status:           ScheduledStatusScheduled,
-		ScheduledAt:      sched.At.UTC(),
-		ScheduledTZ:      sched.TZ,
-		OriginKind:       originKind(origin),
-		Anchor:           origin.anchor,
-		Subject:          in.Subject,
-		Recipients:       in.Recipients,
-		Cc:               in.Cc,
-		Bcc:              in.Bcc,
-		Body:             in.Body,
-		ScheduledBy:      scheduledBy,
-		Links:            origin.links,
-		Context:          in.Context,
-		MarketingPurpose: in.MarketingPurpose,
-		ConsentPurpose:   in.ConsentPurpose,
-		Evidence:         in.Evidence,
-		Version:          1,
+	if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
+		return err
 	}
-}
-
-func marshalAlsoLinks(o SendOrigin) ([]byte, error) {
-	if !o.isReply() || len(o.also) == 0 {
-		return nil, nil
-	}
-	raw, err := json.Marshal(o.also)
-	if err != nil {
-		return nil, fmt.Errorf("scheduled send: freezing the added record links: %w", err)
-	}
-	return raw, nil
-}
-
-func marshalOriginLinks(o SendOrigin) ([]byte, error) {
-	if o.isReply() {
-		// A reply inherits its links from the anchor, so there are none to
-		// freeze. A nil []byte is SQL NULL, which is what the origin-shape
-		// CHECK requires of a reply row.
-		return nil, nil
-	}
-	// An account origin always carries a list, never null: the schema's shape
-	// check rejects null, and a nil Go slice would encode as exactly that.
-	links := o.links
-	if links == nil {
-		links = []ActivityLinkInput{}
-	}
-	raw, err := json.Marshal(links)
-	if err != nil {
-		return nil, fmt.Errorf("scheduled send: freezing the record links: %w", err)
-	}
-	return raw, nil
+	return timer.ScheduleTx(ctx, tx, row.ID, row.ScheduledAt)
 }

@@ -8,15 +8,21 @@
 import { useState } from "react";
 import { DateInput, type ISODate } from "../../design-system/dateinput";
 import { type ClockTime, TimeInput } from "../../design-system/timeinput";
+import { isRenderableZone } from "../../format/format";
 import { type ScheduleFields, scheduleFields } from "./composeschedule";
 import type { ScheduledSend } from "./scheduledqueue";
 
-/** The zone a message's new moment is read in: the one it was set in, else the reader's. */
+/**
+ * The zone a message's new moment is read in: the one it was set in, else the
+ * reader's. A zone the formatter refuses (a fixed offset) is not one this page
+ * can name, so it also falls back to the reader's.
+ */
 export function messageZone(
   send: Pick<ScheduledSend, "scheduled_intent" | "scheduled_tz">,
   readerZone: string,
 ): string {
-  return send.scheduled_intent?.timezone ?? send.scheduled_tz ?? readerZone;
+  const zone = send.scheduled_intent?.timezone ?? send.scheduled_tz;
+  return zone && isRenderableZone(zone) ? zone : readerZone;
 }
 
 /** The day and time being picked, and the moment they make in `zone`. */

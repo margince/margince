@@ -41,27 +41,34 @@ func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailIn
 	var sent crmcontracts.Activity
 	if err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
+		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
+			return err
+		}
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		// AFTER the transaction has unwound, so a refusal that must be recorded
-		// is recorded on a connection this call is no longer holding. See
-		// RefusalRecorder for why the moment matters.
-		//
-		// The hold runs first because the review binds to it. Both writes
-		// happen after the unwind, and in this order: a review naming an intent
-		// that does not exist yet would violate its own foreign key.
-		held := s.holdRefusedSend(ctx, origin, in, err)
-		if held.erased {
-			return crmcontracts.Activity{}, err
-		}
-		refusal := recordRefusal(ctx, stager, err, held.id)
-		if held.reused {
-			refusal = &repeatedSendError{refusal: refusal}
-		}
-		return crmcontracts.Activity{}, refusal
+		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err)
 	}
 	return sent, nil
+}
+
+// answerRefusal turns a failed send or schedule into the answer the sender
+// reads. A consent refusal is held and recorded, so its review binds to a
+// message a human can resume. Any other failure comes back unchanged.
+//
+// Sending now and scheduling share it, so a refusal reads the same either way.
+// It runs after the transaction unwound (see RefusalRecorder), and the hold
+// comes first because the review's foreign key names the held row.
+func (s *Store) answerRefusal(ctx context.Context, origin SendOrigin, in SendEmailInput, stager DeliveryStager, err error) error {
+	held := s.holdRefusedSend(ctx, origin, in, err)
+	if held.erased {
+		return err
+	}
+	refusal := recordRefusal(ctx, stager, err, held.id)
+	if held.reused {
+		refusal = &repeatedSendError{refusal: refusal}
+	}
+	return refusal
 }
 
 // PreparedSend is one message with every live read already done and every gate

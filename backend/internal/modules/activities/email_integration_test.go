@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -84,6 +85,10 @@ func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryReques
 	r.staged = append(r.staged, in)
 	return r.err
 }
+
+// PreflightSend allows every message: these tests are about what the send path
+// writes, and the engine's answer is covered where the engine runs.
+func (r *recordingStager) PreflightSend(context.Context, commsauthz.Request) error { return nil }
 
 // only returns the single staged request, failing the test when the send
 // path staged anything other than exactly one.

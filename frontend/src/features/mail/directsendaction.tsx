@@ -11,30 +11,13 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
-import { throwProblem } from "../../lib/problem";
 import { DirectSendModal, type DirectSendOutcome } from "./directsendmodal";
+import { fetchReview } from "./fetchreview";
 import type { SendReview } from "./sendreview";
-
-export async function fetchReview(reviewId: string) {
-  const { data, error, response } = await api.GET(
-    "/communication-reviews/{id}",
-    {
-      params: { path: { id: reviewId } },
-    },
-  );
-  // Success is a real 2xx WITH a body: openapi-fetch reports a falsy error and
-  // undefined data for a bodiless non-2xx, which would otherwise open a modal
-  // with nothing in it.
-  if (!response.ok || !data) {
-    throwProblem(error || { title: "The review could not be opened." });
-  }
-  return data;
-}
 
 // SETTLED_STATES are the review states with nothing left to decide. The server
 // refuses a decision on any of them, so offering the form would be walking

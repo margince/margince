@@ -32,6 +32,11 @@ type Send = {
   anchor_activity_id?: string;
   review_id?: string;
   review_actions?: string[];
+  delivery_status?: string;
+  delivery_outcome?: string;
+  sent_at?: string;
+  activity_id?: string;
+  recipient_countries?: { address: string; country: string | null }[];
 };
 
 // The reader's own zone, whatever machine this runs on. Every zone assertion
@@ -221,25 +226,109 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("puts what needs a contact first, and says why it stopped", async () => {
+/** Opens a tab by its name, which carries its count. */
+async function openTab(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await user.click(await screen.findByRole("button", { name }));
+}
+
+it("cuts the queue into three tabs and says why a held message stopped", async () => {
+  const user = userEvent.setup();
   mount([SENT, WAITING, HELD]);
-  const headings = await screen.findAllByRole("heading", { level: 2 });
-  expect(headings.map((heading) => heading.textContent)).toEqual([
-    en["sched.group.held"],
-    "Scheduled",
-  ]);
-  // Settled messages stay on the page, behind one summary row with a count.
-  expect(screen.getByText("Sent or withdrawn (1)")).toBeTruthy();
+  expect(await screen.findByText("The renewal quote")).toBeTruthy();
+  expect(screen.queryByText("The follow-up")).toBeNull();
+  expect(screen.queryByText("Last week's summary")).toBeNull();
+  await openTab(user, /^Needs attention/);
+  expect(screen.getByText("The follow-up")).toBeTruthy();
   // The held reason is words on the row, not a wire token: a rep cannot act on
   // "consent_withdrawn".
   expect(screen.getByText(/withdrew their consent/i)).toBeTruthy();
   expect(screen.queryByText("consent_withdrawn")).toBeNull();
+  await openTab(user, /^History/);
+  expect(screen.getByText("Last week's summary")).toBeTruthy();
+});
+
+// A figure on a tab is the number of rows under it, and nothing else.
+it("counts on each tab exactly the rows it lists", async () => {
+  const user = userEvent.setup();
+  const sending = {
+    ...SENT,
+    id: "sending",
+    status: "released" as const,
+    subject: "On its way",
+    delivery_status: "in_progress",
+  };
+  const failed = {
+    ...SENT,
+    id: "failed",
+    status: "released" as const,
+    subject: "Never left",
+    delivery_status: "parked",
+    delivery_outcome: "The mailbox refused the message.",
+  };
+  mount([WAITING, sending, HELD, failed, SENT]);
+  await screen.findByText("The renewal quote");
+  for (const [name, rows] of [
+    [/^Upcoming.*2/, ["The renewal quote", "On its way"]],
+    [/^Needs attention.*2/, ["The follow-up", "Never left"]],
+    [/^History.*1/, ["Last week's summary"]],
+  ] as const) {
+    await openTab(user, name);
+    for (const subject of rows) {
+      expect(screen.getByText(subject)).toBeTruthy();
+    }
+    expect(document.querySelectorAll(".scheduledsends-send")).toHaveLength(
+      rows.length,
+    );
+  }
+});
+
+it("keeps a delivery in progress out of history and says it is on its way", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...SENT,
+      status: "released",
+      subject: "On its way",
+      delivery_status: "in_progress",
+    },
+  ]);
+  expect(await screen.findByText("On its way")).toBeTruthy();
+  expect(screen.getByText(en["sched.sending"])).toBeTruthy();
+  await openTab(user, /^History/);
+  expect(screen.queryByText("On its way")).toBeNull();
+});
+
+it("surfaces a parked delivery with its outcome", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...SENT,
+      status: "released",
+      subject: "Never left",
+      delivery_status: "parked",
+      delivery_outcome: "The mailbox refused the message.",
+    },
+  ]);
+  await openTab(user, /^Needs attention/);
+  expect(
+    screen.getByText("Delivery failed: The mailbox refused the message."),
+  ).toBeTruthy();
+});
+
+it("labels the scheduled time and shows when a message was actually sent", async () => {
+  const user = userEvent.setup();
+  mount([{ ...SENT, sent_at: "2026-09-01T07:00:41Z" }]);
+  await openTab(user, /^History/);
+  expect(screen.getByText(/^Scheduled for /)).toBeTruthy();
+  expect(screen.getByText(/^Sent /)).toBeTruthy();
 });
 
 // A reason this build has no words for prints nothing: the row's own sentence
 // stands alone rather than beside a reason nobody can act on.
 it("prints no held reason for a reason this build does not know", async () => {
+  const user = userEvent.setup();
   mount([{ ...HELD, held_reason: "a_reason_from_a_later_release" }]);
+  await openTab(user, /^Needs attention/);
   await screen.findByText(/ops@acme\.test and 2 more/);
   expect(document.querySelector(".scheduledsends-held")).toBeNull();
   expect(screen.queryByText(en["common.unknownValue"])).toBeNull();
@@ -248,6 +337,7 @@ it("prints no held reason for a reason this build does not know", async () => {
 // A held message whose refusal opened a review offers the confirm the server
 // says this reader may make, and says that confirming sends it now.
 it("offers the review a held message's refusal opened", async () => {
+  const user = userEvent.setup();
   mount([
     {
       ...HELD,
@@ -255,6 +345,7 @@ it("offers the review a held message's refusal opened", async () => {
       review_actions: ["direct_send"],
     },
   ]);
+  await openTab(user, /^Needs attention/);
   expect(
     await screen.findByRole("button", { name: en["directSend.open"] }),
   ).toBeTruthy();
@@ -293,6 +384,7 @@ it.each([
           Response.json(body, { status }),
       },
     );
+    await openTab(user, /^Needs attention/);
     await user.click(
       await screen.findByRole("button", { name: en["directSend.open"] }),
     );
@@ -306,7 +398,9 @@ it.each([
 // The id alone is a pointer, never permission: without the server's action
 // the row offers nothing to press.
 it("offers no confirm on a review the reader may only read", async () => {
+  const user = userEvent.setup();
   mount([{ ...HELD, review_id: "019f7e65-fbf7-7114-b114-40af4af63af0" }]);
+  await openTab(user, /^Needs attention/);
   await screen.findByText(/ops@acme\.test and 2 more/);
   expect(
     screen.queryByRole("button", { name: en["directSend.open"] }),
@@ -315,15 +409,19 @@ it("offers no confirm on a review the reader may only read", async () => {
 });
 
 it("counts the recipients it is not listing", async () => {
+  const user = userEvent.setup();
   mount([HELD]);
+  await openTab(user, /^Needs attention/);
   expect(await screen.findByText(/ops@acme\.test and 2 more/)).toBeTruthy();
 });
 
 it("offers no verb on a message that has already gone", async () => {
+  const user = userEvent.setup();
   mount([SENT]);
+  await openTab(user, /^History/);
   expect(await screen.findByText("Sent")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Reschedule/ })).toBeNull();
-  expect(screen.queryByRole("button", { name: /Withdraw/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
 });
 
 it("names the zone a moment was picked in when it is not the reader's", async () => {
@@ -354,7 +452,10 @@ it.each(["Etc/GMT-1", "Etc/GMT+5", "GMT", "+01:00"])(
     // line later threw on the same value, unmounting the whole list over one
     // row. That is the exact failure the fallback exists to prevent, and it was
     // reachable from wire data: `scheduled_tz` is a string the server chooses.
-    mount([{ ...WAITING, scheduled_tz: offsetZone }, HELD]);
+    mount([
+      { ...WAITING, scheduled_tz: offsetZone },
+      { ...WAITING, id: "other", subject: "The follow-up" },
+    ]);
     // Both rows drawn, not a blank screen.
     expect(await screen.findByText("The renewal quote")).toBeTruthy();
     expect(await screen.findByText("The follow-up")).toBeTruthy();
@@ -454,21 +555,22 @@ it("refuses to move a message to a moment already past", async () => {
   expect(screen.getByText(en["compose.schedulePast"])).toBeTruthy();
 });
 
-it("asks before taking a message back, and sends nothing if the reader declines", async () => {
+it("asks before deleting a message, and sends nothing if the reader declines", async () => {
   const user = userEvent.setup();
   const { calls } = mount([WAITING]);
-  await user.click(await screen.findByRole("button", { name: /Withdraw: / }));
-  expect(screen.getByText(/will not be sent/)).toBeTruthy();
+  await user.click(await screen.findByRole("button", { name: /Delete: / }));
+  expect(screen.getByText(en["sched.deleteTitle"])).toBeTruthy();
+  expect(screen.getByText(en["sched.deleteBody"])).toBeTruthy();
   await user.keyboard("{Escape}");
   expect(calls.some((call) => call.method === "POST")).toBe(false);
 });
 
-it("takes the message back on confirm", async () => {
+it("deletes the message on confirm", async () => {
   const user = userEvent.setup();
   const { calls } = mount([WAITING]);
-  await user.click(await screen.findByRole("button", { name: /Withdraw: / }));
+  await user.click(await screen.findByRole("button", { name: /Delete: / }));
   await user.click(
-    screen.getByRole("button", { name: en["sched.withdrawConfirm"] }),
+    screen.getByRole("button", { name: en["sched.deleteConfirm"] }),
   );
   const cancel = calls.find((call) => call.method === "POST");
   expect(cancel?.path).toBe(`/v1/scheduled-sends/${WAITING.id}/cancel`);
@@ -510,10 +612,10 @@ it("says the day a message goes out in words when it is tomorrow", async () => {
   expect(await screen.findByText(/^Tomorrow · /)).toBeTruthy();
 });
 
-it("narrows to the held messages and hides the timeline", async () => {
+it("narrows to the messages that need attention and hides the timeline", async () => {
   const user = userEvent.setup();
   mount([WAITING, HELD]);
-  await user.click(await screen.findByRole("button", { name: /^Held/ }));
+  await openTab(user, /^Needs attention/);
   expect(screen.getByText("The follow-up")).toBeTruthy();
   expect(screen.queryByText("The renewal quote")).toBeNull();
 });
@@ -543,7 +645,7 @@ it("offers no way to write a message without a mailbox to send from", async () =
 // only "she asked us to stop, and nobody here can lift that" answers that.
 it("names who decided against a held message, and that nobody may lift it", async () => {
   const anchored = {
-    ...HELD,
+    ...WAITING,
     to: ["anna@acme.test"],
     anchor_activity_id: "019f7e65-fbf7-7114-b114-40af4af63af0",
   };
@@ -567,9 +669,107 @@ it("names who decided against a held message, and that nobody may lift it", asyn
 // A message that already went, or was withdrawn, is not asked about: nothing
 // about it will change on its own, and a verdict on it is noise.
 it("asks nothing about a message that is no longer going to send", async () => {
+  const user = userEvent.setup();
   const { calls } = mount([
     { ...SENT, anchor_activity_id: "019f7e65-fbf7-7114-b114-40af4af63af0" },
   ]);
+  await openTab(user, /^History/);
   await screen.findByText("Last week's summary");
   expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(false);
+});
+
+// The row asks the engine with the countries the sender stated, as the send
+// does. Without them the preview judges the recipient under the record's country.
+it("passes the recorded recipient countries to the row's preview", async () => {
+  const { calls } = mount([
+    {
+      ...WAITING,
+      anchor_activity_id: "019f7e65-fbf7-7114-b114-40af4af63af0",
+      recipient_countries: [{ address: "ceo@acme.test", country: "DE" }],
+    },
+  ]);
+  await screen.findByText("The renewal quote");
+  await vi.waitFor(() =>
+    expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(true),
+  );
+  const asked = calls.find((call) => call.path.endsWith(":preview"));
+  expect(asked?.body).toMatchObject({
+    recipient_countries: [{ address: "ceo@acme.test", country: "DE" }],
+  });
+});
+
+it("shows the exact date, time and zone before a reschedule is confirmed", async () => {
+  const user = userEvent.setup();
+  mount([{ ...WAITING, scheduled_tz: OTHER_ZONE }]);
+  await user.click(await screen.findByRole("button", { name: /Reschedule: / }));
+  const day = screen.getByRole("textbox", { name: /^New day for/ });
+  await user.clear(day);
+  await user.type(day, "02/09/2026");
+  const time = screen.getByRole("textbox", { name: /^New time for/ });
+  await user.clear(time);
+  await user.type(time, "08:30");
+  await user.tab();
+  const line = await screen.findByText(/^Will send /);
+  // The moment is named in the message's own zone, offset included.
+  expect(line.textContent).toMatch(/08:30/);
+  expect(line.textContent).toMatch(/UTC[+-]\d/);
+});
+
+it("starts an overdue message's picker empty, ready for a new choice", async () => {
+  const user = userEvent.setup();
+  mount([{ ...WAITING, scheduled_at: "2026-08-30T07:00:00Z" }]);
+  await user.click(await screen.findByRole("button", { name: /Reschedule: / }));
+  expect(screen.getByRole("textbox", { name: /^New day for/ })).toHaveProperty(
+    "value",
+    "",
+  );
+  expect(screen.getByRole("textbox", { name: /^New time for/ })).toHaveProperty(
+    "value",
+    "",
+  );
+});
+
+it("tells a held row's reason once and names the recipient the dialog names", async () => {
+  const reviewId = "019f7e65-fbf7-7114-b114-40af4af63af0";
+  const user = userEvent.setup();
+  const { calls } = mount(
+    [
+      {
+        ...HELD,
+        to: ["anna@acme.test"],
+        review_id: reviewId,
+        review_actions: ["direct_send"],
+      },
+    ],
+    allowedPreview,
+    [],
+    {
+      [`GET /communication-reviews/${reviewId}`]: () =>
+        Response.json({
+          id: reviewId,
+          state: "needs_context",
+          reason_code: "consent_withdrawn",
+          refusals: [
+            {
+              address: "anna@acme.test",
+              reason_code: "marketing_objection",
+              can_be_overruled: true,
+            },
+          ],
+          warning: { version: "override-v2", text: "The refusal stands." },
+        }),
+    },
+  );
+  await openTab(user, /^Needs attention/);
+  // The review's recipient is on the row, from the review the dialog reads.
+  const onRow = await screen.findAllByText("anna@acme.test");
+  expect(onRow.length).toBeGreaterThan(0);
+  expect(screen.getByText(en["sched.retryNote"])).toBeTruthy();
+  // No live preview beside the hold's own reason.
+  expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(false);
+  await user.click(
+    await screen.findByRole("button", { name: en["directSend.open"] }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog.textContent).toContain("anna@acme.test");
 });

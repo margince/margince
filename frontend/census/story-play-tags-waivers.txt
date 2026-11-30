@@ -1415,8 +1415,6 @@ frontend/src/features/mail/scheduledsends.edit.stories.tsx#LoadingPhone
 frontend/src/features/mail/scheduledsends.edit.stories.tsx#Stale
 frontend/src/features/mail/scheduledsends.edit.stories.tsx#StalePhone
 frontend/src/features/mail/scheduledsends.stories.tsx#MovingAMessage
-frontend/src/features/mail/scheduledsends.stories.tsx#TodayOnly
-frontend/src/features/mail/scheduledsends.stories.tsx#WithdrawConfirm
 frontend/src/features/mail/signaturetemplatecard.stories.tsx#EditedOnSaveBar
 frontend/src/features/mail/wordingcorrectionmodal.stories.tsx#LongMessage
 frontend/src/features/mail/wordingcorrectionmodal.stories.tsx#LongMessagePhone

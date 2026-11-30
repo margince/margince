@@ -215,6 +215,7 @@ func replySendInput(req crmcontracts.SendEmailRequest) (SendEmailInput, error) {
 		legacyPurposeOf(req.ConsentPurpose), req.DraftRef,
 	))
 	in.MailDraftID = optionalID(req.MailDraftId)
+	in.Replaces = optionalID(req.ReplacesScheduledSendId)
 	in.FromConnection = optionalID(req.FromConnectionId)
 	return in, nil
 }
@@ -235,6 +236,7 @@ func DecodeCompanyEmailRequest(req crmcontracts.SendCompanyEmailRequest) (SendEm
 		legacyPurposeOf(req.ConsentPurpose), req.DraftRef,
 	))
 	in.MailDraftID = optionalID(req.MailDraftId)
+	in.Replaces = optionalID(req.ReplacesScheduledSendId)
 	in.FromConnection = optionalID(req.FromConnectionId)
 	return in, nil
 }

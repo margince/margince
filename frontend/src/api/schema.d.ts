@@ -7861,7 +7861,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Withdraw a scheduled message before it fires.
+         * Delete a scheduled message before it fires.
          * @description Nothing is transmitted and nothing reaches the timeline.
          */
         post: operations["cancelScheduledSend"];
@@ -48087,6 +48087,17 @@ export interface components {
             draft_ref?: string | null;
             /**
              * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired, was
+             *     cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
+             *     fired or cancelled) or 404. A message refused by the send check commits nothing, so
+             *     the original stays as it was.
+             */
+            replaces_scheduled_send_id?: string | null;
+            /**
+             * Format: uuid
              * @description The caller's saved draft (`PUT /mail-drafts`) this message was composed in. The
              *     send, or the scheduling, discards it in the SAME transaction, so a message that
              *     left the composer leaves no draft behind; a refused send commits nothing and the
@@ -48346,6 +48357,20 @@ export interface components {
              *     `direct_send` sends the held message now on a recorded reason.
              */
             review_actions?: string[];
+            /**
+             * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+             *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+             *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             * @enum {string|null}
+             */
+            delivery_status?: "in_progress" | "sent" | "parked" | null;
+            /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
+            delivery_outcome?: string | null;
+            /**
+             * Format: date-time
+             * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+             */
+            sent_at?: string | null;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -48931,6 +48956,17 @@ export interface components {
              *     Omit for independently composed mail.
              */
             draft_ref?: string | null;
+            /**
+             * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired, was
+             *     cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
+             *     fired or cancelled) or 404. A message refused by the send check commits nothing, so
+             *     the original stays as it was.
+             */
+            replaces_scheduled_send_id?: string | null;
             /**
              * Format: uuid
              * @description The caller's saved draft this message was composed in, discarded in the same

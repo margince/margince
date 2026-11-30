@@ -236,6 +236,7 @@ export function ComposeWindow({
     needsDeal: dealChoice.needsChoice,
     savedDraft,
     meeting,
+    replaces: edit?.replaces,
     onSent,
     onClose,
   });
@@ -414,6 +415,7 @@ export function ComposeWindow({
           </div>
           <ComposeFoot
             scheduling={scheduling}
+            editing={edit !== undefined}
             send={send}
             isChannelReply={isChannelReply}
             // The button stays live with fields outstanding, so a press can

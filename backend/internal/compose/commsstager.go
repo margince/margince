@@ -51,6 +51,7 @@ var (
 	_ activities.ChannelDeliveryStager = commsStager{}
 	_ activities.HoldRefusalRecorder   = commsStager{}
 	_ activities.UnheldRefusalRecorder = commsStager{}
+	_ activities.SchedulePreflight     = commsStager{}
 )
 
 // DeliveryMachinery is the ONE delivery path in both the shapes a message can be
@@ -179,6 +180,25 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
 		DeliveryID: id.String(),
 	}, sendInsertOpts())
+}
+
+// PreflightSend asks the engine what staging would decide about this message,
+// and records nothing. Preview and staging run the same decideOne over the same
+// request, so the fire does not refuse a schedule accepted here unless the
+// record changed.
+func (s commsStager) PreflightSend(ctx context.Context, req commsauthz.Request) error {
+	if s.authority == nil {
+		return errors.New("compose: no authorization authority is wired on this send path")
+	}
+	set, err := s.authority.Preview(ctx, req)
+	if err != nil {
+		return err
+	}
+	refusal := refuseAtStaging(set)
+	if refusal == nil {
+		return nil
+	}
+	return &pendingReviewError{set: set, cause: refusal}
 }
 
 // pendingReviewError is a refusal travelling out of the transaction it stopped,

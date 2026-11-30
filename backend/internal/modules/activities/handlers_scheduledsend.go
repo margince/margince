@@ -208,6 +208,12 @@ func scheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		reason := crmcontracts.ScheduledSendHeldReason(row.HeldReason)
 		out.HeldReason = &reason
 	}
+	if row.DeliveryStatus != "" {
+		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
+		out.DeliveryStatus = &state
+	}
+	out.DeliveryOutcome = ptrOrNil(row.DeliveryOutcome)
+	out.SentAt = row.SentAt
 	return out
 }
 

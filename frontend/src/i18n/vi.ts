@@ -8948,6 +8948,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Lý do liên hệ đã chọn không khớp với chuỗi thư này.",
   "sendPermission.reason.other": "Không thể gửi tin nhắn này ở dạng hiện tại.",
   "compose.send": "Gửi",
+  "compose.sendNow": "G\u1eedi ngay",
+  "compose.reschedule": "\u0110\u1ed5i gi\u1edd g\u1eedi",
+  "compose.replaceGone":
+    "Email n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi \u0111i ho\u1eb7c \u0111\u00e3 thay \u0111\u1ed5i. Ch\u01b0a c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi.",
   "compose.sendConfirmTitle": "Gửi email",
   "compose.threadLeave": "Email mới",
   "compose.channelDraftUnavailable":
@@ -21510,20 +21514,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.empty": "Chưa có tin nhắn hẹn giờ nào.",
   "sched.write": "Viết tin nhắn",
   "sched.writeHow": "Mở một liên hệ và chọn Email.",
-  "sched.group.held": "Đang chờ bạn xử lý",
-  "sched.group.waiting": "Đã hẹn giờ",
-  "sched.group.waitingEmpty": "Chưa hẹn giờ tin nhắn nào.",
   "sched.status.scheduled": "Đã hẹn giờ",
   "sched.status.released": "Đang gửi",
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
-  "sched.status.cancelled": "\u0110\u00e3 thu h\u1ed3i",
+  "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
+  "sched.status.parked": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
   "sched.status.held": "Bị giữ lại",
   "sched.held.consentWithdrawn":
     "Một người nhận đã rút lại sự đồng ý sau khi bạn hẹn giờ tin nhắn này. Tin nhắn sẽ không gửi đi cho đến khi bạn viết cho họ theo một mục đích họ đã đồng ý.",
   "sched.held.senderInactive":
     "Tài khoản hoặc hộp thư của bạn đã thay đổi sau khi hẹn giờ, nên không thể gửi tin nhắn này dưới tên bạn.",
   "sched.held.missedWindow":
-    "Đã qua giờ gửi trong lúc hệ thống không chạy, và giờ đã quá muộn để gửi. Đổi giờ gửi hoặc thu hồi tin nhắn.",
+    "\u0110\u00e3 qua gi\u1edd g\u1eedi trong l\u00fac h\u1ec7 th\u1ed1ng kh\u00f4ng ch\u1ea1y, v\u00e0 gi\u1edd \u0111\u00e3 qu\u00e1 mu\u1ed9n \u0111\u1ec3 g\u1eedi. \u0110\u1ed5i gi\u1edd g\u1eedi ho\u1eb7c x\u00f3a tin nh\u1eafn.",
   "sched.held.timerExhausted":
     "Tác vụ gửi đã hết lượt thử. Đổi giờ gửi để thử lại.",
   "sched.held.passportRevoked":
@@ -21547,49 +21549,67 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.move": "Đổi giờ gửi",
   "sched.moveToDay": "Ngày gửi mới cho “{subject}”",
   "sched.moveToTime": "Giờ gửi mới cho “{subject}”",
-  "sched.moveSave": "Chuyển tin nhắn",
-  "sched.withdraw": "Thu h\u1ed3i",
-  "sched.withdrawTitle": "Thu h\u1ed3i tin nh\u1eafn n\u00e0y?",
-  "sched.withdrawBody":
-    "“{subject}” sẽ không được gửi và không có gì xuất hiện trong lịch sử. Để gửi sau, cần viết lại tin nhắn.",
-  "sched.withdrawConfirm": "Thu hồi tin nhắn",
+  "sched.moveSave": "\u0110\u1ed5i gi\u1edd g\u1eedi",
+  "sched.delete": "X\u00f3a",
+  "sched.deleteTitle": "X\u00f3a email \u0111\u00e3 h\u1eb9n gi\u1edd?",
+  "sched.deleteBody":
+    "Email n\u00e0y s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c g\u1eedi.",
+  "sched.deleteConfirm": "X\u00f3a",
   "sched.skewTitle": "Danh sách đã cũ",
   "sched.skew":
-    "Tin nhắn đã được gửi, thu hồi hoặc đổi giờ. Tải lại danh sách.",
+    "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
   "sched.writeFailed": "Không thể lưu thay đổi",
   "sched.reload": "Tải lại",
   "sched.view": "Hiển thị",
-  "sched.view.all": "Tất cả",
-  "sched.view.held": "Bị giữ",
-  "sched.view.today": "Hôm nay",
+  "sched.view.upcoming": "S\u1eafp g\u1eedi",
+  "sched.view.attention": "C\u1ea7n x\u1eed l\u00fd",
+  "sched.view.history": "L\u1ecbch s\u1eed",
+  "sched.empty.upcoming":
+    "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c h\u1eb9n gi\u1edd.",
+  "sched.empty.attention":
+    "Kh\u00f4ng c\u00f3 g\u00ec c\u1ea7n b\u1ea1n x\u1eed l\u00fd.",
+  "sched.empty.history":
+    "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c g\u1eedi ho\u1eb7c x\u00f3a.",
   "sched.next": "Tin nhắn tiếp theo sẽ được gửi sau {countdown}.",
   "sched.nextBadge": "Tiếp theo",
-  "sched.todayEmpty": "Hôm nay không có tin nhắn nào được gửi.",
   "sched.day.today": "Hôm nay",
   "sched.day.tomorrow": "Ngày mai",
-  "sched.group.closedCount_one": "Đã gửi hoặc đã thu hồi ({count})",
-  "sched.group.closedCount_other": "Đã gửi hoặc đã thu hồi ({count})",
   "sched.moved": "Đã đổi tin nhắn sang {when}",
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.edit": "Chỉnh sửa",
   "sched.editFor": "Chỉnh sửa: {subject}",
-  "sched.withdrawFor": "Thu hồi: {subject}",
+  "sched.deleteFor": "X\u00f3a: {subject}",
   "sched.editRefused.operatorReason":
-    "Không thể chỉnh sửa: thao tác này sẽ làm mất lý do bạn đã nêu khi hẹn giờ. Thu hồi tin nhắn rồi hẹn giờ tin nhắn mới.",
+    "Kh\u00f4ng th\u1ec3 ch\u1ec9nh s\u1eeda: thao t\u00e1c n\u00e0y s\u1ebd l\u00e0m m\u1ea5t l\u00fd do b\u1ea1n \u0111\u00e3 n\u00eau khi h\u1eb9n gi\u1edd. X\u00f3a tin nh\u1eafn r\u1ed3i h\u1eb9n gi\u1edd tin nh\u1eafn m\u1edbi.",
   "sched.editRefused.title": "Không thể chỉnh sửa tin nhắn",
   "sched.editRefused.files_one":
-    "{count} tệp đính kèm không còn gửi được. Thu hồi tin nhắn rồi hẹn giờ tin nhắn mới.",
+    "{count} t\u1ec7p \u0111\u00ednh k\u00e8m kh\u00f4ng c\u00f2n g\u1eedi \u0111\u01b0\u1ee3c. X\u00f3a tin nh\u1eafn r\u1ed3i h\u1eb9n gi\u1edd tin nh\u1eafn m\u1edbi.",
   "sched.editRefused.files_other":
-    "{count} tệp đính kèm không còn gửi được. Thu hồi tin nhắn rồi hẹn giờ tin nhắn mới.",
+    "{count} t\u1ec7p \u0111\u00ednh k\u00e8m kh\u00f4ng c\u00f2n g\u1eedi \u0111\u01b0\u1ee3c. X\u00f3a tin nh\u1eafn r\u1ed3i h\u1eb9n gi\u1edd tin nh\u1eafn m\u1edbi.",
   "sched.editStale.title": "Tin nhắn đã thay đổi",
   "sched.editStale.body":
-    "Tin nhắn đã được gửi, thu hồi, thay đổi hoặc bị xóa sau khi tải danh sách.",
+    "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a, thay \u0111\u1ed5i ho\u1eb7c b\u1ecb g\u1ee1 sau khi t\u1ea3i danh s\u00e1ch.",
   "sched.editLoading": "Đang tải tin nhắn…",
+  "sched.scheduledFor": "H\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.sentAt": "\u0110\u00e3 g\u1eedi l\u00fac {when}",
+  "sched.openSent": "M\u1edf b\u1ea3n \u0111\u00e3 g\u1eedi",
+  "sched.sending":
+    "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
+  "sched.parked": "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng: {outcome}",
+  "sched.parkedNoReason":
+    "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng. Tin nh\u1eafn ch\u01b0a \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.retryNote":
+    "\u0110\u1ed5i gi\u1edd g\u1eedi ch\u1ec9 ch\u1ea1y l\u1ea1i c\u00f9ng l\u1ea7n ki\u1ec3m tra. V\u1ea5n \u0111\u1ec1 \u1edf tr\u00ean v\u1eabn c\u1ea7n \u0111\u01b0\u1ee3c x\u1eed l\u00fd.",
+  "sched.fromEntry":
+    "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.openQueue": "M\u1edf tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd",
+  "sched.willSend": "G\u1eedi l\u00fac {when}",
   "outbox.name": "Tin nhắn hẹn giờ gửi",
   "outbox.nameWaiting_one": "Tin nhắn đã hẹn giờ, {count} đang chờ",
   "outbox.nameWaiting_other": "Tin nhắn đã hẹn giờ, {count} đang chờ",
-  "outbox.nameHeld": "Tin nhắn đã hẹn giờ, {waiting} đang chờ, {held} bị giữ",
+  "outbox.nameHeld":
+    "Tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd, {waiting} \u0111ang ch\u1edd, {held} c\u1ea7n x\u1eed l\u00fd",
   "nav.projects": "Dự án",
   "unit.projects": "dự án",
   "companyProjects.title": "Dự án",

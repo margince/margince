@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -146,17 +147,17 @@ export const MovingAMessage: Story = {
   },
 };
 
-// Withdrawing IS confirmed, and the asymmetry is the point: a moved message can
-// be moved back, while a withdrawn one has to be written again from nothing —
-// the approval it carried does not survive it.
-export const WithdrawConfirm: Story = {
+// Deleting is confirmed. A moved message can be moved back, but a deleted one
+// has to be written again, because the approval it carried does not survive.
+export const DeleteConfirm: Story = {
   render: () => {
     stubQueue([waiting]);
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, the confirmation opens in a modal layer.
     await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: /Withdraw: / }),
+      await within(canvasElement).findByRole("button", { name: /Delete: / }),
     );
   },
 };
@@ -184,22 +185,32 @@ export const FullQueueGerman: Story = {
   },
 };
 
-// The Today cut of the queue: what goes out before midnight, and nothing else.
-export const TodayOnly: Story = {
+// The Needs attention tab: held messages and deliveries that gave up.
+export const NeedsAttention: Story = {
   render: () => {
-    stubQueue([
-      {
-        ...waiting,
-        id: "019f7e65-fbf7-7114-b114-40af4af63af2",
-        scheduled_at: inDays(0, 23),
-      },
-      waiting,
-    ]);
+    stubQueue([held, waiting]);
     return <Screen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the tab is local state that no prop reaches.
     await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: /Today/ }),
+      await within(canvasElement).findByRole("button", {
+        name: en["sched.view.attention"],
+      }),
+    );
+  },
+};
+
+// History: what was sent or deleted.
+export const History: Story = {
+  render: () => {
+    stubQueue([waiting, ...settled]);
+    return <Screen />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the tab is local state that no prop reaches.
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", { name: /History/ }),
     );
   },
 };
@@ -212,7 +223,7 @@ const rowProps = {
   movePending: false,
   onMove: () => {},
   onEdit: () => {},
-  onWithdraw: () => {},
+  onDelete: () => {},
 };
 
 export const ChangedContext: Story = {
@@ -256,7 +267,7 @@ export const Editable: Story = {
 };
 
 /** Edit refused, pointing at the line that says why: the composer has no field
- *  for the reason given when scheduling. Withdraw stays. */
+ *  for the reason given when scheduling. Delete stays. */
 export const EditRefused: Story = {
   render: () => (
     <StoryProviders>

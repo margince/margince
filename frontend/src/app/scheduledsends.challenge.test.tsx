@@ -96,7 +96,7 @@ describe("a scheduled-send queue an intermediary challenged", () => {
 
     expect(await screen.findByText(en["common.error"])).toBeTruthy();
     // Not an empty queue: a failed read never says nothing is waiting.
-    expect(screen.queryByText(en["sched.group.waitingEmpty"])).toBeNull();
+    expect(screen.queryByText(en["sched.empty.upcoming"])).toBeNull();
     expect(reads).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: en["common.retry"] }));

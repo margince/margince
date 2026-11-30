@@ -8144,7 +8144,7 @@ paths:
       tags: [Activities]
       operationId: cancelScheduledSend
       security: [{bearerAuth: []}]
-      summary: Withdraw a scheduled message before it fires.
+      summary: Delete a scheduled message before it fires.
       description: |-
         Nothing is transmitted and nothing reaches the timeline.
 
@@ -43697,6 +43697,17 @@ components:
             edited-and-sent metadata. Only a guarded, human-authored final edit may become a
             `draft_signal` corpus source. Omit for independently composed mail; no voice-learning
             outcome is inferred without a valid reference.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired, was
+            cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
+            fired or cancelled) or 404. A message refused by the send check commits nothing, so
+            the original stays as it was.
         mail_draft_id:
           type: [string, 'null']
           format: uuid
@@ -43911,6 +43922,20 @@ components:
             What this caller may do about the review in `review_id`, in the words a refusal's
             `available_actions` uses. Absent or empty when they may only read it.
             `direct_send` sends the held message now on a recorded reason.
+        delivery_status:
+          type: [string, 'null']
+          enum: [in_progress, sent, parked, null]
+          description: |-
+            Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+            delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+            `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+        delivery_outcome:
+          type: [string, 'null']
+          description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        sent_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
         version: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
@@ -44355,6 +44380,17 @@ components:
           description: |-
             Opaque reference returned by the drafting operation, exactly as on `send_email`.
             Omit for independently composed mail.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired, was
+            cancelled, or is not the caller's, nothing is accepted: 409 `version_skew` (already
+            fired or cancelled) or 404. A message refused by the send check commits nothing, so
+            the original stays as it was.
         mail_draft_id:
           type: [string, 'null']
           format: uuid

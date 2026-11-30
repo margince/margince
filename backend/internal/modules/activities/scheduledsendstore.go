@@ -53,7 +53,10 @@ const scheduledSendColumns = `
 	` + scheduledSendStatusExpr + ` AS status,
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
 	anchor_activity_id, payload, scheduled_by, activity_id,
-	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind`
+	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind,
+	` + deliveryStateExpr + `,
+	` + deliveryOutcomeExpr + `,
+	` + deliverySentAtExpr
 
 // ListScheduledSends returns the caller's pending and held messages.
 func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]ScheduledSend, error) {
@@ -435,6 +438,9 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		payloadRaw []byte
 		activityID *ids.UUID
 		heldReason *string
+		delivery   *string
+		outcome    *string
+		sentAt     *time.Time
 		// SQL NULL on a reply row, which the origin-shape CHECK requires: a
 		// reply's records come from its anchor, and the ones it adds beyond
 		// those travel in also_links, which the fire reads and this does not.
@@ -445,6 +451,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		&row.ID, &row.Status, &row.ScheduledAt, &row.ScheduledTZ, &row.ScheduledWall, &row.OriginKind,
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
 		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind,
+		&delivery, &outcome, &sentAt,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)
 	}
@@ -476,6 +483,8 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	if heldReason != nil {
 		row.HeldReason = *heldReason
 	}
+	row.DeliveryStatus, row.DeliveryOutcome = derefString(delivery), derefString(outcome)
+	row.SentAt = sentAt
 	row.Subject = payload.Subject
 	row.Recipients = payload.Recipients
 	row.Cc = payload.Cc

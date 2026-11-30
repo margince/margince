@@ -47,7 +47,7 @@ function Editing() {
 }
 
 /** A frozen file the send would now refuse: the edit cannot carry it or drop
- *  it unseen, so the message is withdrawn and written again instead. */
+ *  it unseen, so the message is deleted and written again instead. */
 export const FilesRefused: Story = {
   render: () => {
     installFetchStub({
