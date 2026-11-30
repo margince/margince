@@ -517,10 +517,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The component takes the zone as a required prop and these cases assert which GROUPS render and which badges they carry — no date rendering is asserted. The zone is the shape being satisfied, not a rendering under test.",
   },
   {
-    file: "design-system/pipelineboard.test.tsx",
-    why: "The deal board takes the zone as a required prop. The cases assert how a stage's head is drawn, and no date on the card is under test.",
-  },
-  {
     file: "design-system/pipelineboard.percent.test.tsx",
     why: "The deal board takes the zone as a required prop. The case asserts how a stage's chance is written, and no date on the card is under test.",
   },

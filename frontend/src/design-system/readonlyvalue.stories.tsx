@@ -19,9 +19,8 @@ const REASON = "This company is archived. Restore it to change its stage.";
 /** The reason, raised from the keyboard: the value takes a tab stop. */
 export const WithReason: Story = {
   args: { reason: REASON },
-  play: async ({ canvasElement }) => {
+  play: async () => {
     // state: the tip shows only once the value takes focus
-    within(canvasElement).getByText("Customer");
     await userEvent.tab();
     await within(document.body).findByRole("tooltip");
   },

@@ -37,10 +37,10 @@ describe("SlotFill", () => {
   it("draws its children in the box the host's slot names", async () => {
     const { container } = render(<Host />);
     const head = container.querySelector(".panel-head");
-    expect(head).not.toBeNull();
+    if (!(head instanceof HTMLElement)) throw new Error("no panel head");
 
     expect(
-      await within(head as HTMLElement).findByRole("button", { name: "Add" }),
+      await within(head).findByRole("button", { name: "Add" }),
     ).toBeVisible();
   });
 

@@ -78,9 +78,8 @@ export const OpensADialog: Story = {
   args: { opensDialog: true },
 };
 
-// The link half, which a row with an address uses. Asserted as a link and not
-// as a button, because that difference is what the half exists for. A press
-// handler gives a reader no address to copy.
+// The link half, which a row with an address uses: a press handler gives a
+// reader no address to copy.
 export const OpensALink: Story = {
   render: () => <RowOpen href="#/tasks/t-1" label="Open Renewal reminder" />,
 };
