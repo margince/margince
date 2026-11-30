@@ -99,11 +99,12 @@
       }
     },
     {
-      "includes": ["**/*.test.ts", "**/*.test.tsx"],
+      "includes": ["src/**/*.test.ts", "src/**/*.test.tsx"],
       "linter": {
         "rules": {
           "correctness": {
-            "noComponentHookFactories": "off"
+            "noComponentHookFactories": "off",
+            "noPlaywrightMissingAwait": "off"
           }
         }
       }

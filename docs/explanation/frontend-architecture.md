@@ -510,10 +510,11 @@ even if the test tree breaks.
 | Story render gate | `make fe-uat` → `frontend/scripts/fe-uat.mjs` | a changed component with no story beside it, a changed story the build does not register, or a render that fails when run with no screen. It is **outside** `make check`: it is the story render gate for the frontend alone, not the `uat` lane of screen tests on a fake API, and it writes its result to `.tmp/fe-uat/manifest.json` |
 | Screen checks | `make frontend-e2e` → `frontend/e2e/` | Playwright cases named for their AC, axe at WCAG 2.2 AA, and the `390px` `no-horizontal-scroll` sweep. The speed budget is the one in `make bench-mobile`: a `p95` over many runs, because one clock reading in a shared lane measures the machine it runs on |
 
-Biome checks app code and stories for components and hooks made inside other functions. Test files have an exception
-in [biome.json](../../frontend/biome.json). Their fixture components are made during setup and keep
-the same type when a test renders them again. Markdown stays under the docs checks, with no
-formatting from Biome.
+Biome checks app code and stories for components and hooks made inside other functions. Unit tests under
+`frontend/src/` have exceptions in [biome.json](../../frontend/biome.json). Their fixture components
+are made during setup and keep the same type when a test renders them again. Their Testing Library
+matchers are synchronous, so the Playwright await rule does not apply to them. Markdown stays under
+the docs checks, with no formatting from Biome.
 
 `craft static`, in `make check` and in CI, reads only the comment lines a
 change adds to a `frontend/` file. The frontend lane is separate from the Go
