@@ -390,7 +390,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// round twice over: an exporting CRM keeps its own stripped rendering,
 		// and a row planted under a guessed Message-ID would make the real
 		// message unreachable.
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, activities.AssertedMailTakenOverTx).
 		WithOwnSentMailClaim(activities.ClaimOwnSentMailTx).
 		// The identity both ingestion doors agree on. Without it each door
 		// files under its own natural key, those keys never meet, and a

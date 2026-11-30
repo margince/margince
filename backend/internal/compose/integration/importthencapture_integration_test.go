@@ -92,7 +92,7 @@ func captureWithTakeOver(
 	// files no cross-door identity, so a test that omitted it would prove the
 	// take-over and nothing about the deduplication it depends on.
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -149,7 +149,7 @@ func TestAConnectorWithoutUpdateCannotTakeOverItsOwnImport(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -216,7 +216,7 @@ func TestAnErasureRacingTheTakeOverSkipsInsteadOfStalling(t *testing.T) {
 			ctx, tx, activityID, subject, body, wasCapturedBy, capturedBy, senderIsMachine)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(racing).
+		WithAssertedTakeOver(racing, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -292,7 +292,7 @@ func TestASentMessageIsNotRewrittenByAColleaguesMailbox(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's

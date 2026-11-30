@@ -16,5 +16,3 @@
 # its outbox row and the audit row its trace names, then delete the line.
 #
 # Sorted, one event type per line.
-company.erased
-deal.erased
