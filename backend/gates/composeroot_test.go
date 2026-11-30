@@ -205,7 +205,9 @@ const (
 	// which drives unexported compose code.
 	// Raised by 14 for the Messenger linked-record cases, which drive the
 	// unexported dispatch wiring.
-	composeRootTestLines = 364_365
+	// Raised by 38 for seeds copied past the waiting and task caps, each with
+	// its census, which replace writing every row through the writers.
+	composeRootTestLines = 364_403
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -32,8 +32,10 @@ func TestPersonalWaitingFiltersRecipientsBeforeItsScanCap(t *testing.T) {
 	}
 	contact := e.SeedContact(t, "Buyer", &e.AdminUser)
 	classifier := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalSystem, ID: "system:owed_verdict", Permissions: principal.Permissions{RowScope: principal.RowScopeAll}})
-	var personal ids.UUID
-	for i := 0; i <= activities.WaitingScanCap; i++ {
+	// The reader's own request and one colleague's go through the writers; the
+	// colleague's is copied, each copy newer, until the scan cap is passed.
+	var personal, colleague ids.UUID
+	for i := range 2 {
 		recipient := "colleague@work.test"
 		if i == 0 {
 			recipient = address
@@ -48,10 +50,22 @@ func TestPersonalWaitingFiltersRecipientsBeforeItsScanCap(t *testing.T) {
 		id := ids.UUID(source.Id)
 		if i == 0 {
 			personal = id
+		} else {
+			colleague = id
 		}
 		if _, err := e.Activities.SetOwedVerdict(classifier, id, activities.OwedVerdictAsksUs, "fixture", occurred); err != nil {
 			t.Fatal(err)
 		}
+	}
+	e.CloneActivity(t, ids.From[ids.ActivityKind](colleague), activities.WaitingScanCap-1, map[string]string{
+		"source_id":    "r.source_id || '-' || n.ord",
+		"identity_key": "r.identity_key || '-' || n.ord",
+		"subject":      "'Specification ' || (n.ord + 1)",
+		"thread_key":   "'bounded-recipient-' || (n.ord + 1)",
+		"occurred_at":  "r.occurred_at + n.ord * interval '1 second'",
+	})
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE subject LIKE 'Specification %'`); n != activities.WaitingScanCap+1 {
+		t.Fatalf("seeded %d requests, want %d: one past the scan cap", n, activities.WaitingScanCap+1)
 	}
 	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at.Add(time.Hour) })
 	page, err := feed.Worklist(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms), "mine", "all", ids.Nil, 1, "")
