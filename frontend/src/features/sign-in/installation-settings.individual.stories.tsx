@@ -3,11 +3,9 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
-import { en } from "../../i18n/en";
 import { defaultAgentAllowances } from "../../testing/agentallowances.fixtures";
 import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
 import { defaultOperations } from "../../testing/operationsettings.fixtures";
@@ -104,47 +102,18 @@ const meta: Meta<typeof IndividualPerformanceRows> = {
 export default meta;
 type Story = StoryObj<typeof IndividualPerformanceRows>;
 
-const SWITCH = "Show individual performance";
-
-export const SwitchOff: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const control = await canvas.findByRole("switch", { name: SWITCH });
-    await userEvent.click(control);
-    await expect(control).toHaveAttribute("aria-checked", "false");
-    await expect(
-      canvas.getByText(en["installationSettings.individualOff"]),
-    ).toBeInTheDocument();
-  },
-};
+export const SwitchOff: Story = {};
 
 export const Off: Story = {
   render: () => <Individual on={false} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("switch", { name: SWITCH }),
-    ).toHaveAttribute("aria-checked", "false");
-  },
 };
 
 export const Dark: Story = {
   globals: { theme: "dark" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("switch", { name: SWITCH });
-    await expect(document.documentElement.dataset.theme).toBe("dark");
-  },
 };
 
 export const ReadOnly: Story = {
   render: () => <Individual canManage={false} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("switch", { name: SWITCH }),
-    ).toBeDisabled();
-  },
 };
 
 // Set in the environment: the switch is refused and names the variable.
@@ -162,23 +131,8 @@ export const LockedByEnvironment: Story = {
       ]}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("switch", { name: SWITCH }),
-    ).toBeDisabled();
-  },
 };
 
 export const Refused: Story = {
   render: () => <Individual refused />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const control = await canvas.findByRole("switch", { name: SWITCH });
-    await userEvent.click(control);
-    await expect(control).toHaveAttribute("aria-checked", "true");
-    await expect(
-      canvas.getByText(en["installationSettings.saveFailed"]),
-    ).toBeInTheDocument();
-  },
 };

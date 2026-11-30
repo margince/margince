@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -126,6 +126,7 @@ type Story = StoryObj<typeof AiProviderKeysCard>;
 const openSheet =
   (name: string): Story["play"] =>
   async ({ canvasElement }) => {
+    // state: the sheet opens only on a vendor's Edit, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       within(await body.findByTestId(`ai-provider-row-${name}`)).getByRole(
@@ -135,6 +136,7 @@ const openSheet =
         },
       ),
     );
+    await body.findByRole("dialog");
   };
 
 /** Every vendor as a reading: active, ready, needs a key, or not active. */
@@ -161,10 +163,14 @@ export const SheetDark: Story = {
 export const AddingAPrice: Story = {
   ...List,
   play: async (ctx) => {
+    // state: the price form opens only on Add price, so no arg reaches it
     await openSheet("gemini")?.(ctx);
     const body = within(ctx.canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Add price" }),
+    );
+    await waitFor(() =>
+      expect(body.queryByRole("button", { name: "Add price" })).toBeNull(),
     );
   },
 };
@@ -173,11 +179,15 @@ export const AddingAPrice: Story = {
 export const RemovingAPrice: Story = {
   ...List,
   play: async (ctx) => {
+    // state: the removal question opens only on Remove, so no arg reaches it
     await openSheet("gemini")?.(ctx);
     const body = within(ctx.canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Remove gemini-2.5-pro" }),
     );
+    await body.findByRole("dialog", {
+      name: "Remove the price for gemini-2.5-pro (Chat)?",
+    });
   },
 };
 

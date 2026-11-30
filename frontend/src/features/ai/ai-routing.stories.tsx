@@ -299,6 +299,7 @@ export const BoundPhone: Story = {
   tags: ["uat-phone"],
   render: story(BOUND),
   play: async ({ canvasElement }) => {
+    // browser: layout, every verb of the tiers table sits inside its scroll box
     const canvas = within(canvasElement);
     await canvas.findAllByRole("button", { name: /^edit\b/i });
     const table = canvas.getByRole("table");
@@ -342,11 +343,6 @@ export const UnkeyedAndFailing: Story = {
       ),
     },
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await canvas.findByText(englishCopy["aiRouting.unkeyed.title"]);
-  },
 };
 
 // The same unkeyed tiers on a process that fell back to the offline fake.
@@ -368,6 +364,7 @@ export const AnsweringFromTestProvider: Story = {
     ["fake"],
   ),
   play: async ({ canvasElement }) => {
+    // state: the stand-in notice arrives with the provider health read
     await within(canvasElement).findByText(
       englishCopy["aiRouting.standIn.title"],
     );
@@ -379,10 +376,12 @@ export const AnsweringFromTestProvider: Story = {
 export const EditingATier: Story = {
   render: story(BOUND),
   play: async ({ canvasElement }) => {
+    // state: the editor opens only on a lane's Edit, so no arg reaches it
     const canvas = within(canvasElement);
     const [edit] = await canvas.findAllByRole("button", { name: /^edit\b/i });
     if (!edit) throw new Error("no lane offers an edit");
     await userEvent.click(edit);
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

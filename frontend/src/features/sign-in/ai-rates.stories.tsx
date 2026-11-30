@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { ModelRatePlate } from "./ai-rates";
 
 // The three states worth looking at are the three answers the price sheet can
@@ -148,11 +149,16 @@ export const UnpricedReceipt: Story = {
     locale: "en",
   },
   play: async ({ canvasElement }) => {
+    // state: the receipt opens only on a press of Evidence, so no arg reaches it
     const canvas = within(canvasElement);
     const receipts = await canvas.findAllByRole("button", { name: "Evidence" });
     const [receipt] = receipts;
     if (!receipt) throw new Error("no rate shows its evidence");
     await userEvent.click(receipt);
+    const page = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(page.getByText(en["aiRates.unpricedBasis"])).toBeVisible(),
+    );
   },
 };
 
