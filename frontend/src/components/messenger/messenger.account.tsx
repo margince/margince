@@ -175,7 +175,7 @@ function MessengerSettingsAction() {
   const canManage = useCanWrite("capture_settings", "update");
   if (!canManage) return null;
   return (
-    <Button onClick={() => navigate(settingsHref("integrations", "telegram"))}>
+    <Button onClick={() => navigate(settingsHref("connections", "messenger"))}>
       {t("messenger.settings")}
     </Button>
   );

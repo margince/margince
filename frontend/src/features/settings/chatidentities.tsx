@@ -7,11 +7,15 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/button";
 import { ErrorLine } from "../../design-system/errorline";
-import { SettingRow } from "../../design-system/settingrow";
+import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { SettingList, SettingRow } from "../../design-system/settingrow";
 import type { Toast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import { navigate } from "../../lib/router";
+import { useSettingsReach } from "../../lib/settingsreach";
+import { settingsHref } from "../../lib/settingsrouting";
 
 type Network = components["schemas"]["ChatNetwork"];
 type Identity = components["schemas"]["ChatIdentity"];
@@ -161,5 +165,34 @@ export function ChatIdentityRows({ toast }: Readonly<{ toast: Toast }>) {
         />
       ))}
     </>
+  );
+}
+
+/** Account page card: which of your own chat accounts you forward customer
+ *  messages from. It verifies the forwarder; it never connects your chats. */
+export function ChatIdentitiesPanel({ toast }: Readonly<{ toast: Toast }>) {
+  const t = useT();
+  const reach = useSettingsReach();
+  const setsUpCompanyAccounts = reach.acts.some(
+    (page) => page.id === "integrations",
+  );
+  return (
+    <Panel title={t("account.chatGroup")}>
+      <PanelBody>
+        <PanelIntro>{t("account.chatGroupHelp")}</PanelIntro>
+        <p>{t("account.chatAdminLink")}</p>
+        {setsUpCompanyAccounts && (
+          <Button
+            variant="ghost"
+            onClick={() => navigate(settingsHref("integrations", "telegram"))}
+          >
+            {t("account.chatAdminOpen")}
+          </Button>
+        )}
+      </PanelBody>
+      <SettingList bleed="settings">
+        <ChatIdentityRows toast={toast} />
+      </SettingList>
+    </Panel>
   );
 }

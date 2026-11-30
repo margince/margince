@@ -44,6 +44,7 @@ const TAB_LABELS: {
     addresses: "settings.part.connections.addresses",
     linkedin: "settings.part.connections.linkedin",
     accounts: "settings.part.connections.accounts",
+    messenger: "settings.part.connections.messenger",
     activity: "settings.part.connections.activity",
   },
   company: {

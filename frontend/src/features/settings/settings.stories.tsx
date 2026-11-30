@@ -683,7 +683,7 @@ const SYSTEM_HEALTH_ROUTES: RouteMap = {
 const catalogRoutes = (page: SettingsPageId): RouteMap => ({
   ...(page === "system-health" ? SYSTEM_HEALTH_ROUTES : {}),
   ...UNUSED_INSTALLATION_ROUTES,
-  ...(page === "integrations"
+  ...(page === "integrations" || page === "connections"
     ? {
         "GET /messenger/service": () =>
           jsonResponse({ active_provider: "slack", providers: ["slack"] }),
@@ -765,6 +765,10 @@ export const VoiceBuildsTab: Story = catalogTab("voice", "builds");
 export const ConnectionsAddressesTab: Story = catalogTab(
   "connections",
   "addresses",
+);
+export const ConnectionsMessengerTab: Story = catalogTab(
+  "connections",
+  "messenger",
 );
 export const ConnectionsLinkedinTab: Story = catalogTab(
   "connections",

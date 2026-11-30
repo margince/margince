@@ -15691,6 +15691,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.part.connections.addresses": "Địa chỉ khác",
   "settings.part.connections.linkedin": "LinkedIn",
   "settings.part.connections.accounts": "Tài khoản khác",
+  "settings.part.connections.messenger": "Đăng nhập Messenger",
   "settings.part.connections.activity": "Hoạt động",
   "settings.part.company.profile": "Hồ sơ",
   "settings.part.company.entities": "Pháp nhân",
@@ -18234,18 +18235,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.pictureEdit": "Sửa ảnh đại diện",
   "account.pictureSaved": "Đã lưu ảnh",
   "account.pictureRemoved": "Đã gỡ ảnh",
-  "account.chatWhatsapp": "Tài khoản WhatsApp",
-  "account.chatTelegram": "Tài khoản Telegram",
-  "account.chatZalo": "Tài khoản Zalo",
+  "account.chatWhatsapp": "Tài khoản WhatsApp của bạn",
+  "account.chatTelegram": "Tài khoản Telegram của bạn",
+  "account.chatZalo": "Tài khoản Zalo của bạn",
+  "account.chatGroup": "Xác minh tài khoản chat của bạn để chuyển tiếp",
+  "account.chatGroupHelp":
+    "Khi bạn chuyển tiếp tin nhắn của khách đến tài khoản WhatsApp, Telegram hoặc Zalo của công ty, Margince cần biết tin chuyển tiếp đó đến từ bạn. Hãy xác nhận từng tài khoản của chính bạn một lần bằng mã. Sau đó Margince lưu tin đã chuyển tiếp cho khách. Margince không bao giờ đọc hay đồng bộ các cuộc chat của bạn.",
+  "account.chatAdminLink":
+    "Quản trị viên thiết lập các tài khoản của công ty (WhatsApp Business, Telegram Business và Zalo Official Account) tại Cài đặt → Tích hợp → Tài khoản nhắn tin.",
+  "account.chatAdminOpen": "Mở Tài khoản nhắn tin",
   "account.chatZaloSubmissionHelp":
     "Tin nhắn bạn gửi đến OA công ty được xem là nội dung gửi về khách hàng. Trả lời câu hỏi về tác giả bằng thẻ liên hệ của khách hàng.",
   "account.chatHelp":
-    "Xác nhận tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
+    "Xác nhận rằng bạn chuyển tiếp từ tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
   "account.chatCode":
     "Trong 10 phút, hãy gửi mã này bằng tin nhắn từ tài khoản {network} của bạn đến tài khoản {network} của công ty: {code}",
   "account.chatWaiting":
     "Đang chờ mã. Hãy gửi mã từ tài khoản {network} của bạn đến tài khoản {network} của công ty, hoặc bắt đầu lại để nhận mã mới.",
-  "account.chatConfirmed": "Đã xác nhận: {account}",
+  "account.chatConfirmed": "Đã xác nhận để chuyển tiếp: {account}",
   "account.chatConfirm": "Xác nhận bằng mã",
   "account.chatRemove": "Gỡ",
   "account.chatRemoved": "Đã gỡ tài khoản",
@@ -25330,7 +25337,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.more": "Tải thêm",
 
   "messenger.connect": "Kết nối tài khoản của tôi",
-  "messenger.settings": "Cài đặt dịch vụ nhắn tin",
+  "messenger.settings": "Đăng nhập Messenger",
   "messenger.connectProblem": "Chưa thể bắt đầu kết nối tài khoản",
   "oauthApp.slack.title": "Ứng dụng Slack",
   "oauthApp.slack.sub": "Ứng dụng cho tính năng nhắn tin Slack qua API.",
@@ -25371,7 +25378,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",
   "messenger.disconnectBody":
     "Nhắn tin sẽ dừng đọc và gửi qua tài khoản của bạn. Các cuộc trò chuyện hiện có vẫn thuộc về người tham gia.",
-  "messenger.myAccounts": "Tài khoản nhắn tin của tôi",
+  "messenger.teamGroupAnswer":
+    "Một dịch vụ cho cả công ty. Messenger và liên kết kênh dùng dịch vụ này. Phần thiết lập chung đi theo lựa chọn.",
+  "messenger.customerGroup": "Nhắn tin với khách hàng",
+  "messenger.customerGroupAnswer":
+    "Các tài khoản doanh nghiệp mà khách nhắn đến. Tin nhắn xuất hiện như cuộc trò chuyện với khách.",
+  "messenger.serviceChoice": "Dịch vụ của công ty",
+  "messenger.signInTitle": "Đăng nhập Messenger",
+  "messenger.signInHelp":
+    "Đăng nhập cho phép Messenger đọc và gửi tin nhắn dưới tên bạn qua dịch vụ mà công ty đã chọn. Phần thiết lập của công ty nằm ở Cài đặt → Tích hợp.",
+  "messenger.signInNoService":
+    "Công ty chưa chọn dịch vụ nhắn tin. Quản trị viên chọn tại Cài đặt → Tích hợp → Tài khoản nhắn tin.",
+  "messenger.companySetup": "Thiết lập nhắn tin của công ty",
   "messenger.apps": "Ứng dụng nhắn tin",
   "messenger.setupDetails": "Chi tiết thiết lập tài khoản",
   "messenger.appReady": "Ứng dụng đã sẵn sàng để người tham gia cấp quyền.",

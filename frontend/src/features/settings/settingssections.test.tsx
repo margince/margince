@@ -70,6 +70,12 @@ const DRAWN_NOT_OFFERED: Readonly<Record<string, readonly NotOffered[]>> = {
   ],
 };
 
+// Offered to search, drawn only in a state the story does not stand in. The
+// shared setup of a messaging service the story did not select is one.
+const OFFERED_NOT_DRAWN: Readonly<Record<string, readonly MessageKey[]>> = {
+  "integrations/telegram": ["connectors.bot.dispactTitle"],
+};
+
 // The story that draws each tab's settings table with rows in it.
 const COLUMN_STORIES = [
   {
@@ -110,7 +116,11 @@ function visibleText(element: Element | null): string {
 }
 
 function namingElements(root: HTMLElement): Element[] {
-  const panels = [...root.querySelectorAll("section.panel[aria-labelledby]")];
+  const panels = [
+    ...root.querySelectorAll(
+      "section.panel[aria-labelledby], section.chapter[aria-labelledby]",
+    ),
+  ];
   const titles = panels.flatMap(
     (panel) =>
       root.ownerDocument.getElementById(
@@ -180,7 +190,12 @@ function drawnSections(page: SettingsPageId, tab: string | undefined) {
   );
   const columns = SETTINGS_COLUMNS[page]?.[tab ?? ""] ?? [];
   return [
-    ...keys.filter((key) => !TAB_NAMES.has(key) && !columns.includes(key)),
+    ...keys.filter(
+      (key) =>
+        !TAB_NAMES.has(key) &&
+        !columns.includes(key) &&
+        !(OFFERED_NOT_DRAWN[`${page}/${tab}`] ?? []).includes(key),
+    ),
     ...(page === "company" && (tab === undefined || tab === "profile")
       ? COMPANY_CONTEXT_SECTIONS
       : []),

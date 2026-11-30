@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/features/settings/messagingproviders.tsx backend/internal/modules/chatlinks/messenger.go backend/internal/modules/chatlinks/messengerdelivery.go backend/internal/modules/chatlinks/messengersend.go backend/internal/modules/chatlinks/mergedealrefs.go backend/internal/modules/chatlinks/mergecompanyrefs.go -->
+<!-- describes: frontend/src/components/messenger frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks/messenger.go backend/internal/modules/chatlinks/messengerdelivery.go backend/internal/modules/chatlinks/messengersend.go backend/internal/modules/chatlinks/mergedealrefs.go backend/internal/modules/chatlinks/mergecompanyrefs.go -->
 # Messenger on a record
 
 Open **Messenger** beside Email on a company, deal or project. The small window keeps the record
@@ -9,8 +9,10 @@ For setup and limits by app, read [What you can do with messaging apps](messagin
 
 ## Connect your account
 
-Under **Settings**, **Integrations**, connect your own provider account. This authorizes actions as
-you. A shared channel installation is separate and does not replace your personal access.
+Under **Settings**, **Connections**, **Messenger**, sign in to the messaging service your company chose.
+This authorizes Messenger to send as you. A shared channel installation is separate and does not
+replace your personal access. If no service is chosen yet, the tab says so, and an administrator
+chooses one under **Settings**, **Integrations**, **Messaging accounts**.
 If your provider access is revoked, reconnect before reopening the conversation.
 
 ## Choose recipients and send

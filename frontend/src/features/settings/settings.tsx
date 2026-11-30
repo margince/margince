@@ -91,6 +91,7 @@ export const SETTINGS_PAGE_VIEWS = {
         import("../automations/extension-units"),
         import("../capture/capture-activity"),
         import("../capture/connectors"),
+        import("./messengersignin"),
       ]),
     (
       [
@@ -99,6 +100,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { ExtensionUnitsCard },
         { CaptureActivityTab },
         { ConnectorsCard },
+        { MessengerSignIn },
       ],
       { tab },
     ) =>
@@ -110,6 +112,7 @@ export const SETTINGS_PAGE_VIEWS = {
         // Units whose credential is the member's own, offered here rather than
         // from the rail because enabling one adds something to configure.
         accounts: <ExtensionUnitsCard scope="user" />,
+        messenger: <MessengerSignIn />,
         activity: <CaptureActivityTab />,
       }),
   ),
@@ -301,6 +304,7 @@ export const SETTINGS_PAGE_VIEWS = {
         import("./financesource"),
         import("./webhooks"),
         import("../capture/connectors"),
+        import("./messagingaccountgroups"),
         import("./sharedmailboxes"),
         import("../automations/extension-units"),
         import("../capture/integrations-provider"),
@@ -310,6 +314,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { FinanceSourceCard },
         { WebhooksCard },
         { WorkspaceBotPanel, TelegramBusinessPanel, BusinessAccountsPanel },
+        { MessagingAccountGroups },
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
         { ProviderCard },
@@ -320,14 +325,17 @@ export const SETTINGS_PAGE_VIEWS = {
         accounting: <FinanceSourceCard />,
         webhooks: <WebhooksCard />,
         telegram: (
-          <>
-            <MessagingProvidersHost />
-            <WorkspaceBotPanel provider="telegram" />
-            <TelegramBusinessPanel />
-            <BusinessAccountsPanel provider="whatsapp" />
-            <BusinessAccountsPanel provider="zalo-oa" />
-            <WorkspaceBotPanel provider="dispact" />
-          </>
+          <MessagingAccountGroups
+            dispactBot={<WorkspaceBotPanel provider="dispact" />}
+            customerPanels={
+              <>
+                <WorkspaceBotPanel provider="telegram" />
+                <TelegramBusinessPanel />
+                <BusinessAccountsPanel provider="whatsapp" />
+                <BusinessAccountsPanel provider="zalo-oa" />
+              </>
+            }
+          />
         ),
         "shared-mailboxes": <SharedMailboxesCard />,
         // A unit whose secret is `workspace`-scoped holds the installation's
@@ -424,10 +432,6 @@ export const SETTINGS_PAGE_VIEWS = {
     ({ ExtensionAccessCard }) => <ExtensionAccessCard />,
   ),
 } satisfies Record<SettingsPageId, ReturnType<typeof page>>;
-
-const MessagingProvidersHost = lazyPageCode(async () => ({
-  default: (await import("./messagingproviders")).MessagingProvidersPanel,
-}));
 
 const VoiceIntakeHost = lazyPageCode(async () => ({
   default: (await import("../voice-knowledge/voice-dna")).VoiceIntakeHost,

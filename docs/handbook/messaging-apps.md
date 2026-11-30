@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
 # What you can do with messaging apps
 
 Your workspace selects one team messaging service: Dispact, Slack or Microsoft Teams. You can write messages from a record and connect a work channel to that record.
@@ -42,9 +42,9 @@ You can use the app's other features when an action is blocked.
 
 ## What setup do I need?
 
-Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues connect their own accounts to the new service.
+Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues sign in again to the new service.
 
-You connect your own account to use Messenger as yourself.
+You sign in to the company's service under **Settings**, **Connections**, **Messenger** to use Messenger as yourself.
 A shared connection does not let Margince send personal messages as you.
 
 
@@ -53,9 +53,10 @@ Check the sender and recipient list before sending a personal message. Only coll
 A company contact in Margince does not get a chat account or join a conversation because the company has a channel link.
 
 ### How do I open messaging settings?
-<!-- opens: settings/integrations -->
-To open messaging settings, choose **Settings**, then **Integrations**, then **Messaging accounts**.
-Connect your personal account there. Ask an administrator to complete shared setup when it is missing.
+<!-- opens: settings/connections -->
+To sign in to your company's messaging service, choose **Settings**, then **Connections**, then **Messenger**. Ask an administrator to complete shared setup when it is missing.
+
+To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the service choice. Under it sits the shared setup of that service: the Dispact bot, or the Slack or Teams app and channel links. **Customer messaging** holds Telegram Business and its bot, WhatsApp Business and Zalo OA.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?

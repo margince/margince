@@ -26,7 +26,7 @@ function account(provider: MessengerProvider, manageProviders: boolean) {
 }
 
 it.each<MessengerProvider>(["dispact", "slack", "teams"])(
-  "takes an administrator to provider setup from an unavailable %s account",
+  "takes an administrator to Messenger sign-in from an unavailable %s account",
   async (provider) => {
     const user = userEvent.setup();
     account(provider, true);
@@ -34,7 +34,7 @@ it.each<MessengerProvider>(["dispact", "slack", "teams"])(
       await screen.findByRole("button", { name: en["messenger.settings"] }),
     );
     expect(parseHash(window.location.hash)).toEqual(
-      settingsHref("integrations", "telegram"),
+      settingsHref("connections", "messenger"),
     );
   },
 );
