@@ -71,11 +71,11 @@ describe("a board column's head", () => {
   });
 
   it("states no count for a stage whose count is not yet known", () => {
-    const head = board({ count: null });
+    board({ count: null });
     const stage = screen.getByRole("region", { name: LABEL });
 
     expect(stage.querySelector(".board-col-count:not([hidden])")).toBeNull();
-    expect(head.querySelector(".board-col-sub > .sr-only")).toHaveAttribute(
+    expect(stage.querySelector(".board-col-sub > .sr-only")).toHaveAttribute(
       "hidden",
     );
   });
