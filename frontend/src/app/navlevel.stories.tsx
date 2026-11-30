@@ -161,7 +161,7 @@ function LiveRail({
 export const CollapsedHoverTip: Story = {
   render: () => <LiveRail which={primary} />,
   play: async ({ canvasElement }) => {
-    // browser: resolved-value, a pointer-raised tip resolves to visible once the rail rests
+    // browser: css-visibility, a hover on a collapsed row shows its tip
     const canvas = within(canvasElement);
     const [row] = canvas.getAllByRole("link");
     if (row === undefined) {
