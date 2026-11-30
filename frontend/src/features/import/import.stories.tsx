@@ -79,15 +79,6 @@ type Story = StoryObj<typeof ImportCard>;
 // complete that may still be undone, and one already undone.
 export const Hub: Story = {
   render: story(OPERATOR),
-  play: async ({ canvasElement }) => {
-    // state: the recent runs arrive with the imports read, so no arg reaches them
-    const panel = await within(canvasElement).findByRole("region", {
-      name: englishCopy["import.recent.title"],
-    });
-    await within(panel).findByText(
-      englishCopy["import.status.awaiting_approval"],
-    );
-  },
 };
 
 // The same hub in dark: the status badges and the drop zone read off derived

@@ -5,8 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { meFixture } from "../../testing/mefixture";
-import { jsonResponse, render } from "./ai-routing.testkit";
+import { backendFor, render, ROUTING_READER } from "./ai-routing.testkit";
 import { TiersTable } from "./ai-routing-lane";
 
 afterEach(() => {
@@ -16,15 +15,8 @@ afterEach(() => {
 
 describe("TiersTable", () => {
   it("names each tier in words, never by its key", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const req =
-          input instanceof Request ? input : new Request(String(input), init);
-        if (req.url.endsWith("/v1/me")) return jsonResponse(meFixture());
-        return jsonResponse({ window: "7d", group: "tier", rows: [] });
-      }),
-    );
+    const { fetchMock } = backendFor(ROUTING_READER);
+    vi.stubGlobal("fetch", fetchMock);
     render(
       <TiersTable
         lanes={[

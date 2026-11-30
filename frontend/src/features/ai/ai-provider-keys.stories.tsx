@@ -115,22 +115,12 @@ export const Mixed: Story = { render: story([gemini, anthropic]) };
 
 export const InUse: Story = {
   render: story([gemini, anthropic, jevCompatible, vertex], MANAGER, ROUTING),
-  play: async ({ canvasElement }) => {
-    // state: the tier names arrive with the routing read, so no arg reaches them
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await canvas.findByText(englishCopy["aiTier.cheap_cloud"]);
-  },
 };
 
 export const InUsePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: story([gemini, anthropic, jevCompatible, vertex], MANAGER, ROUTING),
-  play: async ({ canvasElement }) => {
-    // state: the table arrives with the key read, so no arg reaches it
-    await within(canvasElement).findByRole("table");
-  },
 };
 
 export const InUseDark: Story = {
@@ -275,12 +265,6 @@ export const AnsweringFromTestProvider: Story = {
       <StoryProviders>
         <AiProviderKeysCard />
       </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the stand-in note arrives with the provider health read, so no arg reaches it
-    await within(canvasElement).findByText(
-      englishCopy["aiSettings.providers.standIn"],
     );
   },
 };

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -84,6 +85,12 @@ export const Withheld: Story = { render: story("normal", [task], {}) };
 // pressed buttons, so Tab reaches it and Enter turns it.
 export const ByDay: Story = {
   render: story("normal", [{ ...task, cost_est_minor: 124 }]),
+  play: async ({ canvasElement }) => {
+    // state: the days table shows only once the By day toggle is pressed
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "By day" }));
+    await canvas.findByRole("columnheader", { name: "Day" });
+  },
 };
 
 // Calls with usage and no rate: the total is short and the line under the

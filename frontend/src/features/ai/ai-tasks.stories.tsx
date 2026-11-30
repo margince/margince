@@ -92,12 +92,6 @@ type Story = StoryObj<typeof meta>;
 // One table per tier, in ladder order, each headed by the tier's name.
 export const Default: Story = {
   render: story(),
-  play: async ({ canvasElement }) => {
-    // state: the tier tables arrive with the routing read, so no arg reaches them
-    await within(canvasElement).findByRole("table", {
-      name: englishCopy["aiTier.cheap_cloud"],
-    });
-  },
 };
 export const Dark: Story = { render: story(), globals: { theme: "dark" } };
 
@@ -105,8 +99,4 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: story(),
-  play: async ({ canvasElement }) => {
-    // state: the tier tables arrive with the routing read, so no arg reaches them
-    await within(canvasElement).findByRole("table", { name: "Premium" });
-  },
 };

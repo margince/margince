@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import type { ComponentProps } from "react";
 import type { components } from "../../api/schema";
 import type { MagicLine } from "../../lib/magic.queries";
@@ -89,7 +90,16 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Opened: Story = {};
+export const Opened: Story = {
+  play: async ({ canvasElement }) => {
+    // state: the records dialog opens only on a press of its opener
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await body.findByRole("button", { name: "View 2 changes" }),
+    );
+    await body.findByRole("dialog");
+  },
+};
 
 export const LongRecordName: Story = {
   args: {

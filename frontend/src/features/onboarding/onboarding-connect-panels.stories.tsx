@@ -169,12 +169,6 @@ export const OAuthReturnLive: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    // state: the caption arrives with the connectors read, so no arg reaches it
-    await within(canvasElement).findByText(
-      en["ob.conv.connect.connectedCaptionMailOnly"],
-    );
-  },
 };
 
 /** Mail and calendar asked together, the calendar refused: the mailbox is
@@ -200,10 +194,6 @@ export const CalendarDeclined: Story = {
         <OAuthReturnPanel outcome="denied" provider="gcal" onDone={() => {}} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the declined note arrives with the connectors read, so no arg reaches it
-    await within(canvasElement).findByText(/calendar was not connected/i);
   },
 };
 

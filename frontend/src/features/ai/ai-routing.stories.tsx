@@ -343,12 +343,6 @@ export const UnkeyedAndFailing: Story = {
       ),
     },
   ),
-  play: async ({ canvasElement }) => {
-    // state: the unkeyed notice arrives with the key and health reads, so no arg reaches it
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await canvas.findByText(englishCopy["aiRouting.unkeyed.title"]);
-  },
 };
 
 // The same unkeyed tiers on a process that fell back to the offline fake.

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { focusManager } from "@tanstack/react-query";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { allowance, feature, status } from "../../testing/ai-admin.testkit";
@@ -140,6 +141,19 @@ export const ChangedWhileEditing: Story = {
         </div>
       </StoryProviders>
     );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the reload banner shows only once the allowance changed under the open editor
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["aiAdmin.edit"],
+      }),
+    );
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("button", { name: englishCopy["aiAdmin.reload"] });
+    focusManager.setFocused(undefined);
   },
 };
 

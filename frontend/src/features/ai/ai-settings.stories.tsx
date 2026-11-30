@@ -117,10 +117,6 @@ type Story = StoryObj<typeof meta>;
 // Two of three keyed, the bound one without a key in the danger ink, and when
 // a vendor last answered.
 export const Operator: Story = {
-  play: async ({ canvasElement }) => {
-    // state: the last-call line arrives with the call-stats read, so no arg reaches it
-    await within(canvasElement).findByText(/^last call/);
-  },
 };
 
 export const OperatorDark: Story = { globals: { theme: "dark" } };

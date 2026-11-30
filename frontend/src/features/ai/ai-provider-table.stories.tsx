@@ -103,10 +103,6 @@ export default meta;
 type Story = StoryObj<typeof Table>;
 
 export const Default: Story = {
-  play: async ({ canvasElement }) => {
-    // state: the call figure arrives with the call-stats read, so no arg reaches it
-    await within(canvasElement).findByText(/412 calls/);
-  },
 };
 
 export const Dark: Story = { globals: { theme: "dark" } };

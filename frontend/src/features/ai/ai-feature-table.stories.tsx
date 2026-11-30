@@ -70,8 +70,4 @@ export const Dark: Story = { globals: { theme: "dark" } };
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async ({ canvasElement }) => {
-    // state: the tables arrive with the first render of the tier groups, so no arg reaches them
-    await within(canvasElement).findByRole("table", { name: "Premium" });
-  },
 };

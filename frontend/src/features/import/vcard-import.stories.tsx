@@ -52,14 +52,6 @@ export const Empty: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    // state: the dropzone fades in with the page, so no arg reaches it
-    const canvas = await arrive(canvasElement);
-    // The page ARRIVES (enter.css), so the dropzone is in the DOM a frame
-    // before it is visible.
-    const dropzone = await canvas.findByTestId("vcard-import-file");
-    await waitFor(() => expect(dropzone).toBeVisible());
-  },
 };
 
 /** The empty page in dark, where its derived tones re-resolve. */

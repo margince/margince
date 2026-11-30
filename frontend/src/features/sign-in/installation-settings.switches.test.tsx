@@ -50,10 +50,14 @@ describe("the individual performance switch", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<InstallationSettingsCard part="forecast" />);
 
-    const control = await screen.findByRole<HTMLButtonElement>("switch", {
+    const reason = await screen.findByText(
+      englishCopy["installationSettings.readOnly"],
+    );
+    const control = screen.getByRole<HTMLButtonElement>("switch", {
       name: SWITCH,
     });
     expect(control.disabled).toBe(true);
+    expect(control.getAttribute("aria-describedby") ?? "").toContain(reason.id);
   });
 
   it("is locked when a boot source sets it", async () => {
@@ -71,10 +75,14 @@ describe("the individual performance switch", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<InstallationSettingsCard part="forecast" />);
 
-    const control = await screen.findByRole<HTMLButtonElement>("switch", {
+    const lock = await screen.findByText(
+      "Set by MARGINCE_INSTALLATION_INDIVIDUAL_PERFORMANCE (environment). Change it there.",
+    );
+    const control = screen.getByRole<HTMLButtonElement>("switch", {
       name: SWITCH,
     });
     expect(control.disabled).toBe(true);
+    expect(control.getAttribute("aria-describedby") ?? "").toContain(lock.id);
   });
 
   it("stays on and says the save failed when the server refuses it", async () => {

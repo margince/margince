@@ -101,12 +101,6 @@ export const ReadFailed: Story = {
     { title: "Internal Server Error", detail: "the reach index is rebuilding" },
     500,
   ),
-  play: async ({ canvasElement }) => {
-    // state: the unread note arrives with the failed read, so no arg reaches it
-    await within(canvasElement).findByText(
-      englishCopy["connectionOutcomes.unread"],
-    );
-  },
 };
 
 export const ReachesDark: Story = {

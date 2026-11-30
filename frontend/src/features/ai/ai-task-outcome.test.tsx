@@ -91,6 +91,17 @@ describe("TaskOutcome", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the model the provider answered with in the switched sentence", async () => {
+    signedIn();
+    render(
+      <TaskOutcome
+        flow={flowOf([step({ switched: 4, switched_to: "other-model" })])}
+      />,
+    );
+    const sentence = await screen.findByRole("status");
+    expect(sentence).toHaveTextContent("other-model");
+  });
+
   it("grades nothing on a step that was not switched", () => {
     signedIn();
     render(<TaskOutcome flow={flowOf([step()])} />);
