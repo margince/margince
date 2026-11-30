@@ -311,7 +311,12 @@ export const ConsentBlocked: Story = {
   play: async () => {
     // state: the refusal answers a filled and confirmed send
     await fillAndSend();
-    await screen.findByLabelText(/Why send this one message anyway\?/);
+    await screen.findByText(
+      englishCopy["compose.sendAnyway.finding.noPermission"].replace(
+        "{address}",
+        "buyer@acme.test",
+      ),
+    );
   },
 };
 

@@ -143,7 +143,9 @@ export const MovingAMessage: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: /Reschedule: / }),
     );
-    await canvas.findByRole("textbox", { name: /^New day for/ });
+    await within(document.body).findByRole("textbox", {
+      name: /^New day for/,
+    });
   },
 };
 
