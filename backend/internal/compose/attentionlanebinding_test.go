@@ -25,7 +25,7 @@ import (
 	"testing"
 )
 
-// TestEveryLaneWithASeamIsWiredToIt fails when newAttentionService passes nil
+// TestEveryLaneWithASeamIsWiredToIt fails when newAttentionServiceCapped passes nil
 // for a lane whose seam type exists in this package.
 //
 // The corpus is derived from the seam types themselves — every `attention<Name>`
@@ -42,16 +42,16 @@ func TestEveryLaneWithASeamIsWiredToIt(t *testing.T) {
 
 	for _, seam := range seams {
 		if !wired[seam] {
-			t.Errorf("%s is written but newAttentionService does not pass it. A lane left nil "+
+			t.Errorf("%s is written but newAttentionServiceCapped does not pass it. A lane left nil "+
 				"renders ABSENT, so the rows it would serve are silently missing rather than "+
-				"reported as withheld. Wire it, or say in newAttentionService why this "+
+				"reported as withheld. Wire it, or say in newAttentionServiceCapped why this "+
 				"installation cannot fill it.", seam)
 		}
 	}
 }
 
 // TestEveryAttentionOptionIsCalled fails when the feed declares a With… option
-// that newAttentionService never calls.
+// that newAttentionServiceCapped never calls.
 //
 // The test above derives its corpus from `attention<Name>` STRUCTS in this
 // package — the right corpus for a lane whose seam is a struct literal, and
@@ -74,9 +74,9 @@ func TestEveryAttentionOptionIsCalled(t *testing.T) {
 
 	for _, option := range options {
 		if !called[option] {
-			t.Errorf("attention.Service.%s is declared and newAttentionService never calls it. "+
+			t.Errorf("attention.Service.%s is declared and newAttentionServiceCapped never calls it. "+
 				"An unbound dependency renders its contribution ABSENT rather than failing, so "+
-				"whatever it would add is silently missing. Call it, or say in newAttentionService "+
+				"whatever it would add is silently missing. Call it, or say in newAttentionServiceCapped "+
 				"why this installation cannot fill it.", option)
 		}
 	}
@@ -128,9 +128,9 @@ func receiverIsService(recv *ast.FieldList) bool {
 	return ok && name.Name == "Service"
 }
 
-// calledOptionNames collects the With… methods newAttentionService actually
-// calls, by NAME rather than by argument shape: what matters here is that the
-// option runs, not what it was handed.
+// calledOptionNames collects the With… methods newAttentionServiceCapped calls.
+// It reads them by NAME rather than by argument shape: what matters here is that
+// the option runs, not what it was handed.
 func calledOptionNames(t *testing.T, files map[string]*ast.File) map[string]bool {
 	t.Helper()
 	called := map[string]bool{}
@@ -138,7 +138,7 @@ func calledOptionNames(t *testing.T, files map[string]*ast.File) map[string]bool
 	for _, file := range files {
 		ast.Inspect(file, func(n ast.Node) bool {
 			fn, ok := n.(*ast.FuncDecl)
-			if !ok || fn.Name.Name != "newAttentionService" || fn.Body == nil {
+			if !ok || fn.Name.Name != "newAttentionServiceCapped" || fn.Body == nil {
 				return true
 			}
 			found = true
@@ -157,7 +157,7 @@ func calledOptionNames(t *testing.T, files map[string]*ast.File) map[string]bool
 		})
 	}
 	if !found {
-		t.Fatal("newAttentionService was not found; the scan would report every option uncalled")
+		t.Fatal("newAttentionServiceCapped was not found; the scan would report every option uncalled")
 	}
 	return called
 }
@@ -212,7 +212,7 @@ func seamTypeNames(files map[string]*ast.File) []string {
 }
 
 // wiredSeamNames collects the struct types passed as ARGUMENTS to a binding
-// call inside newAttentionService.
+// call inside newAttentionServiceCapped.
 //
 // Two calls bind a lane: attention.NewService takes the required ones directly,
 // and the optional ones arrive through a With<Lane> method chained off it.
@@ -228,7 +228,7 @@ func wiredSeamNames(t *testing.T, files map[string]*ast.File) map[string]bool {
 	for _, file := range files {
 		ast.Inspect(file, func(n ast.Node) bool {
 			fn, ok := n.(*ast.FuncDecl)
-			if !ok || fn.Name.Name != "newAttentionService" || fn.Body == nil {
+			if !ok || fn.Name.Name != "newAttentionServiceCapped" || fn.Body == nil {
 				return true
 			}
 			found = true
@@ -252,7 +252,7 @@ func wiredSeamNames(t *testing.T, files map[string]*ast.File) map[string]bool {
 		})
 	}
 	if !found {
-		t.Fatal("newAttentionService was not found; the scan would report every lane unwired")
+		t.Fatal("newAttentionServiceCapped was not found; the scan would report every lane unwired")
 	}
 	if len(wired) == 0 {
 		t.Fatal("no lane was read out of the binding calls — attention.NewService was renamed " +
