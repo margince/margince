@@ -111,6 +111,7 @@ export const AGermanChipAtALaptopWidth: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the tools sit below the core state and the toggle stays inside the band
     const toggle = await within(canvasElement).findByRole("button", {
       name: /theme/i,
     });

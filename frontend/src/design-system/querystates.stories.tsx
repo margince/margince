@@ -191,6 +191,7 @@ export const RefusedInADialog: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async () => {
+    // browser: layout, a refusal in the phone dialog sits above the action row
     const dialog = await screen.findByRole("dialog", {
       name: englishCopy["settings.signatureEdit"],
     });

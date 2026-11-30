@@ -157,6 +157,7 @@ export const NotDetachableHere: Story = {
 export const Attaching: Story = {
   render: () => <Live />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on the press of Attach project
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: /^Attach project/,
@@ -170,6 +171,7 @@ export const Attaching: Story = {
 export const RemoveMenuOpen: Story = {
   render: () => <Live />,
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on the press of its trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Warehouse rollout",
@@ -194,6 +196,7 @@ export const RemoveMenuWithOtherVerbs: Story = {
     </RemoveLinkMenu>
   ),
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on the press of its trigger
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Brandt Automotive GmbH",
