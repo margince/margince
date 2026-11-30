@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { expect, within } from "storybook/test";
 import {
   type PickableProject,
   ProjectPicker,
@@ -84,6 +85,22 @@ function Head({
   );
 }
 
+// Nothing in the head is cut at its own edge or pushes the page sideways. A text
+// field scrolls its value by design, so only the lines around it are measured.
+async function expectNothingCut(canvasElement: HTMLElement) {
+  await within(canvasElement).findByRole("switch", {
+    name: /project key/,
+  });
+  for (const line of canvasElement.querySelectorAll<HTMLElement>(
+    ".form-stack :is(p, span, label, div, button)",
+  )) {
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+  }
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    document.documentElement.clientWidth,
+  );
+}
+
 const meta: Meta = {
   title: "Patterns/Compose mail/Subject and reply notice",
   parameters: { layout: "padded" },
@@ -102,6 +119,10 @@ export const KeySwitchPhone: Story = {
   render: () => <Head initialSubject={LONG_SUBJECT} />,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // browser: layout, no line of the head is cut and the page does not scroll sideways
+    await expectNothingCut(canvasElement);
+  },
 };
 
 /** A colleague's mailbox took the thread; the reply goes to the To line. */
@@ -138,4 +159,8 @@ export const LongNamesPhone: Story = {
   ),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+  play: async ({ canvasElement }) => {
+    // browser: layout, no line of the head is cut and the page does not scroll sideways
+    await expectNothingCut(canvasElement);
+  },
 };

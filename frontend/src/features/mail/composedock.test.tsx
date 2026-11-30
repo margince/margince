@@ -9,7 +9,7 @@ import { UnsavedExits, useExitAsking } from "../../components/unsaved";
 import { en as englishCopy } from "../../i18n/en";
 import { installComposeClock } from "./compose.testkit";
 import { render, stubRoutes } from "./compose-saveddraft.testkit";
-import { ComposeDockProvider } from "./composedock";
+import { ComposeDockProvider, ComposeModal } from "./composedock";
 import { ComposeDockContext } from "./composedockcontext";
 
 beforeEach(installComposeClock);
@@ -87,46 +87,39 @@ it("signs out at once over an empty docked composer", async () => {
   expect(signOut).toHaveBeenCalledTimes(1);
 });
 
-// The page behind the composer changes; the composer is the dock's, not the page's.
-function Pages() {
-  const dock = useContext(ComposeDockContext);
+// A page that opens the composer through ComposeModal, as every surface does.
+function ContactsPage() {
+  return (
+    <ComposeModal
+      open
+      entityType="contact"
+      entityId="p-1"
+      contactId="p-1"
+      onClose={() => {}}
+    />
+  );
+}
+
+function Shell() {
   const [page, setPage] = useState("Contacts");
   return (
     <>
-      <p>{page}</p>
-      <button
-        type="button"
-        onClick={() =>
-          dock?.show({
-            id: "mail-1",
-            props: {
-              open: true,
-              entityType: "contact",
-              entityId: "p-1",
-              contactId: "p-1",
-              onClose: () => {},
-            },
-          })
-        }
-      >
-        compose
-      </button>
       <button type="button" onClick={() => setPage("Deals")}>
         go to deals
       </button>
+      {page === "Contacts" ? <ContactsPage /> : <p>{page}</p>}
     </>
   );
 }
 
-it("keeps the composer open when the page behind it changes", async () => {
+it("keeps the composer open when the page that opened it unmounts", async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   stubRoutes();
   render(
     <ComposeDockProvider>
-      <Pages />
+      <Shell />
     </ComposeDockProvider>,
   );
-  await user.click(screen.getByRole("button", { name: "compose" }));
   await screen.findByRole("dialog");
   await user.click(screen.getByRole("button", { name: "go to deals" }));
 

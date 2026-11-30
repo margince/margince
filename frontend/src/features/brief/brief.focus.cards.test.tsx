@@ -19,13 +19,8 @@ import {
   taskRow,
   waitingEmailRow,
 } from "../../testing/brief.fixtures";
-import {
-  installFetchStub,
-  jsonResponse,
-  meRoute,
-  StoryProviders,
-} from "../../testing/story-utils";
-import { Triage } from "./brief.focus";
+import { stubTaskReads, triageOf } from "../../testing/brieftriage.testkit";
+import { installFetchStub, meRoute } from "../../testing/story-utils";
 
 afterEach(cleanup);
 
@@ -43,18 +38,7 @@ function inHand(
   onChoose: (item: WorklistItem) => void = () => {},
 ) {
   installFetchStub({ "GET /me": meRoute({}, { roles: ["rep"] }) });
-  return render(
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={at}
-        lead={rows[at]}
-        onChoose={onChoose}
-        onOpenEmail={() => undefined}
-        onContext={() => undefined}
-      />
-    </StoryProviders>,
-  );
+  return render(triageOf(rows, at, onChoose));
 }
 
 const card = async () =>
@@ -204,52 +188,15 @@ const CALL_BACK: WorklistItem = {
 };
 
 function reachOut(primaryEmail: string | null, replyChannel: "email" | null) {
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-    "GET /activities/call-back": () =>
-      jsonResponse({
-        id: "call-back",
-        kind: "task",
-        subject: CALL_BACK.title,
-        occurred_at: "2026-09-08T09:00:00Z",
-        is_done: false,
-        task_type: "reach_out",
-        reply_channel: replyChannel,
-        source_activity_id: "call-1",
-        links: [{ entity_type: "contact", entity_id: "c-alice" }],
-        email_target: {
-          entity_type: "contact",
-          entity_id: "c-alice",
-          ...(primaryEmail ? {} : { refusal: "no_address" }),
-        },
-      }),
-    "GET /activities/call-1": () =>
-      jsonResponse({
-        id: "call-1",
-        kind: "call",
-        content_state: "available",
-        occurred_at: "2026-09-08T08:00:00Z",
-      }),
-    "GET /contacts/c-alice": () =>
-      jsonResponse({
-        id: "c-alice",
-        full_name: "Alice Brandt",
-        primary_email: primaryEmail,
-        phones: [{ id: "ph-1", phone: "+491517654321", is_primary: true }],
-      }),
+  stubTaskReads({
+    taskId: "call-back",
+    title: CALL_BACK.title,
+    contactId: "c-alice",
+    taskType: "reach_out",
+    replyChannel,
+    primaryEmail,
   });
-  render(
-    <StoryProviders>
-      <Triage
-        rows={[CALL_BACK, taskRow("one", "Call the buyer")]}
-        at={0}
-        lead={CALL_BACK}
-        onChoose={() => {}}
-        onOpenEmail={() => undefined}
-        onContext={() => undefined}
-      />
-    </StoryProviders>,
-  );
+  render(triageOf([CALL_BACK, taskRow("one", "Call the buyer")], 0));
 }
 
 it("a reach out to a contact with no address says so under the verbs", async () => {

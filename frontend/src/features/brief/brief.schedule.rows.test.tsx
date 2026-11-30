@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import { draw } from "../../testing/brief.schedule.testkit";
 import { SchedulePanel } from "./brief.schedule";
 
 afterEach(() => {
@@ -16,30 +15,11 @@ afterEach(() => {
 
 const NOW = Date.parse("2026-08-21T06:50:00Z");
 
-function draw(day: ReturnType<typeof readingsDay>) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() =>
-      Promise.resolve(
-        Response.json({
-          data: [],
-          providers: [],
-          seat_capture: { allowed: true },
-        }),
-      ),
-    ),
-  );
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LocaleProvider initial="en">
-        <SchedulePanel day={day} state="ready" now={NOW} />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
+const panel = (day: ReturnType<typeof readingsDay>) =>
+  draw(<SchedulePanel day={day} state="ready" now={NOW} />);
 
 it("draws a meeting known only by its date with no start time", () => {
-  draw(
+  panel(
     readingsDay({}, [
       {
         ...meetingRow("m3", false, "2026-08-21T10:00:00Z"),
@@ -51,11 +31,11 @@ it("draws a meeting known only by its date with no start time", () => {
     .getByText("Weber GmbH · quarterly review")
     .closest(".rail-schedule-row");
   expect(row).not.toBeNull();
-  expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  expect(row?.querySelector(".rail-schedule-when")?.textContent).toBe("");
 });
 
 it("links every contact a meeting names, counts the rest and leaves the colleague out", () => {
-  draw(
+  panel(
     readingsDay({}, [
       {
         ...meetingRow("m1", false, "2026-08-21T07:30:00Z"),

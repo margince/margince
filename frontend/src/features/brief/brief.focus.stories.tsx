@@ -229,17 +229,6 @@ export const ReachOutNoAddressInHand: Story = {
   render: typedPanel({ type: "reach_out", primaryEmail: null }),
 };
 
-const offeredDeal = (id: string, name: string, amount: number) => () =>
-  jsonResponse({
-    id,
-    name,
-    status: "open",
-    amount_minor: amount,
-    currency: "EUR",
-    expected_close_date: "2026-12-15",
-  });
-
-/** A deal question in hand: the deals as cards, then Link email thread to deal. */
 /** Reach out on a promise made by mail: Email leads, and Call waits in the
     menu rather than standing beside it. */
 export const ReachOutAfterMailInHand: Story = {
@@ -247,25 +236,6 @@ export const ReachOutAfterMailInHand: Story = {
 };
 export const ReachOutAfterMailInHandDark: Story = {
   ...ReachOutAfterMailInHand,
-  globals: { theme: "dark" },
-};
-
-export const DecideTaskInHand: Story = {
-  render: typedPanel({
-    type: "decide",
-    title: "Which deal is the Nordwind mail about?",
-    extra: {
-      source_system: "which_deal",
-      raw: { offered_deal_ids: ["d-1", "d-2"] },
-    },
-    routes: {
-      "GET /deals/d-1": offeredDeal("d-1", "Nordwind renewal 2027", 42_000_000),
-      "GET /deals/d-2": offeredDeal("d-2", "Nordwind pilot", 8_500_000),
-    },
-  }),
-};
-export const DecideTaskInHandDark: Story = {
-  ...DecideTaskInHand,
   globals: { theme: "dark" },
 };
 

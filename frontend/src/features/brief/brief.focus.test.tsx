@@ -10,6 +10,7 @@ import { en } from "../../i18n/en";
 import type { TaskType } from "../../lib/tasktype";
 import { type WriteTo, WriteToProvider } from "../../lib/writeto";
 import { taskRow, waitingEmailRow } from "../../testing/brief.fixtures";
+import { stubTaskReads, triageOf } from "../../testing/brieftriage.testkit";
 import {
   installFetchStub,
   jsonResponse,
@@ -33,63 +34,18 @@ function stubReader() {
   });
 }
 
-/** The day's cards with the one at `at` in hand. */
-function triageOf(
-  rows: WorklistItem[],
-  at: number,
-  onChoose: (item: WorklistItem) => void = () => {},
-) {
-  return (
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={at}
-        lead={rows[at]}
-        onChoose={onChoose}
-        onOpenEmail={() => {}}
-      />
-    </StoryProviders>
-  );
-}
-
 function showLead(
   lead: WorklistItem,
   taskType: TaskType,
   writeTo: WriteTo | null = null,
   replyChannel: "email" | "call" | null = null,
 ) {
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-    "GET /activities/task-1": () =>
-      jsonResponse({
-        id: "task-1",
-        kind: "task",
-        subject: LEAD.title,
-        occurred_at: "2026-09-08T09:00:00Z",
-        is_done: false,
-        task_type: taskType,
-        reply_channel: replyChannel,
-        source_activity_id: "call-1",
-        links: [{ entity_type: "contact", entity_id: "c-1" }],
-        // Only a mail task names a target; a call finds its contact by link.
-        ...(taskType === "reach_out" || taskType === "reply"
-          ? { email_target: { entity_type: "contact", entity_id: "c-1" } }
-          : {}),
-      }),
-    "GET /activities/call-1": () =>
-      jsonResponse({
-        id: "call-1",
-        kind: "call",
-        content_state: "available",
-        occurred_at: "2026-09-08T08:00:00Z",
-      }),
-    "GET /contacts/c-1": () =>
-      jsonResponse({
-        id: "c-1",
-        full_name: "Alice Brandt",
-        primary_email: "alice@example.com",
-        phones: [{ id: "ph-1", phone: "+491517654321", is_primary: true }],
-      }),
+  stubTaskReads({
+    taskId: "task-1",
+    title: LEAD.title,
+    contactId: "c-1",
+    taskType,
+    replyChannel,
   });
   render(
     <StoryProviders>

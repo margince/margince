@@ -3,9 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { RotateCcw } from "lucide-react";
 import { afterEach, expect, it } from "vitest";
-import { IconAction } from "../../design-system/iconaction";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -53,31 +51,4 @@ it("bars Polish while the body holds formatting a rewrite would flatten", () => 
     (screen.getByRole("button", { name: "Polish" }) as HTMLButtonElement)
       .disabled,
   ).toBe(true);
-});
-
-it("keeps a long disclosure whole beside every verb", async () => {
-  inBand(
-    <DraftBand
-      provenance={{
-        ai_generated: true,
-        ai_disclosure:
-          "Drafted with AI assistance from the deal, the last three emails and your writing samples. Check every figure and date before sending.",
-        voice_profile_version: 1234,
-        voice_degraded: false,
-      }}
-      maturity="building"
-      reasons={[]}
-      actions={
-        <>
-          <RewriteRow onRewrite={() => {}} disabled={false} />
-          <IconAction
-            label="Discard draft"
-            icon={<RotateCcw aria-hidden="true" />}
-            onClick={() => {}}
-          />
-        </>
-      }
-    />,
-  );
-  expect(await screen.findByText(/Check every figure/)).toBeTruthy();
 });

@@ -1,18 +1,11 @@
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatDateAbbrev, formatTimeOfDay } from "../../format/format";
 import { browserZone } from "../../format/timezone";
-import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import { draw } from "../../testing/brief.schedule.testkit";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { SchedulePanel } from "./brief.schedule";
 
@@ -31,35 +24,6 @@ function taskRow(id: string, title: string): WorklistItem {
     consequence: "task_slips",
     actions: ["complete", "open"],
   };
-}
-
-// A QueryClient because the next meeting names its records through
-// `EntityRef`, which reads a name it is not handed.
-// The mailbox roster says whether this reader may connect a calendar at all,
-// and an unanswered one has not said yet.
-type Roster = "captures" | "refused" | "unanswered";
-
-function draw(node: React.ReactNode, roster: Roster = "captures") {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() =>
-      roster === "unanswered"
-        ? new Promise<Response>(() => {})
-        : Promise.resolve(
-            Response.json({
-              data: [],
-              providers: [],
-              seat_capture: { allowed: roster === "captures" },
-            }),
-          ),
-    ),
-  );
-  const client = new QueryClient();
-  return render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{node}</LocaleProvider>
-    </QueryClientProvider>,
-  );
 }
 
 const NEXT = {
