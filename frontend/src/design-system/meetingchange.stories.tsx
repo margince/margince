@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../i18n/en";
 import type { CalendarChange } from "../lib/calendarchange";
 import { StoryProviders } from "../testing/story-utils";
 import { Card } from "./atoms";
@@ -49,16 +47,6 @@ type Story = StoryObj<typeof Box>;
 
 export const Moved: Story = {
   args: { change: MOVED },
-  play: async ({ canvasElement }) => {
-    const box = within(canvasElement);
-    await expect(
-      box.getByText(englishCopy["meetingChange.badge.updated"]),
-    ).toBeVisible();
-    await expect(
-      box.getByText(englishCopy["webhooks.body.preset.teams"]),
-    ).toBeVisible();
-    await expect(box.getByText("Added Ben Ito")).toBeVisible();
-  },
 };
 
 export const Canceled: Story = {

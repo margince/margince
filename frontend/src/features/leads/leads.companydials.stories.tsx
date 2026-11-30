@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { Locale } from "../../i18n";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -72,12 +72,10 @@ function list(refused: string[] | undefined, locale: Locale = "en") {
 export const Applied: Story = {
   render: list(undefined),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("group", {
-        name: "Industry: Logistics and Transport",
-      }),
-    ).toBeTruthy();
+    // state: the applied dial arrives from the stubbed read
+    await within(canvasElement).findByRole("group", {
+      name: "Industry: Logistics and Transport",
+    });
   },
 };
 
@@ -89,12 +87,10 @@ export const AppliedVietnamese: Story = { render: list(undefined, "vi") };
 export const Refused: Story = {
   render: list(["industry", "country", "size_band"]),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", {
-        name: "Remove Industry, Country, Company size",
-      }),
-    ).toBeTruthy();
+    // state: the refused dials arrive from the stubbed read
+    await within(canvasElement).findByRole("button", {
+      name: "Remove Industry, Country, Company size",
+    });
   },
 };
 

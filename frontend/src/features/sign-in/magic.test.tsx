@@ -677,6 +677,32 @@ describe("the receipt draws every lane it promises", () => {
     expect(await screen.findByText("1+ change, one by one")).toBeTruthy();
   });
 
+  it("notes each waiting lane the server cut, and leaves the done lane to its fold", async () => {
+    stub(
+      receipt({
+        done: [line()],
+        needs_you: [
+          line({
+            id: "00000000-0000-7000-8000-000000000002",
+            lane: "needs_you",
+            summary: { key: "magic.action.approval_send_email" },
+          }),
+        ],
+        could_not_complete: [
+          line({
+            id: "00000000-0000-7000-8000-000000000003",
+            lane: "could_not_complete",
+            summary: { key: "magic.action.automation_troubled" },
+          }),
+        ],
+        cut_at_limit: ["done", "needs_you", "could_not_complete"],
+      }),
+    );
+    renderMagic();
+    await lane("Waiting on you");
+    expect(screen.getAllByText(en["magic.laneCut"])).toHaveLength(2);
+  });
+
   it("adds no note to a lane the server read whole", async () => {
     stub(
       receipt({

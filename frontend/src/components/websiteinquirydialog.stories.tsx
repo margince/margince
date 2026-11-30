@@ -94,6 +94,7 @@ export const Failed: Story = { render: setup(INQUIRY_AUTOMATION, 500) };
 export const Review: Story = {
   render: setup(INQUIRY_AUTOMATION),
   play: async () => {
+    // state: the review reads only after Review is pressed
     await screen.findByRole("textbox", { name: "Task title" });
     await userEvent.click(
       screen.getByRole("button", { name: englishCopy["inquiry.review"] }),

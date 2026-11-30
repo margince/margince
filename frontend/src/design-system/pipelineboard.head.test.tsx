@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import {
   type BoardColumn,
   type BoardRecord,
@@ -67,5 +68,30 @@ describe("a board column's head", () => {
 
     expect(screen.getByRole("tooltip")).toHaveTextContent(LABEL);
     expect(head).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("states no count for a stage whose count is not yet known", () => {
+    board({ count: null });
+    const stage = screen.getByRole("region", { name: LABEL });
+
+    expect(stage.querySelector(".board-col-count:not([hidden])")).toBeNull();
+    expect(stage.querySelector(".board-col-sub > .sr-only")).toHaveAttribute(
+      "hidden",
+    );
+  });
+
+  it("drops the figure of a withheld count and says why", () => {
+    board({
+      count: 0,
+      sumHidden: true,
+      sumHiddenReason: "No count while a score filter is on.",
+      collapsed: true,
+    });
+    const stage = screen.getByRole("region", { name: LABEL });
+
+    expect(stage).toHaveTextContent(
+      englishCopy["lead.boardCountsNoScoreFilter"],
+    );
+    expect(stage.querySelector(".board-col-count:not([hidden])")).toBeNull();
   });
 });

@@ -534,6 +534,19 @@ describe("the agent panel's report", () => {
   });
 });
 
+describe("the panel head's orb", () => {
+  it("stands beside the rail's own orb and reports the same state", async () => {
+    const opened = await openPanel();
+    const head = opened.querySelector(".arphead .arporb");
+
+    expect(head).not.toBeNull();
+    expect(head?.getAttribute("data-core-state")).toBe(
+      document.querySelector(".arblock")?.getAttribute("data-core-state"),
+    );
+    expect(document.querySelectorAll(".core")).toHaveLength(2);
+  });
+});
+
 // The live total counts work of every kind, and the rail narrates only some of
 // them. So the light may pulse for work it cannot name, and the panel admits
 // that work without offering a row to read — while a run it CAN name still

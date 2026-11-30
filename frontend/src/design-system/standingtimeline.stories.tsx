@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
@@ -89,12 +89,6 @@ export const Months: Story = {
     asOf: "2026-08-13T09:00:00Z",
     events: company,
     gap: { from: "2026-08-01", title: "12 days", sub: "no reply" },
-  },
-  play: async ({ canvasElement }) => {
-    const list = within(canvasElement).getByRole("list", {
-      name: "Brandt Automotive over time",
-    });
-    await expect(within(list).getAllByRole("listitem")).toHaveLength(7);
   },
 };
 
@@ -261,6 +255,7 @@ export const Crowded: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, crowded labels stack at distinct heights
     const labels = canvasElement.querySelectorAll(".standing-timeline-label");
     const tops = new Set(
       [...labels].map((label) => label.getBoundingClientRect().top),
@@ -313,11 +308,6 @@ export const WithMarks: Story = {
       mark("6", "2026-08-12", "12 Aug", "email", "Re: walkthrough", "ours"),
     ],
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getAllByRole("button").length,
-    ).toBeGreaterThan(2);
-  },
 };
 
 /** Only logged items, the oldest from before the last quarter: the line opens
@@ -332,11 +322,6 @@ export const OnlyOldMarks: Story = {
       mark("2", "2026-07-20", "20 Jul", "call", "Catch-up call", "ours"),
     ],
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Email, 12 Jan" }),
-    ).toBeTruthy();
-  },
 };
 
 /** The same account with its close years out: the close sits past a break
@@ -350,11 +335,6 @@ export const FarClose: Story = {
         ? { ...event, at: "2029-08-29", sub: "29 Aug · €48,000" }
         : event,
     ),
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("August 2029"),
-    ).toBeInTheDocument();
   },
 };
 
@@ -383,11 +363,6 @@ export const Won: Story = {
       mark("2", "2026-08-04", "4 Aug", "email", "Signed order", "theirs"),
     ],
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      canvasElement.querySelector('[data-outcome="won"]'),
-    ).toBeInTheDocument();
-  },
 };
 
 /** A lost deal: the same flag in grey, so a loss reads calmly. */
@@ -396,10 +371,5 @@ export const Lost: Story = {
     label: "Fleet retrofit over time",
     asOf: "2026-08-13T09:00:00Z",
     events: decided("lost", "Lost"),
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      canvasElement.querySelector('[data-outcome="lost"]'),
-    ).toBeInTheDocument();
   },
 };

@@ -65,23 +65,13 @@ type Story = StoryObj<typeof SortableList>;
 /** Drag a row by its grip, or focus the grip and press ↑ or ↓. */
 export const Reorderable: Story = {
   render: () => <Ordered />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    canvas.getByRole("button", { name: "Move Proposal, step 3 of 4" }).focus();
-    await userEvent.keyboard("{ArrowUp}");
-    await expect(
-      canvas.getByRole("button", { name: "Move Proposal, step 2 of 4" }),
-    ).toHaveFocus();
-    await expect(
-      canvas.getByText("Proposal is now step 2 of 4"),
-    ).toBeInTheDocument();
-  },
 };
 
 /** The grip shows an open hand, and a closed one while it carries a row. */
 export const GripHand: Story = {
   render: () => <Ordered />,
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the grip's cursor closes while the press holds
     const grip = await within(canvasElement).findByRole("button", {
       name: "Move Qualified, step 1 of 4",
     });

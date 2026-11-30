@@ -90,6 +90,7 @@ export const BoundedRangeInFeedColumn: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, both date boxes fit the 250px feed column
     const canvas = within(canvasElement);
     const from = await canvas.findByRole("textbox", { name: "From" });
     const to = await canvas.findByRole("textbox", { name: "To" });

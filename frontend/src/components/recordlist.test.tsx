@@ -202,6 +202,8 @@ describe("an empty list narrowed by its view alone", () => {
     expect(
       screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
     ).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(screen.getByRole("heading", { name: "Contacts" })).toHaveFocus();
   });
 
   it("gives a search typed over the view the filters sentence and Clear filters", async () => {

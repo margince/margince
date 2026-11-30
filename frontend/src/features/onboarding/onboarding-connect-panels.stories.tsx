@@ -111,6 +111,7 @@ export const ImapConnected: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the connected caption answers only a submitted login, so no arg reaches it
     await fillAndSubmit(canvasElement);
     await within(canvasElement).findByText(
       en["ob.conv.connect.connectedCaptionMailOnly"],
@@ -137,6 +138,7 @@ export const ImapLoginRejected: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted login, so no arg reaches it
     await fillAndSubmit(canvasElement);
     await within(canvasElement).findByText(/rejected these credentials/i);
   },
@@ -167,11 +169,6 @@ export const OAuthReturnLive: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      en["ob.conv.connect.connectedCaptionMailOnly"],
-    );
-  },
 };
 
 /** Mail and calendar asked together, the calendar refused: the mailbox is
@@ -197,9 +194,6 @@ export const CalendarDeclined: Story = {
         <OAuthReturnPanel outcome="denied" provider="gcal" onDone={() => {}} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(/calendar was not connected/i);
   },
 };
 

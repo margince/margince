@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/ci-image .github/actions/ci-image .github/workflows/lint-cache.yml scripts/ci-image-context.sh scripts/ci-image-digest.sh scripts/gate-tools-recipe.sh scripts/check-image-pins.sh -->
+<!-- describes: .github/ci-image .github/actions/ci-image .github/workflows/lint-cache.yml scripts/ci-image-context.sh scripts/ci-image-digest.sh scripts/gate-tools-recipe.sh scripts/check-image-pins.sh .github/actions/go-module-cache -->
 # The CI image
 
 Both parts of `deterministic-gates` and of `backend-lint`, the jobs of the frontend lane and `uat` run
@@ -94,8 +94,8 @@ While the package needs a login to pull, every such run builds again.
 
 An empty name runs each job on the runner. The steps marked
 `if: needs.ci-image.outputs.pinned-image == ''` then install what the image would hold: Go, the gate
-binaries, pnpm and Chromium. In the image, setup-go and setup-node get no version, use the tools in
-the image, and only restore their caches. An image that needs a login to pull gives the same empty
+binaries, pnpm and Chromium. In the image, setup-go and setup-node get no version and use the tools in
+the image. setup-node only restores its cache, and setup-go caches nothing. An image that needs a login to pull gives the same empty
 name. So `ci` is correct with or without the image, and only slower without it.
 
 `scripts/check-image-pins.sh` admits that one job output as a `container:`, read as it is or behind a
@@ -118,12 +118,14 @@ it is set. `cache-warm.yml` warms both: its `plain` job runs on the runner and, 
 pulled, again in it. `lint-cache.yml` lints in the image when it can, so its golangci entry is the one
 `backend-lint` reads.
 
+`.github/actions/go-module-cache` adds `in-image-` to its key the same way.
+
 ## Which jobs stay on the runner
 
 - The integration shards and `live-boot` start Docker Compose, which needs the Docker of the runner.
 - `craftsmanship`, `craft-residue`, `secret-scan`, `license gate` and `sonarcloud` install no
   toolchain, or only Go for one small module. A pull would cost more than they save.
-- `vuln` reads the `plain` cache of the runner. So does the integration build job, which stays on the
-  runner with the rest of its lane.
+- `vuln` compiles nothing and reads no build cache, so a pull would cost more than it saves. The
+  integration build job stays on the runner with the rest of its lane.
 - `ci` reads the verdict and the `deterministic-gates` logs for the test budget, so a pull would cost
   more than the job.

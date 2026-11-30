@@ -198,6 +198,7 @@ function TogglePane() {
 export const AsideToggle: Story = {
   render: () => <TogglePane />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the column's own fold transition ends, drops the landmark and a second press brings it back
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     const toggle = await canvas.findByRole("button", { name: "Details" });
