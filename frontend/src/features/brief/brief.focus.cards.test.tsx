@@ -64,10 +64,7 @@ const nordwindRollout = (): WorklistItem => ({
 });
 
 it("puts a pressed row in hand, naming where it stands in the day", async () => {
-  const pressed = taskRow(
-    "followup-3",
-    "Follow up on customer commitment 3",
-  );
+  const pressed = taskRow("followup-3", "Follow up on customer commitment 3");
   const day: [WorklistItem, ...WorklistItem[]] = [
     waitingEmailRow(),
     taskRow("followup-1", "Follow up on customer commitment 1"),
