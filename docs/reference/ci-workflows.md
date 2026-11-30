@@ -106,8 +106,7 @@ go red on the fix commit and stay red through the new review, until someone push
 weaker token, as it does on `pull_request`. And this job checks out the code of the pull request,
 and runs a script from it. So the job only runs for branches of this repository when the
 `pull_request` event did not start it. A fork still gets the report on every push, but not the new
-report on a sent review. `backend/gates/forkheadcheckout_test.go` holds that across the workflow
-tree.
+report on a sent review. `backend/gates/forkheadcheckout_test.go` holds that across the workflow tree.
 
 A review the author of the pull request sends does not start it, and does not count as a record. A
 reply to a review thread is saved as a review by whoever replied, so a batch of replies would
@@ -244,6 +243,7 @@ asks "is this diff good?", and runs because a diff exists.
 | PERF-3/PERF-7 budgets | weekly | `make bench-perf BENCH_PERF_TIER=smb`: the budgets on the SMB tier (10,000 test contacts), writing a record | Weekly is enough for a budget that no merge needs. |
 | PERF-3/PERF-7, mid-market | weekly | `make bench-perf-check BENCH_PERF_CHECK_TIER=mid_market`: the same queries on the tier the `PERF-7` speed target is set for (250,000 test contacts), writing no record and failing when a `p95` goes over the same budgets as SMB | The speed target is set for this tier and no other job watches it. The `perf_measure` input of a dispatch measures the spread on five runners without enforcing, and the reporter then skips every PERF issue. |
 | Home growth (`make bench-growth`) | daily | Home's reads over `4` steps of mail history, each a year more, with a fixed wait per round trip. It fails when the fit expects a read to reach `10 s` soon | A merge gate cannot wait for it, and history grows with the calendar, not with a diff. |
+| read plans (`make bench-plans`) | daily | Reads whose plan Postgres picks only at volume, each held to its bound of rows and blocks on a large seed | The seed takes minutes. Each PR holds the same bounds on a small seed with table scans turned off. |
 | `MOBILE-AC-2` budget | weekly | `make bench-mobile`: record open `p95` on a throttled Fast-3G profile at 390px, writing a record | The browser half of the PERF-1 budget, which no merge gate measures. |
 | vendor live check (`make vendor-live`) | daily | `GET /v1/credits` on Surfe, through the production adapter, against the fields `surfe/testdata/vendor-wire.json` records | The offline tests read a recording, which stays green when the vendor changes its API. |
 | MCP role sweep (`make test-roles`) | weekly | Every MCP tool and action called as every seeded role, held to the `mcp-tool-roles/` and `toolchecks/` folders | It takes longer than a merge-gate job allows. Each PR still holds the committed table to the registry and to `tools/list`. |

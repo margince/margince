@@ -794,6 +794,15 @@ bench-growth: composition ## Home's reads as the mail grows a year per step, wit
 	  $(GO) test -tags "integration bench" -run "^TestHomeGrowth$$" -count=1 -v -timeout $(BENCH_GROWTH_TIMEOUT) ./internal/compose/integration; st=$$?; \
 	  cd .. && db_admin drop-db --name $(BENCH_GROWTH_DB_NAME) >/dev/null || st=1; exit $$st'
 
+# The read plans Postgres picks only at volume. Each test has a twin in the
+# integration lane that holds the same bounds on a small seed with scans turned
+# off. Each package runs on a throwaway clone, as test-it does.
+bench-plans: composition ## Bounded reads at the volume where Postgres picks a real installation's plan; their small twins gate every PR (needs db-up)
+	@$(GOWORK_COMPOSED) IT_TAGS=integration,bench bash ../scripts/test-integration-one.sh backend/internal/modules/contacts \
+	  '^TestHistoryReadsSeekPastAnUnrelatedInstallation$$'
+	@$(GOWORK_COMPOSED) IT_TAGS=integration,bench bash ../scripts/test-integration-one.sh backend/internal/modules/activities \
+	  '^(TestABusyAccountsDocumentsListStartsFromTheAccount|TestTheAccountReachWalkNeverScansEveryActivity|TestCollapsedCompanyHistoryDoesNotRescanTheActivityTableForEachGroup)$$'
+
 # The Worklist over a synthetic backlog past every lane bound, on a small daily
 # corpus: the stage 0 measurement of the Worklist redesign. It records nothing.
 # MARGINCE_BENCH_BACKLOG_SIZES picks the candidate counts (default 100,1000,10000).
