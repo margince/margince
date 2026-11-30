@@ -66,6 +66,7 @@ it("never prints an id, minor units or a code it cannot name", () => {
   expect(text).not.toContain("silent");
   expect(text).not.toMatch(/\b(100|200)\b/);
   expect(text).toContain("hidden");
+  expect(text).toContain("empty");
 });
 
 it("reads a field a provider filled as a word, never the server's marker", () => {

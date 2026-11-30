@@ -29,9 +29,11 @@ type Story = StoryObj;
 
 export const Open: Story = {
   play: async ({ canvasElement }) => {
+    // state: the capture form opens only on a press of the trigger
     await userEvent.click(
       await within(canvasElement).findByTestId("quick-capture"),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

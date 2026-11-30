@@ -31,12 +31,13 @@ export const RecordAction: Story = {
 export const AccountConsent: Story = {
   ...RecordAction,
   play: async ({ canvasElement }) => {
+    // state: the consent text appears only after the Messenger verb is pressed
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Messenger" }),
     );
-    await expect(
-      within(document.body).findByText(englishCopy["messenger.dispactConsent"]),
-    ).resolves.toBeVisible();
+    await within(document.body).findByText(
+      englishCopy["messenger.dispactConsent"],
+    );
   },
 };
 

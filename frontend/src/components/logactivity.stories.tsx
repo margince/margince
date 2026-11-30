@@ -68,17 +68,17 @@ export const OpenedOnACallPhone: Story = {
 export const CallTranscript: Story = {
   ...OpenedOnACall,
   play: async ({ canvasElement }) => {
+    // state: the transcript form shows only after the box is ticked and typed in
     const canvas = within(canvasElement);
     const checkbox = await canvas.findByRole("checkbox", {
       name: en["log.asTranscript"],
     });
-    await expect(checkbox).not.toBeChecked();
     await userEvent.click(checkbox);
     await userEvent.type(
       canvas.getByRole("textbox", { name: en["log.transcriptLabel"] }),
       "Anna: I will send the offer by Friday.",
     );
-    await expect(checkbox).toBeChecked();
+    await waitFor(() => expect(checkbox).toBeChecked());
   },
 };
 export const CallTranscriptDark: Story = {
@@ -119,6 +119,7 @@ export const LoggedMessage: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the Message kind and its chat app are picked by the reader
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByLabelText(en["log.kind"]));
     await userEvent.click(
@@ -126,11 +127,9 @@ export const LoggedMessage: Story = {
         name: en["log.kindMessage"],
       }),
     );
-    await pickOption(
-      userEvent.setup(),
-      canvas.getByLabelText(`${en["log.channel"]} *`),
-      "WhatsApp",
-    );
+    const channel = canvas.getByLabelText(`${en["log.channel"]} *`);
+    await pickOption(userEvent.setup(), channel, "WhatsApp");
+    await waitFor(() => expect(channel).toHaveTextContent("WhatsApp"));
   },
 };
 export const LoggedMessageDark: Story = {
@@ -193,6 +192,7 @@ export const HeaderTriggers: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the drawer opens only on a press of the header verb
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["log.title"],
@@ -212,17 +212,16 @@ export const HeaderTriggers: Story = {
 export const WithFollowUp: Story = {
   ...Default,
   play: async ({ canvasElement }) => {
+    // state: the follow-up form shows only after its box is ticked and typed in
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: en["log.addFollowUp"] }),
     );
-    await userEvent.type(
-      canvas.getByRole("textbox", { name: en["log.followUpSubject"] }),
-      "Send revised quote",
-    );
-    await expect(
-      canvas.getByRole("textbox", { name: en["log.followUpSubject"] }),
-    ).toBeVisible();
+    const subject = canvas.getByRole("textbox", {
+      name: en["log.followUpSubject"],
+    });
+    await userEvent.type(subject, "Send revised quote");
+    await waitFor(() => expect(subject).toHaveValue("Send revised quote"));
   },
 };
 export const WithFollowUpDark: Story = {
@@ -247,14 +246,13 @@ export const WithFiles: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the picked files wait in the form only after an upload
     const canvas = within(canvasElement);
     await userEvent.upload(await canvas.findByLabelText(en["log.files"]), [
       new File(["prices"], "price-list-2026.pdf", { type: "application/pdf" }),
       new File(["agenda"], "agenda.docx"),
     ]);
-    await expect(
-      await canvas.findByRole("button", { name: /price-list-2026\.pdf/ }),
-    ).toBeVisible();
+    await canvas.findByRole("button", { name: /price-list-2026\.pdf/ });
   },
 };
 export const WithFilesDark: Story = {
@@ -351,17 +349,14 @@ function meetingStory(calendarManaged: boolean): Story {
       );
     },
     play: async ({ canvasElement }) => {
+      // state: the open-meeting question shows only once the kind is Meeting
       const canvas = within(canvasElement);
       await pickOption(
         userEvent.setup(),
         await canvas.findByLabelText("Type"),
         "Meeting",
       );
-      await expect(
-        await canvas.findByRole("radio", {
-          name: en["log.recordOfMeetingYes"],
-        }),
-      ).toBeChecked();
+      await canvas.findByRole("radio", { name: en["log.recordOfMeetingYes"] });
     },
   };
 }

@@ -68,6 +68,10 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "components/meetingsheld.test.tsx",
+    why: "A day entry must read its own date for a record zone at UTC+14, where its stored noon is already the next day; only a named zone that far east tells that apart from the instant's day.",
+  },
+  {
     file: "design-system/timelinechat.stories.tsx",
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
   },

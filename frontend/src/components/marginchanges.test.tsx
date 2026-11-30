@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
@@ -161,6 +161,80 @@ it("counts each outcome apart and never calls a partial result done", async () =
     ),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Send again" })).toBeNull();
+});
+
+it("lists each deal not fully undone, linked, with what happened to it", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
+    "POST /deal-corrections/undo": () =>
+      jsonResponse({
+        results: [
+          {
+            deal_id: "deal-0",
+            outcome: "undone",
+            undone: ["close_lost"],
+            kept: [],
+          },
+          {
+            deal_id: "deal-1",
+            outcome: "partly_undone",
+            undone: ["close_lost"],
+            kept: [
+              {
+                audit_log_id: "x",
+                kind: "deal_amount",
+                reason: "changed_since",
+              },
+            ],
+          },
+          {
+            deal_id: "deal-2",
+            outcome: "refused",
+            undone: [],
+            kept: [
+              {
+                audit_log_id: "y",
+                kind: "close_lost",
+                reason: "changed_since",
+              },
+            ],
+          },
+          {
+            deal_id: "deal-3",
+            outcome: "refused",
+            undone: [],
+            kept: [
+              {
+                audit_log_id: "z",
+                kind: "deal_open",
+                reason: "needs_confirmation",
+                team_notes: 1,
+                team_tasks: 0,
+                team_work: "w",
+              },
+            ],
+          },
+        ],
+      }),
+  });
+  const user = userEvent.setup();
+  render(
+    <BundleUndo bundles={chosen.slice(0, 4)} label="Undo changes on 4 deals" />,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Undo changes on 4 deals" }),
+  );
+
+  const list = await screen.findByRole("list", {
+    name: en["changes.bulk.unfinished"],
+  });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+  for (const name of ["Deal 1", "Deal 2", "Deal 3"]) {
+    expect(within(list).getByRole("link", { name })).toBeTruthy();
+  }
+  expect(within(list).getByText(en["changes.bulk.confirmOnDeal"])).toBeTruthy();
+  expect(within(list).queryByRole("link", { name: "Deal 0" })).toBeNull();
 });
 
 function pendingWith(bundles: Bundle[], truncated = false) {

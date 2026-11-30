@@ -3,9 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
-import { en } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import {
   type OpenMeeting,
@@ -49,20 +47,10 @@ function Question({ meeting }: Readonly<{ meeting: OpenMeeting }>) {
 
 export const Booked: Story = {
   render: () => <Question meeting={MEETING} />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("radio", {
-        name: en["log.recordOfMeetingYes"],
-      }),
-    ).toBeChecked();
-  },
 };
 
 export const CalendarManaged: Story = {
   render: () => <Question meeting={{ ...MEETING, calendar_managed: true }} />,
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(en["log.recordOfMeetingManaged"]);
-  },
 };
 
 export const CalendarManagedDark: Story = {

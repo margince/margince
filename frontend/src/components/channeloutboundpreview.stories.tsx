@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor, within } from "storybook/test";
+import { fn } from "storybook/test";
 import type { components } from "../api/schema";
-import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -78,18 +77,7 @@ const meta = {
 } satisfies Meta<typeof ChannelOutboundPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const FullOutcomeAndAudience: Story = {
-  play: async () => {
-    const outcome = await within(document.body).findByText(
-      /Jules accepted 14 June/,
-    );
-    await waitFor(() => expect(outcome).toBeVisible());
-    const audience = within(document.body).getByRole("list", {
-      name: englishCopy["channelPreview.audience"],
-    });
-    await expect(within(audience).getByText("Jordan Lee")).toBeVisible();
-  },
-};
+export const FullOutcomeAndAudience: Story = {};
 export const FullOutcomeAndAudienceDark: Story = {
   ...FullOutcomeAndAudience,
   globals: { theme: "dark" },

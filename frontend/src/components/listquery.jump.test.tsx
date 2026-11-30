@@ -203,6 +203,9 @@ describe("a page past the cursor's rows, on a list read at an offset", () => {
     ]);
     expect(pageButton(137)).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(document.querySelector(".lt-range")?.textContent).toBe(
+      "3,401-3,412 of 3,412",
+    );
   });
 
   it("opens a page the reader clicks in one read, and the page after it in none", async () => {
