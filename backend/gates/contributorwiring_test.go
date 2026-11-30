@@ -81,6 +81,10 @@ func TestDraftRule_isStatedWhereAuthorsShipAndHeldByCI(t *testing.T) {
 		if !strings.Contains(text, "draft") || !strings.Contains(text, "ready") || !strings.Contains(text, "make check") {
 			t.Errorf("%s must tell authors to work in draft and mark ready after `make check`", name)
 		}
+		// A started run costs a full gate, so offering one turns the draft back into a per-push loop.
+		if strings.Contains(text, "workflow run ci.yml") {
+			t.Errorf("%s offers `gh workflow run ci.yml` to check a draft; say to run `make check` locally instead", name)
+		}
 	}
 	if !strings.Contains(texts["docs/how-to/land-through-develop.md"], "gh pr create --draft") {
 		t.Error("docs/how-to/land-through-develop.md must open the pull request as a draft")

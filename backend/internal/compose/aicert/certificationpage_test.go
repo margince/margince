@@ -67,6 +67,10 @@ const aiCertCorpusDocs = "backend/internal/compose/aicert/"
 // TestAICertificationPage renders both files and holds the committed copies to
 // them.
 func TestAICertificationPage(t *testing.T) {
+	// Under -update-ai-cert it rewrites the page that parallel tests read.
+	if !*updateAICert {
+		t.Parallel()
+	}
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the invocation-site census: %v", err)

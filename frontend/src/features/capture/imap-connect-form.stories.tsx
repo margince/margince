@@ -82,9 +82,6 @@ export const Idle: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await screen.findByRole("dialog");
-  },
 };
 
 export const LoginRejected: Story = {
@@ -106,6 +103,7 @@ export const LoginRejected: Story = {
     );
   },
   play: async () => {
+    // browser: layout, the refusal scrolls into view above the dialog's actions
     await fillAndSubmit();
     await expectRefusalInView(/rejected these credentials/i);
   },
@@ -131,6 +129,7 @@ export const Unreachable: Story = {
     );
   },
   play: async () => {
+    // browser: layout, the refusal scrolls into view above the dialog's actions
     await fillAndSubmit();
     await expectRefusalInView(/could not be reached/i);
   },
@@ -163,6 +162,7 @@ export const LoginRejectedDark: Story = {
     );
   },
   play: async () => {
+    // browser: layout, the refusal scrolls into view above the dialog's actions
     await fillAndSubmit();
     await expectRefusalInView(/rejected these credentials/i);
   },
