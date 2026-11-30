@@ -136,6 +136,7 @@ export const Open: Story = {
     );
   },
   play: async () => {
+    // state: the panel opens only on a press of the access pill
     await openPill();
     await expect(
       await screen.findByRole("button", {
@@ -155,7 +156,10 @@ export const OpenAlreadyAsked: Story = {
       </StoryProviders>
     );
   },
-  play: openPill,
+  play: async () => {
+    // state: the withdraw offer shows only once the pill is open on a pending ask
+    await openPill();
+  },
 };
 
 /** The Ownership group's Access row with the ask as a ghost under a hairline. */

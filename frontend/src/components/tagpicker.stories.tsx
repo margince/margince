@@ -31,6 +31,7 @@ const meta: Meta<typeof AddTagPicker> = {
   component: AddTagPicker,
   parameters: { layout: "padded" },
   play: async ({ canvasElement }) => {
+    // state: the picker opens in a portal, only on a press of Add tag
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Add tag" }),
     );

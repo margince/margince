@@ -76,6 +76,7 @@ export const Editable: Story = { render: () => <Example /> };
 export const GroupInDialog: Story = {
   render: () => <Example />,
   play: async ({ canvasElement }) => {
+    // state: the group dialog opens only on a press of its Change button
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
