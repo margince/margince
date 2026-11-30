@@ -79,7 +79,8 @@ const openFold = async ({
       englishCopy["oauthApp.redirectTitle"],
     )
   ).closest("summary");
-  await userEvent.click(summary ?? canvasElement);
+  if (!summary) throw new Error("the redirect group has no summary to press");
+  await userEvent.click(summary);
   await waitFor(() => expect(summary).toHaveAttribute("aria-expanded", "true"));
 };
 

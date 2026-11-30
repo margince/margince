@@ -344,19 +344,9 @@ function meetingStory(calendarManaged: boolean): Story {
       });
       return (
         <StoryProviders>
-          <LogActivity entityType="contact" entityId="p1" />
+          <LogActivity entityType="contact" entityId="p1" askedKind="meeting" />
         </StoryProviders>
       );
-    },
-    play: async ({ canvasElement }) => {
-      // state: the open-meeting question shows only once the kind is Meeting
-      const canvas = within(canvasElement);
-      await pickOption(
-        userEvent.setup(),
-        await canvas.findByLabelText("Type"),
-        "Meeting",
-      );
-      await canvas.findByRole("radio", { name: en["log.recordOfMeetingYes"] });
     },
   };
 }

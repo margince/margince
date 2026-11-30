@@ -237,6 +237,42 @@ it("lists each deal not fully undone, linked, with what happened to it", async (
   expect(within(list).queryByRole("link", { name: "Deal 0" })).toBeNull();
 });
 
+it("brings the Undo verb back once a remembered run is cleared", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
+    "POST /deal-corrections/undo": () =>
+      jsonResponse({
+        results: [
+          {
+            deal_id: "deal-0",
+            outcome: "undone",
+            undone: ["close_lost"],
+            kept: [],
+          },
+        ],
+      }),
+  });
+  const user = userEvent.setup();
+  render(
+    <BundleUndo
+      bundles={chosen.slice(0, 1)}
+      label="Undo changes on 1 deal"
+      remember
+    />,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Undo changes on 1 deal" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["changes.bulk.clear"] }),
+  );
+
+  expect(
+    await screen.findByRole("button", { name: "Undo changes on 1 deal" }),
+  ).toBeTruthy();
+});
+
 function pendingWith(bundles: Bundle[], truncated = false) {
   return jsonResponse({
     as_of: "2026-09-13T08:00:00Z",

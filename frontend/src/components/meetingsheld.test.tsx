@@ -4,13 +4,11 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { components } from "../api/schema";
-import { CompanyZoneProvider } from "../lib/companyzone";
+import { ViewerZoneProvider } from "../lib/viewerzone";
+import { HELD_MEETING } from "../testing/meetingfixture";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { installFetchStub, meRoute } from "../testing/story-utils";
 import { HeldMeetingsList } from "./meetingsheld";
-
-type Activity = components["schemas"]["Activity"];
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -19,30 +17,15 @@ afterEach(() => {
 });
 
 // Fourteen hours ahead of UTC, so noon UTC is already the next day here. A
-// day entry still reads its own date; an instant reads this zone's.
-const RECORD_ZONE = "Pacific/Kiritimati";
+// day entry still reads its own date; an instant reads the viewer's zone.
+const VIEWER_ZONE = "Pacific/Kiritimati";
 
-const HELD: Activity = {
-  id: "0198f011-dddd-7000-8000-000000000001",
-  kind: "meeting",
-  subject: "Depot walkthrough",
-  occurred_at: "2026-09-24T08:00:00Z",
-  occurred_precision: "instant",
-  offers_email: false,
-  duration_seconds: 1800,
-  meeting_status: "held",
-  is_done: false,
-  source: "manual",
-  captured_by: "human:host",
-  content_state: "available",
-  created_at: "2026-09-01T09:00:00Z",
-  updated_at: "2026-09-01T09:00:00Z",
-};
+const HELD = HELD_MEETING;
 
 it("shows a day entry with its own date and no clock, beside one with its hour", async () => {
   installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
   renderWithQueryClient(
-    <CompanyZoneProvider zone={RECORD_ZONE}>
+    <ViewerZoneProvider zone={VIEWER_ZONE}>
       <HeldMeetingsList
         verbs={() => null}
         held={[
@@ -56,7 +39,7 @@ it("shows a day entry with its own date and no clock, beside one with its hour",
           HELD,
         ]}
       />
-    </CompanyZoneProvider>,
+    </ViewerZoneProvider>,
   );
 
   const day = (await screen.findByText("Site visit")).closest(

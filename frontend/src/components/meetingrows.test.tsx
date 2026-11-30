@@ -4,12 +4,10 @@
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import type { components } from "../api/schema";
+import { HELD_MEETING } from "../testing/meetingfixture";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { installFetchStub, meRoute } from "../testing/story-utils";
 import { MeetingRow } from "./meetingrows";
-
-type Activity = components["schemas"]["Activity"];
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -17,24 +15,9 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-const MEETING: Activity = {
-  id: "0198f011-cccc-7000-8000-000000000001",
-  kind: "meeting",
-  subject: "Depot walkthrough",
-  occurred_at: "2026-09-24T08:00:00Z",
-  occurred_precision: "instant",
-  offers_email: false,
-  duration_seconds: 1800,
-  meeting_status: "held",
-  is_done: false,
-  source: "manual",
-  captured_by: "human:host",
-  content_state: "available",
-  created_at: "2026-09-01T09:00:00Z",
-  updated_at: "2026-09-01T09:00:00Z",
-};
+const MEETING = HELD_MEETING;
 
-function rowOf(activity: Activity) {
+function rowOf(activity: typeof HELD_MEETING) {
   installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
   renderWithQueryClient(<MeetingRow activity={activity} />);
   return screen
