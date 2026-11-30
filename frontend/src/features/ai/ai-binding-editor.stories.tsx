@@ -206,6 +206,7 @@ export const ReadOnlySeat: Story = {
 export const SaveRefused: Story = {
   render: editor(() => jsonResponse(REFUSAL, 422)),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a save, so no arg reaches it
     const body = await pressSave(canvasElement);
     await body.findByText(REFUSAL.detail);
   },
@@ -216,6 +217,7 @@ export const ChangedWhileEditing: Story = {
     jsonResponse({ title: "Conflict", status: 409, code: "version_skew" }, 409),
   ),
   play: async ({ canvasElement }) => {
+    // state: the conflict answers only a save, so no arg reaches it
     const body = await pressSave(canvasElement);
     await body.findByText(en["aiAdmin.routingStale"]);
   },

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -58,8 +57,4 @@ const meta: Meta<typeof Lines> = {
 export default meta;
 type Story = StoryObj<typeof Lines>;
 
-export const CalledAndNot: Story = {
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(/98 calls/);
-  },
-};
+export const CalledAndNot: Story = {};

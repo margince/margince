@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { StoryProviders } from "../../../testing/story-utils";
 import type { ConversationQuestion } from "./conversation-types";
 import { type CandidateFacts, DecisionScene } from "./decision-scene";
@@ -76,9 +76,12 @@ export const TwoCandidates: Story = {
 export const EvidenceOpen: Story = {
   render: () => <Scene />,
   play: async ({ canvasElement }) => {
+    // state: the evidence opens only on its toggle, so no arg reaches it
     const canvas = within(canvasElement);
     const toggle = await canvas.findByRole("button", { name: "evidence" });
     await userEvent.click(toggle);
-    await canvas.findByText("gradion.test/legal/imprint");
+    await waitFor(() =>
+      expect(canvas.getByText("gradion.test/legal/imprint")).toBeVisible(),
+    );
   },
 };

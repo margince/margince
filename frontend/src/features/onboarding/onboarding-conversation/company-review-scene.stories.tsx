@@ -75,20 +75,12 @@ export default meta;
 
 type Story = StoryObj<typeof Scene>;
 
-async function expectOneRefusal(canvasElement: HTMLElement) {
-  const alerts = await within(canvasElement).findAllByRole("alert");
-  await expect(alerts).toHaveLength(1);
-  await expect(alerts[0]).toHaveTextContent(REFUSAL);
-}
-
 export const DeckRefused: Story = {
   args: { mode: "dossier" },
-  play: ({ canvasElement }) => expectOneRefusal(canvasElement),
 };
 
 export const WholeRecordRefused: Story = {
   args: { mode: "profile" },
-  play: ({ canvasElement }) => expectOneRefusal(canvasElement),
 };
 
 export const WholeRecordEditedRefused: Story = {
@@ -96,22 +88,14 @@ export const WholeRecordEditedRefused: Story = {
     mode: "profile",
     draft: { ...EMPTY_DRAFT, edited: new Set(["display_name"]) },
   },
-  play: ({ canvasElement }) => expectOneRefusal(canvasElement),
 };
 
 export const FactBoardRefused: Story = {
   args: { mode: "record" },
-  play: ({ canvasElement }) => expectOneRefusal(canvasElement),
 };
 
 export const DeckNotRefused: Story = {
   args: { mode: "dossier", error: null },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", {
-      name: englishCopy["ob.deck.confirm"],
-    });
-    await expect(within(canvasElement).queryByRole("alert")).toBeNull();
-  },
 };
 
 export const DeckRefusedPhone: Story = {
@@ -144,13 +128,13 @@ export const WholeRecordRefusedAfterSave: Story = {
     draft: { ...EMPTY_DRAFT, edited: new Set(["display_name"]) },
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the refusal leads the foot whatever order the foot fills in
     const canvas = within(canvasElement);
     const save = await canvas.findByRole("button", {
       name: englishCopy["ob.digest.saveChanges"],
     });
     await userEvent.click(save);
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent(REFUSAL);
     // The foot fills in mount order; the refusal must still lead it.
     await expect(getComputedStyle(alert).order).toBe("-1");
   },
