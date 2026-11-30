@@ -83,11 +83,8 @@ func paymentCursor(cursor *string) (paymentPosition, error) {
 func (s *Store) readCustomerPayments(ctx context.Context, tx pgx.Tx, connectionID ids.UUID,
 	after paymentPosition, limit int, out *crmcontracts.CustomerPayments,
 ) error {
-	rows, err := customerPaymentRows(ctx, tx, connectionID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
+	// The age read goes first: a settings-cache miss queries this transaction,
+	// and pgx refuses a second query while the invoice rows are still open.
 	fold := newPaymentFold()
 	if s.paymentAge != nil {
 		age, err := s.paymentAge(ctx, tx)
@@ -96,6 +93,11 @@ func (s *Store) readCustomerPayments(ctx context.Context, tx pgx.Tx, connectionI
 		}
 		fold.age = age
 	}
+	rows, err := customerPaymentRows(ctx, tx, connectionID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
 	now := s.now()
 	for rows.Next() {
 		row, err := scanPaymentRow(rows)

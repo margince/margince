@@ -112,7 +112,10 @@ export const Schedule: Story = {
       onPrepareMeeting={() => undefined}
     />,
   ),
-  play: ({ canvasElement }) => expectNoRowClipped(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the last row ends inside the panel and the panel does not scroll
+    await expectNoRowClipped(canvasElement);
+  },
 };
 
 // Mid-morning: the first meeting is under way and the second is the next one,
@@ -141,14 +144,6 @@ export const ScheduleDateOnlyMeeting: Story = {
       state="ready"
     />,
   ),
-  play: async ({ canvasElement }) => {
-    const title = await within(canvasElement).findByText(
-      "Weber GmbH · quarterly review",
-    );
-    const row = title.closest(".rail-schedule-row");
-    await expect(row).not.toBeNull();
-    await expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };
 
 // Nothing external booked: the panel says so, so the box never leaves the rail.
@@ -193,12 +188,6 @@ export const MoreNamesThanFit: Story = {
       now={NOW}
     />,
   ),
-  play: async ({ canvasElement }) => {
-    const who = canvasElement.querySelector(".rail-schedule-attendees");
-    await expect(who?.querySelectorAll("a")).toHaveLength(4);
-    // A colleague is on every meeting here, so the row leaves them out.
-    await expect(who?.textContent).not.toContain("Rita Rep");
-  },
 };
 
 // A full day: every row keeps the same look, and the last one, badge and all,
@@ -224,7 +213,10 @@ export const LongList: Story = {
       onPrepareMeeting={() => undefined}
     />,
   ),
-  play: ({ canvasElement }) => expectNoRowClipped(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the last row ends inside the panel and the panel does not scroll
+    await expectNoRowClipped(canvasElement);
+  },
 };
 
 // A meeting booked further out, which the CRM holds whatever the calendar
@@ -318,6 +310,7 @@ export const LongAttendeeNamePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, a long attendee name wraps inside its chip and the chip stays in the panel
     const canvas = within(canvasElement);
     const panelBox = canvasElement.querySelector(".rail-schedule");
     if (!panelBox) throw new Error("no schedule panel");

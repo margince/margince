@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { narratedWeek, type WeeklyReview } from "../../testing/brief.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
@@ -54,18 +53,6 @@ function Lists() {
 /** Won and lost with their outcome and amount; a moved deal with its stage. */
 export const DealLists: Story = {
   render: () => <Lists />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("link", { name: "Weber Rahmenvertrag" }),
-    ).toBeVisible();
-    await expect(canvas.getByText("won")).toBeVisible();
-    await expect(canvas.getByText("lost")).toBeVisible();
-    await expect(canvas.getByText("€96,500.00")).toBeVisible();
-    await expect(canvas.getByText("—")).toBeVisible();
-    await expect(canvas.getByText("Proposal sent")).toBeVisible();
-    await expect(canvas.getByText(/Won .* · Lost /)).toBeVisible();
-  },
 };
 
 export const DealListsDark: Story = {

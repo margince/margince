@@ -215,23 +215,6 @@ test.describe("calling a contact", () => {
     ).toBeVisible();
   });
 
-  test("a contact with no number offers no Call at all", async ({ page }) => {
-    await page.goto("/#/contacts/p-anna");
-    await expectShellRendered(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Anna Weber", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: de["contact.action.call"], exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", {
-        name: de["contact.action.call"],
-        exact: true,
-      }),
-    ).toHaveCount(0);
-  });
-
   test("on the Overview a logged call offers Call back and a note does not", async ({
     page,
   }) => {

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { bundle, proposal, singles } from "../../testing/brief.fixtures";
 import { commercialApproval } from "../../testing/commercial-approval";
@@ -107,12 +107,16 @@ export const List: Story = {
 export const RowOpen: Story = {
   args: { ...BASE, items: MANY },
   play: async ({ canvasElement }) => {
+    // state: the proposal opens from its row's own button, which no arg presses
     const canvas = within(canvasElement);
     const [trigger] = await canvas.findAllByRole("button", {
       name: "Proposal",
     });
     if (!trigger) throw new Error("the deck shows no Proposal row to open");
     await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 
@@ -120,12 +124,16 @@ export const RowOpen: Story = {
 export const OtherAnswers: Story = {
   args: { ...BASE, items: MANY },
   play: async ({ canvasElement }) => {
+    // state: the menu opens from its row's own button, which no arg presses
     const canvas = within(canvasElement);
     const [menu] = await canvas.findAllByRole("button", {
       name: englishCopy["brief.deck.rowMore"],
     });
     if (!menu) throw new Error("the deck shows no More options menu");
     await userEvent.click(menu);
+    await within(document.body).findByRole("button", {
+      name: englishCopy["brief.deck.later"],
+    });
   },
 };
 
@@ -134,8 +142,10 @@ export const OtherAnswers: Story = {
 export const Deck: Story = {
   args: { ...BASE, items: MANY },
   play: async ({ canvasElement }) => {
+    // state: the deck is behind a switch the reader presses
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Deck" }));
+    await canvas.findByRole("button", { name: "Deck", pressed: true });
   },
 };
 

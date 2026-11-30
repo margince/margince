@@ -135,7 +135,13 @@ function BotConnectionRow({
 // form instance, keyed to whichever row opened it.
 export function WorkspaceBotPanel({
   provider,
-}: Readonly<{ provider: BotProvider }>) {
+  onlyWhenConnected = false,
+}: Readonly<{
+  provider: BotProvider;
+  /** Draws nothing until a bot of this provider exists, so a panel that is
+   *  otherwise out of place still lets an admin inspect and remove one. */
+  onlyWhenConnected?: boolean;
+}>) {
   const t = useT();
   const copy = BOT_COPY[provider];
   const Mark = BOT_MARK[provider];
@@ -182,6 +188,7 @@ export function WorkspaceBotPanel({
     setConnectOpen(false);
     setEditingConnection(null);
   };
+  if (onlyWhenConnected && connections.length === 0) return null;
   return (
     <Panel
       title={t(copy.title)}

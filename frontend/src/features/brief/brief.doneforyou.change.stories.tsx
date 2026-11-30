@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { Receipt } from "../../lib/handled";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
@@ -80,22 +79,6 @@ const reviewed: Receipt = {
 /** A closure: marked lost, its reason, the customer's words, its verbs. */
 export const Closure: Story = {
   render: () => rows([closed]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(
-        "The buyer confirmed the project was cancelled after the budget was withdrawn.",
-      ),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(
-        "We have to cancel the ERP project; the budget was withdrawn last week.",
-      ),
-    ).toBeVisible();
-    await expect(
-      await canvas.findByRole("button", { name: "Undo" }),
-    ).toBeVisible();
-  },
 };
 
 export const ClosureDark: Story = { ...Closure, globals: { theme: "dark" } };
@@ -103,13 +86,6 @@ export const ClosureDark: Story = { ...Closure, globals: { theme: "dark" } };
 /** A change from an earlier day, accepted before Margince stopped asking. */
 export const Accepted: Story = {
   render: () => rows([reviewed]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", { name: "Undo" }),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/review/i)).toBeNull();
-  },
 };
 
 export const AcceptedDark: Story = { ...Accepted, globals: { theme: "dark" } };

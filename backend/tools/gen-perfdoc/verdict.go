@@ -6,7 +6,7 @@ package main
 import "fmt"
 
 // The verdict strings a bench stores on a row. They mirror the DailyVerdict
-// constants in internal/compose/integration/daily_budgets_bench_test.go, which
+// constants in internal/compose/integration/daily_budgets_test.go, which
 // writes them; loadRecords refuses any other value so a renamed one fails here.
 const (
 	storedWithin    = "within budget"

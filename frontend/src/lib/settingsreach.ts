@@ -5,6 +5,7 @@ import { unitsForSecretScope } from "./extensions";
 import { useMe } from "./session";
 import {
   type CatalogContext,
+  type SettingsPageId,
   type SettingsReach,
   settingsReach,
 } from "./settingscatalog";
@@ -29,4 +30,13 @@ export function catalogContext(): CatalogContext {
  */
 export function useSettingsReach(): SettingsReach {
   return settingsReach(useMe().data, catalogContext());
+}
+
+/**
+ * Whether the settings page may be opened at all, by the test the route and
+ * the rail use. A shortcut to a page shows only when this holds.
+ */
+export function useCanOpenSettingsPage(id: SettingsPageId): boolean {
+  const reach = useSettingsReach();
+  return [...reach.acts, ...reach.looksUp].some((page) => page.id === id);
 }
