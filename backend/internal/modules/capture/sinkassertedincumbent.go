@@ -32,11 +32,15 @@ type AssertedTakeOver func(
 // WithAssertedTakeOver returns a copy that lets a connector take over a row an
 // importer asserted. A sink without one leaves an asserted incumbent alone,
 // which is the behaviour that predates the take-over.
-func (s *Sink) WithAssertedTakeOver(take AssertedTakeOver) *Sink {
+func (s *Sink) WithAssertedTakeOver(take AssertedTakeOver, prove AssertedTakeOverProof) *Sink {
 	out := *s
 	out.takeOverAsserted = take
+	out.proveTakeOver = prove
 	return &out
 }
+
+// AssertedTakeOverProof checks the owning module's restamp on a resolved mail.
+type AssertedTakeOverProof func(ctx context.Context, tx pgx.Tx, id ids.ActivityID, expected string, hold bool) (bool, error)
 
 // assertedIncumbent answers whether the row a capture just collided with was
 // ASSERTED by a caller rather than OBSERVED by a connector.

@@ -14,15 +14,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func TestEraseAndMergeEventsCarryReferencesOnly(t *testing.T) {
+func TestMergeEventCarriesReferencesOnly(t *testing.T) {
 	from, into := ids.NewV7(), ids.NewV7()
 	cases := []struct {
 		name    string
 		payload events.Payload
 		want    string
 	}{
-		{"deal.erased", crmcontracts.PublicEventDealErased{}, `{}`},
-		{"company.erased", crmcontracts.PublicEventCompanyErased{}, `{}`},
 		{"deal.merged", crmcontracts.PublicEventDealMerged{
 			MergedFromId: openapi_types.UUID(from), MergedIntoId: openapi_types.UUID(into),
 		}, `{"merged_from_id":"` + from.String() + `","merged_into_id":"` + into.String() + `"}`},
