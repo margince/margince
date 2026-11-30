@@ -168,6 +168,19 @@ describe("a rejection held for its undo", () => {
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
   });
 
+  it("holds a German rejection under its German status word, focused", async () => {
+    const user = steppedClock({ toFake: [...HOLD_TIMERS] });
+    stubDecisions();
+    render(
+      <LocaleProvider initial="de">
+        <ApprovalRow approval={closeDateApproval()} />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Ablehnen" }));
+    expect(screen.getByText("Abgelehnt")).toHaveFocus();
+  });
+
   it("puts the verbs back and sends nothing when undone", async () => {
     const user = steppedClock({ toFake: [...HOLD_TIMERS] });
     const fetched = stubDecisions();

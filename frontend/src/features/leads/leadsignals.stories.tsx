@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -84,7 +84,12 @@ export const ProvenanceOpen: Story = {
     return <Panel />;
   },
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByText("More"));
+    // state: the disclosure opens on a press, and its body renders while shut
+    const more = await within(canvasElement).findByText("More");
+    await userEvent.click(more);
+    await waitFor(() =>
+      expect(more.closest("details")).toHaveAttribute("open"),
+    );
   },
 };
 

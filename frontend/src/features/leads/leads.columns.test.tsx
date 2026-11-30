@@ -185,6 +185,17 @@ describe("the lead table's columns", () => {
     expect(cell.querySelector(".avatar")).toHaveTextContent(/^ON$/);
   });
 
+  it("fall back from a blank name to the trimmed address", () => {
+    renderCell("name", {
+      ...lead,
+      full_name: " ",
+      email: "  buyer@example.test  ",
+    });
+    expect(screen.getByText("buyer@example.test").textContent).toBe(
+      "buyer@example.test",
+    );
+  });
+
   it("show the tags a lead is filed under", () => {
     renderCell("tags");
     expect(screen.getByTestId("cell").textContent).toContain("Product A");

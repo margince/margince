@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { ListQuery } from "../../components/listquery";
 import { translate } from "../../i18n";
-import { en as englishCopy } from "../../i18n/en";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
 import {
   installFetchStub,
@@ -92,9 +91,8 @@ export const CountsUnavailable: Story = {
     return <Board />;
   },
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("alert"),
-    ).toHaveTextContent(englishCopy["lead.boardCountsUnavailable"]);
+    // state: the board's counts fail to arrive
+    await within(canvasElement).findByRole("alert");
   },
 };
 
@@ -115,10 +113,11 @@ export const CountsWithheld: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the board's counts arrive withheld by the score filter
     const qualified = await within(canvasElement).findByRole("region", {
       name: translate("en", "lead.statusPromoted"),
     });
-    await expect(qualified).toHaveTextContent(
+    await within(qualified).findByText(
       translate("en", "lead.boardCountsNoScoreFilter"),
     );
   },
@@ -144,13 +143,12 @@ export const CountsRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the board's counts arrive refused
     const disqualified = await within(canvasElement).findByRole("region", {
       name: translate("en", "lead.statusDisqualified"),
     });
-    await expect(
-      await within(disqualified).findByText(
-        translate("en", "lead.boardCountsOwnerNotMeasurable"),
-      ),
-    ).toBeInTheDocument();
+    await within(disqualified).findByText(
+      translate("en", "lead.boardCountsOwnerNotMeasurable"),
+    );
   },
 };

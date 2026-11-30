@@ -126,6 +126,7 @@ export const ReadOnly: Story = { render: story(false) };
 export const RemoveDropsBand: Story = {
   render: story(true),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu by presses, and fades in
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for Q3 proposal for Nordwind Logistics",
@@ -133,12 +134,12 @@ export const RemoveDropsBand: Story = {
     );
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      page.getByRole("button", {
+      await page.findByRole("button", {
         name: englishCopy["settings.voice.removeSource"],
       }),
     );
     const dialog = within(await page.findByRole("dialog"));
-    const drop = dialog.getByText(
+    const drop = await dialog.findByText(
       "Removing this lowers the voice from good to thin.",
     );
     await waitFor(() => expect(drop).toBeVisible());

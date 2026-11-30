@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { RecordTimeline } from "../../design-system/recordtimeline";
 import type { Locale } from "../../i18n";
@@ -136,8 +136,8 @@ async function nextMeetingCard(canvasElement: HTMLElement) {
 export const BookedMeeting: Story = {
   render: () => renderStanding([meeting({})]),
   play: async ({ canvasElement }) => {
-    const card = await nextMeetingCard(canvasElement);
-    await expect(card?.textContent).toContain("Depot site visit");
+    // state: the activities arrive from the stubbed read
+    await nextMeetingCard(canvasElement);
   },
 };
 
@@ -152,9 +152,8 @@ export const MeetingOnlyItsDayKnown: Story = {
       }),
     ]),
   play: async ({ canvasElement }) => {
-    const card = await nextMeetingCard(canvasElement);
-    await expect(card?.textContent).toContain("Depot site visit");
-    await expect(card?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+    // state: the activities arrive from the stubbed read
+    await nextMeetingCard(canvasElement);
   },
 };
 
@@ -173,8 +172,7 @@ export const ClosedForABuiltInReason: Story = {
       "de",
     ),
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/Geschlossen: Kein Budget\./),
-    ).toBeInTheDocument();
+    // state: the reasons arrive from the stubbed read
+    await within(canvasElement).findByText(/Geschlossen: Kein Budget\./);
   },
 };

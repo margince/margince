@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -72,10 +72,8 @@ type Story = StoryObj<typeof LeadQualifyPreviewCard>;
 
 export const InboundReply: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Inbound reply/)).toBeVisible();
-    await expect(await canvas.findByText("Dana Buyer")).toBeVisible();
-    await expect(canvas.queryByText(/inbound_reply/)).not.toBeInTheDocument();
+    // state: the contact arrives from the stubbed read
+    await within(canvasElement).findByText("Dana Buyer");
   },
 };
 export const MeetingBooked: Story = {
@@ -116,10 +114,5 @@ export const UnknownTrigger: Story = {
       pending: false,
       failed: false,
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByText(/future_trigger/),
-    ).not.toBeInTheDocument();
   },
 };

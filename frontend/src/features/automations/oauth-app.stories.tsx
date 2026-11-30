@@ -214,7 +214,13 @@ export const LongAddressesPhone: Story = {
       <OAuthAppCard provider="google" />
     </Served>
   ),
-  play: openRedirects,
+  play: async ({ canvasElement }) => {
+    // state: the folded addresses open on a press
+    await openRedirects({ canvasElement });
+    await within(canvasElement).findByRole("button", {
+      name: "Copy Mailbox URI",
+    });
+  },
 };
 
 // The browser refuses the clipboard: the notice lands above the table, not in
@@ -232,6 +238,7 @@ export const CopyRefused: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the copy is pressed with the clipboard taken away
     // Put back afterwards: the catalog renders many stories in one page.
     const clipboard = stubClipboard("absent");
     try {

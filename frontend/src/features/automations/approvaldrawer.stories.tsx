@@ -49,6 +49,7 @@ function openRender() {
 }
 
 async function decisionOnScreen() {
+  // state: the drawer fills once the worklist read answers
   const drawer = await within(document.body).findByRole("dialog", {
     name: en["worklist.decision.title"],
   });
