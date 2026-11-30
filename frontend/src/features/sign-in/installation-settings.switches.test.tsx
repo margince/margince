@@ -1,8 +1,10 @@
 /** @vitest-environment happy-dom */
+import { QueryClient } from "@tanstack/react-query";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
 import { InstallationSettingsCard } from "./installation-settings";
 import {
   backendFor,
@@ -15,6 +17,16 @@ import {
 
 const SWITCH = "Show individual performance";
 
+// The session is seeded, so the switches are enabled for the editor from the
+// first render instead of after the /me read answers.
+function editorClient() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(["me"], meFixture({ allow: SETTINGS_EDITOR }));
+  return client;
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -25,7 +37,7 @@ describe("the individual performance switch", () => {
     const user = userEvent.setup();
     const { fetchMock, patch } = backendFor(SETTINGS_EDITOR);
     vi.stubGlobal("fetch", fetchMock);
-    render(<InstallationSettingsCard part="forecast" />);
+    render(<InstallationSettingsCard part="forecast" />, editorClient());
 
     const control = await screen.findByRole("switch", { name: SWITCH });
     expect(control.getAttribute("aria-checked")).toBe("true");
@@ -94,7 +106,7 @@ describe("the individual performance switch", () => {
       ],
     });
     vi.stubGlobal("fetch", fetchMock);
-    render(<InstallationSettingsCard part="forecast" />);
+    render(<InstallationSettingsCard part="forecast" />, editorClient());
 
     const control = await screen.findByRole("switch", { name: SWITCH });
     await user.click(control);
@@ -117,7 +129,7 @@ describe("a refused calling switch", () => {
       ],
     });
     vi.stubGlobal("fetch", fetchMock);
-    render(<InstallationSettingsCard />);
+    render(<InstallationSettingsCard />, editorClient());
 
     const whatsapp = await screen.findByRole("switch", {
       name: englishCopy["installationSettings.callWhatsApp"],
