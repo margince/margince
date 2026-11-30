@@ -39,8 +39,8 @@ type PresetRungState struct {
 	FallbackVerdict string
 }
 
-// PresetReadiness is every task the corpus certifies, with its scenarios and
-// its readiness rows. Stamping a task builds each scenario's request, so a
+// PresetReadiness holds the scenarios and readiness rows of the tasks the
+// corpus certifies. Stamping a task builds each scenario's request, so a
 // caller reading several presets stamps once and reads every preset from it.
 type PresetReadiness struct {
 	tasks     []ai.Task
