@@ -14,12 +14,17 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // The lane's own fixture, so a broken one fails here and not in a paid run.
 func laneFixture(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "e2e", "llm", "fakechat.json"))
+	path := filepath.Join("..", "..", "..", "e2e", "llm", "fakechat.json")
+	if err := gatekit.DeclareInputs(os.Getenv, path); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
