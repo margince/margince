@@ -44,8 +44,10 @@ func seedBusyAccount(ctx context.Context, t *testing.T, tx pgx.Tx, busy ids.UUID
 	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE seeded_scale (busy_mails int, busy_employees int, quiet_mails int, quiet_employees int)`); err != nil {
 		t.Fatalf("seeding the busy account: %v", err)
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO seeded_scale VALUES ($1, $2, $3, $4)`,
-		scale.busyMails, scale.busyEmployees, scale.quietMails, scale.quietEmployees); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO seeded_scale VALUES (@busy_mails, @busy_employees, @quiet_mails, @quiet_employees)`, pgx.NamedArgs{
+		"busy_mails": scale.busyMails, "busy_employees": scale.busyEmployees,
+		"quiet_mails": scale.quietMails, "quiet_employees": scale.quietEmployees,
+	}); err != nil {
 		t.Fatalf("seeding the busy account: %v", err)
 	}
 	// The last-activity and link-ceiling triggers recompute an account per
