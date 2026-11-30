@@ -175,36 +175,47 @@ describe("saved views", () => {
   });
 
   it("drops a view whose stored state cannot be read", async () => {
-    const fetched = vi.fn(async () =>
-      jsonResponse({
-        data: [
-          // A row from an older build, or one written by hand: required by
-          // the contract, absent here. A tab that restores nothing is worse
-          // than no tab. Reading it must not take the list screen down.
-          {
-            id: "v-2",
-            owner_id: "u-1",
-            resource: "companies",
-            name: "No query at all",
-            version: 1,
-          },
-          {
-            id: "v-3",
-            owner_id: "u-1",
-            resource: "companies",
-            name: "A query with no list state",
-            version: 1,
-            query: {},
-          },
-        ],
-        page: { next_cursor: null, has_more: false },
-      }),
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: [
+            {
+              id: "v-1",
+              owner_id: "u-1",
+              resource: "companies",
+              name: "Readable",
+              version: 1,
+              query: { list: { q: "", sort: "", filters: {} } },
+            },
+            // A row from an older build, or one written by hand: required by
+            // the contract, absent here. A tab that restores nothing is worse
+            // than no tab. Reading it must not take the list screen down.
+            {
+              id: "v-2",
+              owner_id: "u-1",
+              resource: "companies",
+              name: "No query at all",
+              version: 1,
+            },
+            {
+              id: "v-3",
+              owner_id: "u-1",
+              resource: "companies",
+              name: "A query with no list state",
+              version: 1,
+              query: {},
+            },
+          ],
+          page: { next_cursor: null, has_more: false },
+        }),
+      ),
     );
-    vi.stubGlobal("fetch", fetched);
     wrap(<Tabs />);
-    await waitFor(() => expect(fetched).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
-    expect(screen.queryByRole("listitem")).toBeNull();
+    // The readable row comes from the same response, so once it draws the
+    // malformed rows have been read as well.
+    await screen.findByText(/^Readable\|/);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("reads an unreadable row as absent rather than throwing", () => {
