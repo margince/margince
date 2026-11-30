@@ -13,6 +13,7 @@ package compose
 // agreeing with.
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -27,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -432,3 +434,18 @@ func (p attentionPins) PinnedRows(ctx context.Context) (map[attention.RowRef]boo
 	}
 	return out, nil
 }
+
+// newAttentionService is the feed at its production scan bounds.
+func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
+}
+
+// laneScanCaps lowers the feed's scan bounds, so a test crosses one by seeding a
+// few rows past it rather than the whole production bound. Zero keeps the constant.
+type laneScanCaps struct {
+	slipping, decayCandidates, decayPages, decisionCensus int
+}
+
+func (c laneScanCaps) slippingLimit() int  { return cmp.Or(c.slipping, slippingScanLimit) }
+func (c laneScanCaps) decayPage() int      { return cmp.Or(c.decayCandidates, decayCandidateCap) }
+func (c laneScanCaps) decayPageCount() int { return cmp.Or(c.decayPages, decayCandidatePages) }

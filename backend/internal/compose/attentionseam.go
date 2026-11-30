@@ -12,7 +12,6 @@ package compose
 // become a second place where a decision's rules live.
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -195,21 +194,6 @@ func newAttentionHandlers(pool *pgxpool.Pool, svc *approvals.Service) attention.
 func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
 	return newAttentionService(pool, svc, now)
 }
-
-// newAttentionService is the feed at its production scan bounds.
-func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
-	return newAttentionServiceCapped(pool, svc, now, laneScanCaps{})
-}
-
-// laneScanCaps lowers the feed's scan bounds, so a test crosses one by seeding a
-// few rows past it rather than the whole production bound. Zero keeps the constant.
-type laneScanCaps struct {
-	slipping, decayCandidates, decayPages, decisionCensus int
-}
-
-func (c laneScanCaps) slippingLimit() int  { return cmp.Or(c.slipping, slippingScanLimit) }
-func (c laneScanCaps) decayPage() int      { return cmp.Or(c.decayCandidates, decayCandidateCap) }
-func (c laneScanCaps) decayPageCount() int { return cmp.Or(c.decayPages, decayCandidatePages) }
 
 // newAttentionServiceCapped binds every lane to the module that owns what it shows.
 //
