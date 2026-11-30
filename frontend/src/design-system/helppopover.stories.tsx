@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { HelpPopover } from "./helppopover";
 
 const meta: Meta<typeof HelpPopover> = {
@@ -28,15 +28,15 @@ function render() {
 export const Opened: Story = {
   render,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // state: the panel is drawn only once the trigger is pressed
     await userEvent.click(
-      canvas.getByRole("button", { name: "About the signing secret" }),
+      within(canvasElement).getByRole("button", {
+        name: "About the signing secret",
+      }),
     );
-    await expect(
-      await within(document.body).findByText(
-        "Margince signs every delivery with this secret.",
-      ),
-    ).toBeTruthy();
+    await within(document.body).findByText(
+      "Margince signs every delivery with this secret.",
+    );
   },
 };
 
