@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { userEvent, within } from "storybook/test";
+import { userEvent, waitFor, within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { bookingConnection, bookingProfile } from "../../testing/book.testkit";
 import { jsonResponse } from "../../testing/story-utils";
@@ -68,12 +68,15 @@ export const ConnectRefusal: Story = {
     "POST /connectors/graphcal/connect": refused,
   }),
   play: async ({ canvasElement }) => {
-    // state: Connect is pressed, and the server refuses
+    // state: Connect is pressed once the connectors have loaded, and the server refuses
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: /Connect/ }),
-    );
-    await canvas.findByRole("alert");
+    const connect = await canvas.findByRole("button", { name: /Connect/ });
+    // The verb shows before the connectors read lands, and a press then goes to
+    // Connections instead; pressing again reaches the vendor once it has.
+    await waitFor(async () => {
+      await userEvent.click(connect);
+      await canvas.findAllByRole("alert", undefined, { timeout: 500 });
+    });
   },
 };
 
