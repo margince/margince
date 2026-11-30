@@ -4,7 +4,7 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
@@ -280,6 +280,31 @@ describe("a deal's outcome", () => {
       1,
     );
   });
+
+  it("stands as a flag for a won deal too", () => {
+    const { container } = render(
+      <StandingTimeline
+        label="Brandt over time"
+        asOf="2026-08-13T09:00:00Z"
+        record={UTC_ZONE}
+        events={[
+          { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
+          {
+            key: "c",
+            at: "2026-08-05T15:00:00Z",
+            title: "Won",
+            kind: "end",
+            outcome: "won",
+          },
+        ]}
+      />,
+    );
+
+    expect(container.querySelector(".standing-timeline-flag")).toHaveAttribute(
+      "data-outcome",
+      "won",
+    );
+  });
 });
 
 describe("a date far ahead", () => {
@@ -538,5 +563,25 @@ describe("the zoom", () => {
     });
 
     expect(fetchNextPage).not.toHaveBeenCalled();
+  });
+});
+
+describe("the events on the line", () => {
+  it("lists each event as one item, and the gap as none", () => {
+    render(
+      <StandingTimeline
+        label="Brandt over time"
+        asOf="2026-08-13T09:00:00Z"
+        record={UTC_ZONE}
+        events={[
+          ...events,
+          { key: "w", at: "2026-08-20", title: "Walkthrough", kind: "ahead" },
+        ]}
+        gap={{ from: "2026-08-01", title: "12 days", sub: "no reply" }}
+      />,
+    );
+
+    const list = screen.getByRole("list", { name: "Brandt over time" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   });
 });

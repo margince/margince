@@ -151,6 +151,38 @@ describe("the door says Open, or View records for records in place", () => {
     expect(container.querySelector(".stat-card-arrow")).toBeNull();
   });
 
+  it("states whether a door that opens a chart is the one showing", () => {
+    render(
+      <LocaleProvider initial="en">
+        <StatCard
+          label="Sales won"
+          value="€420,000"
+          opens="chart"
+          pressed
+          onOpen={() => {}}
+        />
+        <StatCard
+          label="Won + Likely deals"
+          value="€760,000"
+          opens="chart"
+          pressed={false}
+          onOpen={() => {}}
+        />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen
+        .getByRole("button", { description: "Sales won" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { description: "Won + Likely deals" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
   it("keeps Open on a link, which always goes to a page", () => {
     render(
       <LocaleProvider initial="en">
