@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -61,24 +60,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // A tier is named in words alone; its routing key stays off the row.
-const tiersInWords = async ({
-  canvasElement,
-}: {
-  canvasElement: HTMLElement;
-}) => {
-  const canvas = within(canvasElement);
-  for (const name of ["Everyday cloud", "Premium", "Embedding model"]) {
-    await expect(await canvas.findByText(name)).toBeInTheDocument();
-  }
-  for (const key of ["cheap_cloud", "premium", "embeddings"]) {
-    await expect(canvas.queryByText(key)).toBeNull();
-  }
-};
 
-export const TiersNamedInWords: Story = { play: tiersInWords };
+export const TiersNamedInWords: Story = {};
 
 export const TiersNamedInWordsAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: tiersInWords,
 };

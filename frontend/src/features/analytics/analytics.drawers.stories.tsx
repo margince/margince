@@ -21,6 +21,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 const ready = async () => {
+  // state: the drawer's chunk loads on demand, so no dialog exists until it resolves
   await within(document.body).findByRole("dialog");
 };
 export const Evidence: Story = {

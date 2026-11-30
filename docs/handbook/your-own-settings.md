@@ -345,6 +345,7 @@ The tabs, in order:
   captured and never creates a contact.
 - **LinkedIn**: import your **LinkedIn connections** from Connections.csv, set your LinkedIn profile URL, and see which companies on file you know someone at.
 - **Other accounts**: services an add-on connects with your own credential, shown only where the installation has such an add-on.
+- **Messenger**: your sign-in to the messaging service your company chose. It authorizes Messenger to send as you.
 - **Activity**: what your connected mail turned into. See below.
 
 **Overnight preparation**, on **Account**, says whether Margince prepares your Morning brief overnight.

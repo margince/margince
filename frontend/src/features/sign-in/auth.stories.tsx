@@ -376,6 +376,7 @@ export const ResetLink: Story = {
 export const ResetLinkSpent: Story = {
   render: () => <ResetStory failure={401} />,
   play: async ({ canvasElement }) => {
+    // state: the verdict answers only a real submit, so no arg reaches it
     await submitNewPassword(canvasElement);
     await within(canvasElement).findByRole("button", {
       name: englishCopy["auth.requestNewLink"],
@@ -391,6 +392,7 @@ export const ResetLinkSpent: Story = {
 export const ResetPasswordRefused: Story = {
   render: () => <ResetStory failure={422} />,
   play: async ({ canvasElement }) => {
+    // state: the verdict answers only a real submit, so no arg reaches it
     await submitNewPassword(canvasElement);
     await within(canvasElement).findByText(/the password was refused/i);
   },
@@ -403,6 +405,7 @@ export const ResetPasswordRefused: Story = {
 export const ResetRateLimited: Story = {
   render: () => <ResetStory failure={429} />,
   play: async ({ canvasElement }) => {
+    // state: the verdict answers only a real submit, so no arg reaches it
     await submitNewPassword(canvasElement);
     await within(canvasElement).findByText(/too many/i);
   },
@@ -422,6 +425,7 @@ export const ResetRateLimited: Story = {
 export const ResetServerFault: Story = {
   render: () => <ResetStory failure="transport" />,
   play: async ({ canvasElement }) => {
+    // state: the verdict answers only a real submit, so no arg reaches it
     await submitNewPassword(canvasElement);
     await within(canvasElement).findByText(/the link is still valid/i);
   },
@@ -465,7 +469,10 @@ async function passPasswordStep(canvasElement: HTMLElement) {
  * authenticator code or a recovery code, and a way back. */
 export const SecondFactor: Story = {
   render: () => <SecondFactorStory />,
-  play: async ({ canvasElement }) => passPasswordStep(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the code step opens only after the password step answers
+    await passPasswordStep(canvasElement);
+  },
 };
 
 /** 401: a wrong code and an expired challenge are one answer, so the copy
@@ -473,6 +480,7 @@ export const SecondFactor: Story = {
 export const SecondFactorRefused: Story = {
   render: () => <SecondFactorStory refuse />,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a typed code, so no arg reaches it
     await passPasswordStep(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Code"), "000000{enter}");

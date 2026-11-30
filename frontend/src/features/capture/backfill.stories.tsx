@@ -157,6 +157,7 @@ export const RestartAfterCancel: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the new import's estimate arrives once Start a new import is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Start a new import/ }),
@@ -219,6 +220,7 @@ export const Narrowing: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once the start is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

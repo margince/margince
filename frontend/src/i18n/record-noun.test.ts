@@ -403,18 +403,14 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "messenger.participantScopes",
     "messenger.noTeam",
     "messenger.failureReview",
-    "messenger.failureAuthorization",
     "messenger.viewAudience",
     "messenger.audienceChanged",
     "messenger.reviewAudience",
     "messenger.useAudience",
     "messenger.externalAudience",
     "channelPreview.loading",
-    "channelPreview.audience",
-    "channelPreview.excluded",
     "channelHandoff.help",
     "channelHandoff.owner",
-    "channelLink.audienceNeedsReview",
 
     // "Người tổ chức" is the meeting's organizer, a person.
     "meetingChange.line.details",

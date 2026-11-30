@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
+import { fn } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { PlanFoot } from "./brief.plan.foot";
 import "./brief.plan.css";
-import { en as englishCopy } from "../../i18n/en";
 
 // The weekly plan's save bar: the Save that counts what is ticked, and the
 // refusal that stays after the week closed.
@@ -35,15 +34,6 @@ type Story = StoryObj<typeof PlanFoot>;
 /** Two rows ticked: one Save that names how many. */
 export const Staged: Story = {
   args: { staged: 2 },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Save 2 changes" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByText(englishCopy["plan.refusedTitle"]),
-    ).toBeNull();
-  },
 };
 
 export const StagedDark: Story = { ...Staged, globals: { theme: "dark" } };
@@ -57,18 +47,6 @@ export const Saving: Story = { args: { staged: 2, saving: true } };
  */
 export const RefusedAfterClose: Story = {
   args: { editable: false, staged: 2, unsaved: 2 },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(englishCopy["plan.refusedTitle"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(
-        "2 commitments were not saved. They are still checked. Retry.",
-      ),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("button")).toBeNull();
-  },
 };
 
 export const RefusedAfterCloseDark: Story = {

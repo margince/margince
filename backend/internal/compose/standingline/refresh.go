@@ -74,12 +74,55 @@ func (r *Refresher) Refresh(ctx context.Context, activityID ids.ActivityID) erro
 // check rewrites one record's line when its newest activities moved and the
 // model says the shown line no longer holds.
 func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingRecord, lang string) error {
+	read, err := r.read(ctx, record, lang)
+	if err != nil || read.fingerprint == "" || (read.found && read.shown == read.fingerprint) {
+		return err
+	}
+	answer, err := Write(ai.WithSubject(ctx, ids.Ref{Type: record.EntityType, ID: record.EntityID}, ""), r.lane, read.input, lang)
+	if err != nil {
+		return fmt.Errorf("check the status line of a %s: %w", record.EntityType, err)
+	}
+	if answer.Text == "" {
+		// Kept, or too little to say: the line stands and this input is read.
+		return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
+			return generatedsummary.TouchStandingLineTx(ctx, tx, record, read.fingerprint)
+		})
+	}
+	evidence := make([]ids.UUID, len(answer.Cited))
+	for i, cited := range answer.Cited {
+		parsed, err := ids.Parse(cited)
+		if err != nil {
+			return fmt.Errorf("cite an activity in a status line: %w", err)
+		}
+		evidence[i] = parsed
+	}
+	return generatedsummary.SaveStandingLine(ctx, r.pool, record, generatedsummary.StandingLine{
+		Text: answer.Text, Evidence: evidence, Language: lang,
+		Fingerprint: read.fingerprint, WrittenAt: r.now().UTC(),
+	}, func(ctx context.Context) (string, error) {
+		again, err := r.read(ctx, record, lang)
+		return again.fingerprint, err
+	})
+}
+
+// reading is a record's newest activities beside the line it shows now. Its
+// fingerprint is empty when there is nothing recent to write a line from.
+type reading struct {
+	input       Input
+	fingerprint string
+	shown       string
+	found       bool
+}
+
+// read gathers what a line is written from. The save runs it again, so both
+// derive the fingerprint the same way.
+func (r *Refresher) read(ctx context.Context, record generatedsummary.StandingRecord, lang string) (reading, error) {
 	limit := listedActivities
 	rows, _, err := r.activities.ListActivities(ctx, activities.ListActivitiesInput{
 		EntityType: &record.EntityType, EntityID: &record.EntityID, Limit: &limit,
 	})
 	if err != nil {
-		return err
+		return reading{}, err
 	}
 	var shown generatedsummary.StandingLine
 	var found bool
@@ -87,36 +130,12 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 		shown, found, err = generatedsummary.ReadStandingLineTx(ctx, tx, record)
 		return err
 	}); err != nil {
-		return err
+		return reading{}, err
 	}
 	in := FromActivities(record.EntityType, shown.Text, rows)
 	if len(in.Recent) == 0 {
-		return nil
+		return reading{}, nil
 	}
 	fingerprint, err := Fingerprint(in, r.routingVersion(), lang)
-	if err != nil || (found && shown.Fingerprint == fingerprint) {
-		return err
-	}
-	answer, err := Write(ai.WithSubject(ctx, ids.Ref{Type: record.EntityType, ID: record.EntityID}, ""), r.lane, in, lang)
-	if err != nil {
-		return fmt.Errorf("check the status line of a %s: %w", record.EntityType, err)
-	}
-	return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
-		if answer.Text == "" {
-			// Kept, or too little to say: the line stands and this input is read.
-			return generatedsummary.TouchStandingLineTx(ctx, tx, record, fingerprint)
-		}
-		evidence := make([]ids.UUID, len(answer.Cited))
-		for i, cited := range answer.Cited {
-			parsed, err := ids.Parse(cited)
-			if err != nil {
-				return fmt.Errorf("cite an activity in a status line: %w", err)
-			}
-			evidence[i] = parsed
-		}
-		return generatedsummary.SaveStandingLineTx(ctx, tx, record, generatedsummary.StandingLine{
-			Text: answer.Text, Evidence: evidence, Language: lang,
-			Fingerprint: fingerprint, WrittenAt: r.now().UTC(),
-		})
-	})
+	return reading{input: in, fingerprint: fingerprint, shown: shown.Fingerprint, found: found}, err
 }

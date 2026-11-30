@@ -195,11 +195,14 @@ fi
 CREDENTIAL="$(llm_route_credential "$CANDIDATE" "$VIA")"
 
 WORK="$(mktemp -d)"
+FAKECHAT_PID=""
 cleanup() {
   if [[ "$KEEP" = "1" ]]; then
     echo "stack left up (DEV_SLUG=$SLUG); stop it with: make dev-stop DEV_SLUG=$SLUG"
+    if [[ -n "$FAKECHAT_PID" ]]; then echo "fake chat left up at ${E2E_LLM_FAKECHAT_URL:-?}; stop it with: kill $FAKECHAT_PID"; fi
   else
     (cd "$ROOT" && make dev-stop DEV_SLUG="$SLUG" >/dev/null 2>&1) || true
+    if [[ -n "$FAKECHAT_PID" ]]; then kill "$FAKECHAT_PID" 2>/dev/null || true; fi
   fi
   rm -rf "$WORK"
 }
@@ -239,6 +242,24 @@ COMMIT="$(cat "$STAMP_DIR/commit")"
 # (e2e/llm/calllog.py). A file outlives the restore before every run.
 CALL_LOG="$WORK/mcp-calls.jsonl"
 export MARGINCE_MCP_CALL_LOG="$CALL_LOG"
+
+# THE CHAT THE CHANNEL CASES LINK TO. A fake Dispact in native mode
+# (backend/tools/fakechat), serving e2e/llm/fakechat.json on a free loopback
+# port: the bot API and the admin's own account. A dev stack may call a
+# loopback chat. No case sees it until its setup step connects it, so a case
+# that never asks for a channel reads the world it always read.
+echo "==> starting the fake chat"
+(cd "$ROOT/backend/tools" && go build -o "$WORK/fakechat" ./fakechat) || exit 1
+"$WORK/fakechat" -fixture "$ROOT/e2e/llm/fakechat.json" -ready "$WORK/fakechat.url" 2>"$WORK/fakechat.log" &
+FAKECHAT_PID=$!
+for _ in $(seq 1 50); do
+  [[ -s "$WORK/fakechat.url" ]] && break
+  sleep 0.1
+done
+[[ -s "$WORK/fakechat.url" ]] || { echo "the fake chat did not start:" >&2; cat "$WORK/fakechat.log" >&2; exit 1; }
+E2E_LLM_FAKECHAT_URL="$(cat "$WORK/fakechat.url")"
+export E2E_LLM_FAKECHAT_URL
+echo "==> fake chat at $E2E_LLM_FAKECHAT_URL"
 
 echo "==> booting the $SLUG stack (never :8080)"
 # A previous run that was interrupted leaves its api holding :18081, and

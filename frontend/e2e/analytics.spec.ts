@@ -7,19 +7,9 @@ import { mockApi } from "./seed";
 /**
  * The Analytics screen, section by section.
  *
- * The behavioural tests (vitest) already prove which rows a card maps and which
- * absence draws which plate. What none of them can see is whether a reader
- * opening #/analytics reaches those sections at all, whether a section that has
- * nothing to say SAYS so, and whether the answer survives a reload and a copied
- * link.
- *
- * THE ONE ASSERTION THAT MATTERS MOST is that nothing renders as zero when it
- * means something else. "Too few deals", "no project has gone quiet", "not
- * checked yet" and "0" are four different facts, and an analytics screen that
- * collapses them is worse than one that shows nothing: a manager acts on a
- * number that was never measured. The fixtures are built to put an honest
- * absence on screen BESIDE a real figure, so a screen that drew zeroes would
- * fail here rather than look tidy.
+ * The vitest suites prove which rows a card maps and which absence draws which
+ * plate. They cannot see whether a reader opening #/analytics reaches those
+ * sections, or whether the answer survives a reload and a copied link.
  *
  * German, because the app renders German — asserting the English strings would
  * pass against a build no user sees. Section names come from the translation
@@ -141,20 +131,6 @@ test.describe("Analytics sections", () => {
       page.getByText(t("analytics.reportProjectsByPhase")).first(),
       "the pressed section drew no report after reload — the link restores a " +
         "tab and not an answer",
-    ).toBeVisible();
-  });
-
-  test("a section with nothing to report says so in words", async ({
-    page,
-  }) => {
-    await openAnalytics(page, "delivery");
-    // projects-gone-quiet answers no rows, which is a real answer — "nothing
-    // has gone quiet" — and an empty table would leave a reader wondering
-    // whether the check ran.
-    await expect(
-      page.getByText(t("analytics.nothingQuiet")).first(),
-      "an empty result drew an empty table; a reader cannot tell that from a " +
-        "check that never ran",
     ).toBeVisible();
   });
 

@@ -676,12 +676,12 @@ func assertAICertPresetsMatchTheReport(t *testing.T, presets []aiCertPreset,
 	corpus []aicert.Scenario, census *aitasks.Registry, records []aicert.Record,
 ) {
 	t.Helper()
+	readiness, err := aicert.ReadPresetReadiness(context.Background(), corpus, census, records)
+	if err != nil {
+		t.Fatalf("stamping the corpus as the report does: %v", err)
+	}
 	for _, p := range presets {
-		rungs, err := aicert.PresetRungs(context.Background(), p.routing(), corpus, census, records)
-		if err != nil {
-			t.Fatalf("reading preset %s as the report does: %v", p.File, err)
-		}
-		for _, problem := range presetReportDisagreements(p, rungs) {
+		for _, problem := range presetReportDisagreements(p, aicert.PresetRungs(p.routing(), readiness)) {
 			t.Error(problem)
 		}
 	}

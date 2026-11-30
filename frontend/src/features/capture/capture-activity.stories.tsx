@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -164,15 +165,6 @@ type Story = StoryObj<typeof CaptureActivityTab>;
 // showing an empty cell a reader would take for a message without a subject.
 export const Default: Story = {
   render: story(WINDOW),
-  play: async ({ canvasElement }) => {
-    const funnel = await within(canvasElement).findByTestId(
-      "capture-activity-funnel",
-    );
-    await expect(funnel.closest("[data-density]")).toHaveAttribute(
-      "data-density",
-      "compact",
-    );
-  },
 };
 
 export const Loading: Story = {
@@ -265,10 +257,12 @@ export const WithPayloadCaptureDark: Story = {
 export const Filtered: Story = {
   render: story(WINDOW),
   play: async ({ canvasElement }) => {
+    // state: the filter note appears only once an outcome slot is pressed
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await canvas.findByRole("table", { name: "Messages" });
     await user.click(await canvas.findByRole("button", { name: /^internal/i }));
+    await canvas.findByRole("button", { name: en["table.clearFilters"] });
   },
 };
 

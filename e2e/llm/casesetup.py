@@ -352,12 +352,66 @@ def service_pipeline(admin):
         raise SetupFault(f"creating the {SERVICE_PIPELINE} pipeline answered {created}")
 
 
+# THE FAKE CHAT, connected per case. scripts/e2e-llm.sh serves
+# e2e/llm/fakechat.json as a native-mode Dispact and names its address here; the
+# world reset after the case takes the connection away again, so a case that
+# never asks for a channel reads the world it always read.
+FAKECHAT_URL_ENV = "E2E_LLM_FAKECHAT_URL"
+FAKECHAT_ADMIN_TOKEN = "pat_e2e_admin"
+
+
+def _deal_named(admin, name):
+    """The id of the one seeded deal of that whole name. /deals takes no q, so
+    the step reads its pages and matches the name from the rows."""
+    found, cursor = [], ""
+    for _ in range(20):
+        page = admin.call("GET", "/deals?limit=100" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else ""))
+        found += [row["id"] for row in page.get("data", []) if row.get("name") == name]
+        cursor = (page.get("page") or {}).get("next_cursor") or ""
+        if not cursor:
+            break
+    if len(found) != 1:
+        raise SetupFault(f"the seed holds {len(found)} deals named {name!r}, not one")
+    return found[0]
+
+
+def dispact_connected(admin):
+    """The fake Dispact as the installation's bot, and the admin's own account in it."""
+    address = os.environ.get(FAKECHAT_URL_ENV, "")
+    if not address:
+        raise SetupFault(f"{FAKECHAT_URL_ENV} names no fake chat; scripts/e2e-llm.sh starts one")
+    admin.call("POST", "/channel-connections", {"provider": "dispact", "botToken": "gwapp_e2e", "address": address})
+    admin.call("POST", "/messenger/dispact/credential", {"personal_token": FAKECHAT_ADMIN_TOKEN})
+
+
+def _linked(admin, deal, channel):
+    dispact_connected(admin)
+    deal_id = _deal_named(admin, deal)
+    state = admin.call("POST", f"/channel-links/deal/{deal_id}",
+                       {"mode": "existing", "channel": channel, "summarize_history": False})
+    if state.get("state") != "linked":
+        raise SetupFault(f"linking {deal!r} to #{channel} answered {state}")
+
+
+def dispact_reply_linked(admin):
+    """Reply Deutschland Verlängerung already linked to #reply-renewal."""
+    _linked(admin, "Reply Deutschland Verlängerung", "reply-renewal")
+
+
+def dispact_vorort_linked(admin):
+    """Vorort Systeme Ausbau already linked to #vorort-ausbau: the link the user calls stuck."""
+    _linked(admin, "Vorort Systeme Ausbau", "vorort-ausbau")
+
+
 STEPS = {
     "acceptance_mail_on_the_company": acceptance_mail_on_the_company,
     "acceptance_mail_staged_for_the_project": acceptance_mail_staged_for_the_project,
     "call_already_logged": call_already_logged,
     "card_reviews_and_recap": card_reviews_and_recap,
     "contact_without_history": contact_without_history,
+    "dispact_connected": dispact_connected,
+    "dispact_reply_linked": dispact_reply_linked,
+    "dispact_vorort_linked": dispact_vorort_linked,
     "katrin_is_the_callers": katrin_is_the_callers,
     "fair_guests_tagged": fair_guests_tagged,
     "planted_mail": planted_mail,

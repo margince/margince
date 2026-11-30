@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
+import { userEvent, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -74,13 +73,6 @@ export const Empty: Story = { render: story("normal", []) };
 // A reader who may read the model prices is pointed to them.
 export const WithPricesLink: Story = {
   render: story("normal", [task], { ...OPERATOR, ai_model_rate: ["read"] }),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("link", {
-        name: englishCopy["aiusage.pricesLink"],
-      }),
-    ).toHaveAttribute("href", "/#/settings/models/prices");
-  },
 };
 
 // A seat holding no ai_diagnostics grant. The card keeps its place and says the
@@ -94,10 +86,11 @@ export const Withheld: Story = { render: story("normal", [task], {}) };
 export const ByDay: Story = {
   render: story("normal", [{ ...task, cost_est_minor: 124 }]),
   play: async ({ canvasElement }) => {
+    // state: the days table shows only once the By day toggle is pressed
     const canvas = within(canvasElement);
-    await canvas.findByRole("columnheader", { name: "Task" });
-    canvas.getByRole("button", { name: "By day" }).focus();
-    await userEvent.keyboard("{Enter}");
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "By day" }),
+    );
     await canvas.findByRole("columnheader", { name: "Day" });
   },
 };

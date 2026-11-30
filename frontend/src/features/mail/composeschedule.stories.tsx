@@ -26,6 +26,7 @@ export const Open: Story = {
     </StoryProviders>
   ),
   play: async () => {
+    // state: the menu opens when the reader presses the send options button
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["compose.sendOptions"],

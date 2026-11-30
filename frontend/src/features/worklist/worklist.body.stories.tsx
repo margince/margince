@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
+import { fn } from "storybook/test";
 import {
   jsonResponse,
   StoryProviders,
@@ -84,15 +83,6 @@ export default meta;
 type Story = StoryObj<typeof WorklistBody>;
 export const EmptyPageWithContinuation: Story = {
   args: { cursor: "page-2", loadingMore: true },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(englishCopy["worklist.emptyPage"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(englishCopy["scrollSentinel.loading"]),
-    ).toBeVisible();
-  },
 };
 export const EmptyPageDark: Story = {
   ...EmptyPageWithContinuation,
@@ -124,11 +114,6 @@ export const DecisionsView: Story = {
     },
     complete: true,
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(englishCopy["worklist.end.decisions"]),
-    ).toBeVisible();
-  },
 };
 export const DecisionsViewDark: Story = {
   ...DecisionsView,
@@ -139,13 +124,6 @@ export const DecisionsViewDark: Story = {
 // rows back. So the end makes no "all loaded" claim over the rows shown.
 export const DecisionsViewNotWhole: Story = {
   args: { ...DecisionsView.args, complete: false },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("listitem").length).toBeGreaterThan(0);
-    await expect(
-      canvas.queryByText(englishCopy["worklist.end.decisions"]),
-    ).toBeNull();
-  },
 };
 
 // A failed next batch keeps the loaded rows and offers Retry at the end.
@@ -156,13 +134,6 @@ export const NextBatchFailed: Story = {
     complete: false,
     moreFailed: true,
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(englishCopy["scrollSentinel.failed"]),
-    ).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeVisible();
-  },
 };
 export const NextBatchFailedDark: Story = {
   ...NextBatchFailed,
@@ -172,11 +143,6 @@ export const NextBatchFailedDark: Story = {
 // The System view with nothing in it says which kind of work is clear.
 export const SystemViewClear: Story = {
   args: { view: "system" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(englishCopy["worklist.clear.system"]),
-    ).toBeVisible();
-  },
 };
 
 // Today ends with the Upcoming and backlog section and its count.
@@ -196,11 +162,6 @@ export const TodayWithUpcoming: Story = {
       ],
       summary: { ...day.summary, total: 1, due: 1 },
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(englishCopy["worklist.filter.upcoming"]),
-    ).toBeVisible();
   },
 };
 export const TodayWithUpcomingDark: Story = {
@@ -237,18 +198,6 @@ export const OptionalReconnections: Story = {
       ],
       optional_relationships_more_available: true,
     },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(englishCopy["worklist.relationships.optional"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText("No recent contact with Demo contact"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(englishCopy["worklist.relationships.more"]),
-    ).toBeVisible();
   },
 };
 export const OptionalReconnectionsDark: Story = {

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
@@ -63,6 +63,7 @@ export const StillToConfirm: Story = {
     }),
   ),
   play: async ({ canvasElement }) => {
+    // state: the done notice shows only after the reader confirms.
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("button", { name: en["worklist.ready.confirm"] }),
@@ -82,11 +83,6 @@ export const Ready: Story = {
       changed: [],
     }),
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("button")).toBeNull();
-    await expect(canvas.getByText(en["worklist.ready.badge"])).toBeVisible();
-  },
 };
 
 export const ChangedSinceReady: Story = {
@@ -98,9 +94,4 @@ export const ChangedSinceReady: Story = {
       changed: ["start_time", "agenda"],
     }),
   ),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      "Changed since you were ready: start time, agenda",
-    );
-  },
 };

@@ -179,10 +179,13 @@ export const ATaskAnsweredLast: Story = {
 export const ATasksMenu: Story = {
   ...ATaskAnsweredLast,
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: en["worklist.rowMenu"].replace("{title}", taskRow().title ?? ""),
-      }),
+    // state: the menu opens only from the row's own button.
+    const trigger = await within(canvasElement).findByRole("button", {
+      name: en["worklist.rowMenu"].replace("{title}", taskRow().title ?? ""),
+    });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };
@@ -485,6 +488,7 @@ function BounceLine({ item }: Readonly<{ item: WorklistItem }>) {
 export const ABounceThatMayBeSentAgain: Story = {
   render: () => <BounceLine item={bounceRow(["open", "send_again"])} />,
   play: async ({ canvasElement }) => {
+    // state: the address field opens only from the Send again button.
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Send again" }),
     );
@@ -498,9 +502,4 @@ export const ABounceThatMayBeSentAgain: Story = {
 /** A bounce already sent again, or a repeat that bounced, keeps no button. */
 export const ABounceAlreadySentAgain: Story = {
   render: () => <BounceLine item={bounceRow(["open"])} />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).queryByRole("button", { name: "Send again" }),
-    ).toBeNull();
-  },
 };

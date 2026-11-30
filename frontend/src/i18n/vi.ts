@@ -203,7 +203,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trang chủ gom hóa đơn quá số ngày này ở cuối. Mặc định là 365 ngày. Tổng của công ty giữ nguyên.",
   "payments.ageRefusal": "Nhập số nguyên từ 1 đến 3.650 ngày.",
   "messenger.deliveryPending":
-    "Tin nhắn này vẫn đang được gửi. Kiểm tra biên nhận trước khi thử gửi lại.",
+    "Vẫn đang gửi. Kiểm tra trạng thái gửi trước khi thử lại.",
   "messenger.accessWorkspace":
     "Đây là kênh công khai. Đồng nghiệp chưa tham gia cũng có thể đọc.",
   "messenger.accessTeam": "Kênh của nhóm: cả nhóm đều có thể đọc.",
@@ -225,19 +225,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.teamMatches":
     "Tất cả thành viên được phân công đã xác minh đều có trong cuộc trò chuyện này.",
   "messenger.messageRequired": "Viết tin nhắn trước khi gửi.",
-  "channelDelivery.copyDetails": "Chi tiết bản sao ở nhà cung cấp",
+  "channelDelivery.copyDetails": "Bài đăng trước đây",
   "channelDelivery.review": "Lịch sử gửi",
   "channelDelivery.cardPaused": "Đã tạm dừng cập nhật thẻ tổng quan",
   "channelDelivery.cardPausedHelp":
-    "Chưa có xác nhận gửi thẻ tổng quan. Các cập nhật CRM đủ điều kiện khác vẫn có thể tiếp tục. Thẻ trước đó có thể vẫn còn trong kênh.",
+    "Tìm thẻ tổng quan trước đó trong kênh. Các bài đăng CRM khác vẫn có thể được gửi.",
   "channelDelivery.restart": "Tạo thẻ tổng quan mới",
   "channelDelivery.restartTitle": "Tạo một thẻ tổng quan mới",
   "channelDelivery.title": "Kiểm tra lần gửi chưa được xác nhận",
   "channelDelivery.skip": "Bỏ qua các lần thử lại này",
   "channelDelivery.restartWarning":
-    "Thẻ tổng quan trước đó có thể vẫn còn. Thao tác này tạo một thẻ mới và tiếp tục tự động cập nhật thẻ đó. Bản chưa được xác nhận sẽ không bị sửa hoặc xóa.",
+    "Thẻ trước đó có thể vẫn còn trong kênh. Thao tác này đăng thẻ mới và tiếp tục tự động cập nhật thẻ.",
   "channelDelivery.help":
-    "Kiểm tra kênh trước khi thử lại. Bản gửi trước vẫn có thể đến. Bỏ qua sẽ dừng thử lại các bản tin đã chọn.",
+    "Kiểm tra kênh trước khi thử lại. Bài đăng trước đó vẫn có thể xuất hiện.",
   "channelDelivery.linkChanged":
     "Kênh được liên kết đã thay đổi. Đóng phần kiểm tra này rồi mở lại.",
   "channelDelivery.reviewFirst":
@@ -249,9 +249,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelDelivery.updates_other": "Cập nhật CRM: {count}",
   "channelInstall.slackReader":
     "Bot Slack dùng chung đọc lịch sử kênh và trả lời bằng quyền riêng của bot. Thêm bot vào từng kênh được liên kết. Việc cấp quyền Messenger cá nhân là riêng biệt.",
-  "channelProfile.distribution": "Cách phân phối ứng dụng Slack",
+  "channelProfile.distribution": "Loại ứng dụng Slack",
   "channelProfile.declaration":
-    "Chọn cách phân phối ứng dụng này. Margince lưu thông tin bạn khai báo và giới hạn lịch sử được công bố khi cài đặt hoặc kết nối lại.",
+    "Chọn cách phân phối ứng dụng Slack. Margince dựa vào đó để áp dụng giới hạn đọc lịch sử của Slack.",
   "channelProfile.internal": "Ứng dụng Slack nội bộ",
   "channelProfile.marketplace": "Ứng dụng trên Slack Marketplace",
   "channelProfile.nonMarketplace":
@@ -260,9 +260,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelProfile.missing":
     "Chưa xác nhận giới hạn lịch sử cho bản cài đặt này.",
   "channelProfile.reconnect":
-    "Liên hệ quản trị viên để kết nối lại bot Slack dùng chung, xác nhận cách phân phối ứng dụng và duyệt các quyền bot được liệt kê. Thêm bot vào từng kênh được liên kết. Bản tóm tắt đầy đủ cần quyền truy cập đã xác nhận và giới hạn lịch sử được hỗ trợ.",
+    "Liên hệ quản trị viên để kết nối lại bot Slack, xác nhận loại ứng dụng và cấp quyền. Thêm bot vào từng kênh đã liên kết.",
   "channelProfile.unsupported":
-    "Ứng dụng này có giới hạn lịch sử thấp hơn. Không có bản tóm tắt tự động đầy đủ hoặc bản nháp kết quả tức thì. Messenger cá nhân phải đợi giữa các yêu cầu đọc; vẫn có thể gửi khi được phép.",
+    "Slack giới hạn tần suất ứng dụng đọc tin nhắn. Đã tắt tóm tắt kênh tự động. Đọc tin nhắn trong Messenger có thể mất thêm thời gian.",
   "channelProfile.limits":
     "Lịch sử: {history} yêu cầu/phút, {historyPage} tin nhắn/trang. Chuỗi: {replies} yêu cầu/phút, {repliesPage} tin nhắn/trang.",
   "channelProfile.provenance":
@@ -18233,18 +18233,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.pictureEdit": "Sửa ảnh đại diện",
   "account.pictureSaved": "Đã lưu ảnh",
   "account.pictureRemoved": "Đã gỡ ảnh",
-  "account.chatWhatsapp": "Tài khoản WhatsApp",
-  "account.chatTelegram": "Tài khoản Telegram",
-  "account.chatZalo": "Tài khoản Zalo",
+  "account.chatWhatsapp": "Tài khoản WhatsApp của bạn",
+  "account.chatTelegram": "Tài khoản Telegram của bạn",
+  "account.chatZalo": "Tài khoản Zalo của bạn",
+  "account.chatGroup": "Xác minh tài khoản chat của bạn để chuyển tiếp",
+  "account.chatGroupHelp":
+    "Khi bạn chuyển tiếp tin nhắn của khách đến tài khoản WhatsApp, Telegram hoặc Zalo của công ty, Margince cần biết tin chuyển tiếp đó đến từ bạn. Hãy xác nhận từng tài khoản của chính bạn một lần bằng mã. Sau đó Margince lưu tin đã chuyển tiếp cho khách. Việc xác nhận không kết nối tài khoản với Margince và không đồng bộ các cuộc chat của tài khoản đó.",
+  "account.chatAdminLink":
+    "Quản trị viên thiết lập các tài khoản của công ty (WhatsApp Business, Telegram Business và Zalo Official Account) tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin.",
+  "account.chatAdminOpen": "Mở Tài khoản nhắn tin",
   "account.chatZaloSubmissionHelp":
     "Tin nhắn bạn gửi đến OA công ty được xem là nội dung gửi về khách hàng. Trả lời câu hỏi về tác giả bằng thẻ liên hệ của khách hàng.",
   "account.chatHelp":
-    "Xác nhận tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
+    "Xác nhận rằng bạn chuyển tiếp từ tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
   "account.chatCode":
     "Trong 10 phút, hãy gửi mã này bằng tin nhắn từ tài khoản {network} của bạn đến tài khoản {network} của công ty: {code}",
   "account.chatWaiting":
     "Đang chờ mã. Hãy gửi mã từ tài khoản {network} của bạn đến tài khoản {network} của công ty, hoặc bắt đầu lại để nhận mã mới.",
-  "account.chatConfirmed": "Đã xác nhận: {account}",
+  "account.chatConfirmed": "Đã xác nhận để chuyển tiếp: {account}",
   "account.chatConfirm": "Xác nhận bằng mã",
   "account.chatRemove": "Gỡ",
   "account.chatRemoved": "Đã gỡ tài khoản",
@@ -25257,10 +25263,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.sendProblem": "Chưa xác nhận được tin nhắn",
   "messenger.failed": "Tin nhắn chưa được gửi. Bản nháp vẫn còn đây.",
   "messenger.checkDelivery":
-    "Chưa xác nhận việc gửi. Kiểm tra biên nhận trước khi gửi lại.",
-  "messenger.checkReceipt": "Kiểm tra biên nhận",
+    "Kiểm tra cuộc trò chuyện trước khi gửi lại. Tin nhắn có thể đã xuất hiện.",
+  "messenger.checkReceipt": "Kiểm tra trạng thái gửi",
   "messenger.sent": "Đã gửi",
-  "messenger.accepted": "Dịch vụ đã nhận",
+  "messenger.accepted": "Đã gửi đến ứng dụng nhắn tin",
   "messenger.send": "Gửi",
   "messenger.audienceUnknown":
     "Không xác minh được toàn bộ người nhận. Chưa thể gửi.",
@@ -25290,10 +25296,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.deleted": "Tin nhắn đã xóa",
   "messenger.edited": "Đã sửa",
   "messenger.failureAccess":
-    "Kiểm tra quyền truy cập cuộc trò chuyện và quyền ứng dụng. Quản trị viên có thể cần cấp lại sự đồng ý.",
+    "Kiểm tra quyền truy cập trong ứng dụng nhắn tin. Có thể cần quản trị viên cấp lại quyền cho ứng dụng.",
   "messenger.slackPlan":
-    "Xác nhận cách phân phối ứng dụng Slack. Gói đọc này cũng áp dụng cho Messenger cá nhân khi không có bot dùng chung.",
-  "messenger.chooseSlackPlan": "Chọn cách phân phối ứng dụng thực tế",
+    "Loại ứng dụng Slack quyết định tần suất Messenger có thể đọc tin nhắn, kể cả khi không có bot dùng chung.",
+  "messenger.chooseSlackPlan": "Chọn loại ứng dụng Slack",
   "messenger.disconnectServiceBody":
     "Ngắt kết nối dịch vụ này và các tài khoản cá nhân, đồng thời kết thúc liên kết kênh. Lịch sử được giữ lại. Chọn dịch vụ trước khi kết nối lại.",
   "messenger.loading": "Đang tải cuộc trò chuyện…",
@@ -25301,7 +25307,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.more": "Tải thêm",
 
   "messenger.connect": "Kết nối tài khoản của tôi",
-  "messenger.settings": "Cài đặt dịch vụ nhắn tin",
+  "messenger.settings": "Đăng nhập Messenger",
   "messenger.connectProblem": "Chưa thể bắt đầu kết nối tài khoản",
   "oauthApp.slack.title": "Ứng dụng Slack",
   "oauthApp.slack.sub": "Ứng dụng cho tính năng nhắn tin Slack qua API.",
@@ -25311,7 +25317,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.slack.clientIdPlaceholder": "ID ứng dụng khách Slack",
   "oauthApp.slack.removeConfirmTitle": "Xóa ứng dụng Slack?",
   "oauthApp.slack.removeConfirmBody":
-    "Tài khoản người tham gia cần ứng dụng này để kết nối và gia hạn quyền.",
+    "Mọi người cần ứng dụng này để kết nối hoặc cấp lại quyền truy cập tài khoản Slack.",
   "oauthApp.slack.save": "Lưu ứng dụng Slack",
   "oauthApp.slack.removeSecret": "Bí mật ứng dụng đã lưu sẽ bị xóa.",
   "oauthApp.slack.removeUsedBy":
@@ -25334,7 +25340,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.slack.step1Link": "Mở bảng quản lý ứng dụng Slack",
   "oauthApp.drawer.slack.scopesTitle": "Cho phép người tham gia nhắn tin",
   "oauthApp.drawer.slack.scopesBody":
-    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị ở Dịch vụ nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
+    "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
   "oauthApp.drawer.slack.pasteBody":
     "Dán ID ứng dụng khách và bí mật từ Basic Information. Bí mật được mã hóa sau khi lưu.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
@@ -25342,12 +25348,23 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",
   "messenger.disconnectBody":
     "Nhắn tin sẽ dừng đọc và gửi qua tài khoản của bạn. Các cuộc trò chuyện hiện có vẫn thuộc về người tham gia.",
-  "messenger.myAccounts": "Tài khoản Messenger của bạn",
+  "messenger.teamGroupAnswer":
+    "Một dịch vụ cho cả công ty. Messenger và liên kết kênh dùng dịch vụ này. Phần thiết lập chung đi theo lựa chọn.",
+  "messenger.customerGroup": "Nhắn tin với khách hàng",
+  "messenger.customerGroupAnswer":
+    "Các tài khoản doanh nghiệp mà khách nhắn đến. Tin nhắn xuất hiện như cuộc trò chuyện với khách.",
+  "messenger.serviceChoice": "Dịch vụ của công ty",
+  "messenger.signInTitle": "Đăng nhập Messenger",
+  "messenger.signInHelp":
+    "Đăng nhập cho phép Messenger đọc và gửi tin nhắn dưới tên bạn qua dịch vụ mà công ty đã chọn. Phần thiết lập của công ty nằm ở Cài đặt, mục Tích hợp.",
+  "messenger.signInNoService":
+    "Công ty chưa chọn dịch vụ nhắn tin. Quản trị viên chọn tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin.",
+  "messenger.companySetup": "Thiết lập nhắn tin của công ty",
   "messenger.apps": "Ứng dụng nhắn tin",
   "messenger.setupDetails": "Chi tiết thiết lập tài khoản",
-  "messenger.appReady": "Ứng dụng đã sẵn sàng để người tham gia cấp quyền.",
+  "messenger.appReady": "Mọi người có thể kết nối tài khoản.",
   "messenger.appMissing":
-    "Quản trị viên cần hoàn tất thiết lập ứng dụng trước khi kết nối tài khoản.",
+    "Quản trị viên cần hoàn tất thiết lập ứng dụng trước.",
   "messenger.participantScopes": "Quyền cần thiết của người tham gia",
   "messenger.teamsTenant":
     "Gắn ứng dụng Microsoft với ID thư mục của bạn. Quản trị viên thư mục phải cấp các quyền được ủy quyền trong Entra trước khi đồng nghiệp kết nối.",
@@ -25355,20 +25372,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.reviewDelivery": "Kiểm tra việc gửi trước khi sửa",
   "messenger.checkedConversation": "Đã kiểm tra cuộc trò chuyện",
   "messenger.newAttemptWarning":
-    "Kiểm tra xem tin nhắn trước đã xuất hiện trong cuộc trò chuyện chưa. Gửi lại có thể tạo bản trùng. Nội dung vẫn ở đây để bạn sửa.",
+    "Kiểm tra cuộc trò chuyện trước. Gửi lại có thể tạo tin nhắn trùng.",
   "messenger.noTeam":
     "Hồ sơ chưa có chủ sở hữu hoặc nhóm được phân công. Chọn người hoặc kênh.",
   "messenger.failureReconnect":
     "Kết nối lại tài khoản trước khi gửi tiếp. Bản nháp vẫn được giữ.",
   "messenger.failureUnavailable":
-    "Cuộc trò chuyện không khả dụng. Chọn nơi nhận khác. Bản nháp vẫn được giữ.",
+    "Không thể mở cuộc trò chuyện này. Bản nháp của bạn vẫn còn.",
   "messenger.failureReview":
-    "Kiểm tra người nhận và nội dung. Dịch vụ đã từ chối gửi.",
-  "messenger.failureUnsupported": "Dịch vụ không thể gửi đến nơi nhận đã chọn.",
+    "Ứng dụng nhắn tin đã từ chối tin nhắn. Kiểm tra người nhận và nội dung.",
+  "messenger.failureUnsupported":
+    "Ứng dụng nhắn tin không thể gửi vào cuộc trò chuyện này.",
   "messenger.failureAuthorization":
-    "Quyền truy cập đã thay đổi trước khi gửi. Mở lại cuộc trò chuyện và kiểm tra người nhận.",
+    "Quyền truy cập của bạn đã thay đổi. Mở lại cuộc trò chuyện và kiểm tra ai có thể đọc.",
   "messenger.failureRate":
-    "Dịch vụ yêu cầu Margince chờ. Bản nháp vẫn được giữ.",
+    "Ứng dụng nhắn tin đang giới hạn lượt gửi. Bản nháp của bạn vẫn còn.",
   "messenger.retryAfter": "Bạn có thể gửi lại sau {at}.",
   "messenger.audienceCount_one": "{count} thành viên",
   "messenger.audienceCount_other": "{count} thành viên",
@@ -25384,33 +25402,32 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.accountMenu": "Tài khoản nhắn tin",
   "channelLink.detailBrief": "Ngắn gọn",
   "channelLink.detailFull": "Đầy đủ",
-  "channelLink.coverageThrough":
-    "Đã kiểm tra các cuộc trò chuyện đến {at}. Các bản tóm tắt đang chờ được liệt kê bên dưới.",
-  "channelLink.notificationsDelayed": "Thông báo kênh cần được khôi phục",
+  "channelLink.coverageThrough": "Đã kiểm tra kênh đến {at}.",
+  "channelLink.syncDetails": "Chi tiết đồng bộ",
+  "channelLink.notificationsDelayed": "Cập nhật kênh đang chậm",
   "channelLink.notificationsPolling":
-    "Việc kiểm tra nguồn định kỳ vẫn tiếp tục. Tin nhắn mới có thể xuất hiện chậm hơn trong khi kết nối được khôi phục.",
+    "Margince vẫn kiểm tra tin nhắn mới trong kênh.",
   "channelLink.conversationQueue":
-    "Bản tóm tắt đang chờ: {pending}. Cuộc trò chuyện cần thử lại: {failed}.",
+    "Bản tóm tắt đang chờ ({pending}). Cuộc trò chuyện cần kiểm tra lại ({failed}).",
   "channelLink.syncNeedsAttention": "Một số cập nhật kênh đang chờ",
   "channelLink.outboundQueue_one": "Cập nhật CRM đang chờ gửi: {count}.",
   "channelLink.outboundQueue_other": "Cập nhật CRM đang chờ gửi: {count}.",
-  "channelLink.deliveryUnconfirmed": "Chưa xác nhận gửi đến kênh",
+  "channelLink.deliveryUnconfirmed": "Bài đăng CRM chưa được xác nhận",
   "channelLink.deliveryUnconfirmedHelp":
-    "Nhà cung cấp chưa xác nhận việc gửi. Margince sẽ không tự động gửi lại bài này. Mở kênh để kiểm tra nội dung đã nhận.",
+    "Mở kênh để xem bài đăng nào đã xuất hiện. Các bài này sẽ không tự động được gửi lại.",
   "channelLink.sourceIncomplete":
-    "Một cập nhật đang chờ vì chưa có toàn bộ tin nhắn nguồn. Các cập nhật đủ điều kiện khác vẫn có thể tiếp tục. Kiểm tra hoạt động gốc và trạng thái thu thập.",
-  "channelLink.sourceTooLong":
-    "Một cuộc trò chuyện vượt quá giới hạn đọc đầy đủ. Nội dung chưa được tóm tắt một phần. Các cuộc trò chuyện khác vẫn tiếp tục đồng bộ.",
+    "Kiểm tra hoạt động gốc. Margince cần toàn bộ tin nhắn để đăng cập nhật này.",
+  "channelLink.sourceTooLong": "Cuộc trò chuyện này quá dài để tóm tắt.",
   "channelLink.summaryWaiting":
-    "Một bản tóm tắt đang chờ mô hình AI đã cấu hình. Nguồn vẫn chưa được đánh dấu là đã tóm tắt.",
+    "Mô hình AI chưa dùng được. Bản tóm tắt vẫn đang chờ.",
   "channelLink.providerWaiting":
-    "Nhà cung cấp yêu cầu chờ. Đồng bộ sẽ tiếp tục sau thời gian chờ.",
+    "Đồng bộ sẽ tiếp tục khi ứng dụng nhắn tin cho phép.",
   "channelLink.sourceAccessLost":
-    "Margince hiện không đọc được nguồn đã liên kết. Kiểm tra cài đặt ứng dụng và thành viên kênh.",
+    "Kiểm tra xem bot dùng chung còn trong kênh và có quyền truy cập không.",
   "channelLink.sourceChanged":
-    "Nguồn đã thay đổi trong khi xử lý. Margince sẽ đọc lại trước khi lưu bản tóm tắt.",
+    "Cuộc trò chuyện đã thay đổi. Margince sẽ đọc lại.",
   "channelLink.sourceUnavailable":
-    "Tạm thời không thể đọc đầy đủ nguồn. Các bản tóm tắt hiện có được giữ lại và cuộc trò chuyện sẽ được kiểm tra lại.",
+    "Margince chưa đọc được toàn bộ cuộc trò chuyện và sẽ thử lại.",
   "timeline.chatSummary.connectSource": "Kết nối Messenger để mở nguồn",
   "timeline.chatSummary.sourceNoAccess": "Bạn không còn quyền mở tin nhắn gốc.",
   "timeline.chatSummary.sourceMissing": "Không thể mở tin nhắn gốc.",
@@ -25418,17 +25435,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.sourceChecking": "Đang kiểm tra quyền truy cập nguồn…",
   "timeline.chatSummary.sourceUnavailable":
     "Không thể xác minh quyền truy cập nguồn.",
-  "channelEnded.title": "Đã kết thúc đồng bộ lúc {at}",
-  "channelEnded.retention":
-    "Lịch sử đủ điều kiện được giữ theo quy tắc truy cập và lưu giữ hiện có. Các thay đổi trong kênh sau thời điểm bao phủ cuối cùng không được phản ánh ở đây.",
-  "channelEnded.read": "Đã kiểm tra kênh đến {at}.",
-  "channelEnded.noRead": "Chưa ghi nhận lần bao phủ kênh thành công.",
-  "channelEnded.posted": "Cập nhật CRM được xác nhận gần nhất: {at}.",
-  "channelEnded.noPost": "Chưa ghi nhận cập nhật CRM được xác nhận.",
-  "channelEnded.copies":
-    "Tin cập nhật còn giữ tại nhà cung cấp: {retained}. Tin đã xác nhận sửa để bỏ nội dung bị thu hồi: {redacted}. Điều này không xác nhận việc xóa các bản sao khác.",
-  "channelEnded.action":
-    "Cần kiểm tra tại nhà cung cấp: {withdrawals} lần thu hồi chưa xác minh và {unknown} lượt gửi chưa xác nhận. Kiểm tra kênh trước khi thực hiện bước tiếp theo.",
+  "channelEnded.endedAt": "Đã dừng đồng bộ vào {at}.",
+  "channelEnded.retained_one": "Còn {count} bài đăng CRM trong kênh",
+  "channelEnded.retained_other": "Còn {count} bài đăng CRM trong kênh",
+  "channelEnded.redacted_one": "Đã gỡ nội dung khỏi {count} bài đăng CRM",
+  "channelEnded.redacted_other": "Đã gỡ nội dung khỏi {count} bài đăng CRM",
+  "channelEnded.checkRemovals":
+    "Kiểm tra xem nội dung đã thu hồi còn trong kênh không.",
+  "channelEnded.checkDeliveries":
+    "Kiểm tra bài đăng CRM nào đã xuất hiện trong kênh.",
+  "channelEnded.otherCopies":
+    "Các bản sao khác có thể vẫn hiển thị nội dung cũ.",
+  "channelEnded.title": "Đã dừng đồng bộ kênh",
+  "channelEnded.retention": "Xem các bản tóm tắt trước đây trong Lịch sử.",
+  "channelEnded.read": "Lần kiểm tra kênh gần nhất vào {at}.",
+  "channelEnded.noRead": "Chưa kiểm tra xong kênh lần nào.",
+  "channelEnded.posted": "Bài đăng CRM được xác nhận gần nhất vào {at}.",
+  "channelEnded.checkPosts": "Kiểm tra bài đăng CRM trước đây",
+  "channelEnded.checkPreviousPosts":
+    "Kiểm tra bài đăng từ kênh {provider} được liên kết gần nhất",
   "channelPreview.dispactReconnect":
     "Kết nối lại bot Dispact dùng chung và cấp quyền đọc danh sách thành viên kênh.",
   "channelPreview.dispactAskAdmin":
@@ -25439,15 +25464,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelPreview.loading": "Đang kiểm tra người nhận và nội dung gửi…",
   "channelPreview.thread": "Cập nhật sẽ được gửi vào luồng đã chọn.",
   "channelPreview.channel": "Cập nhật sẽ được gửi vào kênh này.",
-  "channelPreview.audience": "Người nhận hiện tại",
+  "channelPreview.audience": "Ai hiện có thể đọc nội dung này",
   "channelPreview.settings":
     "Tần suất: {frequency}. Chi tiết tin nhắn: {detail}.",
   "channelPreview.overview": "Thẻ tổng quan hiện tại",
-  "channelPreview.updates": "Cập nhật đủ điều kiện đang chờ",
+  "channelPreview.updates": "Cập nhật sẵn sàng đăng",
   "channelPreview.noUpdates":
-    "Không có cập nhật đủ điều kiện đang chờ. Bật gửi sẽ bắt đầu từ các thay đổi mới, không gửi lại lịch sử trước đó.",
+    "Chưa có cập nhật nào sẵn sàng đăng. Bật bài đăng CRM để chia sẻ các thay đổi sau này.",
   "channelPreview.excluded":
-    "Một số cập nhật đang chờ không có trong bản xem trước vì không thể chia sẻ với toàn bộ người nhận.",
+    "Một số cập nhật bị ẩn vì không phải ai trong kênh cũng có quyền đọc.",
   "channelHandoff.title": "Kiểm tra bàn giao triển khai",
   "channelHandoff.noOutgoing":
     "Kênh này đã tắt hoặc không hỗ trợ tự động đăng cập nhật CRM. Bắt đầu triển khai sẽ không bật tính năng này.",
@@ -25468,17 +25493,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelHandoff.target": "Mốc mục tiêu của dự án: {at}.",
   "channelHandoff.noTarget": "Chưa ghi nhận ngày mục tiêu của dự án.",
   "channelHandoff.promises": "Cam kết và thời hạn dự án còn mở",
-  "channelHandoff.noPromises":
-    "Không có cam kết dự án còn mở nào được trả về trong phạm vi quyền đọc.",
-  "channelHandoff.partial": "Một phần thông tin bàn giao bị ẩn",
+  "channelHandoff.noPromises": "Không có cam kết đang mở mà bạn có quyền xem.",
+  "channelHandoff.partial": "Chế độ xem bàn giao giới hạn",
   "channelHandoff.omitted":
-    "Quyền của bạn không bao gồm một số phần. Phần bị thiếu không có nghĩa là không còn công việc tồn đọng.",
+    "Một số chi tiết bàn giao cần thêm quyền truy cập. Có thể vẫn còn việc chưa xong.",
   "channelHandoff.gaps": "Nội dung cần làm rõ khi bàn giao",
   "channelInstall.slackHistoryProfile":
     "Đồng bộ kênh cần hạn mức lịch sử tiêu chuẩn của Slack, dành cho ứng dụng được Marketplace duyệt và ứng dụng nội bộ. Với giới hạn một yêu cầu mỗi phút, việc xác minh đầy đủ luồng sẽ tạm dừng; hãy dùng loại ứng dụng phù hợp.",
   "channelLink.outboundNeedsAttention": "Cần kiểm tra chia sẻ CRM",
   "channelLink.audienceNeedsReview":
-    "Chưa xác minh được toàn bộ người nhận trong kênh cho hồ sơ này. Chia sẻ tự động đã tạm dừng. Kiểm tra thành viên kênh và quyền truy cập hồ sơ, rồi vào Quản lý để kiểm tra việc gửi lại.",
+    "Đã tạm dừng bài đăng CRM. Kiểm tra ai có thể đọc kênh và hồ sơ, rồi xem lại quyền đăng trong phần Quản lý.",
   "timeline.filters.chatProvider": "Nguồn bản tóm tắt kênh",
   "timeline.filters.allProviders": "Tất cả nguồn",
   "timeline.filters.providerOmitsLimited":

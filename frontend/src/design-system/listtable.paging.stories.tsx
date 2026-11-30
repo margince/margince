@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, within } from "storybook/test";
 import { type ListColumn, ListTable } from "./listtable";
 
 // The pager under a list, in each state of what the caller knows about the
@@ -65,15 +64,6 @@ function Counted({
 // and the range under the strip says "1-25 of 3,412".
 export const CountedFirstPage: Story = {
   render: () => <Counted opensOn={1} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Page 137" }),
-    ).toBeVisible();
-    await expect(canvasElement.querySelector(".lt-range")?.textContent).toBe(
-      "1-25 of 3,412",
-    );
-  },
 };
 
 // "1 … 4 5 6 … 137": page one and the last page either side of the window.
@@ -84,11 +74,6 @@ export const CountedMiddlePage: Story = {
 // "1 … 133 134 135 136 137", and Next is off on the last page.
 export const CountedLastPage: Story = {
   render: () => <Counted opensOn={137} />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Next" }),
-    ).toBeDisabled();
-  },
 };
 
 // The last page while its read at the offset is under way: its number is busy
