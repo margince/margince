@@ -33,7 +33,7 @@ func setupNativeDispact(t *testing.T, personal bool) *apptest.TwoDoors {
 	chat := dispacttest.New("native-team")
 	chat.AddChannel(nativeChannel)
 	chat.AddPublicChannel("lobby")
-	chat.Native(dispacttest.Person{ID: "U-ADMIN", Name: "Admin", Email: nativeAdmin, Token: "pat_native_admin"})
+	chat.Native(dispacttest.Member{ID: "U-ADMIN", Name: "Admin", Email: nativeAdmin, Token: "pat_native_admin"})
 	server := httptest.NewServer(chat)
 	t.Cleanup(server.Close)
 	inserter, err := jobs.NewInserter(apptest.EarlyPool(t), slog.New(slog.DiscardHandler))

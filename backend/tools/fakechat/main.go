@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Command fakechat serves an in-memory Dispact in native mode for the e2e/llm
-// lane. It answers the bot API and each person's own API, over the channels and
-// people of a fixture file. It writes its address to the -ready file once it
+// lane. It answers the bot API and each member's own API, over the channels and
+// members of a fixture file. It writes its address to the -ready file once it
 // accepts connections, and stops on SIGINT or SIGTERM.
 //
 //	go run ./tools/fakechat -fixture ../e2e/llm/fakechat.json -ready /tmp/fakechat.url
@@ -24,7 +24,7 @@ import (
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:0", "listen address; port 0 picks a free one")
-	fixturePath := flag.String("fixture", "", "the JSON fixture of the team, its people and its channels")
+	fixturePath := flag.String("fixture", "", "the JSON fixture of the team, its members and its channels")
 	ready := flag.String("ready", "", "file the listening URL is written to")
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

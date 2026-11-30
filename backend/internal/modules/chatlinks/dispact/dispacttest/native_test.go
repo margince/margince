@@ -20,7 +20,7 @@ import (
 
 const room = "acme-renewal"
 
-var admin = dispacttest.Person{ID: "U-ADMIN", Name: "Admin", Email: "admin@demo.test", Token: "pat_admin"}
+var admin = dispacttest.Member{ID: "U-ADMIN", Name: "Admin", Email: "admin@demo.test", Token: "pat_admin"}
 
 func nativeChat(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -75,14 +75,14 @@ func TestNativeModeReadsAsDispactsCanonicalAPI(t *testing.T) {
 func TestNativeModeAnswersAPersonOnlyWithTheirOwnToken(t *testing.T) {
 	server := nativeChat(t)
 	ctx := context.Background()
-	person := dispact.NewParticipant(server.Client(), server.URL, admin.Token, "team", "")
-	identity, err := person.Identity(ctx)
+	member := dispact.NewParticipant(server.Client(), server.URL, admin.Token, "team", "")
+	identity, err := member.Identity(ctx)
 	if err != nil || identity.Member.ID != admin.ID || identity.Workspace != "team" {
 		t.Fatalf("identity: %+v %v", identity, err)
 	}
 	seen, err := dispact.NewParticipant(server.Client(), server.URL, admin.Token, "team", admin.ID).Conversation(ctx, dispacttest.ChannelID(room))
 	if err != nil || seen.ID != dispacttest.ChannelID(room) || seen.Access != "private" || !seen.AudienceKnown {
-		t.Fatalf("the person's view of the channel: %+v %v", seen, err)
+		t.Fatalf("the member's view of the channel: %+v %v", seen, err)
 	}
 	stranger := dispact.NewParticipant(server.Client(), server.URL, "pat_nobody", "team", "")
 	if _, err := stranger.Identity(ctx); !errors.Is(err, messaging.ErrUnauthorized) {

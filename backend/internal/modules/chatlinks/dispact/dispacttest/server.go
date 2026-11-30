@@ -67,8 +67,8 @@ type Server struct {
 	reads        map[string]int
 	nextSeq      int64
 	// native answers as Dispact's native mode does; see Native.
-	native bool
-	people []Person
+	native  bool
+	members []Member
 }
 
 type channel struct {
@@ -206,7 +206,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.native && !strings.HasPrefix(r.URL.Path, "/api/bot/") {
-		s.servePerson(w, r)
+		s.serveMember(w, r)
 		return
 	}
 	if r.Header.Get("Authorization") == "" {

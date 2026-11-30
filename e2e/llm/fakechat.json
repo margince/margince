@@ -1,6 +1,6 @@
 {
   "team": "e2e-team",
-  "people": [
+  "members": [
     {"id": "U-ADMIN", "name": "Admin", "email": "admin@demo.test", "token": "pat_e2e_admin"}
   ],
   "channels": [

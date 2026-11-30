@@ -12,11 +12,11 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
 )
 
-// fixture is the chat the lane's cases find: one team, its people, and its
+// fixture is the chat the lane's cases find: one team, its members, and its
 // channels with their talk so far.
 type fixture struct {
 	Team     string               `json:"team"`
-	People   []dispacttest.Person `json:"people"`
+	Members  []dispacttest.Member `json:"members"`
 	Channels []struct {
 		Slug     string `json:"slug"`
 		Kind     string `json:"kind"`
@@ -38,8 +38,8 @@ func load(raw []byte) (*dispacttest.Server, error) {
 	if err := json.Unmarshal(raw, &f); err != nil {
 		return nil, fmt.Errorf("fakechat: the fixture does not decode: %w", err)
 	}
-	if f.Team == "" || len(f.People) == 0 {
-		return nil, errors.New("fakechat: the fixture names no team or no people")
+	if f.Team == "" || len(f.Members) == 0 {
+		return nil, errors.New("fakechat: the fixture names no team or no members")
 	}
 	chat := dispacttest.New(f.Team)
 	for _, ch := range f.Channels {
@@ -66,6 +66,6 @@ func load(raw []byte) (*dispacttest.Server, error) {
 		}
 		chat.Seed(ch.Slug, history...)
 	}
-	chat.Native(f.People...)
+	chat.Native(f.Members...)
 	return chat, nil
 }

@@ -12,9 +12,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
-// Person is one member of the fake's workspace. Token is the personal token
+// Member is one member of the fake's workspace. Token is the personal token
 // they connect their own account with.
-type Person struct {
+type Member struct {
 	ID, Name, Email, Token string
 }
 
@@ -24,12 +24,12 @@ var nativeCapabilities = []string{"immutable_channel_ids", "canonical_threads", 
 
 // Native answers as Dispact's native mode does. Channels and messages carry
 // immutable ids, and the bot reads canonical threads and channel members. Each
-// person answers the personal API with their own token, and is in every channel.
-func (s *Server) Native(people ...Person) {
+// member answers the personal API with their own token, and is in every channel.
+func (s *Server) Native(members ...Member) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.native = true
-	s.people = append([]Person(nil), people...)
+	s.members = append([]Member(nil), members...)
 }
 
 // ChannelID is the immutable id native mode gives the channel slug.
@@ -103,7 +103,7 @@ func (s *Server) wireIn(slug string, m Message) map[string]any {
 func (s *Server) routeNativeChannel(slug, rest string) map[string]any {
 	switch {
 	case rest == fieldMembers:
-		return s.members(slug)
+		return s.roster(slug)
 	case strings.HasPrefix(rest, "threads/"):
 		return s.thread(slug, strings.TrimPrefix(rest, "threads/"))
 	case strings.HasPrefix(rest, "messages/") && strings.HasSuffix(rest, "/source"):
@@ -112,16 +112,16 @@ func (s *Server) routeNativeChannel(slug, rest string) map[string]any {
 	return refuse("unknown_method")
 }
 
-// members is the whole roster on one page: every person, and the bot when it
+// roster is the whole roster on one page: every member, and the bot when it
 // is in the channel.
 //
-//craft:ignore naked-any the answer is the members page's JSON
-func (s *Server) members(slug string) map[string]any {
+//craft:ignore naked-any the answer is the roster page's JSON
+func (s *Server) roster(slug string) map[string]any {
 	roster := []map[string]any{}
 	if s.channelOf(slug).BotIsMember {
 		roster = append(roster, map[string]any{"id": botID, fieldDisplayName: "margince", fieldIsActive: true, "is_bot": true})
 	}
-	for _, p := range s.people {
+	for _, p := range s.members {
 		roster = append(roster, map[string]any{"id": p.ID, fieldDisplayName: p.Name, "email": p.Email, fieldIsActive: true})
 	}
 	return map[string]any{
@@ -166,10 +166,10 @@ func (s *Server) source(slug, message string) map[string]any {
 	return refuse("message_not_found")
 }
 
-// servePerson answers the personal API as the person whose token signs the
+// serveMember answers the personal API as the member whose token signs the
 // request. It speaks plain JSON and HTTP status codes, unlike the bot API.
-func (s *Server) servePerson(w http.ResponseWriter, r *http.Request) {
-	person, ok := s.personOf(r.Header.Get("Authorization"))
+func (s *Server) serveMember(w http.ResponseWriter, r *http.Request) {
+	member, ok := s.memberOf(r.Header.Get("Authorization"))
 	if !ok {
 		httperr.WriteJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized"})
 		return
@@ -177,15 +177,15 @@ func (s *Server) servePerson(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
 	switch {
 	case r.Method == http.MethodGet && path == "auth/me":
-		httperr.WriteJSON(w, http.StatusOK, s.personJSON(person))
+		httperr.WriteJSON(w, http.StatusOK, s.memberJSON(member))
 		return
 	case r.Method == http.MethodGet && strings.HasPrefix(path, "users/"):
-		if found, known := s.personByID(strings.TrimPrefix(path, "users/")); known {
-			httperr.WriteJSON(w, http.StatusOK, s.personJSON(found))
+		if found, known := s.memberByID(strings.TrimPrefix(path, "users/")); known {
+			httperr.WriteJSON(w, http.StatusOK, s.memberJSON(found))
 			return
 		}
 	case r.Method == http.MethodGet && strings.HasPrefix(path, "channels/"):
-		if answer, known := s.personChannel(strings.TrimPrefix(path, "channels/")); known {
+		if answer, known := s.memberChannel(strings.TrimPrefix(path, "channels/")); known {
 			httperr.WriteJSON(w, http.StatusOK, answer)
 			return
 		}
@@ -193,34 +193,34 @@ func (s *Server) servePerson(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
-func (s *Server) personOf(authorization string) (Person, bool) {
+func (s *Server) memberOf(authorization string) (Member, bool) {
 	token, bearer := strings.CutPrefix(authorization, "Bearer ")
-	for _, p := range s.people {
+	for _, p := range s.members {
 		if bearer && token == p.Token {
 			return p, true
 		}
 	}
-	return Person{}, false
+	return Member{}, false
 }
 
-func (s *Server) personByID(id string) (Person, bool) {
-	for _, p := range s.people {
+func (s *Server) memberByID(id string) (Member, bool) {
+	for _, p := range s.members {
 		if p.ID == id {
 			return p, true
 		}
 	}
-	return Person{}, false
+	return Member{}, false
 }
 
-//craft:ignore naked-any the answer is one person's JSON
-func (s *Server) personJSON(p Person) map[string]any {
+//craft:ignore naked-any the answer is one member's JSON
+func (s *Server) memberJSON(p Member) map[string]any {
 	return map[string]any{"id": p.ID, "workspace_id": s.teamID, fieldDisplayName: p.Name, "email": p.Email, fieldIsActive: true}
 }
 
-// personChannel answers a channel and its member list as a person sees them.
+// memberChannel answers a channel and its member list as a member sees them.
 //
 //craft:ignore naked-any the answer is the JSON shape of each route
-func (s *Server) personChannel(path string) (map[string]any, bool) {
+func (s *Server) memberChannel(path string) (map[string]any, bool) {
 	ref, rest, _ := strings.Cut(path, "/")
 	slug := s.slugOf(ref)
 	ch, known := s.lookup(slug)
@@ -239,7 +239,7 @@ func (s *Server) personChannel(path string) (map[string]any, bool) {
 		}, true
 	case "members-paginated":
 		roster := []map[string]any{}
-		for _, p := range s.people {
+		for _, p := range s.members {
 			roster = append(roster, map[string]any{"user_id": p.ID, fieldIsActive: true})
 		}
 		return map[string]any{fieldMembers: roster, "total": len(roster)}, true

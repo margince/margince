@@ -57,7 +57,7 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 }
 
 func TestAFixtureWithAnUnknownChannelKindIsRefused(t *testing.T) {
-	bad := []byte(`{"team":"t","people":[{"id":"U","token":"pat_u"}],"channels":[{"slug":"x","kind":"secret"}]}`)
+	bad := []byte(`{"team":"t","members":[{"id":"U","token":"pat_u"}],"channels":[{"slug":"x","kind":"secret"}]}`)
 	if _, err := load(bad); err == nil {
 		t.Fatal("a channel kind the fake does not know was accepted")
 	}
