@@ -73,10 +73,12 @@ function Scene() {
 export const Running: Story = {
   render: () => <Scene />,
   play: async ({ canvasElement }) => {
+    // state: the sequence begins only on a press of the pulse, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Give it a pulse" }),
     );
+    await canvas.findByRole("button", { name: "Continue" });
   },
 };
 
@@ -94,6 +96,7 @@ export const Running: Story = {
 export const Settled: Story = {
   render: () => <Scene />,
   play: async ({ canvasElement }) => {
+    // state: the sequence settles only after its last beat, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Give it a pulse" }),

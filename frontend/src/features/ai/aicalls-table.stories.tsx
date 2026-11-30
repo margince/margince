@@ -127,6 +127,7 @@ export const OutcomesPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the table fits its scroll box at phone width
     await within(canvasElement).findAllByRole("row");
     const scroller = canvasElement.querySelector(".table-scroll");
     await expect(scroller?.scrollWidth).toBeLessThanOrEqual(
@@ -136,6 +137,7 @@ export const OutcomesPhone: Story = {
 };
 export const Opened: Story = {
   play: async ({ canvasElement }) => {
+    // state: the drawer opens only on a row's Open, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

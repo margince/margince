@@ -172,6 +172,7 @@ export const ThresholdRefused: Story = {
 export const EscapeAsksBeforeDiscarding: Story = {
   render: () => <ProfileForm />,
   play: async () => {
+    // browser: keys, Escape asks before it discards a changed draft
     const user = userEvent.setup();
     const drawer = within(await screen.findByRole("dialog"));
     const zone = drawer.getByRole("textbox", {

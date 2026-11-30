@@ -62,3 +62,32 @@ it.each([
     expect(onRemove).not.toHaveBeenCalled();
   },
 );
+
+it("offers Upload alone from an empty slot", async () => {
+  const user = userEvent.setup();
+  render(<ImageSlot {...props({ filled: false })} />);
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["account.pictureEdit"] }),
+  );
+
+  expect(
+    screen.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", {
+      name: englishCopy["account.pictureRemove"],
+    }),
+  ).toBeNull();
+});
+
+it("offers Remove beside Upload from a filled slot", async () => {
+  const user = userEvent.setup();
+  render(<ImageSlot {...props({ filled: true })} />);
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["account.pictureEdit"] }),
+  );
+
+  expect(
+    screen.getByRole("button", { name: englishCopy["account.pictureRemove"] }),
+  ).toBeVisible();
+});

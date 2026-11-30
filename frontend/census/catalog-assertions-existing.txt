@@ -13,9 +13,9 @@ src/app/palette.searchload.test.tsx	5cb18e6f17cf1fb7e895
 src/app/palette.test.tsx	037225a576e1ee25d6e2 484534d8d470a0890b23
 src/app/paletterecents.test.tsx	10cecff77d6cbc6735fb d746620bf85ce0731c2b fb5a0510de1fa372d8d7
 src/app/setup-reminder.personal.test.tsx	07c33c6fd4a2e0e6e05c 318d062b79dbbeed0aed 7f41a756c5c0ce76c2c7 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 d425016efb880b3bd676
-src/app/setup-reminder.stories.tsx	9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632
+src/app/setup-reminder.stories.tsx	9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632
 src/app/setup-reminder.test.tsx	0a287d1448a614d39c0c 16570717fb2c623a95a6 16570717fb2c623a95a6 1963d007832005198b83 3ee9848210afeb861471 4901bf9636566b142d11 54e289667d40e061afae 54e289667d40e061afae 9d9e9d9515b1dbc97632 b5228af771ab2171083e b5228af771ab2171083e b5228af771ab2171083e bc8ad7adcc3e5fd26bfa cf006aa47358a0108963 e8e8b320d5830ee2128e
-src/app/shelltitle.stories.tsx	3f986ccbcd8b76af5932 3f986ccbcd8b76af5932 ee1ffbb49fc8a84e8f75
+src/app/shelltitle.stories.tsx	3f986ccbcd8b76af5932
 src/components/aboutmargince.stories.tsx	1db57dfdba782d8af35a
 src/components/aboutmargince.test.tsx	5221bc2dbadb41fa965b 57d409a414531281c6c0
 src/components/adddocument.test.tsx	0e83d7c9a6324101e1b1 3189687bde8ce1343b6b 423c7cecc3c8a5116dcc 568c2811446bb4653b4b 5858d58460645129a219 8c2caba26547fc974f60 936c776b7612a8eaa303
@@ -41,10 +41,8 @@ src/design-system/decisiondeck.test.tsx	e8e9c8fa3177042f5ccd
 src/design-system/disclosure.test.tsx	20ce8a3ac0cc36c6353d 2bf11d60c6c10cf2a4a6 2bf11d60c6c10cf2a4a6
 src/design-system/emaildetail.test.tsx	6fe6df820fc7597e61ed
 src/design-system/filedropzone.test.tsx	4d2ec9050125c8032575 ed2bb27cbcd4d5e509c2
-src/design-system/infotip.stories.tsx	413e5ed6ee2d2a81af75
-src/design-system/inlinetext.stories.tsx	ca1d6079daeb3ab32604 e8ff1bbc7c6be8ef5575
-src/design-system/keyedname.stories.tsx	37b2625b7d1820faea68 ff2f623075b60203f6a2
-src/design-system/listpopover.stories.tsx	a0cea5a14ed917b2e1da a0cea5a14ed917b2e1da d6de2700d94177c80c37
+src/design-system/keyedname.stories.tsx	37b2625b7d1820faea68
+src/design-system/listpopover.stories.tsx	a0cea5a14ed917b2e1da
 src/design-system/listpopover.test.tsx	1cfedb6626ac1122e68b 2f22867ea3835a1fb158 3396c0e7ecb4dacac5f4 830cb1ae51facd19c2c9 942088d8e5af63d68c0c b007fe471e4a49ea2740 c1f0df741b4d9ff91635 d8946e9c632b96eaf593
 src/design-system/listsearch.stories.tsx	5321e8cd0d09dc3859c2
 src/design-system/modal.stories.tsx	92c9b26b8e354c20157b

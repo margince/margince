@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en } from "../../i18n/en";
 import {
   installFetchStub,
@@ -208,6 +208,7 @@ export const TheLiveList: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the live list reads only once the chat field is open, so no arg reaches it
     await pickOpenRouter(canvasElement);
     await chooseOneModel(canvasElement);
     // The list exists only while the chat field is open, and the field offers
@@ -248,6 +249,7 @@ export const TheLiveListUnavailable: Story = {
   // named for the absence of. What it waits for is the sentence the field says
   // instead, which is the whole difference between the two stories.
   play: async ({ canvasElement }) => {
+    // state: the unavailable sentence reads only once the chat field is open
     await pickOpenRouter(canvasElement);
     await chooseOneModel(canvasElement);
     await within(canvasElement).findByText(/live model list could not be read/);
@@ -325,6 +327,7 @@ export const TheIgnition: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the ignition begins only after the key is accepted, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.type(
       await canvas.findByLabelText("API key"),
@@ -357,10 +360,11 @@ export const TheIgnition: Story = {
 export const OnMicrosoft: Story = {
   ...ChoosingThePlatform,
   play: async ({ canvasElement }) => {
+    // state: the platform choice is local to the question, so no arg reaches it
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("radio", { name: /Microsoft 365/ }),
-    );
+    const radio = await canvas.findByRole("radio", { name: /Microsoft 365/ });
+    await userEvent.click(radio);
+    await waitFor(() => expect(radio).toBeChecked());
   },
 };
 
@@ -369,7 +373,10 @@ export const OnMicrosoft: Story = {
 export const OnImap: Story = {
   ...ChoosingThePlatform,
   play: async ({ canvasElement }) => {
+    // state: the platform choice is local to the question, so no arg reaches it
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("radio", { name: /IMAP/ }));
+    const radio = await canvas.findByRole("radio", { name: /IMAP/ });
+    await userEvent.click(radio);
+    await waitFor(() => expect(radio).toBeChecked());
   },
 };

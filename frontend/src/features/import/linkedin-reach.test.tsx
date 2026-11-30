@@ -16,6 +16,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { ConnectionOutcomesCard } from "../capture/connection-outcomes";
@@ -53,14 +54,10 @@ const REACHED: LinkedInReach = {
   unresolved_connections: 1420,
 };
 
-// The reach opens from the outcomes card's row, in a drawer.
-async function renderReach(
-  body: LinkedInReach,
-  user: ReturnType<typeof userEvent.setup>,
-): Promise<void> {
+function mountOutcomes(reach: () => Response) {
   installFetchStub({
     "GET /me": () => jsonResponse(meFixture()),
-    "GET /me/linkedin-reach": () => jsonResponse(body),
+    "GET /me/linkedin-reach": reach,
     "GET /capture/senders": () => jsonResponse({ data: [] }),
     "GET /capture/contacts-awaiting-decision": () => jsonResponse({ data: [] }),
     "GET /capture/held-threads": () => jsonResponse(heldThreadList()),
@@ -76,6 +73,14 @@ async function renderReach(
       </LocaleProvider>
     </QueryClientProvider>,
   );
+}
+
+// The reach opens from the outcomes card's row, in a drawer.
+async function renderReach(
+  body: LinkedInReach,
+  user: ReturnType<typeof userEvent.setup>,
+): Promise<void> {
+  mountOutcomes(() => jsonResponse(body));
   if (body.accounts.length > 0) {
     await user.click(
       await screen.findByRole("button", { name: "View LinkedIn network" }),
@@ -203,4 +208,21 @@ it("reaches the accounts past the first page", async () => {
       "Showing 2 of 2 companies. 1,420 connections work at companies not on file yet.",
     ),
   ).toBeInTheDocument();
+});
+
+it("says the network could not be read and shows the server's reason", async () => {
+  mountOutcomes(() =>
+    jsonResponse(
+      {
+        title: "Internal Server Error",
+        detail: "the reach index is rebuilding",
+      },
+      500,
+    ),
+  );
+
+  expect(
+    await screen.findByText(englishCopy["connectionOutcomes.unread"]),
+  ).toBeVisible();
+  expect(screen.getByText("the reach index is rebuilding")).toBeVisible();
 });

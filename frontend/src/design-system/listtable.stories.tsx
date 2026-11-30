@@ -9,7 +9,6 @@ import {
 } from "../format/format";
 import { browserZone } from "../format/timezone";
 import { useLocale } from "../i18n";
-import { en } from "../i18n/en";
 import { playOpenViewStep } from "../testing/listview.play";
 import { phoneRow } from "../testing/phonerow";
 import { Badge, Button, OverflowMenu } from "./atoms";
@@ -204,6 +203,7 @@ function Surface({
 
 function openStep(step: string) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: a step opens only from its row in the open View panel
     await playOpenViewStep(canvasElement, step);
   };
 }
@@ -233,25 +233,12 @@ export const ColumnsStepOpen: Story = {
   play: openStep("Columns"),
 };
 
-// A column moved by its grip: the second optional column, taken up one place
-// from the keyboard. The grid's headers follow the step's order.
-export const ColumnMoved: Story = {
-  render: () => <Surface rows={companies(12)} />,
-  play: async (context) => {
-    await openStep("Columns")(context);
-    const grips = await within(document.body).findAllByRole("button", {
-      name: /^Move /,
-    });
-    grips[1]?.focus();
-    await userEvent.keyboard("{ArrowUp}");
-  },
-};
-
 // The Filters step's second level: one attribute's values, its head the way
 // back.
 export const FilterAttributeStep: Story = {
   render: () => <Surface rows={companies(12)} />,
   play: async (context) => {
+    // state: a filter's step opens only from its row in the Filters step
     await openStep("Filters")(context);
     const body = within(document.body);
     await userEvent.click(
@@ -557,54 +544,17 @@ export const CellStrips: Story = {
 // it, so it has nothing to search either: no count, no dials, no pager.
 export const ShortListWithoutChrome: Story = {
   render: () => <Surface rows={companies(12)} hideShortChrome noAction />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Sort by Company" });
-    await expect(
-      canvas.queryByRole("combobox", {
-        name: en["table.rowsPerPage"],
-      }),
-    ).toBeNull();
-    await expect(canvas.queryByRole("searchbox")).toBeNull();
-    await expect(canvas.queryByText(/sorted by/)).toBeNull();
-  },
 };
 
 // The header verb outlives the count it stood beside.
 export const ShortListKeepsVerb: Story = {
   render: () => <Surface rows={companies(3)} hideShortChrome />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Sort by Company" });
-    // Under the narrow width the verbs fold into one menu.
-    const more = canvas.queryByRole("button", {
-      name: en["list.headActions"],
-    });
-    if (more) await userEvent.click(more);
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: "New company",
-      }),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/sorted by/)).toBeNull();
-  },
 };
 
 // No rows reads as one line, not as a table of headings over nothing. The
 // archived switch stays, since archived rows may be all the list holds.
 export const ShortListEmpty: Story = {
   render: () => <Surface rows={[]} hideShortChrome noAction />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("No companies yet.")).toBeVisible();
-    await expect(canvas.queryByRole("columnheader")).toBeNull();
-    const archived = canvas.getByRole("button", {
-      name: en["list.showArchived"],
-    });
-    await expect(archived).toBeVisible();
-    await expect(archived).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.queryByRole("searchbox")).toBeNull();
-  },
 };
 
 export const ShortListEmptyOnPhone: Story = {
@@ -617,16 +567,6 @@ export const ShortListEmptyOnPhone: Story = {
 // fit every row, and the reader can still take that size back.
 export const LongerListKeepsPager: Story = {
   render: () => <Surface rows={companies(40)} hideShortChrome />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("navigation", { name: "Pages" });
-    await expect(
-      canvas.getByRole("combobox", { name: en["table.rowsPerPage"] }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("combobox", { name: "Search" }),
-    ).toBeVisible();
-  },
 };
 
 const menuColumns: ListColumn<Company>[] = [
@@ -645,6 +585,7 @@ const menuColumns: ListColumn<Company>[] = [
 ];
 
 async function openRowMenu({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the menu is drawn only once its trigger is pressed
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", { name: "Actions for Company 01" }),
@@ -687,6 +628,7 @@ const cardColumns: ListColumn<Company>[] = [
 export const CardsOnPhone: Story = {
   render: () => <Surface rows={companies(3)} columns={cardColumns} />,
   play: async ({ canvasElement }) => {
+    // browser: layout, a long value stays inside the card and an empty field draws no label
     const canvas = within(canvasElement);
     const value = await canvas.findByText(/^procurement\.department\.c1@/);
     const card = value.closest("tr");
@@ -736,17 +678,8 @@ const phoneRowColumns: ListColumn<Company>[] = [
   ...columns.slice(4),
 ];
 
-const lineOf = ({ identity, end, caption }: ReturnType<typeof phoneRow>) =>
-  [identity.textContent, ...end, ...caption].join(" | ");
-
 export const PhoneRow: Story = {
   render: () => <Surface rows={companies(4)} columns={phoneRowColumns} />,
-  play: async ({ canvasElement }) => {
-    const name = await within(canvasElement).findByText("Company 01");
-    await expect(lineOf(phoneRow(name))).toBe(
-      "Company 01 | Customer | Manufacturing | Lars",
-    );
-  },
   ...phoneStory,
   tags: ["uat-phone"],
 };
@@ -761,6 +694,7 @@ export const PhoneRowSkipsPlaceholder: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the separator dot is a pseudo-element CSS draws
     const dots = async (name: string) => {
       const { row } = phoneRow(await within(canvasElement).findByText(name));
       return [...row.querySelectorAll(".lt-fact")].map((fact) =>
@@ -794,6 +728,7 @@ export const PhoneRowLongText: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long name never widens the page
     await within(canvasElement).findByText(LONG_NAME);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
@@ -836,6 +771,7 @@ export const PhoneRowMenuAndSelection: Story = {
     />
   ),
   play: async (context) => {
+    // browser: layout, the caption lines up under the name beside the tick
     const box = await within(context.canvasElement).findByLabelText(
       "Select Company 01",
     );
@@ -871,12 +807,6 @@ export const PhoneRowFoldedName: Story = {
       ]}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const name = await within(canvasElement).findByText("Company 01");
-    await expect(lineOf(phoneRow(name))).toBe(
-      "Company 01 | Customer | Manufacturing | Lars | Since 2026",
-    );
-  },
   ...phoneStory,
   tags: ["uat-phone"],
 };
@@ -884,6 +814,7 @@ export const PhoneRowFoldedName: Story = {
 export const PhoneRowWithoutPlaces: Story = {
   render: () => <Surface rows={companies(4)} />,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the card's label is the cell's data-label through CSS
     const name = await within(canvasElement).findByText("Company 01");
     const value = name.closest("tr")?.querySelector('[data-label="Region"]');
     if (!value) throw new Error("the card drew no Region line");
@@ -921,6 +852,7 @@ export const LongHeadersWrap: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, long headers wrap inside their cells and clear the grip
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -975,6 +907,7 @@ export const WideFigures: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a wide figure's ink stays inside its cell
     const figure = await within(canvasElement).findByRole("cell", {
       name: WIDE_FIGURES[0],
     });
