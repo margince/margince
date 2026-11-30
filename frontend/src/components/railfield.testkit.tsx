@@ -9,8 +9,6 @@ import type { CreateField } from "./create";
 import { type RailEdit, RailField } from "./railfield";
 import type { FieldRecord } from "./recordfieldtypes";
 
-// A deal's left column with a plain field, a choice and a link, shared by the
-// story and the test so both draw the one rail.
 const STAGES = [
   { value: "qualify", label: "Qualify" },
   { value: "proposal", label: "Proposal" },
@@ -23,6 +21,8 @@ const FIELDS: CreateField[] = [
   { key: "website", labelText: "Website" },
 ];
 
+// A deal's left column with a plain field, a choice and a link. The story and
+// the test import it, so both draw the one rail.
 export function Rail({ canEdit = true }: Readonly<{ canEdit?: boolean }>) {
   const [record, setRecord] = useState<FieldRecord>({
     id: "d-1",
