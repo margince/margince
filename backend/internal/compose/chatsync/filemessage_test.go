@@ -50,6 +50,18 @@ func TestANoteListsDecisionsAndOpenQuestionsUnderItsSummary(t *testing.T) {
 	}
 }
 
+func TestRecapKeepsDecisionsAndQuestionsInTheirSections(t *testing.T) {
+	body := noteBody(chatsummary.Reply{
+		Summary:       "The team approved the new date.\nWho will call the customer?",
+		Decisions:     []string{"The team approved the new date", "Keep the full scope.", "Keep the full scope"},
+		OpenQuestions: []string{"Who will call the customer?", "Who will brief legal?"},
+	})
+	want := "Decisions:\n- The team approved the new date\n- Keep the full scope.\n\nOpen questions:\n- Who will call the customer?\n- Who will brief legal?"
+	if body != want {
+		t.Errorf("body = %q, want %q", body, want)
+	}
+}
+
 func TestSingleMessageFilingKeepsTheSelectedReply(t *testing.T) {
 	seq, ok := dispact.MessageSequence("<m:#acme:40:42|reply>", "acme", false)
 	if !ok || seq != 42 {
