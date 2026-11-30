@@ -348,8 +348,9 @@ it red. That is what a blocking Playwright lane needs.
 
 ## The shared Go build cache
 
-Every Go job loads [`.github/actions/go-build-cache`](../../.github/actions/go-build-cache/action.yml)
-before it compiles.
+Every Go job that compiles the backend loads
+[`.github/actions/go-build-cache`](../../.github/actions/go-build-cache/action.yml) first. `vuln` compiles
+nothing, and the integration shards run the binaries their build job compiled.
 
 `actions/setup-go` cannot do this job. Its cache key is a hash of `go.sum` only, so the entry is written once
 and never refreshed. Every later run logs `Cache hit occurred on the primary key … not saving cache`, and
@@ -357,10 +358,9 @@ loads that first snapshot forever.
 
 - The entry holds the build cache the first job to miss had at its end. That can be a few MB,
   or a whole compile that this action then restores a second time.
-- On the runner, setup-go still owns the module cache, and this action owns the build cache beside it.
-  In the [CI image](ci-image.md), setup-go caches nothing, and
+- So setup-go caches nothing, and
   [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
-  modules alone.
+  module cache beside this action's build cache.
 
 Three kinds exist. A build tag and coverage code change the package builds, and only the
 dependency builds under them are shared:

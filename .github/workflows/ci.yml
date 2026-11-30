@@ -518,15 +518,12 @@ jobs:
           # the first time a gate asks for it.
           fetch-depth: 0
           filter: blob:none
-      # In the image Go is already there, so setup-go asks for no version and
-      # caches nothing: go-module-cache loads the modules alone.
+      # In the image Go is already there, so setup-go asks for no version.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
-          cache: ${{ needs.ci-image.outputs.pinned-image == '' }}
+          cache: false
       - name: Restore the Go module cache
-        if: needs.ci-image.outputs.pinned-image != ''
         uses: ./.github/actions/go-module-cache
       # The shared Go build cache (see .github/actions/go-build-cache). Restored,
       # never saved: cache-warm.yml writes the `plain` entries on main and develop.
@@ -692,10 +689,8 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
-          cache: ${{ needs.ci-image.outputs.pinned-image == '' }}
+          cache: false
       - name: Restore the Go module cache
-        if: needs.ci-image.outputs.pinned-image != ''
         uses: ./.github/actions/go-module-cache
       # golangci loads every package before it reads its own cache, and that
       # load compiles whatever the Go build cache lacks. lint-cache.yml saves
@@ -916,7 +911,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # No build cache: govulncheck type-checks from source and compiles
       # nothing, and `make vuln` takes 20 s with the cache missing.
       - run: make vuln
@@ -1227,7 +1224,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # This lane compiles the composition generator and then `go run`s cmd/api.
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache

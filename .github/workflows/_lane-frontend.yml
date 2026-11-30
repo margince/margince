@@ -112,10 +112,8 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ inputs.ci-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
-          cache: ${{ inputs.ci-image == '' }}
+          cache: false
       - name: Restore the Go module cache
-        if: inputs.ci-image != ''
         uses: ./.github/actions/go-module-cache
       # Restore only: an entry a PR saved would serve that PR alone, so
       # cache-warm.yml writes the one on main that every PR reads.

@@ -118,15 +118,14 @@ it is set. `cache-warm.yml` warms both: its `plain` job runs on the runner and, 
 pulled, again in it. `lint-cache.yml` lints in the image when it can, so its golangci entry is the one
 `backend-lint` reads.
 
-The Go module cache has an `in-image-` key of its own in `.github/actions/go-module-cache`. setup-go
-would save the build cache in the same entry.
+`.github/actions/go-module-cache` adds `in-image-` to its key the same way.
 
 ## Which jobs stay on the runner
 
 - The integration shards and `live-boot` start Docker Compose, which needs the Docker of the runner.
 - `craftsmanship`, `craft-residue`, `secret-scan`, `license gate` and `sonarcloud` install no
   toolchain, or only Go for one small module. A pull would cost more than they save.
-- `vuln` reads the `plain` cache of the runner. So does the integration build job, which stays on the
-  runner with the rest of its lane.
+- `vuln` compiles nothing and reads no build cache, so a pull would cost more than it saves. The
+  integration build job stays on the runner with the rest of its lane.
 - `ci` reads the verdict and the `deterministic-gates` logs for the test budget, so a pull would cost
   more than the job.

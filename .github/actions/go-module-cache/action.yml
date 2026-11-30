@@ -1,11 +1,11 @@
 name: go-module-cache
 description: >-
-  Restore the Go module cache in a job that runs in the CI image, and save it
-  when this tree's dependencies have no entry yet.
+  Restore the Go module cache, and save it when this tree's dependencies have
+  no entry yet. setup-go runs with `cache: false` beside it.
 
 # setup-go caches GOMODCACHE and GOCACHE as one entry, written once per go.sum by
 # the first job to miss. When that job compiled, the entry holds its whole build
-# cache, which go-build-cache then restores a second time. A job in the image
+# cache, which every later job restores beside go-build-cache's own. So a job
 # turns setup-go's cache off and loads the modules here instead.
 #
 # No restore-keys: the module cache only grows, so an entry seeded from an older
@@ -24,7 +24,7 @@ runs:
         set -euo pipefail
         deps="$(git ls-files -z '*go.sum' go.work.sum | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
         echo "path=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
-        echo "key=go-mod-in-image-$RUNNER_OS-$RUNNER_ARCH-$deps" >> "$GITHUB_OUTPUT"
+        echo "key=go-mod-${MARGINCE_CI_IMAGE:+in-image-}$RUNNER_OS-$RUNNER_ARCH-$deps" >> "$GITHUB_OUTPUT"
 
     - name: Restore the Go module cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
