@@ -171,7 +171,7 @@ func (s *Server) source(slug, message string) map[string]any {
 func (s *Server) servePerson(w http.ResponseWriter, r *http.Request) {
 	person, ok := s.personOf(r.Header.Get("Authorization"))
 	if !ok {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		httperr.WriteJSON(w, http.StatusUnauthorized, map[string]any{"error": "unauthorized"})
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/api/")
