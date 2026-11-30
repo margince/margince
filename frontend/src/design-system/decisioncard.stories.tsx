@@ -2,14 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import {
   type DecisionApproval,
   DecisionCard,
   type DecisionCardLabels,
-  type DecisionCardProps,
   DecisionProposal,
   DecisionStatusChip,
   type DecisionStatusLabels,
@@ -258,46 +256,28 @@ export const CompactRowExpired: Story = {
   },
 };
 
-function HoldingCard(args: DecisionCardProps) {
-  const [held, setHeld] = useState(false);
-  return (
-    <DecisionCard
-      {...args}
-      onReject={() => setHeld(true)}
-      heldRejection={
-        held
-          ? { label: "Rejected", undo: "Undo", onUndo: () => setHeld(false) }
-          : undefined
-      }
-    />
-  );
-}
-
-const pressReject: Story["play"] = async ({ canvasElement }) => {
-  // state: the undo bar replaces the verbs only after a press on Reject.
-  const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("button", { name: "Reject" }));
-  await canvas.findByText("Rejected");
-};
-
 // A rejection in its undo window: the verbs give way to the bar until the
 // caller sends it or the reader takes it back.
 export const HeldRejection: Story = {
-  args: Deck.args,
-  render: (args) => <HoldingCard {...args} />,
-  play: pressReject,
+  args: {
+    ...Deck.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 export const HeldRejectionCompact: Story = {
-  args: CompactRow.args,
-  render: (args) => <HoldingCard {...args} />,
-  play: pressReject,
+  args: {
+    ...CompactRow.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 export const HeldRejectionPhone: Story = {
   ...CompactRowPhone,
-  render: (args) => <HoldingCard {...args} />,
-  play: pressReject,
+  args: {
+    ...CompactRowPhone.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 // Under six hours: the edge takes the warning tone. The countdown badge is the

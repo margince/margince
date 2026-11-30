@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -171,7 +172,37 @@ describe("useClipboardCopy", () => {
   });
 });
 
+function OfferedLink() {
+  const copy = useClipboardCopy("the-link", LABELS);
+  return (
+    <>
+      <CopyableText text="the-link" label="Room link" />
+      <button type="button" onClick={copy.copy}>
+        {copy.label}
+      </button>
+      {copy.notice}
+    </>
+  );
+}
+
 describe("CopyableText", () => {
+  it("is reached by Shift+Tab from the button, with its text selected, once a copy is refused", async () => {
+    const user = userEvent.setup();
+    stubClipboard("absent");
+    render(
+      <LocaleProvider initial="en">
+        <OfferedLink />
+      </LocaleProvider>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Copy link" }));
+    await screen.findByText(LABELS.remedy);
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole("textbox", { name: "Room link" })).toHaveFocus();
+    expect(document.getSelection()?.toString()).toBe("the-link");
+  });
+
   it("is a named stop in the tab order that selects all of its text on focus", async () => {
     const user = userEvent.setup();
     render(

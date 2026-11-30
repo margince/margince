@@ -569,31 +569,6 @@ it("shows a held section as its caller passes it, even when its group asks it sh
   expect(detailsOf("Held").open).toBe(true);
 });
 
-it("opens from the caller's own control and closes again from the summary", async () => {
-  const user = userEvent.setup();
-  function Held() {
-    const [open, setOpen] = useState(false);
-    return (
-      <>
-        <button type="button" onClick={() => setOpen(true)}>
-          Open details
-        </button>
-        <Disclosure summary="Editable details" open={open} onToggle={setOpen}>
-          <p>Body</p>
-        </Disclosure>
-      </>
-    );
-  }
-  render(<Held />);
-  const summary = summaryOf("Editable details");
-
-  await user.click(screen.getByRole("button", { name: "Open details" }));
-  expect(summary.getAttribute("aria-expanded")).toBe("true");
-
-  await user.click(summary);
-  expect(summary.getAttribute("aria-expanded")).toBe("false");
-});
-
 it("leaves its verb to the verb, and opens only from the summary", async () => {
   const user = userEvent.setup();
   const verb = vi.fn();

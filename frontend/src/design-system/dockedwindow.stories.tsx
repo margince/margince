@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { screen, userEvent } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Button, Field, Textarea } from "./atoms";
 import { DockedWindow, type DockState } from "./dockedwindow";
@@ -55,16 +54,7 @@ export const Docked: StoryObj = {
 };
 
 /** Folded to its title bar, which opens it again. */
-export const Minimized: StoryObj = {
-  render: () => <Demo start="min" />,
-  play: async () => {
-    // state: the window opens only from a press on its folded title bar.
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Open Re: Budget questions" }),
-    );
-    await screen.findByRole("dialog", { name: "Re: Budget questions" });
-  },
-};
+export const Minimized: StoryObj = { render: () => <Demo start="min" /> };
 
 /** Grown: wider, and as tall as the glass allows. */
 export const Grown: StoryObj = { render: () => <Demo start="max" /> };

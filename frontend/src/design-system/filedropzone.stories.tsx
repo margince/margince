@@ -109,9 +109,9 @@ export const Dragover: Story = {
     // the object-literal spelling passed the unit test and failed the render
     // gate. Empty on purpose — the state under review is "something is being
     // held over the zone", not what it is.
-    await fireEvent.dragOver(await canvas.findByLabelText("Document"), {
-      dataTransfer: new DataTransfer(),
-    });
+    const input = await canvas.findByLabelText("Document");
+    await fireEvent.dragOver(input, { dataTransfer: new DataTransfer() });
+    await waitFor(() => expect(input.parentElement).toHaveClass("dragover"));
   },
 };
 

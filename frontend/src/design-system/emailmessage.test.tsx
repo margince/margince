@@ -5,60 +5,16 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { components } from "../api/schema";
 import { formatActivityWhen } from "../format/activitywhen";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { presentation } from "../testing/emailpresentation.fixtures";
 import { EmailEnvelope } from "./emailmessage";
 
 afterEach(cleanup);
 
-type EmailPresentation = components["schemas"]["EmailPresentation"];
-
-function presentation(
-  overrides: Partial<EmailPresentation> = {},
-): EmailPresentation {
-  return {
-    id: "act-1",
-    lifecycle: "delivered",
-    occurred_at: "2026-09-01T09:00:00Z",
-    occurred_precision: "instant",
-    version: 1,
-    summary: {
-      activity_id: "act-1",
-      occurred_at: "2026-09-01T09:00:00Z",
-      occurred_precision: "instant",
-      version: 1,
-      subject: "Pilot slots for the review",
-      display_status: "team",
-      move: "needs_reply",
-      attachment_count: 0,
-    },
-    body: "",
-    from: [{ address: "minh@example.com", display_name: "Minh" }],
-    to: [{ address: "lars@example.com", display_name: "Lars" }],
-    cc: [],
-    bcc: [],
-    bcc_withheld: false,
-    attachments: [],
-    links: [],
-    thread: { members: [], next_cursor: null },
-    can_reply: false,
-    can_forward: true,
-    can_relink: false,
-    access: {
-      content_state: "available",
-      display_status: "team",
-      audience: "workspace",
-      can_change: false,
-      change_mode: "none",
-    },
-    ...overrides,
-  };
-}
-
-function when(shown: EmailPresentation) {
+function when(shown: ReturnType<typeof presentation>) {
   render(
     <LocaleProvider initial="en">
       <EmailEnvelope

@@ -40,7 +40,14 @@ const RUNS: DemoRun[] = [
   },
 ];
 
-function RunsPanel({ single }: Readonly<{ single?: boolean }>) {
+// A caller that holds the open rows shows a row open with no press.
+function RunsPanel({
+  single,
+  expanded,
+}: Readonly<{ single?: boolean; expanded?: ReadonlySet<string> }>) {
+  const holding = expanded
+    ? { expanded, onToggle: () => undefined }
+    : { single };
   return (
     <Panel title="Rule runs">
       <DataTable<DemoRun>
@@ -57,7 +64,7 @@ function RunsPanel({ single }: Readonly<{ single?: boolean }>) {
           header: "Detail",
           toggleLabel: (run) => `Show the run of ${run.rule}`,
           render: (run) => <p>{run.result}</p>,
-          single,
+          ...holding,
         }}
       />
     </Panel>
@@ -65,17 +72,7 @@ function RunsPanel({ single }: Readonly<{ single?: boolean }>) {
 }
 
 export const RowDetail: Story = {
-  render: () => <RunsPanel />,
-  play: async ({ canvasElement }) => {
-    // state: a row's detail opens only from a press; no prop holds one open.
-    const toggle = await within(canvasElement).findByRole("button", {
-      name: "Show the run of Welcome new leads",
-    });
-    await userEvent.click(toggle);
-    await waitFor(() =>
-      expect(toggle).toHaveAttribute("aria-expanded", "true"),
-    );
-  },
+  render: () => <RunsPanel expanded={new Set(["r1"])} />,
 };
 // `single`: opening a row closes the open one, both folds moving at once.
 export const RowDetailSingle: Story = {

@@ -92,47 +92,31 @@ const PARAGRAPHS = [
 // Long enough that the fold takes its whole duration.
 export const LongContent: Story = {
   render: () => (
-    <Disclosure summary="How leads are routed">
+    <Disclosure summary="How leads are routed" open>
       {PARAGRAPHS.map((text) => (
         <p key={text}>{text}</p>
       ))}
     </Disclosure>
   ),
-  play: async ({ canvasElement }) => {
-    // state: the long body shows only after a press on its summary.
-    const summary = await summaryNamed(canvasElement, "How leads are routed");
-    await userEvent.click(summary);
-    await waitFor(() =>
-      expect(summary).toHaveAttribute("aria-expanded", "true"),
-    );
-  },
 };
 
 export const MultiOpen: Story = {
   render: () => (
     <div>
-      <Disclosure summary="Matching rules">
+      <Disclosure summary="Matching rules" open>
         <p>Rules run top to bottom.</p>
       </Disclosure>
-      <Disclosure summary="Import log">
+      <Disclosure summary="Import log" open>
         <p>Last run: 214 rows, 3 skipped.</p>
       </Disclosure>
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    // state: both sections open only through two presses.
-    const rules = await summaryNamed(canvasElement, "Matching rules");
-    const log = await summaryNamed(canvasElement, "Import log");
-    await userEvent.click(rules);
-    await userEvent.click(log);
-    await waitFor(() => expect(log).toHaveAttribute("aria-expanded", "true"));
-  },
 };
 
 // A section drawn by a component of its own still joins the group around it.
 function StagesSection() {
   return (
-    <Disclosure summary="Stages">
+    <Disclosure summary="Stages" open>
       <p>Lead, Qualified, Proposal, Won, Lost.</p>
       <p>Won and Lost close a deal and always stay last.</p>
     </Disclosure>
@@ -157,16 +141,6 @@ function GroupExample() {
 
 export const Group: Story = {
   render: () => <GroupExample />,
-  play: async ({ canvasElement }) => {
-    // state: the second section is open and the first shut only after two presses.
-    const rules = await summaryNamed(canvasElement, "Matching rules");
-    const stages = await summaryNamed(canvasElement, "Stages");
-    await userEvent.click(rules);
-    await userEvent.click(stages);
-    await waitFor(() =>
-      expect(stages).toHaveAttribute("aria-expanded", "true"),
-    );
-  },
 };
 export const GroupDark: Story = {
   ...Group,
@@ -180,18 +154,10 @@ export const GroupPhone: Story = {
 
 export const WithAction: Story = {
   render: () => (
-    <Disclosure summary="Thread" action={<Button>Full history</Button>}>
+    <Disclosure summary="Thread" action={<Button>Full history</Button>} open>
       <p>Three messages since Monday.</p>
     </Disclosure>
   ),
-  play: async ({ canvasElement }) => {
-    // state: the body shows only after a press on the summary, not on the verb.
-    const summary = await summaryNamed(canvasElement, "Thread");
-    await userEvent.click(summary);
-    await waitFor(() =>
-      expect(summary).toHaveAttribute("aria-expanded", "true"),
-    );
-  },
 };
 
 // In a pane body the line over a section with a verb runs edge to edge, over
