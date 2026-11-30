@@ -275,7 +275,8 @@ save its runner minutes only on a change that `fe-quality` refuses. That is abou
 
 The `uat` lane is **sharded** too: three matrix runners each run a third of the Playwright tests
 (`--shard`). As one job it took longer than every other lane and set the time of the `ci` result. The `ci`
-aggregate reads one result for the three, so one red shard fails it.
+aggregate reads one result for the three, so one red shard fails it. Each test prints its own time
+in the step's log, because `frontend/playwright.config.ts` sets the `list` reporter for every run.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.

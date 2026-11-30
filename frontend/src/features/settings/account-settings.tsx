@@ -53,7 +53,7 @@ import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useSaveMyTimezone, useViewerZone } from "../../lib/viewerzone";
 import { MfaSettingRow } from "../sign-in/mfacard";
 import { PasswordSettingRow } from "../sign-in/passwordcard";
-import { ChatIdentityRows } from "./chatidentities";
+import { ChatIdentitiesPanel } from "./chatidentities";
 import { reloadReaderLanguageReads } from "./languagereads";
 import { ProfilePictureRow } from "./profilepicture";
 import { NameSettingRows, useAccountNames } from "./settings-names";
@@ -72,6 +72,7 @@ export function AccountSettings() {
   return (
     <>
       <ProfilePanel toast={toast} />
+      <ChatIdentitiesPanel toast={toast} />
       <SignInPanel />
       <SignedInDevicesPanel />
       <LanguagePanel />
@@ -126,7 +127,6 @@ function ProfilePanel({ toast }: Readonly<{ toast: Toast }>) {
         )}
         <NameSettingRows names={names} />
         <SignatureSettingRow toast={toast} />
-        <ChatIdentityRows toast={toast} />
       </SettingList>
     </Panel>
   );

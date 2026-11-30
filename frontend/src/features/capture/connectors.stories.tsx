@@ -236,6 +236,7 @@ async function openAddDialog(canvasElement: HTMLElement) {
 export const AddAccountDialog: Story = {
   render: cardStory([imapPolled]),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the add verb
     await openAddDialog(canvasElement);
   },
 };
@@ -247,6 +248,7 @@ export const AddAccountDialogDark: Story = {
   globals: { theme: "dark" },
   render: cardStory([gmailConnected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the add verb
     await openAddDialog(canvasElement);
   },
 };
@@ -281,6 +283,7 @@ function connectFailureStory(connections: CaptureConnection[], path: string) {
 export const AddAccountFailed: Story = {
   render: connectFailureStory([gmailConnected], "graph"),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once the connect is pressed through the dialog's steps
     await openAddDialog(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(body.getByRole("radio", { name: /^Microsoft 365/ }));
@@ -296,6 +299,7 @@ export const AddAccountFailed: Story = {
 export const ReconnectFailed: Story = {
   render: connectFailureStory([gcalReauth], "gcal"),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once Reconnect is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Reconnect/ }),

@@ -8,6 +8,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { formatActivityWhen } from "../../format/activitywhen";
 import { formatDateTime } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
@@ -348,6 +349,29 @@ it("links a sender to its contact beside its mail count and newest message", asy
     row.getByText(formatDateTime(LAST_SEEN, "en", browserZone())),
   ).toBeVisible();
   expect(read.filter((path) => path.startsWith("/contacts/"))).toEqual([]);
+});
+
+it("names a sender last seen on a day by that date, never by its stored noon", async () => {
+  stubRoutes(
+    [],
+    [
+      {
+        ...NEWSLETTER,
+        last_seen_at: "2026-10-09T12:00:00Z",
+        last_seen_precision: "day",
+      },
+    ],
+  );
+
+  const drawer = await openList(userEvent.setup(), en["senders.title"]);
+
+  const row = rowOf(await drawer.findByText(NEWSLETTER.address));
+  expect(
+    within(row).getByText(
+      formatActivityWhen("2026-10-09T12:00:00Z", "day", "en", browserZone()),
+    ),
+  ).toBeVisible();
+  expect(row.textContent).not.toMatch(/\d:\d\d/);
 });
 
 it("names no contact and no date for a sender with neither", async () => {

@@ -35,6 +35,7 @@ export const SETTINGS_SECTIONS = {
     "settings.displayName",
     "settings.greetingName",
     "settings.signature",
+    "account.chatGroup",
     "account.chatWhatsapp",
     "account.chatTelegram",
     "account.chatZalo",
@@ -130,7 +131,7 @@ export const SETTINGS_SECTIONS = {
     accounts: ["settings.part.connections.accounts"],
     messenger: [
       "messenger.verb",
-      "messenger.myAccounts",
+      "messenger.signInTitle",
       "messenger.setupDetails",
     ],
     activity: [
@@ -284,6 +285,8 @@ export const SETTINGS_SECTIONS = {
     telegram: [
       "settings.part.integrations.telegram",
       "messenger.serviceTitle",
+      "messenger.serviceChoice",
+      "messenger.customerGroup",
       "messenger.apps",
       "messenger.setupDetails",
       "channelProfile.distribution",

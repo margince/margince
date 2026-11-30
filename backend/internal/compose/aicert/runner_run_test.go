@@ -501,10 +501,11 @@ func TestThePresetReportReadsTheRecordARunWrote(t *testing.T) {
 		ladder[0]: {Provider: ai.ProviderFake, Model: "fake"},
 		ladder[1]: {Provider: ai.ProviderFake, Model: "unmeasured"},
 	}}
-	rungs, err := aicert.PresetRungs(context.Background(), routing, corpus, census, records)
+	readiness, err := aicert.ReadPresetReadiness(context.Background(), corpus, census, records)
 	if err != nil {
 		t.Fatal(err)
 	}
+	rungs := aicert.PresetRungs(routing, readiness)
 	if len(rungs) != 1 || rungs[0].FirstState != aicert.StatusCurrent || rungs[0].FallbackState != aicert.StatusAbsent {
 		t.Fatalf("rungs = %+v, want summarize current on its first rung and absent on its fallback", rungs)
 	}

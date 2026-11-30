@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
 # What you can do with messaging apps
 
 Your workspace selects one team messaging service: Dispact, Slack or Microsoft Teams. You can write messages from a record and connect a work channel to that record.
@@ -9,7 +9,7 @@ Each app has limits. Connecting an app does not turn on every feature or give ev
 
 | What you want | Where to go | What happens |
 |---|---|---|
-| Ask a colleague a question | Messenger beside Email | A small window opens over the record. You choose the colleagues or conversation and send the message yourself. |
+| Write in the linked channel | Messenger beside Email | A small window opens over the record so you can send a message or reply. |
 | Keep key channel decisions on the record | Team chat on Overview | Margince reads the linked channel and saves relevant summaries to History when this setting is on. |
 | Tell the channel about changes in Margince | Manage on Team chat | Margince sends allowed record updates when you turn on this setting and approve the audience. |
 
@@ -42,9 +42,9 @@ You can use the app's other features when an action is blocked.
 
 ## What setup do I need?
 
-Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues connect their own accounts to the new service.
+Your administrator chooses the service in **Settings**, **Integrations**, **Messaging accounts**, then connects it for shared channel work. Changing the service disconnects the old shared connection and personal accounts, and ends its channel links. History stays available. Link records to channels in the new service before enabling sync again. Colleagues sign in again to the new service.
 
-Connect your account in **Settings → Connections → Messenger** to send as yourself.
+You sign in to the company's service under **Settings**, **Connections**, **Messenger** to use Messenger as yourself.
 A shared connection does not let Margince send personal messages as you.
 
 
@@ -53,9 +53,10 @@ Check the sender and member list before replying in the linked channel.
 A company contact in Margince does not get a chat account or join a conversation because the company has a channel link.
 
 ### How do I open messaging settings?
-<!-- opens: settings/integrations -->
-To open messaging settings, choose **Settings**, then **Integrations**, then **Messaging accounts**.
-Use **Connections → Messenger** to connect your own account. Ask an administrator to complete shared setup when it is missing.
+<!-- opens: settings/connections -->
+To sign in to your company's messaging service, choose **Settings**, then **Connections**, then **Messenger**. Ask an administrator to complete shared setup when it is missing.
+
+To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the service choice. Under it sits the shared setup of that service: the Dispact bot, or the Slack or Teams app and channel links. **Customer messaging** holds Telegram Business and its bot, WhatsApp Business and Zalo OA.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?
@@ -72,7 +73,7 @@ Slack limits how quickly an app can read old messages and thread replies.
 Automatic summaries in Margince need either an app built for your own company or an app approved for the Slack app store.
 A commercial app without that approval can have lower limits. The current Margince connection cannot give automatic complete channel summaries under those limits.
 
-Personal Messenger also follows the reading limits set by Slack. A lower-limit connection can read a small page and then must wait. It cannot prepare an immediate outcome draft; you can still write and save the outcome yourself. Allowed CRM posts have separate access checks.
+Personal Messenger also follows the reading limits set by Slack. Lower limits can delay loading more messages. Allowed CRM posts have separate access checks.
 
 Your administrator records the way the app is shared in **Messaging accounts**, even when your team uses only personal Messenger. This is the way the app is shared, rather than your Slack subscription. Until confirmed, personal reading uses the lower limits.
 

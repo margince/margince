@@ -6,7 +6,10 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ChannelHistoryProfile } from "../../components/channelhistoryprofile";
-import { useMessengerService } from "../../components/messenger/messenger.service";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "../../components/messenger/messenger.service";
 import { Button, Disclosure } from "../../design-system/atoms";
 import { CopyAction } from "../../design-system/clipboardcopy";
 import { Field, TextInput } from "../../design-system/field";
@@ -23,8 +26,7 @@ import { unwrap } from "../../lib/problem";
 export function ChannelInstallations() {
   const t = useT();
   const service = useMessengerService();
-  const selected =
-    service.data?.active_provider ?? service.data?.providers?.[0];
+  const selected = messengerServiceInUse(service.data);
   return (
     <Panel title={t("channelInstall.title")}>
       <PanelBody>
