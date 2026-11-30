@@ -91,6 +91,7 @@ func approvalsServiceTelling(pool *pgxpool.Pool, notices *siteLeadNoticeLane) *a
 	// report a decision the message never heard.
 	if sendStore, timer, delivery, ok := heldSendActors(pool); ok {
 		svc.WithEffect(heldScheduledSendKind, heldAcceptEffect(svc, sendStore, timer, consentGateFor(pool), delivery))
+		svc.WithPrecheck(heldScheduledSendKind, heldAcceptPrecheck(sendStore, consentGateFor(pool), delivery))
 		svc.WithDeclinedEffect(heldScheduledSendKind, heldDeclineEffect(sendStore))
 	}
 	// The provider is rebuilt as workflows.go builds the one an automation

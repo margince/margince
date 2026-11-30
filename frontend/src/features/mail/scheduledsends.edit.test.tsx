@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -14,7 +15,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { writeMessage } from "../../design-system/richtext-testing";
+import { messageBox, writeMessage } from "../../design-system/richtext-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
@@ -110,10 +111,10 @@ function mount(
 ) {
   const sent = stubRoutes({
     ...queueRoutes(rows, details),
-    ...extra,
     "POST /emails": () => jsonResponse({ id: "act-new" }, 201),
     [`POST /scheduled-sends/${NEW_MESSAGE.id}/cancel`]: () =>
       new Response(null, { status: 204 }),
+    ...extra,
   });
   client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -205,11 +206,71 @@ it("sends the edited copy once when a moment is chosen, and not again on a later
   });
   await user.dblClick(tomorrow);
   const posts = () => sent.filter((call) => call.key === "POST /emails");
-  await waitFor(() => expect(posts()).toHaveLength(1));
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  });
+  // The accepted send closes the composer, a render after the one that sent.
+  expect(
+    await screen.findByText(englishCopy["compose.scheduledQueued"]),
+  ).toBeVisible();
+  await waitFor(() => expect(screen.queryByLabelText("Subject")).toBeNull());
+  await act(async () => {});
   expect(posts()).toHaveLength(1);
+});
+
+it("holds Send now and Reschedule while a recipient line keeps text that is not an address", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.type(await screen.findByLabelText("To"), "not-an-address{Enter}");
+  const sendNow = screen.getByRole("button", {
+    name: englishCopy["compose.sendNow"],
+  });
+  const reschedule = screen.getByRole("button", {
+    name: englishCopy["compose.reschedule"],
+  });
+  expect(sendNow).toBeDisabled();
+  expect(reschedule).toBeDisabled();
+  expect(
+    screen.getAllByText(englishCopy["compose.sendWaitsForAddress"]).length,
+  ).toBeGreaterThan(0);
+  expect(sent.some((call) => call.key === "POST /emails")).toBe(false);
+});
+
+it("sends the edited copy now on Cmd+Enter, as the footer's Send now does", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await screen.findByLabelText("Subject");
+  fireEvent.keyDown(messageBox("Body"), { key: "Enter", metaKey: true });
+  await waitFor(() =>
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
+  );
+  const create = sent.find((call) => call.key === "POST /emails");
+  expect(create?.body).toMatchObject({
+    replaces_scheduled_send_id: NEW_MESSAGE.id,
+  });
+  expect(create?.body).not.toHaveProperty("scheduled_at");
+});
+
+it("holds Reschedule while Send now is out", async () => {
+  const user = userEvent.setup();
+  const sent = mount([NEW_MESSAGE], [NEW_MESSAGE], {
+    "POST /emails": () => new Promise<Response>(() => undefined),
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
+  );
+  await waitFor(() =>
+    expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
+  );
+  expect(
+    screen.getByRole("button", { name: englishCopy["compose.reschedule"] }),
+  ).toBeDisabled();
 });
 
 it("opens the picker on Reschedule and sends nothing until a moment is chosen", async () => {

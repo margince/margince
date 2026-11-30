@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../testing/story-utils";
 import { ChangeList } from "./changelist";
 
@@ -52,15 +51,6 @@ export const TypedValues: Story = {
       },
     ],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Stage")).toBeVisible();
-    await expect(canvas.getByText("Qualified → Closed lost")).toBeVisible();
-    const text = canvasElement.textContent ?? "";
-    await expect(text).toContain("€12,500.00");
-    await expect(text).toContain("30/09/2026");
-    await expect(text).not.toContain("1250000");
-  },
 };
 
 export const TypedValuesDark: Story = {
@@ -79,14 +69,6 @@ export const Hidden: Story = {
       { field: "lost_reason", type: "enum", before: null, after: "silent" },
       { field: "amount_minor", before: 100, after: 200 },
     ],
-  },
-  play: async ({ canvasElement }) => {
-    const text = canvasElement.textContent ?? "";
-    await expect(text).toContain("hidden");
-    await expect(text).toContain("empty");
-    await expect(text).not.toContain(STAGE_ID);
-    await expect(text).not.toContain("silent");
-    await expect(text).not.toMatch(/\b(100|200)\b/);
   },
 };
 

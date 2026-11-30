@@ -155,10 +155,12 @@ export const Reading: Story = { render: opened() };
 export const EditingUnchanged: Story = {
   render: opened(),
   play: async ({ canvasElement }) => {
+    // state: the rows open only on a press of Edit conditions.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: en["filters.editConditions"] }),
     );
+    await canvas.findByRole("button", { name: en["filters.done"] });
   },
 };
 
@@ -166,6 +168,7 @@ export const EditingUnchanged: Story = {
 export const EditingChanged: Story = {
   render: opened(),
   play: async ({ canvasElement }) => {
+    // state: the unsaved notice follows an edit the reader types.
     const canvas = within(canvasElement);
     await changeCity(canvas);
     await canvas.findByText(en["filters.unsavedChanges"]);
@@ -177,6 +180,7 @@ export const EditingChanged: Story = {
 export const VersionConflict: Story = {
   render: opened("conflict"),
   play: async ({ canvasElement }) => {
+    // state: the conflict is the server's answer to a save.
     const canvas = within(canvasElement);
     await changeCity(canvas);
     await userEvent.click(
@@ -193,6 +197,7 @@ export const Gone: Story = { render: opened("gone") };
 export const ReadFailed: Story = {
   render: opened("failed"),
   play: async ({ canvasElement }) => {
+    // state: a failed view read is the server's answer on load.
     await within(canvasElement).findByRole("button", { name: "Reload view" });
   },
 };
@@ -202,6 +207,7 @@ export const ReadFailed: Story = {
 export const FieldsFailed: Story = {
   render: opened("fieldsFailed"),
   play: async ({ canvasElement }) => {
+    // state: a failed fields read is the server's answer on load.
     await within(canvasElement).findByRole("button", { name: "Retry" });
   },
 };
@@ -210,6 +216,7 @@ export const FieldsFailed: Story = {
 export const MoreOpen: Story = {
   render: opened(),
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press of its trigger.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -227,6 +234,7 @@ export const MoreOpen: Story = {
 export const ReadSeat: Story = {
   render: opened("readSeat"),
   play: async ({ canvasElement }) => {
+    // state: the refusal is the server's answer on load.
     await within(canvasElement).findByRole("alert");
   },
 };

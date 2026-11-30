@@ -79,11 +79,16 @@ export function RescheduleMenu({
           // the button refuses it, so the sender chooses a new one.
           const overdue =
             new Date(send.scheduled_at).getTime() <= now.getTime();
+          // The stored wall clock is read in its own zone only. Read in a
+          // fallback zone, an unchanged prefill would move the message.
+          const ownWall =
+            send.scheduled_intent?.timezone === choiceZone
+              ? send.scheduled_intent.wall_clock
+              : undefined;
           const [shownDay, shownTime] = overdue
             ? []
             : (
-                send.scheduled_intent?.wall_clock ??
-                localDateTimeValue(send.scheduled_at, choiceZone)
+                ownWall ?? localDateTimeValue(send.scheduled_at, choiceZone)
               ).split("T");
           choice.setDay(isoOrBlank(shownDay));
           choice.setTime(clockOrBlank(shownTime));

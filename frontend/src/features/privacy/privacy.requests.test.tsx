@@ -227,6 +227,50 @@ describe("the subject-request table", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it("keeps Enter in the contact search from submitting the form", async () => {
+    const create = vi.fn(() => json(NAMED, 201));
+    stub(create);
+    const base = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = input instanceof Request ? input : null;
+        const url = new URL(request ? request.url : String(input), "http://t");
+        if (url.pathname.endsWith("/contacts")) {
+          return json({
+            data: [{ id: "c-anna", full_name: "Anna Weber" }],
+            page: { next_cursor: null, has_more: false },
+          });
+        }
+        return base(input, init);
+      }),
+    );
+    render();
+
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.newRequest"] }),
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    await pickOption(
+      user,
+      dialog.getByLabelText(en["privacy.kind"]),
+      en["privacy.kindErasure"],
+    );
+    const search = await dialog.findByRole("searchbox", { name: "Contact" });
+    await user.type(search, "anna");
+    await user.click(await dialog.findByRole("button", { name: "Anna Weber" }));
+    await user.type(search, "ben");
+
+    const enter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    expect(search.dispatchEvent(enter)).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("puts a refused due date beside its field", async () => {
     stub(() =>
       json(

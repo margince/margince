@@ -21876,7 +21876,7 @@ export const en = {
   "sched.delete": "Delete",
   "sched.deleteTitle": "Delete scheduled email?",
   "sched.deleteBody": "This email won’t be sent.",
-  "sched.deleteConfirm": "Delete",
+  "sched.deleteConfirm": "Delete email",
   "sched.skewTitle": "List out of date",
   "sched.skew":
     "The message was already sent, deleted or moved. Reload the list.",
@@ -21925,7 +21925,7 @@ export const en = {
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
   "outbox.nameHeld":
-    "Scheduled messages, {waiting} waiting, {held} need attention",
+    "Scheduled messages, {waiting} waiting, {held} needing attention",
   // Projects — the body of work a deal is about. It starts during the deal,
   // in the initiative phase, and outlives close-won; this namespace is every
   // word the list, the page and the deal form's picker say about one.

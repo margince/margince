@@ -68,6 +68,10 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "components/meetingsheld.test.tsx",
+    why: "A day entry must read its own date for a viewer zone at UTC+14, where its stored noon is already the next day; only a named zone that far east tells that apart from the instant's day.",
+  },
+  {
     file: "design-system/timelinechat.stories.tsx",
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
   },
@@ -587,6 +591,10 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "design-system/timelinelist.stories.tsx",
     why: "TimelineList and GroupedTimelineList take their zone as a prop; the story has to hand them a named one to show the day and time each row renders.",
+  },
+  {
+    file: "design-system/timelinelist.test.tsx",
+    why: "Same prop, asserted: a day-dated row and a minute-dated row are told apart only against a zone the test chose.",
   },
   {
     file: "design-system/composed.test.tsx",

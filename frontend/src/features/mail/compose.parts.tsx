@@ -251,6 +251,9 @@ function SendButtons({
   const holdLine =
     !addressRefused && hold.blocks && hold.line ? hold.line : undefined;
   const heldBy = holdLine && hold.blocks ? holdId : undefined;
+  const addressReason = addressRefused
+    ? t("compose.sendWaitsForAddress")
+    : undefined;
   if (editing) {
     return (
       <span className="compose-edit-actions">
@@ -259,6 +262,7 @@ function SendButtons({
           onClick={send.confirmNow}
           pending={send.send.isPending}
           disabled={held || hold.blocks}
+          reason={addressReason}
           reasonId={heldBy}
         >
           {t("compose.sendNow")}
@@ -266,7 +270,8 @@ function SendButtons({
         <Button
           variant="ghost"
           onClick={onPickMoment}
-          disabled={held || hold.blocks}
+          disabled={held || hold.blocks || send.send.isPending}
+          reason={addressReason}
           reasonId={heldBy}
         >
           {t("compose.reschedule")}
@@ -281,7 +286,7 @@ function SendButtons({
         onClick={send.confirm}
         pending={send.send.isPending}
         disabled={held || hold.blocks}
-        reason={addressRefused ? t("compose.sendWaitsForAddress") : undefined}
+        reason={addressReason}
         reasonId={heldBy}
         aria-describedby={holdLine && !hold.blocks ? holdId : undefined}
       >
@@ -407,9 +412,12 @@ export function ComposeBody({
         footIn={marksIn}
         revealText={voice.drafted}
         thinking={voice.control.pending ? t("compose.draftingBody") : null}
-        // A held Send still claims the keys, so they type no line break.
+        // A held Send still claims the keys, so they type no line break. In
+        // an edit the keys press Send now, the footer's primary.
         onSubmit={() => {
-          if (!sendBlocked) send.confirm();
+          if (sendBlocked) return;
+          if (send.editing) send.confirmNow();
+          else send.confirm();
         }}
         undoableRevision={fields.undoableRevision}
       />

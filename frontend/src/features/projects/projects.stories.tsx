@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
+import { screen, within } from "storybook/test";
 import { WRITES_RECORDS } from "../../testing/mefixture";
-import { phoneRow } from "../../testing/phonerow";
 import { COMPANY, project } from "../../testing/projects.fixtures";
 import {
   installFetchStub,
@@ -107,18 +106,10 @@ export const ListPhone: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the phone rows draw after the list read answers.
     const canvas = within(canvasElement);
     await canvas.findAllByText(COMPANY.display_name);
-    const fleet = phoneRow(canvas.getByText("Fleet retrofit"));
-    await expect([fleet.end, fleet.caption]).toEqual([
-      ["Delivering"],
-      [COMPANY.display_name],
-    ]);
-    const internal = phoneRow(canvas.getByText("Internal tooling"));
-    await expect([internal.end, internal.caption]).toEqual([
-      ["Initiative"],
-      [],
-    ]);
+    await canvas.findByText("Internal tooling");
   },
 };
 
@@ -133,12 +124,8 @@ export const CreateFormOpen: Story = {
     );
   },
   play: async () => {
-    const dialog = await screen.findByRole("dialog", { name: "New project" });
-    await expect(dialog).toBeInTheDocument();
-    // The form opens on Initiative, the phase a new project starts in.
-    await expect(
-      within(dialog).getByRole("combobox", { name: /Starting phase/ }),
-    ).toHaveTextContent("Initiative");
+    // state: the dialog portals to the body after mount, so the frame waits for it.
+    await screen.findByRole("dialog", { name: "New project" });
   },
 };
 

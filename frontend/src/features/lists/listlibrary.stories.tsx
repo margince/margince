@@ -222,6 +222,7 @@ export const StartingAShortlist: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of New Shortlist.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["lists.newShortlist"],

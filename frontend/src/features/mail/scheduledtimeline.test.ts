@@ -117,6 +117,28 @@ describe("readQueue", () => {
     expect(queue.upcoming.map((s) => s.id)).toEqual(["sending"]);
   });
 
+  it("orders history by when each row closed, newest first", () => {
+    const queue = readQueue([
+      {
+        ...send("early-slot-sent-last", "2026-10-18T08:00:00Z", "sent"),
+        sent_at: "2026-10-18T10:00:00Z",
+      },
+      {
+        ...send("late-slot-sent-first", "2026-10-18T09:00:00Z", "sent"),
+        sent_at: "2026-10-18T09:30:00Z",
+      },
+      {
+        ...send("deleted-in-between", "2026-10-25T09:00:00Z", "cancelled"),
+        updated_at: "2026-10-18T09:45:00Z",
+      },
+    ]);
+    expect(queue.history.map((s) => s.id)).toEqual([
+      "early-slot-sent-last",
+      "deleted-in-between",
+      "late-slot-sent-first",
+    ]);
+  });
+
   it("has no next message when nothing waits", () => {
     expect(readQueue([]).next).toBeUndefined();
   });
