@@ -145,9 +145,7 @@ export const DealSearchUnavailable: Story = {
   play: async ({ canvasElement }) => {
     // state: the failed search shows only after a deal is searched for
     await searchForADeal(canvasElement, "graz");
-    await within(canvasElement.ownerDocument.body).findByText(
-      "The deal list is unavailable",
-    );
+    await within(canvasElement.ownerDocument.body).findByText("Server error");
   },
 };
 

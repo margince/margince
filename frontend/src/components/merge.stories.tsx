@@ -43,6 +43,7 @@ const SOURCE = {
         id: "p-2",
         name: "Otto Fischer",
         detail: "Fischer AG · otto@example.com",
+        writable: true,
       },
     ]),
   merge: (targetId: string) => Promise.resolve({ id: targetId }),
