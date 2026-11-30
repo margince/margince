@@ -46,6 +46,7 @@ export const EmailBesideTheName: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the Email column is drawn wider than Tags
     const canvas = within(canvasElement);
     const email = await canvas.findByRole("columnheader", { name: /Email/ });
     const tags = canvas.getByRole("columnheader", { name: /Tags/ });

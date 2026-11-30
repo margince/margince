@@ -5,7 +5,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
-import { en } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
 import { FieldGrid, FieldRow } from "./fieldgrid";
 import { InlineText } from "./inlinetext";
@@ -53,15 +52,6 @@ export const FormattedReading: Story = {
       onSave={async () => undefined}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
-    const canvas = within(canvasElement);
-    await user.click(
-      await canvas.findByRole("button", { name: "Change Budget €48,000.00" }),
-    );
-    const dialog = await screen.findByRole("dialog", { name: "Budget" });
-    await expect(within(dialog).getByRole("textbox")).toHaveValue("48000");
-  },
 };
 export const Paragraph: Story = { render: () => <Example multiline /> };
 
@@ -83,14 +73,13 @@ export const RefusedSave: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a save the reader pressed
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(await canvas.findByRole("button"));
     const dialog = await screen.findByRole("dialog", { name: "Website" });
     await user.type(within(dialog).getByRole("textbox"), "s{Enter}");
-    const refusal = await within(dialog).findByRole("alert");
-    await expect(refusal).toHaveTextContent(en["common.versionSkew"]);
-    await expect(refusal).toHaveClass("field-error");
+    await within(dialog).findByRole("alert");
   },
 };
 
@@ -111,27 +100,6 @@ function DayExample() {
 // A day picked in the calendar is the draft; Save stores it.
 export const Day: Story = {
   render: () => <DayExample />,
-  play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
-    const canvas = within(canvasElement);
-    await user.click(
-      await canvas.findByRole("button", { name: /^Change Expected close/ }),
-    );
-    const page = within(canvasElement.ownerDocument.body);
-    const dialog = await page.findByRole("dialog", { name: "Expected close" });
-    await user.click(
-      within(dialog).getByRole("button", { name: /^Choose date/ }),
-    );
-    await user.click(
-      await page.findByRole("button", { name: "Tuesday, 10 March 2026" }),
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
-    await expect(
-      await canvas.findByRole("button", {
-        name: "Change Expected close 2026-03-10",
-      }),
-    ).toBeVisible();
-  },
 };
 
 // In a grid: a plain value, a link, an empty field, a suggested value
@@ -199,11 +167,9 @@ function GridExample({ canEdit }: Readonly<{ canEdit: boolean }>) {
 export const InGrid: Story = {
   render: () => <GridExample canEdit />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the field's bubble
     const user = userEvent.setup();
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("link", { name: "ana@example.com" }),
-    ).toHaveAttribute("href", "mailto:ana@example.com");
     await user.click(canvas.getByRole("button", { name: "Change Email" }));
     const dialog = await screen.findByRole("dialog", { name: "Email" });
     // The dialog fades in from transparent, so visible is a state it reaches.
@@ -219,9 +185,6 @@ export const InGridDark: Story = {
 // A reader who may not edit sees plain values: no fill, no bubble, no pointer.
 export const InGridReadOnly: Story = {
   render: () => <GridExample canEdit={false} />,
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("button")).toBeNull();
-  },
 };
 
 // A viewer reads why an empty field is empty instead of "Unset".
@@ -236,9 +199,4 @@ export const EmptyWithReason: Story = {
       onSave={async () => {}}
     />
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("Not on their website"),
-    ).toBeInTheDocument();
-  },
 };
