@@ -24,7 +24,7 @@ The standard is Google Gemini.
 | Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |
 |---|---|---|---:|---:|
 | Reading what a company needs | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0004 |
-| Agent reasoning loop | Usable with care (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0211 | $0.0022 |
+| Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0211 | $0.0022 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0008 | $0.0001 |
 | Message classification | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0001 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0004 | $0.0001 |
@@ -88,7 +88,7 @@ The standard is Google Gemini.
 | Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |
 |---|---|---|---:|---:|
 | Reading what a company needs | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0006 | $0.0002 |
-| Agent reasoning loop | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0211 | $0.0092 |
+| Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0211 | $0.0092 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0008 | $0.0010 |
 | Message classification | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0004 | $0.0001 |
