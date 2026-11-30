@@ -14,6 +14,11 @@ The chat-link module owns association, root, delivery and member-consent records
 [entity model](../reference/entity-model/chatlinks.md) names the tables and their relationships.
 Private message bodies are fetched on demand, rather than stored in these records.
 
+Before a link that the bot reads natively, the linking member's own provider account must see the
+channel, so the shared bot never brings in a room the member cannot see. The member's own agent may
+make that check with the member's account: linking is open to agents. Every other use of a personal
+account (Messenger, delivery review, source checks) admits the member alone.
+
 A company may have its own channel before a deal exists. A deal can carry its association into a
 project that has none. An existing project association takes precedence and is preserved. Company
 History aggregates eligible child activities through the existing activity walk; it neither grants
