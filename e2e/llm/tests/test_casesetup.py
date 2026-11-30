@@ -136,5 +136,55 @@ class AdminIdTest(unittest.TestCase):
         with self.assertRaisesRegex(casesetup.SetupFault, "0 users have the address"):
             self.ids_for([{"id": "other", "email": "superadmin@demo.test"}])
 
+class ChatAdmin:
+    """The admin as the fake-chat steps see it: two pages of deals, and a link
+    that answers the state the test names."""
+
+    def __init__(self, link_state="linked"):
+        self.calls, self.link_state = [], link_state
+
+    def call(self, method, path, body=None, content_type=None):
+        self.calls.append((method, path, body))
+        if path == "/deals?limit=100":
+            return {"data": [{"id": "d-other", "name": "Reply Deutschland"}], "page": {"next_cursor": "p2"}}
+        if path == "/deals?limit=100&cursor=p2":
+            return {"data": [{"id": "d-reply", "name": "Reply Deutschland Verlängerung"}], "page": {"next_cursor": None}}
+        if path.startswith("/channel-links/"):
+            return {"state": self.link_state}
+        return {}
+
+
+class FakeChatStepTest(unittest.TestCase):
+    def test_the_bot_and_the_admins_own_account_point_at_the_fake(self):
+        admin = ChatAdmin()
+        with unittest.mock.patch.dict(os.environ, {casesetup.FAKECHAT_URL_ENV: "http://127.0.0.1:4100"}):
+            casesetup.dispact_connected(admin)
+        self.assertEqual(admin.calls, [
+            ("POST", "/channel-connections", {"provider": "dispact", "botToken": "gwapp_e2e", "address": "http://127.0.0.1:4100"}),
+            ("POST", "/messenger/dispact/credential", {"personal_token": casesetup.FAKECHAT_ADMIN_TOKEN}),
+        ])
+
+    def test_no_fake_chat_stops_the_case(self):
+        with unittest.mock.patch.dict(os.environ, {casesetup.FAKECHAT_URL_ENV: ""}), \
+                self.assertRaisesRegex(casesetup.SetupFault, "names no fake chat"):
+            casesetup.dispact_connected(ChatAdmin())
+
+    def test_a_linked_deal_is_found_by_its_whole_name_on_any_page(self):
+        admin = ChatAdmin()
+        with unittest.mock.patch.dict(os.environ, {casesetup.FAKECHAT_URL_ENV: "http://127.0.0.1:4100"}):
+            casesetup.dispact_reply_linked(admin)
+        self.assertIn(("POST", "/channel-links/deal/d-reply",
+                       {"mode": "existing", "channel": "reply-renewal", "summarize_history": False}), admin.calls)
+
+    def test_a_link_that_did_not_take_stops_the_case(self):
+        with unittest.mock.patch.dict(os.environ, {casesetup.FAKECHAT_URL_ENV: "http://127.0.0.1:4100"}), \
+                self.assertRaisesRegex(casesetup.SetupFault, "answered"):
+            casesetup.dispact_reply_linked(ChatAdmin(link_state="off"))
+
+    def test_a_deal_name_no_row_carries_stops_the_case(self):
+        with self.assertRaisesRegex(casesetup.SetupFault, "0 deals named 'Vorort Systeme Ausbau'"):
+            casesetup._deal_named(ChatAdmin(), "Vorort Systeme Ausbau")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -289,12 +289,14 @@ export const ProvidersWithFigures: Story = {
 };
 
 const openConnection: Story["play"] = async ({ canvasElement }) => {
+  // state: the connection sheet opens only on a vendor's Edit, so no arg reaches it
   const body = within(canvasElement.ownerDocument.body);
   await userEvent.click(
     within(
       await body.findByTestId("ai-provider-row-openai_compatible"),
     ).getByRole("button", { name: /^Edit/ }),
   );
+  await body.findByRole("dialog");
 };
 
 /** The OpenRouter connection: its privacy rules, then its calls by host. */
@@ -476,6 +478,7 @@ export const TaskConflict: Story = {
     return <Sheet route={feature} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the conflict answers only a save, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     const thinking = await body.findByRole("combobox", {
       name: /Thinking level/,
@@ -487,5 +490,6 @@ export const TaskConflict: Story = {
     await userEvent.click(
       body.getByRole("button", { name: englishCopy["aiTaskSheet.save"] }),
     );
+    await body.findByText(englishCopy["aiTaskSheet.conflict"]);
   },
 };

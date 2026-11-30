@@ -58,6 +58,7 @@ export const StripInANumericColumn: Story = {
     </LocaleProvider>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the column keeps its width and the strip is cut
     const cell = await within(canvasElement).findByRole("cell", {
       name: /three weeks and two days/,
     });

@@ -152,6 +152,7 @@ export const LongContentPhone: Story = {
 export const DrillDown: Story = {
   render: answerStory(QUERY, ANSWER),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once pressed
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Explain Qualified, EUR",

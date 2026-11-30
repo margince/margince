@@ -139,6 +139,7 @@ export const HistoryReadFailed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the history opens by itself once its read has failed
     const name = await within(canvasElement).findByText(
       englishCopy["reporting.history"],
     );
@@ -147,14 +148,13 @@ export const HistoryReadFailed: Story = {
     await waitFor(() =>
       expect(summary).toHaveAttribute("aria-expanded", "true"),
     );
-    await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "false");
   },
 };
 
 export const ArchiveConfirmation: Story = {
   ...Default,
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens on a press of Archive in the actions menu
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["reporting.actions"],
@@ -165,5 +165,6 @@ export const ArchiveConfirmation: Story = {
         name: englishCopy["reporting.archive"],
       }),
     );
+    await screen.findByRole("dialog");
   },
 };

@@ -132,6 +132,7 @@ export const RecoveryCodes: Story = {
   name: "Recovery codes step",
   render: () => <SetupStep />,
   play: async ({ canvasElement }) => {
+    // state: the codes arrive only after the code is confirmed, so no arg reaches it
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.type(
       await page.findByLabelText(/current password/i),
@@ -154,6 +155,7 @@ export const Remove: Story = {
     <Row status={{ enrolled: true, confirmed: true, recovery_codes_left: 8 }} />
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted code, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Remove" }),

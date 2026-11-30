@@ -81,6 +81,8 @@ More names read a panel, and not a stored field:
 |---|---|
 | `deal "Name" pipeline=Sales` | the deal is in the pipeline of that name |
 | `deal "Name" decision=*cfo*` | one open sales decision on the deal matches the glob |
+| `deal "Name" channel=reply-renewal` | the deal is linked to the chat channel of that name. A paused link reads as `reply-renewal (paused)`, and a deal with no link as `(none)` |
+| `deal "Name" channel_verbosity=milestones` | how much is posted to the deal's channel; `(none)` when it has no link |
 | `company "Name" signal=*fund*` | a signal on the company has a summary that matches the glob |
 | `project "Name" health=at_risk` | the project's judged health is that state; `(none)` when nobody judged it |
 | `contact "Name" consent=marketing_email:granted` | that consent purpose has that state |

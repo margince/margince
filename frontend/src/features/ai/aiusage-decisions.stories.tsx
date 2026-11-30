@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { StoryProviders } from "../../testing/story-utils";
@@ -49,10 +49,13 @@ export const FallbacksDark: Story = { globals: { theme: "dark" } };
 // Opened: the reasons one per line, largest first.
 export const ReasonsOpen: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: "Fallbacks by reason for 78%",
-      }),
+    // state: the reasons open only on a press of the rate, so no arg reaches them
+    const trigger = await within(canvasElement).findByRole("button", {
+      name: "Fallbacks by reason for 78%",
+    });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };

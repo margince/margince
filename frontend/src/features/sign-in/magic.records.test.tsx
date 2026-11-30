@@ -141,6 +141,11 @@ describe("a done line standing for many records", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByText("Kandu GmbH")).toBeTruthy();
+    expect(
+      within(dialog).getByRole("heading", {
+        name: englishCopy["magic.records.title"],
+      }),
+    ).toBeTruthy();
     expect(within(dialog).getByText("empty → Software")).toBeTruthy();
     expect(
       within(dialog).getByText("Consumer Goods and Retail → Software"),

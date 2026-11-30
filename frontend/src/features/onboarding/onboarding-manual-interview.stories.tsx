@@ -162,14 +162,20 @@ export const FirstQuestion: Story = { render: interview(form()) };
  *  a quantity of questions. */
 export const MidInterview: Story = {
   render: interview(form(ANSWERS)),
-  play: async ({ canvasElement }) => advance(canvasElement, 2),
+  play: async ({ canvasElement }) => {
+    // state: the position reads only after steps forward, so no arg reaches it
+    await advance(canvasElement, 2);
+  },
 };
 
 /** The last question: the verb stops saying "next" and offers the review
  *  instead, which is the only signal that the interview is about to end. */
 export const LastQuestion: Story = {
   render: interview(form(ANSWERS)),
-  play: async ({ canvasElement }) => advanceToLast(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the review verb shows only at the last question, so no arg reaches it
+    await advanceToLast(canvasElement);
+  },
 };
 
 /** The first question the interview will take an empty answer for. The line
@@ -177,7 +183,10 @@ export const LastQuestion: Story = {
  *  Next look the same until it does. */
 export const OptionalQuestion: Story = {
   render: interview(form(ANSWERS)),
-  play: async ({ canvasElement }) => advanceToOptional(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the optional hint shows only at its question, so no arg reaches it
+    await advanceToOptional(canvasElement);
+  },
 };
 
 /** The German interview: the same step, the longer prompts, and the position

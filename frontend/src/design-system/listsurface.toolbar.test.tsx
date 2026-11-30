@@ -18,6 +18,7 @@ import {
   openViewStep,
   viewButton,
 } from "../testing/listview.testkit";
+import { Button } from "./atoms";
 import { Heading } from "./heading";
 import {
   CountLine,
@@ -681,4 +682,44 @@ it("stands a notice on its own line under the search, outside View", () => {
   expect(
     precedes(screen.getByRole("searchbox", { name: "Search" }), notice),
   ).toBe(true);
+});
+
+it("keeps a refused head verb in the head and the reason under it", () => {
+  const { container } = render(
+    <ListSurface
+      title="Unternehmen"
+      refusal={{ id: "refusal", text: "Du hast einen Leseplatz." }}
+      action={<Button reasonId="refusal">Neues Unternehmen</Button>}
+    >
+      <p>Zeilen</p>
+    </ListSurface>,
+  );
+  const create = screen.getByRole("button", { name: /Neues Unternehmen/ });
+  const head = container.querySelector(".lt-head");
+
+  expect(create).toBeDisabled();
+  expect(create).toHaveAccessibleDescription(/Leseplatz/);
+  expect(head?.contains(create)).toBe(true);
+  expect(head?.textContent).not.toMatch(/Leseplatz/);
+});
+
+it("draws a tab that opens another page as a link that never lights", () => {
+  const name = "VIP in Berlin, opens in Filters and views";
+  render(
+    <ListSurface
+      title="Contacts"
+      views={[
+        { label: "All" },
+        { id: "v-vip", label: "VIP in Berlin", link: { href: "#/v", name } },
+      ]}
+      activeView={0}
+      onViewChange={() => undefined}
+    >
+      <p>Rows</p>
+    </ListSurface>,
+  );
+  const link = screen.getByRole("link", { name });
+
+  expect(link).toHaveClass("lt-vtab");
+  expect(link).not.toHaveAttribute("aria-pressed");
 });

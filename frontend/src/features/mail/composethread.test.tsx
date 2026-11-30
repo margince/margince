@@ -278,3 +278,22 @@ it("counts the threads exactly once every page is read", () => {
 
   expect(screen.getByText("2 earlier threads")).toBeTruthy();
 });
+
+it("draws each thread read without its summary as one start-aligned press target", async () => {
+  const user = userEvent.setup();
+  render(
+    bar({
+      conversations: [
+        pricing,
+        { ...pricing, anchorId: "b1", memberIds: ["b1"] },
+        { ...pricing, anchorId: "c1", memberIds: ["c1"] },
+      ],
+    }),
+  );
+
+  await openMenu(user);
+
+  expect(
+    document.querySelectorAll('.compose-choice[data-align="start"]'),
+  ).toHaveLength(3);
+});
