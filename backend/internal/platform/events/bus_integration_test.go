@@ -247,6 +247,19 @@ func TestRelayPreservesCommitOrderPerEntity(t *testing.T) {
 
 // consumeUntil runs a subscriber until the predicate holds or the
 // deadline passes — the polling half of every subscriber test.
+// pendingCount reads the group's pending list on stream.
+func pendingCount(t *testing.T, rdb *redis.Client, stream, group string) int64 {
+	t.Helper()
+	pending, err := rdb.XPending(t.Context(), stream, group).Result()
+	if err != nil {
+		// Not a sentinel count: a Redis fault and a non-zero pending list
+		// are different failures. Folded together, an outage would read as
+		// "entries still pending".
+		t.Fatalf("reading the pending list: %v", err)
+	}
+	return pending.Count
+}
+
 func consumeUntil(t *testing.T, s *Subscriber, deadline time.Duration, done func() bool) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -308,23 +321,14 @@ func TestSubscriberDeliversEveryEntryAndAcksIt(t *testing.T) {
 	}, testLogger())
 	s.block = 100 * time.Millisecond
 
-	pendingCount := func(t *testing.T) int64 {
-		t.Helper()
-		pending, err := e.rdb.XPending(t.Context(), "gw:events:crm:contact", group.Name).Result()
-		if err != nil {
-			// Not a sentinel count: a Redis fault and a non-zero pending list
-			// are different failures, and folding them together would report
-			// an outage as "entries still pending".
-			t.Fatalf("reading the pending list: %v", err)
-		}
-		return pending.Count
-	}
-	consumeUntil(t, s, 5*time.Second, func() bool { return seen.Load() >= 2 && pendingCount(t) == 0 })
+	consumeUntil(t, s, 5*time.Second, func() bool {
+		return seen.Load() >= 2 && pendingCount(t, e.rdb, "gw:events:crm:contact", group.Name) == 0
+	})
 
 	if got := seen.Load(); got != 2 {
 		t.Fatalf("handler ran %d times, want 2 — one per staged entry", got)
 	}
-	if n := pendingCount(t); n != 0 {
+	if n := pendingCount(t, e.rdb, "gw:events:crm:contact", group.Name); n != 0 {
 		t.Fatalf("%d entries still pending; a delivered entry must be acked, not stranded", n)
 	}
 }
@@ -352,14 +356,14 @@ func TestSubscriberReclaimRedeliversAfterHandlerCrash(t *testing.T) {
 	s.block = 100 * time.Millisecond
 	s.minIdle = 200 * time.Millisecond
 
-	consumeUntil(t, s, 10*time.Second, func() bool { return attempts.Load() >= 2 })
+	// The ack follows the handler's return, so stopping on the attempt count
+	// alone can cancel the subscriber between the two.
+	consumeUntil(t, s, 10*time.Second, func() bool {
+		return attempts.Load() >= 2 && pendingCount(t, e.rdb, "gw:events:crm:lead", group.Name) == 0
+	})
 
-	pending, err := e.rdb.XPending(t.Context(), "gw:events:crm:lead", group.Name).Result()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if pending.Count != 0 {
-		t.Fatalf("entry still pending after successful redelivery (count %d)", pending.Count)
+	if n := pendingCount(t, e.rdb, "gw:events:crm:lead", group.Name); n != 0 {
+		t.Fatalf("entry still pending after successful redelivery (count %d)", n)
 	}
 }
 
