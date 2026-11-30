@@ -62,6 +62,7 @@ export const DetailModal: Story = {
     );
   },
   play: async () => {
+    // state: the dialog fills once the proposal's reads answer
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Send the follow-up to Anna Weber");
   },
@@ -95,6 +96,7 @@ export const DetailModalDayLifecycleSource: Story = {
     );
   },
   play: async () => {
+    // state: the dialog fills once the proposal's reads answer
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Send the follow-up to Anna Weber");
   },
