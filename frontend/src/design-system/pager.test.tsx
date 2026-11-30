@@ -90,9 +90,11 @@ describe("the pager on a tablet", () => {
       "49",
       "Next",
     ]);
-    expect(
-      screen.getByRole("button", { name: "Previous" }).querySelector("svg"),
-    ).not.toBeNull();
+    for (const name of ["Previous", "Next"]) {
+      expect(
+        screen.getByRole("button", { name }).querySelector("svg"),
+      ).not.toBeNull();
+    }
     expect(
       screen.getByRole("combobox", { name: en["table.rowsPerPage"] }),
     ).toHaveTextContent("25 per page");

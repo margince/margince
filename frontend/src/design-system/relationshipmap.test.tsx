@@ -125,6 +125,20 @@ test("names every node with its lane and its engagement", () => {
   expect(philipp).not.toBeNull();
 });
 
+test("names a node by its whole label, however long, though the picture cuts it", () => {
+  const long = "Maximiliane Oberhauser-Wittgenstein-Papadopoulos";
+  const base = model();
+  draw({
+    model: {
+      ...base,
+      nodes: base.nodes.map((node) =>
+        node.id === "p-1" ? { ...node, label: long } : node,
+      ),
+    },
+  });
+  expect(screen.getByRole("button", { name: new RegExp(long) })).not.toBeNull();
+});
+
 test("draws a gap as a node rather than a sentence somewhere else", () => {
   draw();
   expect(

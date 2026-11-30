@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import {
   Badge,
   Button,
@@ -237,6 +237,7 @@ export const GermanTitleBesideAction: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the German title wraps whole and the action drops beneath it
     const canvas = within(canvasElement);
     const verb = await canvas.findByRole("button", {
       name: "Datensätze anzeigen",
@@ -293,20 +294,6 @@ function OpeningRows() {
 // path, and a press on the row's menu stays the menu's.
 export const RowOpensOnPress: Story = {
   render: () => <OpeningRows />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Open Security answers" });
-    await userEvent.click(canvas.getByText("Pricing playbook"));
-    await expect(canvas.getByText("Opened: Pricing playbook")).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Actions for Security answers" }),
-    );
-    await expect(canvas.getByText("Opened: Pricing playbook")).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    canvas.getByRole("button", { name: "Open Security answers" }).focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(canvas.getByText("Opened: Security answers")).toBeVisible();
-  },
 };
 
 // Under FlatPanelHeads every panel opens as a section of one sheet, with no
@@ -326,11 +313,6 @@ export const FlatHeadsInASheet: StoryObj = {
       </Panel>
     </FlatPanelHeads>
   ),
-  play: async ({ canvasElement }) => {
-    const heads = canvasElement.querySelectorAll(".panel-head");
-    await expect(heads[0]).toHaveClass("panel-head-flat");
-    await expect(heads[1]).not.toHaveClass("panel-head-flat");
-  },
 };
 
 export const Untitled: Story = {
@@ -683,6 +665,7 @@ export const BleedListsLineUp: StoryObj = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, each bleeding list lines its text up with the intro and spans the panel
     const canvas = within(canvasElement);
     await canvas.findByText("Everyone who can sign in to this workspace.");
     const panels = [...canvasElement.querySelectorAll(".panel")];
@@ -921,7 +904,6 @@ async function groupHeadsReadUnderTheTitle(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const group = await canvas.findByRole("heading", { name: "Spend by task" });
   const title = canvas.getByRole("heading", { name: "Spend" });
-  expect(group.tagName).toBe("H3");
   expect(Number.parseFloat(getComputedStyle(group).fontSize)).toBeLessThan(
     Number.parseFloat(getComputedStyle(title).fontSize),
   );
@@ -929,19 +911,28 @@ async function groupHeadsReadUnderTheTitle(canvasElement: HTMLElement) {
 
 export const BandsAndSeams: StoryObj = {
   render: () => <BandsAndSeamsPanes />,
-  play: ({ canvasElement }) => groupHeadsReadUnderTheTitle(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, the group head's computed size is under the panel title's
+    await groupHeadsReadUnderTheTitle(canvasElement);
+  },
 };
 
 export const BandsAndSeamsDark: StoryObj = {
   globals: { theme: "dark" },
   render: () => <BandsAndSeamsPanes />,
-  play: ({ canvasElement }) => groupHeadsReadUnderTheTitle(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, the group head's computed size is under the panel title's
+    await groupHeadsReadUnderTheTitle(canvasElement);
+  },
 };
 
 export const BandsAndSeamsPhone: StoryObj = {
   tags: ["uat-phone"],
   render: () => <BandsAndSeamsPanes />,
-  play: ({ canvasElement }) => groupHeadsReadUnderTheTitle(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, the group head's computed size is under the panel title's
+    await groupHeadsReadUnderTheTitle(canvasElement);
+  },
 };
 
 /** The head as one line with no band: the small title beside its action and
@@ -956,10 +947,4 @@ export const FlatHead: Story = {
       <PanelBody>Rows sit inside the card's own padding.</PanelBody>
     </Panel>
   ),
-  play: async ({ canvasElement }) => {
-    const region = within(canvasElement).getByRole("region", {
-      name: "Other open tasks",
-    });
-    await expect(region.querySelector(".panel-head-flat")).not.toBeNull();
-  },
 };

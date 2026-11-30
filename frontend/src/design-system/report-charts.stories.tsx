@@ -291,6 +291,7 @@ export const StatusCountsDark: Story = {
 export const CumulativeTable: Story = {
   ...Cumulative,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the label column aligns to the start and every figure to the end
     await userEvent.click(within(canvasElement).getByText("Show readings"));
     const table = canvasElement.querySelector(".report-chart-data table");
     if (!table) throw new Error("the cumulative chart has no table");
