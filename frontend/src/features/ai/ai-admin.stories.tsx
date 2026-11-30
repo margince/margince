@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { focusManager } from "@tanstack/react-query";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { allowance, feature, status } from "../../testing/ai-admin.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -93,14 +93,19 @@ export const NormalPhone: Story = {
 export const Preview: Story = {
   render: story("degraded"),
   play: async ({ canvasElement }) => {
+    // state: the preview answers only a press of Preview, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: englishCopy["aiAdmin.edit"] }),
     );
+    const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: englishCopy["aiAdmin.preview"],
-      }),
+      await body.findByRole("button", { name: englishCopy["aiAdmin.preview"] }),
+    );
+    await waitFor(() =>
+      expect(
+        body.getByRole("button", { name: englishCopy["aiAdmin.save"] }),
+      ).toBeEnabled(),
     );
   },
 };
@@ -138,18 +143,16 @@ export const ChangedWhileEditing: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // state: the reload banner shows only once the allowance changed under the open editor
     await userEvent.click(
-      await canvas.findByRole("button", { name: englishCopy["aiAdmin.edit"] }),
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["aiAdmin.edit"],
+      }),
     );
-    // A window coming back into focus reads the allowance again.
     focusManager.setFocused(false);
     focusManager.setFocused(true);
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("button", {
-        name: englishCopy["aiAdmin.reload"],
-      }),
-    ).toBeInTheDocument();
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("button", { name: englishCopy["aiAdmin.reload"] });
     focusManager.setFocused(undefined);
   },
 };

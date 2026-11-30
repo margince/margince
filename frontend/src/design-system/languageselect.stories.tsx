@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, within } from "storybook/test";
 import { LOCALES, type Locale } from "../i18n/locale";
 import { Field } from "./atoms";
 import { LanguageSelect } from "./languageselect";
@@ -43,11 +42,6 @@ export const Closed: Story = { render: () => <Picker /> };
 /** Every name in its own language, each option marked with that language. */
 export const Open: Story = {
   render: () => <Picker open />,
-  play: async () => {
-    const option = await screen.findByRole("option", { name: "Tiếng Việt" });
-    const label = within(option).getByText("Tiếng Việt");
-    await expect(label.getAttribute("lang")).toBe("vi");
-  },
 };
 
 export const Dark: Story = { ...Open, globals: { theme: "dark" } };

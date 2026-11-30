@@ -248,6 +248,7 @@ export const MicrosoftAppMissingAdminDark: Story = {
 export const LinkedinAsk: Story = {
   render: NothingConnected.render,
   play: async ({ canvasElement }) => {
+    // state: the ask opens only on Add profile, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Add profile" }),

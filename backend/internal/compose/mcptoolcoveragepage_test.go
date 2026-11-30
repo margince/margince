@@ -131,8 +131,7 @@ func writeCoverageCases(p *strings.Builder, r mcpToolCoverage) {
 		criteria := criteriaNames(c.Name, c.Criteria, r.Criteria)
 		link := fmt.Sprintf("[%s](../../e2e/llm/scenarios/%s)", c.Name, c.File)
 		if len(c.ByModel) == 0 {
-			fmt.Fprintf(p, "| %s | - | not run | - | - | - | - | %s | %s |\n",
-				link, criteria, requiresColumn(c))
+			fmt.Fprintf(p, "| %s | - | not run | - | - | - | - | - | - | %s | %s |\n", link, criteria, requiresColumn(c))
 			continue
 		}
 		for _, run := range c.ByModel {

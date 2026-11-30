@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251128,
+    "tool_catalog_bytes": 251660,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64186,
+    "approx_wire_tokens_total": 64319,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
-      "input_schema_bytes": 152203,
+      "input_schema_bytes": 152735,
       "output_schema_bytes": 34671,
-      "description_plus_input_schema_bytes": 204595
+      "description_plus_input_schema_bytes": 205127
     }
   },
   "tools": {
@@ -858,8 +858,16 @@
               "description": "import_linkedin_connections, import_vcards, upload_corpus_document only: The file's name, with its extension",
               "type": "string"
             },
+            "id": {
+              "description": "archive_corpus, cancel_import_run, disconnect_channel, lift_counterparty_hold, lift_exclusion, remove_consumer_mail_domain, restore_corpus, restore_owner_identity, set_channel_verbosity, undo_import_run, unlink_channel, update_corpus, update_import_run, upload_corpus_document, validate_import_run, withdraw_owner_identity only",
+              "type": "string"
+            },
             "idempotency_key": {
               "maxLength": 255,
+              "type": "string"
+            },
+            "record_type": {
+              "description": "set_channel_verbosity, unlink_channel only",
               "type": "string"
             },
             "request_body": {
@@ -9363,6 +9371,10 @@
             },
             "idempotency_key": {
               "maxLength": 255,
+              "type": "string"
+            },
+            "record_type": {
+              "description": "file_channel_message only",
               "type": "string"
             },
             "request_body": {

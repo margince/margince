@@ -418,6 +418,49 @@ describe("VCardImport", () => {
     expect(row).not.toHaveTextContent("Other");
   });
 
+  it("lists fields only for the cards that carried them, and offers the next card", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          results: [
+            {
+              index: 0,
+              full_name: "Ada Lovelace",
+              outcome: "created",
+              fields: [
+                { field: "name", value: "Ada Lovelace", action: "imported" },
+              ],
+            },
+            {
+              index: 1,
+              full_name: "Grace Hopper",
+              outcome: "updated",
+              fields: [
+                { field: "title", value: "Rear Admiral", action: "replaced" },
+              ],
+            },
+            { index: 2, full_name: "Alan Turing", outcome: "needs_review" },
+            {
+              index: 3,
+              full_name: "(no name)",
+              outcome: "skipped",
+              reason: "No usable name.",
+            },
+          ],
+        }),
+      ),
+    );
+
+    render(<VCardImportPage />);
+    await upload(user);
+
+    await screen.findByTestId("vcard-import-report");
+    expect(screen.getAllByTestId("vcard-import-fields")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Next vCard" })).toBeVisible();
+  });
+
   it("empties the page for the next card and puts focus on the file field", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

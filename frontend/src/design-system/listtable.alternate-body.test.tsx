@@ -87,6 +87,12 @@ describe("ListTable alternate body paging ownership", () => {
 
     expect(screen.getByText("Empty board")).toBeTruthy();
     expect(screen.getByText(/No rows match these filters\./)).toBeTruthy();
+    expect(
+      screen
+        .getByText(/No rows match these filters\./)
+        .compareDocumentPosition(screen.getByText("Empty board")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(
       screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
     );

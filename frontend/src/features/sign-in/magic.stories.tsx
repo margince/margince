@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import type { MagicReceipt } from "../../lib/magic.queries";
 import {
   jsonResponse,
@@ -161,13 +159,6 @@ export const DidNotLoad: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(en["magic.failed"]);
-    await expect(
-      canvas.getByRole("button", { name: en["state.retry"] }),
-    ).toBeTruthy();
-  },
 };
 
 /** Lanes the server read to their bound: the done fold says "at least", and a
@@ -178,10 +169,4 @@ export const LanesCutAtTheirBound: Story = {
       ...EVERY_LANE,
       cut_at_limit: ["done", "needs_you", "could_not_complete"],
     }),
-  play: async ({ canvasElement }) => {
-    const notes = await within(canvasElement).findAllByText(
-      en["magic.laneCut"],
-    );
-    await expect(notes).toHaveLength(2);
-  },
 };

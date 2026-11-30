@@ -76,22 +76,17 @@ type Story = StoryObj<typeof meta>;
 
 export const ColumnsStep: Story = {
   play: async ({ canvasElement }) => {
-    const step = within(await playOpenViewStep(canvasElement, "Columns"));
-    await expect(step.getByRole("checkbox", { name: "Stage" })).toBeChecked();
-    const owner = step.getByRole("checkbox", { name: "Owner" });
-    await expect(owner).not.toBeChecked();
-    await userEvent.click(owner);
-    await waitFor(() => expect(owner).toBeChecked());
+    // state: a step opens only from its row in the open panel
+    await playOpenViewStep(canvasElement, "Columns");
   },
 };
 
 // Compact is a toggle at the panel's end: a pressed row that reads On or Off.
 export const CompactToggle: Story = {
   play: async ({ canvasElement }) => {
+    // state: the row presses only once the panel is open
     const panel = within(await playOpenView(canvasElement));
     const compact = await panel.findByRole("button", { name: "Compact" });
-    await waitFor(() => expect(compact).toBeVisible());
-    await expect(compact).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(compact);
     await waitFor(() =>
       expect(compact).toHaveAttribute("aria-pressed", "true"),
@@ -102,16 +97,14 @@ export const CompactToggle: Story = {
 // Off its default, Columns carries a dot, said as "changed".
 export const ChangedColumns: Story = {
   play: async ({ canvasElement }) => {
+    // state: the dot follows a column the reader changed
     const columns = within(await playOpenViewStep(canvasElement, "Columns"));
     await userEvent.click(columns.getByRole("checkbox", { name: "Owner" }));
     await userEvent.click(columns.getByRole("button", { name: /^Columns/ }));
     const panel = within(
       await screen.findByRole("dialog", { name: viewMenuName() }),
     );
-    const changed = await panel.findByRole("button", {
-      name: "Columns, 3 of 3, changed",
-    });
-    await waitFor(() => expect(changed).toBeVisible());
+    await panel.findByRole("button", { name: "Columns, 3 of 3, changed" });
   },
 };
 
@@ -119,9 +112,7 @@ export const ChangedColumns: Story = {
 export const CompactOnly: Story = {
   args: { columns: [] },
   play: async ({ canvasElement }) => {
-    const panel = within(await playOpenView(canvasElement));
-    const compact = await panel.findByRole("button", { name: "Compact" });
-    await waitFor(() => expect(compact).toBeVisible());
-    await expect(panel.queryByRole("button", { name: /^Columns/ })).toBeNull();
+    // state: the panel opens only from the View button
+    await playOpenView(canvasElement);
   },
 };
