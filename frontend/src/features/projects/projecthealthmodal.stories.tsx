@@ -34,6 +34,7 @@ const meta: Meta<typeof ProjectHealthModal> = {
   title: "Records/Project 360/Record a reading",
   component: ProjectHealthModal,
   play: async () => {
+    // state: the dialog portals to the body after mount, so the frame waits for it.
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("Note");
   },
@@ -89,6 +90,7 @@ export const CorrectingAReading: Story = {
 export const OffTrackWithNoNoteYet: Story = {
   render: modal(),
   play: async () => {
+    // state: the hint follows the Off track state the reader picks.
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.click(
       await dialog.findByRole("button", { name: "Off track" }),

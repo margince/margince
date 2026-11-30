@@ -75,9 +75,11 @@ export const EditList: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the editor opens only on a press of Edit list.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit list" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };

@@ -32,6 +32,7 @@ export const Setup: Story = {
     );
   },
   play: async () => {
+    // state: the setup form draws after the partner read answers.
     await screen.findByRole("textbox", {
       name: englishCopy["partner.servedSegments"],
     });
@@ -49,10 +50,12 @@ export const EndingProgram: Story = {
     </StoryProviders>
   ),
   play: async () => {
+    // state: the end form opens only on a press of End program.
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["partner.endProgram"],
       }),
     );
+    await screen.findByRole("dialog");
   },
 };

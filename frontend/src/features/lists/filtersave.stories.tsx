@@ -91,6 +91,7 @@ export const Refused: Story = {
     return <SaveDialog />;
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a Save view press on a name the reader types.
     const user = userEvent.setup();
     const page = within(canvasElement.ownerDocument.body);
     await user.type(

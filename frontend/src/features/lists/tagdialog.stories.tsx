@@ -57,6 +57,7 @@ export const Edit: Story = {
 export const NameTaken: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a name the reader types and sends.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.type(
       await page.findByRole("textbox", { name: "Name" }),
@@ -72,6 +73,7 @@ export const NameTaken: Story = {
 export const NameRequired: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a press of Add on an empty name.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByRole("button", { name: "Add" }));
     const required = await page.findByText("Name is required.");

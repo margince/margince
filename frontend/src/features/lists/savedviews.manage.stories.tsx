@@ -48,6 +48,7 @@ export const ManageViewsOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of Manage views.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: englishCopy["views.manage"] }),

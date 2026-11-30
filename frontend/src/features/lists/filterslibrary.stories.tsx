@@ -290,12 +290,17 @@ export const RowMenuOpen: Story = {
     return <FiltersScreen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the row menu opens only on a press of its trigger.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: "More actions for Berlin contacts",
       }),
     );
+    await canvas.findByRole("button", {
+      name: "More actions for Berlin contacts",
+      expanded: true,
+    });
   },
 };
 
@@ -305,10 +310,12 @@ export const TypePickerOpen: Story = {
     return <FiltersScreen />;
   },
   play: async ({ canvasElement }) => {
+    // state: the type picker opens only on a press of New filter.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "New filter" }),
     );
+    await canvas.findByRole("button", { name: "New filter", expanded: true });
   },
 };
 

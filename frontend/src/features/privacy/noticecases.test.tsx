@@ -378,9 +378,12 @@ describe("the disclosure-duty queue", () => {
 
     await findDuty("Lena Hoffmann");
     const user = userEvent.setup();
-    await user.click(
-      screen.getByRole("button", { name: en["notice.facetAll"] }),
-    );
+    const all = screen.getByRole("button", { name: en["notice.facetAll"] });
+    const owed = screen.getByRole("button", { name: "Still owed" });
+    expect(owed).toHaveAttribute("aria-pressed", "true");
+    await user.click(all);
+    expect(all).toHaveAttribute("aria-pressed", "true");
+    expect(owed).toHaveAttribute("aria-pressed", "false");
 
     await waitFor(() => {
       const reads = sent.filter(

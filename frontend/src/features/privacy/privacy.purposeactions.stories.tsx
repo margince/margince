@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { ConsentPurposesCard } from "./privacy.purposes";
 
@@ -70,12 +70,14 @@ async function open(action: "Rename" | "Archive", canvasElement: HTMLElement) {
 export const Rename: Story = {
   render: purposeActions(),
   play: async ({ canvasElement }) => {
+    // state: the rename form opens only on a press of Rename.
     await open("Rename", canvasElement);
   },
 };
 export const Archive: Story = {
   render: purposeActions(),
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens only on a press of Archive.
     await open("Archive", canvasElement);
   },
 };
@@ -90,16 +92,16 @@ async function refusedRename(canvasElement: HTMLElement) {
 export const InUse: Story = {
   render: purposeActions("used"),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a rename the reader saves.
     const dialog = await refusedRename(canvasElement);
-    await expect(
-      dialog.findByText(/Consent is already recorded/),
-    ).resolves.toBeTruthy();
+    await dialog.findByText(/Consent is already recorded/);
   },
 };
 export const SaveError: Story = {
   render: purposeActions("failure"),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a rename the reader saves.
     const dialog = await refusedRename(canvasElement);
-    await expect(dialog.findByRole("alert")).resolves.toBeTruthy();
+    await dialog.findByRole("alert");
   },
 };

@@ -76,6 +76,7 @@ export const RenewOpen: Story = {
 export const RenewNoticeRefused: Story = {
   ...RenewOpen,
   play: async () => {
+    // state: the refusal follows a number the reader types.
     await userEvent.type(await screen.findByLabelText(/^Notice period/), "-1");
     await screen.findByText("Notice period (days) must be at least 0.");
   },
@@ -96,6 +97,7 @@ export const StatusChangeOpen: Story = {
 export const StatusChangeFinal: Story = {
   ...StatusChangeOpen,
   play: async () => {
+    // state: the warning follows a status the reader picks.
     await userEvent.click(await screen.findByRole("combobox"));
     await userEvent.click(
       await screen.findByRole("option", { name: "Canceled" }),

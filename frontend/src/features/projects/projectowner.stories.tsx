@@ -84,6 +84,7 @@ async function openList(canvasElement: HTMLElement) {
 export const OpenOnTheRoster: Story = {
   render: () => <Action owner="u-7" />,
   play: async ({ canvasElement }) => {
+    // state: the roster opens only on a press of the owner control.
     const panel = await openList(canvasElement);
     await panel.findByRole("option", { name: "Omar Haddad" });
   },
@@ -93,6 +94,7 @@ export const OpenOnTheRoster: Story = {
 export const SearchingForAColleague: Story = {
   render: () => <Action />,
   play: async ({ canvasElement }) => {
+    // state: the filtered roster follows a name the reader types.
     const panel = await openList(canvasElement);
     await userEvent.type(
       panel.getByRole("combobox", { name: englishCopy["ownerPick.search"] }),

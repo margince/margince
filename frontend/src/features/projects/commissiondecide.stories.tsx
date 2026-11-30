@@ -99,6 +99,7 @@ export const ApproveReady: Story = {
     decide: accepted({ status: "approved", version: 4 }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the approve dialog opens only on a press of Approve.
     const page = await openDialog(canvasElement, "Approve");
     await page.findByText(en["commission.decide.approveConfirm"]);
   },
@@ -118,6 +119,7 @@ export const ReverseNeedsReason: Story = {
     decide: accepted({ status: "void" }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a reverse pressed with no reason.
     const page = await openDialog(canvasElement, "Reverse");
     await userEvent.click(
       within(page.getByRole("dialog")).getByRole("button", { name: "Reverse" }),
@@ -155,6 +157,7 @@ const refusedRender = decision({
 async function refusalOnScreen({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the refusal answers a reverse the reader presses with a reason.
   const page = await reverse(canvasElement, "Buyer cancelled the order");
   await page.findByText(/never reversed twice/);
 }
@@ -196,6 +199,7 @@ export const ReverseStale: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the conflict answers a reverse the reader presses.
     const page = await reverse(canvasElement, "Duplicate accrual");
     await page.findByText(en["common.versionSkew"]);
   },
