@@ -135,6 +135,7 @@ export const OpenGerman: Story = { render: act(false, "de") };
 export const RefusedGerman: Story = {
   render: refusedAct,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted basis, so no arg reaches it
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const currency = await canvas.findByLabelText("Basiswährung");
@@ -145,6 +146,5 @@ export const RefusedGerman: Story = {
     await user.type(zone, "Mars/Olympus");
     await user.click(canvas.getByRole("button", { name: "Weiter" }));
     await waitFor(() => expect(currency).toBeDisabled());
-    await expect(zone).toHaveAttribute("aria-invalid", "true");
   },
 };

@@ -112,6 +112,7 @@ export const ImportedPhone: Story = {
 export const EditingTheProfile: Story = {
   render: panelStory(IMPORTED, REACHED),
   play: async ({ canvasElement }) => {
+    // state: the field opens only on Edit, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole("button", { name: "Edit" }));
     await body.findByRole("textbox", { name: /LinkedIn profile URL/ });
@@ -132,6 +133,7 @@ export const ImportSummary: Story = {
       }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
     await within(canvasElement).findByTestId("linkedin-import-result");
   },
@@ -143,6 +145,7 @@ export const Importing: Story = {
     "POST /me/linkedin-connections": () => new Promise<Response>(() => {}),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
     await within(canvasElement).findByText(
       englishCopy["linkedinImport.working"],
@@ -161,6 +164,7 @@ export const ImportFailed: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
     await within(canvasElement).findByText(
       englishCopy["linkedinImport.importFailed"],
