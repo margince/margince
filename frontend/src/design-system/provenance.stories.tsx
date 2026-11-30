@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
-import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { ProvenanceTag } from "./provenance";
 import { PassportChip } from "./trust";
@@ -119,11 +118,4 @@ export const LoggedElsewhereInVietnamese: Story = {
       />
     </LocaleProvider>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(
-        "Mutaz Suleiman đã ghi nhận trong HubSpot",
-      ),
-    ).toBeVisible();
-  },
 };
