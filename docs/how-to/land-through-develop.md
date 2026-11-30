@@ -36,6 +36,7 @@ CodeRabbit review; the nightly `develop` into `main` pull request does.
 
 ```sh
 git switch -c <type>/<slug> origin/develop
+# make the first change and commit it; a pull request needs one commit
 git push -u origin <type>/<slug>
 gh pr create --draft --base develop
 # work and push to the draft, with the smallest lane, then:
