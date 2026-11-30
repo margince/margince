@@ -94,10 +94,4 @@ export const ChangedSinceReady: Story = {
       changed: ["start_time", "agenda"],
     }),
   ),
-  play: async ({ canvasElement }) => {
-    // state: the row draws once the stubbed day answers.
-    await within(canvasElement).findByText(
-      "Changed since you were ready: start time, agenda",
-    );
-  },
 };

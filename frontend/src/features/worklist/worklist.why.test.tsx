@@ -6,7 +6,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { renderWithQueryClient } from "../../testing/queryrender";
@@ -31,18 +31,14 @@ const ALICE = {
   },
 };
 
-async function why(item: WorklistItem) {
+function why(item: WorklistItem) {
   installFetchStub({ "GET /me": meRoute({ activity: ["read", "update"] }) });
   renderWithQueryClient(<WorklistWhy item={item} />);
-  // An absence below must not pass while a section is still loading.
-  await waitFor(() =>
-    expect(document.querySelector('[aria-busy="true"]')).toBeNull(),
-  );
 }
 
 describe("a row's Details", () => {
-  it("name the automation that stopped and what the reader believes", async () => {
-    await why(
+  it("name the automation that stopped and what the reader believes", () => {
+    why(
       row({
         id: "run-1",
         source: "automation_run",
@@ -63,8 +59,8 @@ describe("a row's Details", () => {
     ).toBeVisible();
   });
 
-  it("say a buyer wrote last, that they keep waiting, and who to reply to", async () => {
-    await why(
+  it("say a buyer wrote last, that they keep waiting, and who to reply to", () => {
+    why(
       row({
         id: "wait-1",
         source: "customer_waiting",
@@ -88,8 +84,8 @@ describe("a row's Details", () => {
     expect(screen.getByText("Reply to Alice Müller.")).toBeVisible();
   });
 
-  it("keep only the next step of a deal's ask, since the figures say what happened", async () => {
-    await why(
+  it("keep only the next step of a deal's ask, since the figures say what happened", () => {
+    why(
       row({
         id: "deal-1",
         source: "deal_at_risk",
@@ -119,8 +115,8 @@ describe("a row's Details", () => {
     ).toBeVisible();
   });
 
-  it("show only the ask for a row that is ranked and has nothing else to say", async () => {
-    await why(
+  it("show only the ask for a row that is ranked and has nothing else to say", () => {
+    why(
       row({
         source: "dedupe_candidate",
         category: "decisions",

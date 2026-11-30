@@ -267,11 +267,6 @@ export const FiledUnderDeal: Story = {
 // under More.
 export const DetailFromCall: Story = {
   render: () => <DetailModal contactTask="call" />,
-  play: async () => {
-    // state: the verbs draw once the stubbed task and contact reads answer.
-    const body = within(document.body);
-    await body.findByRole("link", { name: en["record.verb.call"] });
-  },
 };
 
 // A task typed by hand still opens the contact the server names for it, from

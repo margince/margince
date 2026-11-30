@@ -6,53 +6,25 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { meFixture } from "../../testing/mefixture";
-import { MoveButton } from "./movebutton";
+import { DEAL, mountMove } from "./movebutton.testkit";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-const DEAL = "01a05500-0000-7000-8000-0000000000b1";
-
-function mount(taskAnswer: Response) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const request = input instanceof Request ? input : null;
-      const url = String(request ? request.url : input);
-      if (url.endsWith("/v1/me")) {
-        return Response.json(
-          meFixture({ allow: { activity: ["read", "create", "update"] } }),
-        );
-      }
-      if (request?.method === "POST" && url.endsWith("/v1/tasks")) {
-        return taskAnswer;
-      }
-      return Response.json({ data: [] });
-    }),
+const create = (taskAnswer: Response) =>
+  mountMove(
+    {
+      action: "create_task",
+      arguments: { subject: "Send the revised offer", deal_id: DEAL },
+    },
+    { allow: ["read", "create", "update"], taskAnswer },
   );
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <LocaleProvider initial="en">
-        <MoveButton
-          dealId={DEAL}
-          move={{
-            action: "create_task",
-            arguments: { subject: "Send the revised offer", deal_id: DEAL },
-          }}
-        />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
 
 const press = async () =>
   userEvent.click(
@@ -62,7 +34,7 @@ const press = async () =>
   );
 
 it("names the task it wrote, offers the way into it and stops offering to create", async () => {
-  mount(
+  create(
     Response.json(
       { id: "task-9", subject: "Send the revised offer", deal_id: DEAL },
       { status: 201 },
@@ -79,7 +51,7 @@ it("names the task it wrote, offers the way into it and stops offering to create
 });
 
 it("says what the server refused the task write for, and keeps the button", async () => {
-  mount(
+  create(
     Response.json(
       {
         type: "about:blank",

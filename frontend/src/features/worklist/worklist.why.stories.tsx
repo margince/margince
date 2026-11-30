@@ -2,10 +2,38 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StoryProviders, stubWithSession } from "../../testing/story-utils";
+import {
+  jsonResponse,
+  StoryProviders,
+  stubWithSession,
+} from "../../testing/story-utils";
 import { row } from "./worklist.fixtures";
 import type { WorklistItem } from "./worklist.queries";
 import { WorklistWhy } from "./worklist.why";
+
+// What the server wrote about the task, each part citing the task itself.
+const EXPLANATION = {
+  task_id: "task-1",
+  generated_at: "2026-11-10T08:00:00Z",
+  generated_by: "model",
+  sentences: [
+    {
+      text: "Last contact from Alice Müller was on 8 November, and the task is due today.",
+      nature: "fact",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+    {
+      text: "The task with Alice Müller stays undone.",
+      nature: "assessment",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+    {
+      text: "Finish the task with Alice Müller and mark it done.",
+      nature: "recommendation",
+      evidence: [{ entity_type: "activity", entity_id: "task-1" }],
+    },
+  ],
+};
 
 // A row's Details: what happened, why now, what waiting costs, what to do.
 const meta: Meta<typeof WorklistWhy> = {
@@ -14,7 +42,13 @@ const meta: Meta<typeof WorklistWhy> = {
   parameters: { layout: "padded" },
   decorators: [
     (Story) => {
-      stubWithSession({}, { activity: ["read", "update"] });
+      stubWithSession(
+        {
+          "GET /activities/task-1/task-explanation": () =>
+            jsonResponse(EXPLANATION),
+        },
+        { activity: ["read", "update"] },
+      );
       return (
         <StoryProviders>
           <Story />

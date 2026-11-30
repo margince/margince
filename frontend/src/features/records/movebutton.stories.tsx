@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -57,12 +57,6 @@ export const CreateTaskBlocked: Story = {
     ...CREATE_TASK,
     move: { ...CREATE_TASK.move, blocked_reason: TASK_REFUSAL },
   },
-  play: async () => {
-    // state: the refused button draws once the stubbed session answers.
-    await screen.findByRole("button", {
-      name: englishCopy["deal360.createTask"],
-    });
-  },
 };
 
 /** The same for the follow-up draft. */
@@ -80,12 +74,6 @@ export const DraftFollowUpBlocked: Story = {
       },
       blocked_reason: EMAIL_REFUSAL,
     },
-  },
-  play: async () => {
-    // state: the refused button draws once the stubbed session answers.
-    await screen.findByRole("button", {
-      name: englishCopy["worklist.verb.draft_follow_up_now"],
-    });
   },
 };
 

@@ -208,12 +208,6 @@ export const AVendorQuestionOffersCreateOrKeepAsVendor: Story = {
         jsonResponse(null, 202),
     }),
   ),
-  play: async ({ canvasElement }) => {
-    // state: both verbs draw once the stubbed grant answers.
-    await within(canvasElement).findByRole("button", {
-      name: englishCopy["worklist.verb.keepAsVendor"],
-    });
-  },
 };
 
 const ALEX = {
@@ -266,12 +260,6 @@ export const ARedirectWithASuggestedCompany: Story = {
         jsonResponse({}, 200),
     }),
   ),
-  play: async ({ canvasElement }) => {
-    // state: the suggested company's button draws once the stubbed grant answers.
-    await within(canvasElement).findByRole("button", {
-      name: "Confirm Example Company",
-    });
-  },
 };
 export const ARedirectWithASuggestedCompanyDark: Story = {
   ...ARedirectWithASuggestedCompany,

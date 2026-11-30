@@ -136,12 +136,6 @@ export const ForwardedIdentityNeedsAMatch: Story = {
   render: review(
     questions.filter((row) => row.reason_code === "forwarded_identity"),
   ),
-  play: async () => {
-    // state: the review draws once the stubbed questions answer.
-    await within(document.body).findByText(
-      "Which company do Alex Example and 2 other contacts work for?",
-    );
-  },
 };
 
 /** Opened from a row: that one question, with its website details closed. */

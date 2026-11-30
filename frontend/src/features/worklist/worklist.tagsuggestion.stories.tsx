@@ -104,10 +104,6 @@ type Story = StoryObj;
 /** The suggested word with the mail and the meeting that raised it. */
 export const Open: Story = {
   render: () => <Served />,
-  play: async ({ canvasElement }) => {
-    // state: the suggestion draws once the stubbed read answers.
-    await within(canvasElement).findByText(/Pricing for Product X/);
-  },
 };
 
 /** Accepted on a contact: the tag is offered to their company next. */

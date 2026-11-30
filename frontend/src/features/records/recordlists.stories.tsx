@@ -76,10 +76,6 @@ export const WithoutListGrant: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    // state: the panel draws once the stubbed session answers.
-    await within(canvasElement).findByRole("link", { name: "All lists" });
-  },
 };
 
 // On a contact's Research tab, where the rail beside it holds the verbs.

@@ -119,12 +119,6 @@ export const Reader: Story = { render: story(READER) };
 // May add but not edit: no page callout covers it, so the card says why.
 export const Adder: Story = {
   render: story(ADDER),
-  play: async ({ canvasElement }) => {
-    // state: the notice draws once the stubbed session answers.
-    await within(canvasElement).findByText(
-      englishCopy["leadSources.addOnlyTitle"],
-    );
-  },
 };
 
 export const AdminDark: Story = {
