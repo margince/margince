@@ -513,8 +513,8 @@ even if the test tree breaks.
 Biome checks app code and stories for components and hooks made inside other functions. Unit tests under
 `frontend/src/` have exceptions in [biome.json](../../frontend/biome.json). Their fixture components
 are made during setup and keep the same type when a test renders them again. Their Testing Library
-matchers are synchronous, so the Playwright await rule does not apply to them. Markdown stays under
-the docs checks, with no formatting from Biome.
+checks finish at once, so the Playwright rule does not apply to them. Markdown stays under the docs
+checks, with no formatting from Biome.
 
 `craft static`, in `make check` and in CI, reads only the comment lines a
 change adds to a `frontend/` file. The frontend lane is separate from the Go
