@@ -256,6 +256,7 @@ func TestPromptVersionRefusesAScenarioNoCaseServes(t *testing.T) {
 // every read, and every record would read as stale for no reason a reader could
 // act on. This is the whole shipped corpus, driven through the shipped cases.
 func TestTheShippedCorpusStampsTheSameTwice(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the task census: %v", err)
@@ -294,6 +295,7 @@ func TestTheShippedCorpusStampsTheSameTwice(t *testing.T) {
 // state: when the surface settles, re-certify (`make e2e-ai`) and restore the
 // t.Errorf so a stale record is red again.
 func TestEveryCommittedRecordNamesTheCurrentPromptVersion(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the task census: %v", err)
@@ -307,6 +309,7 @@ func TestEveryCommittedRecordNamesTheCurrentPromptVersion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load records: %v", err)
 	}
+	stamps := map[string]string{}
 	var stale []string
 	for _, rec := range records {
 		current, ok := byTask[rec.Task]
@@ -315,7 +318,12 @@ func TestEveryCommittedRecordNamesTheCurrentPromptVersion(t *testing.T) {
 			// anything; the corpus-coverage test owns that case.
 			continue
 		}
-		if want := stamp(t, current, census); rec.PromptVersion != want {
+		want, stamped := stamps[rec.Task]
+		if !stamped {
+			want = stamp(t, current, census)
+			stamps[rec.Task] = want
+		}
+		if rec.PromptVersion != want {
 			stale = append(stale, rec.Task+"/"+rec.Provider+"_"+rec.ServedModel+
 				" was certified against "+rec.PromptVersion+", this build is "+want)
 		}

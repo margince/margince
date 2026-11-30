@@ -52,6 +52,7 @@ const (
 // site's check. Editing what decides right from wrong moves that site's stamp,
 // and its records read stale.
 func TestEverySiteCheckIsStamped(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the census: %v", err)

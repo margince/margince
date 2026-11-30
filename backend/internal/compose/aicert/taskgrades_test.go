@@ -106,6 +106,7 @@ func TestTheTaskGradeTableIsCurrent(t *testing.T) {
 // grades a preset's first rung by PresetRungs. Under every committed preset the
 // two agree task by task. Otherwise an admin reads two grades for one setup.
 func TestSettingsGradesEveryPresetLikeTheReport(t *testing.T) {
+	t.Parallel()
 	trees := loadGradeTrees(t)
 	compared := 0
 	for file, cfg := range trees.presets {

@@ -68,6 +68,7 @@ func TestTheAgentLoopCheckDoesNotReachTheStoresBehindTheToolRegistry(t *testing.
 // first two edits made the records stale for nothing. The rest are real grading
 // dependencies, so a walk that skipped too much fails here.
 func TestOnlyAGradingChangeMovesTheAgentLoopCheck(t *testing.T) {
+	t.Parallel()
 	base := walkDigest(t, agentLoopWalk(t, nil))
 	for name, edits := range map[string]map[string]func(string) string{
 		"a routing field": {"modules/ai/routing.go": replaceOnce("type RoutingConfig struct {", "type RoutingConfig struct {\n\tTaskLadders map[string]string")},
@@ -133,6 +134,7 @@ func TestAnAgentLoopCheckHashesTheToolSpecsItReplaysThrough(t *testing.T) {
 // the database ledger's transactions, which a certification run never builds,
 // move nothing.
 func TestAFloorOrADatabaseChangeMovesTheFullPathChecksAsItShould(t *testing.T) {
+	t.Parallel()
 	classify := aitasks.Site{Task: ai.TaskCaptureClassify, Variant: "classify", Kind: ai.SiteKindOneShot}
 	counterparty := aitasks.Site{Task: ai.TaskCaptureCounterpartyVerdict, Variant: "verdict", Kind: ai.SiteKindOneShot}
 	for _, tc := range []struct {
