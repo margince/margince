@@ -15,13 +15,19 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
-// batchFileRows is the size of file the batch half has to answer.
+// batchFileRows is the size of file the batch half has to answer. A company
+// meets a few neighbours whatever the file's size, so only a large file puts
+// its share of all pairs far under the 1% bound.
 const batchFileRows = 5000
+
+// batchContactRows holds the contacts' one-query-per-row bound, which a short
+// file proves as well as a long one. They share one employer domain and meet
+// pairwise, so a long file only spends time.
+const batchContactRows = 200
 
 // The batch files each company under the keys a pair needs, so it meets its
 // neighbours only. Counts, not a stopwatch, answer the same under coverage.
-// The contacts share one employer domain and meet pairwise, but ask the
-// database at most once per row and kind.
+// Each kind asks the database at most once per row.
 func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 	syllables := strings.Fields("ka lo mi ra tes vin dor pel su na bri gal hu fen zo tar lis mur qua ex")
 	words := rand.New(rand.NewPCG(7, 7))
@@ -32,8 +38,11 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 		}
 		return name.String()
 	}
-	admissions, companyPairs := 0, 0
-	inTx := func(func(pgx.Tx) error) error { admissions++; return nil }
+	companyPairs := 0
+	admissions := map[string]int{}
+	asking := func(kind string) func(func(pgx.Tx) error) error {
+		return func(func(pgx.Tx) error) error { admissions[kind]++; return nil }
+	}
 	ctx := context.Background()
 	var batch Batch
 	for i := range batchFileRows {
@@ -43,12 +52,15 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 			Address: &crmcontracts.Address{Line1: &line, City: new("Berlin")},
 		}
 		companyPairs += len(batch.companyNeighbours(heldCompanyOf(company)))
-		if _, err := batch.CompanyLookAlike(ctx, inTx, company); err != nil {
+		if _, err := batch.CompanyLookAlike(ctx, asking("company"), company); err != nil {
 			t.Fatal(err)
 		}
 		batch.AddCompany(company)
+		if i >= batchContactRows {
+			continue
+		}
 		contact := NewContact{FullName: word() + " " + word(), Emails: []string{fmt.Sprintf("p%d@bigcorp.example", i)}}
-		if _, err := batch.ContactLookAlike(ctx, inTx, contact, nil); err != nil {
+		if _, err := batch.ContactLookAlike(ctx, asking("contact"), contact, nil); err != nil {
 			t.Fatal(err)
 		}
 		batch.AddContact(contact)
@@ -57,8 +69,10 @@ func TestTheBatchMeetsACompanyAtItsNeighboursOnly(t *testing.T) {
 	if allPairs := batchFileRows * (batchFileRows - 1) / 2; companyPairs*100 > allPairs {
 		t.Errorf("the batch met %d company pairs of %d, over 1%%: a row meets more than its neighbours", companyPairs, allPairs)
 	}
-	if most := 2 * batchFileRows; admissions > most {
-		t.Errorf("the batch asked the database %d times for %d rows of each kind, over one query per row and kind", admissions, batchFileRows)
+	for kind, rows := range map[string]int{"company": batchFileRows, "contact": batchContactRows} {
+		if admissions[kind] > rows {
+			t.Errorf("the batch asked the database %d times for %d %s rows, over one query per row", admissions[kind], rows, kind)
+		}
 	}
 }
 
