@@ -94,4 +94,28 @@ describe("the delivery settings", () => {
     );
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
   });
+
+  it("points the refused row at the notice that answers the refused write", async () => {
+    stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ morning_brief_delivery: "email" }),
+      "PUT /me/brief-delivery": () =>
+        jsonResponse({ status: 503, code: "service_unavailable" }, 503),
+    });
+    renderRows();
+    const user = userEvent.setup();
+    await pickWeeklyNone(user);
+    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+
+    const alerts = await screen.findAllByRole("alert");
+    const weekly = within(screen.getByTestId("delivery-weekly")).getByRole(
+      "combobox",
+    );
+    const describes = weekly.getAttribute("aria-describedby") ?? "";
+    expect(
+      alerts.some(
+        (alert) => alert.id !== "" && describes.split(" ").includes(alert.id),
+      ),
+    ).toBe(true);
+  });
 });

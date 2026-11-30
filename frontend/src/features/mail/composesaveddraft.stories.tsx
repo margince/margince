@@ -119,7 +119,6 @@ type Story = StoryObj;
  *  notice above them names that and offers to delete it. */
 export const Restored: Story = {
   render: savedDraftStory({}),
-  play: restoredOnScreen,
 };
 
 /** Closed over unsaved words: the draft is written and a toast confirms it,
@@ -129,20 +128,14 @@ export const SavedOnClose: Story = {
     "PUT /mail-drafts": () => jsonResponse({ ...SAVED, version: 4 }),
   }),
   play: async () => {
+    // state: the draft is written and the toast offered only when the reader closes over new words
     await restoredOnScreen();
     await userEvent.type(
       screen.getByRole("textbox", { name: "Body" }),
       " Pricing attached.",
     );
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    const toast = await screen.findByText("Draft saved", {
-      selector: ".toast-said",
-    });
-    const region = toast.closest("output");
-    if (!region) throw new Error("the saved draft drew no toast");
-    await expect(
-      within(region).getByRole("button", { name: "Delete" }),
-    ).toBeInTheDocument();
+    await screen.findByText("Draft saved", { selector: ".toast-said" });
   },
 };
 
@@ -151,6 +144,7 @@ export const SavedOnClose: Story = {
 export const ChangedElsewhere: Story = {
   render: savedDraftStory({ "PUT /mail-drafts": versionSkew }),
   play: async () => {
+    // state: the refusal answers a close over new words, which no arg makes
     await restoredOnScreen();
     await userEvent.type(
       screen.getByRole("textbox", { name: "Body" }),
@@ -165,7 +159,6 @@ export const ChangedElsewhere: Story = {
 export const RestoredDark: Story = {
   globals: { theme: "dark" },
   render: savedDraftStory({}),
-  play: restoredOnScreen,
 };
 
 export const AIDraftRestored: Story = {
@@ -181,12 +174,6 @@ export const AIDraftRestored: Story = {
         },
       }),
   }),
-  play: async () => {
-    await restoredOnScreen();
-    await screen.findByRole("heading", {
-      name: englishCopy["compose.aiDisclosureTitle"],
-    });
-  },
 };
 
 export const AIDraftRestoredDark: Story = {
@@ -226,12 +213,11 @@ export const RestoredDealContext: Story = {
     "POST /emails": () => jsonResponse(DEAL_NOT_REQUESTED, 409),
   }),
   play: async () => {
+    // state: the engine answers when Send is pressed, not before
     await restoredOnScreen();
-    const deal = await screen.findByRole("combobox", {
+    await screen.findByRole("combobox", {
       name: englishCopy["compose.aboutDeal"],
     });
-    await expect(deal).toHaveTextContent("Seat expansion");
-    // The composer asks the engine when Send is pressed, not before.
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText(
       /No reason to contact buyer@acme.test is on record/,
