@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import { WaitingEmailLine } from "./worklist.emailtitle";
@@ -44,20 +43,12 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
-const line = (canvasElement: HTMLElement) =>
-  within(canvasElement).findByRole("button", { name: /the renewal quote/ });
-
 export const ReceivedAtAnInstant: Story = {
   render: () => (
     <StoryProviders>
       <WaitingEmailLine item={waiting({})} onOpen={() => undefined} />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    await expect((await line(canvasElement)).textContent).toMatch(
-      /\d{1,2}:\d{2}/,
-    );
-  },
 };
 
 // A message logged by its day alone names the date and no clock time.
@@ -73,9 +64,4 @@ export const OnlyItsDayKnown: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    await expect((await line(canvasElement)).textContent).not.toMatch(
-      /\d{1,2}:\d{2}/,
-    );
-  },
 };

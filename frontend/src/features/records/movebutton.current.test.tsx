@@ -98,6 +98,34 @@ it("refreshes obsolete advice and does not open its task", async () => {
   expect(client.getQueryState(["worklist"])?.isInvalidated).toBe(true);
 });
 
+it("says what the server said when it refuses the advice without naming why", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname.endsWith("/status")) {
+        return Response.json(
+          {
+            type: "about:blank",
+            title: "Suggestion changed",
+            status: 409,
+            detail:
+              "The suggested step changed. Refresh the record before opening it.",
+          },
+          { status: 409 },
+        );
+      }
+      return Response.json({ data: [] });
+    }),
+  );
+  render(currentButton(clientForCheck(), FIRST));
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.click(screen.getByRole("button", { name: "Open task" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "The suggested step changed.",
+  );
+});
+
 it("opens the operand that was checked when props change during the request", async () => {
   const urls: URL[] = [];
   let release: ((response: Response) => void) | undefined;

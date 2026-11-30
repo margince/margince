@@ -55,6 +55,7 @@ function Offer({ colleague }: Readonly<{ colleague: string }>) {
 }
 
 async function openForm() {
+  // browser: layout, the submit row keeps the standard gap
   await userEvent.click(
     await screen.findByRole("button", { name: englishCopy["handover.offer"] }),
   );

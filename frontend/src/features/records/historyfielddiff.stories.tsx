@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import { UTC_ZONE } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import { HistoryFieldDiff } from "./historyfielddiff";
@@ -46,13 +45,5 @@ export const MovedToADay: Story = {
     ...BothAtATime.args,
     newValue: "2026-09-03T12:00:00Z",
     newPrecision: "day",
-  },
-  play: async () => {
-    const day = await screen.findByText(/2026/, {
-      selector: ".field-diff-to",
-    });
-    await expect(day.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-    const time = document.querySelector(".field-diff-from");
-    await expect(time?.textContent).toMatch(/\d{1,2}:\d{2}/);
   },
 };

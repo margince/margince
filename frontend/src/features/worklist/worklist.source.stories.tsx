@@ -72,9 +72,11 @@ type Story = StoryObj<typeof SourceExample>;
 export const TaskContext: Story = {
   args: { missing: false },
   play: async ({ canvasElement }) => {
+    // state: the source opens only from the row's title button.
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Send revised scope" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 export const TaskContextDark: Story = {
