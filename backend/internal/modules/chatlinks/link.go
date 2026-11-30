@@ -138,6 +138,9 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 		return State{}, err
 	}
 	facts, err := s.precheckLink(ctx, kind, id)
+	if errors.Is(err, ErrRecordAlreadyLinked) && req.Mode == ModeExisting && req.Provider == ProviderDispact {
+		return s.confirmDispactLink(ctx, kind, id, req.Channel)
+	}
 	if err != nil {
 		return State{}, err
 	}

@@ -225,8 +225,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.teamMatches":
     "Tất cả thành viên được phân công đã xác minh đều có trong cuộc trò chuyện này.",
   "messenger.messageRequired": "Viết tin nhắn trước khi gửi.",
-  "messenger.recipientsRequired": "Chọn ít nhất một người nhận.",
-  "channelDelivery.review": "Kiểm tra trạng thái gửi",
+  "channelDelivery.copyDetails": "Chi tiết bản sao ở nhà cung cấp",
+  "channelDelivery.review": "Lịch sử gửi",
   "channelDelivery.cardPaused": "Đã tạm dừng cập nhật thẻ tổng quan",
   "channelDelivery.cardPausedHelp":
     "Chưa có xác nhận gửi thẻ tổng quan. Các cập nhật CRM đủ điều kiện khác vẫn có thể tiếp tục. Thẻ trước đó có thể vẫn còn trong kênh.",
@@ -237,19 +237,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelDelivery.restartWarning":
     "Thẻ tổng quan trước đó có thể vẫn còn. Thao tác này tạo một thẻ mới và tiếp tục tự động cập nhật thẻ đó. Bản chưa được xác nhận sẽ không bị sửa hoặc xóa.",
   "channelDelivery.help":
-    "Trước tiên hãy kiểm tra kênh trong Messenger hoặc ứng dụng nhắn tin. Bỏ qua sẽ dừng thử lại các cập nhật được liệt kê mà không đánh dấu là đã gửi. Bản sao hoặc phản hồi muộn từ nhà cung cấp vẫn có thể đến. Thao tác này không hủy yêu cầu hoặc xóa bản sao tại nhà cung cấp. Thẻ tổng quan chưa được xác nhận sẽ tạm dừng tự động cập nhật.",
+    "Kiểm tra kênh trước khi thử lại. Bản gửi trước vẫn có thể đến. Bỏ qua sẽ dừng thử lại các bản tin đã chọn.",
   "channelDelivery.linkChanged":
     "Kênh được liên kết đã thay đổi. Đóng phần kiểm tra này rồi mở lại.",
   "channelDelivery.reviewFirst":
     "Kiểm tra các lần gửi chưa được xác nhận trước khi tạo thẻ tổng quan khác.",
-  "channelDelivery.none":
-    "Chưa có lần gửi nào cần kiểm tra. Một lần gửi có thể vẫn đang xử lý; hãy kiểm tra lại sau khi hoàn tất.",
+  "channelDelivery.none": "Không có lượt gửi nào cần kiểm tra.",
   "channelDelivery.list": "Các lần gửi chưa được xác nhận",
   "channelDelivery.card": "Thẻ tổng quan bản ghi",
   "channelDelivery.updates_one": "Cập nhật CRM: {count}",
   "channelDelivery.updates_other": "Cập nhật CRM: {count}",
-  "timeline.chatSummary.sourceHelp":
-    "Kết nối tài khoản nhắn tin của bạn qua Messenger trên bản ghi này, kiểm tra xem bạn có mở được kênh ở đó không, rồi kiểm tra lại quyền truy cập nguồn.",
   "channelInstall.slackReader":
     "Bot Slack dùng chung đọc lịch sử kênh và trả lời bằng quyền riêng của bot. Thêm bot vào từng kênh được liên kết. Việc cấp quyền Messenger cá nhân là riêng biệt.",
   "channelProfile.distribution": "Cách phân phối ứng dụng Slack",
@@ -5404,7 +5401,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.from": "Từ {provider}",
   "timeline.chatSummary.meta_one": "{count} tin nhắn, đến {ended}",
   "timeline.chatSummary.meta_other": "{count} tin nhắn, đến {ended}",
-  "timeline.chatSummary.open": "Mở trong {provider}",
+  "timeline.chatSummary.open": "Mở tin nhắn gốc trong {provider}",
   "compose.deadRecipients":
     "Thư gửi đến {addresses} đang bị trả lại: lần gửi gần nhất bị từ chối và từ đó chưa lần nào thành công. Vẫn gửi, hoặc dùng địa chỉ khác.",
   "compose.threadShare": "Chia sẻ với công ty",
@@ -13604,8 +13601,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không bắt buộc. Sao chép khóa sự kiện (whsec_…) từ trang ứng dụng Margince trong chat của bạn. Có khóa này, Margince đọc một kênh ngay khi kênh có tin nhắn mới và kiểm tra phần còn lại mỗi giờ; nếu không, Margince kiểm tra mọi kênh mỗi phút.",
   "connectors.bot.eventsSecretKeepHint": "Để trống để giữ khóa sự kiện đã lưu.",
 
-  "channelLink.identityReviewBody":
-    "Xác nhận lại kênh để liên kết danh tính cố định. Gỡ liên kết rồi chọn kênh từ danh sách. Lịch sử đã lưu vẫn nằm trong bản ghi.",
+  "channelLink.confirmChannel": "Xác nhận kênh",
+  "channelLink.confirmHelp":
+    "Xác nhận kênh để tiếp tục lưu bản tóm tắt. Lịch sử đã lưu vẫn được giữ lại.",
+  "channelLink.recapsPaused": "Đã tạm dừng tóm tắt",
+  "channelLink.postsPaused": "Đã tạm dừng bài đăng CRM",
   "channelLink.privateTeamsReadOnly":
     "Kênh này có thể lưu bản tóm tắt vào Lịch sử. Không thể đăng cập nhật CRM tự động vào kênh này.",
   "channelLink.chooseConversation": "Cuộc trò chuyện cần liên kết",
@@ -13637,9 +13637,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.verbosityHint": "Ở mọi mức, thẻ trong kênh luôn được cập nhật.",
   "channelLink.verbosityFailed": "Chưa lưu được cài đặt",
   "channelLink.verbosity.everything": "Mọi thứ",
-  "channelLink.verbosity.important": "Chỉ điều quan trọng",
+  "channelLink.verbosity.important": "Thay đổi quan trọng",
   "channelLink.verbosity.milestones": "Chỉ các mốc chính",
-  "channelLink.verbosity.silent": "Im lặng (chỉ thẻ)",
+  "channelLink.verbosity.silent": "Chỉ thẻ tổng quan",
   "channelLink.open": "Mở {name} trong chat nhóm",
   "channelLink.copy": "Sao chép liên kết kênh",
   "channelLink.copied": "Đã sao chép liên kết kênh",
@@ -13652,7 +13652,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
   "channelLink.notAdded_other":
     "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
-  "channelLink.pausedBadge": "Tạm dừng",
   "channelLink.paused": "Kênh đang tạm dừng",
   "channelLink.pausedBody":
     "Kênh đã được chuyển vào kho lưu trữ, hoặc bot đã mất quyền truy cập. Margince không đăng gì cho đến khi bạn hủy liên kết và liên kết kênh khác.",
@@ -15691,7 +15690,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.part.connections.addresses": "Địa chỉ khác",
   "settings.part.connections.linkedin": "LinkedIn",
   "settings.part.connections.accounts": "Tài khoản khác",
-  "settings.part.connections.messenger": "Đăng nhập Messenger",
   "settings.part.connections.activity": "Hoạt động",
   "settings.part.company.profile": "Hồ sơ",
   "settings.part.company.entities": "Pháp nhân",
@@ -19594,8 +19592,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một deal được khôi phục từ kho lưu trữ.",
   "webhooks.event.deal.merged.label": "Đã gộp deal",
   "webhooks.event.deal.merged.when": "Hai deal được gộp thành một.",
-  "webhooks.event.deal.erased.label": "Đã xóa vĩnh viễn deal",
-  "webhooks.event.deal.erased.when": "Một deal bị xóa vĩnh viễn.",
   "webhooks.eventGroup.offers": "Báo giá",
   "webhooks.event.offer.updated.label": "Báo giá nháp đã sửa",
   "webhooks.event.offer.updated.when":
@@ -19673,8 +19669,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.company.restored.label": "Đã khôi phục công ty",
   "webhooks.event.company.restored.when":
     "Một công ty được khôi phục từ kho lưu trữ.",
-  "webhooks.event.company.erased.label": "Đã xóa vĩnh viễn công ty",
-  "webhooks.event.company.erased.when": "Một công ty bị xóa vĩnh viễn.",
   "webhooks.eventGroup.leads": "Lead",
   "webhooks.event.lead.created.label": "Đã tạo lead",
   "webhooks.event.lead.created.when":
@@ -25251,13 +25245,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.signingSecret": "Mã bí mật ký",
   "messenger.signingSecretHint":
     "Sao chép mã bí mật ký từ trang Basic Information của ứng dụng Slack để đồng bộ kênh. Nhập lại mã khi thay thông tin ứng dụng. Tài khoản Messenger cá nhân được kết nối riêng.",
-  "messenger.writeOutcome": "Viết kết quả",
-  "messenger.shareOutcome": "Chia sẻ kết quả",
-  "messenger.outcomeDestination": "Chọn nơi lưu",
-  "messenger.outcomePrivacy":
-    "Viết kết quả bạn muốn chia sẻ. Cuộc trò chuyện riêng tư và các liên kết của cuộc trò chuyện sẽ không được lưu vào lịch sử CRM.",
-  "messenger.outcomeAudience":
-    "Thao tác này lưu ghi chú CRM. Thành viên có quyền đọc bản ghi đích có thể đọc ghi chú. Nếu bản ghi gửi cập nhật CRM đến kênh đã liên kết, ghi chú cũng có thể được tóm tắt tại đó. Kiểm tra đích và nội dung trước khi lưu.",
   "messenger.dispactConsent":
     "Kết nối bằng mã truy cập cá nhân từ tài khoản Dispact của bạn.",
   "messenger.dispactTokenTitle": "Kết nối tài khoản Dispact",
@@ -25268,10 +25255,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.loadLater": "Tải câu trả lời tiếp theo",
   "messenger.verb": "Nhắn tin",
 
-  "messenger.channels": "Cuộc trò chuyện",
-  "messenger.people": "Mọi người",
-
-  "messenger.change": "Đổi cuộc trò chuyện",
   "messenger.needsConsent": "Kết nối tài khoản để gửi dưới tên bạn.",
   "messenger.unavailable":
     "Dịch vụ chưa khả dụng. Liên hệ quản trị viên công ty để thiết lập.",
@@ -25282,12 +25265,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.checkDelivery":
     "Chưa xác nhận việc gửi. Kiểm tra biên nhận trước khi gửi lại.",
   "messenger.checkReceipt": "Kiểm tra biên nhận",
+  "messenger.sent": "Đã gửi",
   "messenger.accepted": "Dịch vụ đã nhận",
   "messenger.send": "Gửi",
-  "messenger.openedFrom": "Mở từ {name}",
-  "messenger.private":
-    "Tin nhắn riêng không vào lịch sử CRM trừ khi bạn chia sẻ kết quả.",
-  "messenger.audience": "Người nhận: {names}",
   "messenger.audienceUnknown":
     "Không xác minh được toàn bộ người nhận. Chưa thể gửi.",
   "messenger.loadEarlier": "Tải tin nhắn trước",
@@ -25310,19 +25290,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.switchServiceBody":
     "Dùng {name} cho công ty. Các kết nối dùng chung và tài khoản cá nhân khác sẽ bị ngắt, liên kết kênh của chúng sẽ kết thúc. Lịch sử được giữ lại. Liên kết lại kênh từ hồ sơ và kết nối tài khoản cá nhân với dịch vụ này.",
   "channelInstall.downloadSlack": "Tải cấu hình ứng dụng Slack",
-  "messenger.draftOutcome": "Soạn kết quả từ các tin nhắn này",
-  "messenger.draftLimited":
-    "Kết nối Slack này đọc lịch sử chậm. Hãy tự viết kết quả hoặc mở Slack để xem lại. Bản nháp kết quả tự động cần gói lịch sử được hỗ trợ.",
-  "messenger.draftConsent":
-    "Tối đa 100 tin nhắn đang hiển thị được gửi đến mô hình tóm tắt đã cấu hình. Tin nhắn riêng không vào Lịch sử cho đến khi bạn duyệt và lưu kết quả.",
-  "messenger.reviewOutcomeDraft":
-    "Duyệt và sửa bản nháp trước khi lưu. Kiểm tra quyết định, điều kiện, trách nhiệm và ngày tháng.",
   "messenger.useService": "Dùng dịch vụ này",
   "messenger.reply": "Trả lời trong luồng",
   "messenger.back": "Về cuộc trò chuyện",
   "messenger.deleted": "Tin nhắn đã xóa",
   "messenger.edited": "Đã sửa",
-  "messenger.lastChecked": "Đã kiểm tra tin nhắn lúc {at}",
   "messenger.failureAccess":
     "Kiểm tra quyền truy cập cuộc trò chuyện và quyền ứng dụng. Quản trị viên có thể cần cấp lại sự đồng ý.",
   "messenger.slackPlan":
@@ -25332,8 +25304,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ngắt kết nối dịch vụ này và các tài khoản cá nhân, đồng thời kết thúc liên kết kênh. Lịch sử được giữ lại. Chọn dịch vụ trước khi kết nối lại.",
   "messenger.loading": "Đang tải cuộc trò chuyện…",
   "messenger.loadProblem": "Cuộc trò chuyện không khả dụng",
-  "messenger.searchPeople": "Tìm người",
-  "messenger.openPeople": "Mở cuộc trò chuyện",
   "messenger.more": "Tải thêm",
 
   "messenger.connect": "Kết nối tài khoản của tôi",
@@ -25403,19 +25373,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.checkedConversation": "Đã kiểm tra cuộc trò chuyện",
   "messenger.newAttemptWarning":
     "Kiểm tra xem tin nhắn trước đã xuất hiện trong cuộc trò chuyện chưa. Gửi lại có thể tạo bản trùng. Nội dung vẫn ở đây để bạn sửa.",
-  "messenger.refresh": "Làm mới tin nhắn",
-  "messenger.team": "Nhóm của hồ sơ",
   "messenger.noTeam":
     "Hồ sơ chưa có chủ sở hữu hoặc nhóm được phân công. Chọn người hoặc kênh.",
-  "messenger.teamUnresolved":
-    "Cần kiểm tra toàn bộ nhóm. Chọn rõ từng người hoặc giải quyết việc phân công trước khi nhắn cho tất cả.",
-  "messenger.groupLimit":
-    "Dịch vụ này có thể mở nhóm tối đa {limit} người nhận. Chọn kênh hoặc ít người hơn.",
-  "messenger.messageTeam": "Nhắn cho nhóm của hồ sơ",
-  "messenger.matched": "Đã khớp tài khoản",
-  "messenger.you": "Bạn",
-  "messenger.inactive": "Phân công không hoạt động",
-  "messenger.unresolved": "Chưa khớp tài khoản",
   "messenger.failureReconnect":
     "Kết nối lại tài khoản trước khi gửi tiếp. Bản nháp vẫn được giữ.",
   "messenger.failureUnavailable":
@@ -25440,9 +25399,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.externalMember": "Tài khoản bên ngoài",
   "messenger.inactiveMember": "Tài khoản không hoạt động",
   "messenger.accountMenu": "Tài khoản nhắn tin",
-  "channelLink.messageDetail": "Mức chi tiết tin nhắn",
-  "channelLink.detailHelp":
-    "Cả hai lựa chọn giữ nguyên điều kiện, ngày tháng và câu hỏi còn mở. Đầy đủ bổ sung bối cảnh.",
   "channelLink.detailBrief": "Ngắn gọn",
   "channelLink.detailFull": "Đầy đủ",
   "channelLink.coverageThrough":
@@ -25450,8 +25406,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.notificationsDelayed": "Thông báo kênh cần được khôi phục",
   "channelLink.notificationsPolling":
     "Việc kiểm tra nguồn định kỳ vẫn tiếp tục. Tin nhắn mới có thể xuất hiện chậm hơn trong khi kết nối được khôi phục.",
-  "channelLink.coverageWaiting":
-    "Phạm vi nguồn chưa được xác nhận. Chỉ bao gồm các cuộc trò chuyện trước đây khi đã yêu cầu lịch sử.",
   "channelLink.conversationQueue":
     "Bản tóm tắt đang chờ: {pending}. Cuộc trò chuyện cần thử lại: {failed}.",
   "channelLink.syncNeedsAttention": "Một số cập nhật kênh đang chờ",
@@ -25474,6 +25428,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nguồn đã thay đổi trong khi xử lý. Margince sẽ đọc lại trước khi lưu bản tóm tắt.",
   "channelLink.sourceUnavailable":
     "Tạm thời không thể đọc đầy đủ nguồn. Các bản tóm tắt hiện có được giữ lại và cuộc trò chuyện sẽ được kiểm tra lại.",
+  "timeline.chatSummary.connectSource": "Kết nối Messenger để mở nguồn",
+  "timeline.chatSummary.sourceNoAccess": "Bạn không còn quyền mở tin nhắn gốc.",
+  "timeline.chatSummary.sourceMissing": "Không thể mở tin nhắn gốc.",
   "timeline.chatSummary.sourceCheck": "Kiểm tra quyền truy cập nguồn",
   "timeline.chatSummary.sourceChecking": "Đang kiểm tra quyền truy cập nguồn…",
   "timeline.chatSummary.sourceUnavailable":
@@ -25489,26 +25446,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin cập nhật còn giữ tại nhà cung cấp: {retained}. Tin đã xác nhận sửa để bỏ nội dung bị thu hồi: {redacted}. Điều này không xác nhận việc xóa các bản sao khác.",
   "channelEnded.action":
     "Cần kiểm tra tại nhà cung cấp: {withdrawals} lần thu hồi chưa xác minh và {unknown} lượt gửi chưa xác nhận. Kiểm tra kênh trước khi thực hiện bước tiếp theo.",
-  "channelPreview.title": "Kiểm tra việc gửi vào kênh",
+  "channelPreview.dispactReconnect":
+    "Kết nối lại bot Dispact dùng chung và cấp quyền đọc danh sách thành viên kênh.",
+  "channelPreview.dispactAskAdmin":
+    "Liên hệ quản trị viên để kết nối lại bot Dispact dùng chung và cấp quyền đọc danh sách thành viên kênh.",
+  "channelPreview.dispactSettings": "Mở cài đặt tích hợp Dispact",
+  "channelPreview.title": "Xem trước và bật bài đăng",
   "channelPreview.enable": "Bật cập nhật CRM",
-  "channelPreview.help":
-    "Kiểm tra ai có thể đọc kênh và nội dung Margince sẽ đăng trước khi bật gửi tự động.",
   "channelPreview.loading": "Đang kiểm tra người nhận và nội dung gửi…",
   "channelPreview.thread": "Cập nhật sẽ được gửi vào luồng đã chọn.",
   "channelPreview.channel": "Cập nhật sẽ được gửi vào kênh này.",
   "channelPreview.audience": "Người nhận hiện tại",
   "channelPreview.settings":
     "Tần suất: {frequency}. Chi tiết tin nhắn: {detail}.",
-  "channelPreview.scope":
-    "Chỉ chia sẻ cập nhật hồ sơ đủ điều kiện và nội dung mà mọi thành viên kênh đều có quyền đọc. Trao đổi riêng tư và nội dung bị hạn chế được loại trừ.",
   "channelPreview.overview": "Thẻ tổng quan hiện tại",
   "channelPreview.updates": "Cập nhật đủ điều kiện đang chờ",
   "channelPreview.noUpdates":
     "Không có cập nhật đủ điều kiện đang chờ. Bật gửi sẽ bắt đầu từ các thay đổi mới, không gửi lại lịch sử trước đó.",
   "channelPreview.excluded":
     "Một số cập nhật đang chờ không có trong bản xem trước vì không thể chia sẻ với toàn bộ người nhận.",
-  "channelPreview.recheck":
-    "Margince kiểm tra lại người nhận và quyền truy cập trước mỗi lần gửi. Bản xem trước không gửi tin nhắn.",
   "channelHandoff.title": "Kiểm tra bàn giao triển khai",
   "channelHandoff.noOutgoing":
     "Kênh này đã tắt hoặc không hỗ trợ tự động đăng cập nhật CRM. Bắt đầu triển khai sẽ không bật tính năng này.",

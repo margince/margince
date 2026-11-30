@@ -83,9 +83,9 @@ export const BUSINESS_PAGES = [
       { id: "mail" },
       { id: "addresses" },
       { id: "linkedin" },
+      { id: "messenger" },
       // Only a build that composed a unit holding the member's own secret.
       { id: "accounts", requires: composedUnits("user") },
-      { id: "messenger" },
       { id: "activity" },
     ],
   },

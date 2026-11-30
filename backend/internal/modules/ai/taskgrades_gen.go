@@ -190,13 +190,13 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/chat_summary/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "chat_summary", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/chat_summary/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "chat_summary", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
+	{Task: "chat_summary", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/chat_summary/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "chat_summary", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/chat_summary/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "chat_summary", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "chat_summary", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/chat_summary/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "chat_summary", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "current"},
+	{Task: "chat_summary", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/chat_summary/openai_compatible_openai_gpt-oss-120b_cloud_frontier.json
 	{Task: "chat_summary", Provider: "openai_compatible", Model: "openai/gpt-oss-120b", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":[\"fp16\",\"bf16\"],\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/chat_task_reading/anthropic_claude-haiku-5-5_cloud_frontier.json

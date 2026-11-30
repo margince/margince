@@ -228,8 +228,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.teamMatches":
     "Alle geprüften zugeordneten Mitglieder sind in dieser Unterhaltung.",
   "messenger.messageRequired": "Schreibe vor dem Senden eine Nachricht.",
-  "messenger.recipientsRequired": "Wähle mindestens ein Mitglied aus.",
-  "channelDelivery.review": "Zustellung prüfen",
+  "channelDelivery.copyDetails": "Details zu Kopien beim Anbieter",
+  "channelDelivery.review": "Zustellverlauf",
   "channelDelivery.cardPaused": "Übersichtskarte wird nicht aktualisiert",
   "channelDelivery.cardPausedHelp":
     "Für eine Übersichtskarte fehlt die Zustellbestätigung. Andere freigegebene CRM-Updates können fortgesetzt werden. Eine frühere Karte kann noch im Kanal vorhanden sein.",
@@ -240,19 +240,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelDelivery.restartWarning":
     "Eine frühere Übersichtskarte kann noch vorhanden sein. Dies erstellt eine neue Karte und setzt deren automatische Aktualisierung fort. Die unbestätigte Kopie wird weder geändert noch entfernt.",
   "channelDelivery.help":
-    "Prüfe zuerst den Kanal im Messenger oder in der Nachrichten-App. Überspringen beendet die Wiederholungen der aufgeführten Updates, ohne sie als zugestellt zu markieren. Eine Kopie oder eine verspätete Antwort des Anbieters kann noch eintreffen. Dies bricht keine Anfrage ab und entfernt keine Kopie beim Anbieter. Bei einer unbestätigten Übersichtskarte werden deren automatische Updates pausiert.",
+    "Überprüfe den Kanal vor einem neuen Versuch. Eine frühere Nachricht kann noch ankommen. Überspringen beendet die Versuche für die ausgewählten Beiträge.",
   "channelDelivery.linkChanged":
     "Der verknüpfte Kanal hat sich geändert. Schließe diese Prüfung und öffne sie erneut.",
   "channelDelivery.reviewFirst":
     "Prüfe die unbestätigten Zustellungen, bevor du eine weitere Übersichtskarte erstellst.",
-  "channelDelivery.none":
-    "Keine unbestätigte Zustellung ist zur Prüfung bereit. Ein Versand kann noch laufen. Prüfe nach dessen Abschluss erneut.",
+  "channelDelivery.none": "Keine Zustellung muss geprüft werden.",
   "channelDelivery.list": "Unbestätigte Zustellungen",
   "channelDelivery.card": "Übersichtskarte des Datensatzes",
   "channelDelivery.updates_one": "CRM-Updates: {count}",
   "channelDelivery.updates_other": "CRM-Updates: {count}",
-  "timeline.chatSummary.sourceHelp":
-    "Verbinde dein eigenes Messaging-Konto über Messenger in diesem Datensatz. Prüfe dort, ob du den Kanal öffnen kannst, und prüfe den Quellzugriff erneut.",
   "channelInstall.slackReader":
     "Der gemeinsame Slack-Bot liest Kanalverlauf und Antworten mit eigenen Berechtigungen. Füge den Bot jedem verknüpften Kanal hinzu. Dein persönlicher Messenger braucht eine eigene Zustimmung.",
   "channelProfile.distribution": "Verteilung der Slack-App",
@@ -5556,7 +5553,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.from": "Aus {provider}",
   "timeline.chatSummary.meta_one": "{count} Nachricht, bis {ended}",
   "timeline.chatSummary.meta_other": "{count} Nachrichten, bis {ended}",
-  "timeline.chatSummary.open": "In {provider} öffnen",
+  "timeline.chatSummary.open": "Originalnachricht in {provider} öffnen",
   "compose.deadRecipients":
     "E-Mails an {addresses} kommen nicht an: Die letzte Zustellung wurde abgelehnt, und seitdem war keine erfolgreich. Sende trotzdem oder verwende eine andere Adresse.",
   "compose.threadShare": "Mit dem Unternehmen teilen",
@@ -13985,8 +13982,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.bot.eventsSecretKeepHint":
     "Leer lassen, um den gespeicherten Ereignis-Schlüssel zu behalten.",
 
-  "channelLink.identityReviewBody":
-    "Bestätige den Kanal erneut, damit seine dauerhafte Identität verknüpft wird. Entferne die Verknüpfung und wähle ihn aus der Kanalliste. Der gespeicherte Verlauf bleibt beim Datensatz.",
+  "channelLink.confirmChannel": "Kanal bestätigen",
+  "channelLink.confirmHelp":
+    "Bestätige den Kanal, um Zusammenfassungen wieder zu speichern. Der bisherige Verlauf bleibt erhalten.",
+  "channelLink.recapsPaused": "Zusammenfassungen pausiert",
+  "channelLink.postsPaused": "CRM-Beiträge pausiert",
   "channelLink.privateTeamsReadOnly":
     "Dieser Kanal kann Zusammenfassungen im Verlauf speichern. Automatische CRM-Beiträge sind für diesen Kanal nicht verfügbar.",
   "channelLink.chooseConversation": "Zu verknüpfende Unterhaltung",
@@ -14019,9 +14019,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Karte im Kanal bleibt auf jeder Stufe aktuell.",
   "channelLink.verbosityFailed": "Einstellung nicht gespeichert",
   "channelLink.verbosity.everything": "Alles",
-  "channelLink.verbosity.important": "Nur Wichtiges",
+  "channelLink.verbosity.important": "Wichtige Änderungen",
   "channelLink.verbosity.milestones": "Nur Meilensteine",
-  "channelLink.verbosity.silent": "Still (nur die Karte)",
+  "channelLink.verbosity.silent": "Nur Übersichtskarte",
   "channelLink.open": "{name} im Team-Chat öffnen",
   "channelLink.copy": "Kanallink kopieren",
   "channelLink.copied": "Kanallink kopiert",
@@ -14034,7 +14034,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} eingeladenes Mitglied wurde nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
   "channelLink.notAdded_other":
     "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
-  "channelLink.pausedBadge": "Pausiert",
   "channelLink.paused": "Kanal pausiert",
   "channelLink.pausedBody":
     "Der Kanal wurde archiviert, oder der Bot hat den Zugriff verloren. Es wird nichts gepostet, bis du ihn trennst und einen anderen Kanal verknüpfst.",
@@ -16145,7 +16144,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.part.connections.addresses": "Weitere Adressen",
   "settings.part.connections.linkedin": "LinkedIn",
   "settings.part.connections.accounts": "Weitere Konten",
-  "settings.part.connections.messenger": "Messenger",
   "settings.part.connections.activity": "Aktivität",
   "settings.part.company.profile": "Profil",
   "settings.part.company.entities": "Rechtsträger",
@@ -20154,8 +20152,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.deal.merged.label": "Deals zusammengeführt",
   "webhooks.event.deal.merged.when":
     "Zwei Deals werden zu einem zusammengeführt.",
-  "webhooks.event.deal.erased.label": "Deal gelöscht",
-  "webhooks.event.deal.erased.when": "Ein Deal wird endgültig gelöscht.",
   "webhooks.eventGroup.offers": "Angebote",
   "webhooks.event.offer.updated.label": "Angebotsentwurf bearbeitet",
   "webhooks.event.offer.updated.when":
@@ -20236,9 +20232,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.company.restored.label": "Unternehmen wiederhergestellt",
   "webhooks.event.company.restored.when":
     "Ein archiviertes Unternehmen wird wiederhergestellt.",
-  "webhooks.event.company.erased.label": "Unternehmen gelöscht",
-  "webhooks.event.company.erased.when":
-    "Ein Unternehmen wird endgültig gelöscht.",
   "webhooks.eventGroup.leads": "Leads",
   "webhooks.event.lead.created.label": "Lead erstellt",
   "webhooks.event.lead.created.when":
@@ -25968,13 +25961,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.signingSecret": "Signaturgeheimnis",
   "messenger.signingSecretHint":
     "Kopiere für die Kanalsynchronisierung das Signaturgeheimnis aus „Basic Information“ der Slack-App. Gib es beim Ersetzen der App-Zugangsdaten erneut ein. Dein Messenger-Konto wird separat verbunden.",
-  "messenger.writeOutcome": "Ergebnis schreiben",
-  "messenger.shareOutcome": "Ergebnis teilen",
-  "messenger.outcomeDestination": "Ziel auswählen",
-  "messenger.outcomePrivacy":
-    "Schreibe das Ergebnis, das du teilen möchtest. Die private Unterhaltung und ihre Links bleiben außerhalb des CRM-Verlaufs.",
-  "messenger.outcomeAudience":
-    "Dies speichert eine CRM-Notiz. Mitglieder mit Leserechten auf den Ziel-Datensatz können sie lesen. Sendet der Datensatz CRM-Aktualisierungen an einen verknüpften Kanal, kann die Notiz dort zusammengefasst werden. Prüfe Ziel und Text vor dem Speichern.",
   "messenger.dispactConsent":
     "Verbinde dein eigenes Dispact-Konto mit einem persönlichen Token.",
   "messenger.dispactTokenTitle": "Dein Dispact-Konto verbinden",
@@ -25985,10 +25971,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.loadLater": "Weitere Antworten laden",
   "messenger.verb": "Messenger",
 
-  "messenger.channels": "Unterhaltungen",
-  "messenger.people": "Personen",
-
-  "messenger.change": "Unterhaltung wechseln",
   "messenger.needsConsent":
     "Verbinde dein Konto, um unter deinem Namen zu schreiben.",
   "messenger.unavailable":
@@ -26001,12 +25983,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.checkDelivery":
     "Die Zustellung ist unbestätigt. Prüfe die Bestätigung vor dem erneuten Senden.",
   "messenger.checkReceipt": "Bestätigung prüfen",
+  "messenger.sent": "Gesendet",
   "messenger.accepted": "Vom Dienst angenommen",
   "messenger.send": "Senden",
-  "messenger.openedFrom": "Geöffnet aus {name}",
-  "messenger.private":
-    "Private Nachrichten bleiben außerhalb des CRM-Verlaufs, bis du ein Ergebnis teilst.",
-  "messenger.audience": "Mitglieder: {names}",
   "messenger.audienceUnknown":
     "Der vollständige Mitgliederkreis lässt sich nicht prüfen. Senden ist nicht verfügbar.",
   "messenger.loadEarlier": "Ältere Nachrichten laden",
@@ -26029,19 +26008,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.switchServiceBody":
     "Verwende {name} für dein Unternehmen. Andere gemeinsame Verbindungen und persönliche Konten werden getrennt und deren Kanalverknüpfungen beendet. Der Verlauf bleibt erhalten. Verknüpfe Kanäle erneut aus ihren Datensätzen und verbinde persönliche Konten mit diesem Dienst.",
   "channelInstall.downloadSlack": "Slack-App-Konfiguration herunterladen",
-  "messenger.draftOutcome": "Ergebnis aus diesen Nachrichten entwerfen",
-  "messenger.draftLimited":
-    "Diese Slack-Verbindung liest den Verlauf langsam. Schreibe das Ergebnis selbst oder prüfe es in Slack. Automatische Ergebnisentwürfe brauchen einen unterstützten Verlaufsplan.",
-  "messenger.draftConsent":
-    "Bis zu 100 angezeigte Nachrichten werden an das eingerichtete Zusammenfassungsmodell gesendet. Private Nachrichten bleiben außerhalb des Verlaufs, bis du das Ergebnis prüfst und speicherst.",
-  "messenger.reviewOutcomeDraft":
-    "Prüfe und bearbeite den Entwurf vor dem Speichern. Achte auf Entscheidungen, Bedingungen, Verantwortliche und Termine.",
   "messenger.useService": "Diesen Dienst verwenden",
   "messenger.reply": "Im Thread antworten",
   "messenger.back": "Zurück zur Unterhaltung",
   "messenger.deleted": "Nachricht gelöscht",
   "messenger.edited": "Bearbeitet",
-  "messenger.lastChecked": "Nachrichten geprüft: {at}",
   "messenger.failureAccess":
     "Prüfe den Zugriff auf die Unterhaltung und die App-Berechtigungen. Ein Admin muss die Zustimmung gegebenenfalls erneuern.",
   "messenger.slackPlan":
@@ -26051,8 +26022,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Trenne diesen Dienst und seine persönlichen Konten. Seine Kanalverknüpfungen werden beendet. Der Verlauf bleibt erhalten. Wähle einen Dienst, bevor du dich erneut verbindest.",
   "messenger.loading": "Unterhaltung wird geladen…",
   "messenger.loadProblem": "Unterhaltung nicht verfügbar",
-  "messenger.searchPeople": "Personen suchen",
-  "messenger.openPeople": "Unterhaltung öffnen",
   "messenger.more": "Mehr laden",
 
   "messenger.connect": "Mein Konto verbinden",
@@ -26123,19 +26092,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.checkedConversation": "Unterhaltung geprüft",
   "messenger.newAttemptWarning":
     "Prüfe, ob deine vorherige Nachricht in der Unterhaltung steht. Erneutes Senden kann sie doppelt zustellen. Dein Text bleibt zum Bearbeiten erhalten.",
-  "messenger.refresh": "Nachrichten aktualisieren",
-  "messenger.team": "Team am Datensatz",
   "messenger.noTeam":
     "Dieser Datensatz hat noch keinen Verantwortlichen und keine Team-Zuweisungen. Wähle Personen oder einen Kanal.",
-  "messenger.teamUnresolved":
-    "Das vollständige Team muss geprüft werden. Wähle Personen ausdrücklich aus oder kläre die Zuweisungen, bevor du alle anschreibst.",
-  "messenger.groupLimit":
-    "Dieser Dienst kann eine Gruppe mit bis zu {limit} Mitgliedern öffnen. Wähle einen Kanal oder weniger Personen.",
-  "messenger.messageTeam": "Team am Datensatz anschreiben",
-  "messenger.matched": "Konto zugeordnet",
-  "messenger.you": "Du",
-  "messenger.inactive": "Inaktive Zuweisung",
-  "messenger.unresolved": "Konto nicht zugeordnet",
   "messenger.failureReconnect":
     "Verbinde das Konto erneut, bevor du wieder sendest. Dein Entwurf bleibt erhalten.",
   "messenger.failureUnavailable":
@@ -26161,9 +26119,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.externalMember": "Externes Konto",
   "messenger.inactiveMember": "Inaktives Konto",
   "messenger.accountMenu": "Nachrichtenkonto",
-  "channelLink.messageDetail": "Nachrichtendetails",
-  "channelLink.detailHelp":
-    "Beide Optionen erhalten Bedingungen, Termine und offene Fragen. Vollständig ergänzt den Kontext.",
   "channelLink.detailBrief": "Kurz",
   "channelLink.detailFull": "Vollständig",
   "channelLink.coverageThrough":
@@ -26172,8 +26127,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kanalbenachrichtigungen müssen wiederhergestellt werden",
   "channelLink.notificationsPolling":
     "Die regelmäßigen Quellenprüfungen laufen weiter. Neue Nachrichten können später erscheinen, bis die Verbindung wiederhergestellt ist.",
-  "channelLink.coverageWaiting":
-    "Die Quellenabdeckung ist noch nicht bestätigt. Frühere Gespräche werden nur bei angefordertem Verlauf einbezogen.",
   "channelLink.conversationQueue":
     "Ausstehende Zusammenfassungen: {pending}. Gespräche mit erneutem Versuch: {failed}.",
   "channelLink.syncNeedsAttention": "Einige Kanalaktualisierungen warten",
@@ -26197,6 +26150,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Quelle hat sich während der Verarbeitung geändert. Margince liest sie vor dem Speichern erneut.",
   "channelLink.sourceUnavailable":
     "Die Quelle kann vorübergehend nicht vollständig gelesen werden. Vorhandene Zusammenfassungen bleiben erhalten. Das Gespräch wird erneut geprüft.",
+  "timeline.chatSummary.connectSource":
+    "Messenger verbinden, um die Quelle zu öffnen",
+  "timeline.chatSummary.sourceNoAccess":
+    "Du hast keinen Zugriff mehr auf die Originalnachricht.",
+  "timeline.chatSummary.sourceMissing":
+    "Die Originalnachricht ist nicht verfügbar.",
   "timeline.chatSummary.sourceCheck": "Quellzugriff prüfen",
   "timeline.chatSummary.sourceChecking": "Quellzugriff wird geprüft…",
   "timeline.chatSummary.sourceUnavailable":
@@ -26213,26 +26172,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Im Anbieterkanal verbleibende Aktualisierungen: {retained}. Nachrichten, die bestätigt ohne zurückgezogene Inhalte überarbeitet wurden: {redacted}. Das bestätigt keine Entfernung anderer Kopien.",
   "channelEnded.action":
     "Prüfung beim Anbieter erforderlich: {withdrawals} unbestätigte Rücknahmen und {unknown} unbestätigte Zustellungen. Prüfe den Kanal vor weiteren Schritten.",
-  "channelPreview.title": "Kanalzustellung prüfen",
+  "channelPreview.dispactReconnect":
+    "Verbinde den gemeinsamen Dispact-Bot erneut und erlaube ihm, Kanalmitglieder zu lesen.",
+  "channelPreview.dispactAskAdmin":
+    "Wende dich an die Administration, damit der gemeinsame Dispact-Bot wieder Zugriff auf die Kanalmitglieder erhält. Dazu muss die Administration den Bot erneut verbinden.",
+  "channelPreview.dispactSettings": "Dispact-Integration öffnen",
+  "channelPreview.title": "Beiträge prüfen und aktivieren",
   "channelPreview.enable": "CRM-Aktualisierungen aktivieren",
-  "channelPreview.help":
-    "Prüfe vor der automatischen Zustellung, wer den Kanal lesen kann und was Margince dort veröffentlicht.",
   "channelPreview.loading": "Mitglieder und ausgehende Inhalte werden geprüft…",
   "channelPreview.thread": "Aktualisierungen erscheinen im gewählten Thread.",
   "channelPreview.channel": "Aktualisierungen erscheinen in diesem Kanal.",
   "channelPreview.audience": "Aktuelle Mitglieder",
   "channelPreview.settings":
     "Häufigkeit: {frequency}. Nachrichtendetails: {detail}.",
-  "channelPreview.scope":
-    "Nur zulässige Datensatzänderungen und Inhalte, die alle Kanalmitglieder lesen dürfen, werden geteilt. Private Gespräche und eingeschränkte Inhalte bleiben ausgeschlossen.",
   "channelPreview.overview": "Aktuelle Übersichtskarte",
   "channelPreview.updates": "Zulässige ausstehende Aktualisierungen",
   "channelPreview.noUpdates":
     "Es stehen keine zulässigen Aktualisierungen aus. Die Zustellung beginnt mit künftigen Änderungen; frühere Einträge werden nicht erneut gesendet.",
   "channelPreview.excluded":
     "Einige ausstehende Aktualisierungen fehlen in der Vorschau, weil sie nicht mit allen Mitgliedern geteilt werden dürfen.",
-  "channelPreview.recheck":
-    "Margince prüft Mitglieder und Zugriff vor jeder Zustellung erneut. Die Vorschau sendet keine Nachricht.",
   "channelHandoff.title": "Übergabe an die Umsetzung prüfen",
   "channelHandoff.noOutgoing":
     "Automatische CRM-Nachrichten sind für diesen Kanal ausgeschaltet oder nicht verfügbar. Wenn du die Lieferung startest, bleiben sie ausgeschaltet.",

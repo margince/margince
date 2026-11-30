@@ -43,8 +43,8 @@ const TAB_LABELS: {
     mail: "settings.part.connections.mail",
     addresses: "settings.part.connections.addresses",
     linkedin: "settings.part.connections.linkedin",
+    messenger: "messenger.verb",
     accounts: "settings.part.connections.accounts",
-    messenger: "settings.part.connections.messenger",
     activity: "settings.part.connections.activity",
   },
   company: {

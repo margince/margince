@@ -14,13 +14,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// EmitDealErased stages deal.erased in the transaction that erases the deal.
-// Its payload is empty: the subscriber learns the id and nothing about the
-// deal, so the event cannot carry what the erasure removed.
-func EmitDealErased(ctx context.Context, tx pgx.Tx, auditID ids.UUID, id ids.DealID) error {
-	return storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventDealErased{})
-}
-
 // EmitDealMerged stages deal.merged, named for the merged-away deal, with the
 // surviving deal's id so a subscriber can repoint its own reference.
 func EmitDealMerged(ctx context.Context, tx pgx.Tx, auditID ids.UUID, from, into ids.DealID) error {

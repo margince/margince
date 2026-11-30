@@ -56,6 +56,13 @@ func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.
 	e.GrantRole(t, e.Rep1, "rep")
 	ctx := integration.OnSeat(e.As(e.Rep1, nil, integration.AccountRepPerms), principal.SeatFull)
 	company := e.SeedCompany(t, "Account", &e.Rep1)
+	connection := ids.NewV7()
+	e.WsExec(t, `INSERT INTO channel_connection
+		(id,provider,channel_id,channel_label,credential_ref,status,connected_by)
+		VALUES ($1,'slack','TEAM','Demo','synthetic','connected',$2)`, connection, e.Rep1)
+	e.WsExec(t, `INSERT INTO chat_link
+		(connection_id,provider,channel_slug,channel_name,company_id,verbosity,linked_by)
+		VALUES ($1,'slack','ROOM','Account',$2,'important',$3)`, connection, company, e.Rep1)
 	client := &authorityMessenger{}
 	vault := keyvault.NewMemory()
 	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, chatlinks.MemberGrant, []byte) (messaging.Client, error) { return client, nil }).WithMemberAuthority(messengeraccounts.MemberAuthority)

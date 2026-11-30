@@ -5502,15 +5502,16 @@ func (e ChannelProviderEntryCredentialModel) Valid() bool {
 
 // Defines values for ChannelSyncHealthDeliveryError.
 const (
-	ChannelSyncHealthDeliveryErrorAccessLost        ChannelSyncHealthDeliveryError = "access_lost"
-	ChannelSyncHealthDeliveryErrorAudienceChanged   ChannelSyncHealthDeliveryError = "audience_changed"
-	ChannelSyncHealthDeliveryErrorDeliveryUnknown   ChannelSyncHealthDeliveryError = "delivery_unknown"
-	ChannelSyncHealthDeliveryErrorModelUnavailable  ChannelSyncHealthDeliveryError = "model_unavailable"
-	ChannelSyncHealthDeliveryErrorRateLimited       ChannelSyncHealthDeliveryError = "rate_limited"
-	ChannelSyncHealthDeliveryErrorSourceChanged     ChannelSyncHealthDeliveryError = "source_changed"
-	ChannelSyncHealthDeliveryErrorSourceIncomplete  ChannelSyncHealthDeliveryError = "source_incomplete"
-	ChannelSyncHealthDeliveryErrorSourceTooLong     ChannelSyncHealthDeliveryError = "source_too_long"
-	ChannelSyncHealthDeliveryErrorSourceUnavailable ChannelSyncHealthDeliveryError = "source_unavailable"
+	ChannelSyncHealthDeliveryErrorAccessLost            ChannelSyncHealthDeliveryError = "access_lost"
+	ChannelSyncHealthDeliveryErrorAudienceChanged       ChannelSyncHealthDeliveryError = "audience_changed"
+	ChannelSyncHealthDeliveryErrorDeliveryUnknown       ChannelSyncHealthDeliveryError = "delivery_unknown"
+	ChannelSyncHealthDeliveryErrorModelUnavailable      ChannelSyncHealthDeliveryError = "model_unavailable"
+	ChannelSyncHealthDeliveryErrorPostingReviewRequired ChannelSyncHealthDeliveryError = "posting_review_required"
+	ChannelSyncHealthDeliveryErrorRateLimited           ChannelSyncHealthDeliveryError = "rate_limited"
+	ChannelSyncHealthDeliveryErrorSourceChanged         ChannelSyncHealthDeliveryError = "source_changed"
+	ChannelSyncHealthDeliveryErrorSourceIncomplete      ChannelSyncHealthDeliveryError = "source_incomplete"
+	ChannelSyncHealthDeliveryErrorSourceTooLong         ChannelSyncHealthDeliveryError = "source_too_long"
+	ChannelSyncHealthDeliveryErrorSourceUnavailable     ChannelSyncHealthDeliveryError = "source_unavailable"
 )
 
 // Valid indicates whether the value is a known member of the ChannelSyncHealthDeliveryError enum.
@@ -5523,6 +5524,8 @@ func (e ChannelSyncHealthDeliveryError) Valid() bool {
 	case ChannelSyncHealthDeliveryErrorDeliveryUnknown:
 		return true
 	case ChannelSyncHealthDeliveryErrorModelUnavailable:
+		return true
+	case ChannelSyncHealthDeliveryErrorPostingReviewRequired:
 		return true
 	case ChannelSyncHealthDeliveryErrorRateLimited:
 		return true
@@ -5632,6 +5635,30 @@ func (e ChatNetwork) Valid() bool {
 	case ChatNetworkWhatsapp:
 		return true
 	case ChatNetworkZalo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatSourceAccessUnavailableReason.
+const (
+	ChatSourceAccessUnavailableReasonAccessLost     ChatSourceAccessUnavailableReason = "access_lost"
+	ChatSourceAccessUnavailableReasonConnectAccount ChatSourceAccessUnavailableReason = "connect_account"
+	ChatSourceAccessUnavailableReasonMissingSource  ChatSourceAccessUnavailableReason = "missing_source"
+	ChatSourceAccessUnavailableReasonSourceChanged  ChatSourceAccessUnavailableReason = "source_changed"
+)
+
+// Valid indicates whether the value is a known member of the ChatSourceAccessUnavailableReason enum.
+func (e ChatSourceAccessUnavailableReason) Valid() bool {
+	switch e {
+	case ChatSourceAccessUnavailableReasonAccessLost:
+		return true
+	case ChatSourceAccessUnavailableReasonConnectAccount:
+		return true
+	case ChatSourceAccessUnavailableReasonMissingSource:
+		return true
+	case ChatSourceAccessUnavailableReasonSourceChanged:
 		return true
 	default:
 		return false
@@ -42632,11 +42659,17 @@ type ChatNetwork string
 
 // ChatSourceAccess defines model for ChatSourceAccess.
 type ChatSourceAccess struct {
-	Available  bool               `json:"available"`
-	Url        *string            `json:"url,omitempty"`
-	UserId     openapi_types.UUID `json:"user_id"`
-	ValidUntil *time.Time         `json:"valid_until,omitempty"`
+	Available bool `json:"available"`
+
+	// UnavailableReason The recovery reason, without identifying any private source.
+	UnavailableReason *ChatSourceAccessUnavailableReason `json:"unavailable_reason,omitempty"`
+	Url               *string                            `json:"url,omitempty"`
+	UserId            openapi_types.UUID                 `json:"user_id"`
+	ValidUntil        *time.Time                         `json:"valid_until,omitempty"`
 }
+
+// ChatSourceAccessUnavailableReason The recovery reason, without identifying any private source.
+type ChatSourceAccessUnavailableReason string
 
 // ChatVerificationStarted defines model for ChatVerificationStarted.
 type ChatVerificationStarted struct {

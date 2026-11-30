@@ -781,13 +781,13 @@ export const ConnectionsAddressesTab: Story = catalogTab(
   "connections",
   "addresses",
 );
-export const ConnectionsMessengerTab: Story = catalogTab(
-  "connections",
-  "messenger",
-);
 export const ConnectionsLinkedinTab: Story = catalogTab(
   "connections",
   "linkedin",
+);
+export const ConnectionsMessengerTab: Story = catalogTab(
+  "connections",
+  "messenger",
 );
 export const ConnectionsActivityTab: Story = catalogTab(
   "connections",

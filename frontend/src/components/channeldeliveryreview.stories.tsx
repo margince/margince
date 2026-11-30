@@ -75,7 +75,16 @@ export const UncertainUpdates: Story = {
         name: englishCopy["channelDelivery.review"],
       }),
     );
-    const dialog = await within(document.body).findByRole("dialog", {
+    const page = within(document.body);
+    const history = await page.findByRole("dialog", {
+      name: englishCopy["channelDelivery.review"],
+    });
+    await userEvent.click(
+      await within(history).findByRole("button", {
+        name: englishCopy["channelDelivery.title"],
+      }),
+    );
+    const dialog = await page.findByRole("dialog", {
       name: englishCopy["channelDelivery.title"],
     });
     await waitFor(() => expect(dialog).toBeVisible());

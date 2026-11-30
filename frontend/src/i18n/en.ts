@@ -215,8 +215,8 @@ export const en = {
   "messenger.teamMatches":
     "All verified assigned members are in this conversation.",
   "messenger.messageRequired": "Write a message before sending.",
-  "messenger.recipientsRequired": "Select at least one recipient.",
-  "channelDelivery.review": "Review delivery status",
+  "channelDelivery.copyDetails": "Provider copy details",
+  "channelDelivery.review": "Delivery history",
   "channelDelivery.cardPaused": "Overview card updates are paused",
   "channelDelivery.cardPausedHelp":
     "An overview card had no confirmed receipt. Other eligible CRM updates can continue. A previous card may still exist in the channel.",
@@ -227,19 +227,16 @@ export const en = {
   "channelDelivery.restartWarning":
     "A previous overview card may still exist. This creates one new card and resumes its automatic updates. It does not edit or remove the unconfirmed copy.",
   "channelDelivery.help":
-    "Check the channel in Messenger or the messaging app first. Skipping stops retries for the listed updates without marking them delivered. A copy or a late provider response may still arrive. This does not cancel a request or remove a provider copy. An uncertain overview card pauses its automatic updates.",
+    "Check the channel before retrying. A previous copy may still arrive. Skipping stops retries for the selected updates.",
   "channelDelivery.linkChanged":
     "The linked channel changed. Close this review and open it again.",
   "channelDelivery.reviewFirst":
     "Review the uncertain deliveries before creating another overview card.",
-  "channelDelivery.none":
-    "No uncertain delivery is ready for review. A send may still be in progress; check again after it finishes.",
+  "channelDelivery.none": "No deliveries need review.",
   "channelDelivery.list": "Uncertain deliveries",
   "channelDelivery.card": "Record overview card",
   "channelDelivery.updates_one": "CRM updates: {count}",
   "channelDelivery.updates_other": "CRM updates: {count}",
-  "timeline.chatSummary.sourceHelp":
-    "Connect your own messaging account from Messenger on this record, check that you can open the channel there, then check source access again.",
   "channelInstall.slackReader":
     "The shared Slack bot reads channel history and replies using its own permissions. Add the bot to each linked channel. Personal Messenger consent is separate.",
   "channelProfile.distribution": "Slack app distribution",
@@ -5475,7 +5472,7 @@ export const en = {
   "timeline.chatSummary.from": "From {provider}",
   "timeline.chatSummary.meta_one": "{count} message, until {ended}",
   "timeline.chatSummary.meta_other": "{count} messages, until {ended}",
-  "timeline.chatSummary.open": "Open in {provider}",
+  "timeline.chatSummary.open": "Open original message in {provider}",
   "compose.deadRecipients":
     "Mail to {addresses} is bouncing: the last delivery was refused and none has succeeded since. Send anyway, or use another address.",
   "compose.threadShare": "Share with the company",
@@ -13885,8 +13882,11 @@ export const en = {
     "Leave empty to keep the events secret already saved.",
 
   // The team chat card on a deal or project.
-  "channelLink.identityReviewBody":
-    "Confirm this channel again to bind its permanent identity. Unlink it, then choose it from the channel list. Saved History stays on the record.",
+  "channelLink.confirmChannel": "Confirm channel",
+  "channelLink.confirmHelp":
+    "Confirm this channel to resume recaps. Saved History stays here.",
+  "channelLink.recapsPaused": "Recaps paused",
+  "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
     "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
   "channelLink.chooseConversation": "Conversation to link",
@@ -13918,9 +13918,9 @@ export const en = {
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
   "channelLink.verbosity.everything": "Everything",
-  "channelLink.verbosity.important": "Important only",
+  "channelLink.verbosity.important": "Important changes",
   "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Silent (card only)",
+  "channelLink.verbosity.silent": "Overview card only",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -13932,7 +13932,6 @@ export const en = {
     "{count} invited member was not added. Check the app’s audience in Dispact.",
   "channelLink.notAdded_other":
     "{count} invited members were not added. Check the app’s audience in Dispact.",
-  "channelLink.pausedBadge": "Paused",
   "channelLink.paused": "Channel paused",
   "channelLink.pausedBody":
     "The channel was archived, or the bot lost access to it. Nothing is posted until you unlink it and link another channel.",
@@ -16033,7 +16032,6 @@ export const en = {
   "settings.part.connections.addresses": "Other addresses",
   "settings.part.connections.linkedin": "LinkedIn",
   "settings.part.connections.accounts": "Other accounts",
-  "settings.part.connections.messenger": "Messenger",
   "settings.part.connections.activity": "Activity",
   "settings.part.company.profile": "Profile",
   "settings.part.company.entities": "Legal entities",
@@ -19906,8 +19904,6 @@ export const en = {
   "webhooks.event.deal.restored.when": "An archived deal is brought back.",
   "webhooks.event.deal.merged.label": "Deals merged",
   "webhooks.event.deal.merged.when": "Two deals are merged into one.",
-  "webhooks.event.deal.erased.label": "Deal erased",
-  "webhooks.event.deal.erased.when": "A deal is erased for good.",
   "webhooks.eventGroup.offers": "Offers",
   "webhooks.event.offer.updated.label": "Draft offer edited",
   "webhooks.event.offer.updated.when":
@@ -19981,8 +19977,6 @@ export const en = {
   "webhooks.event.company.restored.label": "Company restored",
   "webhooks.event.company.restored.when":
     "An archived company is brought back.",
-  "webhooks.event.company.erased.label": "Company erased",
-  "webhooks.event.company.erased.when": "A company is erased for good.",
   "webhooks.eventGroup.leads": "Leads",
   "webhooks.event.lead.created.label": "Lead created",
   "webhooks.event.lead.created.when":
@@ -25530,13 +25524,6 @@ export const en = {
   "messenger.signingSecret": "Signing secret",
   "messenger.signingSecretHint":
     "Copy the app signing secret from Slack’s Basic Information page for channel sync. Re-enter it when replacing the app credentials. Personal Messenger consent is separate.",
-  "messenger.writeOutcome": "Write outcome",
-  "messenger.shareOutcome": "Share outcome",
-  "messenger.outcomeDestination": "Choose destination",
-  "messenger.outcomePrivacy":
-    "Write the outcome you want to share. The private conversation and its links stay out of CRM History.",
-  "messenger.outcomeAudience":
-    "This saves a CRM note. Members who can read the destination record can read the note. If that record sends CRM updates to a linked channel, the note may also be summarized there. Check the destination and your text before saving.",
   "messenger.dispactConsent":
     "Connect with a personal token from your own Dispact account.",
   "messenger.dispactTokenTitle": "Connect your Dispact account",
@@ -25547,10 +25534,6 @@ export const en = {
   "messenger.loadLater": "Load later replies",
   "messenger.verb": "Messenger",
 
-  "messenger.channels": "Conversations",
-  "messenger.people": "People",
-
-  "messenger.change": "Change conversation",
   "messenger.needsConsent": "Connect your account to send as yourself.",
   "messenger.unavailable":
     "This provider is not available. Ask a company administrator to set it up.",
@@ -25561,12 +25544,9 @@ export const en = {
   "messenger.checkDelivery":
     "Delivery is unconfirmed. Check the receipt before sending again.",
   "messenger.checkReceipt": "Check receipt",
+  "messenger.sent": "Sent",
   "messenger.accepted": "Accepted by provider",
   "messenger.send": "Send",
-  "messenger.openedFrom": "Opened from {name}",
-  "messenger.private":
-    "Private messages stay out of CRM History unless you share an outcome.",
-  "messenger.audience": "Recipients: {names}",
   "messenger.audienceUnknown":
     "The full audience cannot be verified. Sending is unavailable.",
   "messenger.loadEarlier": "Load earlier messages",
@@ -25589,19 +25569,11 @@ export const en = {
   "messenger.switchServiceBody":
     "Use {name} for your company. Other shared connections and personal accounts will be disconnected, and their channel links will end. History stays. Link channels again from their records and connect personal accounts to this service.",
   "channelInstall.downloadSlack": "Download Slack app setup",
-  "messenger.draftOutcome": "Draft outcome from these messages",
-  "messenger.draftLimited":
-    "This Slack connection reads history slowly. Write the outcome yourself, or open Slack to review it. Automatic outcome drafts need a supported history plan.",
-  "messenger.draftConsent":
-    "This sends up to 100 displayed messages to the configured summary model. Private messages stay out of History until you review and save the outcome.",
-  "messenger.reviewOutcomeDraft":
-    "Review and edit the draft before saving. Check decisions, conditions, owners and dates.",
   "messenger.useService": "Use this service",
   "messenger.reply": "Reply in thread",
   "messenger.back": "Back to conversation",
   "messenger.deleted": "Message deleted",
   "messenger.edited": "Edited",
-  "messenger.lastChecked": "Messages checked {at}",
   "messenger.failureAccess":
     "Check conversation access and app permissions in your messaging app. An administrator may need to renew consent.",
   "messenger.slackPlan":
@@ -25611,8 +25583,6 @@ export const en = {
     "Disconnect this service and its personal accounts, and end its channel links. History stays. Choose a service before connecting again.",
   "messenger.loading": "Loading conversation…",
   "messenger.loadProblem": "Conversation unavailable",
-  "messenger.searchPeople": "Find people",
-  "messenger.openPeople": "Open conversation",
   "messenger.more": "Load more",
 
   "messenger.connect": "Connect my account",
@@ -25681,19 +25651,8 @@ export const en = {
   "messenger.checkedConversation": "Conversation checked",
   "messenger.newAttemptWarning":
     "Check the conversation for your previous message. A new send may duplicate it. Your text stays here for editing.",
-  "messenger.refresh": "Refresh messages",
-  "messenger.team": "Record team",
   "messenger.noTeam":
     "No owner or team assignments on this record yet. Choose people or a channel.",
-  "messenger.teamUnresolved":
-    "The full team needs review. Choose people explicitly or resolve the assignments before messaging everyone.",
-  "messenger.groupLimit":
-    "This provider can open a group with up to {limit} recipients. Choose a channel or fewer people.",
-  "messenger.messageTeam": "Message the record team",
-  "messenger.matched": "Matched account",
-  "messenger.you": "You",
-  "messenger.inactive": "Inactive assignment",
-  "messenger.unresolved": "Account not matched",
   "messenger.failureReconnect":
     "Reconnect the account before sending again. Your draft is kept.",
   "messenger.failureUnavailable":
@@ -25719,9 +25678,6 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.messageDetail": "Message detail",
-  "channelLink.detailHelp":
-    "Both options preserve conditions, dates and open questions. Full adds context.",
   "channelLink.detailBrief": "Brief",
   "channelLink.detailFull": "Full",
   "channelLink.coverageThrough":
@@ -25729,8 +25685,6 @@ export const en = {
   "channelLink.notificationsDelayed": "Channel notifications need recovery",
   "channelLink.notificationsPolling":
     "Periodic source checks continue. New messages may take longer to appear while the connection recovers.",
-  "channelLink.coverageWaiting":
-    "Source coverage has not been confirmed. Earlier conversations are included only when history was requested.",
   "channelLink.conversationQueue":
     "Recaps pending: {pending}. Conversations needing another attempt: {failed}.",
   "channelLink.syncNeedsAttention": "Some channel updates are waiting",
@@ -25753,6 +25707,10 @@ export const en = {
     "The source changed during processing. Margince will read it again before saving a recap.",
   "channelLink.sourceUnavailable":
     "A complete source read is temporarily unavailable. Existing recaps are kept and the conversation will be checked again.",
+  "timeline.chatSummary.connectSource": "Connect Messenger to open the source",
+  "timeline.chatSummary.sourceNoAccess":
+    "You no longer have access to the original message.",
+  "timeline.chatSummary.sourceMissing": "The original message is unavailable.",
   "timeline.chatSummary.sourceCheck": "Check source access",
   "timeline.chatSummary.sourceChecking": "Checking source access…",
   "timeline.chatSummary.sourceUnavailable":
@@ -25768,26 +25726,25 @@ export const en = {
     "Provider update messages retained: {retained}. Messages confirmed rewritten without withdrawn content: {redacted}. This does not confirm removal of other copies.",
   "channelEnded.action":
     "Provider-side review is needed: {withdrawals} unverified withdrawals and {unknown} unconfirmed deliveries. Check the channel before taking further action.",
-  "channelPreview.title": "Review channel delivery",
+  "channelPreview.dispactReconnect":
+    "Reconnect the shared Dispact bot with permission to read channel members.",
+  "channelPreview.dispactAskAdmin":
+    "Ask your admin to reconnect the shared Dispact bot with permission to read channel members.",
+  "channelPreview.dispactSettings": "Open Dispact integration settings",
+  "channelPreview.title": "Preview and enable posts",
   "channelPreview.enable": "Enable CRM updates",
-  "channelPreview.help":
-    "Review who can read this channel and what Margince will post before enabling automatic delivery.",
   "channelPreview.loading": "Checking audience and outgoing content…",
   "channelPreview.thread": "Updates will go into the selected thread.",
   "channelPreview.channel": "Updates will go into this channel.",
   "channelPreview.audience": "Current human audience",
   "channelPreview.settings":
     "Frequency: {frequency}. Message detail: {detail}.",
-  "channelPreview.scope":
-    "Only eligible record updates and content every channel member may read are shared. Private exchanges and restricted content are excluded.",
   "channelPreview.overview": "Current overview card",
   "channelPreview.updates": "Eligible queued updates",
   "channelPreview.noUpdates":
     "There are no eligible updates queued. Enabling delivery starts with future changes; it does not replay earlier history.",
   "channelPreview.excluded":
     "Some queued updates are excluded from this preview because they cannot be shared with the complete audience.",
-  "channelPreview.recheck":
-    "Margince checks audience and access again before every delivery. The preview does not send a message.",
   "channelHandoff.title": "Review delivery handoff",
   "channelHandoff.noOutgoing":
     "Automatic CRM posts are off or unavailable for this channel. Starting delivery does not turn them on.",

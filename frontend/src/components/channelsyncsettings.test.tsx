@@ -17,6 +17,7 @@ import { en } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   refuseUnrouted,
   StoryProviders,
 } from "../testing/story-utils";
@@ -65,6 +66,7 @@ function mount(answer = preview) {
   );
   installFetchStub(
     {
+      "GET /me": meRoute({ deal: ["read", "update"] }),
       [`GET /channel-links/deal/${record}/delivery-preview`]: () =>
         jsonResponse(answer),
       [`PATCH /channel-links/deal/${record}`]: patch,

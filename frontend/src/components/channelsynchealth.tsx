@@ -29,13 +29,14 @@ export function ChannelSyncHealth({
               {t("channelLink.notificationsPolling")}
             </Callout>
           )}
-          <p>
-            {health.coverage_at
-              ? t("channelLink.coverageThrough", {
+          {health.coverage_at &&
+            (health.failed_conversations > 0 || health.last_error) && (
+              <p>
+                {t("channelLink.coverageThrough", {
                   at: formatDateTime(health.coverage_at, locale, zone),
-                })
-              : t("channelLink.coverageWaiting")}
-          </p>
+                })}
+              </p>
+            )}
           {(health.pending_conversations > 0 ||
             health.failed_conversations > 0) && (
             <p>
@@ -47,11 +48,15 @@ export function ChannelSyncHealth({
           )}
         </>
       )}
-      {health.delivery_error && (
-        <Callout tone="warning" title={t("channelLink.outboundNeedsAttention")}>
-          <SyncFailure reason={health.delivery_error} />
-        </Callout>
-      )}
+      {health.delivery_error &&
+        health.delivery_error !== "posting_review_required" && (
+          <Callout
+            tone="warning"
+            title={t("channelLink.outboundNeedsAttention")}
+          >
+            <SyncFailure reason={health.delivery_error} />
+          </Callout>
+        )}
       {health.last_error && (
         <Callout tone="warning" title={t("channelLink.syncNeedsAttention")}>
           <SyncFailure reason={health.last_error} />

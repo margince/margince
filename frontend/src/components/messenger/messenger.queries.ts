@@ -94,6 +94,8 @@ export function useMessengerConversation(
     enabled,
     retry: false,
     staleTime: 15000,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? 30000 : false,
   });
 }
 export function useMessengerMessages(
@@ -223,20 +225,6 @@ export function useMessengerPage() {
             },
           },
         }),
-      ),
-  });
-}
-export function useMessengerOpenPeople() {
-  return useMutation({
-    mutationFn: async ({
-      scope,
-      members,
-    }: Readonly<{ scope: MessengerScope; members: string[] }>) =>
-      unwrap(
-        await api.POST(
-          "/messenger/{provider}/{record_type}/{id}/conversation",
-          { params: messengerPath(scope), body: { members } },
-        ),
       ),
   });
 }

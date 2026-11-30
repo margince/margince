@@ -56,19 +56,27 @@
   overflow: auto;
 }
 .messenger-choices,
-.messenger-send-actions {
+.messenger-input-row {
   display: flex;
   align-items: center;
   gap: var(--gapActions);
 }
-.messenger-send-actions {
-  justify-content: flex-end;
+.messenger-input-row textarea {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--controlHeight);
+  max-block-size: 6lh;
 }
 .messenger-audience-head {
   display: flex;
+  flex: none;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  white-space: nowrap;
+}
+.docked-head .messenger-member-count,
+.docked-head .messenger-provider-link {
+  color: inherit;
 }
 .messenger-audience-list {
   position: relative;
@@ -82,17 +90,10 @@
   gap: var(--space-2);
   padding-block: var(--space-2);
 }
-.messenger-toolbar {
+
+.messenger-retry {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-}
-.messenger-toolbar > .select-control {
-  flex: 1;
-  min-inline-size: 0;
-}
-.messenger-audience-head > span {
-  flex: 1;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
 }

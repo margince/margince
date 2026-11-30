@@ -130,7 +130,7 @@ export const SETTINGS_SECTIONS = {
     ],
     accounts: ["settings.part.connections.accounts"],
     messenger: [
-      "settings.part.connections.messenger",
+      "messenger.verb",
       "messenger.signInTitle",
       "messenger.setupDetails",
     ],

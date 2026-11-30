@@ -35,13 +35,13 @@ Open **Manage** on Team chat. **Save channel updates to History** and **Send CRM
 are separate switches. New links start with CRM posts off. Turning reads back on starts with new
 channel activity rather than importing the gap.
 
-Before enabling CRM posts, **Review channel delivery** shows the current audience, current
-overview card and allowed queued updates. It also shows the selected events and message detail.
-Confirm after checking them. A changed link or settings version requires a new review.
+Before enabling CRM posts, **Preview & enable posts** shows the channel, its audience,
+and an example of what Margince will post. Choose **Important changes** or
+**Overview card only**. Existing posting preferences stay in effect until you change them.
+A changed link or settings version requires a new review.
 
-Choose which record changes to share. **Brief** and **Full** control how much context
-an allowed message carries. Full summaries keep the relevant decisions, conditions and open
-questions from long text. They are limited summaries rather than a transcript. Source content that is partial or too large stays pending with a reason; it is not cut short.
+Use **Confirm channel** when an older link needs confirmation. The same channel keeps
+its saved History and posting preferences. Review the audience before automatic posts resume.
 
 Automatic sharing requires a complete audience whose members can read the record and the shared
 content. An unknown or outside audience stops posting. Check the stated reason, fix access
@@ -49,9 +49,8 @@ or membership, then review delivery again. Private exchanges do not become a cha
 
 ## Read the result in History
 
-A generated summary has the provider's mark and an AI label. Its details say how much talk it
-covers. Use **Check source access** before opening the original thread. Source access is checked for
-your connected account, even when you may read the retained CRM summary.
+A summary records the decision, commitment, blocker or open question the team needs for the record.
+Use **Open original message** when Margince has checked that your account can read it.
 
 Use **Channel recap source** to narrow the full available history to Dispact, Slack or Teams,
 including older pages. Summaries show the recorded channel name, update time and references to other
@@ -87,7 +86,7 @@ Unlinking does not erase messages already delivered to the provider. Administrat
 confirmed rewrites from copies that still need a check and deliveries that need checking in the channel.
 A confirmed rewrite does not prove that every other copy was removed.
 
-In **Manage**, **Review delivery status** lets an authorized colleague stop retrying selected
+In **Manage → Delivery history**, **Review uncertain delivery** lets an authorized colleague stop retrying selected
 sends without a result. It does not mark them delivered or remove a provider copy. An overview card without a result stays paused until a separate confirmation requests a new card.
 
 For private conversations and their own delivery result, use [Messenger](messenger.md).

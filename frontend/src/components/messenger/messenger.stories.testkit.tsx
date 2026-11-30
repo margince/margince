@@ -13,11 +13,13 @@ export function MessengerStory({
   provider = "slack",
   manageProviders = false,
   dispactConfigured = true,
+  linked = false,
 }: Readonly<{
   children: ReactNode;
   provider?: "dispact" | "slack" | "teams";
   manageProviders?: boolean;
   dispactConfigured?: boolean;
+  linked?: boolean;
 }>) {
   const path = `/messenger/slack/deal/${messengerScope.id}`;
   installFetchStub(
@@ -38,7 +40,23 @@ export function MessengerStory({
         { seat: "full" },
       ),
       [`GET /channel-links/deal/${messengerScope.id}`]: () =>
-        jsonResponse({ state: "none" }),
+        jsonResponse(
+          linked
+            ? {
+                state: "linked",
+                link: {
+                  id: "018f3a1b-0000-7000-8000-00000000c002",
+                  provider,
+                  channel_name: messengerContext.conversation.name,
+                  channel_slug: messengerContext.conversation.id,
+                  channel_url: "https://chat.example.test/channels/pilot",
+                  status: "active",
+                  native_identity: true,
+                  verbosity: "important",
+                },
+              }
+            : { state: "none" },
+        ),
       "GET /messenger/dispact/identity": () =>
         jsonResponse({ state: "needs_consent", provider: "dispact" }),
       "GET /messenger/slack/identity": () =>
