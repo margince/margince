@@ -288,15 +288,12 @@ const pickFoldedSection =
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
     // state: a folded section opens from the strip's More menu, which closes on the pick
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(
-      await page.findByRole("button", {
-        name: englishCopy["record.tabs.moreLabel"],
-      }),
-    );
+    const more = await page.findByRole("button", {
+      name: englishCopy["record.tabs.moreLabel"],
+    });
+    await userEvent.click(more);
     await userEvent.click(await page.findByRole("button", { name }));
-    await waitFor(() =>
-      expect(page.queryByRole("button", { name })).toBeNull(),
-    );
+    await waitFor(() => expect(more).toHaveAttribute("aria-expanded", "false"));
   };
 
 // Every Pipeline card carries its own explain verb. The stage card's is the one
@@ -306,7 +303,7 @@ async function explainStageCard({
 }: {
   canvasElement: HTMLElement;
 }) {
-  // state: the explain drawer is portalled and exists only once pressed
+  // state: the derivation card opens only once the card's explain verb is pressed
   await clickButton("Pipeline")({ canvasElement });
   const card = await within(canvasElement.ownerDocument.body).findByRole(
     "region",
@@ -317,7 +314,9 @@ async function explainStageCard({
       name: englishCopy["explain.open"],
     }),
   );
-  await screen.findByRole("dialog");
+  await within(canvasElement.ownerDocument.body).findByText(
+    englishCopy["explain.title"],
+  );
 }
 
 const meta: Meta = { title: "Records/Reports/Page" };
@@ -494,7 +493,19 @@ export const DataCoverage: Story = {
       </StoryProviders>
     );
   },
-  play: clickButton("Setup", "Data coverage"),
+  play: async ({ canvasElement }) => {
+    // state: the coverage section opens from the Setup page, which marks no tab
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", { name: englishCopy["analytics.setup"] }),
+    );
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: englishCopy["analytics.sectionCoverage"],
+      }),
+    );
+    await page.findByText(englishCopy["analytics.coverageSub"]);
+  },
 };
 
 export const MyOutcomes: Story = {
@@ -571,13 +582,7 @@ export const ExplainLoading: Story = {
       </StoryProviders>
     );
   },
-  play: async (context) => {
-    // state: the derivation read stays pending after the drawer opens
-    await explainStageCard(context);
-    await within(context.canvasElement).findByText(
-      englishCopy["explain.title"],
-    );
-  },
+  play: explainStageCard,
 };
 
 // The door, and the tile that has none. Five tiles partition the pipeline into
