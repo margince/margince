@@ -126,7 +126,8 @@ Two points count for more than their size shows:
   check again where the DDL is built, instead of trusting the earlier check on the request.
 - **The `lock_timeout` guards the whole platform.** One wait must not block it. Say an `ACCESS EXCLUSIVE`
   request is queued behind one reader that runs for a long time. It then holds up every later DML on a
-  shared core table. Timing out instead answers a 409 that can be retried (`ErrTableBusy`).
+  shared core table. Timing out instead answers `503 write_contention` with `Retry-After`
+  (`ErrTableBusy`), so a client sends the same request again.
 
   The advisory lock closes the gap between two creates at the same time that would add the same column.
   Every path that holds both locks takes the row lock first and the advisory lock second. So the two
