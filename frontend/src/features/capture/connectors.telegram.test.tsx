@@ -104,6 +104,29 @@ describe("the Telegram connector panel", () => {
     allow: { channel_connection: ["read", "create", "update", "delete"] },
   });
 
+  it("draws no panel for a provider with no bot when asked to draw only a bot that exists", async () => {
+    stubApi({ channels: [salesBot], me: botManager });
+    render(
+      <>
+        <WorkspaceBotPanel provider="dispact" onlyWhenConnected />
+        <SessionSettled />
+      </>,
+    );
+    await screen.findByText("session settled");
+    expect(screen.queryByRole("region", { name: "Dispact bot" })).toBeNull();
+  });
+
+  it("draws the panel of a left-over bot when asked to draw only a bot that exists", async () => {
+    stubApi({
+      channels: [{ ...salesBot, provider: "dispact", channelLabel: "old" }],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="dispact" onlyWhenConnected />);
+    expect(
+      await screen.findByRole("button", { name: "Disconnect" }),
+    ).toBeVisible();
+  });
+
   it("lists every connected bot, each with its own Disconnect", async () => {
     stubApi({ channels: [salesBot, supportBot], me: botManager });
     render(<WorkspaceBotPanel provider="telegram" />);

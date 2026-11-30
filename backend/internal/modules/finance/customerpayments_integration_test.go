@@ -291,3 +291,20 @@ func TestHomePaymentAgeDoesNotChangeACompanysFinanceTotals(t *testing.T) {
 		t.Fatal("Home age setting changed company finance")
 	}
 }
+
+// A payment age read that misses the settings cache queries the same
+// transaction. It must run before the invoice rows are open, or pgx answers
+// "conn busy" and the whole page fails.
+func TestCustomerPaymentsReadsAnUncachedPaymentAgeOnTheSameTransaction(t *testing.T) {
+	a := setupSourceAdmin(t)
+	syncPayments(t, a)
+	a.store.paymentAge = func(ctx context.Context, tx pgx.Tx) (int, error) {
+		var age int
+		err := tx.QueryRow(ctx, `SELECT 365`).Scan(&age)
+		return age, err
+	}
+	got := paymentResponse(a.documentReader(principal.RowScopeAll), t, a, nil, 50)
+	if got.State != crmcontracts.FinanceSummaryStateConnected || got.InvoiceCount == 0 {
+		t.Fatalf("an uncached payment age broke the page: %+v", got)
+	}
+}

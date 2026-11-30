@@ -3,11 +3,15 @@
 
 import type { components } from "../api/schema";
 import { Callout } from "../design-system/callout";
+import { Disclosure } from "../design-system/disclosure";
 import { formatDateTime } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useViewerZone } from "../lib/viewerzone";
 
-import { ChannelProviderCopies } from "./channelprovidercopies";
+import {
+  ChannelCopyDetails,
+  ChannelCopyWarning,
+} from "./channelprovidercopies";
 
 type Ended = components["schemas"]["ChannelEndedSync"];
 
@@ -19,28 +23,33 @@ export function ChannelSyncEnded({
   const { locale } = useLocale();
   const zone = useViewerZone();
   return (
-    <Callout
-      tone="info"
-      title={t("channelEnded.title", {
-        at: formatDateTime(sync.ended_at, locale, zone),
-      })}
-    >
-      <p>{t("channelEnded.retention")}</p>
-      <p>
-        {sync.read_through
-          ? t("channelEnded.read", {
-              at: formatDateTime(sync.read_through, locale, zone),
-            })
-          : t("channelEnded.noRead")}
-      </p>
-      <p>
-        {sync.last_posted_at
-          ? t("channelEnded.posted", {
+    <>
+      <Callout tone="info" title={t("channelEnded.title")}>
+        {t("channelEnded.retention")}
+      </Callout>
+      {canEdit && <ChannelCopyWarning copies={sync} />}
+      <Disclosure summary={t("channelLink.syncDetails")}>
+        <p>
+          {t("channelEnded.endedAt", {
+            at: formatDateTime(sync.ended_at, locale, zone),
+          })}
+        </p>
+        <p>
+          {sync.read_through
+            ? t("channelEnded.read", {
+                at: formatDateTime(sync.read_through, locale, zone),
+              })
+            : t("channelEnded.noRead")}
+        </p>
+        {sync.last_posted_at && (
+          <p>
+            {t("channelEnded.posted", {
               at: formatDateTime(sync.last_posted_at, locale, zone),
-            })
-          : t("channelEnded.noPost")}
-      </p>
-      {canEdit && <ChannelProviderCopies copies={sync} />}
-    </Callout>
+            })}
+          </p>
+        )}
+        {canEdit && <ChannelCopyDetails copies={sync} />}
+      </Disclosure>
+    </>
   );
 }

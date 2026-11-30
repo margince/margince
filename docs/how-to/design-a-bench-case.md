@@ -1,8 +1,9 @@
 # Design a daily-use bench case
 
 For an engineer who adds a case to `make bench-daily` or changes one. The bench signs in real seats, sends
-the requests a screen sends over HTTP, and judges each one against a published budget. Its files are
-`backend/internal/compose/integration/daily_*_bench_test.go`. It writes two generated pages:
+the requests a screen sends over HTTP, and judges each one against a published budget. Its flows, seeding and judging live in
+`backend/internal/compose/integration/daily_*_test.go`, which the integration lane runs; only the
+measuring tests stay in `*_bench_test.go`, behind the `bench` tag, because they need a seeded database. It writes two generated pages:
 [performance-budgets.md](../reference/performance-budgets.md) for engineers and
 [benchmark.md](../reference/benchmark.md) for readers who want the answer in plain words.
 
@@ -108,7 +109,7 @@ Use a published ID from [performance-budgets.md](../reference/performance-budget
 | `PERF-10` | search as the screen calls it |
 | `LOAD-1` | a cheap request while the whole team starts at once |
 
-When no budget covers a screen, add a new ID beside the others in `daily_budgets_bench_test.go` and in
+When no budget covers a screen, add a new ID beside the others in `daily_budgets_test.go` and in
 `backend/tools/gen-perfdoc/main.go`, then regenerate the page. A journey that spans
 two budgets is recorded as one row per budget, plus an ungated row for the whole journey.
 
@@ -150,7 +151,7 @@ evidence shows the server errors as its own symptom. A 422 is allowed only on a 
 
 ## 7. Add the case and run it
 
-1. Add a row to the flow table in `daily_flows_bench_test.go`: flow name, seats, calls with their
+1. Add a row to the flow table in `daily_flows_test.go`: flow name, seats, calls with their
    parameters, budget.
 2. Run a quick development pass at a fraction of the corpus:
 
@@ -172,7 +173,7 @@ Run `make bench-daily BENCH_DAILY_TEST=TestSystemHealthBudgets` for System healt
 This case is an exception to the daily-screen and admin-seat rules above: operators need bounded reads while investigating a problem.
 It shares the daily corpus but writes its own record after its checks pass.
 The [flow declarations](../../backend/internal/compose/integration/daily_systemhealth_bench_test.go) hold its reads and fixtures.
-The Overview and Diagnostics have their own budget IDs in the [budget registry](../../backend/internal/compose/integration/daily_budgets_bench_test.go).
+The Overview and Diagnostics have their own budget IDs in the [budget registry](../../backend/internal/compose/integration/daily_budgets_test.go).
 The app-shell flow and the rep and manager flows keep their own budgets.
 HTTP timings do not measure browser rendering, cache return or hidden-page polling. Check those with the browser tests as well.
 

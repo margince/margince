@@ -92,9 +92,14 @@ type messengerReturnRecord struct {
 	ID   ids.UUID
 }
 
+// messengerSignInPath is where a member lands after personal consent: the
+// Messenger tab under Connections, which every member may open. The Integrations
+// pages are admin pages.
+const messengerSignInPath = "/#/settings/connections/messenger"
+
 func (h messengerOAuthHandlers) messengerLanding(st connectState, outcome, provider string) string {
 	base := strings.TrimRight(h.cfg.PublicBaseURL, "/")
-	landing := base + "/#/settings/integrations/telegram"
+	landing := base + messengerSignInPath
 	if st.MessengerRecord != nil {
 		if page := recordpage.URL(base, st.MessengerRecord.Kind, st.MessengerRecord.ID); page != nil {
 			landing = *page
