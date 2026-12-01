@@ -1,7 +1,7 @@
 // The render gate's (fe-uat.mjs) rules, asked of the rules themselves: the gate
 // is a script that talks to git and a browser as it loads.
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { UNROUTED_WARNING } from "../src/testing/unrouted-session.ts";
 import { stable } from "./lib/stable.mjs";
 import { FAILURE_EVENTS, outcomeErrors } from "./lib/story-outcome.mjs";
-import { unroutedHints } from "./lib/uat-page.mjs";
+import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import { startupModules } from "./lib/uat-entry.mjs";
 import {
   baseRefFor,
@@ -20,6 +20,12 @@ import {
   uatVerdict,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
+import {
+  censusOf,
+  shardFor,
+  shardsVerdict,
+  storiesOfShard,
+} from "./lib/uat-shards.mjs";
 import {
   drainInOrder,
   renewingBroken,
@@ -542,5 +548,251 @@ describe("baseRefFor", () => {
         "must name a git ref",
       );
     }
+  });
+});
+
+const storiesNamed = (count) =>
+  Array.from({ length: count }, (_, at) => ({
+    id: `s-${String(at).padStart(3, "0")}`,
+  }));
+
+describe("shardFor", () => {
+  it("reads i/n when it comes with --all-stories", () => {
+    expect(shardFor(["--all-stories", "--shard", "2/6"])).toEqual({
+      index: 2,
+      count: 6,
+    });
+    expect(shardFor(["--all-stories"])).toBeNull();
+  });
+
+  it("reads --shard=i/n the same as --shard i/n", () => {
+    expect(shardFor(["--all-stories", "--shard=2/6"])).toEqual({
+      index: 2,
+      count: 6,
+    });
+    expect(() => shardFor(["--all-stories", "--shard=7/6"])).toThrow(
+      /takes i\/n/,
+    );
+  });
+
+  it("refuses a slice past the count, a zero or a malformed value", () => {
+    for (const value of ["7/6", "0/6", "1/0", "2", "a/b", undefined]) {
+      const argv = ["--all-stories", "--shard", value].filter(Boolean);
+      expect(() => shardFor(argv)).toThrow(/takes i\/n/);
+    }
+  });
+
+  it("refuses to split a diff run", () => {
+    expect(() => shardFor(["--shard", "1/2"])).toThrow(
+      /only an --all-stories run/,
+    );
+  });
+});
+
+describe("storiesOfShard", () => {
+  it("puts every story in exactly one shard, and the shards cover the set", () => {
+    const stories = storiesNamed(103);
+    const shards = [1, 2, 3, 4, 5, 6].map((index) =>
+      storiesOfShard(stories, { index, count: 6 }).map((story) => story.id),
+    );
+    const placed = shards.flat();
+    expect(placed).toHaveLength(stories.length);
+    expect(new Set(placed)).toEqual(new Set(stories.map((story) => story.id)));
+    const sizes = shards.map((ids) => ids.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+  });
+
+  it("splits the same way whatever order the index lists the stories in", () => {
+    const stories = storiesNamed(40);
+    const reversed = [...stories].reverse();
+    for (const index of [1, 2, 3]) {
+      const ids = (from) =>
+        storiesOfShard(from, { index, count: 3 })
+          .map((story) => story.id)
+          .sort(stable);
+      expect(ids(reversed)).toEqual(ids(stories));
+    }
+  });
+
+  it("leaves a shard empty when there are more shards than stories", () => {
+    expect(storiesOfShard(storiesNamed(2), { index: 3, count: 3 })).toEqual([]);
+  });
+
+  it("returns every story when no shard was asked for", () => {
+    const stories = storiesNamed(5);
+    expect(storiesOfShard(stories, null)).toBe(stories);
+  });
+});
+
+const shardedStories = storiesNamed(10);
+const shardedCensus = censusOf(shardedStories);
+const manifestOf = (index, count, overrides = {}) => ({
+  shard: { index, count },
+  census: shardedCensus,
+  pass: true,
+  stories: storiesOfShard(shardedStories, { index, count }).map((story) => ({
+    id: story.id,
+    pass: true,
+    errors: [],
+  })),
+  ...overrides,
+});
+const complete = () => [1, 2, 3].map((index) => manifestOf(index, 3));
+
+describe("shardsVerdict", () => {
+  it("passes shards that rendered every story once, clean", () => {
+    expect(shardsVerdict(complete())).toEqual({ problems: [], failed: [] });
+  });
+
+  it("fails a run that left no manifest", () => {
+    expect(shardsVerdict([]).problems).toEqual(["no shard left a manifest"]);
+  });
+
+  it("fails a shard that left no manifest, and the stories it held", () => {
+    const [first, second] = complete();
+    const { problems } = shardsVerdict([first, second]);
+    const rendered = first.stories.length + second.stories.length;
+    expect(problems).toEqual([
+      "shard 3/3 left 0 manifests",
+      `the shards rendered ${rendered} stories that are not the 10 the build registers`,
+    ]);
+  });
+
+  it("fails a shard that ran zero stories even when the others hold them all", () => {
+    const [first, second, third] = complete();
+    const emptied = { ...third, stories: [] };
+    const widened = {
+      ...second,
+      stories: [...second.stories, ...third.stories],
+    };
+    expect(shardsVerdict([first, widened, emptied]).problems).toContainEqual(
+      "shard 3/3 rendered no story",
+    );
+  });
+
+  it("fails a story rendered by two shards", () => {
+    const [first, second, third] = complete();
+    const doubled = { ...third, stories: [...third.stories, first.stories[0]] };
+    expect(shardsVerdict([first, second, doubled]).problems).toContainEqual(
+      `rendered in two shards: ${first.stories[0].id}`,
+    );
+  });
+
+  it("fails shards cut from different indexes or into different counts", () => {
+    const [first, second] = complete();
+    const otherIndex = manifestOf(3, 3, {
+      census: censusOf(storiesNamed(11)),
+    });
+    expect(shardsVerdict([first, second, otherIndex]).problems).toContain(
+      "the shards split different story indexes",
+    );
+    const otherCount = manifestOf(3, 4);
+    expect(shardsVerdict([first, second, otherCount]).problems).toContain(
+      "the shards do not agree on how many shards there are",
+    );
+  });
+
+  it("names each failing story and the shard whose own verdict failed", () => {
+    const [first, second, third] = complete();
+    const red = { ...third.stories[0], pass: false, errors: ["boom"] };
+    const failing = {
+      ...third,
+      pass: false,
+      stories: [red, ...third.stories.slice(1)],
+    };
+    const verdict = shardsVerdict([first, second, failing]);
+    expect(verdict.failed).toEqual([red]);
+    expect(verdict.problems).toEqual(["shard 3/3 failed its own verdict"]);
+  });
+
+  it("fails shards whose stories are as many as the census but not the same", () => {
+    const [first, second, third] = complete();
+    const foreign = { ...third.stories[0], id: "not-in-the-index" };
+    const swapped = { ...third, stories: [foreign, ...third.stories.slice(1)] };
+    expect(shardsVerdict([first, second, swapped]).problems).toEqual([
+      "the shards rendered 10 stories that are not the 10 the build registers",
+    ]);
+  });
+
+  it("names a manifest with no story list instead of throwing", () => {
+    const [first, second, third] = complete();
+    const { stories: _dropped, ...listless } = third;
+    expect(shardsVerdict([first, second, listless]).problems).toEqual(
+      expect.arrayContaining([
+        "shard 3/3 left a manifest with no story list",
+        "shard 3/3 rendered no story",
+      ]),
+    );
+  });
+});
+
+describe("fe-uat-shards.mjs", () => {
+  const verdictOf = (manifests) => {
+    const dir = mkdtempSync(join(tmpdir(), "fe-uat-shards-"));
+    try {
+      manifests.forEach((manifest, at) =>
+        writeFileSync(
+          join(dir, `manifest-${at}.json`),
+          typeof manifest === "string" ? manifest : JSON.stringify(manifest),
+        ),
+      );
+      const run = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "fe-uat-shards.mjs"), dir],
+        { encoding: "utf8" },
+      );
+      return { status: run.status, said: run.stdout + run.stderr };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("exits 0 on shards that rendered every story once, clean", () => {
+    expect(verdictOf(complete())).toEqual({
+      status: 0,
+      said: expect.stringContaining(
+        "fe-uat shards OK — 10 stories over 3 shards",
+      ),
+    });
+  });
+
+  it("exits non-zero and names the problem on a short, doubled or unreadable census", () => {
+    const [first, second, third] = complete();
+    const doubled = { ...third, stories: [...third.stories, first.stories[0]] };
+    for (const [manifests, problem] of [
+      [[first, second], "shard 3/3 left 0 manifests"],
+      [
+        [first, second, doubled],
+        `rendered in two shards: ${first.stories[0].id}`,
+      ],
+      [[], "no shard left a manifest"],
+      [[first, second, '{"shard":'], "manifest-2.json is no readable manifest"],
+      [[first, second, "null"], "manifest-2.json is no readable manifest"],
+    ]) {
+      expect(verdictOf(manifests)).toEqual({
+        status: 1,
+        said: expect.stringContaining(`fe-uat shards FAIL — ${problem}`),
+      });
+    }
+  });
+});
+
+describe("openPage", () => {
+  it("closes the context of the page it replaces, and only that one", async () => {
+    const closed = [];
+    const pageNamed = (name) => ({
+      once: () => {},
+      context: () => ({
+        close: async () => {
+          closed.push(name);
+        },
+      }),
+    });
+    const pages = [pageNamed("crashed"), pageNamed("fresh")];
+    const browser = { newPage: async () => pages.shift() };
+    const lane = await openPage(browser, {});
+    expect(closed).toEqual([]);
+    await openPage(browser, lane);
+    expect(closed).toEqual(["crashed"]);
   });
 });
