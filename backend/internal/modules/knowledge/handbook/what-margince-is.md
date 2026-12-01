@@ -168,7 +168,8 @@ task past its due date is marked **Overdue**, or with the number of days it is
 late.
 
 The record is a deal if it has one you can open, then a company, a contact, a
-lead or a project. If you can open none of them, the line shows no record.
+lead or a project. An archived record is skipped. If you can open none of
+them, the line shows no record.
 Under that line come the words that matched. An activity opens beside the
 results.
 

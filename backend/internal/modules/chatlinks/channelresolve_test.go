@@ -187,6 +187,14 @@ func TestAChannelLinkLinksWithoutReadingTheChannelList(t *testing.T) {
 	}
 }
 
+func TestAChannelLinkTakesTheChatsOwnCasing(t *testing.T) {
+	chat := identityChat{list: []chatwire.Channel{privateRoom("TEAM/19:abc", roomName)}}
+	got, err := ChannelIdentity(context.Background(), chat, ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=team")
+	if err != nil || got != "TEAM/19:abc" {
+		t.Fatalf("ChannelIdentity = %q, %v; want TEAM/19:abc", got, err)
+	}
+}
+
 func providerOf(label string) string {
 	if strings.HasPrefix(label, "dispact") {
 		return ProviderDispact
