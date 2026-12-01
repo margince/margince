@@ -308,4 +308,7 @@ func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
 	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u0301.")) {
 		t.Error("a change of Unicode form only reads as other words")
 	}
+	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u200d\u0301.")) {
+		t.Error("a zero-width mark between a letter and its accent reads as other words")
+	}
 }

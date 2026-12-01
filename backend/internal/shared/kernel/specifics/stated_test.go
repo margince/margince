@@ -74,6 +74,11 @@ func TestStatedReadsDaysTimesLinksAndAddresses(t *testing.T) {
 		{"by May 3 or I may call", textlang.English, []string{"date:05-03"}},
 		{"I may visit in Jan.", textlang.English, []string{"date:01"}},
 		{"Jan may come in May", textlang.English, []string{"date:05"}},
+		{"We meet every May.", textlang.English, []string{"date:05"}},
+		{"Wir treffen uns im Jan.", textlang.German, []string{"date:01"}},
+		{"Please answer by Jan. 3", textlang.English, []string{"date:01-03"}},
+		{"Signed on Sept. 3, 2026", textlang.English, []string{"date:2026-09-03"}},
+		{"We met in June. 3 of them signed.", textlang.English, []string{"date:06", "num:3"}},
 	} {
 		if got := keysOf(tc.text, tc.lang); !slices.Equal(got, tc.want) {
 			t.Errorf("%q states %v, want %v", tc.text, got, tc.want)

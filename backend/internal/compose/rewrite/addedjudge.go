@@ -76,10 +76,21 @@ func deadlineLineProblem(line string, lang textlang.Lang, source string) string 
 		return fmt.Sprintf("states %d facts; name exactly one date and nothing else", len(facts))
 	}
 	// The date's own month word, as in "by December 4", is no name.
-	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) {
+	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) || addressesUnknown(line, source) {
 		return "names someone the words do not name"
 	}
 	return ""
+}
+
+// addressesUnknown reports a deadline sentence that opens by speaking to a
+// name the words do not hold: "Mallory, please reply by …". A deadline asks;
+// it has no closing whose first word a comma would also follow.
+func addressesUnknown(line, source string) bool {
+	first, _, found := strings.Cut(strings.TrimSpace(line), ",")
+	if !found || strings.ContainsAny(first, " \t") || first == "" || !unicode.IsUpper([]rune(first)[0]) {
+		return false
+	}
+	return !strings.Contains(strings.ToLower(source), strings.ToLower(first))
 }
 
 // finished reports one sentence that ends in a full stop, an exclamation or a

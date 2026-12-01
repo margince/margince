@@ -52,10 +52,10 @@ func Stated(text string, lang textlang.Lang) []Specific {
 }
 
 // "may" and "jan" are also a verb and a first name. Each is a month only
-// after a word that makes it one ("in May", "by Jan") or beside a day ("May 3").
+// after a word that makes it one ("in May", "every May", "im Jan") or beside a day ("May 3").
 var (
 	monthOrName  = regexp.MustCompile(`(?i)\b(?:may|jan)\b`)
-	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|since|during|early|late|mid|next|last)\s+$`)
+	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|through|since|during|early|late|mid|next|last|every|each|im|bis|seit|ab|anfang|mitte|ende)\s+$`)
 	dayBefore    = regexp.MustCompile(`\d\.?\s+$`)
 	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
 )

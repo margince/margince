@@ -21,8 +21,8 @@ var (
 	listItem      = regexp.MustCompile(`^(?:[-*•+]|\d+[.)]|\p{L}[.)])\s`)
 )
 
-// sentencesOf splits text into sentences, one per line at least, keeping dots
-// inside numbers, links and addresses.
+// sentencesOf splits text into sentences, keeping dots inside numbers, links and
+// addresses. A hard-wrapped sentence spans its lines and comes out as one.
 func sentencesOf(text string) []string {
 	var sentences []string
 	for _, line := range unwrapped(text) {

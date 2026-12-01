@@ -207,13 +207,27 @@ func Check(in Input, reply Reply) error {
 // checkLinksAsWritten compares links on the text as typed and as answered.
 // Composing may change a link's bytes, and a server may read the two spellings
 // as two paths, so the composed comparison above is not enough.
+// Each link is matched whole and as often as written, so "/a" turned "/abc" fails.
 func checkLinksAsWritten(in Input, reply Reply) error {
 	for _, section := range [][2]string{{in.Subject, reply.Subject}, {in.Body, reply.Body}} {
-		for _, link := range specifics.LinkPattern.FindAllString(section[0], -1) {
-			if link = strings.TrimRight(link, ".,;:"); !strings.Contains(section[1], link) {
+		kept := map[string]int{}
+		for _, link := range linksIn(section[1]) {
+			kept[link]++
+		}
+		for _, link := range linksIn(section[0]) {
+			if kept[link] == 0 {
 				return fmt.Errorf("the link %s changed; keep every link exactly as written", link)
 			}
+			kept[link]--
 		}
 	}
 	return nil
+}
+
+func linksIn(text string) []string {
+	links := specifics.LinkPattern.FindAllString(text, -1)
+	for i, link := range links {
+		links[i] = strings.TrimRight(link, ".,;:")
+	}
+	return links
 }

@@ -196,4 +196,15 @@ func TestALinkIsKeptByteForByte(t *testing.T) {
 	if err := Check(in, Reply{Body: "See https://example.com/café for the details."}); err == nil {
 		t.Error("a link whose bytes changed in composing was accepted")
 	}
+	for name, tc := range map[string][2]string{
+		"a link that grew longer": {"See https://example.com/a for it.", "See https://example.com/abc for the details."},
+		"a repeated link dropped": {"See https://example.com/a or https://example.com/a again.", "See https://example.com/a for the details."},
+	} {
+		if err := Check(emailInput(VerbPolish, tc[0]), Reply{Body: tc[1]}); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	if err := Check(emailInput(VerbPolish, "See https://example.com/a."), Reply{Body: "Please see https://example.com/a."}); err != nil {
+		t.Errorf("a link kept as written was refused: %v", err)
+	}
 }
