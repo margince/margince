@@ -578,9 +578,9 @@ func TestConcurrentDonePressesFileOneAuditRow(t *testing.T) {
 	}
 }
 
-// PlansFor answers a set of owners under the check PlanFor applies to one:
-// a teammate's plan is there, a stranger's and an id that belongs to nobody in
-// this installation are absent, and the set equals one PlanFor call per owner.
+// PlansFor holds each owner to the check PlanFor applies to one. A teammate's
+// plan is there. A stranger and an unknown id are absent. The set equals one
+// PlanFor call per owner.
 func TestPlansForHoldsEachOwnerToTheSameCheckAsPlanFor(t *testing.T) {
 	e := setupPlan(t)
 	for _, ctx := range []context.Context{e.rep1Ctx, e.rep3Ctx} {
