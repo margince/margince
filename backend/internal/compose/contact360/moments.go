@@ -47,6 +47,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -58,7 +59,7 @@ import (
 // ruleVersion stamps the ladder that selected a moment. It changes whenever a
 // rung's condition or order changes, so the same evidence rendering differently
 // across two clients is visible rather than silent.
-const ruleVersion = "contact-moment-ladder-v10"
+const ruleVersion = "contact-moment-ladder-v11"
 
 // meetingHorizonHours is how far ahead a meeting is worth preparing for
 // (ADR-0096 D2 rung 1). Three days, not the week the earlier ladder used: a
@@ -106,6 +107,9 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	}
 	said := momentCopyFor(string(identity.ReaderLanguageForRecord(ctx, tx)))
 	said.zone = zone
+	if said.lastMailAnswered, err = lastMailAnsweredByMeeting(ctx, tx, out, contactID); err != nil {
+		return err
+	}
 	asks, err := s.doneAsksFor(ctx, tx, contactID, now, out, zone)
 	if err != nil {
 		return err
@@ -463,4 +467,15 @@ func (said momentCopy) nothingNeededMoment(_ context.Context, now time.Time, pag
 
 func recordZone(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 	return identity.ZoneAppliedTx(ctx, tx)
+}
+
+// lastMailAnsweredByMeeting asks whether the contact our latest mail went to
+// accepted a meeting. It asks the rule the History badge and the Worklist use.
+func lastMailAnsweredByMeeting(ctx context.Context, tx pgx.Tx, page *crmcontracts.Contact360, contact ids.ContactID) (bool, error) {
+	if page.LastOutboundActivityId == nil {
+		return false, nil
+	}
+	mail := ids.UUID(*page.LastOutboundActivityId)
+	answered, err := activities.MailsAnsweredByMeeting(ctx, tx, []ids.UUID{mail}, contact)
+	return answered[mail], err
 }

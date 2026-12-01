@@ -3,9 +3,10 @@
 
 package contacts
 
-// A promise to invite someone looks kept when that someone accepted a later
-// meeting. The finder here writes nothing. A claim with a responsible seat is
-// closed from it by promisekept.go; any other claim only carries the hint.
+// A promise to invite someone looks kept when that someone, or the contact the
+// promise was made to, accepted a later meeting. The finder here writes
+// nothing. A claim with a responsible seat is closed from it by promisekept.go;
+// any other claim only carries the hint.
 
 import (
 	"context"
@@ -119,15 +120,16 @@ func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.
 		   AND `+relstrength.MeetingNotCalledOffSQL("m")+` AND `+occurredday.FromSQL("m", "src.occurred_at")+` AND (%[1]s)
 		  JOIN activity_participant ap ON ap.activity_id = m.id AND ap.role = 'attendee'
 		   AND ap.response = 'accepted' AND ap.contact_id IS NOT NULL AND `+auth.ParticipantStandsSQL("ap", "m")+`
-		  JOIN contact g ON g.id = ap.contact_id AND g.archived_at IS NULL AND g.id <> c.contact_id AND (%[2]s)
+		  JOIN contact g ON g.id = ap.contact_id AND g.archived_at IS NULL AND (%[2]s)
 		 WHERE c.id = ANY($%[4]d) AND c.body ~* '\yinvit'
-		   AND `+nameInBodySQL("g")+`
 		   AND (EXISTS (SELECT 1 FROM activity_participant mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id)
 		        OR EXISTS (SELECT 1 FROM activity_link mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id))
-		   AND `+worksWithClaimContactSQL("g")+`
-		   AND NOT EXISTS (SELECT 1 FROM contact other
-		        WHERE other.id <> g.id AND other.archived_at IS NULL AND (%[3]s)
-		          AND lower(trim(other.full_name)) = lower(trim(g.full_name)) AND `+worksWithClaimContactSQL("other")+`)
+		   AND (g.id = c.contact_id
+		        OR (`+nameInBodySQL("g")+`
+		            AND `+worksWithClaimContactSQL("g")+`
+		            AND NOT EXISTS (SELECT 1 FROM contact other
+		                 WHERE other.id <> g.id AND other.archived_at IS NULL AND (%[3]s)
+		                   AND lower(trim(other.full_name)) = lower(trim(g.full_name)) AND `+worksWithClaimContactSQL("other")+`)))
 		   AND NOT EXISTS (SELECT 1 FROM contact named
 		        WHERE named.id <> c.contact_id AND named.archived_at IS NULL AND (%[5]s)
 		          AND `+nameInBodySQL("named")+` AND `+worksWithClaimContactSQL("named")+`

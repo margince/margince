@@ -23,7 +23,7 @@ func (said momentCopy) awaitingReplyMoment(_ context.Context, now time.Time, pag
 		return crmcontracts.ContactMoment{}, false
 	}
 	outbound := *page.LastOutboundAt
-	if heardSince(page) {
+	if heardSince(page) || said.lastMailAnswered {
 		return crmcontracts.ContactMoment{}, false
 	}
 	if owesCommitment(page) {
