@@ -293,7 +293,8 @@ export function useComposeSend({
   );
   const noMailbox = useNoMailboxConnected() && !isChannelReply;
   const hold = inlineSendHold(
-    shownRefusal === "legacyFooter" ||
+    meeting?.access.readOnly === true ||
+      shownRefusal === "legacyFooter" ||
       shownRefusal === "noMailbox" ||
       noMailbox,
   );
