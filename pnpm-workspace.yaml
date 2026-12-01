@@ -44,6 +44,20 @@ overrides:
   # a broken type generator is not a trade.
   js-yaml: '^4.3.2'
 
+  # Two medium glob advisories: GHSA-3g3m-2fjr-6pw4 (a walk goes on reading
+  # directories after its AbortSignal fires) and GHSA-qxr8-q827-836c (`ignore`
+  # patterns skip the braceExpandMax limit). The second is fixed only in
+  # 14.0.6, with no 13.x release. Reached only through @storybook/react-vite ->
+  # @joshwooding/vite-plugin-react-docgen-typescript 0.7.x, which asks for
+  # glob ^13. Its one call is `globSync` with relative `ignore` patterns, which
+  # glob 14 handles the same way; the 14 breaking changes are to `ignore`
+  # patterns that start with `/` and to internal walker types.
+  #
+  # Scoped to that one edge so no other consumer gets a major it did not ask
+  # for. Drop this once `pnpm why glob` shows no glob under the plugin; 0.9.1
+  # is the first release that uses tinyglobby instead.
+  '@joshwooding/vite-plugin-react-docgen-typescript>glob': '^14.0.6'
+
 # openapi-typescript 7.13.0 declares a ^5 typescript peer; its generated output is
 # identical on 6. Drop this once its peer range admits 6.
 peerDependencyRules:
