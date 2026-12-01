@@ -25,8 +25,9 @@ type Options struct {
 	// sender is named.
 	Username string
 	Password string
-	// LoginOnly offers AUTH LOGIN and not PLAIN, and answers AUTH PLAIN
-	// with 504, as Azure Communication Services does.
+	// LoginOnly lists AUTH LOGIN XOAUTH2 and not PLAIN, as Azure
+	// Communication Services does. Only LOGIN is implemented; every other
+	// mechanism is answered with 504.
 	LoginOnly bool
 }
 
@@ -138,6 +139,10 @@ func (r *Relay) serveOne(conn net.Conn) {
 			authed = r.authenticate(s, strings.TrimSpace(strings.TrimPrefix(line, "AUTH PLAIN")))
 		case line == "AUTH LOGIN" && r.opts.LoginOnly:
 			authed = r.authenticateLogin(s)
+		case strings.HasPrefix(line, "AUTH "):
+			// A mechanism this fake does not implement, such as the XOAUTH2
+			// that LoginOnly lists as Azure Communication Services does.
+			s.say("504 5.7.4 Unrecognized authentication type")
 		case strings.HasPrefix(line, "MAIL FROM"):
 			if !authed {
 				s.say("530 authentication required")
