@@ -16,6 +16,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -23,19 +24,25 @@ import (
 
 const followUpTitle = "Follow up with the new lead"
 
-var followUpDay = time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
-
-// logFollowUp logs a dated task under followUpTitle, filed on links, as admin.
-func logFollowUp(t *testing.T, e *Env, links ...activities.ActivityLinkInput) ids.UUID {
+// followUpDay is noon UTC three days back, where a date-only activity is
+// stored. A writer never refuses it as a day to come.
+func followUpDay(t *testing.T) time.Time {
 	t.Helper()
-	return logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", Links: links})
+	now := clocktest.Now(t)
+	return time.Date(now.Year(), now.Month(), now.Day()-3, 12, 0, 0, 0, time.UTC)
 }
 
-// logFollowUpAs logs in under followUpTitle on followUpDay, as admin.
-func logFollowUpAs(t *testing.T, e *Env, in activities.LogActivityInput) ids.UUID {
+// logFollowUp logs a dated task under followUpTitle, filed on links, as admin.
+func logFollowUp(t *testing.T, e *Env, day time.Time, links ...activities.ActivityLinkInput) ids.UUID {
+	t.Helper()
+	return logFollowUpAs(t, e, day, activities.LogActivityInput{Kind: "task", Links: links})
+}
+
+// logFollowUpAs logs in under followUpTitle on day, as admin.
+func logFollowUpAs(t *testing.T, e *Env, day time.Time, in activities.LogActivityInput) ids.UUID {
 	t.Helper()
 	subject := followUpTitle
-	in.Subject, in.OccurredAt, in.OccurredPrecision, in.Source = &subject, &followUpDay, "day", "manual"
+	in.Subject, in.OccurredAt, in.OccurredPrecision, in.Source = &subject, &day, "day", "manual"
 	logged, _, err := e.Activities.LogActivity(e.Admin(), in)
 	if err != nil {
 		t.Fatalf("logging the %s: %v", in.Kind, err)
@@ -49,7 +56,7 @@ func link(entityType string, id ids.UUID) activities.ActivityLinkInput {
 
 // followUpContexts searches the title as reader and keys each activity hit's
 // context by id.
-func followUpContexts(t *testing.T, e *Env, reader context.Context) map[ids.UUID]*crmcontracts.SearchHitActivity {
+func followUpContexts(reader context.Context, t *testing.T, e *Env) map[ids.UUID]*crmcontracts.SearchHitActivity {
 	t.Helper()
 	page, err := search.NewStore(e.DB()).Search(reader, search.Input{Query: "follow", Types: []string{"activity"}})
 	if err != nil {
@@ -83,23 +90,24 @@ func linkedName(found *crmcontracts.SearchHitActivity) string {
 
 func TestAnActivityHitSaysItsKindDayAndRecord(t *testing.T) {
 	e := Setup(t)
+	day := followUpDay(t)
 	pipeline, open, _ := DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
 	contact := e.SeedContact(t, "Jonas Brandt", &e.Rep1)
 	deal := e.SeedDeal(t, "Brandt fleet renewal", pipeline, open, &e.Rep1)
-	onAccount := logFollowUp(t, e, link(objContact, contact), link(objCompany, company))
-	onDeal := logFollowUp(t, e, link(objCompany, company), link(objDeal, deal))
+	onAccount := logFollowUp(t, e, day, link(objContact, contact), link(objCompany, company))
+	onDeal := logFollowUp(t, e, day, link(objCompany, company), link(objDeal, deal))
 
-	found := followUpContexts(t, e, contextReader(e, objContact, objCompany, objDeal))
+	found := followUpContexts(contextReader(e, objContact, objCompany, objDeal), t, e)
 
 	account := found[onAccount]
 	if account == nil {
 		t.Fatalf("the task on the account carried no context: %+v", found)
 	}
-	if account.Kind != "task" || !account.OccurredAt.Equal(followUpDay) ||
+	if account.Kind != "task" || !account.OccurredAt.Equal(day) ||
 		account.OccurredPrecision != crmcontracts.OccurredPrecisionOccurredPrecisionDay {
 		t.Errorf("context = %s %v %s, want a task on %v by its day", account.Kind, account.OccurredAt,
-			account.OccurredPrecision, followUpDay)
+			account.OccurredPrecision, day)
 	}
 	if account.Linked == nil || account.Linked.EntityType != "company" || ids.UUID(account.Linked.Id) != company ||
 		account.Linked.Name != "Brandt Automotive GmbH" {
@@ -115,16 +123,17 @@ func TestAnActivityHitSaysItsKindDayAndRecord(t *testing.T) {
 // but its owner.
 func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
 	e := Setup(t)
+	day := followUpDay(t)
 	pipeline, open, _ := DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
 	deal := e.SeedDeal(t, "Brandt secret tender", pipeline, open, &e.Rep1)
-	onDeal := logFollowUp(t, e, link(objDeal, deal), link(objCompany, company))
+	onDeal := logFollowUp(t, e, day, link(objDeal, deal), link(objCompany, company))
 	private := e.SeedCompany(t, "Brandt private holding", &e.Rep3)
 	contact := e.SeedContact(t, "Jonas Brandt", &e.Rep1)
-	onPrivate := logFollowUp(t, e, link(objCompany, private), link(objContact, contact))
+	onPrivate := logFollowUp(t, e, day, link(objCompany, private), link(objContact, contact))
 	e.MakeCapturePrivate(t, objCompany, private, e.Rep3)
 
-	found := followUpContexts(t, e, contextReader(e, objContact, objCompany))
+	found := followUpContexts(contextReader(e, objContact, objCompany), t, e)
 	if _, ok := found[onDeal]; !ok {
 		t.Fatalf("the reader did not find the task on its own company: %+v", found)
 	}
@@ -135,10 +144,10 @@ func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
 		t.Errorf("a seat outside a private company was shown %q, want the contact", got)
 	}
 
-	if all := followUpContexts(t, e, contextReader(e, objContact, objCompany, objDeal)); linkedName(all[onDeal]) != "Brandt secret tender" {
+	if all := followUpContexts(contextReader(e, objContact, objCompany, objDeal), t, e); linkedName(all[onDeal]) != "Brandt secret tender" {
 		t.Fatalf("a seat with the deal grant was shown %+v, so the refusal above proves nothing", all[onDeal])
 	}
-	for id, found := range followUpContexts(t, e, contextReader(e)) {
+	for id, found := range followUpContexts(contextReader(e), t, e) {
 		if found != nil && found.Linked != nil {
 			t.Errorf("a seat that may read no record was shown %+v on %s", *found.Linked, id)
 		}
@@ -149,18 +158,19 @@ func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
 // date carries no due time, and other kinds carry neither.
 func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
 	e := Setup(t)
+	day := followUpDay(t)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
 	on := []activities.ActivityLinkInput{link(objCompany, company)}
-	due := time.Date(2026, 12, 3, 16, 0, 0, 0, time.UTC)
-	open := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", DueAt: &due, DueHasTime: true, Links: on})
-	done := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", DueAt: &due, Links: on})
+	due := day.AddDate(0, 0, 8).Add(4 * time.Hour)
+	open := logFollowUpAs(t, e, day, activities.LogActivityInput{Kind: "task", DueAt: &due, DueHasTime: true, Links: on})
+	done := logFollowUpAs(t, e, day, activities.LogActivityInput{Kind: "task", DueAt: &due, Links: on})
 	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](done), activities.UpdateActivityInput{IsDone: new(true)}); err != nil {
 		t.Fatalf("completing the task: %v", err)
 	}
-	undated := logFollowUp(t, e, on...)
-	note := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "note", Links: on})
+	undated := logFollowUp(t, e, day, on...)
+	note := logFollowUpAs(t, e, day, activities.LogActivityInput{Kind: "note", Links: on})
 
-	found := followUpContexts(t, e, contextReader(e, objCompany))
+	found := followUpContexts(contextReader(e, objCompany), t, e)
 
 	stored, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](open), storekit.LiveOnly)
 	if err != nil {
@@ -185,13 +195,16 @@ func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
 // elsewhere can draw the day that was chosen.
 func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
 	e := Setup(t)
+	day := followUpDay(t)
 	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
-	chosen := crmcontracts.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"}
-	task := logFollowUpAs(t, e, activities.LogActivityInput{
+	chosen := crmcontracts.IntentTime{
+		WallClock: day.AddDate(0, 0, 8).Format("2006-01-02") + "T23:59:59", Timezone: "Europe/Berlin",
+	}
+	task := logFollowUpAs(t, e, day, activities.LogActivityInput{
 		Kind: "task", DueIntent: &chosen, Links: []activities.ActivityLinkInput{link(objCompany, company)},
 	})
 
-	got := followUpContexts(t, e, contextReader(e, objCompany))[task]
+	got := followUpContexts(contextReader(e, objCompany), t, e)[task]
 
 	stored, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](task), storekit.LiveOnly)
 	if err != nil {

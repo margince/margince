@@ -8,7 +8,6 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { EmailEntry } from "../../design-system/emailentry";
 import { RecordCard } from "../../design-system/recordcard";
-import { StatusBadge } from "../../design-system/statusbadge";
 import { TIMELINE_ICON } from "../../design-system/timelineicons";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
@@ -24,7 +23,7 @@ import {
 } from "../../lib/searchkinds";
 import { describeHit } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
-import { DealHit } from "./searchdealhit";
+import { DealHit, HitFacts } from "./searchdealhit";
 import type { OpenHit } from "./searchpanels";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -194,14 +193,6 @@ function ActivityHit({
     now,
   });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
-  const facts = (status || subtitle || passage || marks.length > 0) && (
-    <span className="search-hit-marks">
-      {status && <StatusBadge kind={status.kind} label={status.label} />}
-      {subtitle && <span>{subtitle}</span>}
-      {passage && <span>{passage}</span>}
-      {marks}
-    </span>
-  );
   const kind = hit.activity?.kind;
   return (
     <li className="search-hit">
@@ -213,7 +204,9 @@ function ActivityHit({
         name={hit.title ?? hit.id}
         identity={hit.id}
         onOpen={onOpen}
-        position={facts}
+        position={
+          <HitFacts status={status} lines={[subtitle, passage]} marks={marks} />
+        }
       />
     </li>
   );
