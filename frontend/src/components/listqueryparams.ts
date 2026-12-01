@@ -396,7 +396,7 @@ export function arrivalParams(
 }
 
 /** The most rows one list read may ask for (the contract's CAP-PAGE ceiling). */
-export const MAX_ROWS_PER_READ = 200;
+const MAX_ROWS_PER_READ = 200;
 
 /** The rendered pages one read carries: the one shown and the one Next opens. */
 const PAGES_PER_READ = 2;
@@ -407,7 +407,7 @@ const PAGES_PER_READ = 2;
  */
 export const LIST_OFFSET_CAP = 10000;
 
-/** Where a read starts when it is not the cursor's next step. */
+/** How a read departs from the cursor's next step: an offset, or the widest page. */
 export type ListReach = Readonly<{
   /** Rows to skip in the list's own order; set for a jump, never with a cursor. */
   offset?: number;

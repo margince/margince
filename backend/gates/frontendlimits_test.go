@@ -81,6 +81,12 @@ func TestTheFrontendsCopiesOfServerLimitsMatchTheirOwners(t *testing.T) {
 			drift: "the pager opens a page at an offset storekit.MaxListOffset refuses, so move both together",
 		},
 		{
+			file: "../frontend/src/components/listqueryparams.ts", name: "MAX_ROWS_PER_READ",
+			read:  regexp.MustCompile(`(?m)^const MAX_ROWS_PER_READ = ([0-9_]+);`),
+			owner: maximum("components", "parameters", "Limit", "schema"),
+			drift: "a list read asks for more rows than the contract's Limit serves, or fewer than it could, so move both together",
+		},
+		{
 			file: "../frontend/src/lib/voice-refusal.ts", name: "VOICE_SOURCE_MAX_BYTES",
 			read:  regexp.MustCompile(`(?m)^export const VOICE_SOURCE_MAX_BYTES = ([0-9_]+);`),
 			owner: fixed(strconv.Itoa(httperr.MaxBodyBytes)),
@@ -175,6 +181,17 @@ func maxLength(path ...string) func(*testing.T, map[string]any) []string {
 			t.Fatalf("api/crm.yaml %v declares no maxLength, so the screen's copy has nothing to mirror", path)
 		}
 		return []string{strconv.Itoa(length)}
+	}
+}
+
+func maximum(path ...string) func(*testing.T, map[string]any) []string {
+	return func(t *testing.T, contract map[string]any) []string {
+		t.Helper()
+		limit, ok := descendContract(t, contract, path...)["maximum"].(int)
+		if !ok {
+			t.Fatalf("api/crm.yaml %v declares no maximum, so the screen's copy has nothing to mirror", path)
+		}
+		return []string{strconv.Itoa(limit)}
 	}
 }
 

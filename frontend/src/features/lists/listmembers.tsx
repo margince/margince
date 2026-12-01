@@ -14,7 +14,7 @@ import {
 import { api, FIRST_PAGE } from "../../api/client";
 import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { BulkVerbs } from "../../components/bulkverbs";
-import { MAX_ROWS_PER_READ } from "../../components/listqueryparams";
+import { listFetchLimit } from "../../components/listqueryparams";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
 import {
@@ -86,9 +86,8 @@ async function memberPage(
 }
 
 /**
- * One page of members, each with what the list says about it. Two reads, one
- * per page rather than one per member: the record rows, then the list's own
- * answer for exactly those records.
+ * One page of members, each with what the list says about it. The record rows
+ * are read first, then the list's answer for those records in chunks of ids.
  */
 async function listedPage(
   source: MemberSource,
@@ -99,7 +98,7 @@ async function listedPage(
   const page = await memberPage(
     source,
     listId,
-    cursor ? MAX_ROWS_PER_READ : MEMBER_PAGE,
+    cursor ? listFetchLimit(MEMBER_PAGE, { onward: true }) : MEMBER_PAGE,
     cursor,
     signal,
   );
