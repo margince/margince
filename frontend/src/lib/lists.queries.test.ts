@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stable } from "../format/collate";
 import { listMembersAmong } from "./lists.queries";
 
 afterEach(() => {
@@ -30,7 +31,7 @@ describe("listMembersAmong", () => {
     const members = await listMembersAmong("list-1", ids);
 
     expect(asked).toEqual([100, 100]);
-    expect([...members.keys()].sort()).toEqual([...ids].sort());
+    expect([...members.keys()].sort(stable)).toEqual([...ids].sort(stable));
   });
 
   it("hands the caller's signal to every chunk request", async () => {
