@@ -36,6 +36,20 @@ func (p plansByOwner) DuePlan(_ context.Context, owner ids.UUID, _ time.Time) ([
 	return p.due[owner], nil
 }
 
+func (p plansByOwner) DuePlans(_ context.Context, owners []ids.UUID, _ time.Time) (map[ids.UUID][]PlanWork, error) {
+	if p.asked != nil {
+		*p.asked = append(*p.asked, owners...)
+	}
+	out := map[ids.UUID][]PlanWork{}
+	for _, owner := range owners {
+		if err := p.failed[owner]; err != nil {
+			return nil, err
+		}
+		out[owner] = p.due[owner]
+	}
+	return out, nil
+}
+
 func promiseBy(owner ids.UUID, label string) PlanWork {
 	return PlanWork{ID: ids.NewV7(), OwnerID: owner, Label: label, DueAt: rankInstant.Add(-time.Hour)}
 }
@@ -98,31 +112,6 @@ func TestATeamReadCarriesEachTeammatesDuePromiseUnderTheirName(t *testing.T) {
 	}
 }
 
-func TestATeammateWhosePlanFailedIsUncoveredWhileTheRestStillShow(t *testing.T) {
-	t.Parallel()
-	svc := teamPlanService(theTeam, plansByOwner{
-		due:    map[ids.UUID][]PlanWork{theReader: {promiseBy(theReader, "Send the proposal")}},
-		failed: map[ids.UUID]error{theColleague: errors.New("plan read failed")},
-	})
-	day, err := svc.Worklist(meetingPrepReader(), scopeTeam, "", ids.UUID{}, 25, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if planRowOwners(day)["Send the proposal"] != theReader {
-		t.Fatal("one teammate's failure took the others' promises off the page")
-	}
-	if _, missing := planSourceMissing(day); missing {
-		t.Fatal("a partly read team was reported as the whole source unavailable")
-	}
-	read := map[ids.UUID]bool{}
-	for _, member := range day.PlanCoverage.Members {
-		read[ids.UUID(member.UserId)] = member.Read
-	}
-	if !read[theReader] || read[theColleague] {
-		t.Fatalf("coverage must mark only the failed teammate unread: %v", read)
-	}
-}
-
 func TestATeamWhosePlansAllFailedNamesTheSourceUnavailable(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -177,31 +166,6 @@ func TestACappedRosterSaysThePlanCoverageIsTruncated(t *testing.T) {
 	t.Fatal("a team read that asked for plans left the promise lane out of reach")
 }
 
-func TestASlowTeamReadStopsAtOneLaneBudgetAndNamesWhoWasNotAsked(t *testing.T) {
-	t.Parallel()
-	var asked []ids.UUID
-	svc := teamPlanService(theTeam, plansByOwner{
-		due:   map[ids.UUID][]PlanWork{theReader: {promiseBy(theReader, "Send the proposal")}},
-		asked: &asked,
-	})
-	// Every plan read costs a whole lane budget, so the first spends the team's.
-	svc.now = func() time.Time { return rankInstant.Add(time.Duration(len(asked)) * laneBudget) }
-	scoped, missing := svc.readingPlan(meetingPrepReader(), rankInstant)
-	if len(asked) != 1 || asked[0] != theReader {
-		t.Fatalf("a spent budget must stop the reads, asked=%v", asked)
-	}
-	if missing != nil || len(scoped.planRows) != 1 {
-		t.Fatalf("the plan read in time must still show: missing=%+v rows=%d", missing, len(scoped.planRows))
-	}
-	read := map[ids.UUID]bool{}
-	for _, member := range scoped.planCoverage.Members {
-		read[ids.UUID(member.UserId)] = member.Read
-	}
-	if !read[theReader] || read[theColleague] {
-		t.Fatalf("the teammate never asked must read as unread: %v", read)
-	}
-}
-
 // budgetsSeen is a snapshot that records the statement budget each degradable
 // read was given.
 type budgetsSeen struct{ budgets *[]time.Duration }
@@ -217,18 +181,38 @@ func (b budgetsSeen) Degradable(ctx context.Context, budget time.Duration, fn fu
 	return fn(ctx)
 }
 
-func TestATeammateReadLateGetsOnlyWhatIsLeftOfTheTeamsBudget(t *testing.T) {
+func TestATeamReadReadsEveryPlanInOneReadBoundedByOneLaneBudget(t *testing.T) {
 	t.Parallel()
 	var asked []ids.UUID
 	var budgets []time.Duration
 	svc := teamPlanService(theTeam, plansByOwner{asked: &asked}).WithSnapshots(budgetsSeen{budgets: &budgets})
-	step := laneBudget * 3 / 4
-	svc.now = func() time.Time { return rankInstant.Add(time.Duration(len(asked)) * step) }
 	svc.readingPlan(meetingPrepReader(), rankInstant)
-	// The roster read comes first, on its own lane budget; then one read per teammate.
-	want := []time.Duration{laneBudget, laneBudget, laneBudget - step}
-	if !slices.Equal(budgets, want) {
-		t.Fatalf("each plan read must be bounded by the team's remaining budget: got %v, want %v", budgets, want)
+	if !slices.Equal(asked, []ids.UUID{theReader, theColleague}) {
+		t.Fatalf("the whole roster must be asked for together, asked=%v", asked)
+	}
+	// The roster read comes first, then the one read of every plan.
+	if want := []time.Duration{laneBudget, laneBudget}; !slices.Equal(budgets, want) {
+		t.Fatalf("the team's plans must be one read on one lane budget: got %v, want %v", budgets, want)
+	}
+}
+
+func TestAFailedTeamPlanReadLeavesEveryMemberUncovered(t *testing.T) {
+	t.Parallel()
+	svc := teamPlanService(theTeam, plansByOwner{
+		due:    map[ids.UUID][]PlanWork{theReader: {promiseBy(theReader, "Send the proposal")}},
+		failed: map[ids.UUID]error{theColleague: errors.New("plan read failed")},
+	})
+	scoped, missing := svc.readingPlan(meetingPrepReader(), rankInstant)
+	if missing == nil || missing.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+		t.Fatalf("a failed plan read must name the source failed, got %+v", missing)
+	}
+	if len(scoped.planRows) != 0 {
+		t.Fatal("a failed read must not show promises it did not read")
+	}
+	for _, member := range scoped.planCoverage.Members {
+		if member.Read {
+			t.Errorf("%s is reported read after the read failed", member.DisplayName)
+		}
 	}
 }
 
@@ -259,24 +243,6 @@ func TestATeamPageAsksForItsRosterWhereTheScopeResolvesAndReusesIt(t *testing.T)
 	}
 	if len(scoped.planCoverage.Members) != len(theTeam) {
 		t.Fatalf("the plan lane must cover the roster the scope read: %+v", scoped.planCoverage)
-	}
-}
-
-func TestATeamWithMixedRefusalsNamesThePlansFailedWhateverTheRosterOrder(t *testing.T) {
-	t.Parallel()
-	denied, broken := apperrors.ErrPermissionDenied, errors.New("plan read failed")
-	for _, failed := range []map[ids.UUID]error{
-		{theReader: denied, theColleague: broken},
-		{theReader: broken, theColleague: denied},
-	} {
-		day, err := teamPlanService(theTeam, plansByOwner{failed: failed}).
-			Worklist(meetingPrepReader(), scopeTeam, "", ids.UUID{}, 25, "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if reason, _ := planSourceMissing(day); reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
-			t.Errorf("withheld is for a team that refused every read; a failed one must win, got %q", reason)
-		}
 	}
 }
 

@@ -48,6 +48,10 @@ func (a teammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID)
 	return a.svc.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
 
+func (a teammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	return a.svc.SharesLiveTeamWithCallerAmong(ctx, others)
+}
+
 // planClock is a Wednesday, so "this week" and "the week that closed" are
 // unambiguous and neither is the fixture's own.
 var planClock = time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)

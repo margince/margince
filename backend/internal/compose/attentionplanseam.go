@@ -53,6 +53,35 @@ func (s attentionWeeklyPlan) DuePlan(ctx context.Context, owner ids.UUID, now ti
 	if err != nil {
 		return nil, err
 	}
+	return dueCommitments(plan, location, now), nil
+}
+
+// DuePlans is DuePlan for a set of owners, each read as a plan opened by id, in
+// a fixed number of statements. An owner with no readable open plan is absent.
+func (s attentionWeeklyPlan) DuePlans(ctx context.Context, owners []ids.UUID, now time.Time) (map[ids.UUID][]attention.PlanWork, error) {
+	plans, err := s.store.PlansFor(ctx, owners, now)
+	if err != nil {
+		return nil, err
+	}
+	out := map[ids.UUID][]attention.PlanWork{}
+	if len(plans) == 0 {
+		return out, nil
+	}
+	location, _, err := dayrule.ForAssignee(ctx, s.pool, nil)
+	if err != nil {
+		return nil, err
+	}
+	for owner, plan := range plans {
+		if plan.Status == weeklyplan.StateOpen {
+			out[owner] = dueCommitments(plan, location, now)
+		}
+	}
+	return out, nil
+}
+
+// dueCommitments is the plan's open promises that are due by the end of
+// tomorrow in the zone, ranked as attention work.
+func dueCommitments(plan weeklyplan.Plan, location *time.Location, now time.Time) []attention.PlanWork {
 	out := []attention.PlanWork{}
 	for _, commitment := range plan.Commitments {
 		if commitment.State != weeklyplan.StateOpen || commitment.DueOn == nil {
@@ -72,5 +101,5 @@ func (s attentionWeeklyPlan) DuePlan(ctx context.Context, owner ids.UUID, now ti
 		}
 		out = append(out, row)
 	}
-	return out, nil
+	return out
 }

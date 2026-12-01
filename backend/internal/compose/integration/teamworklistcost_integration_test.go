@@ -47,15 +47,12 @@ func addTeamMember(t *testing.T, e *Env, n int, at time.Time) {
 	}
 }
 
-// planReadStatements is what the plan stage sends for each roster member. It is
-// the plan store's lead check, the week, the plan with its commitments, and the
-// member's time zone. Each member's plan is its own read through that check.
-const planReadStatements = 4
-
 // A manager's team Worklist asks the database the same questions however many
-// colleagues the team has and however much mail and work they hold. The plan
-// stage is the exception: it reads each member's plan once. A read made once
-// per mail or task would grow with the team.
+// colleagues the team has and however much mail and work they hold. That holds
+// for every stage, the plan stage included.
+//
+// The first count is taken with six members, not one. From a handful of tasks
+// the task lane is cut and its backlog tail starts. That is a fixed step.
 func TestTheTeamWorklistCostDoesNotGrowWithItsMembersMailAndTasks(t *testing.T) {
 	e := Setup(t)
 	at := clocktest.Now(t).UTC()
@@ -69,24 +66,26 @@ func TestTheTeamWorklistCostDoesNotGrowWithItsMembersMailAndTasks(t *testing.T) 
 		})
 		return delta.byKey
 	}
-	const added = 5
-	addTeamMember(t, e, 1, at)
-	read()
-	one := read()
-	for n := 2; n <= 1+added; n++ {
+	const first, added = 6, 5
+	for n := 1; n <= first; n++ {
 		addTeamMember(t, e, n, at)
 	}
 	read()
-	six := read()
-	plan := attention.StageKey{Read: attention.ReadWorklist, Stage: "plan"}
-	for stage, count := range six {
-		allowed := one[stage]
-		if stage == plan {
-			allowed += added * planReadStatements
+	few := read()
+	for n := first + 1; n <= first+added; n++ {
+		addTeamMember(t, e, n, at)
+	}
+	read()
+	many := read()
+	for stage, count := range many {
+		if count != few[stage] {
+			t.Errorf("the %s stage sent %d statements with %d members' work and %d with %d members'; want the same",
+				stage.Stage, few[stage], first, count, first+added)
 		}
-		if count != allowed {
-			t.Errorf("the %s stage sent %d statements with one member's work and %d with six members'; want %d",
-				stage.Stage, one[stage], count, allowed)
+	}
+	for stage := range few {
+		if _, ok := many[stage]; !ok {
+			t.Errorf("the %s stage ran with %d members and not with %d", stage.Stage, first, first+added)
 		}
 	}
 }
