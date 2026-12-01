@@ -36,6 +36,8 @@ function stateStory(answer: unknown, canEdit = true) {
   return () => {
     installFetchStub({
       [`GET /channel-links/deal/${DEAL_ID}`]: () => jsonResponse(answer),
+      // The unlinked card names the service a new channel would be made in.
+      "GET /messenger/service": () => jsonResponse({ providers: ["dispact"] }),
     });
     return (
       <StoryProviders>

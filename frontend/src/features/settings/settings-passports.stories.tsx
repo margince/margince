@@ -199,8 +199,9 @@ export const NewPassportWithAreas: Story = {
     await userEvent.click(
       await body.findByRole("radio", { name: /Choose areas/ }),
     );
+    // A card's description is part of its radio's name.
     await body.findByRole("radio", {
-      name: englishCopy["workArea.mode.custom"],
+      name: new RegExp(`^${englishCopy["workArea.mode.custom"]}`),
       checked: true,
     });
   },
