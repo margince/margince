@@ -182,10 +182,11 @@ function watchFloors(
   publish(read());
   // Renders before the frame paints, so new rows show no figure cut short. A
   // resize stays scheduled, since rendering inside it resizes the table again.
-  const mutations = new MutationObserver(() => {
+  const publishNow = () => {
     const floors = read();
     flushSync(() => publish(floors));
-  });
+  };
+  const mutations = new MutationObserver(publishNow);
   mutations.observe(table, {
     childList: true,
     subtree: true,
@@ -196,9 +197,13 @@ function watchFloors(
       ? null
       : new ResizeObserver(() => publish(read()));
   resizes?.observe(table);
+  // A face that swaps in need not resize the table, so its words are read again.
+  const fonts = document.fonts;
+  fonts?.addEventListener("loadingdone", publishNow);
   return () => {
     mutations.disconnect();
     resizes?.disconnect();
+    fonts?.removeEventListener("loadingdone", publishNow);
   };
 }
 

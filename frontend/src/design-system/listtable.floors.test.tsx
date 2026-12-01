@@ -13,6 +13,7 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
   Reflect.deleteProperty(Range.prototype, "getClientRects");
+  Reflect.deleteProperty(document, "fonts");
 });
 
 // jsdom lays nothing out, so every text run is given the width of a long
@@ -135,12 +136,12 @@ describe("a numeric column's floor", () => {
   });
 });
 
-/** Each word of a header inks `PER_CHARACTER` a letter, on one line. */
-function laidOutHeaders() {
+/** Each word of a header inks `perCharacter()` a letter, on one line. */
+function laidOutHeaders(perCharacter = () => PER_CHARACTER) {
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,
     value(this: Range): DOMRect[] {
-      const width = this.toString().length * PER_CHARACTER;
+      const width = this.toString().length * perCharacter();
       return [
         {
           ...{ x: 0, y: 0, top: 0, left: 0, width, height: 16 },
@@ -184,6 +185,32 @@ describe("a header's floor", () => {
     rerender(table(testRows(1), titled("Referring partner")));
 
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("120px"));
+  });
+
+  it("widens a column to a header word a late font draws wider", async () => {
+    const fonts = Object.assign(new EventTarget(), {
+      ready: Promise.resolve(),
+    });
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: fonts,
+    });
+    let perCharacter = PER_CHARACTER;
+    laidOutHeaders(() => perCharacter);
+    const word = "Partnerunternehmen";
+    const { container } = render(table(testRows(1), titled(word)));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThanOrEqual(word.length * PER_CHARACTER),
+    );
+
+    perCharacter = 2 * PER_CHARACTER;
+    fonts.dispatchEvent(new Event("loadingdone"));
+
+    expect(
+      Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+    ).toBeGreaterThanOrEqual(word.length * perCharacter);
   });
 
   it("leaves a column whose header words fit at its minimum", async () => {

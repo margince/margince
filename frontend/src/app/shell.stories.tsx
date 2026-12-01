@@ -564,9 +564,15 @@ export const SectionLevelGerman: Story = {
       }
       expect(long.offsetHeight).toBe(short.offsetHeight);
     });
+    // Measured once the web fonts load. A narrower fallback face fits the label,
+    // and the row raises its tip only for a label cut when it takes focus.
+    await document.fonts.ready;
     const privacy = within(canvasElement).getByRole("link", {
       name: "Datenschutz und Aufbewahrung",
     });
+    const label = privacy.querySelector(".navlabel");
+    if (!label) throw new Error("the privacy row has no label");
+    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
     privacy.focus();
     await waitFor(() =>
       expect(within(canvasElement).getByRole("tooltip").textContent).toBe(
