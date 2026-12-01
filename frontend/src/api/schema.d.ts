@@ -41979,6 +41979,8 @@ export interface components {
                 title?: string;
                 to: string;
             }[];
+            intent?: components["schemas"]["AgentGroundedLine"];
+            intent_sender_unmatched?: boolean;
             likely_asks?: {
                 basis: components["schemas"]["AgentGroundedLine"];
                 prepare: string;
@@ -42021,11 +42023,14 @@ export interface components {
         AgentMeetingBrief: {
             /** Format: uuid */
             activity_id: string;
+            date_only?: boolean;
+            duration_seconds?: number;
             generated_at: string;
             generated_by: string;
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;
+            starts_at?: string;
             sections: {
                 kind: string;
                 sentences: components["schemas"]["AgentGroundedLine"][];

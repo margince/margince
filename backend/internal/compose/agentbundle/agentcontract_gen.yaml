@@ -38072,6 +38072,8 @@ components:
               summary: {$ref: '#/components/schemas/AgentGroundedLine'}
               title: {type: string}
               to: {type: string}
+        intent: {$ref: '#/components/schemas/AgentGroundedLine'}
+        intent_sender_unmatched: {type: boolean}
         likely_asks:
           type: array
           items:
@@ -38131,10 +38133,13 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: {type: string, format: uuid}
+        date_only: {type: boolean}
+        duration_seconds: {type: integer}
         generated_at: {type: string}
         generated_by: {type: string}
         plan: {$ref: '#/components/schemas/AgentMeetingPlan'}
         project_id: {type: string, format: uuid}
+        starts_at: {type: string}
         sections:
           type: array
           items:

@@ -35843,9 +35843,11 @@ type AgentGroundedLine struct {
 
 // AgentMeetingBrief The written brief for the booked meeting the record leads to, when there is one.
 type AgentMeetingBrief struct {
-	ActivityId  openapi_types.UUID `json:"activity_id"`
-	GeneratedAt string             `json:"generated_at"`
-	GeneratedBy string             `json:"generated_by"`
+	ActivityId      openapi_types.UUID `json:"activity_id"`
+	DateOnly        *bool              `json:"date_only,omitempty"`
+	DurationSeconds *int               `json:"duration_seconds,omitempty"`
+	GeneratedAt     string             `json:"generated_at"`
+	GeneratedBy     string             `json:"generated_by"`
 
 	// Plan What to do in the room, built over the same records as the brief.
 	Plan      *AgentMeetingPlan   `json:"plan,omitempty"`
@@ -35854,6 +35856,7 @@ type AgentMeetingBrief struct {
 		Kind      string              `json:"kind"`
 		Sentences []AgentGroundedLine `json:"sentences"`
 	} `json:"sections"`
+	StartsAt *string `json:"starts_at,omitempty"`
 }
 
 // AgentMeetingPlan What to do in the room, built over the same records as the brief.
@@ -35876,7 +35879,11 @@ type AgentMeetingPlan struct {
 		Title   *string           `json:"title,omitempty"`
 		To      string            `json:"to"`
 	} `json:"company_arc,omitempty"`
-	LikelyAsks *[]struct {
+
+	// Intent One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
+	Intent                *AgentGroundedLine `json:"intent,omitempty"`
+	IntentSenderUnmatched *bool              `json:"intent_sender_unmatched,omitempty"`
+	LikelyAsks            *[]struct {
 		// Basis One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
 		Basis     AgentGroundedLine `json:"basis"`
 		Prepare   string            `json:"prepare"`
