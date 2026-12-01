@@ -91,7 +91,7 @@ func TestTheShippedPresetsThatBindOneModelOnSeveralTiersAreNamed(t *testing.T) {
 		"gemini_vertex_eu.yaml":      true,
 		"gemma4_local_ollama.yaml":   false,
 		"openrouter_gemma4.yaml":     true,
-		"openrouter_openai.yaml":       true,
+		"openrouter_openai.yaml":     true,
 		"openrouter_mistral_eu.yaml": true,
 	}
 	files, err := filepath.Glob("../../../../config/presets/*.yaml")

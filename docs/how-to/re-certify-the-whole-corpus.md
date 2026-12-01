@@ -288,10 +288,10 @@ list price of the provider that served them.
 | `google/gemma-4-31b-it` | OpenRouter, provider `crusoe` (`bf16`), pinned | every task but `document_extract` | 53 minutes | 1,581 | 2,720,000 / 215,000 | about $0.50 |
 | `qwen/qwen3.8-27b` | OpenRouter, provider `deepinfra` (`bf16`), pinned | every task but `document_extract` | 254 minutes | 1,457 | 2,610,000 / 2,170,000 | about $4.50 |
 | Gemini preset (`gemini-3.8-flash`, `gemini-3.1-flash-lite`) | Gemini API | every task of both models | 103 minutes | 2,807 | 6,600,000 / 431,000 | about $4.30 |
-| `openai/gpt-6-luna` and `openai/gpt-5.4-mini` (thinking on) | OpenRouter, OpenAI | every task of both models | 153 minutes | 3,450 | 11,900,000 / 1,590,000 | about $8.30 (about $7.20 billed) |
-| `mistralai/mistral-large-4-0` and `mistral-small-2603` | OpenRouter, Mistral EU endpoint | 61 of 62 tests, in two parts | about 8.5 hours | 4,772 | 28,500,000 / 4,540,000 | about $27 (about $15 billed) |
+| `openai/gpt-6-luna` and `openai/gpt-5.4-mini` (thinking on) | OpenRouter, OpenAI | every task of both models | 153 minutes | 3,450 | 11,900,000 / 1,590,000 | about $8.30 (about $7.20 after caching) |
+| `mistralai/mistral-large-4-0` and `mistral-small-2603` | OpenRouter, Mistral EU endpoint | 61 of 62 tests, in two parts | about 8.5 hours | 4,772 | 28,500,000 / 4,540,000 | about $27 (about $15 after caching) |
 
-The Mistral cost is high because Large 4 thinks by default and wrote 4,190,000 of those output tokens. Cached input took the billed cost to about 55% of the list figure. The listed price of a model alone gives a poor estimate for a model that thinks: count its output from a first run.
+The Mistral run costs the most because `mistral-large-4-0` thinks by default, and wrote 4,190,000 of those output tokens. Caching cut what it cost to about 55% of the list price. A model that thinks cannot be priced from its list price alone, so run one task first and count its output tokens.
 
 A run after a fix batch measures only the cases whose stamp moved. Each of those ran for 12 to 35 minutes.
 

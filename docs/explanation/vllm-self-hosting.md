@@ -180,9 +180,12 @@ seeds:
 
 Serve the chat model with the flags in
 [enrich-with-a-local-llm.md](../how-to/enrich-with-a-local-llm.md#serve-the-model-with-vllm-instead),
-and the embedder with `vllm serve BAAI/bge-m3 --runner pooling --port 8001
---gpu-memory-utilization 0.1`. With both servers up (0.87 and 0.1 of memory),
+and the embedder with this command. With both servers up (0.87 and 0.1 of memory),
 about 9% of the machine is left free.
+
+```sh
+vllm serve BAAI/bge-m3 --runner pooling --port 8001 --gpu-memory-utilization 0.1
+```
 
 No record is committed for this binding. To grade it on your own machine, save it
 as `.tmp/vllm.yaml`, start both servers and run
