@@ -118,7 +118,7 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 		isName := false
 		switch {
 		case i == 0:
-			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words) ||
+			isName = writtenInsideASentence(lower, text) || startsWithName(lang, raw, words) ||
 				actsAfterOpening(lang, lower, words) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
@@ -211,9 +211,11 @@ func writtenInLowerCase(lower, text string) bool {
 
 // startsWithName reports an opening word that a helper verb, "and" or a
 // possessive follows. A comma after it counts too, as in "Anna, please".
-func startsWithName(raw string, words []string) bool {
+// Every language but Vietnamese skips them: "An" and "My" are Vietnamese
+// names, and short English text may be read under another reader language.
+func startsWithName(lang textlang.Lang, raw string, words []string) bool {
 	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
-	if pronouns[lower] || englishOpeners[lower] {
+	if pronouns[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
 		return false
 	}
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {

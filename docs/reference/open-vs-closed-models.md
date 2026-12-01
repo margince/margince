@@ -52,7 +52,7 @@ The standard is Google Gemini.
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0010 | $0.0006 |
 | Signal extraction | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0040 | $0.0013 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0013 | $0.0005 |
-| Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0005 | $0.0006 |
+| Website fact extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0002 | $0.0003 |
 | Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0003 | $0.0004 |
 | Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0022 | $0.0014 |
@@ -110,7 +110,7 @@ The standard is Google Gemini.
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-medium-3-5`) | $0.0010 | — |
 | Signal extraction | Ready · re-check pending (`gemini-3.8-flash`) | Not measured (`anthropic/claude-sonnet-4.6`) | $0.0040 | — |
 | Website research | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0013 | $0.0025 |
-| Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
+| Website fact extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
 | Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0022 | $0.0003 |

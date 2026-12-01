@@ -47,10 +47,12 @@ func schedulerOfActor(p principal.Principal) Scheduler {
 	return Scheduler{UserID: p.UserID, Agent: true, AgentActorID: p.ID, Passport: p.PassportID, OnBehalfOf: p.OnBehalfOf}
 }
 
-// LiveInstructionLookup tells whether a recorded exception stands over a
-// scheduled message, which the fire then checks and spends.
+// LiveInstructionLookup is PreflightSend for a message a recorded exception
+// may stand over. It answers nil when the message may go. It also answers nil
+// when the engine refuses and a live exception still answers that refusal.
+// The fire checks that exception again and spends it; this read spends nothing.
 type LiveInstructionLookup interface {
-	HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error)
+	PreflightResuming(ctx context.Context, tx pgx.Tx, intent ids.UUID, req commsauthz.Request) error
 }
 
 // errPreflightDone rolls the preflight transaction back once it has its answer.
@@ -74,7 +76,7 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 		if err := s.resolveRecipients(ctx, tx, origin, prepared.in.Recipients); err != nil {
 			return err
 		}
-		if err := preflight.PreflightSend(ctx, tx, prepared.Authorization()); err != nil {
+		if err := preflightEngine(ctx, tx, stager, preflight, prepared); err != nil {
 			return err
 		}
 		return errPreflightDone
@@ -85,10 +87,20 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 	return err
 }
 
+// preflightEngine puts the prepared message to the engine, through the
+// exception lookup when the message is a held or scheduled one being resumed.
+func preflightEngine(ctx context.Context, tx pgx.Tx, stager DeliveryStager, preflight SchedulePreflight, prepared PreparedSend) error {
+	if lookup, ok := stager.(LiveInstructionLookup); ok && !prepared.in.ResumingIntentID.IsZero() {
+		return lookup.PreflightResuming(ctx, tx, prepared.in.ResumingIntentID, prepared.Authorization())
+	}
+	return preflight.PreflightSend(ctx, tx, prepared.Authorization())
+}
+
 // PreflightWaiting runs the schedule-time check over a message that is already
 // waiting, scheduled or held, before it is moved to a new moment. A message
-// with a recorded exception is left to the fire, which spends it. A refusal
-// names the stopped recipients, as a refused new schedule does.
+// with a recorded exception passes only while that exception still answers the
+// refusal; the fire spends it. A refusal names the stopped recipients, as a
+// refused new schedule does.
 func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentGate, stager DeliveryStager) error {
 	var (
 		row   claimedSend
@@ -106,12 +118,6 @@ func (s *Store) PreflightWaiting(ctx context.Context, id ids.UUID, gate ConsentG
 	}
 	if err := refuseAnotherSeatsHold(ctx, row); err != nil {
 		return err
-	}
-	if lookup, ok := stager.(LiveInstructionLookup); ok {
-		live, err := lookup.HasLiveInstruction(ctx, id)
-		if err != nil || live {
-			return err
-		}
 	}
 	origin, in, err := row.replay()
 	if err != nil {

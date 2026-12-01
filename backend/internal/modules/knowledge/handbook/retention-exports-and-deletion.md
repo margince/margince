@@ -285,7 +285,7 @@ Closing a request keeps a proof of the answer. It holds the request number, the 
 
 The proof is kept for three years after the end of the year the request was closed. Margince deletes it in the first month of the year after that. The request then names **Record not available** instead of who asked, and its history no longer shows who asked either. An answer recorded on it then reads **Answer removed with the requester’s details**.
 
-If someone disputes the answer, open the closed request and choose **Record a complaint**. The proof is then kept past its date. Choose **Close the complaint** when it is settled. Margince deletes the proof at the start of the next year.
+If someone disputes the answer, open the closed request and choose **Record a complaint**. While the request is under dispute, the proof is kept past its date. Choose **Close the complaint** when it is settled. Margince then deletes the proof in the first month of a year, once its date has passed.
 
 ### Access requests
 
@@ -322,7 +322,7 @@ Carrying one out is hard to do by mistake. You type **ERASE** to confirm, and th
 > activity and derived values. It cannot be undone. The erasure itself is
 > audited.
 
-The confirm button reads **Erase and suppress**. The erasure also takes the contact off their other requests. A request under dispute keeps the contact until you choose **Close the complaint**. The others then name **Record not available**, and an answer recorded on one reads **Answer removed with the requester’s details**.
+The confirm button reads **Erase and suppress**. The erasure also takes the contact off their other requests. A request under dispute keeps naming the contact, even after you choose **Close the complaint**. It stops naming the contact when its proof is deleted. The others name **Record not available**, and an answer recorded on one reads **Answer removed with the requester’s details**.
 
 An erasure is not answered in your own words. Typed words could name the contact the erasure removes. Fulfilling records one of two answers:
 

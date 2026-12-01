@@ -179,7 +179,9 @@ const (
 	// the unexported server options.
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
-	composeRootProductionLines = 233_836
+	// Raised by 2 production lines for the directed-instruction check on a moved
+	// message.
+	composeRootProductionLines = 233_838
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
