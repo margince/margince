@@ -1490,6 +1490,79 @@ jobs:
         # Through make: its composition profile is the one `make test-db-up` used.
         run: make repeat-changed-tests REPEAT_BASE="$BASE_REF"
 
+  # The plays of the stories a pull request's diff reaches: the fan-out of
+  # fe-uat (make fe-plays). Every reached story renders, so a `// state:` play
+  # runs beside a `// browser:` one: Storybook runs a story's play on each
+  # render, and its capture shows the state that play drives the story to.
+  # ADVISORY: it is not in the `ci` fan-in, and a red run stops no merge; its
+  # times decide whether it may. Off the merge queue, like repeat-changed-tests.
+  story-plays:
+    name: story-plays (advisory)
+    timeout-minutes: 30
+    needs: [changes, ci-image]
+    if: >-
+      needs.changes.outputs.frontend == 'true'
+      && needs.changes.outputs.full_lane == 'true'
+      && github.event_name != 'merge_group'
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    runs-on: ubuntu-latest
+    container: ${{ needs.ci-image.outputs.pinned-image }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # fe-uat diffs against its merge base with the base branch.
+          fetch-depth: 0
+          filter: blob:none
+      # No version input: the pin is package.json's "packageManager".
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: needs.ci-image.outputs.pinned-image == ''
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ needs.ci-image.outputs.pinned-image == '' && '24' || '' }}
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Install deps
+        working-directory: frontend
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install the Playwright Chromium browser
+        if: needs.ci-image.outputs.pinned-image == ''
+        uses: ./.github/actions/install-playwright-chromium
+      - name: Run the plays of the stories the diff reaches (make fe-plays)
+        env:
+          FE_UAT_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
+          # The runner is this job's alone, so every core renders.
+          FE_UAT_WORKERS: "4"
+        run: make fe-plays
+      - name: Report what ran and how long it took
+        if: always()
+        run: node frontend/scripts/fe-uat-summary.mjs .tmp/fe-uat/manifest.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect the manifest and the failing captures
+        if: failure()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/story-plays"
+          manifest=.tmp/fe-uat/manifest.json
+          mkdir -p "$out"
+          [ -f "$manifest" ] || exit 0
+          cp "$manifest" "$out/"
+          jq -r '.stories[] | select(.pass | not) | .png // empty' "$manifest" |
+            while IFS= read -r png; do cp "$png" "$out/"; done
+      - uses: ./.github/actions/upload-artifact-retried
+        if: failure()
+        with:
+          name: story-plays-failures
+          path: ${{ runner.temp }}/story-plays
+          if-no-files-found: ignore
+          retention-days: 7
+
   # The SPA lane. Its four jobs live in
   # .github/workflows/_lane-frontend.yml (fe-quality, fe-unit, fe-bundle and the
   # fan-in that carries their verdict).
@@ -1611,6 +1684,8 @@ jobs:
   #                                for feasibility; it joins as its own change.
   #   repeat-changed-tests       — advisory until its false alarms are known;
   #                                it joins as its own change.
+  #   story-plays                — advisory while its cost on a pull request is
+  #                                measured; it joins as its own change.
   #
   # WHAT THE REPOSITORY ACTUALLY REQUIRES, said once and only here so the file
   # cannot answer it twice with different answers: `ci` — this job — is the ONE

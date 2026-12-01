@@ -29,6 +29,9 @@ export function needsStory(file) {
 }
 
 export const ALL_STORIES_FLAG = "--all-stories";
+// The pull request job's cap: a run that every story would take past its
+// timeout keeps to the diff's own reach, and the daily job renders the rest.
+export const DIFF_ONLY_FLAG = "--diff-only";
 
 export function baseRefFor(env) {
   const ref = env.FE_UAT_BASE_REF ?? "origin/main";
@@ -38,9 +41,13 @@ export function baseRefFor(env) {
   return ref;
 }
 
+// Shared Storybook configuration reaches every story.
+export const changesSharedConfig = (changed) =>
+  changed.some((file) => file.startsWith("frontend/.storybook/"));
+
 export function scopeFor(argv, changed = []) {
-  return argv.includes(ALL_STORIES_FLAG) ||
-    changed.some((file) => file.startsWith("frontend/.storybook/"))
+  if (argv.includes(ALL_STORIES_FLAG)) return "all";
+  return changesSharedConfig(changed) && !argv.includes(DIFF_ONLY_FLAG)
     ? "all"
     : "diff";
 }

@@ -26,6 +26,8 @@ const MIME = {
 // buildStaticStorybook builds storybook-static if it is absent, or
 // unconditionally when force is set (fe-uat forces a fresh build so it renders
 // the current diff). Runs in frontend/ — this repo has no pnpm workspace.
+// Test mode, as `make fe-storybook` builds it: plays and every addon stay,
+// and the build takes half the time of a full one.
 export function buildStaticStorybook(
   repoRoot,
   staticDir,
@@ -35,7 +37,7 @@ export function buildStaticStorybook(
   console.log("Building static Storybook (~10-60s)…");
   const r = spawnSync(
     "pnpm",
-    ["exec", "storybook", "build", "-o", "storybook-static"],
+    ["exec", "storybook", "build", "--test", "-o", "storybook-static"],
     {
       cwd: join(repoRoot, "frontend"),
       stdio: "inherit",

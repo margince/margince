@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import ts from "typescript";
 import { parseSource } from "./source-tree.ts";
 
@@ -41,4 +43,31 @@ export function startupModules(entry, read, resolve) {
   }
   visit(entry);
   return modules;
+}
+
+// The document's own entry module renders the app and exports nothing, so no
+// story could cover it. It is read from index.html so a rename still matches;
+// with no entry found, nothing is excused and the gate stays strict.
+export function entryModule(repoRoot) {
+  const html = join(repoRoot, "frontend/index.html");
+  if (!existsSync(html)) return null;
+  // Each attribute is read on its own, so their order and quotes may vary.
+  for (const tag of readFileSync(html, "utf8").matchAll(
+    /<script\b([^>]*)>/gi,
+  )) {
+    const attributes = tag[1];
+    // Anchored on whitespace, not \b, so `data-type` never reads as `type`.
+    const read = (name) =>
+      new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(
+        attributes,
+      );
+    const type = read("type");
+    if (!type || (type[2] ?? type[3]).trim().toLowerCase() !== "module") {
+      continue;
+    }
+    const src = read("src");
+    const value = src ? (src[2] ?? src[3]).trim() : "";
+    if (value.startsWith("/")) return "frontend" + value;
+  }
+  return null;
 }

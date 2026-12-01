@@ -20,6 +20,7 @@ import {
   uatVerdict,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
+import { slowestStories, summaryOf } from "./lib/uat-summary.mjs";
 import {
   censusOf,
   shardFor,
@@ -76,6 +77,11 @@ describe("scopeFor", () => {
     expect(scopeFor(["node", "fe-uat.mjs"])).toBe("diff");
     expect(scopeFor(["node", "fe-uat.mjs", "--allow-missing"])).toBe("diff");
     expect(scopeFor(["node", "fe-uat.mjs", "--all-stories"])).toBe("all");
+  });
+  it("keeps to the diff's reach under --diff-only, and never narrows --all-stories", () => {
+    const config = ["frontend/.storybook/preview.tsx"];
+    expect(scopeFor(["--diff-only"], config)).toBe("diff");
+    expect(scopeFor(["--diff-only", "--all-stories"], config)).toBe("all");
   });
 });
 
@@ -794,5 +800,116 @@ describe("openPage", () => {
     expect(closed).toEqual([]);
     await openPage(browser, lane);
     expect(closed).toEqual(["crashed"]);
+  });
+});
+
+describe("summaryOf", () => {
+  const story = (id, fields) => ({ id, pass: true, errors: [], ...fields });
+  const manifest = (fields) => ({
+    pass: true,
+    workers: 4,
+    fanOut: {
+      "frontend/src/a.tsx": ["frontend/src/a.stories.tsx"],
+      "frontend/src/b.tsx": [
+        "frontend/src/a.stories.tsx",
+        "frontend/src/b.stories.tsx",
+      ],
+    },
+    seconds: { build: 61.04, capture: 12.5 },
+    missing: [],
+    unresolved: [],
+    ...fields,
+  });
+
+  it("counts each reached story file once and only the stories that ran a play", () => {
+    const report = summaryOf(
+      manifest({
+        stories: [
+          story("a--one", { played: true, ms: 900 }),
+          story("a--two", { played: false, ms: 400 }),
+          story("b--one", { played: true, ms: 700 }),
+        ],
+      }),
+    );
+    expect(report).toContain("### Story plays: pass");
+    expect(report).toContain(
+      "2 changed file(s) reach 2 story file(s): 3 stories rendered, 2 of them ran a play.",
+    );
+    expect(report).toContain("Build 61.0 s, render 12.5 s on 4 worker(s).");
+    expect(report).not.toContain("**Failed**");
+  });
+
+  it("names each failed story with its first error, a thrown capture too", () => {
+    const report = summaryOf(
+      manifest({
+        pass: false,
+        stories: [
+          story("a--one", {
+            pass: false,
+            errors: [
+              "play() threw Error: no\n    at play (story.js:1:2)",
+              "a second error",
+            ],
+          }),
+          {
+            id: "b--one",
+            pass: false,
+            png: null,
+            errors: ["capture threw: gone"],
+          },
+        ],
+      }),
+    );
+    expect(report).toContain("### Story plays: fail");
+    expect(report).toContain("- `a--one`: play() threw Error: no");
+    expect(report).not.toContain("a second error");
+    expect(report).not.toContain("story.js");
+    expect(report).toContain("- `b--one`: capture threw: gone");
+  });
+
+  it("lists what the build dropped and the components no story renders", () => {
+    const report = summaryOf(
+      manifest({
+        stories: [],
+        unresolved: ["./src/c.stories.tsx"],
+        missing: [{ component: "frontend/src/d.tsx" }],
+      }),
+    );
+    expect(report).toContain("- `./src/c.stories.tsx`");
+    expect(report).toContain("- `frontend/src/d.tsx`");
+  });
+
+  it("says when shared configuration reached every story and the run kept to the diff", () => {
+    expect(summaryOf(manifest({ stories: [], heldToDiff: true }))).toContain(
+      "the daily every-story job renders the rest",
+    );
+    expect(summaryOf(manifest({ stories: [] }))).not.toContain("daily");
+  });
+
+  it("reads a manifest cut short as one that rendered nothing", () => {
+    expect(summaryOf({ pass: false })).toContain(
+      "0 changed file(s) reach 0 story file(s): 0 stories rendered, 0 of them ran a play.",
+    );
+  });
+});
+
+describe("slowestStories", () => {
+  it("takes the slowest five, ties by id, and skips a capture with no time", () => {
+    const stories = [
+      { id: "f", ms: 100 },
+      { id: "b", ms: 600 },
+      { id: "a", ms: 600 },
+      { id: "c", ms: 500 },
+      { id: "d", ms: 400 },
+      { id: "e", ms: 300 },
+      { id: "thrown" },
+    ];
+    expect(slowestStories(stories).map((s) => s.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ]);
   });
 });

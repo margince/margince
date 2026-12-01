@@ -83,6 +83,16 @@ export async function storyOutcome(page) {
   );
 }
 
+// Read off the story Storybook rendered, so the count is what ran rather than
+// what the indexer read in the file.
+export async function playedOf(page) {
+  return await page.evaluate(
+    () =>
+      typeof globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story
+        ?.playFunction === "function",
+  );
+}
+
 export async function renderPhase(page) {
   return await page.evaluate(
     () => globalThis.__STORYBOOK_PREVIEW__?.currentRender?.phase ?? "unknown",

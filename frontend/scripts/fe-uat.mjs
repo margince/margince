@@ -2,6 +2,7 @@
 //   --allow-missing  do not fail when a changed component has no story yet
 //   --all-stories    render every story the build registers, whatever the diff
 //   --shard i/n      with --all-stories, render only the i-th of n even slices
+//   --diff-only      keep to the diff's reach when shared configuration changed
 //   FE_UAT_WORKERS   pages capturing at once (default: half the cores, max 4)
 import { spawnSync } from "node:child_process";
 import {
@@ -24,7 +25,7 @@ import {
   readStoryIndex,
   serveStaticStorybook,
 } from "./lib/storybook-harness.mjs";
-import { startupModules } from "./lib/uat-entry.mjs";
+import { entryModule, startupModules } from "./lib/uat-entry.mjs";
 import {
   captureThrew,
   EXPECTED_ERROR_TAG,
@@ -32,6 +33,7 @@ import {
   openPage,
   PAINTED,
   paintCensus,
+  playedOf,
   renderPhase,
   storyOutcome,
   unroutedHints,
@@ -39,6 +41,7 @@ import {
 } from "./lib/uat-page.mjs";
 import {
   baseRefFor,
+  changesSharedConfig,
   changesSince,
   needsStory,
   scopeFor,
@@ -81,48 +84,7 @@ try {
   process.exit(2);
 }
 
-// The document's OWN entry module is not a component: it exports nothing and
-// renders the application into the DOM, so there is no story that could cover
-// it and requiring one is the same false gate the `.d.ts` skip above avoids.
-//
-// Read out of `index.html` rather than named here, for the reason the rulebook
-// gives about a gate that hard-codes part of its subject: spelled as a literal,
-// renaming the entry would silently stop excluding anything, and the next
-// author would meet this failure with no clue why. Derived, it follows the
-// rename. Absent or unparseable, nothing is excluded and the gate stays strict.
-function entryModule() {
-  const html = join(repoRoot, "frontend/index.html");
-  if (!existsSync(html)) return null;
-  // Each `<script>` tag's attributes are read INDEPENDENTLY rather than matched
-  // in one fixed order. A single pattern pinning `type` before `src` and double
-  // quotes is a detector that answers correctly for the file as it is written
-  // today and wrongly the moment somebody swaps two attributes — and its way of
-  // being wrong is to exclude nothing, which fails the gate on a file no story
-  // can ever cover.
-  for (const tag of readFileSync(html, "utf8").matchAll(
-    /<script\b([^>]*)>/gi,
-  )) {
-    const attributes = tag[1];
-    // Anchored on whitespace or the tag's start, NOT on a word boundary: `\b`
-    // sits happily between the hyphen and the `t` of `data-type`, so a tag
-    // carrying `data-type="module" data-src="…"` read as the entry module and
-    // excluded a file that is not one.
-    const read = (name) =>
-      new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(
-        attributes,
-      );
-    const type = read("type");
-    if (!type || (type[2] ?? type[3]).trim().toLowerCase() !== "module") {
-      continue;
-    }
-    const src = read("src");
-    const value = src ? (src[2] ?? src[3]).trim() : "";
-    if (value.startsWith("/")) return "frontend" + value;
-  }
-  return null;
-}
-
-const documentEntry = entryModule();
+const documentEntry = entryModule(repoRoot);
 
 // git without a shell — args split on spaces (a range like "<sha>..HEAD" is one arg).
 function git(args) {
@@ -151,10 +113,15 @@ const head = git("rev-parse HEAD");
 // gate reporting its own bookkeeping as a defect. The sibling spacing gate
 // filters the same way.
 const changed = base === null ? [] : changesSince(git, base);
-scope = scopeFor(
-  process.argv,
-  base === null ? [] : changesSince(git, base, { includeDeleted: true }),
-);
+const touched =
+  base === null ? [] : changesSince(git, base, { includeDeleted: true });
+scope = scopeFor(process.argv, touched);
+const heldToDiff = scope === "diff" && changesSharedConfig(touched);
+if (heldToDiff) {
+  console.log(
+    "fe-uat: the diff changes shared Storybook configuration, which reaches every story; --diff-only keeps this run to what the diff imports",
+  );
+}
 
 // 2. Story-coverage map: for every source file, the story files that import it.
 //    A component is covered by ANY story that renders it — coverage is not tied
@@ -256,6 +223,7 @@ const wantImportPaths = new Set(
 );
 
 async function captureStory(page, port, story) {
+  const started = performance.now();
   const errors = [];
   page.removeAllListeners("pageerror");
   page.removeAllListeners("console");
@@ -303,6 +271,7 @@ async function captureStory(page, port, story) {
     );
   }
   if (settled) errors.push(...outcomeErrors(await storyOutcome(page)));
+  const played = await playedOf(page);
   let rendered = true;
   try {
     // Large histories can still be rendering after the network is idle.
@@ -338,6 +307,8 @@ async function captureStory(page, port, story) {
     png: relative(repoRoot, png),
     theme: drawnTheme,
     expectedTheme,
+    played,
+    ms: Math.round(performance.now() - started),
     errors,
   };
 }
@@ -360,6 +331,7 @@ function writeManifest(fields) {
     head,
     requestedTheme: theme,
     shard,
+    heldToDiff,
     census: indexCensus,
     fanOut: fanOutMap,
     ...fields,
@@ -377,6 +349,7 @@ if (scope === "diff" && storyFiles.size === 0 && missing.length === 0) {
     stories: [],
     missing: [],
     unresolved: [],
+    seconds: { build: 0, capture: 0 },
     pass: true,
   });
   console.log("fe-uat OK — diff touches no component/story (empty scope)");
@@ -389,10 +362,13 @@ let results = [];
 let unresolved = [];
 let workers = 0;
 let captureSeconds = 0;
+let buildSeconds = 0;
 if (scope === "all" || storyFiles.size > 0) {
   // Force a FRESH build so we render the current diff — a cached build would
   // show the previous source and green-light a broken change.
+  const buildStarted = performance.now();
   buildStaticStorybook(repoRoot, staticDir, { force: true });
+  buildSeconds = (performance.now() - buildStarted) / 1000;
 
   const registered = storiesInScope(
     readStoryIndex(staticDir),
@@ -454,7 +430,14 @@ const { pass, emptyCensus } = uatVerdict({
   missing,
   allowMissing,
 });
-writeManifest({ workers, stories: results, missing, unresolved, pass });
+writeManifest({
+  workers,
+  stories: results,
+  missing,
+  unresolved,
+  seconds: { build: buildSeconds, capture: captureSeconds },
+  pass,
+});
 
 const took = `${results.length} story(ies) in ${captureSeconds.toFixed(1)}s on ${workers} worker(s)`;
 if (!pass) {
