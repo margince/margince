@@ -8,7 +8,7 @@ package ai
 import "time"
 
 var certifiedAttemptTimeouts = map[Task]certifiedLimit{
-	// records/chat_task_reading/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 3.516s
+	// records/chat_task_reading/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 9.324s
 	"chat_task_reading": {limit: 30 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
@@ -45,8 +45,8 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/draft_reply/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 14.653s
-	"draft_reply": {limit: 30 * time.Second, measured: []boundModel{
+	// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 20.762s
+	"draft_reply": {limit: 32 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-pro-preview"},
@@ -74,8 +74,9 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/nl_search/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 19.151s
-	"nl_search": {limit: 30 * time.Second, measured: []boundModel{
+	// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 20.941s
+	"nl_search": {limit: 32 * time.Second, measured: []boundModel{
+		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "gemini", model: "gemini-3.5-flash"},
@@ -141,7 +142,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/rewrite/gemini_gemini-3.8-flash_cloud_frontier.json: p95 7.045s
+	// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 8.85s
 	"rewrite": {limit: 30 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},

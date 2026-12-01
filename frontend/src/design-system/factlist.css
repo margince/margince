@@ -105,13 +105,13 @@
 /* An inline glyph, an edit pill's fill or a button's focus ring overhangs the
    value; keep it unclipped. */
 .factlist-flat
-.factlist-value:has(
-  .icon-action-inline,
-  .overflow-menu-inline,
-  .editable-value,
-  .btn,
-  .link-button
-) {
+  .factlist-value:has(
+    .icon-action-inline,
+    .overflow-menu-inline,
+    .editable-value,
+    .btn,
+    .link-button
+  ) {
   overflow: visible;
 }
 /* A handle spans the column, so a link that runs long shortens inside it

@@ -22,48 +22,53 @@ export type RequestRoute<K extends string, R> = Readonly<{
   withdraw: (target: RequestTarget<K>) => Promise<Answer<unknown>>;
 }>;
 
-/**
- * The hooks over one request route. The read answers null when the viewer has
- * no open request: the route answers 204 then, and that 204 is the answer.
- */
-export function ownerRequestHooks<K extends string, R>(
+export const ownerRequestKey = <K extends string>(
+  name: string,
+  recordType: K,
+  id: string,
+) => [name, recordType, id] as const;
+
+export function useOwnerRequest<K extends string, R>(
+  name: string,
+  route: RequestRoute<K, R>,
+  recordType: K,
+  id: string,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ownerRequestKey(name, recordType, id),
+    enabled,
+    queryFn: async (): Promise<R | null> => {
+      const { data, error, response } = await route.read({ recordType, id });
+      if (response.status === 204) return null;
+      if (error) throwProblem(error);
+      return data ?? null;
+    },
+  });
+}
+
+export function useOwnerRequestActions<K extends string, R>(
   name: string,
   route: RequestRoute<K, R>,
 ) {
-  const key = (recordType: K, id: string) => [name, recordType, id] as const;
-  function useRequest(recordType: K, id: string, enabled: boolean) {
-    return useQuery({
-      queryKey: key(recordType, id),
-      enabled,
-      queryFn: async (): Promise<R | null> => {
-        const { data, error, response } = await route.read({ recordType, id });
-        if (response.status === 204) return null;
-        if (error) throwProblem(error);
-        return data ?? null;
-      },
+  const queryClient = useQueryClient();
+  const refresh = (target: RequestTarget<K>) =>
+    queryClient.invalidateQueries({
+      queryKey: ownerRequestKey(name, target.recordType, target.id),
     });
-  }
-  function useActions() {
-    const queryClient = useQueryClient();
-    const refresh = (target: RequestTarget<K>) =>
-      queryClient.invalidateQueries({
-        queryKey: key(target.recordType, target.id),
-      });
-    const ask = useMutation({
-      mutationFn: async (target: RequestTarget<K>) =>
-        unwrap(await route.send(target)),
-      onSuccess: (_, target) => refresh(target),
-    });
-    const withdraw = useMutation({
-      mutationFn: async (target: RequestTarget<K>) => {
-        const { error } = await route.withdraw(target);
-        if (error) {
-          throwProblem(error);
-        }
-      },
-      onSuccess: (_, target) => refresh(target),
-    });
-    return { ask, withdraw };
-  }
-  return { key, useRequest, useActions };
+  const ask = useMutation({
+    mutationFn: async (target: RequestTarget<K>) =>
+      unwrap(await route.send(target)),
+    onSuccess: (_, target) => refresh(target),
+  });
+  const withdraw = useMutation({
+    mutationFn: async (target: RequestTarget<K>) => {
+      const { error } = await route.withdraw(target);
+      if (error) {
+        throwProblem(error);
+      }
+    },
+    onSuccess: (_, target) => refresh(target),
+  });
+  return { ask, withdraw };
 }

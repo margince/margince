@@ -199,7 +199,8 @@ export const NeedsAttention: Story = {
     // state: the tab is local state that no prop reaches.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: en["sched.view.attention"],
+        // The tab's name ends in its count.
+        name: new RegExp(`^${en["sched.view.attention"]}`),
       }),
     );
   },

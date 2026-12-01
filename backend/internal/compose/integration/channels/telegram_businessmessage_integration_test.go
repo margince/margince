@@ -184,8 +184,15 @@ func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing
 		t.Error("the customer message left no outbox event")
 	}
 
+	// A later poll may already have acknowledged both messages.
+	if _, _, err := c.api.GetUpdates(context.Background(), telegramBotToken, out.updateID+1, 0, nil); err != nil {
+		t.Fatalf("acknowledging the delivered messages: %v", err)
+	}
+
 	// Telegram sends both again after a lost cursor.
 	c.rewindPollCursor(t, 0)
+	c.api.hold(in.body(t))
+	c.api.hold(out.body(t))
 	c.pollNow(t, sub, out.updateID+1)
 	if n := c.activitiesOnBot(t); n != 2 {
 		t.Errorf("%d activities after a redelivery, want 2", n)

@@ -16,49 +16,64 @@ import { ProviderSettingsForm } from "./ai-provider-settings";
 
 type Routing = components["schemas"]["AiRouting"];
 
-function routing(providers: Routing["providers"], profile = "cloud_frontier") {
+function routing(
+  providers: Routing["providers"],
+  profile: Routing["profile"] = "cloud_frontier",
+): Routing {
   return {
     profile,
     tiers: {},
     embeddings: { provider: "gemini", model: "gemini-embedding-001" },
     providers,
-  } as Routing;
+  };
+}
+
+function ProviderSettingsStory({
+  provider,
+  value,
+  canManage,
+}: Readonly<{ provider: string; value: Routing; canManage: boolean }>) {
+  installFetchStub({
+    "GET /ai/provider-locations/gemini_vertex": () =>
+      jsonResponse({
+        provider: "gemini_vertex",
+        locations: [
+          {
+            id: "eu",
+            display_name: "EU (multi-region)",
+            jurisdiction: "eu",
+            resident: true,
+          },
+          {
+            id: "europe-west4",
+            display_name: "Netherlands",
+            jurisdiction: "eu",
+            resident: true,
+          },
+        ],
+      }),
+  });
+  return (
+    <StoryProviders>
+      <div style={{ maxWidth: "560px" }}>
+        <ProviderSettingsForm
+          provider={provider}
+          routing={value}
+          canManage={canManage}
+        />
+      </div>
+    </StoryProviders>
+  );
 }
 
 function story(provider: string, value: Routing, canManage = true) {
-  return function Render() {
-    installFetchStub({
-      "GET /ai/provider-locations/gemini_vertex": () =>
-        jsonResponse({
-          provider: "gemini_vertex",
-          locations: [
-            {
-              id: "eu",
-              display_name: "EU (multi-region)",
-              jurisdiction: "eu",
-              resident: true,
-            },
-            {
-              id: "europe-west4",
-              display_name: "Netherlands",
-              jurisdiction: "eu",
-              resident: true,
-            },
-          ],
-        }),
-    });
-    return (
-      <StoryProviders>
-        <div style={{ maxWidth: "560px" }}>
-          <ProviderSettingsForm
-            provider={provider}
-            routing={value}
-            canManage={canManage}
-          />
-        </div>
-      </StoryProviders>
-    );
-  };
+  return () => (
+    <ProviderSettingsStory
+      provider={provider}
+      value={value}
+      canManage={canManage}
+    />
+  );
 }
 
 const meta: Meta<typeof ProviderSettingsForm> = {

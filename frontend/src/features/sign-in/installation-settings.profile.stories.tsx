@@ -19,6 +19,7 @@ import type {
   InstallationPart,
   InstallationSettings,
 } from "./installation-settings";
+import { ForecastRuleFields } from "./installation-settings.forecastfields";
 import { InstallationProfileDialog } from "./installation-settings.profile";
 
 const SETTINGS: InstallationSettings = {
@@ -93,6 +94,23 @@ const meta: Meta<typeof InstallationProfileDialog> = {
 };
 export default meta;
 type Story = StoryObj<typeof InstallationProfileDialog>;
+
+function ForecastFields() {
+  const [draft, setDraft] = useState(SETTINGS);
+  return (
+    <StoryProviders>
+      <ForecastRuleFields
+        draft={draft}
+        canManage
+        refused={new Map()}
+        describe={(control) => control["aria-describedby"]}
+        onChange={setDraft}
+      />
+    </StoryProviders>
+  );
+}
+
+export const ForecastRules: Story = { render: () => <ForecastFields /> };
 
 // The currency field's hint words the lock facts in the reader's language.
 export const BaseCurrencyLocked: Story = { render: () => <ProfileForm /> };

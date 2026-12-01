@@ -17,16 +17,16 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 97,
+  "judge_score_p50": 98,
   "judge_score_min": 97,
-  "latency_p50": 998,
-  "latency_p95": 1830,
-  "mean_tokens": 754,
-  "mean_tokens_in": 683,
-  "mean_tokens_out": 70,
-  "mean_cached_tokens": 114,
+  "latency_p50": 1734,
+  "latency_p95": 3220,
+  "mean_tokens": 1392,
+  "mean_tokens_in": 676,
+  "mean_tokens_out": 715,
+  "mean_cached_tokens": 184,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 200,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:05:10Z",
+  "ran_at": "2026-12-01T06:13:14Z",
   "scenarios": [
     {
       "scenario": "booked_slot_closes_the_task",
@@ -52,10 +52,10 @@
       "runs": 6,
       "passed": 6,
       "judge_scores": [
-        97,
-        97,
         100,
         97,
+        98,
+        98,
         98,
         98
       ],
@@ -81,7 +81,7 @@
       "judge_scores": [
         98,
         97,
-        98,
+        97,
         97,
         97,
         97
@@ -106,12 +106,12 @@
       "runs": 6,
       "passed": 6,
       "judge_scores": [
-        97,
+        98,
         98,
         97,
-        97,
-        97,
-        97
+        98,
+        98,
+        98
       ],
       "bands": {
         "certified_min": 80,

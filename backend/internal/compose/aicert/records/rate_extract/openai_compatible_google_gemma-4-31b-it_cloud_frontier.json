@@ -17,14 +17,14 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "latency_p50": 923,
-  "latency_p95": 1156,
-  "mean_tokens": 502,
-  "mean_tokens_in": 435,
-  "mean_tokens_out": 67,
-  "mean_cached_tokens": 64,
+  "latency_p50": 2144,
+  "latency_p95": 2813,
+  "mean_tokens": 915,
+  "mean_tokens_in": 436,
+  "mean_tokens_out": 478,
+  "mean_cached_tokens": 53,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 278,
   "judge_served_model": "",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -37,9 +37,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:06:05Z",
+  "ran_at": "2026-12-01T06:22:12Z",
   "scenarios": [
     {
       "scenario": "fx_rates_two_pairs_grounded",

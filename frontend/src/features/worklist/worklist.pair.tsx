@@ -80,8 +80,8 @@ function sideDetails(
     (side) => side.id,
   ];
   let told: Told = { lines: [undefined, undefined], step: 0 };
-  for (const [step, describe] of steps.entries()) {
-    told = { lines: [describe(left), describe(right)], step };
+  for (const [step, describeSide] of steps.entries()) {
+    told = { lines: [describeSide(left), describeSide(right)], step };
     if (told.lines[0] !== told.lines[1]) {
       break;
     }

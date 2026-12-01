@@ -1104,7 +1104,8 @@ storybook:
 ## — it is the render gate for frontend-only changes a coordinator runs instead of the full stack.
 ## FE_UAT_BASE_REF chooses the PR base (origin/main by default).
 ## Optional: ARGS="--allow-missing"; ARGS="--all-stories" renders every story
-## the build registers instead of the diff's (scheduled.yml runs it daily).
+## the build registers instead of the diff's; ARGS="--all-stories --shard i/n"
+## renders only the i-th of n slices (scheduled.yml runs a matrix of them daily).
 fe-uat:
 	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
@@ -1971,8 +1972,8 @@ hooks:
 # comments — bump tag and digest together. Override SYFT/GRANT/COSIGN to use
 # host binaries (e.g. `make sbom SYFT=syft GRANT=grant`).
 SBOM_DIR     := sboms
-SYFT_IMAGE   ?= anchore/syft@sha256:0356562f495d432056237fbea5cbc2d4839c9c75cd500784a66de2e7cc95ca7c # v1.54.0
-GRANT_IMAGE  ?= anchore/grant@sha256:2f273ee261204d24a4d7e8799c2bcc210374c652000e7c415da2bb5173ec99d3 # v0.7.0
+SYFT_IMAGE   ?= anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a # v1.57.2
+GRANT_IMAGE  ?= anchore/grant@sha256:b1496c1b94608176e6c515108dbc54851b8e6cda5cf7f97b4a4f2a4792e93714 # v0.8.0
 COSIGN_IMAGE ?= gcr.io/projectsigstore/cosign@sha256:c77247c92f4dfea851c70555738226498393e34e2f9ca83cb959e51c230e4ad7 # v2.4.3
 # Per-format validators (sbom-validate). No single tool covers all three, so:
 # cyclonedx-cli is the first-party CycloneDX validator and bundles its own spec
@@ -2062,27 +2063,22 @@ sbom-supplement:
 	  jq --slurpfile m sbom-schemas/license-supplement.json -f sbom-schemas/spdx30-licenses.jq "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
 	@python3 scripts/third_party_files.py supplement $(SBOM_DIR) third-party-files.txt
 
-## sbom-normalize — reconcile syft's three writers so all three SBOMs describe one
-## tree, the invariant the publisher's release gate enforces. syft scans the export
-## at /src/$(SBOM_SRC), and its writers then disagree: CycloneDX names every file
-## with that absolute scan-root prefix while SPDX names are repo-relative, and the
-## SPDX writers additionally emit a pseudo-entry per directory (lone zero SHA1) plus
-## one empty-name scan-root entry that CycloneDX omits. Strip the prefix and drop the
-## pseudo-entries so all three enumerate the same repo-relative regular files. Done on
-## the syft output before any signature, so the signed bytes are the normalized bytes.
-## Both filters are idempotent, so re-running (or a future syft that already emits
-## relative names / no directories) is a no-op. The zero SHA1 is syft's directory
-## placeholder; a real file always carries a non-zero SHA-256/512 alongside it. That
-## placeholder is the only signal syft gives — v1.54 labels every SPDX element,
-## directories included, software_fileKind == "file", so the kind field cannot single
-## a directory out; the empty name / lone zero SHA1 pair is what distinguishes them.
+## sbom-normalize — keep the three SBOMs' file names relative to the repository.
+## CycloneDX uses the scan-root prefix or a virtual root slash; SPDX uses relative
+## names. Strip those prefixes before copied-file licences are matched or signed.
+## Module-cache links use the versioned archive: cache placeholders cannot be fetched.
+## SPDX directory entries carry only a zero SHA1. Regular files have a nonzero hash,
+## so removing empty names and entries with no real hash keeps the file sets equal.
+## Remove references to those entries with them; unknown references still reach validation.
 sbom-normalize:
 	@test -f $(SBOM_DIR)/margince.cdx.json || { echo "FAIL: no SBOM found — run 'make sbom' first"; exit 1; }
 	@set -e; prefix="/src/$(SBOM_SRC)/"; zero=0000000000000000000000000000000000000000; \
-	  cdx=$(SBOM_DIR)/margince.cdx.json; s22=$(SBOM_DIR)/margince.spdx221.json; s30=$(SBOM_DIR)/margince.spdx300.json; \
-	  jq --arg p "$$prefix" '.components |= map(if .type == "file" and (.name | startswith($$p)) then .name |= sub("^" + $$p; "") else . end)' "$$cdx" > "$$cdx.tmp" && mv "$$cdx.tmp" "$$cdx"; \
-	  jq --arg z "$$zero" '.files |= map(select((.fileName | length) > 0 and (.checksums | any(.checksumValue != $$z))))' "$$s22" > "$$s22.tmp" && mv "$$s22.tmp" "$$s22"; \
-	  jq --arg z "$$zero" '."@graph" |= map(select((.type != "software_File") or (((.name // "") | length) > 0 and ((.verifiedUsing // []) | any(.hashValue != $$z)))))' "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
+	  for format in cdx spdx221 spdx300; do \
+	    file="$(SBOM_DIR)/margince.$$format.json"; \
+	    jq --arg format "$$format" --arg scan_root "$$prefix" --arg zero "$$zero" \
+	      -f sbom-schemas/normalize.jq "$$file" > "$$file.tmp"; \
+	    mv "$$file.tmp" "$$file"; \
+	  done
 
 ## sbom-parity — the dist gate's own comparison, run locally: the three SBOMs must
 ## enumerate the identical set of repo-relative files. Fails the build on any diff, so

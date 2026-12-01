@@ -61,9 +61,11 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -394,6 +396,34 @@ func assertReaches(t *testing.T, idx funcIndex, from string, wantChain ...string
 	if strings.Join(chain, " → ") != strings.Join(wantChain, " → ") {
 		t.Fatalf("the walk reached an acquirer from %q via %v, want %v", from, chain, wantChain)
 	}
+}
+
+func TestTheGateDistinguishesBatchTransactionsFromTransactionOpeners(t *testing.T) {
+	t.Parallel()
+
+	opener := reflect.TypeOf((*database.DB).Tx)
+	required := opener.NumIn() - 1
+	if opener.IsVariadic() {
+		required--
+	}
+	if required == 0 {
+		t.Fatal("database.DB.Tx accepts no arguments; update the gate's transaction accessor classification")
+	}
+	const source = fixtureImports + `
+func inspect(ctx context.Context, tx pgx.Tx, results pgx.BatchResults) pgx.Tx {
+	return results.Tx()
+}
+func openAnother(ctx context.Context, tx pgx.Tx, s *Store) error {
+	return s.db.Tx(ctx, nil)
+}
+func readBatch(results pgx.BatchResults) pgx.Tx { return results.Tx() }
+func inspectLater(results pgx.BatchResults) pgx.Tx { return readBatch(results) }
+`
+	assertGateReads(t, source, "inspect")
+	assertGateReads(t, source, "openAnother", "Tx")
+	index := fixtureIndex(t, source)
+	assertReaches(t, index, "inspectLater")
+	assertReaches(t, index, "openAnother", "openAnother", "Tx")
 }
 
 // The reported defect: a wrapper takes no pgx.Tx, so nothing judged it as a
