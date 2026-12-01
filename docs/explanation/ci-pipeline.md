@@ -183,8 +183,9 @@ What follows from this:
     every merge saved. And the compile that catches nearly all of that class already runs in
     `deterministic-gates`. What is left with no cover is a source change that builds and then fails to
     package, which the release still finds.
-- A **PR that only changes the backend** skips the frontend and `uat` lanes. A **PR that only changes the
-  frontend** skips the integration lane. `frontend/src/mcp-apps/forbidden.json` is the exception. It is
+- A **PR that only changes the backend** skips the frontend and `uat` lanes when none of its paths is in
+  the `frontend` scope. Some backend paths are, such as `backend/go.mod`, the `go.sum` files and the
+  contract. A **PR that only changes the frontend** skips the integration lane. `frontend/src/mcp-apps/forbidden.json` is the exception. It is
   written under `frontend/`, but copied into a Go package under a test that checks the bytes are equal.
   So it counts as backend too.
 - A **CI PR still runs the full backend lane**, integration shards too, when it touches `ci.yml`, a
