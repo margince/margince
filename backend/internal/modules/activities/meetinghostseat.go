@@ -19,13 +19,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// organizerBoundSQL is an organizer participant that names a seat.
+const organizerBoundSQL = `op.role = 'organizer' AND op.user_id IS NOT NULL`
+
 // organizerSeatSQL picks, per activity among the ids at the placeholder, the
 // seat its organizer participant is bound to. Capture binds an organizer's
 // address to a seat only when that seat alone proved it, and a meeting two
 // calendars disagree on names nobody.
 const organizerSeatSQL = `SELECT op.activity_id, (array_agg(DISTINCT op.user_id))[1] AS seat
 	  FROM activity_participant op
-	 WHERE op.activity_id = ANY($%d) AND op.role = 'organizer' AND op.user_id IS NOT NULL
+	 WHERE op.activity_id = ANY($%d) AND ` + organizerBoundSQL + `
 	 GROUP BY op.activity_id
 	HAVING count(DISTINCT op.user_id) = 1`
 
@@ -131,5 +134,46 @@ func (s *Store) ClaimOrganizerHostTx(ctx context.Context, tx pgx.Tx, id ids.Acti
 	hostID := openapi_types.UUID(organizer)
 	return true, storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.PublicEventActivityUpdated{
 		ChangedFields: crmcontracts.PublicEventActivityChangedFields{HostUserId: &hostID},
+	})
+}
+
+// calendarSyncedSQL is a meeting a calendar sync created and the app did not
+// book. organizerHostQuery moves some of these rows, once it also finds the
+// organizer's own import. On such a row host_user_id names whose calendar
+// synced it first, often a guest's.
+func calendarSyncedSQL(meeting string) string {
+	return `(` + meeting + `.captured_by LIKE 'connector:%' AND NOT EXISTS (SELECT 1 FROM meeting_invitation synced WHERE synced.activity_id=` + meeting + `.id))`
+}
+
+// organizerSeatOfSQL is the one seat the meeting's organizer is bound to, and
+// NULL when the organizer is outside, unbound, or named two ways.
+func organizerSeatOfSQL(meeting string) string {
+	return `(SELECT (array_agg(DISTINCT op.user_id))[1] FROM activity_participant op
+ WHERE op.activity_id=` + meeting + `.id AND ` + organizerBoundSQL + ` AND ` + auth.ParticipantStandsSQL("op", meeting) + ` HAVING count(DISTINCT op.user_id)=1)`
+}
+
+// meetingHeldBySQL is true when the seat holds the meeting. A synced meeting
+// is held by its organizer. Any other is held by its host, and a booking by the
+// team members whose slots it took as well.
+func meetingHeldBySQL(meeting, seat string) string {
+	return `(CASE WHEN ` + calendarSyncedSQL(meeting) + ` THEN ` + organizerSeatOfSQL(meeting) + `=` + seat + `
+ ELSE ` + meeting + `.host_user_id=` + seat + ` OR ` + seat + `=ANY(coalesce((SELECT held.team_user_ids FROM meeting_invitation held WHERE held.activity_id=` + meeting + `.id), '{}')) END)`
+}
+
+// meetingHolders are the seats that hold the live meeting, as meetingHeldBySQL reads it.
+func meetingHolders(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) ([]ids.UserID, error) {
+	rows, err := tx.Query(ctx, `SELECT holder FROM (
+ SELECT CASE WHEN `+calendarSyncedSQL("m")+` THEN `+organizerSeatOfSQL("m")+` ELSE m.host_user_id END AS holder
+   FROM activity m WHERE m.id=$1 AND m.kind='meeting' AND m.archived_at IS NULL
+ UNION SELECT unnest(mi.team_user_ids) FROM meeting_invitation mi
+   JOIN activity m ON m.id=mi.activity_id AND m.kind='meeting' AND m.archived_at IS NULL WHERE mi.activity_id=$1) h
+ WHERE holder IS NOT NULL ORDER BY holder`, meeting)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ids.UserID, error) {
+		var seat ids.UUID
+		err := row.Scan(&seat)
+		return ids.From[ids.UserKind](seat), err
 	})
 }
