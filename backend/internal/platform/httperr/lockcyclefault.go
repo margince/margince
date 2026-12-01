@@ -9,13 +9,17 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
-// writeContentionCode names the caller's half of a lock cycle: their write met
-// another one at the same moment, and nothing about the request is wrong.
-const writeContentionCode = "write_contention"
+// WriteContentionCode names a write that met concurrent work on the same
+// records. Nothing about the request is wrong, and it can succeed a moment later.
+const WriteContentionCode = "write_contention"
 
 // IdempotencyInProgressCode refuses a retry whose first attempt under the same
 // key is still running. It clears when that attempt settles.
 const IdempotencyInProgressCode = "idempotency_key_in_progress"
+
+// IdempotencyUnavailableCode refuses a call whose idempotency key could not be
+// recorded. The call was not run, so the same call under the same key is safe.
+const IdempotencyUnavailableCode = "idempotency_unavailable"
 
 // lockCycleRetryAfter is the Retry-After, in seconds, a contention refusal
 // carries. The other side of a cycle is a short write that is long finished a
@@ -31,10 +35,28 @@ func lockCycleFault(err error) (Fault, bool) {
 		return Fault{}, false
 	}
 	return Fault{
-		Status: http.StatusServiceUnavailable, Code: writeContentionCode,
+		Status: http.StatusServiceUnavailable, Code: WriteContentionCode,
 		Detail: "this write met a concurrent write to the same records and was rolled back to let the " +
 			"other finish. Nothing in the request is wrong and nothing was written; send it again.",
 		RetryAfterSeconds: lockCycleRetryAfter,
 		InfraCause:        err,
 	}, true
+}
+
+// WriteContention refuses a write that met concurrent work on the same records
+// before it changed anything. detail names the work it met, for the caller.
+func WriteContention(detail string) *DetailedError {
+	return &DetailedError{
+		Status: http.StatusServiceUnavailable, Code: WriteContentionCode, Detail: detail,
+		RetryAfterSeconds: lockCycleRetryAfter,
+	}
+}
+
+// IdempotencyUnavailable refuses a call that asked for at most one run when its
+// key could not be recorded. subject names the call, as the caller knows it.
+func IdempotencyUnavailable(subject string) *DetailedError {
+	return &DetailedError{
+		Status: http.StatusServiceUnavailable, Code: IdempotencyUnavailableCode, RetryAfterSeconds: lockCycleRetryAfter,
+		Detail: subject + " could not be made safe to retry just now, so it was not run; send the identical call again",
+	}
 }
