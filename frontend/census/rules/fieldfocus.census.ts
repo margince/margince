@@ -7,132 +7,258 @@
 
 import {
   alternativesOf,
+  type Chain,
   chain,
-  declaredValues,
-  joined,
   selectorList,
   specificity,
+  splitTopLevel,
   subjectOf,
+  tokensOf,
 } from "../../scripts/lib/css-rules";
 import { rulesIn } from "../../src/testing/css";
 import { type CensusFile, type CensusRule, isAppSheet } from "../tree";
-import {
-  fieldCorpus,
-  fieldPainter,
-  fieldsOf,
-  loose,
-  runsEndingAt,
-} from "./fieldedge.census";
+import { fieldCorpus, fieldPainter, fieldsOf } from "./fieldedge.census";
 
-const RING = /^var\(--focus-ring(?:-forced)?\)$/;
 const FOCUS = /:focus(?:-visible|-within)?(?![\w-])/;
 const NEGATED = /:not\((?:[^()]|\([^()]*\))*\)/g;
+const HAS = /:has\(((?:[^()]|\([^()]*\))*)\)/g;
 // What a focus rule adds to the box it lights, taken off to name that box.
 const STATE = /:not\(:focus[\w-]*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
-const FORCED = /forced-colors\s*:\s*active/;
-// A frame lit by the focus of a box inside it.
-const LIT_FROM_WITHIN = /:focus-within|:has\([^)]*:focus/;
+// Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
+const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
+const GLOBAL = /^(?:initial|unset|revert|revert-layer)$/;
+const STYLES =
+  /^(?:none|hidden|auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
+const DRAWN = /^(?:auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
+const ZERO = /^[+-]?(?:0+(?:\.0*)?|\.0+)[a-z]*$/;
+const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
+const IMPORTANT = /!\s*important\s*$/i;
+const ENTRY_TAG = /^(?:input|textarea|select)$/;
+const NAMES_A_BOX = /^[.#[a-zA-Z]/;
+
+/** The outline a rule leaves, read from its declarations in order. */
+type Outline = { style?: string; width?: string; important: boolean };
 
 type Placed = {
   rel: string;
   line: number;
   alternative: string;
-  /** The box the rule paints, its focus and pseudo-elements taken off. */
-  box: string;
+  /** The box the rule paints, its focus, its focus `:has()` and pseudo-elements taken off. */
+  box: Chain;
   conditions: readonly string[];
+  outline: Outline;
+  /** Lit while focus is anywhere inside it. */
+  within: boolean;
+  /** The box a focus `:has()` waits on, when the ring is lit by one. */
+  target?: string;
 };
 
-const valuesOf = (body: string, property: string) =>
-  declaredValues(body, property).map((value) =>
-    value.replace(/\s*!important$/, ""),
-  );
+type Drawn = Pick<Outline, "style" | "width">;
 
-const turnsOutlineOff = (body: string) =>
-  valuesOf(body, "outline").some((value) =>
-    /^(?:none|0(?:px)?)$/.test(value),
-  ) ||
-  valuesOf(body, "outline-style").some((value) =>
-    /^(?:none|hidden)$/.test(value),
-  ) ||
-  valuesOf(body, "outline-width").some((value) => /^0(?:px)?$/.test(value));
-
-const drawsRing = (body: string, alternative: string) =>
-  valuesOf(body, "outline").some((value) => RING.test(value)) &&
-  FOCUS.test(subjectOf(alternative).replace(NEGATED, ""));
-
-function boxOf(alternative: string): string {
-  const { compounds, combinators } = chain(alternative.replace(STATE, ""));
-  return compounds.length === 0 ? "*" : joined({ compounds, combinators });
+// A shorthand resets the style and width it leaves out. A style a variable may
+// hold is unknown, so it neither turns the outline off nor draws one.
+function shorthand(value: string): Drawn {
+  if (GLOBAL.test(value)) return { style: "none" };
+  if (RING_TOKEN.test(value)) return { style: "solid", width: "2px" };
+  const tokens = splitTopLevel(value, " ");
+  const style = tokens.find((token) => STYLES.test(token));
+  return {
+    style: style ?? (value.includes("var(") ? "?" : "none"),
+    width: tokens.find((token) =>
+      /^[\d.+-]|^(?:thin|medium|thick)$/.test(token),
+    ),
+  };
 }
 
-// The runs naming a box the field sits inside. They stop at a `+` or `~`,
-// which names a box beside the field rather than round it.
-function framesOf(box: string): string[] {
-  const { compounds, combinators } = chain(box);
-  const out: string[] = [];
-  for (let at = compounds.length - 2; at >= 0; at -= 1) {
-    if (![" ", ">"].includes(combinators[at])) break;
-    out.push(...runsEndingAt(box, at));
+function declared(
+  property: string,
+  value: string,
+  before: Drawn,
+): Drawn | undefined {
+  const reset = GLOBAL.test(value);
+  if (property === "outline") return shorthand(value);
+  if (property === "outline-style")
+    return { ...before, style: reset ? "none" : value };
+  if (property === "outline-width")
+    return { ...before, width: reset ? "medium" : value };
+  return property === "all" && reset ? { style: "none" } : undefined;
+}
+
+function outlineOf(body: string): Outline | undefined {
+  let outline: Outline | undefined;
+  for (const declaration of splitTopLevel(body, ";")) {
+    const at = declaration.indexOf(":");
+    if (at < 0) continue;
+    const raw = declaration.slice(at + 1).trim();
+    const set = declared(
+      declaration.slice(0, at).trim().toLowerCase(),
+      raw.replace(IMPORTANT, "").trim().toLowerCase(),
+      { style: outline?.style, width: outline?.width },
+    );
+    if (set === undefined) continue;
+    outline = {
+      ...set,
+      important: (outline?.important ?? false) || IMPORTANT.test(raw),
+    };
+  }
+  return outline;
+}
+
+const zeroWide = ({ width }: Outline) =>
+  width !== undefined && ZERO.test(width);
+const turnsOff = (outline: Outline) =>
+  outline.style === "none" || outline.style === "hidden" || zeroWide(outline);
+const draws = (outline: Outline) =>
+  outline.style !== undefined &&
+  DRAWN.test(outline.style) &&
+  !zeroWide(outline);
+
+const simples = (compound: string) =>
+  tokensOf(compound)
+    .map((token) => token.text.trim())
+    .filter((text) => text !== "" && text !== "*");
+
+// A compound matches every box that carries all its simple selectors. A field
+// class is written only on a field, so it stands in for the field's element.
+function covers(general: string, specific: string): boolean {
+  const own = simples(specific);
+  const typed = own.some((text) => /^[a-zA-Z]/.test(text));
+  return simples(general).every(
+    (text) => own.includes(text) || (ENTRY_TAG.test(text) && !typed),
+  );
+}
+
+// Where a ring compound one step left of `at` sits in the off chain. A
+// descendant step may skip ancestors; a child or sibling step may not.
+function stepLeft(
+  combinator: string,
+  compound: string,
+  off: Chain,
+  at: number,
+): number | undefined {
+  if (combinator !== " ") {
+    const near = at - 1;
+    const held =
+      near >= 0 &&
+      off.combinators[near] === combinator &&
+      covers(compound, off.compounds[near]);
+    return held ? near : undefined;
+  }
+  for (let index = at - 1; index >= 0; index -= 1) {
+    if (![" ", ">"].includes(off.combinators[index])) return undefined;
+    if (covers(compound, off.compounds[index])) return index;
+  }
+  return undefined;
+}
+
+// Whether `ring` matches the box at compound `end` of `off`, read right to left.
+function matches(ring: Chain, off: Chain, end: number): boolean {
+  const last = ring.compounds.length - 1;
+  if (!covers(ring.compounds[last], off.compounds[end])) return false;
+  let at: number | undefined = end;
+  for (let step = last - 1; step >= 0 && at !== undefined; step -= 1) {
+    at = stepLeft(ring.combinators[step], ring.compounds[step], off, at);
+  }
+  return at !== undefined;
+}
+
+// The compounds that hold the field: every one up to a `+` or `~`, which names
+// a box beside the field rather than round it.
+function holders(off: Chain): number[] {
+  const out: number[] = [];
+  for (let at = off.compounds.length - 2; at >= 0; at -= 1) {
+    if (![" ", ">"].includes(off.combinators[at])) break;
+    out.push(at);
   }
   return out;
 }
 
-// A ring for the field's own box has to win the cascade over the rule that
-// turns it off. Across two sheets a tie falls to bundle order, which is no promise.
-const outranks = (ring: Placed, off: Placed) => {
+// A ring on the field's own box has to win the cascade over the rule that turns
+// it off. Across two sheets a tie falls to bundle order, which is no promise.
+function outranks(ring: Placed, off: Placed): boolean {
+  if (ring.outline.important !== off.outline.important) {
+    return ring.outline.important;
+  }
   const ringWeight = specificity(ring.alternative);
   const offWeight = specificity(off.alternative);
   return (
     ringWeight > offWeight ||
     (ringWeight === offWeight && ring.rel === off.rel && ring.line > off.line)
   );
-};
-
-function answers(ring: Placed, off: Placed): boolean {
-  if (
-    !ring.conditions.every(
-      (at) => FORCED.test(at) || off.conditions.includes(at),
-    )
-  ) {
-    return false;
-  }
-  const named = (runs: readonly string[]) =>
-    runs.some((run) => run === ring.box || loose(run) === ring.box);
-  const own = runsEndingAt(off.box, chain(off.box).compounds.length - 1);
-  return (
-    (named(own) && outranks(ring, off)) ||
-    (LIT_FROM_WITHIN.test(subjectOf(ring.alternative)) &&
-      named(framesOf(off.box)))
-  );
 }
 
-function placed(sheets: readonly CensusFile[]) {
+function answers(ring: Placed, off: Placed): boolean {
+  const applies = ring.conditions.every(
+    (at) => FORCED_ONLY.test(at) || off.conditions.includes(at),
+  );
+  if (!applies) return false;
+  const last = off.box.compounds.length - 1;
+  if (!ring.target && matches(ring.box, off.box, last) && outranks(ring, off)) {
+    return true;
+  }
+  const lit =
+    ring.within ||
+    (ring.target !== undefined && covers(ring.target, off.box.compounds[last]));
+  return lit && holders(off.box).some((at) => matches(ring.box, off.box, at));
+}
+
+// The box a rule paints, and what in a focus `:has()` it waits on.
+function boxOf(alternative: string): Pick<Placed, "box" | "target"> {
+  let target: string | undefined;
+  const bare = alternative.replace(HAS, (whole, inner: string) => {
+    if (!FOCUS.test(inner)) return whole;
+    const focused = selectorList(inner).find((one) => FOCUS.test(one)) ?? inner;
+    target = subjectOf(focused.replace(/^\s*[>+~]\s*/, "")).replace(STATE, "");
+    return "";
+  });
+  const box = chain(bare.replace(STATE, "").trim() || "*");
+  return { box, target };
+}
+
+function placedRules(sheets: readonly CensusFile[]) {
   const offs: Placed[] = [];
   const rings: Placed[] = [];
   for (const sheet of sheets) {
     for (const rule of rulesIn(sheet.text)) {
+      const outline = outlineOf(rule.body);
+      if (outline === undefined) continue;
       for (const alternative of selectorList(rule.selector).flatMap(
         alternativesOf,
       )) {
-        const at = {
+        const subject = subjectOf(alternative).replace(NEGATED, "");
+        const at: Placed = {
           rel: sheet.rel,
           line: rule.line,
           alternative,
-          box: boxOf(alternative),
+          ...boxOf(alternative),
           conditions: rule.conditions,
+          outline,
+          within: /:focus-within/.test(subject),
         };
-        if (turnsOutlineOff(rule.body)) offs.push(at);
-        if (drawsRing(rule.body, alternative)) rings.push(at);
+        if (turnsOff(outline)) offs.push(at);
+        if (draws(outline) && (FOCUS.test(subject) || at.target))
+          rings.push(at);
       }
     }
   }
   return { offs, rings };
 }
 
+// A subject with no class, id, attribute or element paints every box, fields too.
+const paintsAnyBox = (alternative: string) =>
+  !simples(subjectOf(alternative).replace(NEGATED, "").replace(STATE, "")).some(
+    (text) => NAMES_A_BOX.test(text),
+  );
+
 const fieldsTurnedOff = (corpus: readonly CensusFile[]) => {
-  const { offs, rings } = placed(corpus.filter(isAppSheet));
+  const { offs, rings } = placedRules(corpus.filter(isAppSheet));
   const paintsField = fieldPainter(fieldsOf(corpus));
-  return { offs: offs.filter((off) => paintsField(off.alternative)), rings };
+  return {
+    offs: offs.filter(
+      (off) => paintsField(off.alternative) || paintsAnyBox(off.alternative),
+    ),
+    rings,
+  };
 };
 
 export const rule: CensusRule = {

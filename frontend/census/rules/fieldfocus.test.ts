@@ -123,6 +123,114 @@ describe("a text field's focus in forced-colors mode", () => {
     ).toEqual([unanswered(1, ".row textarea"), unanswered(2, ".editor")]);
   });
 
+  it("answers an important rule that turns the outline off only with an important ring", () => {
+    const off = ".box { outline: none !important; }";
+    expect(findings([off, `.box:focus { ${RING} }`])).toEqual([
+      unanswered(1, ".box"),
+    ]);
+    expect(
+      findings([
+        off,
+        ".box:focus { outline: var(--focus-ring-forced) !important; }",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("counts no ring under a query that negates or widens forced colors", () => {
+    for (const query of [
+      "not (forced-colors: active)",
+      "(forced-colors: active), print",
+      "(forced-colors: active) and (pointer: coarse)",
+    ]) {
+      expect(
+        findings([
+          ".box { outline: none; }",
+          `@media ${query} { .box:focus { ${RING} } }`,
+        ]),
+      ).toEqual([unanswered(1, ".box")]);
+    }
+  });
+
+  it("reads every spelling that leaves the outline off", () => {
+    const spellings = [
+      "outline: 0 none;",
+      "outline: none transparent;",
+      "outline: 0 solid;",
+      "outline: 2px;",
+      "outline: NONE;",
+      "outline-width: 0rem;",
+      "outline-style: hidden;",
+      "outline: initial;",
+      "outline: unset;",
+      "outline: revert;",
+      "all: unset;",
+      "all: revert;",
+    ];
+    for (const spelling of spellings) {
+      expect(findings([`.box { ${spelling} }`])).toEqual([
+        unanswered(1, ".box"),
+      ]);
+    }
+  });
+
+  it("passes a frame lit by a focus `:has()` on the field, and not on another box", () => {
+    const off = ".frame .inner { outline: none; }";
+    expect(findings([off, `.frame:has(.inner:focus) { ${RING} }`])).toEqual([]);
+    expect(findings([off, `.frame:has(.tile:focus) { ${RING} }`])).toEqual([
+      unanswered(1, ".frame .inner"),
+    ]);
+  });
+
+  it("matches a ring on a compound the field's own box carries", () => {
+    expect(
+      findings(["input.box { outline: none; }", `.box:focus { ${RING} }`]),
+    ).toEqual([]);
+    expect(
+      findings([".box { outline: none; }", `input.box:focus { ${RING} }`]),
+    ).toEqual([]);
+    expect(
+      findings([".box { outline: none; }", `.box.tile:focus { ${RING} }`]),
+    ).toEqual([unanswered(1, ".box")]);
+  });
+
+  it("reads a field by its attribute, through `:not()`, and in a rule for every box", () => {
+    expect(
+      findings([
+        "[contenteditable] { outline: none; }",
+        '[role="textbox"] { outline: none; }',
+        'input:not([type="checkbox"]) { outline: none; }',
+        "*:focus { outline: none; }",
+        ":focus { outline: none; }",
+        '[contenteditable="false"] { outline: none; }',
+      ]),
+    ).toEqual([
+      unanswered(1, "[contenteditable]"),
+      unanswered(2, '[role="textbox"]'),
+      unanswered(3, 'input:not([type="checkbox"])'),
+      unanswered(4, "*:focus"),
+      unanswered(5, ":focus"),
+    ]);
+  });
+
+  it("takes a ring token with a fallback, or the outline written as longhands", () => {
+    const off = ".box { outline: none; }";
+    expect(
+      findings([
+        off,
+        ".box:focus { outline: var(--focus-ring-forced, 2px solid transparent); }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([
+        off,
+        ".box:focus { outline-style: solid; outline-width: 2px; outline-color: transparent; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([off, ".box:focus { outline-style: solid; outline-width: 0; }"]),
+    ).toEqual([unanswered(1, ".box"), unanswered(2, ".box:focus")]);
+  });
+
   it("fails its floor on a tree with too few fields to read", () => {
     const tree = treeOf(planted([".box { outline: none; }"]));
     expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([

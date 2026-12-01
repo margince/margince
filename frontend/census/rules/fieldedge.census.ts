@@ -40,6 +40,8 @@ const ENTRY_TAGS = new Set(["input", "textarea", "select"]);
 const TOGGLE_TYPES = ["checkbox", "radio", "range", "file", "color", "hidden"];
 const TOGGLE = new RegExp(`\\[type=["']?(?:${TOGGLE_TYPES.join("|")})`);
 const ENTRY_ELEMENT = /^(?:input|textarea|select)(?![\w-])/;
+const EDITABLE_ATTRIBUTE =
+  /\[\s*(?:contenteditable(?!\s*=\s*["']?false)|role\s*=\s*["']?textbox)/i;
 // `:focus` and `:focus-within` light a field whenever the caret is in it.
 // A rule that answers only `:focus-visible` is a control taking the keyboard.
 const CARET_FOCUS = /:focus(?:-within)?(?![\w-])/;
@@ -85,7 +87,7 @@ const atRest = (subject: string) =>
 
 // Every run of a selector's compounds that ends at compound `end`, written
 // back with its combinators, to match against a frame's whole selector.
-export const runsEndingAt = (selector: string, end: number) => {
+const runsEndingAt = (selector: string, end: number) => {
   const { compounds: parts, combinators: links } = chain(selector);
   return parts.slice(0, end + 1).map((_, start) =>
     joined({
@@ -98,7 +100,7 @@ const wholeRun = (selector: string) =>
   runsEndingAt(selector, compounds(selector).length - 1)[0];
 // A run read with child steps as descendant steps. Only the run side is
 // loosened, so a frame lit for a child step never excuses a descendant.
-export const loose = (selector: string) => selector.replaceAll(" > ", " ");
+const loose = (selector: string) => selector.replaceAll(" > ", " ");
 
 type Frames = {
   /** Classes a field carries wherever it is written. */
@@ -452,8 +454,10 @@ export function fieldPainter({ fields, framed }: Omit<Frames, "rows">) {
   const litInContext = new Set([...framed].map(loose));
   return (alternative: string) => {
     const subject = subjectOf(alternative);
+    const written = subject.replace(NEGATED, "");
     return (
-      (ENTRY_ELEMENT.test(subject) && !TOGGLE.test(subject)) ||
+      ((ENTRY_ELEMENT.test(written) || EDITABLE_ATTRIBUTE.test(written)) &&
+        !TOGGLE.test(written)) ||
       ownClasses(subject).some((name) => fields.has(name)) ||
       litInContext.has(loose(wholeRun(alternative)))
     );
