@@ -48,6 +48,7 @@ function mount(
   profile: Partial<Profile> = {},
   overrides: RouteMap = {},
   part: MeetingsPart = "links",
+  locale: "en" | "de" = "en",
 ) {
   const start: Profile = {
     ...bookingProfile,
@@ -81,7 +82,7 @@ function mount(
     ...overrides,
   });
   render(
-    <StoryProviders>
+    <StoryProviders locale={locale}>
       <ToastProvider>
         <SavePageProvider>
           <MeetingSettings part={part} />
@@ -178,6 +179,36 @@ it("uses the only connected calendar, saves it with the calendars that block tim
     calendar_id: "work",
     enabled: true,
   });
+});
+
+it("takes bookings in German once the offered calendar is saved, under the account's name", async () => {
+  const user = userEvent.setup();
+  const server = mount({}, {}, "links", "de");
+  const accept = await screen.findByRole("switch", {
+    name: "Buchungen annehmen",
+  });
+  expect(accept).toHaveProperty("disabled", true);
+  const offered = await screen.findByRole("region", {
+    name: "Speichere, um diese Werte zu übernehmen.",
+  });
+  await user.click(within(offered).getByRole("button", { name: "Speichern" }));
+  await waitFor(() => expect(accept).toHaveProperty("disabled", false));
+  await user.click(accept);
+  await waitFor(() => expect(server.profileWrites).toHaveLength(2));
+  expect(server.profileWrites[1]).toMatchObject({
+    provider: "gcal",
+    enabled: true,
+    host_name: bookingProfile.host_name,
+  });
+});
+
+it("names the host in German from their account", async () => {
+  mount({}, {}, "guests", "de");
+  expect(
+    await screen.findByText(
+      `${bookingProfile.host_name}, aus deinem Nutzerkonto.`,
+    ),
+  ).toBeTruthy();
 });
 
 it("offers a provider choice only when both calendars are connected", async () => {
