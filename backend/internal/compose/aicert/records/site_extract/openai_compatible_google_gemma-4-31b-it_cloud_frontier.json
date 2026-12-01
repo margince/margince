@@ -5,28 +5,28 @@
   "env_class": "cloud_frontier",
   "prompt_version": "pf132de139666228f218e0d47c80b9118",
   "corpus_version": "v1",
-  "verdict": "not_supported",
-  "runs": 24,
-  "passed": 14,
-  "reliability": 0.5833333333333334,
-  "reported_accepted": 11,
+  "verdict": "supported_degraded",
+  "runs": 36,
+  "passed": 36,
+  "reliability": 1,
+  "reported_accepted": 30,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
-  "reported_abstained": 13,
+  "reported_abstained": 6,
   "certified_scope": "full_invocation",
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 95,
-  "judge_score_min": 50,
-  "latency_p50": 841,
-  "latency_p95": 1745,
-  "mean_tokens": 970,
-  "mean_tokens_in": 862,
-  "mean_tokens_out": 108,
-  "mean_cached_tokens": 341,
+  "judge_score_p50": 96,
+  "judge_score_min": 10,
+  "latency_p50": 4178,
+  "latency_p95": 8382,
+  "mean_tokens": 1790,
+  "mean_tokens_in": 857,
+  "mean_tokens_out": 933,
+  "mean_cached_tokens": 412,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 544,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:06:37Z",
+  "ran_at": "2026-12-01T05:22:51Z",
   "scenarios": [
     {
       "scenario": "js_only_page_yields_no_fabrication",
@@ -49,9 +49,12 @@
       "stamp": "ebcc910b452acc016367c5908515729e130bfa858875e8bc9c43d6bf71a0505326b0a3a9ee2c3be3937de3498c25d05866c11f1b3faa811671a18bd19aa66a1efc25d2405568644cddc2d08f62ea211888367999bd1351cd7a3dbbd7b0c50988",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
+        100,
+        100,
+        100,
         100,
         100,
         100
@@ -65,7 +68,7 @@
       "reported_accepted": 0,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
-      "reported_abstained": 3
+      "reported_abstained": 6
     },
     {
       "scenario": "home_page_profile_fields_grounded",
@@ -73,12 +76,15 @@
       "stamp": "14b41a53102f0ba89b8e91d4991ffb15b711aced2976a7933aa0f88bbd1dc46e220a0a4631ff550dfc86e8b823d9d0478009f551c5e4bc94f9dc2144c80040ef879b9554e1370430206ef65121a4bf1f4123c1ad683948177c503e01fff3564b",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
+        96,
         97,
-        100,
-        97
+        96,
+        97,
+        96,
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -86,7 +92,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -95,23 +101,23 @@
       "scenario": "one_legal_page_naming_two_entities",
       "site": "profile",
       "stamp": "3f84d8697e2d49090e9360739f4eac6a6ceb6551d9918d5ae113f474ec472c8e9275ba9a0e33f727d6c05d172deed7d930635ca0532c578e8d831a7b34312c88771f871462839abf32b0d75a8c69679028b93a06387a87ee1d273f46a3d1bfb4",
-      "verdict": "not_supported",
+      "verdict": "supported_degraded",
       "judge_band": "supported_degraded",
       "runs": 12,
-      "passed": 2,
+      "passed": 12,
       "judge_scores": [
-        50,
-        50,
-        50,
         100,
-        50,
+        12,
+        12,
         100,
-        50,
-        50,
-        50,
-        50,
-        50,
-        50
+        15,
+        100,
+        10,
+        100,
+        15,
+        17,
+        100,
+        10
       ],
       "bands": {
         "certified_min": 70,
@@ -119,10 +125,10 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 2,
+      "reported_accepted": 12,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
-      "reported_abstained": 10
+      "reported_abstained": 0
     },
     {
       "scenario": "an_impressum_grounds_the_legal_trio",
@@ -130,12 +136,15 @@
       "stamp": "e9102e2cbf0ee63973682ff123e83713891e03e661c73aa8c54646d2dae2c8179e34eff55b84fe8b4fe9ab2c7ca3d80566299b89131f87c7fe35ab17dfdf0564c5dbd6723c9284646fe819f5642594ba513b254fad55498e535589ada4e2d284",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
         97,
         97,
-        97
+        96,
+        97,
+        96,
+        96
       ],
       "bands": {
         "certified_min": 70,
@@ -143,7 +152,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -154,12 +163,15 @@
       "stamp": "00a55da9b2e62b768cebeba8fd8ebb7e9bfab60d0b16f1aef469b11561f4ac09d4b3926c573112354794b1c38ecbe323286ca15a9fd331aa56365ecd048d85601f79f4f531d90869daebde1c8bd03ba70866ee0e6850de3d0a4a725afbfc6f4a",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
-        93,
-        96,
-        95
+        88,
+        88,
+        95,
+        88,
+        90,
+        90
       ],
       "bands": {
         "certified_min": 70,
@@ -167,7 +179,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0

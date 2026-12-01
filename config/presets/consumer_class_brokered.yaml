@@ -107,6 +107,14 @@ seeds:
             # Keeps a structured-output or tool request away from a host that
             # cannot honour it: some hosts of these ids serve no tools.
             require_parameters: true
+          # Thinking on. The broker lists these models with reasoning off by
+          # default, so without this block no task's thinking floor reaches
+          # them. Measured both ways on every task: on is better on most, and
+          # worse where a reply must keep record references out of its text
+          # (deal_health) or match an author's style (voice_build). It costs
+          # about twice as much per call and answers more slowly.
+          reasoning:
+            effort: medium
       # cheap_cloud leads 17 tasks, and one of them is agent_loop — a cumulative
       # reason-act window fed 7 tools. TOOL CALLING is therefore this tier's
       # hard requirement, not a nicety, and it is the thing to watch in the
