@@ -97,3 +97,24 @@ func TestStatedMarksTheGermanArticleAsWeak(t *testing.T) {
 		t.Errorf("a compound is %v, want one strong count", facts)
 	}
 }
+
+func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		lang textlang.Lang
+		want int
+	}{
+		{"We don't accept it, and we won’t.", textlang.English, 2},
+		{"Nobody has anything. Neither of us.", textlang.English, 2},
+		{"We accept the offer.", textlang.English, 0},
+		{"Wir nehmen das nicht an, ohne keinen Grund.", textlang.German, 3},
+		{"Chúng tôi không biết, chưa gửi. Đừng gọi.", textlang.Vietnamese, 3},
+		{"khong chua chang", textlang.Vietnamese, 3},
+		{"Gửi cho tôi", textlang.Vietnamese, 0},
+		{"nicht", textlang.Unknown, 1},
+	} {
+		if got := Negations(tc.text, tc.lang); got != tc.want {
+			t.Errorf("Negations(%q, %q) = %d, want %d", tc.text, tc.lang, got, tc.want)
+		}
+	}
+}
