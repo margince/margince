@@ -2,15 +2,26 @@
 // is a script that talks to git and a browser as it loads.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { UNROUTED_WARNING } from "../src/testing/unrouted-session.ts";
 import { stable } from "./lib/stable.mjs";
-import { FAILURE_EVENTS, outcomeErrors } from "./lib/story-outcome.mjs";
+import {
+  FAILURE_EVENTS,
+  outcomeErrors,
+  storyErrors,
+} from "./lib/story-outcome.mjs";
 import { openPage, unroutedHints } from "./lib/uat-page.mjs";
-import { startupModules } from "./lib/uat-entry.mjs";
+import { entryModule, startupModules } from "./lib/uat-entry.mjs";
 import {
   baseRefFor,
   changesSince,
@@ -18,6 +29,7 @@ import {
   scopeFor,
   storiesInScope,
   uatVerdict,
+  unrenderedStoryFiles,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
 import {
@@ -77,6 +89,11 @@ describe("scopeFor", () => {
     expect(scopeFor(["node", "fe-uat.mjs", "--allow-missing"])).toBe("diff");
     expect(scopeFor(["node", "fe-uat.mjs", "--all-stories"])).toBe("all");
   });
+  it("keeps to the diff's reach under --diff-only, and never narrows --all-stories", () => {
+    const config = ["frontend/.storybook/preview.tsx"];
+    expect(scopeFor(["--diff-only"], config)).toBe("diff");
+    expect(scopeFor(["--diff-only", "--all-stories"], config)).toBe("all");
+  });
 });
 
 describe("startupModules", () => {
@@ -107,6 +124,47 @@ describe("startupModules", () => {
         (_file, specifier) => specifier.slice(2) + ".tsx",
       ),
     ]).toEqual(["bootstrap.ts"]);
+  });
+});
+
+describe("entryModule", () => {
+  const treeWith = (html) => {
+    const root = mkdtempSync(join(tmpdir(), "fe-uat-entry-"));
+    mkdirSync(join(root, "frontend/src"), { recursive: true });
+    writeFileSync(join(root, "frontend/src/main.tsx"), "");
+    writeFileSync(join(root, "frontend/index.html"), html);
+    writeFileSync(join(root, "outside.tsx"), "");
+    symlinkSync(join(root, "outside.tsx"), join(root, "frontend/src/link.tsx"));
+    return root;
+  };
+
+  it("reads a module script whose attributes are unquoted or in any order", () => {
+    for (const tag of [
+      "<script type=module src=/src/main.tsx></script>",
+      "<script src='/src/main.tsx' type=\"module\"></script>",
+    ]) {
+      const root = treeWith(tag);
+      expect(entryModule(root)).toBe("frontend/src/main.tsx");
+      rmSync(root, { recursive: true });
+    }
+  });
+
+  it("names no entry from a commented-out tag, a URL off the tree or a missing file", () => {
+    for (const html of [
+      '<!-- <script type="module" src="/src/main.tsx"></script> -->',
+      '<script type="module" src="//cdn.example/src/main.tsx"></script>',
+      '<script type="module" src="/src/main.tsx?v=1"></script>',
+      '<script type="module" src="/src/gone.tsx"></script>',
+      '<script data-type="module" src="/src/main.tsx"></script>',
+      '<script type="module" src="/src"></script>',
+      '<script type="module" src="/"></script>',
+      '<script type="module" src="/../outside.tsx"></script>',
+      '<script type="module" src="/src/link.tsx"></script>',
+    ]) {
+      const root = treeWith(html);
+      expect(entryModule(root)).toBeNull();
+      rmSync(root, { recursive: true });
+    }
   });
 });
 
@@ -186,6 +244,15 @@ describe("uatVerdict", () => {
       ).toBe(false);
     },
   );
+
+  it("fails a reached story file that rendered no story, allowMissing or not", () => {
+    const unrendered = ["frontend/src/x.stories.tsx"];
+    for (const allowMissing of [true, false]) {
+      expect(
+        uatVerdict({ ...clean, scope: "diff", allowMissing, unrendered }).pass,
+      ).toBe(false);
+    }
+  });
 
   it("fails a story that did not render clean", () => {
     expect(
@@ -822,5 +889,73 @@ describe("openPage", () => {
     expect(closed).toEqual([]);
     await openPage(browser, lane);
     expect(closed).toEqual(["crashed"]);
+  });
+});
+
+describe("unrenderedStoryFiles", () => {
+  const fanOut = new Map([
+    ["frontend/src/a.tsx", ["frontend/src/a.stories.tsx"]],
+    [
+      "frontend/src/b.tsx",
+      ["frontend/src/a.stories.tsx", "frontend/src/b.stories.tsx"],
+    ],
+  ]);
+
+  it("names a reached story file the run selected no story from, once", () => {
+    expect(
+      unrenderedStoryFiles(fanOut, [{ importPath: "./src/a.stories.tsx" }]),
+    ).toEqual(["frontend/src/b.stories.tsx"]);
+  });
+
+  it("names nothing when every reached file has a story to render", () => {
+    expect(
+      unrenderedStoryFiles(fanOut, [
+        { importPath: "./src/a.stories.tsx" },
+        { importPath: "./src/b.stories.tsx" },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("storyErrors", () => {
+  const threw = {
+    ...quiet,
+    playFunctionThrewException: [{ name: "Error", message: "planted" }],
+  };
+
+  it("fails a play that threw in a story tagged to expect console errors", () => {
+    expect(
+      storyErrors({
+        pageErrors: [],
+        consoleErrors: ["the boundary caught it"],
+        expectsConsoleError: true,
+        outcome: threw,
+      }),
+    ).toEqual(["play() threw Error: planted"]);
+  });
+
+  it("keeps console errors for an untagged story, and reads no outcome that never settled", () => {
+    expect(
+      storyErrors({
+        pageErrors: ["TypeError: x"],
+        consoleErrors: ["boom"],
+        expectsConsoleError: false,
+        outcome: null,
+      }),
+    ).toEqual(["TypeError: x", "boom"]);
+  });
+});
+
+// A fan-out that loses a story file leaves its component missing, so the job
+// that reports on a pull request must not excuse a missing story.
+describe("make fe-plays", () => {
+  it("runs fe-uat without --allow-missing", () => {
+    const makefile = readFileSync(
+      new URL("../../Makefile", import.meta.url),
+      "utf8",
+    );
+    const recipe = /^fe-plays:\n((?:\t.*\n)+)/m.exec(makefile)?.[1];
+    expect(recipe).toContain("scripts/fe-uat.mjs");
+    expect(recipe).not.toContain("--allow-missing");
   });
 });

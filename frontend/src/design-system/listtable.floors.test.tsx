@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { stubFontSet } from "./fontsloaded-testing";
 import { CellStrip, type ListColumn, ListTable } from "./listtable";
 import { columns, type Row, testRows } from "./listtable.testkit";
 
@@ -135,12 +136,12 @@ describe("a numeric column's floor", () => {
   });
 });
 
-/** Each word of a header inks `PER_CHARACTER` a letter, on one line. */
-function laidOutHeaders() {
+/** Each word of a header inks `perCharacter()` a letter, on one line. */
+function laidOutHeaders(perCharacter = () => PER_CHARACTER) {
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,
     value(this: Range): DOMRect[] {
-      const width = this.toString().length * PER_CHARACTER;
+      const width = this.toString().length * perCharacter();
       return [
         {
           ...{ x: 0, y: 0, top: 0, left: 0, width, height: 16 },
@@ -184,6 +185,45 @@ describe("a header's floor", () => {
     rerender(table(testRows(1), titled("Referring partner")));
 
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("120px"));
+  });
+
+  it("widens a column to a header word a late font draws wider", async () => {
+    const { land } = stubFontSet();
+    let perCharacter = PER_CHARACTER;
+    laidOutHeaders(() => perCharacter);
+    const word = "Partnerunternehmen";
+    const { container } = render(table(testRows(1), titled(word)));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThanOrEqual(word.length * PER_CHARACTER),
+    );
+
+    perCharacter = 2 * PER_CHARACTER;
+    land();
+
+    expect(
+      Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+    ).toBeGreaterThanOrEqual(word.length * perCharacter);
+  });
+
+  it("reads no header once the table is gone and a font lands", async () => {
+    const { land } = stubFontSet();
+    let reads = 0;
+    laidOutHeaders(() => {
+      reads += 1;
+      return PER_CHARACTER;
+    });
+    const { unmount } = render(
+      table(testRows(1), titled("Partnerunternehmen")),
+    );
+    await waitFor(() => expect(reads).toBeGreaterThan(0));
+
+    unmount();
+    reads = 0;
+    land();
+
+    expect(reads).toBe(0);
   });
 
   it("leaves a column whose header words fit at its minimum", async () => {

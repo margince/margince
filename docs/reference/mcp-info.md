@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 245.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64323 |
+| Approx. wire tokens | 64320 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -110,7 +110,7 @@ descriptions and input schemas are what each step pays for.
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1482 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
 | [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
-| [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 695 |
+| [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
 | [`whoami`](#whoami) | Who this passport acts for | yes |  | 127 |
 
 ## Resources
@@ -10610,7 +10610,7 @@ Renders its result in [`ui://margince/update.html`](#update_view), visible to `m
       "type": "string"
     },
     "if_version": {
-      "description": "Optimistic-concurrency guard: the last-seen record version",
+      "description": "Concurrency guard: the record version last read",
       "type": "integer"
     },
     "record_type": {

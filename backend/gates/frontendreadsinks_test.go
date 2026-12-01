@@ -6,6 +6,7 @@
 package gates
 
 import (
+	"fmt"
 	"path"
 	"regexp"
 	"slices"
@@ -13,13 +14,21 @@ import (
 )
 
 var (
-	fsReads      = []string{"readFileSync", "readFile", "existsSync", "statSync", "lstatSync", "createReadStream", "readdirSync", "readdir", "opendirSync", "globSync", "globbySync", "glob", "globby", "fastGlob", "fg"}
-	moduleCalls  = []string{"import", "require", "mock", "importActual"}
-	processCalls = []string{"execFileSync", "execFile", "spawnSync", "spawn", "execSync", "exec", "execaSync", "execa"}
+	fsReads = []string{"readFileSync", "readFile", "existsSync", "statSync", "lstatSync", "createReadStream", "readdirSync", "readdir", "opendirSync", "globSync", "globbySync", "glob", "globby", "fastGlob", "fg"}
+	// fsWrites take the path they write or remove first. Any other function of an
+	// fs module reads it.
+	fsWrites = []string{"writeFileSync", "writeFile", "appendFileSync", "appendFile", "mkdirSync", "mkdir", "mkdtempSync", "mkdtemp",
+		"rmSync", "rm", "rmdirSync", "rmdir", "unlinkSync", "unlink", "symlinkSync", "symlink", "chmodSync", "chmod",
+		"utimesSync", "utimes", "truncateSync", "truncate", "createWriteStream", "writeSync", "write", "closeSync", "close"}
+	fsModules    = []string{"fs", "node:fs", "fs/promises", "node:fs/promises"}
+	moduleCalls  = []string{"import", "require", "mock", "importActual", "require.resolve", "import.meta.resolve", "Worker"}
+	processCalls = []string{"execFileSync", "execFile", "spawnSync", "spawn", "execSync", "exec", "execaSync", "execa", "execaCommand", "execaCommandSync", "fork"}
+	// commandStrings take one string a shell splits into words.
+	commandStrings = []string{"execSync", "exec", "execaCommand", "execaCommandSync"}
 	// writeCommands make or remove the paths they are handed; they read none.
-	writeCommands = []string{"mkdir", "rm", "rmdir", "mv", "touch", "ln", "chmod"}
+	writeCommands = []string{"mkdir", "rm", "rmdir", "touch", "ln", "chmod"}
 	// copyCommands read each path they are handed but the destination.
-	copyCommands = []string{"cp", "install"}
+	copyCommands = []string{"cp", "install", "mv"}
 )
 
 // sinkName is the function a call reaches: fs.readFileSync and readFileSync are
@@ -39,26 +48,90 @@ var processModules = []string{"child_process", "node:child_process", "execa"}
 // under vitest and pnpm, and the repository root under make.
 var defaultCwds = []string{frontendTree, "."}
 
+type scriptSink struct {
+	kind, function string
+}
+
+// sinkOf names the read a call makes, whatever name an import or an alias gave
+// its function.
+func (r *tsReader) sinkOf(file, callee string) (scriptSink, bool) {
+	if sink, ok := r.directSink(file, callee); ok {
+		return sink, true
+	}
+	parsed := r.files[file]
+	for range 3 {
+		alias, ok := "", false
+		if parsed != nil && jsIdentifier.MatchString(callee) {
+			alias, ok = parsed.declaration(callee)
+		}
+		if !ok {
+			return scriptSink{}, false
+		}
+		callee = strings.TrimSpace(alias)
+		if inner := promisified.FindStringSubmatch(callee); inner != nil {
+			callee = inner[1]
+		}
+		if sink, ok := r.directSink(file, callee); ok {
+			return sink, true
+		}
+	}
+	return scriptSink{}, false
+}
+
+var promisified = regexp.MustCompile(`^(?:util\.)?promisify\(\s*([\w$.]+)\s*\)$`)
+
+func (r *tsReader) directSink(file, callee string) (scriptSink, bool) {
+	name := sinkName(callee)
+	if function, ok := r.moduleFunction(file, callee, processModules); ok && slices.Contains(processCalls, function) {
+		return scriptSink{"process", function}, true
+	}
+	function, fromFS := r.moduleFunction(file, callee, fsModules)
+	switch {
+	case slices.Contains(moduleCalls, callee) || slices.Contains(moduleCalls, name) && !fromFS:
+		return scriptSink{"module", name}, true
+	case strings.HasSuffix(callee, "meta.glob"):
+		return scriptSink{"glob", name}, true
+	case callee == "process.chdir":
+		return scriptSink{"chdir", name}, true
+	case fromFS && !slices.Contains(fsWrites, function) || !fromFS && slices.Contains(fsReads, name):
+		return scriptSink{"fs", function}, true
+	}
+	return scriptSink{}, false
+}
+
+// moduleFunction is the export of modules that callee calls. The export may be
+// imported by name, renamed, or reached through a namespace or default binding.
+func (r *tsReader) moduleFunction(file, callee string, modules []string) (string, bool) {
+	receiver, method, dotted := strings.Cut(callee, ".")
+	if !dotted {
+		original, ok := r.importedFrom(file, callee, modules)
+		return original, ok && original != "*" && original != "default"
+	}
+	original, ok := r.importedFrom(file, receiver, modules)
+	return sinkName(method), ok && (original == "*" || original == "default" || original == "promises") && method != ""
+}
+
 // scriptReads are the paths a TypeScript or JavaScript reader hands to an fs
 // call, an import, a glob or a subprocess. "." stands for the whole repository.
-func (r *tsReader) scriptReads(file string) []string {
+// refused names each call whose reads the census cannot place.
+func (r *tsReader) scriptReads(file string) (reads []string, refused []error) {
 	parsed := r.files[file]
 	if parsed == nil {
-		return nil
+		return nil, nil
 	}
-	reads := map[string]bool{}
+	found := map[string]bool{}
 	place := func(values []pathValue, anchors []string) {
 		for _, value := range values {
 			switch {
 			case value.anchored && path.Clean(value.path) == ".":
-				reads["."] = true
+				found["."] = true
 			case value.anchored:
-				if read, ok := r.tree.resolveRead(value.path, []string{"."}); ok {
-					reads[read] = true
+				for _, read := range r.tree.resolveRead(value.path, []string{"."}) {
+					found[read] = true
 				}
 			default:
-				if read, ok := r.tree.resolveRead(value.path, anchors); ok {
-					reads[read] = true
+				for _, read := range r.tree.resolveRead(value.path, anchors) {
+					found[read] = true
 				}
 			}
 		}
@@ -67,29 +140,53 @@ func (r *tsReader) scriptReads(file string) []string {
 	for _, specifier := range parsed.specifiers() {
 		place([]pathValue{{path: stripQuery(specifier)}}, here)
 	}
+	spawned := 0
 	for _, call := range parsed.calls {
+		sink, ok := r.sinkOf(file, call.callee)
+		if !ok {
+			continue
+		}
 		args := parsed.args(call.at)
-		name := sinkName(call.callee)
-		switch {
-		case slices.Contains(moduleCalls, name):
-			place(withoutQueries(r.eval(file, firstArg(args), 0)), here)
-		case strings.HasSuffix(call.callee, "meta.glob"):
-			place(r.eval(file, firstArg(args), 0), here)
-		case slices.Contains(fsReads, name):
+		marks, before := len(r.opaque), len(found)
+		var unplaced bool
+		switch sink.kind {
+		case "chdir":
+			r.mark("a change of the working directory, which moves every relative read after it")
+		case "module", "glob":
+			values := withoutQueries(r.eval(file, call.at, firstArg(args), 0))
+			if call.callee == "Worker" {
+				place(values, defaultCwds)
+			} else {
+				place(values, here)
+			}
+			unplaced = len(values) == 0
+		case "fs":
 			anchors := defaultCwds
 			if len(args) > 1 {
-				if cwds := r.cwdValues(file, args[1]); len(cwds) > 0 {
+				if cwds := r.cwdValues(file, call.at, args[1]); len(cwds) > 0 {
 					anchors = cwds
 				}
 			}
-			place(r.eval(file, firstArg(args), 0), anchors)
-		case slices.Contains(processCalls, name) && r.spawns(file, call.callee):
-			before := len(reads)
-			r.processReads(file, name, args, place)
-			r.spawned += len(reads) - before
+			values := r.eval(file, call.at, firstArg(args), 0)
+			place(values, anchors)
+			unplaced = len(values) == 0
+		case "process":
+			r.processReads(file, call.at, sink.function, args, place)
+			spawned += len(found) - before
+		}
+		if unplaced {
+			place(r.guessValues(file, call.at, firstArg(args)), defaultCwds)
+			if form := parsed.unboundArgument(r, file, call.at, firstArg(args)); form != "" {
+				r.mark(form)
+			}
+		}
+		if len(r.opaque) > marks {
+			refused = append(refused, readRefusal{fmt.Sprintf("%s:%d", file, parsed.line(call.at)), r.opaque[marks]})
 		}
 	}
-	return sortedKeys(reads)
+	r.spawned[file] = spawned
+	refused = append(refused, r.templateRefusals(file)...)
+	return sortedKeys(found), refused
 }
 
 func withoutQueries(values []pathValue) []pathValue {
@@ -100,25 +197,13 @@ func withoutQueries(values []pathValue) []pathValue {
 	return out
 }
 
-// spawns tells a child_process call from a method that shares its name, such as
-// RegExp's exec.
-func (r *tsReader) spawns(file, callee string) bool {
-	receiver, method, dotted := strings.Cut(callee, ".")
-	if !dotted {
-		original, ok := r.importedFrom(file, callee, processModules)
-		return ok && original == callee
-	}
-	original, ok := r.importedFrom(file, receiver, processModules)
-	return ok && (original == "*" || original == "default") && method != ""
-}
-
-func (r *tsReader) cwdValues(file, options string) []string {
+func (r *tsReader) cwdValues(file string, at int, options string) []string {
 	body, ok := tsBalanced(strings.TrimSpace(options))
 	if !ok || !strings.HasPrefix(strings.TrimSpace(options), "{") {
 		return nil
 	}
 	var cwds []string
-	for _, value := range r.eval(file, tsLiteralEntries(body)["cwd"], 0) {
+	for _, value := range r.eval(file, at, tsLiteralEntries(body)["cwd"], 0) {
 		if value.anchored {
 			cwds = append(cwds, path.Clean(value.path))
 		}
@@ -128,9 +213,9 @@ func (r *tsReader) cwdValues(file, options string) []string {
 
 // processReads places what a subprocess reads. A listing reads what it lists;
 // any other command reads the directory it runs in and each path it is handed.
-func (r *tsReader) processReads(file, callee string, args []string, place func([]pathValue, []string)) {
-	commands, tail, options := r.processCommands(file, callee, args)
-	cwds := r.cwdValues(file, options)
+func (r *tsReader) processReads(file string, at int, callee string, args []string, place func([]pathValue, []string)) {
+	commands, tail, options := r.processCommands(file, at, callee, args)
+	cwds := r.cwdValues(file, at, options)
 	anchors := cwds
 	if len(anchors) == 0 {
 		anchors = defaultCwds
@@ -138,7 +223,7 @@ func (r *tsReader) processReads(file, callee string, args []string, place func([
 	if len(commands) == 0 {
 		// A command the census cannot spell still runs in its directory on its arguments.
 		for _, arg := range tail {
-			place(arg, nil)
+			place(arg, anchors)
 		}
 		for _, cwd := range cwds {
 			place([]pathValue{{cwd, true}}, nil)
@@ -154,8 +239,8 @@ func (r *tsReader) processReads(file, callee string, args []string, place func([
 		if writesOnly(words) {
 			continue
 		}
-		if command[0][0].anchored {
-			place(command[0], nil)
+		if command[0][0].anchored || callee == "fork" {
+			place(command[0], anchors)
 		}
 		if slices.Contains(copyCommands, words[0]) && len(words) > 2 {
 			drop := copyDestination(words)
@@ -163,7 +248,7 @@ func (r *tsReader) processReads(file, callee string, args []string, place func([
 		}
 		for i, arg := range command[1:] {
 			if words[i+1] == "" {
-				place(arg, nil)
+				place(arg, anchors)
 			}
 		}
 		listed, listing := listedPaths(words)
@@ -180,10 +265,10 @@ func (r *tsReader) processReads(file, callee string, args []string, place func([
 
 // processCommands is each command a call can run, one per value its command takes.
 // A loop may hand one call several.
-func (r *tsReader) processCommands(file, callee string, args []string) (commands [][][]pathValue, tail [][]pathValue, options string) {
+func (r *tsReader) processCommands(file string, at int, callee string, args []string) (commands [][][]pathValue, tail [][]pathValue, options string) {
 	rest := args[min(1, len(args)):]
-	if callee == "execSync" || callee == "exec" {
-		for _, value := range r.eval(file, firstArg(args), 0) {
+	if slices.Contains(commandStrings, callee) {
+		for _, value := range r.eval(file, at, firstArg(args), 0) {
 			var command [][]pathValue
 			for _, word := range strings.Fields(value.path) {
 				command = append(command, []pathValue{{path: word}})
@@ -197,31 +282,57 @@ func (r *tsReader) processCommands(file, callee string, args []string) (commands
 	if len(rest) > 0 && strings.HasPrefix(strings.TrimSpace(rest[0]), "[") {
 		elements, _ := callArgs(strings.TrimSpace(rest[0]), 0)
 		for _, element := range elements {
-			tail = append(tail, r.eval(file, element, 0))
+			tail = append(tail, r.argumentValues(file, at, element)...)
 		}
 		rest = rest[1:]
 	}
-	for _, value := range r.eval(file, firstArg(args), 0) {
+	for _, value := range r.eval(file, at, firstArg(args), 0) {
 		commands = append(commands, append([][]pathValue{{value}}, tail...))
 	}
 	return commands, tail, firstArg(rest)
 }
 
+func (r *tsReader) argumentValues(file string, at int, element string) [][]pathValue {
+	spread, isSpread := strings.CutPrefix(strings.TrimSpace(element), "...")
+	if !isSpread {
+		return [][]pathValue{r.eval(file, at, element, 0)}
+	}
+	elements, ok := r.spreadElements(file, at, spread, 0)
+	if !ok {
+		return nil
+	}
+	var out [][]pathValue
+	for _, item := range elements {
+		out = append(out, r.eval(file, at, item, 0))
+	}
+	return out
+}
+
 // A cluster ending in t takes the next word as its directory. A t with more after
-// it holds the directory itself, as getopt reads -tdir.
+// it holds the directory itself, as getopt reads -tdir. getopt also takes any
+// unambiguous start of a long option, as --target for --target-directory.
 var (
-	targetOption   = regexp.MustCompile(`^(?:-[A-Za-z]*t|--target-directory)$`)
-	attachedTarget = regexp.MustCompile(`^(?:-[A-Za-z]*t.|--target-directory=)`)
+	targetOption   = regexp.MustCompile(`^-[A-Za-z]*t$`)
+	attachedTarget = regexp.MustCompile(`^-[A-Za-z]*t.`)
 )
+
+func longTarget(word string) (name string, attached bool) {
+	name, _, attached = strings.Cut(word, "=")
+	if len(name) < len("--t") || !strings.HasPrefix("--target-directory", name) {
+		return "", false
+	}
+	return name, attached
+}
 
 // copyDestination is the index of each word a copy writes: the directory -t names,
 // or else its last word.
 func copyDestination(words []string) []int {
 	for i, word := range words {
+		long, attached := longTarget(word)
 		switch {
-		case targetOption.MatchString(word) && i+1 < len(words):
+		case (targetOption.MatchString(word) || long != "" && !attached) && i+1 < len(words):
 			return []int{i, i + 1}
-		case attachedTarget.MatchString(word):
+		case attachedTarget.MatchString(word) || attached:
 			return []int{i}
 		}
 	}
@@ -281,14 +392,30 @@ func listedPaths(words []string) (paths []string, listing bool) {
 	return paths, false
 }
 
-var markupPath = regexp.MustCompile(`(?:@import\s+(?:url\()?|url\(|\b(?:src|href)\s*=\s*)\s*["']?([^"')\s;>]+)`)
+var (
+	markupPath = regexp.MustCompile(`(?:@import\s+(?:url\()?|url\(|\b(?:src|href)\s*=\s*)\s*["']?([^"')\s;>]+)`)
+	// markupSources are a srcset list, a CSS module's composes, and a Sass @use
+	// or @forward. Each names several paths, or a module of styles.
+	markupSources = regexp.MustCompile(`\bsrcset\s*=\s*["']([^"']+)["']|\bcomposes\s*:[^;]*?\bfrom\s+["']([^"']+)["']|@(?:use|forward)\s+["']([^"']+)["']`)
+)
 
-// markupReads are the escapes a stylesheet, page or MDX file names in @import,
-// url(), src, href or an import, relative to its own directory.
+// markupReads are the escapes a stylesheet, page or MDX file names, relative to
+// its own directory. A Sass module may drop its file's ending and its "_".
 func markupReads(tree repoTree, file, source string) []string {
 	var rels []string
 	for _, match := range markupPath.FindAllStringSubmatch(source, -1) {
 		rels = append(rels, match[1])
+	}
+	for _, match := range markupSources.FindAllStringSubmatch(source, -1) {
+		for candidate := range strings.SplitSeq(match[1], ",") {
+			if fields := strings.Fields(candidate); len(fields) > 0 {
+				rels = append(rels, fields[0])
+			}
+		}
+		rels = append(rels, match[2])
+		if module := match[3]; module != "" {
+			rels = append(rels, module, module+".scss", path.Join(path.Dir(module), "_"+path.Base(module)+".scss"), module+".css")
+		}
 	}
 	if path.Ext(file) == ".mdx" {
 		for _, imported := range tsImports(source) {
@@ -300,9 +427,7 @@ func markupReads(tree repoTree, file, source string) []string {
 		if !strings.HasPrefix(rel, ".") {
 			continue
 		}
-		if read, ok := tree.resolveRead(stripQuery(rel), []string{path.Dir(file)}); ok {
-			found = append(found, read)
-		}
+		found = append(found, tree.resolveRead(stripQuery(rel), []string{path.Dir(file)})...)
 	}
 	return found
 }
