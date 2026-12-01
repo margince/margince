@@ -18,20 +18,20 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 100,
-  "judge_score_min": 90,
-  "latency_p50": 2587,
-  "latency_p95": 5604,
-  "mean_tokens": 2084,
-  "mean_tokens_in": 1842,
-  "mean_tokens_out": 242,
+  "judge_score_min": 100,
+  "latency_p50": 2367,
+  "latency_p95": 4626,
+  "mean_tokens": 2083,
+  "mean_tokens_in": 1839,
+  "mean_tokens_out": 244,
   "mean_cached_tokens": 1096,
   "mean_cache_write_tokens": 398,
-  "est_cost_microusd": 0,
-  "judge_served_model": "gemini-3.1-flash-lite",
+  "est_cost_microusd": 4234,
+  "judge_served_model": "gemini-3.8-flash",
   "judge_provider": "gemini",
   "self_judged": false,
   "served_identity_source": "response",
-  "ran_at": "2026-11-25T06:30:16Z",
+  "ran_at": "2026-12-01T04:11:45Z",
   "scenarios": [
     {
       "scenario": "js_only_page_yields_no_fabrication",
@@ -66,8 +66,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        90,
+        100,
+        100,
         100
       ],
       "bands": {
@@ -114,8 +114,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        90,
+        100,
+        100,
         100
       ],
       "bands": {
@@ -138,9 +138,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        90,
-        90
+        100,
+        100,
+        100
       ],
       "bands": {
         "certified_min": 70,
