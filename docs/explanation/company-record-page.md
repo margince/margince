@@ -357,8 +357,8 @@ the whole time (`companyscan.test.tsx`).
 
 The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the
 dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`,
-which reads the company column and profile in its input, and so does its size (`companydossier/input.go`).
-Its description, lifecycle and visible counts come from `companydossier/standing.go`. Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
+which reads the company column and profile in its input. Its size, description, lifecycle and visible counts
+come from `companydossier/standing.go`, and its size reads only the company column (`SizeBand`). Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
 
 A stored reading answers in well under a second, and
 a missing or stale one is written on the request, in several seconds. The answer says which one it

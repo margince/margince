@@ -62,9 +62,11 @@ var germanStrongPast = wordSetOf("kam", "ging", "rief", "schrieb", "bat", "sprac
 // englishIrregularPast are common past forms that take no "-ed" ending.
 var englishIrregularPast = wordSetOf("went", "came", "saw", "took", "gave", "got", "made", "said", "told", "sent", "met",
 	"left", "brought", "bought", "sold", "paid", "wrote", "spoke", "found", "kept", "held", "began", "won", "lost",
-	"chose", "felt", "heard", "knew", "thought", "ran", "drove", "flew", "forgot", "stood", "became")
+	"chose", "felt", "heard", "knew", "thought", "ran", "drove", "flew", "forgot", "stood", "became", "ate", "understood",
+	"built", "caught", "taught", "meant", "spent", "sat", "led", "rang", "broke", "fell", "grew", "threw", "drew", "wore",
+	"fought", "sought", "dealt", "lent", "withdrew", "forgave", "overtook", "woke", "rode", "struck")
 
-// englishOpeners open a sentence before a past tense and name nobody.
+// englishOpeners open a sentence before a verb and name nobody.
 var englishOpeners = wordSetOf("the", "a", "an", "my", "your", "our", "his", "her", "its", "their", "no", "every", "each",
 	"all", "some", "any", "please", "kindly", "someone", "somebody", "something", "everyone", "everybody", "everything",
 	"nobody", "nothing", "anyone", "anybody", "anything", "none", "both", "many", "few", "most", "several", "another",
@@ -79,6 +81,14 @@ var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein
 
 // germanPronouns are capitalized by politeness and name nobody.
 var germanPronouns = wordSetOf("sie", "ihnen", "ihr", "ihre", "ihren", "ihrem", "ihrer", "ihres")
+
+// germanAdverbs open a sentence before its verb, as German puts the verb second,
+// and name nobody: "Danach kam Anna".
+var germanAdverbs = wordSetOf("danach", "anschließend", "dann", "gestern", "vorgestern", "heute", "morgen", "jetzt", "nun",
+	"später", "zuerst", "zunächst", "damals", "vorher", "bereits", "schon", "leider", "außerdem", "deshalb", "deswegen",
+	"daher", "trotzdem", "zudem", "inzwischen", "mittlerweile", "seitdem", "zuletzt", "endlich", "gerade", "kürzlich",
+	"neulich", "schließlich", "plötzlich", "daraufhin", "dort", "hier", "da", "so", "auch", "noch", "erst", "bald",
+	"sofort", "gleich", "hoffentlich", "vielleicht", "natürlich", "dabei", "darauf", "dafür", "somit", "also")
 
 var germanNounEndings = []string{"ung", "keit", "heit", "schaft", "tion", "ität", "nis", "ment", "chen", "lein", "ismus", "ion", "tur"}
 
@@ -182,11 +192,11 @@ func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
 }
 
 // germanActsInPast reports a German opener that a past form follows, and that
-// is no article, pronoun or noun by its ending.
+// is no article, pronoun, adverb or noun by its ending.
 func germanActsInPast(lower, next string) bool {
-	weakPast := len(next) > 3 && strings.HasSuffix(next, "te")
+	weakPast := len(next) > 3 && strings.HasSuffix(next, "te") && next != "bitte"
 	return (weakPast || germanStrongPast[next]) && !germanDeterminers[lower] && !germanPronouns[lower] &&
-		!hasGermanNounEnding(lower)
+		!germanAdverbs[lower] && !hasGermanNounEnding(lower)
 }
 
 // writtenInLowerCase reports the word written all in lower case in text.
@@ -202,7 +212,8 @@ func writtenInLowerCase(lower, text string) bool {
 // startsWithName reports an opening word that a helper verb, "and" or a
 // possessive follows. A comma after it counts too, as in "Anna, please".
 func startsWithName(raw string, words []string) bool {
-	if pronouns[strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))] {
+	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
+	if pronouns[lower] || englishOpeners[lower] {
 		return false
 	}
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {

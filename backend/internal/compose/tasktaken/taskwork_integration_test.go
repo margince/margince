@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/tasktaken"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -691,5 +692,45 @@ func TestAnAssigneeReadsTheFiguresOfADealTheTaskLetsThemEdit(t *testing.T) {
 	}
 	if got := figures[deal]; got.AmountMinor == nil || *got.AmountMinor != 250000 || got.Currency != "EUR" {
 		t.Errorf("the figures say %v %q, want 250000 EUR", got.AmountMinor, got.Currency)
+	}
+}
+
+// roomPerms is the assignee's role with the deal room verbs a seller presents with.
+var roomPerms = principal.Permissions{
+	RoleKeys: []string{"rep"}, RowScope: principal.RowScopeOwn,
+	Objects: map[string]principal.ObjectGrant{
+		"activity":  {Create: true, Read: true, Update: true},
+		"deal":      {Read: true, Update: true},
+		"deal_room": {Create: true, Read: true, Update: true},
+	},
+}
+
+// A deal room write is not work on the deal's content, so an open task admits
+// none. The room its assignee reads offers neither an edit nor a preview.
+func TestATaskRightOffersNoDealRoomWriteOrPreview(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	pipeline, open, _ := integration.DealFixture(t, e)
+	deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
+	w.shareWrite(t, "deal", deal.UUID, e.Rep3)
+	w.fileTaskOn(t, e.Rep3, e.Rep2, "deal", deal.UUID)
+	rooms := dealrooms.NewStore(e.DB())
+	owner := integration.OnSeat(e.As(e.Rep1, nil, roomPerms), principal.SeatFull)
+	room, err := rooms.CreateRoom(owner, dealrooms.CreateRoomInput{DealID: deal, Title: "Harbor renewal", Source: "manual"})
+	if err != nil {
+		t.Fatalf("opening the room: %v", err)
+	}
+	roomID := ids.From[ids.DealRoomKind](ids.UUID(room.Id))
+	assignee := integration.OnSeat(e.As(e.Rep2, nil, roomPerms), principal.SeatFull)
+
+	read, err := rooms.GetRoom(assignee, roomID)
+	if err != nil {
+		t.Fatalf("the assignee reading the room: %v", err)
+	}
+	if _, err := rooms.PreviewRoom(assignee, roomID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("the assignee previewing the room: %v, want a permission refusal", err)
+	}
+	if *read.Writable || *read.PreviewAvailable {
+		t.Errorf("the room offers writable=%v preview=%v to a task-only assignee, which the server refuses", *read.Writable, *read.PreviewAvailable)
 	}
 }

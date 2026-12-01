@@ -59813,12 +59813,12 @@ export interface components {
              *     the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
              *     record that is not available, never the placeholder.
              */
-            subject_erased?: boolean;
+            subject_erased: boolean;
             /**
              * @description True when the answer recorded on the request was removed with its subject, and `resolution`
              *     holds the placeholder left in its place rather than an answer anyone wrote.
              */
-            resolution_removed?: boolean;
+            resolution_removed: boolean;
             /** @enum {string} */
             status: "open" | "in_progress" | "fulfilled" | "rejected";
             /**

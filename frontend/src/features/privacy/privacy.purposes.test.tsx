@@ -319,6 +319,7 @@ describe("Add purpose", () => {
     await addPurpose(created.key, created.label);
 
     await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ label: created.label });
   });
 
   // The ends trim as the server trims them, so a zero-width no-break space at

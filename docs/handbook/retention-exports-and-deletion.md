@@ -322,7 +322,7 @@ Carrying one out is hard to do by mistake. You type **ERASE** to confirm, and th
 > activity and derived values. It cannot be undone. The erasure itself is
 > audited.
 
-The confirm button reads **Erase and suppress**. The erasure also takes the contact off their other requests. Those then name **Record not available**, and an answer recorded on one reads **Answer removed with the requester’s details**.
+The confirm button reads **Erase and suppress**. The erasure also takes the contact off their other requests. A request under dispute keeps the contact until you choose **Close the complaint**. The others then name **Record not available**, and an answer recorded on one reads **Answer removed with the requester’s details**.
 
 An erasure is not answered in your own words. Typed words could name the contact the erasure removes. Fulfilling records one of two answers:
 

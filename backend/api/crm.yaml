@@ -82318,7 +82318,7 @@ components:
     DataSubjectRequest:
       type: object
       description: A GDPR data-subject request (Art. 15/16/17/18) tracked to completion.
-      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, created_at]
+      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, subject_erased, resolution_removed, created_at]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [access, rectify, erasure, restriction], x-extensible-enum: true }
