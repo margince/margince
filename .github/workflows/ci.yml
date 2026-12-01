@@ -1498,8 +1498,9 @@ jobs:
   # times decide whether it may. Pull requests and dispatches only, like
   # repeat-changed-tests: the merge queue's entry is a tree this job judged.
   # Runner load: the run's concurrency group cancels a superseded pull request
-  # run, this job with it. 1,053 stories took 11m44s, about 0.58 s a story, so
-  # twenty minutes holds about 1,900. A wider diff times out, which blocks nothing.
+  # run, this job with it. 1,053 stories took 11m44s: 609 s of rendering, about
+  # 0.58 s a story, and 95 s of set-up. So twenty minutes renders about 1,900
+  # stories, about 1,800 at the all-in 0.67 s. A wider diff times out, blocking nothing.
   story-plays:
     name: story-plays (advisory)
     timeout-minutes: 20

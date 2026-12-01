@@ -51,23 +51,26 @@ export function startupModules(entry, read, resolve) {
 export function entryModule(repoRoot) {
   const html = join(repoRoot, "frontend/index.html");
   if (!existsSync(html)) return null;
+  // A script tag inside an HTML comment loads nothing, so it names no entry.
+  const markup = readFileSync(html, "utf8").replace(/<!--[\s\S]*?-->/g, "");
   // Each attribute is read on its own, so their order and quotes may vary.
-  for (const tag of readFileSync(html, "utf8").matchAll(
-    /<script\b([^>]*)>/gi,
-  )) {
+  for (const tag of markup.matchAll(/<script\b([^>]*)>/gi)) {
     const attributes = tag[1];
     // Anchored on whitespace, not \b, so `data-type` never reads as `type`.
-    const read = (name) =>
-      new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(
-        attributes,
-      );
-    const type = read("type");
-    if (!type || (type[2] ?? type[3]).trim().toLowerCase() !== "module") {
-      continue;
-    }
-    const src = read("src");
-    const value = src ? (src[2] ?? src[3]).trim() : "";
-    if (value.startsWith("/")) return "frontend" + value;
+    const read = (name) => {
+      const found = new RegExp(
+        `(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`,
+        "i",
+      ).exec(attributes);
+      return found ? (found[1] ?? found[2] ?? found[3]).trim() : null;
+    };
+    if (read("type")?.toLowerCase() !== "module") continue;
+    const src = read("src") ?? "";
+    // Only a file in this tree counts: a protocol-relative URL, or a path with
+    // a query, names none.
+    if (!src.startsWith("/") || src.startsWith("//")) continue;
+    const entry = `frontend${src}`;
+    if (existsSync(join(repoRoot, entry))) return entry;
   }
   return null;
 }

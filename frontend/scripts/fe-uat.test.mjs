@@ -20,7 +20,7 @@ import {
   storyErrors,
 } from "./lib/story-outcome.mjs";
 import { openPage, unroutedHints } from "./lib/uat-page.mjs";
-import { startupModules } from "./lib/uat-entry.mjs";
+import { entryModule, startupModules } from "./lib/uat-entry.mjs";
 import {
   baseRefFor,
   changesSince,
@@ -126,6 +126,41 @@ describe("startupModules", () => {
   });
 });
 
+describe("entryModule", () => {
+  const treeWith = (html) => {
+    const root = mkdtempSync(join(tmpdir(), "fe-uat-entry-"));
+    mkdirSync(join(root, "frontend/src"), { recursive: true });
+    writeFileSync(join(root, "frontend/src/main.tsx"), "");
+    writeFileSync(join(root, "frontend/index.html"), html);
+    return root;
+  };
+
+  it("reads a module script whose attributes are unquoted or in any order", () => {
+    for (const tag of [
+      "<script type=module src=/src/main.tsx></script>",
+      "<script src='/src/main.tsx' type=\"module\"></script>",
+    ]) {
+      const root = treeWith(tag);
+      expect(entryModule(root)).toBe("frontend/src/main.tsx");
+      rmSync(root, { recursive: true });
+    }
+  });
+
+  it("names no entry from a commented-out tag, a URL off the tree or a missing file", () => {
+    for (const html of [
+      '<!-- <script type="module" src="/src/main.tsx"></script> -->',
+      '<script type="module" src="//cdn.example/src/main.tsx"></script>',
+      '<script type="module" src="/src/main.tsx?v=1"></script>',
+      '<script type="module" src="/src/gone.tsx"></script>',
+      '<script data-type="module" src="/src/main.tsx"></script>',
+    ]) {
+      const root = treeWith(html);
+      expect(entryModule(root)).toBeNull();
+      rmSync(root, { recursive: true });
+    }
+  });
+});
+
 describe("storiesInScope", () => {
   const index = [
     { id: "a--one", type: "story", importPath: "./src/a.stories.tsx" },
@@ -205,10 +240,11 @@ describe("uatVerdict", () => {
 
   it("fails a reached story file that rendered no story, allowMissing or not", () => {
     const unrendered = ["frontend/src/x.stories.tsx"];
-    expect(
-      uatVerdict({ ...clean, scope: "diff", allowMissing: true, unrendered })
-        .pass,
-    ).toBe(false);
+    for (const allowMissing of [true, false]) {
+      expect(
+        uatVerdict({ ...clean, scope: "diff", allowMissing, unrendered }).pass,
+      ).toBe(false);
+    }
   });
 
   it("fails a story that did not render clean", () => {

@@ -29,7 +29,8 @@ for one runner, so it is split into shards, each on a runner of its own.
 `make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
-On a pull request, the `story-plays` job renders those stories and runs each `play` (`make fe-plays`).
+On a pull request whose base is not `develop`, the `story-plays` job renders those stories and runs
+each `play` (`make fe-plays`).
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -196,7 +197,7 @@ What follows from this:
     `.github/workflows/**`). So the Go gates and the license gate run on them.
   - None of them proves itself on a schedule. The next user to start one finds a change that made it fail.
     So start `sbom.yml` from the branch of a PR that touches it. A release workflow publishes, so read its diff.
-- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images` and `sonarcloud`, plus the
+- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images`, `sonarcloud` and `story-plays`, plus the
   test-input census. The `full_lane` output of `changes` is false only there. The `develop` into `main`
   pull request runs them under the usual path filters: [land-through-develop.md](../how-to/land-through-develop.md).
 - **A draft PR runs nothing** until marked ready (`draft == false` guards every job). That is because the

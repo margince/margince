@@ -27,10 +27,8 @@ package gates
 // satisfied on `merge_group`.
 //
 // WHAT THIS DOES NOT CATCH, deliberately: whether a reachable job is CORRECTLY
-// scoped there. Judging that means evaluating GitHub's expression language
-// against a synthetic event payload, which is a second implementation of the
-// thing under test. The failure this guards is total (nothing merges); the one it
-// does not is a design question a reviewer can see.
+// scoped there. The condition is read from its event atoms alone
+// (eventcondition_test.go); the rest stays a design question a reviewer can see.
 
 import (
 	"maps"
@@ -51,35 +49,12 @@ const (
 	aggregateJob      = "ci"
 )
 
-// prOnlyGuard is the conjunct that makes a job unreachable on the queue.
-// mergeGroupEscape is what makes such a condition reachable again — either an
-// explicit `merge_group` alternative, or the negated spelling
-// (`event_name != 'pull_request'`) that every correctly-written lane here uses.
-// refusesQueue refuses the queue outright, whatever else the condition says.
-const (
-	prOnlyGuard      = "github.event_name == 'pull_request'"
-	mergeGroupEscape = "merge_group"
-	negatedGuard     = "github.event_name != 'pull_request'"
-	refusesQueue     = "github.event_name != 'merge_group'"
-	draftGuard       = "github.event.pull_request.draft == false"
-)
-
 type aggregateJobs struct {
 	Jobs map[string]struct {
 		Name  string   `yaml:"name"`
 		Needs []string `yaml:"needs"`
 		If    string   `yaml:"if"`
 	} `yaml:"jobs"`
-}
-
-// skipsTheQueue reads a condition as the queue meets it: merge_group refused,
-// or a pull-request guard with no merge_group alternative.
-func skipsTheQueue(cond string) bool {
-	if strings.Contains(cond, refusesQueue) {
-		return true
-	}
-	return strings.Contains(cond, prOnlyGuard) &&
-		!strings.Contains(cond, mergeGroupEscape) && !strings.Contains(cond, negatedGuard)
 }
 
 func readAggregateJobs(t *testing.T) aggregateJobs {
@@ -118,14 +93,19 @@ func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
 				aggregateJob, name, filepath.Base(aggregateWorkflow))
 			continue
 		}
-		if !skipsTheQueue(normalizeCondition(job.If)) {
+		onQueue, err := mergeQueue.on(job.If)
+		if err != nil {
+			t.Errorf("job %q: %v", name, err)
 			continue
 		}
-		t.Errorf("job %q refuses merge_group, or requires %s with no merge_group alternative, so it is SKIPPED on the queue — "+
+		if onQueue != never {
+			continue
+		}
+		t.Errorf("job %q's if: %q rules out merge_group, so it is SKIPPED on the queue — "+
 			"and %q refuses a skip there, which stops every merge. Either admit merge_group "+
 			"(`github.event_name != 'pull_request' || ...`, as the other lanes do, taking any PR-only "+
 			"payload field from the merge_group event instead), or drop the job from %q's needs.",
-			name, prOnlyGuard, aggregateJob, aggregateJob)
+			name, normalizeCondition(job.If), aggregateJob, aggregateJob)
 	}
 
 	// The aggregate itself must not be conditioned away: a skipped aggregate is a
@@ -160,8 +140,9 @@ func TestEveryAdvisoryJobSkipsTheMergeQueue(t *testing.T) {
 		if slices.Contains(wf.Jobs[aggregateJob].Needs, name) {
 			t.Errorf("job %q is named advisory and %q needs it; drop one of the two", name, aggregateJob)
 		}
-		if !skipsTheQueue(cond) {
-			t.Errorf("advisory job %q can run on merge_group (if: %q); require %s", name, cond, prOnlyGuard)
+		if onQueue, err := mergeQueue.on(cond); err != nil || onQueue != never {
+			t.Errorf("advisory job %q can run on merge_group (if: %q, %v); "+
+				"require github.event_name == 'pull_request' as a conjunct", name, cond, err)
 		}
 	}
 	if judged == 0 {
@@ -181,8 +162,9 @@ func TestEveryJobSkipsADraftPullRequest(t *testing.T) {
 			continue
 		}
 		judged++
-		if !strings.Contains(cond, draftGuard) {
-			t.Errorf("job %q runs on a draft pull request; add %s to its if: %q", name, draftGuard, cond)
+		if onDraft, err := draftPullRequest.on(cond); err != nil || onDraft != never {
+			t.Errorf("job %q can run on a draft pull request (if: %q, %v); "+
+				"add %s as a conjunct", name, cond, err, draftGuard)
 		}
 	}
 	if judged == 0 {
