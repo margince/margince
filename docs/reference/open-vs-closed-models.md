@@ -37,7 +37,7 @@ The standard is Google Gemini.
 | Deal status card | Not reliable yet (`gemini-3.1-flash-lite`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0011 | $0.0013 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0005 | $0.0005 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0017 | $0.0004 |
-| Reply drafting | Usable with care (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0037 | $0.0019 |
+| Reply drafting | Usable with care · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0037 | $0.0019 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0008 |
 | Company fit assessment | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0039 | $0.0010 |
 | Natural-language search | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0062 | $0.0019 |
@@ -48,9 +48,9 @@ The standard is Google Gemini.
 | Showing a message in your language | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0003 | $0.0004 |
 | Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0023 | $0.0015 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0005 | $0.0009 |
-| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0006 | $0.0004 |
+| Checking whether the reply answered the request | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0006 | $0.0004 |
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0010 | $0.0006 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0040 | $0.0013 |
+| Signal extraction | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0040 | $0.0013 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0013 | $0.0005 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0002 | $0.0003 |
@@ -66,13 +66,13 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 
 - Checking the dates, amount and chances of a deal
 - Assessing a sales report
-- Checking whether the reply answered the request
 - Website research
 - Voice DNA build
 - Weekly review narrative
 
 Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
+- Checking whether the reply answered the request
 - Rewriting
 
 ## Feature by feature: Open models from OpenAI and Mistral, through OpenRouter
@@ -95,7 +95,7 @@ The standard is Google Gemini.
 | Deal status card | Not reliable yet (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0011 | $0.0003 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-medium-3-5`) | $0.0017 | — |
-| Reply drafting | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0037 | $0.0003 |
+| Reply drafting | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0037 | $0.0003 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0007 | $0.0002 |
 | Company fit assessment | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`openai/gpt-oss-120b`) | $0.0039 | $0.0004 |
 | Natural-language search | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0062 | $0.0005 |
@@ -106,9 +106,9 @@ The standard is Google Gemini.
 | Showing a message in your language | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0023 | $0.0046 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
-| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
+| Checking whether the reply answered the request | Ready · re-check pending (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-medium-3-5`) | $0.0010 | — |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Not measured (`anthropic/claude-sonnet-4.6`) | $0.0040 | — |
+| Signal extraction | Ready · re-check pending (`gemini-3.8-flash`) | Not measured (`anthropic/claude-sonnet-4.6`) | $0.0040 | — |
 | Website research | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0013 | $0.0025 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
@@ -126,8 +126,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Document extraction
 - Offer drafting
 - Buying-role reading
-- Checking whether the reply answered the request
-- Signal extraction
 - Stage evidence extraction
 - Voice DNA build
 - Weekly review narrative
@@ -139,7 +137,9 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Company fit assessment
 - Natural-language search
 - Assessing a sales report
+- Checking whether the reply answered the request
 - Rewriting
+- Signal extraction
 - Website research
 - Record summary
 - Tag suggestions
