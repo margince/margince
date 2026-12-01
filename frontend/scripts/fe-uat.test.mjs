@@ -767,6 +767,7 @@ describe("fe-uat-shards.mjs", () => {
       ],
       [[], "no shard left a manifest"],
       [[first, second, '{"shard":'], "manifest-2.json is no readable manifest"],
+      [[first, second, "null"], "manifest-2.json is no readable manifest"],
     ]) {
       expect(verdictOf(manifests)).toEqual({
         status: 1,

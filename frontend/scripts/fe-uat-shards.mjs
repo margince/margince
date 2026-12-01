@@ -20,7 +20,15 @@ const manifests = [];
 const unreadable = [];
 for (const name of names) {
   try {
-    manifests.push(JSON.parse(readFileSync(join(directory, name), "utf8")));
+    const manifest = JSON.parse(readFileSync(join(directory, name), "utf8"));
+    if (
+      typeof manifest !== "object" ||
+      manifest === null ||
+      Array.isArray(manifest)
+    ) {
+      throw new Error("it holds no JSON object");
+    }
+    manifests.push(manifest);
   } catch (error) {
     unreadable.push(`${name} is no readable manifest: ${error.message}`);
   }

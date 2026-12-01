@@ -433,7 +433,7 @@ if (scope === "all" || storyFiles.size > 0) {
         lanes,
         renewingBroken((story, lane) => captureOnLane(lane, port, story), {
           isBroken: (lane) => lane.crashed || lane.page.isClosed(),
-          // The crashed page is left to browser.close(): its renderer is gone.
+          // openPage closes the crashed page's context before it opens the next.
           renew: (lane) => openPage(browser, lane),
         }),
         captureThrew,
