@@ -23,7 +23,7 @@ type jsFile struct {
 	binders map[string][]jsBinder
 	// broken marks each token a line break comes before.
 	broken []bool
-	// initialisers is each declared name's first initialiser, built once.
+	// initialisers maps a declared name to its first initialiser, built once.
 	initialisers map[string]int
 }
 

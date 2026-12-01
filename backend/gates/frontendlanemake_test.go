@@ -36,7 +36,7 @@ type makefile struct {
 	fallback []string
 	// expanded holds every variable in any form, for make's own functions.
 	expanded map[string]string
-	// topLevel is each line outside a recipe, which make expands as it loads.
+	// topLevel holds the lines outside a recipe, which make expands as it loads.
 	topLevel []string
 }
 

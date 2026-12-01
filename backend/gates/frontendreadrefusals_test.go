@@ -28,7 +28,7 @@ var (
 	maxGuessNames   = 64
 )
 
-// guessValues is each literal an argument the census cannot evaluate is built
+// guessValues returns the literals an argument the census cannot evaluate is built
 // from. One that names an outside path is a read the census cannot rule out.
 func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 	parsed := r.files[file]
@@ -159,7 +159,7 @@ func (tree repoTree) literalReads(file, text string) []string {
 	return found
 }
 
-// scriptLiteralText is every string and template literal of a script, one per line.
+// scriptLiteralText returns the string and template literals of a script, one per line.
 func (r *tsReader) scriptLiteralText(file string) string {
 	parsed := r.files[file]
 	if parsed == nil {

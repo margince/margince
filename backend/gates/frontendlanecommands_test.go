@@ -455,6 +455,7 @@ func withoutComment(line string) string {
 
 // laneGeneratedTrees maps each untracked directory a recipe enters to the tracked
 // generator that writes it. What the shell reads there, the generator wrote.
+// gatekit:fixture each generated directory and the generator whose change is its read
 var laneGeneratedTrees = map[string]string{
 	"build/composition-frontend": "backend/tools/gen-composition",
 }

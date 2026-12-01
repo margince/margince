@@ -196,7 +196,7 @@ func sinkReadsOf(ts *tsReader, file, source string) ([]string, []error) {
 	return nil, nil
 }
 
-// literalNetReads is each outside path a reader's text names, minus comments.
+// literalNetReads returns the outside paths a reader's text names, minus comments.
 // A workflow is read as the jobs the lane runs from it, not as its text.
 func literalNetReads(ts *tsReader, file, source string) []string {
 	switch kind := readerKindOf(file, source); {
@@ -366,7 +366,7 @@ func TestAWholeTreeReaderNamesEachOfItsExpressions(t *testing.T) {
 
 var laneReaderTree = regexp.MustCompile(`^(frontend|extensions/(.+/)?frontend)/`)
 
-// laneCensus is every outside read of the lane, the count by reader kind, and
+// laneCensus holds the outside reads of the lane, the count by reader kind, and
 // each place a reader uses a form the census cannot read.
 type laneCensus struct {
 	tree    repoTree
