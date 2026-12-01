@@ -238,6 +238,25 @@ describe("describeHit", () => {
       });
     });
 
+    it("reads a date-only task with no chosen clock as a task row does", () => {
+      const berlinDayEnd = task({
+        due_at: "2026-12-03T22:59:59Z",
+        due_has_time: false,
+        is_done: false,
+      });
+      expect(
+        describeHit(berlinDayEnd, undefined, {
+          ...reading,
+          zone: "Asia/Ho_Chi_Minh",
+          companyZone: "Europe/Berlin",
+          now: new Date("2026-12-04T00:30:00Z"),
+        }),
+      ).toEqual({
+        subtitle: "Task · Due 4 Dec",
+        status: { kind: "failure", label: "1 day late" },
+      });
+    });
+
     // 12:00 UTC is already 18 Nov in Kiritimati and still 17 Nov in Honolulu.
     it("counts a date-only due day on the company's calendar, as a task row does", () => {
       const dueToday = task({

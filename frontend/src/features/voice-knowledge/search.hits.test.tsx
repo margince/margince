@@ -27,6 +27,7 @@ type SearchResult = components["schemas"]["SearchResult"];
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.location.hash = "";
 });
 
@@ -149,6 +150,8 @@ describe("deal and activity hits", () => {
   });
 
   it("marks a task past its due day with the late badge", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2025-12-05T12:00:00Z"));
     serve([
       {
         ...task,
@@ -168,8 +171,8 @@ describe("deal and activity hits", () => {
     });
     const card = open.closest(".record-card");
     if (!(card instanceof HTMLElement)) throw new Error("no record box");
-    expect(within(card).getByText(/days late$/)).toBeTruthy();
-    expect(card.textContent).toContain("Task · Due 3 Dec 2025");
+    expect(within(card).getByText("2 days late")).toBeTruthy();
+    expect(card.textContent).toContain("Task · Due 3 Dec");
   });
 
   it("draws an activity by its kind's icon", async () => {
