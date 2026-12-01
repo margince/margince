@@ -249,8 +249,16 @@ export function useComposeSend({
   const replacedGone =
     replaces !== undefined &&
     (isVersionSkewOf(send.error) || problemStatus(send.error) === 404);
+  const access = meeting?.access;
+  // A 403 says the sender may not change the record. The window says so with
+  // the ask for access, so the foot does not print the raw error as well.
+  const sendDenied =
+    access?.kind != null &&
+    send.isError &&
+    refusal === null &&
+    problemStatus(send.error) === 403;
   const sendError =
-    send.isError && refusal === null
+    send.isError && refusal === null && !sendDenied
       ? replacedGone
         ? t("compose.replaceGone")
         : problemMessageOf(send.error, t)
@@ -293,7 +301,8 @@ export function useComposeSend({
   );
   const noMailbox = useNoMailboxConnected() && !isChannelReply;
   const hold = inlineSendHold(
-    shownRefusal === "legacyFooter" ||
+    access?.readOnly === true ||
+      shownRefusal === "legacyFooter" ||
       shownRefusal === "noMailbox" ||
       noMailbox,
   );
@@ -349,6 +358,7 @@ export function useComposeSend({
     blocked,
     refusal: shownRefusal,
     sendError,
+    sendDenied,
     claimedContext,
     contextDealId,
     flagged,

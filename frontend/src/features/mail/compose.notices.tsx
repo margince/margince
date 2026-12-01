@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { EditAccessRequest } from "../../components/editaccessrequest";
 import { Callout } from "../../design-system/callout";
 import { useT } from "../../i18n";
+import type { Meeting } from "./composemeeting";
+import type { ComposeSend } from "./composesend";
 
 // Two things the composer says about the draft in front of the reader, rather
 // than about the message they are writing.
@@ -72,6 +75,41 @@ export function ChannelDraftNotice({
       tone="warning"
       kind="outcome"
       title={t("compose.channelDraftUnavailable")}
+    />
+  );
+}
+
+const READ_ONLY_WORDS = {
+  contact: "compose.readOnly.contact",
+  lead: "compose.readOnly.lead",
+} as const;
+
+const REFUSED_WORDS = {
+  contact: "compose.refused.contact",
+  lead: "compose.refused.lead",
+} as const;
+
+/**
+ * The member may not change the contact or lead the window is about. It says
+ * so, with the ask for edit access beside it. `refused` is the server's 403 on
+ * a save or a send, which says the same in the past tense and never "try again".
+ */
+export function ReadOnlyRecordNotice({
+  meeting,
+  send,
+}: Readonly<{ meeting: Meeting; send: ComposeSend }>) {
+  const t = useT();
+  const { access } = meeting;
+  const refused = meeting.denied || send.sendDenied;
+  const { kind, record } = access;
+  if (kind === null || (!access.readOnly && !refused)) return null;
+  const words = access.readOnly ? READ_ONLY_WORDS[kind] : REFUSED_WORDS[kind];
+  return (
+    <Callout
+      tone="warning"
+      kind="outcome"
+      title={t(words)}
+      actions={record && <EditAccessRequest kind={kind} record={record} />}
     />
   );
 }

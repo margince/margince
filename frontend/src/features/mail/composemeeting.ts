@@ -4,9 +4,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { useCan, useCanMutate } from "../../lib/capability";
 import { contact360Query } from "../../lib/contact.queries";
-import { unwrap } from "../../lib/problem";
+import { problemStatus, unwrap } from "../../lib/problem";
+import type { ComposeAccess } from "./composeaccess";
 
 /** The record a meeting face to face is noted on: the one the mail is about. */
 export type MeetingSubject = Readonly<{
@@ -20,13 +20,15 @@ export type MeetingSubject = Readonly<{
  * follow-up, so it is written first. It is written once per composition, so a
  * second press after a refused send does not note it twice.
  */
-export function useMeeting(open: boolean, subject: MeetingSubject | null) {
+export function useMeeting(
+  open: boolean,
+  subject: MeetingSubject | null,
+  access: ComposeAccess,
+) {
   const queries = useQueryClient();
-  const mayMutate = useCanMutate();
-  const mayWriteContact = useCan("contact", "update");
-  const mayWriteLead = useCan("lead", "update");
   const [on, setOn] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [denied, setDenied] = useState(false);
   const [recorded, setRecorded] = useState("");
   // A closed composer forgets the meeting, so the next message starts unpicked.
   const [wasOpen, setWasOpen] = useState(open);
@@ -35,18 +37,17 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
     if (!open) {
       setOn(false);
       setFailed(false);
+      setDenied(false);
       setRecorded("");
     }
   }
-  const canRecord =
-    subject !== null &&
-    mayMutate &&
-    (subject.kind === "contact" ? mayWriteContact : mayWriteLead);
+  const canRecord = subject !== null && access.mayWrite;
   const record = async () => {
     if (!subject || !on) return;
     const key = `${subject.kind}:${subject.id}`;
     if (recorded === key) return;
     setFailed(false);
+    setDenied(false);
     const path = { params: { path: { id: subject.id } } };
     const body = {
       kind: "in_person" as const,
@@ -68,7 +69,10 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
             }),
       );
     } catch (error) {
-      setFailed(true);
+      // A refusal for want of access cannot pass on a second press.
+      const refused = problemStatus(error) === 403;
+      setDenied(refused);
+      setFailed(!refused);
       throw error;
     }
     setRecorded(key);
@@ -79,10 +83,12 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
     }
   };
   return {
+    access,
     canRecord,
     on: on && canRecord,
     setOn,
     failed,
+    denied,
     record,
   };
 }
