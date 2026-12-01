@@ -5,6 +5,7 @@ package attention
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -227,5 +228,34 @@ func TestFocusLeavesSystemHealthToItsOwnView(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("the catalog sends no source to System health, so this test checked nothing")
+	}
+}
+
+func TestFocusCountsEveryEligibleCardPerCategoryBeforeTheCut(t *testing.T) {
+	day := crmcontracts.Attention{AsOf: rankInstant}
+	for i := range 7 {
+		day.Planned = append(day.Planned, item(string(rune('a'+i)), "task", withDue(rankInstant.Add(-time.Duration(i+1)*time.Hour))))
+	}
+	day.NoticeCases = lane(
+		item("legal-1", "notice_case", withDue(rankInstant.Add(24*time.Hour))),
+		item("legal-2", "notice_case", withDue(rankInstant.Add(25*time.Hour))),
+	)
+	out := (&Service{}).worklistFrom(context.Background(), day, "all", "all", 25, waitingRead{}, worklistCursor{}, nil)
+	if out.Focus == nil || len(out.Focus.Items) != focusLimit || out.Focus.Total != 9 || out.Focus.ByCategory == nil {
+		t.Fatalf("focus did not count past its cut: %+v", out.Focus)
+	}
+	want := []crmcontracts.WorklistFocusCount{
+		{Category: crmcontracts.WorklistFocusCountCategorySystem, Total: 2},
+		{Category: crmcontracts.WorklistFocusCountCategoryTasks, Total: 7},
+	}
+	if !slices.Equal(*out.Focus.ByCategory, want) {
+		t.Fatalf("per-category totals = %+v, want %+v", *out.Focus.ByCategory, want)
+	}
+	sum := 0
+	for _, count := range *out.Focus.ByCategory {
+		sum += count.Total
+	}
+	if sum != out.Focus.Total {
+		t.Fatalf("per-category totals add up to %d, focus total is %d", sum, out.Focus.Total)
 	}
 }

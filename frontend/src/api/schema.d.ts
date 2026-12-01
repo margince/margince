@@ -64864,6 +64864,23 @@ export interface components {
             total: number;
             /** @description Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member. */
             urgent_remaining: number;
+            /**
+             * @description Per category, the eligible cards before the six-card cut, counted the way `total`
+             *     is (a grouped card counts once), so the totals add up to `total`. Categories come
+             *     in the order they first appear in the ranking; one with no eligible card is left
+             *     out. Absent from a server that does not send it.
+             */
+            readonly by_category?: components["schemas"]["WorklistFocusCount"][];
+        };
+        /** @description How many eligible focus cards one category holds before the six-card cut. */
+        WorklistFocusCount: {
+            /**
+             * @description The category of the cards, in the vocabulary of a Worklist item.
+             * @enum {string}
+             */
+            category: "customer_waiting" | "leads" | "deals_at_risk" | "meetings" | "tasks" | "decisions" | "relationships" | "system" | "upcoming";
+            /** @description Eligible cards of this category; a grouped card counts once. */
+            total: number;
         };
         /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
@@ -64890,6 +64907,7 @@ export interface components {
          *     | `batch.count` | items | the members of one card | floor when `batch.at_least` |
          *     | `bands[].shown` | cards | the rows of this page under one heading | exact |
          *     | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+         *     | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
          *     | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
          *     | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
          *

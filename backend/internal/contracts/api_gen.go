@@ -29773,6 +29773,45 @@ func (e WorklistDealVerdictStanding) Valid() bool {
 	}
 }
 
+// Defines values for WorklistFocusCountCategory.
+const (
+	WorklistFocusCountCategoryCustomerWaiting WorklistFocusCountCategory = "customer_waiting"
+	WorklistFocusCountCategoryDealsAtRisk     WorklistFocusCountCategory = "deals_at_risk"
+	WorklistFocusCountCategoryDecisions       WorklistFocusCountCategory = "decisions"
+	WorklistFocusCountCategoryLeads           WorklistFocusCountCategory = "leads"
+	WorklistFocusCountCategoryMeetings        WorklistFocusCountCategory = "meetings"
+	WorklistFocusCountCategoryRelationships   WorklistFocusCountCategory = "relationships"
+	WorklistFocusCountCategorySystem          WorklistFocusCountCategory = "system"
+	WorklistFocusCountCategoryTasks           WorklistFocusCountCategory = "tasks"
+	WorklistFocusCountCategoryUpcoming        WorklistFocusCountCategory = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the WorklistFocusCountCategory enum.
+func (e WorklistFocusCountCategory) Valid() bool {
+	switch e {
+	case WorklistFocusCountCategoryCustomerWaiting:
+		return true
+	case WorklistFocusCountCategoryDealsAtRisk:
+		return true
+	case WorklistFocusCountCategoryDecisions:
+		return true
+	case WorklistFocusCountCategoryLeads:
+		return true
+	case WorklistFocusCountCategoryMeetings:
+		return true
+	case WorklistFocusCountCategoryRelationships:
+		return true
+	case WorklistFocusCountCategorySystem:
+		return true
+	case WorklistFocusCountCategoryTasks:
+		return true
+	case WorklistFocusCountCategoryUpcoming:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorklistItemActions.
 const (
 	WorklistItemActionsAcknowledge  WorklistItemActions = "acknowledge"
@@ -76997,6 +77036,7 @@ type WorkingHours struct {
 // | `batch.count` | items | the members of one card | floor when `batch.at_least` |
 // | `bands[].shown` | cards | the rows of this page under one heading | exact |
 // | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+// | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
 // | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
 // | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
 //
@@ -77651,7 +77691,12 @@ type WorklistDoneRequest struct {
 // Source coverage and failures are reported on the enclosing worklist; these
 // counts describe the candidates actually read, not an exhaustive installation.
 type WorklistFocus struct {
-	Items []WorklistItem `json:"items"`
+	// ByCategory Per category, the eligible cards before the six-card cut, counted the way `total`
+	// is (a grouped card counts once), so the totals add up to `total`. Categories come
+	// in the order they first appear in the ranking; one with no eligible card is left
+	// out. Absent from a server that does not send it.
+	ByCategory *[]WorklistFocusCount `json:"by_category,omitempty"`
+	Items      []WorklistItem        `json:"items"`
 
 	// Total Eligible cards before the six-card cut; a grouped card counts once.
 	Total int `json:"total" minimum:"0"`
@@ -77659,6 +77704,18 @@ type WorklistFocus struct {
 	// UrgentRemaining Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.
 	UrgentRemaining int `json:"urgent_remaining" minimum:"0"`
 }
+
+// WorklistFocusCount How many eligible focus cards one category holds before the six-card cut.
+type WorklistFocusCount struct {
+	// Category The category of the cards, in the vocabulary of a Worklist item.
+	Category WorklistFocusCountCategory `json:"category"`
+
+	// Total Eligible cards of this category; a grouped card counts once.
+	Total int `json:"total" minimum:"0"`
+}
+
+// WorklistFocusCountCategory The category of the cards, in the vocabulary of a Worklist item.
+type WorklistFocusCountCategory string
 
 // WorklistItem One thing to do, with the reason it sits where it sits.
 //

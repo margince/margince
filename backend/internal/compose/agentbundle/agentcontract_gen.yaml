@@ -58309,6 +58309,28 @@ components:
           type: integer
           minimum: 0
           description: 'Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.'
+        by_category:
+          type: array
+          readOnly: true
+          description: |-
+            Per category, the eligible cards before the six-card cut, counted the way `total`
+            is (a grouped card counts once), so the totals add up to `total`. Categories come
+            in the order they first appear in the ranking; one with no eligible card is left
+            out. Absent from a server that does not send it.
+          items: {$ref: '#/components/schemas/WorklistFocusCount'}
+    WorklistFocusCount:
+      type: object
+      description: 'How many eligible focus cards one category holds before the six-card cut.'
+      required: [category, total]
+      properties:
+        category:
+          type: string
+          enum: [customer_waiting, leads, deals_at_risk, meetings, tasks, decisions, relationships, system, upcoming]
+          description: 'The category of the cards, in the vocabulary of a Worklist item.'
+        total:
+          type: integer
+          minimum: 0
+          description: 'Eligible cards of this category; a grouped card counts once.'
     Worklist:
       type: object
       description: |-

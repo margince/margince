@@ -90,6 +90,40 @@ describe("the agenda summary", () => {
       ),
     ).toBeNull();
   });
+  it("names the server's totals for a focus cut to six cards", () => {
+    const cut = day(
+      Array.from({ length: 9 }, (_, index) => item({ id: String(index) })),
+    );
+    const focus = {
+      items: cut.queue.slice(0, 6),
+      total: 9,
+      urgent_remaining: 0,
+      by_category: [
+        { category: "customer_waiting", total: 4 },
+        { category: "decisions", total: 2 },
+        { category: "meetings", total: 0 },
+        { category: "tasks", total: 2 },
+        { category: "upcoming", total: 1 },
+      ],
+    } satisfies Worklist["focus"];
+    expect(briefSentence({ ...cut, focus }, t, "en")).toEqual({
+      key: "brief.agenda.summary",
+      values: { agenda: "4 customer requests · 2 decisions · 3 tasks" },
+    });
+    expect(
+      briefSentence({ ...cut, focus, scope_truncated: true }, t, "en"),
+    ).toBeNull();
+  });
+  it("says nothing when every server total is zero", () => {
+    const quiet = day([]);
+    const focus = {
+      items: [],
+      total: 0,
+      urgent_remaining: 0,
+      by_category: [{ category: "tasks", total: 0 }],
+    } satisfies Worklist["focus"];
+    expect(briefSentence({ ...quiet, focus }, t, "en")).toBeNull();
+  });
   it.each([
     { scope_truncated: true },
     { sources_unavailable: [{ source: "approval", reason: "failed" }] },
