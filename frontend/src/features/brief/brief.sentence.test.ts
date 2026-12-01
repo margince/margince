@@ -1,6 +1,9 @@
+import { type InfiniteData, QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import type { MessageKey } from "../../i18n/en";
 import { en } from "../../i18n/en";
+import { hideHomeRows } from "../../lib/homerows";
+import { homeDayOptions } from "../../lib/worklistday";
 import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
 import { briefSentence } from "./brief.sentence";
 
@@ -89,6 +92,68 @@ describe("the agenda summary", () => {
         "en",
       ),
     ).toBeNull();
+  });
+  it("names the server's totals for a focus cut to six cards", () => {
+    const cut = day(
+      Array.from({ length: 9 }, (_, index) => item({ id: String(index) })),
+    );
+    const focus = {
+      items: cut.queue.slice(0, 6),
+      total: 9,
+      urgent_remaining: 0,
+      by_category: [
+        { category: "customer_waiting", total: 4 },
+        { category: "decisions", total: 2 },
+        { category: "meetings", total: 0 },
+        { category: "tasks", total: 2 },
+        { category: "upcoming", total: 1 },
+      ],
+    } satisfies Worklist["focus"];
+    expect(briefSentence({ ...cut, focus }, t, "en")).toEqual({
+      key: "brief.agenda.summary",
+      values: { agenda: "4 customer requests · 2 decisions · 3 tasks" },
+    });
+    expect(
+      briefSentence({ ...cut, focus, scope_truncated: true }, t, "en"),
+    ).toBeNull();
+  });
+  it("stops naming a card the reader just acted on", async () => {
+    const tasks = [
+      item({ id: "a", source: "task", category: "tasks" }),
+      item({ id: "b", source: "task", category: "tasks" }),
+    ];
+    const client = new QueryClient();
+    const { queryKey } = homeDayOptions();
+    client.setQueryData<InfiniteData<Worklist>>(queryKey, {
+      pages: [
+        {
+          ...day(tasks),
+          focus: {
+            items: tasks,
+            total: 3,
+            urgent_remaining: 0,
+            by_category: [{ category: "tasks", total: 3 }],
+          },
+        },
+      ],
+      pageParams: [undefined],
+    });
+    await hideHomeRows(client, [{ source: "task", id: "a" }]);
+    const page =
+      client.getQueryData<InfiniteData<Worklist>>(queryKey)?.pages[0];
+    expect(briefSentence(page, t, "en")?.values).toEqual({
+      agenda: "2 tasks",
+    });
+  });
+  it("says nothing when every server total is zero", () => {
+    const quiet = day([]);
+    const focus = {
+      items: [],
+      total: 0,
+      urgent_remaining: 0,
+      by_category: [{ category: "tasks", total: 0 }],
+    } satisfies Worklist["focus"];
+    expect(briefSentence({ ...quiet, focus }, t, "en")).toBeNull();
   });
   it.each([
     { scope_truncated: true },
