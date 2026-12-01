@@ -197,9 +197,8 @@ func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauth
 	return s.PreflightResuming(ctx, tx, ids.UUID{}, req)
 }
 
-// PreflightResuming is PreflightSend for a held or scheduled message, which a
-// recorded exception may let through. It reads that exception with the three
-// checks the fire makes and spends nothing. A zero intent has no exception.
+// PreflightResuming is PreflightSend for a held or scheduled message: a recorded exception
+// that passes the fire's three checks lets it through, unspent. A zero intent has none.
 func (s commsStager) PreflightResuming(ctx context.Context, tx pgx.Tx, intent ids.UUID, req commsauthz.Request) error {
 	if s.authority == nil {
 		return errors.New("compose: no authorization authority is wired on this send path")
@@ -213,12 +212,8 @@ func (s commsStager) PreflightResuming(ctx context.Context, tx pgx.Tx, intent id
 		return nil
 	}
 	if !intent.IsZero() {
-		live, answers, err := s.authority.InstructionAnswersTx(ctx, tx, intent, set)
-		if err != nil {
+		if live, answers, err := s.authority.InstructionAnswersTx(ctx, tx, intent, set); err != nil || live && answers {
 			return err
-		}
-		if live && answers {
-			return nil
 		}
 	}
 	return &pendingReviewError{set: set, cause: refusal}
