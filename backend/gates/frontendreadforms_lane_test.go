@@ -177,5 +177,8 @@ func queueForms() []queueForm {
 			seed:               rootFromScripts + `readFileSync(join(repoRoot, "scripts/late.mjs"));`,
 			"scripts/late.mjs": "import { readDoc } from \"../frontend/src/testing/docs.ts\";\nreadDoc(\"copy.md\");",
 		}, []string{helper, seed}, helper, copyMD},
+		{2, "a vite config's literal", map[string]string{
+			"frontend/vite.config.ts": `export default { publicDir: "../docs/handbook" };`,
+		}, []string{"frontend/vite.config.ts"}, "frontend/vite.config.ts", "docs/handbook"},
 	}
 }

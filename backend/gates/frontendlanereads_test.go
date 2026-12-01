@@ -172,7 +172,16 @@ func shebangKind(source string) readerKind {
 // cannot read. A literal naming an outside path is a read wherever it sits.
 func readsOf(ts *tsReader, file, source string) ([]string, []error) {
 	reads, refused := sinkReadsOf(ts, file, source)
-	return sortedUnique(append(reads, literalNetReads(ts, file, source)...)), refused
+	named := literalNetReads(ts, file, source)
+	all := slices.Concat(reads, named)
+	for _, read := range named {
+		// A directory named only as the base of a deeper read is part of that
+		// path, not a listing. The sinks report what they list.
+		if !ts.tree.dirs[read] || !slices.ContainsFunc(all, func(deeper string) bool { return strings.HasPrefix(deeper, read+"/") }) {
+			reads = append(reads, read)
+		}
+	}
+	return sortedUnique(reads), refused
 }
 
 func sortedUnique(items []string) []string {
@@ -201,7 +210,7 @@ func sinkReadsOf(ts *tsReader, file, source string) ([]string, []error) {
 func literalNetReads(ts *tsReader, file, source string) []string {
 	switch kind := readerKindOf(file, source); {
 	case kind == scriptReader:
-		return append(ts.tree.literalReads(file, ts.scriptLiteralText(file)), ts.expressionReads(file)...)
+		return append(ts.scriptLiteralReads(file), ts.expressionReads(file)...)
 	case kind == configReader && !strings.HasPrefix(file, ".github/"):
 		return ts.tree.literalReads(file, withoutProse(file, commentFree(file, source)))
 	case kind == shellReader:
@@ -503,7 +512,7 @@ func (q *laneQueue) drain(t *testing.T, ts *tsReader, census *laneCensus) (shell
 		ts.names = map[string]nameValues{}
 		for _, file := range ts.importClosure(fresh) {
 			if _, reader := q.sources[file]; reader {
-				reads, refused := ts.scriptReads(file)
+				reads, refused := readsOf(ts, file, q.sources[file])
 				scripts[file] = scriptCensus{reads, refused}
 				for _, read := range reads {
 					q.enqueue(t, read)

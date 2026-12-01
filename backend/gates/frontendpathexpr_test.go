@@ -54,8 +54,11 @@ type tsReader struct {
 	opaque []string
 	// callers holds the texts that may run a script, read once.
 	callers []callerText
-	load    func(file string) (string, error)
-	unread  map[string]error
+	// spawnedWords holds every subprocess command, for spawnedFrom scripts.
+	spawnedWords [][][]pathValue
+	spawnedFrom  int
+	load         func(file string) (string, error)
+	unread       map[string]error
 }
 
 var (
@@ -345,6 +348,15 @@ var (
 // evalMember reads a namespace import's export, or a property of an object
 // literal the file declares.
 func (r *tsReader) evalMember(file string, at int, receiver, property string, depth int) []pathValue {
+	if binder, scoped := r.files[file].binderAt(receiver, at); scoped {
+		if binder.source.to > binder.source.from {
+			return r.spanValues(file, binder.from-1, binder.source, append(slices.Clone(binder.keys), property), depth)
+		}
+		if imported, ok := r.importOf(file, receiver); ok && imported.original == "*" {
+			r.mark("a parameter that shadows an imported namespace")
+		}
+		return nil
+	}
 	if imported, ok := r.importOf(file, receiver); ok && imported.original == "*" && imported.module != "" {
 		return r.evalName(imported.module, -1, property, depth)
 	}
@@ -499,6 +511,7 @@ func (r *tsReader) evalJoin(file string, at int, args []string, depth int) []pat
 			return nil
 		}
 		if len(segments) == 0 {
+			r.markPartial(file, at, arg)
 			return partialValues(values)
 		}
 		for _, segment := range segments {
@@ -510,6 +523,7 @@ func (r *tsReader) evalJoin(file string, at int, args []string, depth int) []pat
 				return nil
 			}
 			if len(parts) == 0 {
+				r.markPartial(file, at, segment)
 				return partialValues(values)
 			}
 			var next []pathValue
@@ -581,8 +595,11 @@ func (r *tsReader) spreadElements(file string, at int, expr string, depth int) (
 	}
 	elements, ok := r.spreadElements(file, at, initialiser, depth+1)
 	for _, call := range parsed.calls {
-		if call.callee == expr+".push" || call.callee == expr+".unshift" {
+		switch call.callee {
+		case expr + ".push":
 			elements = append(elements, parsed.args(call.at)...)
+		case expr + ".unshift":
+			elements = append(parsed.args(call.at), elements...)
 		}
 	}
 	return elements, ok

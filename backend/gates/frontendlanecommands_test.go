@@ -241,8 +241,8 @@ func commandPaths(command string) []string {
 		for i, word := range words {
 			switch {
 			case i > 0 && (words[i-1] == "-o" || words[i-1] == "-C"):
-			case i > 0 && bareName.MatchString(word):
-				candidates = append(candidates, "./"+word+bareFile)
+			case i > 0 && bareName.MatchString(strings.Trim(word, `"'`)):
+				candidates = append(candidates, "./"+strings.Trim(word, `"'`)+bareFile)
 			default:
 				candidates = append(candidates, strings.TrimLeft(word, "<"))
 			}
@@ -418,7 +418,7 @@ func (tree repoTree) listing(words, anchors []string) []string {
 			found = append(found, tree.resolveRead(spec, anchors)...)
 			continue
 		}
-		pattern := regexp.MustCompile("^" + strings.ReplaceAll(regexp.QuoteMeta(spec), `\*`, ".*") + "$")
+		pattern := globPattern(spec)
 		for _, file := range sortedKeys(tree.files) {
 			for _, anchor := range anchors {
 				rel, under := strings.CutPrefix(file, anchor+"/")
@@ -432,6 +432,34 @@ func (tree repoTree) listing(words, anchors []string) []string {
 		}
 	}
 	return found
+}
+
+// globPattern matches a pathspec or a hashFiles pattern: "**/" spans any
+// directories, "*" and "?" any characters, and a "[…]" class one of its own.
+func globPattern(spec string) *regexp.Regexp {
+	var pattern strings.Builder
+	for i := 0; i < len(spec); i++ {
+		switch {
+		case strings.HasPrefix(spec[i:], "**/"):
+			pattern.WriteString("(?:.*/)?")
+			i += 2
+		case spec[i] == '*':
+			pattern.WriteString(".*")
+		case spec[i] == '?':
+			pattern.WriteString(".")
+		case spec[i] == '[' && strings.IndexByte(spec[i:], ']') > 1:
+			end := i + strings.IndexByte(spec[i:], ']')
+			class := "[" + strings.ReplaceAll(spec[i+1:end], `\`, `\\`) + "]"
+			if _, err := regexp.Compile(class); err != nil {
+				class = regexp.QuoteMeta(spec[i : end+1])
+			}
+			pattern.WriteString(class)
+			i = end
+		default:
+			pattern.WriteString(regexp.QuoteMeta(spec[i : i+1]))
+		}
+	}
+	return regexp.MustCompile("^" + pattern.String() + "$")
 }
 
 func withoutComment(line string) string {

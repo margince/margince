@@ -6,6 +6,7 @@
 package gates
 
 import (
+	"fmt"
 	"path"
 	"regexp"
 	"slices"
@@ -36,6 +37,12 @@ func (r *tsReader) callerArguments(file string, input []string) []pathValue {
 	r.working[key] = true
 	defer delete(r.working, key)
 	position, _ := strconv.Atoi(input[1])
+	switch {
+	case input[2] == "" && position == 0:
+		return []pathValue{{outsideRepository, true}}
+	case input[2] == "" && position == 1:
+		return []pathValue{{file, true}}
+	}
 	values, sites := r.shellCallerArguments(file, position, input[2])
 	for _, site := range r.scriptCallSites(file) {
 		sites++
@@ -65,7 +72,14 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 				continue
 			}
 			for _, command := range simpleCommands(withoutComment(line)) {
-				words := strings.Fields(command)
+				words, err := shellWords(command)
+				if err != nil {
+					if strings.Contains(command, path.Base(file)) {
+						sites++
+						r.mark("a caller command the census cannot split into words")
+					}
+					continue
+				}
 				at := slices.IndexFunc(words, func(word string) bool { return callsScript(caller.file, word, file) })
 				if at < 0 {
 					continue
@@ -79,7 +93,9 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 							break
 						}
 					}
-				} else if at+position-1 < len(words) {
+				} else if at+position-1 >= len(words) {
+					continue
+				} else {
 					word, found = words[at+position-1], true
 				}
 				values = append(values, r.callerWord(caller.file, word, found)...)
@@ -143,6 +159,24 @@ type scriptCallSite struct {
 
 func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 	var sites []scriptCallSite
+	for _, words := range r.spawnedCommands() {
+		at := slices.IndexFunc(words, func(values []pathValue) bool {
+			return slices.Contains(values, pathValue{file, true})
+		})
+		if at >= 0 {
+			sites = append(sites, scriptCallSite{words, at})
+		}
+	}
+	return sites
+}
+
+// spawnedCommands is each command a subprocess call in the parsed scripts runs,
+// worked out again only when a script joins them.
+func (r *tsReader) spawnedCommands() [][][]pathValue {
+	if r.spawnedFrom == len(r.files) {
+		return r.spawnedWords
+	}
+	r.spawnedFrom, r.spawnedWords = len(r.files), nil
 	for _, caller := range sortedKeys(r.files) {
 		for _, call := range r.files[caller].calls {
 			sink, ok := r.sinkOf(caller, call.callee)
@@ -153,15 +187,46 @@ func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 			if len(commands) == 0 {
 				commands = [][][]pathValue{tail}
 			}
-			for _, words := range commands {
-				at := slices.IndexFunc(words, func(values []pathValue) bool {
-					return slices.Contains(values, pathValue{file, true})
-				})
-				if at >= 0 {
-					sites = append(sites, scriptCallSite{words, at})
-				}
-			}
+			r.spawnedWords = append(r.spawnedWords, commands...)
 		}
 	}
-	return sites
+	return r.spawnedWords
+}
+
+// shellWords splits a command as a shell does: a quoted span stays in its word,
+// and a backslash escapes the next character. An unclosed quote is an error.
+func shellWords(command string) ([]string, error) {
+	var words []string
+	var word strings.Builder
+	var quote byte
+	inWord := false
+	for i := 0; i < len(command); i++ {
+		c := command[i]
+		switch {
+		case quote != 0 && c == quote:
+			quote = 0
+		case c == '\\' && quote != '\'' && i+1 < len(command):
+			i++
+			word.WriteByte(command[i])
+		case quote != 0:
+			word.WriteByte(c)
+		case c == '"' || c == '\'':
+			quote, inWord = c, true
+		case c == ' ' || c == '\t':
+			if inWord {
+				words, inWord = append(words, word.String()), false
+				word.Reset()
+			}
+		default:
+			word.WriteByte(c)
+			inWord = true
+		}
+	}
+	if quote != 0 {
+		return nil, fmt.Errorf("%q leaves a quote open", command)
+	}
+	if inWord {
+		words = append(words, word.String())
+	}
+	return words, nil
 }

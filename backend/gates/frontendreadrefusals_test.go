@@ -47,8 +47,12 @@ func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 				}
 				continue
 			}
-			if span[0] > 0 && expr[span[0]-1] == '.' || seen[token] || len(seen) >= maxGuessNames {
+			if span[0] > 0 && expr[span[0]-1] == '.' || seen[token] {
 				continue
+			}
+			if len(seen) >= maxGuessNames {
+				r.mark("more names behind an argument than the census follows")
+				return
 			}
 			seen[token] = true
 			bounds, compounded := parsed.boundTexts(token, at)
@@ -161,19 +165,23 @@ func (tree repoTree) literalReads(file, text string) []string {
 	return found
 }
 
-// scriptLiteralText returns the string and template literals of a script, one per line.
-func (r *tsReader) scriptLiteralText(file string) string {
+// scriptLiteralReads are the outside paths a script's string and template
+// literals name, each where its value reaches a read.
+func (r *tsReader) scriptLiteralReads(file string) []string {
 	parsed := r.files[file]
 	if parsed == nil {
-		return ""
+		return nil
 	}
-	var literals []string
-	for _, token := range parsed.tree.tokens {
-		if token.kind == tkString || token.kind == tkTemplate {
-			literals = append(literals, token.text)
+	var found []string
+	for i, token := range parsed.tree.tokens {
+		if token.kind != tkString && token.kind != tkTemplate {
+			continue
+		}
+		if reads := r.tree.literalReads(file, token.text); len(reads) > 0 && r.valueReachesRead(file, i, i) {
+			found = append(found, reads...)
 		}
 	}
-	return strings.Join(literals, "\n")
+	return found
 }
 
 // hashCommentKinds are the endings of files whose syntax comments with "#".
@@ -243,21 +251,29 @@ func (r *tsReader) expressionReads(file string) []string {
 	}
 	tr := parsed.tree
 	var found []string
+	written := parsed.writtenSpans(r, file)
 	spell := func(at int, expr string) {
+		if parsed.onlyWritten(at, written) {
+			return
+		}
+		var reads []string
 		for _, value := range r.eval(file, at, expr, 0) {
 			switch {
 			case value.anchored && path.Clean(value.path) != ".":
-				found = append(found, r.tree.resolveRead(value.path, []string{"."})...)
+				reads = append(reads, r.tree.resolveRead(value.path, []string{"."})...)
 			case !value.anchored:
-				found = append(found, r.tree.literalReads(file, value.path)...)
+				reads = append(reads, r.tree.literalReads(file, value.path)...)
 			}
+		}
+		if len(reads) > 0 && r.valueReachesRead(file, at, parsed.expressionEnd(at)) {
+			found = append(found, reads...)
 		}
 	}
 	for _, call := range parsed.calls {
 		function, isPath := r.pathFunction(file, call.callee)
 		if isPath && (function == "join" || function == "resolve") || strings.HasSuffix(call.callee, ".join") {
 			_, first := parsed.calleeBefore(call.at)
-			spell(call.at, parsed.text(first, tr.match[call.at]+1))
+			spell(first, parsed.text(first, tr.match[call.at]+1))
 		}
 	}
 	for i, token := range tr.tokens {
@@ -294,6 +310,9 @@ func (f *jsFile) unboundArgument(r *tsReader, file string, at int, arg string) s
 	if jsIdentifier.MatchString(arg) && !f.binds(r, file, arg, at) {
 		return "a name the file never binds"
 	}
+	if member := computedMember.FindStringSubmatch(arg); member != nil && f.literalHolder(r, file, member[1], at) {
+		return "a computed property the census cannot follow"
+	}
 	match := jsCallee.FindStringSubmatch(arg)
 	if match == nil || !jsIdentifier.MatchString(match[1]) {
 		return ""
@@ -313,4 +332,69 @@ func (f *jsFile) binds(r *tsReader, file, name string, at int) bool {
 	_, imported := r.importOf(file, name)
 	assigned, _ := f.assignments(name)
 	return scoped || declared || imported || len(assigned) > 0 || f.functionNamed(name)
+}
+
+var computedMember = regexp.MustCompile(`^([\w$.]+)\[[^\]]+\]$`)
+
+// literalHolder reports a receiver the file never binds, or binds to an object
+// or list literal. A key into one names a value the census holds.
+func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool {
+	if !jsIdentifier.MatchString(receiver) {
+		return false
+	}
+	if _, scoped := f.binderAt(receiver, at); scoped {
+		return false
+	}
+	if start, ok := f.initialiser(receiver); ok {
+		return f.tree.is(start, "{") || f.tree.is(start, "[")
+	}
+	return !f.binds(r, file, receiver, at)
+}
+
+// writtenSpans are the first arguments of the calls that write or remove a path.
+func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
+	var spans []tsSpan
+	for _, call := range f.calls {
+		function, fromFS := r.moduleFunction(file, call.callee, fsModules)
+		if !fromFS {
+			function = sinkName(call.callee)
+		}
+		if parts := f.tree.split(call.at); slices.Contains(fsWrites, function) && len(parts) > 0 {
+			spans = append(spans, tsSpan{parts[0].from, parts[0].to})
+		}
+	}
+	return spans
+}
+
+// onlyWritten reports an expression at token at that only a write receives:
+// inside a written argument, or a declaration whose every use is one.
+func (f *jsFile) onlyWritten(at int, written []tsSpan) bool {
+	tr := f.tree
+	inside := func(i int) bool {
+		return slices.ContainsFunc(written, func(span tsSpan) bool { return i >= span.from && i < span.to })
+	}
+	if inside(at) {
+		return true
+	}
+	if !tr.is(at-1, "=") || tr.word(at-2) == "" || !slices.Contains(jsDeclarers, tr.word(at-3)) {
+		return false
+	}
+	name, uses := tr.word(at-2), 0
+	for i := range tr.tokens {
+		if i == at-2 || tr.word(i) != name || tr.is(i-1, ".") {
+			continue
+		}
+		if uses++; !inside(i) {
+			return false
+		}
+	}
+	return uses > 0
+}
+
+// markPartial refuses a path cut short at a segment the census cannot follow.
+// A segment from a parameter or a call it knows is data, read where it is made.
+func (r *tsReader) markPartial(file string, at int, segment string) {
+	if r.files[file].unboundArgument(r, file, at, segment) != "" {
+		r.mark("a path the census can spell only in part")
+	}
 }

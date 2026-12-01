@@ -5,6 +5,11 @@
 
 package gates
 
+import (
+	"strconv"
+	"strings"
+)
+
 // probeForms are readers whose read reaches no sink the census knows. The
 // literal net or a plain-text reader reads each one.
 func probeForms() []formCase {
@@ -206,8 +211,8 @@ func reviewForms() []formCase {
 		{name: "a # in a file of no known syntax", reader: "frontend/r.txt", read: copyMD, source: "# ../docs/reference/copy.md\n"},
 		{name: "a # comment in a .conf file", reader: "frontend/r.conf", net: true, exact: []string{},
 			source: "# ../docs/reference/copy.md\n"},
-		{name: "a for-of whose list shares its name", reader: script, exact: []string{copyMD},
-			source: "const paths = [\"../docs/reference/copy.md\"];\nfor (const paths of paths) readFileSync(paths);"},
+		{name: "a for-of over a named list", reader: script, exact: []string{copyMD},
+			source: "const paths = [\"../docs/reference/copy.md\"];\nfor (const page of paths) readFileSync(page);"},
 	}
 }
 
@@ -227,5 +232,98 @@ func reviewWorkflowForms() []workflowForm {
 			laneStep{Uses: "actions/setup-go@v5", With: map[string]string{"go-version-file": "${{ inputs.ci-image == '' && 'backend/go.mod' || '' }}"}}},
 		{formCase{name: "a path inside an expression in a run: line", read: copyMD},
 			laneStep{Run: "cat ${{ inputs.x && 'docs/reference/copy.md' || '' }}", WorkingDirectory: "."}},
+	}
+}
+
+// secondReviewForms are more shapes a review found the census misread.
+func secondReviewForms() []formCase {
+	const script = "frontend/scripts/r.ts"
+	const shards = "frontend/scripts/shards.mjs"
+	const parts = "const parts = [\"docs\", \"reference\", \"copy.md\"];\n"
+	workflow := func(run string) map[string]string {
+		return map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: " + run + "\n"}
+	}
+	return []formCase{
+		{name: "argv[0], the executable", reader: shards, net: true, exact: []string{},
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[0]);\n",
+			disk:   map[string]string{"Makefile": "x:\n\tfrontend/scripts/shards.mjs docs/reference/copy.md\n"}},
+		{name: "argv[2] of a script run as the command", reader: shards, read: copyMD,
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk:   workflow("frontend/scripts/shards.mjs docs/reference/copy.md")},
+		{name: "a quoted caller argument holding a space", reader: shards, read: "docs/a b.md",
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk:   map[string]string{"docs/a b.md": "", ".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: node frontend/scripts/shards.mjs \"docs/a b.md\"\n"}},
+		{name: "a caller command with an open quote", reader: shards, refused: "cannot split",
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk:   workflow("node frontend/scripts/shards.mjs \"docs/a")},
+		{name: "fs.promises bound by name", reader: script, exact: []string{copyMD},
+			source: "import { promises as io } from \"node:fs\";\n" + rootFromScripts + parts + "await io.access(join(repoRoot, ...parts));"},
+		{name: "unshift prepends", reader: script, exact: []string{copyMD},
+			source: rootFromScripts + "const parts = [\"copy.md\"];\nparts.unshift(\"reference\");\nparts.unshift(\"docs\");\nreadFileSync(join(repoRoot, ...parts));"},
+		{name: "a ? in a listing pattern", reader: "frontend/scripts/r.sh", exact: []string{copyMD},
+			source: "git ls-files '*cop?.md'\n"},
+		{name: "a quoted bare file name", reader: "frontend/scripts/r.sh", exact: []string{"VERSION"}, source: "cat \"VERSION\"\n"},
+		{name: "a computed key into a literal", reader: script, refused: "computed property",
+			source: "const config = { page: \"../docs/reference/copy.md\" };\nreadFileSync(config[key]);"},
+		{name: "a computed key into data", reader: script, exact: []string{},
+			source: "const html = files.filter((f) => f.endsWith(\".html\"));\nreadFileSync(html[0]);"},
+		{name: "more names behind an argument than the census follows", reader: script, refused: "more names",
+			source: "readFileSync(" + manyNames(70) + ");"},
+		{name: "a join cut short at a computed key", reader: "frontend/src/a/r.test.ts", refused: "only in part",
+			source: "const parts = [\"docs\"];\nreadFileSync(join(import.meta.dirname, parts[i], \"copy.md\"));"},
+		{name: "a parameter that shadows a namespace import", reader: "frontend/src/a/r.test.ts", refused: "shadows an imported namespace",
+			source: "import * as paths from \"../testing/paths\";\nfunction load(paths) {\n  return readFileSync(paths.page);\n}\nload({ page: \"x\" });",
+			others: map[string]string{"frontend/src/testing/paths.ts": pathsModule}},
+	}
+}
+
+// manyNames is a + chain of n names no file binds.
+func manyNames(n int) string {
+	names := make([]string, n)
+	for i := range names {
+		names[i] = "n" + strconv.Itoa(i)
+	}
+	return strings.Join(names, " + ")
+}
+
+func secondReviewMakeForms() []makeForm {
+	root := makeCall{".", "lint"}
+	return []makeForm{
+		{formCase{name: "an include after leading spaces", read: copyMD},
+			map[string]string{"Makefile": "  include x.mk\n", "x.mk": "lint:\n\tcat docs/reference/copy.md\n"}, root},
+		{formCase{name: "a ${shell} in braces", read: copyMD},
+			map[string]string{"Makefile": "PAGE := ${shell cat docs/reference/copy.md}\nlint:\n\ttrue\n"}, root},
+		{formCase{name: "make -C with no target", read: copyMD},
+			map[string]string{"Makefile": "lint:\n\t$(MAKE) -C sub\n", "sub/Makefile": "check:\n\tcat ../docs/reference/copy.md\n"}, root},
+	}
+}
+
+func secondReviewWorkflowForms() []workflowForm {
+	return []workflowForm{
+		{formCase{name: "a root hashFiles glob", read: "backend/go.sum"},
+			laneStep{Uses: "actions/cache@v4", With: map[string]string{"key": "go-${{ hashFiles('**/go.sum') }}"}}},
+		{formCase{name: "a working directory from a matrix", refused: "cannot spell"},
+			laneStep{Run: "cat ../docs/reference/copy.md", WorkingDirectory: "${{ matrix.dir }}"}},
+	}
+}
+
+// calleeForms follow a path handed to a function the tree declares, to whether
+// its parameter reaches a read.
+func calleeForms() []formCase {
+	const script = "frontend/scripts/r.ts"
+	const root = "const root = join(import.meta.dirname, \"../..\");\n"
+	const load = "export function load(p: string) {\n  return readFileSync(join(root, p));\n}\n"
+	return []formCase{
+		{name: "a path a declared function keeps in a Set", reader: script, net: true, exact: []string{},
+			source: root + "function reach(paths: string[]) {\n  return new Set(paths.map((p) => join(root, p))).size;\n}\nreach([\"docs/reference/copy.md\"]);"},
+		{name: "a path a declared function reads", reader: script, read: copyMD,
+			source: root + load + "load(\"docs/reference/copy.md\");"},
+		{name: "a path an imported function reads", reader: script, read: copyMD,
+			source: "import { load } from \"../src/x\";\nload(\"docs/reference/copy.md\");",
+			others: map[string]string{"frontend/src/x.ts": "const root = join(import.meta.dirname, \"../..\");\n" + load}},
+		{name: "a path an undeclared function takes", reader: script, read: copyMD,
+			source: "unknownFunction(\"docs/reference/copy.md\");"},
+		{name: "a path a callee returns to a read", reader: script, read: copyMD,
+			source: "function same(p: string) {\n  return p;\n}\nreadFileSync(same(\"../docs/reference/copy.md\"));"},
 	}
 }

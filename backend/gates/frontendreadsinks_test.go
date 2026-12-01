@@ -108,7 +108,7 @@ func (r *tsReader) moduleFunction(file, callee string, modules []string) (string
 		return original, ok && original != "*" && original != "default"
 	}
 	original, ok := r.importedFrom(file, receiver, modules)
-	return sinkName(method), ok && (original == "*" || original == "default") && method != ""
+	return sinkName(method), ok && (original == "*" || original == "default" || original == "promises") && method != ""
 }
 
 // scriptReads are the paths a TypeScript or JavaScript reader hands to an fs

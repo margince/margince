@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	includeLine = regexp.MustCompile(`(?m)^(-|s)?include\s+(.+)$`)
+	includeLine = regexp.MustCompile(`(?m)^ *(-|s)?include\s+(.+)$`)
 	// fallbackRule is a match-anything rule or .DEFAULT, which make runs for a
 	// target no rule names. Its recipe is inline after ";" or on tab lines.
 	fallbackRule = regexp.MustCompile(`(?m)^(?:%|\.DEFAULT)\s*:[^;\n]*(?:;(.*))?\n((?:\t.*\n?)*)`)
@@ -36,6 +36,8 @@ type makefile struct {
 	fallback []string
 	// expanded holds every variable in any form, for make's own functions.
 	expanded map[string]string
+	// defaultGoal is the target a make call that names none makes.
+	defaultGoal string
 	// topLevel holds the lines outside a recipe, which make expands as it loads.
 	topLevel []string
 }
@@ -85,6 +87,10 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 		}
 	}
 	loaded.files = files
+	loaded.defaultGoal, err = defaultGoal(root, files)
+	if err != nil {
+		return loaded, err
+	}
 	return loaded, nil
 }
 
@@ -151,7 +157,11 @@ func makeCalls(dir, line string) ([]makeCall, error) {
 			return nil, err
 		}
 		for _, sub := range subMakes("$(MAKE) " + strings.Join(spelled, " ")) {
-			for _, target := range sub.targets {
+			targets := sub.targets
+			if len(targets) == 0 {
+				targets = []string{""}
+			}
+			for _, target := range targets {
 				calls = append(calls, makeCall{path.Join(dir, sub.dir), target})
 			}
 		}
@@ -269,6 +279,14 @@ func laneRecipes(t *testing.T, root string, tree repoTree, starts []makeCall) re
 					walked.reads = append(walked.reads, laneRead{"make -C " + dir, read})
 				}
 			}
+		}
+		if name == "" {
+			if name = makefiles[dir].defaultGoal; name == "" {
+				walked.refused = append(walked.refused, fmt.Errorf("make in %s names no target and the Makefile there declares none", dir))
+				return
+			}
+			walk(dir, name)
+			return
 		}
 		reader := "make " + name
 		if dir != "." {
@@ -421,37 +439,40 @@ type makeFunction struct {
 // makeCallsOf finds each $(name …) in text, its parentheses balanced.
 func makeCallsOf(text, name string) []makeFunction {
 	var found []makeFunction
-	opener := "$(" + name + " "
-	for from := 0; ; {
-		open := strings.Index(text[from:], opener)
-		if open < 0 {
-			return found
-		}
-		open += from
-		depth, end := 0, -1
-		for i := open + 1; i < len(text) && end < 0; i++ {
-			switch text[i] {
-			case '(':
-				depth++
-			case ')':
-				if depth--; depth == 0 {
-					end = i
+	for _, brackets := range []string{"()", "{}"} {
+		opener := "$" + brackets[:1] + name + " "
+		for from := 0; ; {
+			open := strings.Index(text[from:], opener)
+			if open < 0 {
+				break
+			}
+			open += from
+			depth, end := 0, -1
+			for i := open + 1; i < len(text) && end < 0; i++ {
+				switch text[i] {
+				case brackets[0]:
+					depth++
+				case brackets[1]:
+					if depth--; depth == 0 {
+						end = i
+					}
 				}
 			}
+			if end < 0 {
+				break
+			}
+			found = append(found, makeFunction{text[open : end+1], text[open+len(opener) : end]})
+			from = end
 		}
-		if end < 0 {
-			return found
-		}
-		found = append(found, makeFunction{text[open : end+1], text[open+len(opener) : end]})
-		from = end
 	}
+	return found
 }
 
 // makeFunctionReads are the paths $(shell), $(file <) and $(wildcard) read in
 // text. An $(eval), or a $(call) of a name the Makefile does not set, is refused.
 func makeFunctionReads(tree repoTree, dir, text string, vars map[string]string) ([]string, error) {
 	text = expandMake(text, vars)
-	if strings.Contains(text, "$(eval ") || len(makeCallsOf(text, "call")) > 0 {
+	if len(makeCallsOf(text, "eval")) > 0 || len(makeCallsOf(text, "call")) > 0 {
 		return nil, fmt.Errorf("%q expands through $(eval) or $(call), which the census cannot spell", strings.TrimSpace(text))
 	}
 	var found []string
@@ -473,4 +494,27 @@ func makeFunctionReads(tree repoTree, dir, text string, vars map[string]string) 
 		}
 	}
 	return found, nil
+}
+
+var goalSetting = regexp.MustCompile(`(?m)^\.DEFAULT_GOAL\s*:?=\s*(\S+)`)
+
+// defaultGoal is .DEFAULT_GOAL, else the first rule's first target in the order
+// make reads the files.
+func defaultGoal(root string, files []string) (string, error) {
+	first := ""
+	for _, file := range files {
+		body, err := gatekit.ReadFile(filepath.Join(root, file))
+		if err != nil {
+			return "", err
+		}
+		if set := goalSetting.FindSubmatch(body); set != nil {
+			return string(set[1]), nil
+		}
+		for line := range strings.SplitSeq(string(body), "\n") {
+			if rule := makeRuleLine.FindStringSubmatch(line); rule != nil && first == "" {
+				first = strings.Fields(rule[1])[0]
+			}
+		}
+	}
+	return first, nil
 }

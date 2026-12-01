@@ -43,6 +43,9 @@ type laneWorkflowFile struct {
 }
 
 type laneAction struct {
+	Inputs map[string]struct {
+		Default string `yaml:"default"`
+	} `yaml:"inputs"`
 	Runs struct {
 		Steps []laneStep `yaml:"steps"`
 	} `yaml:"runs"`
@@ -127,7 +130,8 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 			if metadata == "" {
 				jobs.refused = append(jobs.refused, fmt.Errorf("%s uses %s, which holds no action.yml or action.yaml to read", reader, action))
 			} else {
-				jobs.walkSteps(t, tree, reader, readYAMLFile[laneAction](t, metadata).Runs.Steps, ".")
+				composite := readYAMLFile[laneAction](t, metadata)
+				jobs.walkSteps(t, tree, reader, withInputs(composite, step.With), ".")
 			}
 		}
 		for _, read := range stepInputReads(tree, step.With) {
@@ -144,6 +148,13 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 // One run: block is one shell, so a cd holds until the step ends.
 func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir string) {
 	workdir := cmp.Or(step.WorkingDirectory, dir)
+	switch {
+	case runnerDirectory.MatchString(workdir):
+		return
+	case strings.Contains(workdir, "${{"):
+		jobs.refused = append(jobs.refused, fmt.Errorf("%s: a working directory %q the census cannot spell", reader, workdir))
+		return
+	}
 	cwd := workdir
 	for _, read := range workflowExpressionReads(tree, step.Run, workdir) {
 		jobs.reads = append(jobs.reads, laneRead{reader, read})
@@ -187,8 +198,43 @@ func workflowExpressionReads(tree repoTree, text, dir string) []string {
 	var found []string
 	for _, expression := range workflowExpression.FindAllString(text, -1) {
 		for _, quoted := range hashedPattern.FindAllStringSubmatch(expression, -1) {
-			found = append(found, tree.resolveRead(strings.TrimPrefix(quoted[1]+quoted[2], "!"), []string{dir, "."})...)
+			pattern := strings.TrimPrefix(quoted[1]+quoted[2], "!")
+			if staticPrefix(pattern) == "" && strings.ContainsAny(pattern, "*?[") {
+				found = append(found, tree.listing([]string{"git", "ls-files", pattern}, []string{"."})...)
+				continue
+			}
+			found = append(found, tree.resolveRead(pattern, []string{dir, "."})...)
 		}
 	}
 	return found
+}
+
+var (
+	actionInput = regexp.MustCompile(`\$\{\{\s*inputs\.([\w-]+)\s*\}\}`)
+	// runnerDirectory is a directory the runner sets outside the checkout, where
+	// a step reads nothing of the tree.
+	runnerDirectory = regexp.MustCompile(`^\$\{\{\s*runner\.(?:temp|tool_cache)\s*\}\}`)
+)
+
+// withInputs spells each ${{ inputs.X }} of a composite action's steps as its
+// caller passes it, or as the action's default.
+func withInputs(action laneAction, with map[string]string) []laneStep {
+	spell := func(text string) string {
+		return actionInput.ReplaceAllStringFunc(text, func(ref string) string {
+			name := actionInput.FindStringSubmatch(ref)[1]
+			if value, passed := with[name]; passed {
+				return value
+			}
+			if input, declared := action.Inputs[name]; declared {
+				return input.Default
+			}
+			return ref
+		})
+	}
+	steps := slices.Clone(action.Runs.Steps)
+	for i := range steps {
+		steps[i].WorkingDirectory = spell(steps[i].WorkingDirectory)
+		steps[i].Run = spell(steps[i].Run)
+	}
+	return steps
 }

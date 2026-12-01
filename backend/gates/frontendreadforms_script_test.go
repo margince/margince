@@ -44,6 +44,7 @@ func plantedFormFiles() []string {
 		"frontend/src/testing/barrel.ts",
 		"scripts/late.mjs",
 		"scripts/tool",
+		"frontend/vite.config.ts",
 	)
 }
 
@@ -156,8 +157,8 @@ func locationForms() []formCase {
 		{form: 39, name: "an alias chain longer than the depth bound", reader: test,
 			source: aliasChain(12, `join(import.meta.dirname, "../../../docs/reference/copy.md")`) + "readFileSync(p0);", read: copyMD},
 		{form: 48, name: "a constraint holding a quoted >", reader: "frontend/src/a/r.test.tsx",
-			source: "const pick = <T extends \"a>b\">(value: T) => value;\nreadFileSync(join(import.meta.dirname, \"../../../docs/reference/copy.md\"));",
-			read:   copyMD, refused: "frontend/src/a/r.test.tsx"},
+			source:  "const pick = <T extends \"a>b\">(value: T) => value;\nreadFileSync(join(import.meta.dirname, \"../../../docs/reference/copy.md\"));",
+			refused: "JSX element <T> never closes"},
 	}
 }
 
