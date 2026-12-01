@@ -72,9 +72,6 @@ function Facts({
 
 export const Live: Story = {
   render: () => <Facts contact={live} buyingRole="champion" />,
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", { name: "Open a chat" });
-  },
 };
 
 const LONG_NUMBER = "+849123456789012";
@@ -96,6 +93,7 @@ export const LongNumberPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the chat glyph stays on the page and nothing runs past the edge
     const canvas = within(canvasElement);
     const chat = await canvas.findByRole("button", { name: "Open a chat" });
     const number = canvas.getByRole("link", { name: LONG_NUMBER });

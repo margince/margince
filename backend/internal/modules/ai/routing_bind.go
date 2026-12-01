@@ -4,6 +4,7 @@
 package ai
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -69,30 +70,38 @@ func (r *Router) BoundLadder(task Task) []ModelRef {
 // means this task cannot be given a document at all under the standing
 // configuration.
 //
-// The INTERSECTION, not the union, and not the leading rung's set alone. A call
-// walks its ladder, and the budget guardrail can demote it to a lower rung
-// mid-month, so a caller that trusted the top rung's carriage would be right
-// until the month it wasn't — and would then fail on the one call it had
-// already decided was safe. The conservative set is the only one that stays
-// true for a call this router might serve on any rung.
-//
 // ServableTiers and NOT taskLadders, for the reason PromptWindow walks it: this
 // is a safety bound on what goes on the wire, so it has to cover every rung the
 // call might land on, and the ladder is not that set. document_extract's ladder
 // names premium alone while the degrade closure reaches cheap_cloud and
 // local_small — so read off the ladder, a caller is told a PDF is fine, the
 // month turns, and the document is refused on a rung it never asked about.
-//
-// An unbound tier contributes nothing: it is skipped exactly as BoundLadder
-// skips it, because a rung nothing is bound to cannot serve the call either.
-func (r *Router) AttachmentMIMEs(task Task) []string {
+func (r *Router) AttachmentMIMEs(task Task) []string { return r.carriageOver(ServableTiers(task)) }
+
+// AttachmentMIMEsFor is AttachmentMIMEs for a call made under ctx. A call
+// pinned to one rung of the task's ladder is served from that rung and the
+// rungs it degrades to. So only their carriage bounds it. A pin the ladder
+// lacks fails the call in Complete, and is answered here as an unpinned call.
+func (r *Router) AttachmentMIMEsFor(ctx context.Context, task Task) []string {
+	pin := Tier(tierPinOf(ctx))
+	if pin == "" || !slices.Contains(taskLadders[task], pin) {
+		return r.AttachmentMIMEs(task)
+	}
+	return r.carriageOver(servableFrom([]Tier{pin}))
+}
+
+// carriageOver is the intersection of what every bound tier of tiers declares
+// it carries. The budget guardrail can demote a call to a lower rung mid-month.
+// A caller that trusted the top rung would then fail on a call it judged safe.
+// An unbound tier is skipped, as in BoundLadder: nothing there can serve.
+func (r *Router) carriageOver(tiers []Tier) []string {
 	var carried []string
 	// An explicit flag, not "is carried still nil": a first rung that declares
 	// NOTHING is the case the nil test gets wrong. It leaves carried nil, the
 	// next rung is then taken as the starting set rather than intersected with
 	// an empty one, and the task advertises carriage its leading rung refuses.
 	var started bool
-	for _, tier := range ServableTiers(task) {
+	for _, tier := range tiers {
 		client, bound := r.binding().clients[tier]
 		if !bound {
 			continue

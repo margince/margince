@@ -8,9 +8,11 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { formatActivityWhen } from "../../format/activitywhen";
 import { formatDateTime } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { translate, translatePlural } from "../../i18n";
+import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { linkedInReachFixture } from "../../testing/reachfixture";
@@ -252,6 +254,35 @@ it("asks before excluding a sender", async () => {
   );
 });
 
+// The privacy wording ships in German, so it is read in German. What survives
+// is the half a reader cannot guess: a colleague's own import stays theirs.
+it("says in German what excluding destroys and what it leaves a colleague", async () => {
+  const user = userEvent.setup();
+  stubRoutes([], [NEWSLETTER]);
+  render(<ConnectionOutcomesCard />, "de");
+  await user.click(
+    await screen.findByRole("button", {
+      name: translate("de", "connectionOutcomes.viewNamed", {
+        name: de["senders.title"],
+      }),
+    }),
+  );
+  const drawer = await screen.findByRole("dialog", {
+    name: de["senders.title"],
+  });
+  await user.click(
+    within(drawer).getByRole("button", { name: de["senders.browse"] }),
+  );
+
+  const menu = await openRowMenu(user, NEWSLETTER.address, "de");
+  await user.click(menu.getByRole("button", { name: de["senders.keepOut"] }));
+  const dialog = await screen.findByRole("dialog", {
+    name: /dauerhaft ausschließen/,
+  });
+  expect(dialog).toHaveTextContent("vernichtet");
+  expect(dialog).toHaveTextContent("bleiben bei diesem Teammitglied");
+});
+
 it("lets the owner withdraw their own answer, and says it is theirs", async () => {
   const user = userEvent.setup();
   const sent = stubRoutes(
@@ -318,6 +349,29 @@ it("links a sender to its contact beside its mail count and newest message", asy
     row.getByText(formatDateTime(LAST_SEEN, "en", browserZone())),
   ).toBeVisible();
   expect(read.filter((path) => path.startsWith("/contacts/"))).toEqual([]);
+});
+
+it("names a sender last seen on a day by that date, never by its stored noon", async () => {
+  stubRoutes(
+    [],
+    [
+      {
+        ...NEWSLETTER,
+        last_seen_at: "2026-10-09T12:00:00Z",
+        last_seen_precision: "day",
+      },
+    ],
+  );
+
+  const drawer = await openList(userEvent.setup(), en["senders.title"]);
+
+  const row = rowOf(await drawer.findByText(NEWSLETTER.address));
+  expect(
+    within(row).getByText(
+      formatActivityWhen("2026-10-09T12:00:00Z", "day", "en", browserZone()),
+    ),
+  ).toBeVisible();
+  expect(row.textContent).not.toMatch(/\d:\d\d/);
 });
 
 it("names no contact and no date for a sender with neither", async () => {

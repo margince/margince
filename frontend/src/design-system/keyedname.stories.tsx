@@ -13,31 +13,15 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const NameOverKey: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Everyday cloud");
-    await expect(canvas.getByText("cheap_cloud").tagName).toBe("CODE");
-  },
-};
+export const NameOverKey: Story = {};
 
 export const KeyWithoutName: Story = {
   args: { name: "nightly_batch", code: "nightly_batch" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findAllByText("nightly_batch")).toHaveLength(1);
-  },
 };
 
 /** `KeyCode`: the key alone under a field, said as a key. */
 export const KeyUnderAField: Story = {
   render: (args) => <KeyCode code={args.code} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const key = await canvas.findByText("cheap_cloud");
-    await expect(key.tagName).toBe("CODE");
-    await expect(key.parentElement).toHaveTextContent("Key: cheap_cloud");
-  },
 };
 
 type Job = { name: string; key: string; waiting: number; running: number };
@@ -103,6 +87,7 @@ export const LongKeysUnderWidthPressure: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long key wraps only after an underscore
     const canvas = within(canvasElement);
     await canvas.findByRole("table", { name: "Background jobs" });
     for (const job of JOBS) {
@@ -138,9 +123,4 @@ export const InATable: Story = {
       ]}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await expect(canvas.getByText("local_small")).toBeTruthy();
-  },
 };

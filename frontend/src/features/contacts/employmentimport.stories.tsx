@@ -98,6 +98,7 @@ export const Unresolved: Story = {};
 export const ReadOnly: Story = { args: { canEdit: false } };
 export const MatchingACompany: Story = {
   play: async () => {
+    // state: the dialog opens from the Match company button, which no prop presses
     const [match] = await screen.findAllByRole("button", {
       name: englishCopy["employment.resolve"],
     });

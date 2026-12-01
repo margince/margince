@@ -290,6 +290,9 @@ type httpAPI struct {
 	maxPageSize int
 	// now closes an anchor's window; a field so tests date mail against it.
 	now func() time.Time
+	// seenCap is the census cap an anchor round counts to: anchorSeenCap, or
+	// a smaller cap a test reaches without a hundred thousand messages.
+	seenCap int
 }
 
 // personalMailbox is the signed-in user's own mailbox. It is the one place the
@@ -311,7 +314,7 @@ func newHTTPAPI(client *http.Client, base, mailbox string) *httpAPI {
 	if base == "" {
 		base = graphAPIBase
 	}
-	return &httpAPI{client: client, base: base, mailbox: mailbox, now: time.Now}
+	return &httpAPI{client: client, base: base, mailbox: mailbox, now: time.Now, seenCap: anchorSeenCap}
 }
 
 // root is the absolute URL of the mailbox this client reads.

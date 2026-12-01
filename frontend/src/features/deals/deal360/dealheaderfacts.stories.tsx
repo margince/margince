@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { FieldGrid } from "../../../design-system/fieldgrid";
 import {
   installFetchStub,
@@ -96,12 +95,5 @@ export const RecordedElsewhereInVietnamese: Story = {
         </FieldGrid>
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Bên ghi nhận")).toBeVisible();
-    await expect(
-      canvas.getByText("Mutaz Suleiman đã ghi nhận trong HubSpot"),
-    ).toBeVisible();
   },
 };

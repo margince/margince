@@ -30,6 +30,7 @@ type BusinessConnection struct {
 	// is asked to approve. A name is mutable and identifies nothing.
 	OwnerLabel string
 	Enabled    bool
+	CanReply   *bool
 }
 
 type businessUser struct {
@@ -43,6 +44,10 @@ type businessConnectionPayload struct {
 	ID        string       `json:"id"`
 	User      businessUser `json:"user"`
 	IsEnabled bool         `json:"is_enabled"`
+	CanReply  *bool        `json:"can_reply"`
+	Rights    *struct {
+		CanReply bool `json:"can_reply"`
+	} `json:"rights"`
 }
 
 type businessConnectionEnvelope struct {
@@ -68,11 +73,16 @@ func ParseBusinessConnection(update []byte) (BusinessConnection, bool, error) {
 	if payload.ID == "" || payload.User.ID <= 0 {
 		return BusinessConnection{}, true, errors.New("telegram: a business connection names no connection id or no owner")
 	}
+	canReply := payload.CanReply
+	if payload.Rights != nil {
+		canReply = &payload.Rights.CanReply
+	}
 	return BusinessConnection{
 		ID:         payload.ID,
 		OwnerID:    fmt.Sprintf("%d", payload.User.ID),
 		OwnerLabel: businessOwnerLabel(payload.User),
 		Enabled:    payload.IsEnabled,
+		CanReply:   canReply,
 	}, true, nil
 }
 

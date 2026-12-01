@@ -22,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// riskBacklog is at-risk deals past both sweeps of slippingScanLimit, beside
+// riskBacklog is at-risk deals past both sweeps of riskSweepForTest, beside
 // the waiting backlog. atRisk is each seat's deals the list must serve as at
 // risk; never is what it must never serve as at risk.
 type riskBacklog struct {
@@ -35,22 +35,25 @@ type riskBacklog struct {
 	done, back string
 }
 
+// riskSweepForTest lowers slippingScanLimit, so a few deals cross both sweeps.
+const riskSweepForTest = 5
+
 func seedRiskBacklog(t *testing.T) riskBacklog {
 	t.Helper()
 	w := seedWaitingBacklog(t)
 	b := riskBacklog{waitingBacklog: w, atRisk: map[ids.UUID]map[string]bool{}, never: map[string]bool{}}
 	b.pipeline, b.stage, _ = integration.DealFixture(t, w.r.e)
 	rep1 := w.r.e.Rep1
-	// Quiet past the sweep's fifty, half undated so they close the tail.
-	for i := range slippingScanLimit + 10 {
+	// Quiet past the sweep, half undated so they close the tail.
+	for i := range riskSweepForTest + 10 {
 		id := b.deal(t, rep1, fmt.Sprintf("Quiet %d", i))
 		b.quiet(t, id, 40+i)
 		if i%2 == 0 {
 			b.closes(t, id, 30+i)
 		}
 	}
-	// Past their close, recently touched, also past the sweep's fifty.
-	for i := range slippingScanLimit + 5 {
+	// Past their close, recently touched, also past the sweep.
+	for i := range riskSweepForTest + 5 {
 		id := b.deal(t, rep1, fmt.Sprintf("Overdue %d", i))
 		b.closes(t, id, -(6 + i))
 		switch i {
@@ -269,7 +272,7 @@ func sameMove(move *crmcontracts.WorklistMove, card crmcontracts.DealStatusCardM
 func (b *riskBacklog) markDone(t *testing.T) {
 	t.Helper()
 	r := b.r
-	svc := newAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
+	svc := newAttentionServiceCapped(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now }, laneScanCaps{slipping: riskSweepForTest})
 	rows := []attention.RowRef{{Source: "deal_at_risk", RowID: b.done}, {Source: "deal_at_risk", RowID: b.back}}
 	if err := svc.MarkRowsDone(b.seat(r.e.Rep1), rows); err != nil {
 		t.Fatalf("marking deals below the ranked top done: %v", err)

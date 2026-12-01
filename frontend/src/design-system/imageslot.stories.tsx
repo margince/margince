@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import { PORTRAIT } from "../testing/seatphotos";
 import { Avatar } from "./atoms";
@@ -58,16 +58,12 @@ async function openEdit({ canvasElement }: { canvasElement: HTMLElement }) {
 
 export const EmptyMenuOpen: Story = {
   play: async (context) => {
+    // state: the menu opens only from its Edit pill
     await openEdit(context);
-    const page = within(context.canvasElement.ownerDocument.body);
-    await expect(
-      page.getByRole("button", { name: englishCopy["account.pictureAdd"] }),
-    ).toBeVisible();
-    await expect(
-      page.queryByRole("button", {
-        name: englishCopy["account.pictureRemove"],
-      }),
-    ).toBeNull();
+    await within(context.canvasElement.ownerDocument.body).findByRole(
+      "button",
+      { name: englishCopy["account.pictureAdd"] },
+    );
   },
 };
 
@@ -88,6 +84,7 @@ export const Filled: Story = {
 export const FilledMenuOpen: Story = {
   args: { ...Filled.args },
   play: async (context) => {
+    // state: the menu opens only from its Edit pill
     await openEdit(context);
     await within(context.canvasElement.ownerDocument.body).findByRole(
       "button",

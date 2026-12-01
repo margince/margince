@@ -54,6 +54,7 @@ export default meta;
 type Story = StoryObj<typeof ForcedMfaScreen>;
 
 const startSetup = async () => {
+  // state: the QR step opens only after Set up is pressed, so no arg reaches it
   await userEvent.click(await screen.findByRole("button", { name: "Set up" }));
   await screen.findByRole("img", { name: /qr code/i });
 };
@@ -75,6 +76,7 @@ export const ScanStepPhone: Story = {
 export const RecoveryCodes: Story = {
   globals: { theme: "dark" },
   play: async () => {
+    // state: the codes arrive only after the code is confirmed, so no arg reaches it
     await startSetup();
     await userEvent.type(
       screen.getByLabelText(/current password/i),

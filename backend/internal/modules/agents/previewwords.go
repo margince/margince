@@ -110,7 +110,7 @@ var effectSentences = map[string]cardWords{
 	"archive_project_detach_scope": {
 		en: "Archive this project and remove the listed stakeholder links, list memberships and tags. Activities, deals and company links remain.",
 		de: "Dieses Projekt archivieren und die aufgeführten Beteiligten-Verknüpfungen, Listenmitgliedschaften und Tags entfernen. Aktivitäten, Deals und Firmenverknüpfungen bleiben erhalten.",
-		vi: "Chuyển dự án này vào kho lưu trữ và xóa các liên kết bên liên quan, tư cách thành viên danh sách và thẻ được liệt kê. Hoạt động, giao dịch và liên kết công ty được giữ nguyên.",
+		vi: "Chuyển dự án này vào kho lưu trữ và xóa các liên kết bên liên quan, tư cách thành viên danh sách và thẻ được liệt kê. Hoạt động, deal và liên kết công ty được giữ nguyên.",
 	},
 	"archive_relationship_no_primary": {
 		en: "Leave the contact without a primary employer. No employer is chosen automatically.",
@@ -195,7 +195,7 @@ var effectSentences = map[string]cardWords{
 	"create_deal_record": {
 		en: "Create the deal in the shown pipeline and stage, with its initial stage history.",
 		de: "Den Deal in der angezeigten Pipeline und Phase mit dem ersten Eintrag im Phasenverlauf erstellen.",
-		vi: "Tạo cơ hội trong quy trình và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
+		vi: "Tạo deal trong pipeline và giai đoạn được hiển thị, kèm lịch sử giai đoạn ban đầu.",
 	},
 	"create_lead_record": {
 		en: "Authorizes the proposing caller to create this lead once with the displayed values. Creation checks current permissions and duplicate identities again.",

@@ -4816,7 +4816,9 @@ export interface paths {
          *     stage and forecast history and the closing review, which describe the path A took and stay
          *     on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
          *
-         *     The caller must be able to change both deals. The merge is refused with `409` when the
+         *     The caller must be able to change both deals and to archive A: hold deal delete, or own A
+         *     without having assigned it to themselves. Otherwise the merge answers `403`. It is
+         *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
          *     already merged away (the answer names where it went). It answers `422` for a merge into
@@ -7861,7 +7863,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Withdraw a scheduled message before it fires.
+         * Delete a scheduled message before it fires.
          * @description Nothing is transmitted and nothing reaches the timeline.
          */
         post: operations["cancelScheduledSend"];
@@ -11620,6 +11622,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry failed chat events whose originals are still retained.
+         * @description Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
+         *     A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
+         *     Does not fetch history from the provider or recreate erased originals.
+         */
+        post: operations["retryChatConnectionEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/{id}": {
         parameters: {
             query?: never;
@@ -11647,8 +11674,7 @@ export interface paths {
          * @description Re-runs the connect sequence against the new token and repoints the row in place. The
          *     connection stays live throughout — there is no registration to be mid-flight — and the row
          *     survives, so captured history and every channel identity binding survive the rotation;
-         *     provider user ids are global, so identities keep resolving even when the new token belongs
-         *     to a different bot.
+         *     provider user ids keep resolving. Switching to another bot archives its old business links; owners must link and obtain approval again.
          *
          *     The ingress cursor RESTARTS, because a provider's update sequence is per bot: inheriting
          *     the outgoing bot's position would ask the incoming bot for updates numbered beyond
@@ -11778,9 +11804,9 @@ export interface paths {
          * Connect a WhatsApp Business number to your company.
          * @description Seals the access token and the app secret in the credential store and makes a live
          *     connection for the phone number. No call to Meta is made. The response carries the
-         *     webhook verify token once; paste it into the Meta app's webhook settings together with
-         *     `<public_base_url>/v1/channel-events/whatsapp`. Margince keeps no copy the admin can read
-         *     again, so a lost verify token means disconnecting the number and connecting it again.
+         *     webhook verification token; paste it into Meta's webhook settings with the URL shown in
+         *     Setup guide. A human admin can retrieve the token through the verification endpoint.
+         *     The access token and app secret are never returned.
          *
          *     One live connection exists per phone number: connecting a number that is already
          *     connected is a `409`.
@@ -11816,6 +11842,52 @@ export interface paths {
          *     both with `422`. The request must carry `confirm: true`. Admin only, in a signed-in session.
          */
         patch: operations["updateWhatsAppConnectionVisibility"];
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the webhook verification token for provider setup.
+         * @description Admin only. Reads the verification token from the credential store. Does not return the access token or app secret. Never cache the response.
+         */
+        get: operations["getWhatsAppConnectionVerification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace the account credentials without disconnecting capture.
+         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         */
+        patch: operations["updateWhatsAppConnectionCredentials"];
         trace?: never;
     };
     "/channel-connections/whatsapp/{id}": {
@@ -11897,6 +11969,29 @@ export interface paths {
          *     The request must carry `confirm: true`. Admin only, in a signed-in session.
          */
         patch: operations["updateZaloOAConnectionVisibility"];
+        trace?: never;
+    };
+    "/channel-connections/zalo-oa/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Replace the account credentials without disconnecting capture.
+         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         */
+        patch: operations["updateZaloOAConnectionCredentials"];
         trace?: never;
     };
     "/channel-connections/zalo-oa/{id}": {
@@ -12096,6 +12191,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/messenger/service": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace team-messaging service and any conflicting legacy services. */
+        get: operations["getMessengerService"];
+        /** Select one team-messaging service and withdraw other shared and personal connections. */
+        put: operations["selectMessengerService"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messenger/service/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["MessengerProvider"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect a team-messaging service and all its personal accounts before switching. */
+        delete: operations["disconnectMessengerService"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messenger/{provider}/setup": {
         parameters: {
             query?: never;
@@ -12189,6 +12321,28 @@ export interface paths {
         post?: never;
         /** Disconnect the current member’s Messenger grant. */
         delete: operations["disconnectMessengerIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/messenger/{provider}/{record_type}/{id}/outcome-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["MessengerProvider"];
+                record_type: components["schemas"]["ChannelLinkRecordType"];
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft an editable outcome from explicitly selected native messages without filing private content. */
+        post: operations["draftMessengerOutcome"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -29132,6 +29286,22 @@ export interface components {
             recipient_id: string;
             changes_record_owner: boolean;
         };
+        /** @description Latest readable inbound message for a connected business conversation. */
+        BusinessReplyWork: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description The receiving business account label. */
+            account: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The contact History conversation key. */
+            thread_key: string;
+            preview?: string;
+            /**
+             * Format: uri
+             * @description A provider link to the exact customer when available.
+             */
+            native_url?: string;
+        };
         /** @description Inquiry facts under the current task and source content permissions. Missing source facts remain unknown. */
         WebsiteInquiryWork: {
             /** Format: date-time */
@@ -30617,7 +30787,7 @@ export interface components {
              *     None is derivable from another: the sign-in callback rides a base that already carries `/v1`, while the connector callbacks prefer the API's own origin over the SPA's, and on a split deployment those are different hosts. Only the purposes this deployment actually serves are listed.
              * @enum {string}
              */
-            purpose: "sign_in" | "mailbox_connect" | "calendar_connect" | "documents_connect" | "extension_connect" | "messenger_connect";
+            purpose: "sign_in" | "mailbox_connect" | "calendar_connect" | "documents_connect" | "extension_connect" | "messenger_connect" | "channel_connect";
             /**
              * Format: uri
              * @description The absolute URL to register, exactly as it must be pasted.
@@ -30775,10 +30945,8 @@ export interface components {
             embeddings: components["schemas"]["AiEmbeddingsBinding"];
             decisions?: components["schemas"]["AiDecisionsBinding"];
             /**
-             * @description A task name to the order its rungs are walked in under this binding, for a task this
-             *     binding walks otherwise than the task contract does. The order must name exactly the
-             *     task's own rungs; anything else is refused with a 422. A task left out keeps its
-             *     contract order.
+             * @description A task name to the rungs walked under this binding, in order. Name at least one
+             *     of the task's own rungs, without repeats. A task left out keeps its contract ladder.
              */
             task_ladders?: {
                 [key: string]: string[];
@@ -34655,6 +34823,23 @@ export interface components {
         };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /**
+             * Format: uri
+             * @description Configured public webhook URL. Absent until the operator configures a public API origin.
+             */
+            readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description Most recent authenticated event accepted for processing.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent event processed successfully. This does not attest a complete capture interval.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -34663,7 +34848,7 @@ export interface components {
             appId: string;
             displayName: string;
             /**
-             * @description `reauth_required` when Zalo refused the refresh token, so the Official Account must be disconnected and connected again with fresh tokens.
+             * @description `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
              * @enum {string}
              */
             status: "connected" | "reauth_required" | "disconnected";
@@ -34722,6 +34907,20 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
+            readonly canAskColleagues?: boolean | null;
+            /**
+             * Format: date-time
+             * @description Most recent admitted business event.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent successfully processed business event.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The owner's Telegram user id, the key a repeated link keeps its row by. */
@@ -34768,6 +34967,11 @@ export interface components {
         };
         UpdateTelegramBusinessConnectionVisibilityRequest: {
             /**
+             * Format: uuid
+             * @description The team that reads the account. Omit to keep the current team.
+             */
+            readerTeamId?: string;
+            /**
              * @description `classified` is refused with `422`.
              * @enum {string}
              */
@@ -34778,8 +34982,39 @@ export interface components {
         TelegramBusinessConnectionListResponse: {
             data: components["schemas"]["TelegramBusinessConnection"][];
         };
+        UpdateWhatsAppCredentialsRequest: {
+            accessToken: string;
+            appSecret: string;
+        };
+        UpdateZaloOACredentialsRequest: {
+            accessToken: string;
+            refreshToken: string;
+            appSecret: string;
+            oaSecretKey: string;
+        };
+        ChatCaptureRetryResponse: {
+            /** @description Events queued for another attempt. */
+            retried: number;
+        };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /**
+             * Format: uri
+             * @description Configured public webhook URL. Absent until the operator configures a public API origin.
+             */
+            readonly webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description Most recent authenticated event accepted for processing.
+             */
+            readonly lastReceivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent event processed successfully. This does not attest a complete capture interval.
+             */
+            readonly lastProcessedAt?: string | null;
+            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            readonly lastErrorClass?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */
@@ -34827,7 +35062,7 @@ export interface components {
         };
         WhatsAppConnectionCreated: {
             connection: components["schemas"]["WhatsAppConnection"];
-            /** @description The token Meta sends in the webhook subscription check. Made by the server and shown only in this response. */
+            /** @description The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint. */
             verifyToken: string;
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
@@ -34923,6 +35158,8 @@ export interface components {
             canonical_supported: boolean;
         };
         ChannelProviderSetup: {
+            /** @description Downloadable Slack app configuration without credentials. */
+            app_manifest?: string;
             history_profile?: components["schemas"]["SlackHistoryProfile"];
             configured: boolean;
             callback_url: string;
@@ -34959,6 +35196,9 @@ export interface components {
             external: boolean;
         };
         MessengerConversation: {
+            /** @description False when provider limits prevent a verified on-demand summary. */
+            supports_outcome_draft?: boolean;
+            source_url?: string;
             /** @enum {string} */
             access?: "workspace" | "team" | "private" | "participants" | "unknown";
             /** @description Whether this conversation supports native thread replies. */
@@ -34990,7 +35230,25 @@ export interface components {
             conversation_id?: string;
             members?: string[];
         };
+        MessengerOutcomeDraftRequest: {
+            conversation_id: string;
+            root_id?: string;
+            message_ids: string[];
+        };
+        MessengerOutcomeDraft: {
+            subject: string;
+            body: string;
+        };
+        MessengerService: {
+            history_profile?: components["schemas"]["SlackHistoryProfile"];
+            active_provider?: components["schemas"]["MessengerProvider"];
+            providers: components["schemas"]["MessengerProvider"][];
+        };
         MessengerMessage: {
+            reply_count?: number;
+            /** @description Some rich content or attachment contents were not read. */
+            content_incomplete?: boolean;
+            source_url?: string;
             id: string;
             root_id: string;
             author: string;
@@ -35144,7 +35402,7 @@ export interface components {
         };
         ChannelSyncHealth: {
             /** @enum {string|null} */
-            delivery_error?: "audience_changed" | "delivery_unknown" | "source_incomplete" | "source_unavailable" | "source_too_long" | "model_unavailable" | "rate_limited" | "access_lost" | "source_changed" | null;
+            delivery_error?: "posting_review_required" | "audience_changed" | "delivery_unknown" | "source_incomplete" | "source_unavailable" | "source_too_long" | "model_unavailable" | "rate_limited" | "access_lost" | "source_changed" | null;
             /** @description Teams push notifications need recovery; periodic source reads continue independently. */
             notifications_delayed?: boolean;
             /**
@@ -35292,6 +35550,11 @@ export interface components {
         };
         ChatSourceAccess: {
             available: boolean;
+            /**
+             * @description The recovery reason, without identifying any private source.
+             * @enum {string}
+             */
+            unavailable_reason?: "connect_account" | "missing_source" | "access_lost" | "source_changed";
             /** Format: uuid */
             user_id: string;
             url?: string;
@@ -36416,6 +36679,16 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
         };
+        /** @description A customer identity recorded by a business messaging provider. */
+        ContactChannelIdentity: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description Opaque customer identifier, kept as a string even when it is numeric. */
+            customer_id: string;
+            /** @description Provider account that scopes this identifier, when it is account-specific. */
+            account_scope?: string;
+            /** @description Optional display handle. It may change independently of the customer ID. */
+            username?: string;
+        };
         /**
          * @description Whether a reply on this channel can currently be delivered (design §6.6) — a live
          *     `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
@@ -36958,10 +37231,14 @@ export interface components {
             phones?: components["schemas"]["ContactPhone"][];
             /** @description Which of this contact's values a data provider's run put there and which still hold what it wrote. A value a colleague has since edited, replaced or archived is not listed, and neither is one "Delete provider data" took back. Sent on the single-contact read (and so on the 360), never on a list. An employment is listed only when the caller may see that employment edge and its company. */
             readonly bought_fields?: components["schemas"]["BoughtField"][];
+            /** @description Live customer identities on a contact detail read, subject to contact field access. */
+            readonly channel_identities?: components["schemas"]["ContactChannelIdentity"][];
             /**
              * @description Per-channel reachability (design §6.6), derived from `contact_channel_identity`.
              *     Exposes `{provider, reachable, since}` only — the channel account id (an opaque
-             *     third-party identifier) stays out of this broad read; a governed surface owns it.
+             *     third-party identifier) stays out of this projection. A validated phone-based WhatsApp
+             *     identity named by a retained provider original can fill the contact's phone set,
+             *     which follows the contact's visibility. Opaque or business-scoped IDs do not.
              *     A blocked identity still appears here, with `reachable: false`, so the record keeps
              *     showing that a conversation exists even when a reply cannot currently be delivered.
              */
@@ -46150,6 +46427,8 @@ export interface components {
              */
             channel_provider?: components["schemas"]["ProviderRef"] | null;
             subject?: string | null;
+            /** @description Internal meeting notes, separate from the calendar description and from any transcript. Earlier rep-authored calendar notes are resolved here from their audit proof. Earlier rep-authored calendar notes are resolved here from their audit proof. Visible only with the meeting content. An empty string clears earlier notes. */
+            meeting_notes?: string | null;
             body?: string | null;
             /** @description Whether an AI model rewrote the subject or body before it was saved, so a reader sees the words as AI-assisted. Set when the activity is logged and kept through later edits: a human who tidies model words still saved model words. Absent means false. Withheld with the content. */
             readonly ai_assisted?: boolean;
@@ -46673,7 +46952,7 @@ export interface components {
             source_activity_id?: string;
             /**
              * Format: uuid
-             * @description A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting that no longer owes its outcome is refused with 422 on `records_meeting_id`. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
+             * @description A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open or held meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting marked canceled or no-show is refused with 422 on `records_meeting_id`. A held meeting keeps its existing outcome. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
              */
             records_meeting_id?: string;
             /** @description Meeting, call or note only. Create this task and its source activity in one transaction. The task inherits the source links and audience. Replaying a source identity returns the original activity without adding another task. */
@@ -47086,6 +47365,8 @@ export interface components {
             /** @description Optional next step when marking a meeting held. Creates the task in the same transaction, with the meeting as its source and its links and audience inherited. Requires activity create authority. A meeting already held cannot add another task through this outcome write. */
             follow_up_task?: components["schemas"]["ActivityFollowUpTask"];
             subject?: string | null;
+            /** @description Internal meeting notes, separate from the calendar description and from any transcript. Visible only with the meeting content. An empty string clears earlier notes. */
+            meeting_notes?: string | null;
             body?: string | null;
             /** Format: date-time */
             occurred_at?: string;
@@ -47841,6 +48122,19 @@ export interface components {
             draft_ref?: string | null;
             /**
              * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired or was
+             *     cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+             *     404. A copy the send check refuses is never held for review and accepts nothing, so
+             *     no second message exists and the original stays as it was; the refusal answers 409
+             *     `consent_not_granted` with the refused recipients, and no exception can be recorded
+             *     for it.
+             */
+            replaces_scheduled_send_id?: string | null;
+            /**
+             * Format: uuid
              * @description The caller's saved draft (`PUT /mail-drafts`) this message was composed in. The
              *     send, or the scheduling, discards it in the SAME transaction, so a message that
              *     left the composer leaves no draft behind; a refused send commits nothing and the
@@ -48100,6 +48394,20 @@ export interface components {
              *     `direct_send` sends the held message now on a recorded reason.
              */
             review_actions?: string[];
+            /**
+             * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+             *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+             *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             * @enum {string|null}
+             */
+            delivery_status?: "in_progress" | "sent" | "parked" | null;
+            /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
+            delivery_outcome?: string | null;
+            /**
+             * Format: date-time
+             * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+             */
+            sent_at?: string | null;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -48685,6 +48993,19 @@ export interface components {
              *     Omit for independently composed mail.
              */
             draft_ref?: string | null;
+            /**
+             * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired or was
+             *     cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+             *     404. A copy the send check refuses is never held for review and accepts nothing, so
+             *     no second message exists and the original stays as it was; the refusal answers 409
+             *     `consent_not_granted` with the refused recipients, and no exception can be recorded
+             *     for it.
+             */
+            replaces_scheduled_send_id?: string | null;
             /**
              * Format: uuid
              * @description The caller's saved draft this message was composed in, discarded in the same
@@ -55819,7 +56140,8 @@ export interface components {
             updated_at: string;
             /**
              * Format: date-time
-             * @description Base envelope field; stays null even when `status=retired`, because retiring is a status flip rather than an archive.
+             * @deprecated
+             * @description Never set; always null. A field is retired through `status`, never archived. Kept so existing clients keep compiling.
              */
             archived_at?: string | null;
             version?: components["schemas"]["RowVersion"];
@@ -55879,7 +56201,7 @@ export interface components {
             /** @description The pipelines the field applies to. Only a deal field may name any; omitted or empty means every pipeline. An id that is not a live pipeline, or ids on another object's field, is refused with a 422. */
             pipeline_ids?: string[];
         };
-        /** @description Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` true on a field that is not a picklist or boolean is refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to. */
+        /** @description Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` accepts picklists and booleans on deals and companies, and deal record-picker fields for extension report joins. Other types are refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to. */
         RenameCustomFieldRequest: {
             label?: string;
             label_translations?: components["schemas"]["LabelTranslations"];
@@ -64109,6 +64431,7 @@ export interface components {
          */
         AttentionItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description Sent as true on a task whose reminder is due for the reader, who is its assignee and reads their own work. Absent otherwise. */
             reminder_due?: boolean;
@@ -65846,6 +66169,7 @@ export interface components {
          */
         WorklistItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description On an approval, its title taken apart, so the row shows the sentence as its title and the proposed values as its supporting line. Absent when the title is a sentence alone. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
@@ -78152,7 +78476,7 @@ export interface operations {
                 project_id?: string;
                 /** @description Accepted website submission notes for this form, with readable content only. */
                 website_form_id?: string;
-                /** @description Tasks derived from this readable source activity, under current task visibility. */
+                /** @description Tasks derived from this readable source activity, under current task visibility. With kind=meeting, returns the transcripts recording that readable meeting. */
                 source_activity_id?: string;
                 /** @description One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread. */
                 thread_key?: string;
@@ -87537,6 +87861,42 @@ export interface operations {
             };
         };
     };
+    retryChatConnectionEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of retained ingest jobs queued for another attempt. Author-question retries are tracked separately. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatCaptureRetryResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging recovery is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     disconnectChannel: {
         parameters: {
             query?: never;
@@ -87886,6 +88246,83 @@ export interface operations {
             };
         };
     };
+    getWhatsAppConnectionVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection and its webhook verification token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateWhatsAppConnectionCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWhatsAppCredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection with replaced credentials. No secret is returned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnection"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     disconnectWhatsAppConnection: {
         parameters: {
             query?: never;
@@ -88019,6 +88456,47 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateZaloOAConnectionCredentials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateZaloOACredentialsRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection with replaced credentials. No secret is returned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZaloOAConnection"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -88443,6 +88921,81 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    getMessengerService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active provider identities without credentials or personal account details. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerService"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    selectMessengerService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    provider: components["schemas"]["MessengerProvider"];
+                    slack_distribution?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description This is the workspace service; other local messaging access is withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    disconnectMessengerService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["MessengerProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Local service and personal access withdrawn; existing History is retained. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getMessengerSetup: {
         parameters: {
             query?: never;
@@ -88646,6 +89199,49 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    draftMessengerOutcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: components["schemas"]["MessengerProvider"];
+                record_type: components["schemas"]["ChannelLinkRecordType"];
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessengerOutcomeDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description An editable draft, never a saved activity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessengerOutcomeDraft"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description The summary model or provider is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getMessengerTeam: {
@@ -108432,7 +109028,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The identical file the record already held, answered for `reuse_identical`. Nothing was stored. */
+            /** @description The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
             200: {
                 headers: {
                     Location?: string;

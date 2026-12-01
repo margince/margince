@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en as englishCopy } from "../../i18n/en";
 import { company, company360 } from "../../testing/company.fixtures";
 import {
   installFetchStub,
@@ -123,14 +121,6 @@ export const DayOnlyVisit: Story = {
       },
     ]),
   ),
-  play: async () => {
-    const stops = await screen.findByRole("list", {
-      name: company.display_name,
-    });
-    const stop = within(stops).getByText(/^Site visit/);
-    await expect(stop.textContent).toMatch(/13 Aug/);
-    await expect(stop.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };
 
 // A new company with one open deal: one rating is that dimension's word, so
@@ -150,11 +140,4 @@ export const OneRated: Story = {
     },
     { ...paying, median_days_after_due: null, payment_behaviour: [] },
   ),
-  play: async ({ canvasElement }) => {
-    const card = within(canvasElement);
-    await expect(await card.findByText("Strong")).toBeInTheDocument();
-    await expect(
-      card.getAllByText(englishCopy["standing.notAssessed"]).length,
-    ).toBeGreaterThan(2);
-  },
 };

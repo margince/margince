@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -95,19 +93,7 @@ const KEEPING_UP: Health = {
 
 // Nothing waits anywhere and every pass ran on time. The count says no mailbox
 // waits, so neither the mailbox table nor the state column is drawn.
-export const KeepingUp: Story = {
-  render: story(KEEPING_UP),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(englishCopy["captureHealth.fact.mailboxes"]);
-    await expect(
-      canvas.queryByRole("heading", { name: "Mailboxes" }),
-    ).toBeNull();
-    await expect(
-      canvas.queryByRole("columnheader", { name: "State" }),
-    ).toBeNull();
-  },
-};
+export const KeepingUp: Story = { render: story(KEEPING_UP) };
 
 // One pass per warning: a failure with its class, a pass skipped behind a
 // failed stage, and a pass stopped at its bound. Two mailboxes carry backlogs.

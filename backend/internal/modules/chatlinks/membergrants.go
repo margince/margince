@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/platform/teamchat"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -52,7 +53,27 @@ func (s *Store) WithMemberAuthority(authority MemberAuthority) *Store {
 	return s
 }
 
+// memberAdmission decides who may act through a member's personal chat account.
+type memberAdmission func(context.Context) error
+
+// memberOnly keeps personal reads and sends to the member themself.
+func memberOnly(ctx context.Context) error { return auth.RequireHuman(ctx) }
+
+// memberOrItsAgent lets the member's own agent prove, with the member's account,
+// that the member can see a channel before linking it. Linking is a send, so the
+// passport must hold that scope on every door, as the MCP tool requires.
+func memberOrItsAgent(ctx context.Context) error {
+	if p, ok := principal.Actor(ctx); ok && p.ActsAsItsUser() && !p.Scopes.Has(principal.ScopeSend) {
+		return &auth.ScopeRequiredError{Scope: principal.ScopeSend}
+	}
+	return auth.RequireHumanOrItsAgent(ctx)
+}
+
 func (s *Store) readMemberTx(ctx context.Context, tx pgx.Tx) (context.Context, error) {
+	return s.readMemberTxAs(ctx, tx, memberOnly)
+}
+
+func (s *Store) readMemberTxAs(ctx context.Context, tx pgx.Tx, admit memberAdmission) (context.Context, error) {
 	if s.memberAuthority == nil {
 		return nil, messaging.ErrUnsupported
 	}
@@ -60,18 +81,22 @@ func (s *Store) readMemberTx(ctx context.Context, tx pgx.Tx) (context.Context, e
 	if err != nil {
 		return nil, err
 	}
-	if _, err := memberActor(live); err != nil {
+	if _, err := admittedMember(live, admit); err != nil {
 		return nil, err
 	}
 	return live, nil
 }
 
 func (s *Store) holdMemberTx(ctx context.Context, tx pgx.Tx) (context.Context, error) {
-	live, err := s.readMemberTx(ctx, tx)
+	return s.holdMemberTxAs(ctx, tx, memberOnly)
+}
+
+func (s *Store) holdMemberTxAs(ctx context.Context, tx pgx.Tx, admit memberAdmission) (context.Context, error) {
+	live, err := s.readMemberTxAs(ctx, tx, admit)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := memberMutationActor(live); err != nil {
+	if _, err := admittedMutationMember(live, admit); err != nil {
 		return nil, err
 	}
 	return live, nil
@@ -94,7 +119,13 @@ func (s *Store) WithMessenger(vault func() keyvault.Vault, client MemberClient) 
 }
 
 func memberActor(ctx context.Context) (ids.UUID, error) {
-	if err := auth.RequireHuman(ctx); err != nil {
+	return admittedMember(ctx, memberOnly)
+}
+
+// admittedMember is the member whose personal account the call uses. For an
+// agent acting for its member, that is the member, never the agent.
+func admittedMember(ctx context.Context, admit memberAdmission) (ids.UUID, error) {
+	if err := admit(ctx); err != nil {
 		return ids.Nil, err
 	}
 	actor, ok := principal.Actor(ctx)
@@ -105,7 +136,11 @@ func memberActor(ctx context.Context) (ids.UUID, error) {
 }
 
 func memberMutationActor(ctx context.Context) (ids.UUID, error) {
-	user, err := memberActor(ctx)
+	return admittedMutationMember(ctx, memberOnly)
+}
+
+func admittedMutationMember(ctx context.Context, admit memberAdmission) (ids.UUID, error) {
+	user, err := admittedMember(ctx, admit)
 	if err != nil {
 		return ids.Nil, err
 	}
@@ -129,7 +164,11 @@ func scanMemberGrant(row pgx.Row) (MemberGrant, error) {
 
 // MemberGrant pins personal consent to one local member and native identity.
 func (s *Store) MemberGrant(ctx context.Context, provider string) (MemberGrant, error) {
-	user, err := memberActor(ctx)
+	return s.memberGrantAs(ctx, provider, memberOnly)
+}
+
+func (s *Store) memberGrantAs(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, error) {
+	user, err := admittedMember(ctx, admit)
 	if err != nil {
 		return MemberGrant{}, err
 	}
@@ -138,8 +177,11 @@ func (s *Store) MemberGrant(ctx context.Context, provider string) (MemberGrant, 
 	}
 	var grant MemberGrant
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		ctx, err := s.readMemberTx(ctx, tx)
+		ctx, err := s.readMemberTxAs(ctx, tx, admit)
 		if err != nil {
+			return err
+		}
+		if err := teamchat.Check(ctx, tx, provider); err != nil {
 			return err
 		}
 		grant, err = scanMemberGrant(tx.QueryRow(ctx, "SELECT "+memberGrantColumns+" FROM chat_member_grant WHERE user_id=@user AND provider=@provider", pgx.StrictNamedArgs{userKey: user, providerKey: provider}))
@@ -223,7 +265,12 @@ func (s *Store) ConnectMember(ctx context.Context, grant MemberGrant, secret []b
 //
 //nolint:ireturn // Personal clients implement one consent protocol across the supported providers.
 func (s *Store) OpenMember(ctx context.Context, provider string) (MemberGrant, messaging.Client, error) {
-	grant, err := s.MemberGrant(ctx, provider)
+	return s.openMemberAs(ctx, provider, memberOnly)
+}
+
+//nolint:ireturn // Personal clients implement one consent protocol across the supported providers.
+func (s *Store) openMemberAs(ctx context.Context, provider string, admit memberAdmission) (MemberGrant, messaging.Client, error) {
+	grant, err := s.memberGrantAs(ctx, provider, admit)
 	if err != nil {
 		return MemberGrant{}, nil, err
 	}
@@ -279,14 +326,8 @@ func (s *Store) DisconnectMember(ctx context.Context, provider string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "UPDATE chat_member_grant SET status='disconnected' WHERE id=@id", pgx.StrictNamedArgs{"id": before.ID}); err != nil {
-			return err
-		}
 		credential = before.credential
-		after := before
-		after.Status = "disconnected"
-		_, err = storekit.Audit(ctx, tx, "update", "chat_member_grant", before.ID, grantImage(before), grantImage(after))
-		return err
+		return disconnectMemberGrantTx(ctx, tx, before, "member_disconnect")
 	})
 	if err != nil {
 		return err
@@ -323,6 +364,9 @@ func (s *Store) connectMemberTx(ctx context.Context, tx pgx.Tx, grant MemberGran
 		return MemberGrant{}, MemberGrant{}, err
 	}
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended(@key,0))", pgx.StrictNamedArgs{keyKey: "chat-member-grant:" + grant.UserID.String() + ":" + grant.Provider}); err != nil {
+		return MemberGrant{}, MemberGrant{}, err
+	}
+	if err := teamchat.Admit(ctx, tx, grant.Provider); err != nil {
 		return MemberGrant{}, MemberGrant{}, err
 	}
 	before, readErr := scanMemberGrant(tx.QueryRow(ctx, "SELECT "+memberGrantColumns+" FROM chat_member_grant WHERE user_id=@user AND provider=@provider FOR UPDATE", pgx.StrictNamedArgs{userKey: grant.UserID, providerKey: grant.Provider}))

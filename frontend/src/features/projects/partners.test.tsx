@@ -712,6 +712,22 @@ describe("PartnersScreen — a row on a phone", () => {
     listPartners([{ ...partner, partner_kinds: [] }]);
     expect((await phoneRowOf("o-1")).caption).toEqual(["Certified"]);
   });
+
+  it("ends a candidate's line in its stage and says the certification is applied for", async () => {
+    stubWindowWidth(390);
+    listPartners([
+      {
+        ...partner,
+        company_id: "o-2",
+        partner_kinds: [],
+        cert_status: "applied",
+        stage_label: "Research",
+      },
+    ]);
+    const row = await phoneRowOf("o-2");
+    expect(row.end).toEqual(["Research"]);
+    expect(row.caption).toEqual(["Applied"]);
+  });
 });
 
 describe("PartnerTab — activation", () => {

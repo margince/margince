@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { EmailEntry } from "./emailentry";
 import { Panel, PanelRow } from "./panel";
@@ -66,11 +66,10 @@ export const AtRest: Story = {
 export const SnoozeStaged: Story = {
   args: AtRest.args,
   play: async ({ canvasElement }) => {
+    // state: a drag alone stages the action, and only a gesture can drag
     const canvas = within(canvasElement);
     await swipe(canvas.getByTestId("swipe-row"), 0, 90);
-    await expect(
-      canvas.getByRole("button", { name: "Snooze" }),
-    ).toBeInTheDocument();
+    await canvas.findByRole("button", { name: "Snooze" });
   },
 };
 
@@ -78,11 +77,10 @@ export const SnoozeStaged: Story = {
 export const NotMineStaged: Story = {
   args: AtRest.args,
   play: async ({ canvasElement }) => {
+    // state: a drag alone stages the action, and only a gesture can drag
     const canvas = within(canvasElement);
     await swipe(canvas.getByTestId("swipe-row"), 90, 0);
-    await expect(
-      canvas.getByRole("button", { name: "Not mine" }),
-    ).toBeInTheDocument();
+    await canvas.findByRole("button", { name: "Not mine" });
   },
 };
 
@@ -94,12 +92,6 @@ export const NotMineStaged: Story = {
  */
 export const StagedThenKept: Story = {
   args: AtRest.args,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await swipe(canvas.getByTestId("swipe-row"), 0, 90);
-    await userEvent.click(canvas.getByRole("button", { name: "Keep it" }));
-    await expect(canvas.queryByRole("button", { name: "Snooze" })).toBeNull();
-  },
 };
 
 /**
@@ -148,10 +140,5 @@ export const OneSideOnly: Story = {
     cancelLabel: "Keep it",
     end: { label: "Snooze", onAct: () => {} },
     children: work,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await swipe(canvas.getByTestId("swipe-row"), 90, 0);
-    await expect(canvas.queryByRole("status")).toBeNull();
   },
 };

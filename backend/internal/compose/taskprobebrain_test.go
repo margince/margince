@@ -147,14 +147,50 @@ func TestAProbeBindsTheTiersItsTaskCanAskFor(t *testing.T) {
 		if len(ladder) == 0 {
 			t.Fatalf("%s declares no ladder, so this test cannot say what it should bind", task)
 		}
+		t.Setenv("GEMINI_BASE_URL", "https://example.test")
 		cfg, err := pinnedModelRouting("gemini:probe-model", task)
 		if err != nil {
 			t.Fatalf("%s: %v", task, err)
 		}
 		for _, tier := range ladder {
+			if got := cfg.Tiers[tier].BaseURL; got != "https://example.test" {
+				t.Errorf("%s: tier %s reads host %q, want the one <PROVIDER>_BASE_URL names", task, tier, got)
+			}
 			if _, ok := cfg.Tiers[tier]; !ok {
 				t.Errorf("%s: ladder names tier %s, which the probe left unbound — the call fails with \"no bound tier can serve\"", task, tier)
 			}
 		}
+	}
+}
+
+// A probe binding meets the endpoint rule a configured tier meets, on every
+// lane that reads --model. So an http vendor host never receives the key.
+func TestAProbeRefusesACleartextVendorHost(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "probe-key")
+	t.Setenv("GEMINI_BASE_URL", "http://vendor.example")
+	want := ai.ValidateTierBinding(ai.ProfileCloudFrontier, ai.TierCheapCloud,
+		ai.ProviderConfig{Provider: "gemini", Model: "probe-model", BaseURL: "http://vendor.example"})
+	if want == nil {
+		t.Fatal("the configured-tier rule no longer refuses an http vendor host, so this test proves nothing")
+	}
+	lanes := map[string]func() error{
+		"aitask": func() error {
+			_, _, err := TaskProbeBrain("gemini:probe-model", false, ai.TaskRateExtract)
+			return err
+		},
+		"embed": func() error {
+			_, _, err := TaskProbeEmbedder("gemini:probe-model")
+			return err
+		},
+	}
+	for name, run := range lanes {
+		if err := run(); err == nil || !strings.Contains(err.Error(), "must be https") {
+			t.Errorf("%s lane: err = %v, want the cleartext refusal", name, err)
+		}
+	}
+
+	t.Setenv("GEMINI_BASE_URL", "https://vendor.example")
+	if _, _, err := TaskProbeBrain("gemini:probe-model", false, ai.TaskRateExtract); err != nil {
+		t.Fatalf("an https override must still build a router: %v", err)
 	}
 }

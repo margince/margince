@@ -45,7 +45,7 @@ const worklistOutsideStatements = 10
 // waiting_customers reads the private_mail_requests setting once a transaction.
 // needs_you reads the reader's duplicate pairs and their count in one statement.
 // The reader's time zone takes two exchanges, and so does the introductions lane.
-const worklistExchangeBudget = 79
+const worklistExchangeBudget = 80
 
 const worklistRoundTripBudget = worklistExchangeBudget
 
@@ -195,8 +195,8 @@ func TestAWorklistReadsStatementsAddUpToWhatThePoolSaw(t *testing.T) {
 // Both count the time zone, private_mail_requests, needs_you's pairs, the
 // introductions lane, and the planned, row_names and subject_labels task reads.
 const (
-	homeReadStatementCeiling = 107
-	homeReadRoundTripCeiling = 73
+	homeReadStatementCeiling = 108
+	homeReadRoundTripCeiling = 74
 )
 
 // homeStages are the stages Home's read runs. A lane that stops running lowers

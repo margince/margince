@@ -4,10 +4,12 @@
 package compose
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/imagenorm"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -31,4 +33,21 @@ func (d *DocumentExtractor) imageSource(
 		return documentSource{}, "", err
 	}
 	return documentSource{Part: img, Filename: meta.Filename, Parent: attachmentParent(meta)}, "", nil
+}
+
+// sourceOf picks the lane for a document already in hand. The certification
+// case calls it with a fixture's bytes. A scenario then takes the lane a stored
+// document of that type takes on the binding under test.
+func (d *DocumentExtractor) sourceOf(
+	ctx context.Context, meta crmcontracts.Attachment, mime string, bytes []byte, question documentQuestion,
+) (documentSource, string, error) {
+	if ai.CarriesImage(mime) {
+		return d.imageSource(meta, mime, bytes)
+	}
+	// A chat is read from a photo type only. Any other file reaching here was
+	// stored before the door refused it, and no lane below reads a chat.
+	if question.name == activities.ExtractionQuestionChatCapture {
+		return documentSource{}, fmt.Sprintf(documentWords.UnsupportedType.In(d.said.Lang()), mime), nil
+	}
+	return d.laneFor(ctx, meta, mime, bytes)
 }

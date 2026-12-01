@@ -37,6 +37,7 @@ type Story = StoryObj;
 export const SignIn: Story = {
   render: () => <AuthScreen onAuthed={() => undefined} />,
   play: async ({ canvasElement }) => {
+    // state: the form draws once the sign-in options have been read
     await within(canvasElement).findByRole("button", {
       name: "Sign in",
     });
@@ -54,6 +55,7 @@ export const Connection: Story = {
     <AvailabilityScreen kind="connection" onRetry={() => undefined} />
   ),
   play: async ({ canvasElement }) => {
+    // state: the screen draws after the session read fails
     await within(canvasElement).findByRole("button", { name: "Retry" });
   },
 };
@@ -69,6 +71,7 @@ export const Setup: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the form draws once its lazy parts have loaded
     await within(canvasElement).findByLabelText(/Company name/);
   },
 };
@@ -77,6 +80,7 @@ export const SetupDark: Story = { ...Setup, globals: { theme: "dark" } };
 export const ReleaseSkew: Story = {
   render: () => <ReleaseSkewScreen app="2026.1" server="2026.2" />,
   play: async ({ canvasElement }) => {
+    // state: the screen draws once its lazy parts have loaded
     await within(canvasElement).findByRole("button", { name: /Reload/ });
   },
 };

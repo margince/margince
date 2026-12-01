@@ -34,6 +34,9 @@ func (in UpdateActivityInput) movesAField(current crmcontracts.Activity) bool {
 	if in.Subject != nil {
 		p.Set(fieldSubject, current.Subject, *in.Subject)
 	}
+	if in.MeetingNotes != nil {
+		p.Set(fieldMeetingNotes, current.MeetingNotes, *in.MeetingNotes)
+	}
 	if in.Body != nil {
 		p.Set("body", current.Body, *in.Body)
 	}
@@ -89,7 +92,11 @@ func (in UpdateActivityInput) clearsAValue(current crmcontracts.Activity) bool {
 // holds, so its version no longer matters: a background write that moved the
 // version must not make Done fail.
 func (in UpdateActivityInput) asksOnlyForTheDoneItHolds(current crmcontracts.Activity) bool {
-	if !in.doneAtAnyVersion || in.IsDone == nil || !*in.IsDone || current.IsDone == nil || !*current.IsDone {
+	return in.doneAtAnyVersion && current.IsDone != nil && *current.IsDone && in.onlyMarksTaskDone()
+}
+
+func (in UpdateActivityInput) onlyMarksTaskDone() bool {
+	if in.IsDone == nil || !*in.IsDone || in.sourceActivityID != nil {
 		return false
 	}
 	// Every exported field is read, so a field added later cannot ride along

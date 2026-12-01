@@ -39,12 +39,14 @@ func TestAHandoffIsAcceptedWithTheDealItProduced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("submitting the handoff: %v", err)
 	}
+	e.assertHandoffWriteReadsBack(t, id, "sdr_handoff.created", "create")
 
 	if err := e.store.DecideHandoff(e.ctx, id, HandoffDecision{
 		Status: HandoffAccepted, DealID: &deal,
 	}); err != nil {
 		t.Fatalf("accepting the handoff: %v", err)
 	}
+	e.assertHandoffWriteReadsBack(t, id, "sdr_handoff.updated", "update")
 
 	got := e.readHandoff(t, id)
 	if got.status != HandoffAccepted {
@@ -227,6 +229,30 @@ func (e *promoteConsentEnv) readHandoff(t *testing.T, id ids.UUID) handoffRow {
 		t.Fatalf("reading the handoff: %v", err)
 	}
 	return got
+}
+
+// assertHandoffWriteReadsBack reads the newest eventType on the handoff and the
+// audit row its trace names. The handoff row must share their transaction.
+func (e *promoteConsentEnv) assertHandoffWriteReadsBack(t *testing.T, handoff ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT h.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM sdr_handoff h
+		  JOIN audit_log a ON a.entity_type = 'sdr_handoff' AND a.entity_id = h.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE h.id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = h.id::text
+		 ORDER BY o.seq DESC LIMIT 1`, handoff, eventType).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on handoff %s with its audit row: %v", eventType, handoff, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
 }
 
 func (e *promoteConsentEnv) handoffEvents(t *testing.T, id ids.UUID) []string {

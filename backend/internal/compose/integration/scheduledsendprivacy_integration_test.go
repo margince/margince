@@ -144,10 +144,21 @@ func TestABlindCopiedSubjectSeesTheirOwnMailAndNobodyElsesAddress(t *testing.T) 
 	// message itself correctly hid it, and the two derivations of "who is on
 	// the To line" would disagree about the same message.
 	const otherBlind = "Third.Party@Preflight.test"
-	p.seedConsentedRecipient(t, "Visible Addressee", "visible@preflight.test")
-	p.seedConsentedRecipient(t, "Other Blind", otherBlind)
+	p.stakeADeal(t)
+	visible := p.seedConsentedRecipient(t, "Visible Addressee", "visible@preflight.test")
+	blind := p.seedConsentedRecipient(t, "Other Blind", otherBlind)
+	for _, contact := range []string{visible, blind} {
+		if status := p.Call(t, "POST", "/v1/relationships", AnyMap{
+			"kind": "deal_stakeholder", "deal_id": p.dealID, "contact_id": contact, "source": "manual",
+		}, nil, new(AnyMap)); status != http.StatusCreated {
+			t.Fatalf("stake an addressee on the deal → %d", status)
+		}
+	}
+	apptest.AskedAboutTheDeal(t, p.AppEnv, visible, "visible@preflight.test", p.dealID)
+	apptest.AskedAboutTheDeal(t, p.AppEnv, blind, strings.ToLower(otherBlind), p.dealID)
 	var scheduled struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Detail string `json:"detail"`
 	}
 	status := p.Call(t, "POST", "/v1/emails", AnyMap{
 		"subject": "Quiet copy", "body": "You were blind-copied on this.",
@@ -156,12 +167,14 @@ func TestABlindCopiedSubjectSeesTheirOwnMailAndNobodyElsesAddress(t *testing.T) 
 		"consent_purpose": "transactional",
 		"links": []AnyMap{
 			{"entity_type": "contact", "entity_id": p.contactID},
+			{"entity_type": "deal", "entity_id": p.dealID},
 		},
+		"evidence":     AnyMap{"deal_id": p.dealID},
 		"scheduled_at": time.Now().Add(6 * time.Hour).UTC().Format(time.RFC3339),
 		"scheduled_tz": "Europe/Berlin",
 	}, nil, &scheduled)
 	if status != http.StatusCreated {
-		t.Fatalf("scheduling a blind-copied message → %d, want 201", status)
+		t.Fatalf("scheduling a blind-copied message → %d (%s), want 201", status, scheduled.Detail)
 	}
 
 	contactID, err := ids.Parse(p.contactID)

@@ -37,11 +37,12 @@ type Sink struct {
 	dueAsker DueAsker
 	// contactArrivals tells a contact's owner about a captured lead whose
 	// address is the contact's. Nil tells nobody, and the lead is still not made.
-	contactArrivals ContactArrivals
-	ensurer         CounterpartyEnsurer
-	partyAuthority  PartyAuthority
-	channelEnsurer  ChannelCounterpartyEnsurer
-	transactional   *TransactionalList
+	contactArrivals  ContactArrivals
+	ensurer          CounterpartyEnsurer
+	partyAuthority   PartyAuthority
+	channelEnsurer   ChannelCounterpartyEnsurer
+	businessChatWork businessChatSettler
+	transactional    *TransactionalList
 	// files is the timeline module's attachment writer. Nil is a role that
 	// keeps no files: messages still land, and their attachments do not.
 	files FileKeeper
@@ -103,6 +104,7 @@ type Sink struct {
 	// an importer asserted. Nil leaves an asserted incumbent alone, which is
 	// the behaviour that predates the take-over.
 	takeOverAsserted AssertedTakeOver
+	proveTakeOver    AssertedTakeOverProof
 	// claimOwnSentMail corrects a colleague's earlier reading of this seat's
 	// sent mail; nil leaves the first reading standing.
 	claimOwnSentMail OwnSentMailClaim

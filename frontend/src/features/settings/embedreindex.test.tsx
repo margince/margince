@@ -272,6 +272,7 @@ it("Rebuild index stays available even when no reindex is needed, and posts forc
     name: "Rebuild now",
   });
   await waitFor(() => expect(confirmButton).toBeEnabled());
+  expect(screen.getByText(/12,000/)).toBeTruthy();
   await userEvent.click(confirmButton);
 
   await waitFor(() =>

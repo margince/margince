@@ -270,8 +270,7 @@ func (s *Service) readActivitiesAt(ctx context.Context, tx pgx.Tx, contactID ids
 		contentArm, trailing, candidates = activities.SeatCopyReadable, activities.SeatCopyColumns, "TRUE"
 	}
 	if !collapse {
-		from = activities.BoundActivityPage(from, candidates, " ORDER BY "+string(order), sectionCap+1)
-		candidates = "TRUE"
+		from, candidates = activities.BoundActivityPage(from, candidates, " ORDER BY "+string(order), sectionCap+1)
 	}
 	from, contentArm = activities.ActivityContentFrom(from, contentArm)
 	// The SELECT list and its scan are the activities module's, so there is no

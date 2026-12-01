@@ -72,6 +72,7 @@ export const FullMessageTakesNoUpload: Story = {
     );
   },
   play: async () => {
+    // state: the shelf opens when the reader presses Attach
     await userEvent.click(
       await screen.findByRole("button", { name: "Attach" }),
     );

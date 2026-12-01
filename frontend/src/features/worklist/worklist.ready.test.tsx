@@ -11,6 +11,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meetingRow } from "../../testing/brief.fixtures";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
+import { MeetingReadyVerb, PreparationNote } from "./worklist.ready";
 import { WorklistRow } from "./worklist.row";
 
 // "I'm ready" on the reader's own meeting. The press sends the revision the row
@@ -183,6 +184,23 @@ describe("a meeting the reader is ready for", () => {
     ).toBeNull();
     expect(screen.queryByText(en["worklist.needsPrep"])).toBeNull();
     expect(screen.getByText(/starts/i)).toBeTruthy();
+  });
+});
+
+describe("the readiness parts of a meeting the reader is ready for", () => {
+  it("draw the badge and no button at all", () => {
+    const item = meetingRow("m1", true);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <MeetingReadyVerb item={item} />
+          <PreparationNote item={item} />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText(en["worklist.ready.badge"])).toBeTruthy();
   });
 });
 

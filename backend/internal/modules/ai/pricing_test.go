@@ -227,12 +227,10 @@ func TestSeedModelRatesPricesEveryBindingTheShippedSeedsName(t *testing.T) {
 	for _, r := range SeedModelRates(seedRatesTestDay) {
 		priced[r.Provider+"/"+r.ModelID] = true
 	}
-	paths, err := filepath.Glob("../../../../config/margince*.yaml")
+	paths, err := shippedRoutingConfigPaths("../../../..")
 	if err != nil {
-		t.Fatalf("globbing the shipped configs: %v", err)
+		t.Fatalf("listing the shipped configurations: %v", err)
 	}
-	// NOT a tolerated zero: the tree ships margince yamls, so an empty glob
-	// means the path moved and this gate went blind while still reporting PASS.
 	if len(paths) == 0 {
 		t.Fatal("no config/margince*.yaml found — the corpus moved and this gate is checking nothing")
 	}

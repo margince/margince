@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -522,9 +523,15 @@ func operandShapedOperationsInTheContract(t *testing.T) map[string]bool {
 // table generated out of it.
 func loadContract(t *testing.T) *openapi3.T {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile("../../api/crm.yaml")
+	doc, err := sharedContract()
 	if err != nil {
 		t.Fatalf("loading the contract: %v", err)
 	}
 	return doc
 }
+
+// sharedContract parses crm.yaml once per test binary. About twenty tests read
+// it, a parse costs most of a second, and no test writes to the document.
+var sharedContract = sync.OnceValues(func() (*openapi3.T, error) {
+	return openapi3.NewLoader().LoadFromFile(contractFile)
+})

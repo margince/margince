@@ -36,11 +36,11 @@ ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-en
   test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard \
   test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict \
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
-  test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
+  test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
   make-target-parity test-make-target-parity contract-breaking-check \
   test-contract-frontend-drift migration-versions test-migration-versions \
   style-baseline-shrinks test-style-baseline-shrinks \
-  test-lanes env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
+  test-lanes test-census-changed-packages env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
   no-jurisdiction test-no-jurisdiction \
@@ -48,7 +48,7 @@ ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-en
   test-dev-postgres-container test-e2e-llm-check test-gate-slot \
   test-closing-declaration test-docs-describing test-craft-review test-build-revision \
   test-backend-notices embedded-binary-licenses third-party-files test-third-party-files \
-  test-strict-lint-packages
+  test-strict-lint-packages test-ci-change-base
 
 # The release scripts' own tests, which `check-release` fans out. Only the
 # release workflows run these scripts, so `make check` leaves them out; the
@@ -95,7 +95,7 @@ MINIO_PORT ?= 29000
 
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict test-review-coverage test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict test-review-coverage test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -160,9 +160,9 @@ install: fe-install tools hooks
 ## is what it does when somebody runs it directly (`make check-go`).
 ##
 ## CHECK_TREE_GATES=off leaves out every gate that reads the tree the same way
-## whatever CHECK_LEGS holds: the contract types, the root script gates, drift
-## and composition reproducibility. CI splits CHECK_LEGS over two runners, and
-## one of them running these is enough.
+## whatever CHECK_LEGS holds: the contract types, the root script gates, the
+## `go build ./...`, drift and composition reproducibility. CI splits CHECK_LEGS
+## over several runners, and one of them running these is enough.
 CHECK_TREE_GATES ?= on
 check-backend:
 	@bash scripts/gate-slot.sh acquire $@
@@ -829,9 +829,10 @@ fe-bundle:
 	$(MAKE) fe-build
 	$(MAKE) fe-storybook
 
-## fe-storybook — build the Storybook catalog (stories must compile + register).
+## fe-storybook — build the Storybook catalog in test mode: stories must compile and
+## register; source maps, docgen and tree-shaking are off. `pnpm build-storybook` stays full.
 fe-storybook:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build-storybook
+	cd frontend && pnpm install --frozen-lockfile && pnpm build-storybook --test
 
 ## fe-install — install the frontend deps (pnpm, frozen lockfile). The FE half
 ## of `make install`; also what `fe-uat` / `dev` assume has run.
@@ -1443,6 +1444,11 @@ test-lane-binaries:
 test-integration-artifacts:
 	@./scripts/test-integration-artifacts.sh
 
+## test-merge-go-coverage — prove the Sonar job's merge holds every shard's and
+## unit leg's coverage pods, and refuses a set that is missing one.
+test-merge-go-coverage:
+	@./scripts/test-merge-go-coverage.sh
+
 ## check-image-pins — every `uses:` in .github/workflows/, every container
 ## `image:` (workflow service containers + docker-compose.dev.yml) AND every
 ## Dockerfile base `FROM` is pinned to an immutable ref (supply-chain: a
@@ -1595,6 +1601,10 @@ test-lanes:
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
 
+.PHONY: test-census-changed-packages
+test-census-changed-packages:
+	@bash scripts/census-changed-packages.test.sh
+
 ## env-reads — OPS-CFG-2: configuration is read once at the composition root,
 ## never by a package below it (ratcheted via scripts/env-read-waivers.txt;
 ## pre-existing offenders may shrink, never grow).
@@ -1732,10 +1742,10 @@ slop-trend: test-craft-pin
 test-comment-budget:
 	@./scripts/test-check-comment-budget.sh
 
-## rls-store-path — DB-free floor under the write shape: no internal/modules
-## statement may address the pool directly, because it would commit outside the
-## transaction that holds the audit and outbox rows. Module work runs inside
-## database.WithTx, which is what bounds it.
+## rls-store-path — DB-free floor under the write shape: no internal/modules or
+## internal/compose statement may address a pool directly, because it would commit
+## outside the transaction that holds the audit and outbox rows. That work runs
+## inside database.WithTx, which is what bounds it.
 ## A statement that must run on the pool carries a `// pool-exempt: <reason>` line.
 rls-store-path:
 	@./scripts/check-rls-store-path.sh
@@ -1774,6 +1784,12 @@ test-release-version-stamped:
 ## for and report the defect as absent.
 test-closing-declaration:
 	@./scripts/check-closing-declaration.test.sh
+
+## test-ci-change-base — prove scripts/ci-change-base.sh prints the base each CI
+## event is judged against, fetches it when the clone lacks it, and ends a run
+## with no base the way its caller asked.
+test-ci-change-base:
+	@bash scripts/ci-change-base.test.sh
 
 ## docs-describing — list the explanation and handbook pages whose describes
 ## line names code this branch changes. Each one goes in the pull request body

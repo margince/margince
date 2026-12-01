@@ -343,3 +343,15 @@ func resolveReviewTx(ctx context.Context, tx pgx.Tx, reviewID ids.UUID) error {
 	}
 	return nil
 }
+
+// HasLiveInstruction reports whether a recorded decision stands over this held
+// or scheduled message. The send still checks that decision when it fires.
+func (g *Gate) HasLiveInstruction(ctx context.Context, intentID ids.UUID) (bool, error) {
+	var live bool
+	err := g.store.db.Tx(ctx, func(tx pgx.Tx) error {
+		instruction, err := liveInstructionForIntentTx(ctx, tx, intentID)
+		live = !instruction.ID.IsZero()
+		return err
+	})
+	return live, err
+}

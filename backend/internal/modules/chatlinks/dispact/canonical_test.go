@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 )
 
 func TestCanonicalBotBindsImmutableRoomRosterAndCompleteThreadRevisions(t *testing.T) {
@@ -89,8 +90,22 @@ func TestCanonicalBotBindsImmutableRoomRosterAndCompleteThreadRevisions(t *testi
 		t.Fatalf("room name became the durable key: %+v %v", channel, err)
 	}
 	audience, err := client.Audience(ctx, room)
-	if err != nil || !audience.AudienceKnown || len(audience.Members) != 2 {
+	if err != nil || !audience.AudienceKnown || audience.Access != "private" || len(audience.Members) != 2 {
 		t.Fatalf("roster incomplete: %+v %v", audience, err)
+	}
+	member := Participant{workspace: "synthetic-team"}
+	personal, err := member.room(participantRoom{ID: room, Workspace: "synthetic-team", Slug: "renamed-room", Kind: "private", Member: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	personal.AudienceKnown, personal.Members = true, audience.Members
+	botKey, err := messaging.AudienceKey(audience)
+	if err != nil {
+		t.Fatal(err)
+	}
+	personalKey, err := messaging.AudienceKey(personal)
+	if err != nil || personalKey != botKey {
+		t.Fatalf("the same verified private room had two audience keys: %v", err)
 	}
 	first, err := client.Thread(ctx, room, root, "")
 	if err != nil || first.Next != "opaque-root-page-two" || first.Messages[0].TS != root {

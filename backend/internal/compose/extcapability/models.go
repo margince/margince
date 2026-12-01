@@ -34,21 +34,28 @@ var ErrModelsUnwired = errors.New("extension: this process has no AI model bound
 // text can name a provider, a model or a budget figure.
 var ErrModelFailed = errors.New("extension: the installation's model could not answer")
 
-// Lane is the one model call a unit's request reaches.
+// roleUser is the conversation role of the turns a unit writes and a file rides.
+const roleUser = "user"
+
+// Lane is the one model call a unit's request reaches, and what it carries for
+// a call made under ctx, which may pin one tier.
 type Lane interface {
 	Complete(ctx context.Context, req model.Request) (model.Response, error)
+	AttachmentMIMEsFor(ctx context.Context) []string
 }
 
 // Models is extension.Models over the lanes of the declared tasks. Gate checks
 // the unit's declaration and returns the invocation's context. Trace writes the
 // audit row before the call. Unattended is true for a job tick or a bus delivery,
-// which may call a background task only.
+// which may call a background task only. PDF reads a PDF's text for a lane that
+// cannot be handed the file.
 type Models struct {
 	Lane       func(ai.Task) Lane
 	Unit       string
 	Unattended bool
 	Gate       func(context.Context) (context.Context, error)
 	Trace      func(context.Context, ai.Task) error
+	PDF        PDFReader
 }
 
 // Complete answers one request through the lane of one declared task.
@@ -77,6 +84,13 @@ func (m Models) Complete(ctx context.Context, name string, req extension.Complet
 	}
 	if lane == nil {
 		return "", ErrModelsUnwired
+	}
+	if modelReq, err = withPDFsAsText(ctx, m.PDF, lane.AttachmentMIMEsFor(ctx), modelReq); err != nil {
+		if errors.Is(err, errPDFEngine) {
+			slog.ErrorContext(ctx, "extcapability: an extension's PDF could not be read", "err", err, "unit", m.Unit, "task", name)
+			return "", ErrModelFailed
+		}
+		return "", err
 	}
 	if err := m.Trace(ctx, task); err != nil {
 		return "", err
@@ -162,7 +176,7 @@ func Request(req extension.CompleteRequest) (model.Request, error) {
 	}
 	messages := make([]model.Message, 0, len(req.Messages))
 	for _, msg := range req.Messages {
-		if msg.Role != "user" && msg.Role != "assistant" {
+		if msg.Role != roleUser && msg.Role != "assistant" {
 			return model.Request{}, fmt.Errorf("%w: a message role is user or assistant, not %q", extension.ErrInvalid, msg.Role)
 		}
 		messages = append(messages, model.Message{Role: msg.Role, Content: msg.Text})

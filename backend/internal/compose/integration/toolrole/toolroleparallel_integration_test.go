@@ -155,9 +155,19 @@ func callAsSeat(t *testing.T, seat roleSeat, client *apptest.MCPClient, call too
 	var releaseRefused []string
 	withArgs(t, seat, call, pool, func(args map[string]any) {
 		got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
+		for try := 1; try < tableBusyTries && answeredTableBusy(got); try++ {
+			got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
+		}
 	})
 	holdNoBusyForm(t, call.verb, got)
 	return got, releaseRefused
+}
+
+// answeredTableBusy reports a schema change refused while another role's
+// transaction held its table. Nothing was written, so the same call may be sent again.
+func answeredTableBusy(got apptest.MCPResult) bool {
+	busy, known := tableBusyDetail()
+	return known && got.IsError && strings.Contains(got.Text, busy)
 }
 
 // withArgs runs run with call's arguments, as the seat's role. A call that

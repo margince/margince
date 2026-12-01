@@ -67,6 +67,10 @@ const aiCertCorpusDocs = "backend/internal/compose/aicert/"
 // TestAICertificationPage renders both files and holds the committed copies to
 // them.
 func TestAICertificationPage(t *testing.T) {
+	// Under -update-ai-cert it rewrites the page that parallel tests read.
+	if !*updateAICert {
+		t.Parallel()
+	}
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the invocation-site census: %v", err)
@@ -447,7 +451,8 @@ func writeAICertIndex(page *strings.Builder, sites []aiCertSite) {
 	page.WriteString("\n")
 	page.WriteString("**Best model tested** is the strongest result that still describes what ships.\n")
 	page.WriteString("Only a `current` or `partial` record is eligible; among those the pick is the\n")
-	page.WriteString("best band, then the best reliability, then the fastest.\n\n")
+	page.WriteString("best band, then the best reliability, then the lowest p95 time over the model's\n")
+	page.WriteString("whole task record, not this site alone.\n\n")
 	page.WriteString("Read the band beside it before running anything on it. `certified` is a safe\n")
 	page.WriteString("pick. `supported_degraded` works, but worse. `not_supported` means the best\n")
 	page.WriteString("model anyone has measured on that site still is not good enough to ship, so it\n")

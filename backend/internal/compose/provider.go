@@ -52,7 +52,7 @@ func NewProvider(pool *pgxpool.Pool) *Provider {
 }
 
 // NewProviderFor is NewProvider over a handle whose workspace is already
-// decided: a suite that seeds a second workspace names the one it means.
+// decided: a suite names the id it means.
 func NewProviderFor(db *database.DB) *Provider {
 	pool := db.Pool()
 	return &Provider{

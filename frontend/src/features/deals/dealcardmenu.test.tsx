@@ -15,10 +15,12 @@ import { en as englishCopy } from "../../i18n/en";
 import { askedToClose } from "./deal360/confirmadvance.testkit";
 import { DealsScreen } from "./deals";
 import {
+  backendWith,
   deal,
   dropOnStage,
   jsonResponse,
   render,
+  stages,
   stubBackend,
 } from "./deals.testkit";
 
@@ -330,12 +332,14 @@ describe("deal card menu on the deals board", () => {
 function withColleague(
   backend: ReturnType<typeof stubBackend>,
   refusal?: Record<string, unknown>,
+  roster?: Response,
 ) {
   return (input: RequestInfo | URL, init?: RequestInit) => {
     const request = input instanceof Request ? input : null;
     const url = request ? request.url : String(input);
     const method = request?.method ?? init?.method ?? "GET";
     if (method === "GET" && url.includes("/users")) {
+      if (roster) return Promise.resolve(roster.clone());
       return Promise.resolve(
         jsonResponse({
           data: [
@@ -700,5 +704,159 @@ describe("changing a deal's close date from its card", () => {
         name: englishCopy["deal.card.changeCloseDate"],
       }),
     ).toBeNull();
+  });
+});
+
+// Answers a write with no answer, so the control that sent it shows its wait.
+function holdingPatch(backend: ReturnType<typeof stubBackend>) {
+  return backendWith(backend, (_url, method) =>
+    method === "PATCH" ? new Promise<Response>(() => undefined) : undefined,
+  );
+}
+
+async function openOwnerList(user: ReturnType<typeof userEvent.setup>) {
+  const menu = await openCardMenu(user);
+  await user.click(
+    await menu.findByRole("button", { name: englishCopy["ownerPick.change"] }),
+  );
+  return within(await screen.findByRole("dialog"));
+}
+
+describe("a card's menu in the states a deal can be in", () => {
+  it("keeps a won deal's moves shut and says where it reopens", async () => {
+    const lost = {
+      id: "s4",
+      pipeline_id: "pl",
+      name: "Lost",
+      position: 4,
+      semantic: "lost" as const,
+      win_probability: 0,
+    };
+    vi.stubGlobal(
+      "fetch",
+      stubBackend([deal({ status: "won", stage_id: "s3" })], {
+        pipelines: [
+          {
+            id: "pl",
+            name: "Sales",
+            is_default: true,
+            position: 0,
+            stages: [...stages, lost],
+          },
+        ],
+      }),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const menu = await openCardMenu(user);
+
+    expect(
+      await menu.findByRole("button", { name: "Mark lost" }),
+    ).toBeDisabled();
+    expect(menu.getByText(englishCopy["deal.card.closedReopen"])).toBeVisible();
+    expect(
+      menu.queryByRole("button", {
+        name: englishCopy["deal.card.changeCloseDate"],
+      }),
+    ).toBeNull();
+  });
+
+  it("offers an archived deal neither a stage move nor Archive", async () => {
+    vi.stubGlobal(
+      "fetch",
+      stubBackend([deal({ archived_at: "2026-06-02T00:00:00Z" })]),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const menu = await openCardMenu(user);
+    await menu.findByRole("button", { name: "Copy link" });
+
+    for (const name of [
+      englishCopy["deals.bulkStage"],
+      englishCopy["deal.archive"],
+    ]) {
+      expect(menu.queryByRole("button", { name })).toBeNull();
+    }
+  });
+});
+
+describe("the owner list and close date dialog while a write is out", () => {
+  it("marks the owner list busy once a colleague is picked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      withColleague(holdingPatch(stubBackend([deal({ owner_id: "u-me" })]))),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const list = await openOwnerList(user);
+    await user.click(await list.findByRole("option", { name: "Dana Fischer" }));
+
+    await waitFor(() =>
+      expect(list.getByRole("listbox")).toHaveAttribute("aria-busy", "true"),
+    );
+  });
+
+  it("marks Save busy once a new close day is sent", async () => {
+    vi.stubGlobal(
+      "fetch",
+      holdingPatch(stubBackend([deal({ expected_close_date: "2027-03-14" })])),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const dialog = await openCloseDate(user);
+    const box = dialog.getByRole("textbox", {
+      name: englishCopy["deals.close"],
+    });
+    await user.clear(box);
+    await user.type(box, "2027-04-30");
+    await user.click(dialog.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(dialog.getByRole("button", { name: "Save" })).toHaveAttribute(
+        "aria-busy",
+        "true",
+      ),
+    );
+  });
+
+  it("says why the colleague list could not be read, not that it is empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      withColleague(
+        stubBackend([deal({ owner_id: "u-me" })]),
+        undefined,
+        jsonResponse(
+          {
+            title: "Forbidden",
+            status: 403,
+            detail: "You may not list the workspace’s members.",
+          },
+          403,
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const list = await openOwnerList(user);
+
+    expect(
+      await list.findByText("You may not list the workspace’s members."),
+    ).toBeVisible();
+  });
+
+  it("says No match when nobody can be handed the deal", async () => {
+    vi.stubGlobal(
+      "fetch",
+      withColleague(
+        stubBackend([deal({ owner_id: "u-me" })]),
+        undefined,
+        jsonResponse({ data: [], page: { next_cursor: null } }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<DealsScreen />);
+    const list = await openOwnerList(user);
+
+    expect(await list.findByText("No match")).toBeVisible();
   });
 });

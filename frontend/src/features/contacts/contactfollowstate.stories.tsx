@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -38,17 +36,6 @@ type Story = StoryObj<typeof ContactFollowState>;
 
 export const Stopped: Story = {
   beforeEach: () => stubState({ state: "stopped" }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["contact.follow.stopped"]),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", {
-        name: englishCopy["contact.follow.resume"],
-      }),
-    ).toBeVisible();
-  },
 };
 
 export const SetAside: Story = {

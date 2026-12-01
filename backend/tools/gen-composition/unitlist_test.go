@@ -17,10 +17,7 @@ func TestTheUnitListNamesEachComposedUnitAndItsManifest(t *testing.T) {
 	t.Cleanup(func() { *includeDevelopment = previous })
 	for _, development := range []bool{false, true} {
 		*includeDevelopment = development
-		composed, err := composedFiles(repoRoot)
-		if err != nil {
-			t.Fatal(err)
-		}
+		composed := composedRepo(t)
 		var rows []composedUnit
 		if err := json.Unmarshal(composed.Files[unitListFile], &rows); err != nil {
 			t.Fatalf("development=%t: %s does not decode: %v", development, unitListFile, err)

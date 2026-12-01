@@ -48,9 +48,11 @@ function ShareButtonStory() {
 }
 
 async function openDialog(canvasElement: HTMLElement) {
+  // state: the dialog is portalled and exists only once the trigger is pressed
   await userEvent.click(
     await within(canvasElement).findByRole("button", { name: "Share view" }),
   );
+  await screen.findByRole("dialog");
 }
 
 const meta: Meta<typeof ShareViewButton> = {
@@ -65,6 +67,7 @@ export const ShareDialogKinds: Story = {
   render: () => <ShareButtonStory />,
   beforeEach: () => installFetchStub(shareRoutes),
   play: async ({ canvasElement }) => {
+    // state: the dialog is portalled and exists only once the trigger is pressed
     await openDialog(canvasElement);
   },
 };
@@ -73,6 +76,7 @@ export const ShareDialogLinkShownOnce: Story = {
   render: () => <ShareButtonStory />,
   beforeEach: () => installFetchStub(shareRoutes),
   play: async ({ canvasElement }) => {
+    // state: the link exists only after Create link is pressed
     await openDialog(canvasElement);
     // `screen`, not `canvas`, for anything inside the dialog: Modal portals to
     // document.body, so the dialog is a sibling of the canvas rather than a
@@ -96,6 +100,7 @@ export const ShareDialogLinkClosed: Story = {
         new Response(null, { status: 204 }),
     }),
   play: async ({ canvasElement }) => {
+    // state: the closed notice follows two presses inside the dialog
     await openDialog(canvasElement);
     await userEvent.click(
       await screen.findByRole("button", { name: "Create link" }),

@@ -100,6 +100,7 @@ func base(
 		Title:             item.Title,
 		SystemDisplay:     item.SystemDisplay,
 		WebsiteInquiry:    item.WebsiteInquiry,
+		BusinessReply:     item.BusinessReply,
 		SummaryParts:      item.SummaryParts,
 		Detail:            item.Detail,
 		Why:               item.Why,
@@ -311,7 +312,7 @@ func classifyTask(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 		level = levelPromise
 	}
 	consequence := crmcontracts.WorklistItemConsequence("task_slips")
-	if websiteInquiry {
+	if websiteInquiry || item.BusinessReply != nil {
 		level, consequence = levelWaiting, "buyer_waits"
 	}
 	row := base(item, level, "tasks", consequence)

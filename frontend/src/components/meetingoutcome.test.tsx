@@ -208,14 +208,14 @@ describe("MeetingOutcome", () => {
       version: 7,
       status: "held",
       subject: "Site visit",
-      body: "Agenda",
+      meeting_notes: "Agenda",
     });
     const patches = sent.filter((request) => request.method === "PATCH");
     expect(patches).toHaveLength(1);
     expect(patches[0]?.body).toEqual({
       meeting_status: "held",
       subject: "Site visit",
-      body: "Agenda",
+      meeting_notes: "Agenda",
     });
   });
   it("submits a typed next step through the same held outcome write", async () => {
@@ -309,7 +309,7 @@ describe("MeetingOutcome", () => {
     ).toBeTruthy();
     expect(
       sent.filter((request) => request.method === "PATCH").map((r) => r.body),
-    ).toEqual([{ meeting_status: "held", body: "Budget approved" }]);
+    ).toEqual([{ meeting_status: "held", meeting_notes: "Budget approved" }]);
   });
 
   it("says what Did not happen recorded and Undo writes the meeting back at the cancel's version", async () => {
@@ -361,6 +361,28 @@ describe("MeetingOutcome", () => {
       ["7", { meeting_status: "canceled" }],
       ["8", { meeting_status: null }],
     ]);
+  });
+
+  it("offers no Did not happen where the invitation owns the cancel", () => {
+    renderCard(
+      <MeetingOutcome
+        id={MEETING_ID}
+        version={7}
+        title="Site visit"
+        invalidateKeys={[]}
+        cancellable={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Add notes to Site visit" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: new RegExp(englishCopy["worklist.verb.meetingCanceled"]),
+      }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /canceled/ })).toBeNull();
   });
 
   it("takes the prior status from the surface that knows it, without a read", async () => {
@@ -493,7 +515,7 @@ describe("MeetingOutcome", () => {
         method: "PATCH",
         url: `/v1/activities/${MEETING_ID}`,
         ifMatch: "7",
-        body: { body: "Budget approved" },
+        body: { meeting_notes: "Budget approved" },
       },
     ]);
   });

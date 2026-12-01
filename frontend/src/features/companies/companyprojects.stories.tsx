@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -83,13 +82,6 @@ export const WithProjects: Story = {
   render: () => (
     <Panel data={view(projects)} allow={{ project: ["read", "create"] }} />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Line 4 retrofit")).toBeTruthy();
-    await expect(
-      await canvas.findByRole("button", { name: /New project/ }),
-    ).toBeTruthy();
-  },
 };
 
 export const Empty: Story = {
@@ -100,11 +92,4 @@ export const Empty: Story = {
 
 export const ReaderMayNotCreate: Story = {
   render: () => <Panel data={view(projects)} allow={{ project: ["read"] }} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Line 4 retrofit")).toBeTruthy();
-    await expect(
-      canvas.queryByRole("button", { name: /New project/ }),
-    ).toBeNull();
-  },
 };

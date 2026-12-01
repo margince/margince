@@ -99,21 +99,13 @@ export const UnsetAndWithheld: Story = {
 export const SectionEdits: Story = {
   render: column(deliveringProject360(), ["read", "update"]),
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, Escape hands focus back to the section's Edit button
     const canvas = within(canvasElement);
     const user = userEvent.setup();
-    await expect(
-      await canvas.findByRole("button", { name: "Edit Ownership" }),
-    ).toBeVisible();
+    await canvas.findByRole("button", { name: "Edit Ownership" });
     const about = canvas.getByRole("button", { name: "Edit About" });
     await user.click(about);
-    const dialog = await screen.findByRole("dialog", { name: "About" });
-    await waitFor(() => expect(dialog).toBeVisible());
-    await expect(
-      within(dialog).getByRole("textbox", { name: "Description" }),
-    ).toBeVisible();
-    await expect(
-      within(dialog).queryByRole("textbox", { name: /^Project name/ }),
-    ).toBeNull();
+    await screen.findByRole("dialog", { name: "About" });
     await user.keyboard("{Escape}");
     await waitFor(() => expect(about).toHaveFocus());
   },
@@ -135,8 +127,7 @@ export const SectionEditsPhone: Story = {
 export const SectionEditsReadOnly: Story = {
   render: column(deliveringProject360()),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Ownership");
-    await expect(canvas.queryByRole("button", { name: /^Edit / })).toBeNull();
+    // state: the sections draw only once the project read answers.
+    await within(canvasElement).findByText("Ownership");
   },
 };

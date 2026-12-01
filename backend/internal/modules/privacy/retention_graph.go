@@ -41,30 +41,9 @@ var sweptParticipantsBlank = `
 		 WHERE ap.user_id IS NOT NULL` + subjectNamedOnAParticipantRow() +
 	notTransitivelyHeld("ap.activity_id")
 
-// subjectGraphIdentifiers reads the two identifiers the graph holds the subject
-// by, and it is called before the anonymization destroys either.
-//
-// The graph structures exist precisely to hold a party who never became a
-// record, so a sweep matching contact_id alone leaves the subject named,
-// readable and re-matchable. There are two such identifiers and they arrive
-// from different tables: the raw ADDRESS a message carried — what the address
-// arm of a participant row IS — and the ACCOUNT a chat roster named them with,
-// which is how the third human in a group is identified and the only way they
-// are. Both source tables are deleted further down the same act.
-//
-// LIVE bindings only, which is where this path parts from the eraser's
-// contactChannelIdentities — and the difference is a precondition rather than a
-// preference. The eraser reads archived bindings too, because it is DELETING
-// them and because refuseRivalIdentifierHolders has already refused the whole
-// request if another live contact holds one of the same identifiers. This sweep
-// has no such refusal: nobody asked for it, so there is nobody to refuse to.
-//
-// Archiving a Contact archives their bindings, so an account that was theirs can
-// be a LIVE binding of somebody else by the time a clock reaches the archived
-// record — the same customer writing in again and resolving to a second contact.
-// Matching it here would delete that live third party's rows on a request that
-// never named them. uq_contact_channel_identity is unique among live rows, so a
-// live binding names exactly one contact and the case cannot arise.
+// Read identifiers before anonymization so unresolved graph parties are scrubbed.
+// Only live bindings belong to this subject; an archived account may have a new
+// holder whose graph rows must survive.
 func subjectGraphIdentifiers(ctx context.Context, tx pgx.Tx, id ids.UUID) ([]string, []channelIdentity, error) {
 	emails, err := collectStrings(ctx, tx,
 		`SELECT lower(email) FROM contact_email WHERE contact_id = $1`, id)

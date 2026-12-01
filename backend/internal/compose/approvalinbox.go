@@ -27,12 +27,18 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/approvalplan"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // approvalInbox is the tool surface's read/decide door onto the queue.
-type approvalInbox struct{ svc *approvals.Service }
+type approvalInbox struct {
+	svc *approvals.Service
+	// contacts names the contact a vCard card resembles, as the caller may
+	// read it. Nil names none, so no alternative is offered.
+	contacts *contacts.Store
+}
 
 // approvalQueue builds that door, and refuses at BOOT an engine that could
 // decide a kind it cannot release.
@@ -48,7 +54,7 @@ type approvalInbox struct{ svc *approvals.Service }
 // A panic rather than a refusal at call time, for the reason Registry.Register
 // panics: this is composition wiring, and a deployment that got it wrong should
 // not start.
-func approvalQueue(svc *approvals.Service) approvalInbox {
+func approvalQueue(svc *approvals.Service, names *contacts.Store) approvalInbox {
 	releasable := svc.EffectKinds()
 	for kind := range lateApprovalEffects {
 		if !slices.Contains(releasable, kind) {
@@ -57,7 +63,7 @@ func approvalQueue(svc *approvals.Service) approvalInbox {
 				"a decision would commit, answer success, and perform nothing", kind))
 		}
 	}
-	return approvalInbox{svc: svc}
+	return approvalInbox{svc: svc, contacts: names}
 }
 
 // ListApprovals answers the caller's own decidable queue.
@@ -111,6 +117,9 @@ func (i approvalInbox) ReadApproval(ctx context.Context, stagedActionID ids.UUID
 	if a.OnBehalfOf != nil {
 		out.OnBehalfOf = &agents.RecordOwner{ID: ids.UUID(*a.OnBehalfOf)}
 	}
+	if err := i.gateCandidate(ctx, &out, true); err != nil {
+		return agents.StagedApproval{}, err
+	}
 	return out, nil
 }
 
@@ -120,7 +129,9 @@ func (i approvalInbox) DecideApproval(ctx context.Context, stagedActionID ids.UU
 	if err != nil {
 		return agents.StagedApproval{}, err
 	}
-	return stagedActionFrom(a, true), nil
+	out := stagedActionFrom(a, true)
+	i.gateCandidateAfterDecision(ctx, &out)
+	return out, nil
 }
 
 // DecideApprovalBundle carries the verdict to every member of one act.
@@ -131,10 +142,9 @@ func (i approvalInbox) DecideApprovalBundle(ctx context.Context, bundleID ids.UU
 	}
 	out := make([]agents.DecidedMember, 0, len(members))
 	for _, member := range members {
-		out = append(out, agents.DecidedMember{
-			StagedApproval: stagedActionFrom(member.Approval, true),
-			Outcome:        string(member.Outcome),
-		})
+		decided := stagedActionFrom(member.Approval, true)
+		i.gateCandidateAfterDecision(ctx, &decided)
+		out = append(out, agents.DecidedMember{StagedApproval: decided, Outcome: string(member.Outcome)})
 	}
 	return out, nil
 }
@@ -240,4 +250,71 @@ func optionalID(id *openapi_types.UUID) *ids.UUID {
 	}
 	out := ids.UUID(*id)
 	return &out
+}
+
+// vcardCandidateKey is where a vcard_create card's staged change names the
+// contact it resembles.
+const vcardCandidateKey = "candidate_contact_id"
+
+// gateCandidate is the one place the tool surface decides what an agent learns
+// of the contact a vCard card resembles. A candidate the caller may not read
+// is removed from the staged change, so the card reads as one with no
+// candidate. A readable one on a waiting card is also offered as the merge
+// alternative when offer is set. A lookup failure other than "the caller may
+// not read it" is returned.
+func (i approvalInbox) gateCandidate(ctx context.Context, staged *agents.StagedApproval, offer bool) error {
+	if staged.Kind != approvals.KindVCardCreate || staged.ProposedChange == nil {
+		return nil
+	}
+	var change map[string]json.RawMessage
+	if err := json.Unmarshal(staged.ProposedChange, &change); err != nil {
+		staged.ProposedChange = nil
+		return nil //nolint:nilerr // a staged change that cannot be read is withheld, not failed
+	}
+	raw, named := change[vcardCandidateKey]
+	if !named {
+		return nil
+	}
+	var candidate ids.UUID
+	if err := json.Unmarshal(raw, &candidate); err != nil || candidate.IsZero() {
+		staged.ProposedChange = withoutCandidate(change)
+		return nil //nolint:nilerr // a candidate id that cannot be read is withheld, not failed
+	}
+	name, readable := "", false
+	if i.contacts != nil {
+		var err error
+		if name, readable, err = i.contacts.VCardMergeCandidateName(ctx, ids.From[ids.ContactKind](candidate)); err != nil {
+			return err
+		}
+	}
+	if !readable {
+		staged.ProposedChange = withoutCandidate(change)
+		return nil
+	}
+	if offer && staged.Status == string(crmcontracts.ApprovalStatusPending) {
+		staged.MergeCandidate = &agents.MergeAlternative{ContactID: candidate, ContactName: name}
+	}
+	return nil
+}
+
+// gateCandidateAfterDecision is gateCandidate for a result whose decision has
+// already committed: a failed lookup then withholds the candidate instead of
+// failing a decision that happened.
+func (i approvalInbox) gateCandidateAfterDecision(ctx context.Context, staged *agents.StagedApproval) {
+	if i.gateCandidate(ctx, staged, false) == nil || staged.ProposedChange == nil {
+		return
+	}
+	var change map[string]json.RawMessage
+	if json.Unmarshal(staged.ProposedChange, &change) == nil {
+		staged.ProposedChange = withoutCandidate(change)
+	}
+}
+
+func withoutCandidate(change map[string]json.RawMessage) json.RawMessage {
+	delete(change, vcardCandidateKey)
+	out, err := json.Marshal(change)
+	if err != nil {
+		return nil
+	}
+	return out
 }

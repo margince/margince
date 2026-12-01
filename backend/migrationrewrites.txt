@@ -360,3 +360,31 @@
 1795810217_messaging_text_guards.down.sql | * | restores or removes text-limit trigger declarations without scanning or rewriting their rows
 1795807780_the_identifier_spelling_checks_are_validated.up.sql | * | the procedural body only counts rows and validates or drops eleven named CHECKs; it changes no row
 1795807780_the_identifier_spelling_checks_are_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1795845412_the_text_limits_follow_the_dropped_consent_columns.up.sql | * | replaces the text-bound triggers on consent_text_version and contact_acquisition_evidence; they act on later writes only, and no existing row is changed
+1795845412_the_text_limits_follow_the_dropped_consent_columns.down.sql | * | restores those text-bound triggers as they stood before; no existing row is changed
+
+1795826345_record_pickers_can_open_reportable_extension_fields.down.sql | * | refuses a downgrade while a record picker is reportable; changes only the schema check
+
+1795826346_the_record_picker_reporting_check_is_validated.down.sql | * | SELECT 1 is a no-op rollback of schema validation; it rewrites no stored rows
+
+1795898001_agent_notes_never_move_activity_clocks.up.sql | * | replaces clock functions and update-trigger declarations; changes no stored row, which the versioned bounded clock repair handles
+1795898001_agent_notes_never_move_activity_clocks.down.sql | * | restores the previous clock functions and update triggers without rewriting stored rows
+
+1795898003_proof_history_parent_keys_are_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+
+1795898004_one_team_messaging_service.up.sql | chat_service | the new singleton table accepts at most one row through UNIQUE/CHECK on singleton; INSERT selects at most one incumbent with LIMIT 1
+1795862763_meeting_note_shape_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+
+
+1795862764_meeting_notes_have_the_shared_text_limit.up.sql | * | replaces text-bound trigger declarations for activity without rewriting stored rows
+1795862764_meeting_notes_have_the_shared_text_limit.down.sql | * | restores the earlier text-bound trigger declarations without rewriting stored rows
+1795862830_attachment_owner_keys_are_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1795862829_an_attachment_goes_with_its_owner.up.sql | * | schema-only keys, checks and trigger definitions; no stored row is rewritten
+1795862829_an_attachment_goes_with_its_owner.down.sql | * | restores the prior schema and trigger; no stored row is rewritten
+1795862830_attachment_owner_keys_are_validated.up.sql | * | validates metadata and removes only a vocabulary check that existing rows break; the guarded shape still refuses new unsupported owners
+1795876094_the_installation_keeps_its_company_in_installation_state.up.sql | * | copies at most one row per key from the workspace table, which holds one live company, into installation_state
+1795876094_the_installation_keeps_its_company_in_installation_state.down.sql | * | deletes the one installation_company row the up half wrote
+1795999100_the_retired_erase_events_leave_stored_subscriptions.up.sql | webhook_subscription | only subscriptions that still name company.erased or deal.erased are touched; no release ever sent either event, so the set is the few that an integrator subscribed by hand
+1795999100_the_retired_erase_events_leave_stored_subscriptions.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796032536_a_bulk_link_write_moves_each_clock_once.up.sql | * | the procedural statements define clock triggers and adjust existing function lock modes; they change no domain row
+1796032536_a_bulk_link_write_moves_each_clock_once.down.sql | * | restores row-level clock triggers and parent-lock modes without changing a domain row

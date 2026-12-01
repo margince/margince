@@ -26,6 +26,7 @@ import { stubWithSession } from "../../../testing/story-utils";
 import { DealActions } from "./dealactions";
 
 type Deal = components["schemas"]["Deal"];
+type Stage = components["schemas"]["Stage"];
 
 afterEach(() => {
   cleanup();
@@ -35,6 +36,7 @@ afterEach(() => {
 function mount(
   allow: Parameters<typeof stubWithSession>[1],
   over: Partial<Deal> = {},
+  extra: { refusedReasonId?: string; openStages?: Stage[] } = {},
 ) {
   stubWithSession({}, allow);
   render(
@@ -46,7 +48,8 @@ function mount(
               writable: true,
               ...over,
             })}
-            openStages={[]}
+            openStages={extra.openStages ?? []}
+            refusedReasonId={extra.refusedReasonId}
             onEditDetails={() => undefined}
           />
         </RecordShell>
@@ -286,5 +289,111 @@ describe("an archived deal's menu", () => {
     );
     await openMore();
     expect(screen.queryByRole("button", { name: en["merge.deal"] })).toBeNull();
+  });
+});
+
+describe("the deal header's overflow menu", () => {
+  const grants: Parameters<typeof stubWithSession>[1] = {
+    deal: ["read", "update"],
+    activity: ["create"],
+  };
+
+  async function openOverflow() {
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: en["record.moreActions"] }),
+    );
+    await screen.findByRole("button", { name: en["log.addTask"] });
+    return user;
+  }
+
+  it("says only the owner or a manager can archive a deal the reader does not own", async () => {
+    mount(grants, { archivable: false });
+    await openOverflow();
+
+    const archive = await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(archive).toHaveAccessibleDescription(en["record.archiveRefused"]),
+    );
+  });
+
+  it("points Reopen at the page's sentence on an archived deal", async () => {
+    mount(
+      grants,
+      { status: "won", archived_at: "2026-09-01T00:00:00Z" },
+      { refusedReasonId: "deal-archived" },
+    );
+    await openOverflow();
+
+    const reopen = await screen.findByRole("button", {
+      name: en["deal.reopen"],
+    });
+    await waitFor(() => expect(reopen).toBeDisabled());
+    expect(reopen).toHaveAttribute("aria-describedby", "deal-archived");
+  });
+
+  it("offers Reopen and a live Archive on a closed deal", async () => {
+    mount(grants, { status: "lost", archivable: true });
+    await openOverflow();
+
+    expect(
+      await screen.findByRole("button", { name: en["deal.reopen"] }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: en["deal.archive"] }),
+    ).toBeEnabled();
+  });
+
+  it("leaves a read-only deal only Add task, shut with the reason", async () => {
+    mount(grants, { status: "lost", writable: false });
+    await openOverflow();
+
+    const addTask = screen.getByRole("button", { name: en["log.addTask"] });
+    await waitFor(() =>
+      expect(addTask).toHaveAccessibleDescription(en["record.attachRefused"]),
+    );
+    expect(addTask).toBeDisabled();
+    for (const name of [
+      en["deal.reopen"],
+      en["deal.archive"],
+      en["deal.editDetails"],
+      en["record.share"],
+      en["deal.correctCloseDay"],
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
+  it("reopens a closed deal into the stage the reader picks", async () => {
+    mount(
+      grants,
+      { status: "lost" },
+      {
+        openStages: [
+          {
+            id: "st-1",
+            pipeline_id: "pl-1",
+            name: "Qualified",
+            position: 0,
+            semantic: "open",
+            win_probability: 20,
+          },
+        ],
+      },
+    );
+    const user = await openOverflow();
+    await user.click(
+      await screen.findByRole("button", { name: en["deal.reopen"] }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: en["deal.reopenPick"],
+    });
+    const stage = within(dialog).getByRole("button", { name: "Qualified" });
+    await user.click(stage);
+    expect(stage).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(dialog).getByRole("button", { name: en["deal.reopen"] }),
+    ).toBeEnabled();
   });
 });

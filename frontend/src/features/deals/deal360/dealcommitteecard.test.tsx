@@ -302,6 +302,32 @@ describe("the deal's committee card", () => {
     expect(foot).toHaveClass("overviewcard-foot-warn");
   });
 
+  it("draws no Missing line and counts every seat when no gap stands", async () => {
+    stubFetch();
+    const [first, second] = coverage().stakeholders;
+    draw(
+      coverage({
+        stakeholders: [
+          first,
+          second,
+          {
+            contact_id: "c-3",
+            contact_name: "Linh Phạm",
+            role: "influencer",
+            engaged: true,
+          },
+        ],
+      }),
+    );
+    await screen.findByText("Linh Phạm");
+    expect(screen.queryByText(/^Missing:/)).toBeNull();
+    expect(
+      screen.getByText(
+        translate("en", "deal.committee.foot", { named: "3", engaged: "2" }),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("puts our owner on our side of the picture", async () => {
     stubFetch();
     draw(coverage());

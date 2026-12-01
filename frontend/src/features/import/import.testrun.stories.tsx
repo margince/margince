@@ -174,6 +174,7 @@ async function runTest(canvasElement: HTMLElement) {
 }
 
 async function stage({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the problems link arrives only after a test run, so no arg reaches it
   const canvas = await runTest(canvasElement);
   await canvas.findByRole("link", {
     name: englishCopy["import.result.problemsFile"],
@@ -203,6 +204,7 @@ export const OpenedByAddress: Story = {
 export const ImportAnyway: Story = {
   render: page(`#/settings/import/run?run=${RUN.id}`),
   play: async ({ canvasElement }) => {
+    // state: the anyway button enables only after the box is ticked
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("checkbox", { name: /anyway/ }),
@@ -248,6 +250,7 @@ export const TestRefused: Story = {
     error: NO_HEADER,
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a test run, so no arg reaches it
     const canvas = await runTest(canvasElement);
     await canvas.findByText(NO_HEADER);
   },

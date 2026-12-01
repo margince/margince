@@ -6815,7 +6815,7 @@ paths:
         - name: source_activity_id
           in: query
           schema: {type: string, format: uuid}
-          description: Tasks derived from this readable source activity, under current task visibility.
+          description: Tasks derived from this readable source activity, under current task visibility. With kind=meeting, returns the transcripts recording that readable meeting.
         - name: thread_key
           in: query
           schema: {type: string}
@@ -8144,7 +8144,7 @@ paths:
       tags: [Activities]
       operationId: cancelScheduledSend
       security: [{bearerAuth: []}]
-      summary: Withdraw a scheduled message before it fires.
+      summary: Delete a scheduled message before it fires.
       description: |-
         Nothing is transmitted and nothing reaches the timeline.
 
@@ -24904,7 +24904,7 @@ paths:
                   description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
       responses:
         '200':
-          description: The identical file the record already held, answered for `reuse_identical`. Nothing was stored.
+          description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
           headers:
             Location: {schema: {type: string}}
           content:
@@ -28096,6 +28096,18 @@ components:
         record_owner_id: {type: [string, 'null'], format: uuid}
         recipient_id: {type: string, format: uuid}
         changes_record_owner: {type: boolean}
+    BusinessReplyWork:
+      type: object
+      additionalProperties: false
+      description: Latest readable inbound message for a connected business conversation.
+      required: [provider, account, received_at, thread_key]
+      properties:
+        provider: {$ref: '#/components/schemas/ProviderRef'}
+        account: {type: string, description: The receiving business account label.}
+        received_at: {type: string, format: date-time}
+        thread_key: {type: string, description: The contact History conversation key.}
+        preview: {type: string, maxLength: 240}
+        native_url: {type: string, format: uri, description: A provider link to the exact customer when available.}
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -28620,10 +28632,8 @@ components:
             type: array
             items: {type: string}
           description: |-
-            A task name to the order its rungs are walked in under this binding, for a task this
-            binding walks otherwise than the task contract does. The order must name exactly the
-            task's own rungs; anything else is refused with a 422. A task left out keeps its
-            contract order.
+            A task name to the rungs walked under this binding, in order. Name at least one
+            of the task's own rungs, without repeats. A task left out keeps its contract ladder.
         providers:
           type: object
           additionalProperties: {$ref: '#/components/schemas/AiProviderSettings'}
@@ -31659,7 +31669,7 @@ components:
       additionalProperties: false
       required: [pending_conversations, failed_conversations, pending_crm_updates, unconfirmed_deliveries]
       properties:
-        delivery_error: {type: [string, 'null'], enum: [audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}
+        delivery_error: {type: [string, 'null'], enum: [posting_review_required, audience_changed, delivery_unknown, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}
         notifications_delayed: {type: boolean, description: Teams push notifications need recovery; periodic source reads continue independently.}
         coverage_at: {type: [string, 'null'], format: date-time, description: Metadata discovery checked through this time. Pending recaps are reported separately.}
         last_error: {type: [string, 'null'], enum: [history_profile, source_incomplete, source_unavailable, source_too_long, model_unavailable, rate_limited, access_lost, source_changed, null]}
@@ -32681,6 +32691,21 @@ components:
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
         archived_at: {type: [string, 'null'], format: date-time}
+    ContactChannelIdentity:
+      type: object
+      description: A customer identity recorded by a business messaging provider.
+      required: [provider, customer_id]
+      properties:
+        provider: {$ref: '#/components/schemas/ProviderRef'}
+        customer_id:
+          type: string
+          description: Opaque customer identifier, kept as a string even when it is numeric.
+        account_scope:
+          type: string
+          description: Provider account that scopes this identifier, when it is account-specific.
+        username:
+          type: string
+          description: Optional display handle. It may change independently of the customer ID.
     ContactReachability:
       type: object
       required: [provider, reachable, since]
@@ -33254,12 +33279,19 @@ components:
           description: >-
             Which of this contact's values a data provider's run put there and which still hold what it wrote. A value a colleague has since edited, replaced or archived is not listed, and neither is one "Delete provider data" took back. Sent on the single-contact read (and so on the 360), never on a list. An employment is listed only when the caller may see that employment edge and its company.
           items: {$ref: '#/components/schemas/BoughtField'}
+        channel_identities:
+          type: array
+          readOnly: true
+          description: Live customer identities on a contact detail read, subject to contact field access.
+          items: {$ref: '#/components/schemas/ContactChannelIdentity'}
         reachability:
           type: array
           readOnly: true
           description: |-
             Exposes `{provider, reachable, since}` only — the channel account id (an opaque
-            third-party identifier) stays out of this broad read; a governed surface owns it.
+            third-party identifier) stays out of this projection. A validated phone-based WhatsApp
+            identity named by a retained provider original can fill the contact's phone set,
+            which follows the contact's visibility. Opaque or business-scoped IDs do not.
             A blocked identity still appears here, with `reachable: false`, so the record keeps
             showing that a conversation exists even when a reply cannot currently be delivered.
           items: {$ref: '#/components/schemas/ContactReachability'}
@@ -42042,6 +42074,9 @@ components:
             Which transport carried this message: set on every `kind=message` row, null on every other kind.
             The kind says what sort of interaction happened; this says what carried it.
         subject: {type: [string, 'null']}
+        meeting_notes:
+          type: [string, 'null']
+          description: Internal meeting notes, separate from the calendar description and from any transcript. Earlier rep-authored calendar notes are resolved here from their audit proof. Earlier rep-authored calendar notes are resolved here from their audit proof. Visible only with the meeting content. An empty string clears earlier notes.
         body: {type: [string, 'null']}
         ai_assisted:
           type: boolean
@@ -42561,7 +42596,7 @@ components:
           type: string
           format: uuid
           description: >-
-            A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting that no longer owes its outcome is refused with 422 on `records_meeting_id`. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
+            A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open or held meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting marked canceled or no-show is refused with 422 on `records_meeting_id`. A held meeting keeps its existing outcome. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
         follow_up_task:
           $ref: '#/components/schemas/ActivityFollowUpTask'
           description: >-
@@ -43020,6 +43055,10 @@ components:
           description: >-
             Optional next step when marking a meeting held. Creates the task in the same transaction, with the meeting as its source and its links and audience inherited. Requires activity create authority. A meeting already held cannot add another task through this outcome write.
         subject: {type: [string, 'null'], maxLength: 20000}
+        meeting_notes:
+          type: [string, 'null']
+          maxLength: 20000
+          description: Internal meeting notes, separate from the calendar description and from any transcript. Visible only with the meeting content. An empty string clears earlier notes.
         body: {type: [string, 'null']}
         occurred_at: {type: string, format: date-time}
         occurred_precision:
@@ -43690,6 +43729,19 @@ components:
             edited-and-sent metadata. Only a guarded, human-authored final edit may become a
             `draft_signal` corpus source. Omit for independently composed mail; no voice-learning
             outcome is inferred without a valid reference.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired or was
+            cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+            404. A copy the send check refuses is never held for review and accepts nothing, so
+            no second message exists and the original stays as it was; the refusal answers 409
+            `consent_not_granted` with the refused recipients, and no exception can be recorded
+            for it.
         mail_draft_id:
           type: [string, 'null']
           format: uuid
@@ -43904,6 +43956,20 @@ components:
             What this caller may do about the review in `review_id`, in the words a refusal's
             `available_actions` uses. Absent or empty when they may only read it.
             `direct_send` sends the held message now on a recorded reason.
+        delivery_status:
+          type: [string, 'null']
+          enum: [in_progress, sent, parked, null]
+          description: |-
+            Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+            delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+            `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+        delivery_outcome:
+          type: [string, 'null']
+          description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        sent_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
         version: {type: integer, format: int64}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
@@ -44348,6 +44414,19 @@ components:
           description: |-
             Opaque reference returned by the drafting operation, exactly as on `send_email`.
             Omit for independently composed mail.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired or was
+            cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+            404. A copy the send check refuses is never held for review and accepts nothing, so
+            no second message exists and the original stays as it was; the refusal answers 409
+            `consent_not_granted` with the refused recipients, and no exception can be recorded
+            for it.
         mail_draft_id:
           type: [string, 'null']
           format: uuid
@@ -52020,8 +52099,9 @@ components:
         archived_at:
           type: [string, 'null']
           format: date-time
+          deprecated: true
           description: >-
-            Base envelope field; stays null even when `status=retired`, because retiring is a status flip rather than an archive.
+            Never set; always null. A field is retired through `status`, never archived. Kept so existing clients keep compiling.
         version: {$ref: '#/components/schemas/RowVersion'}
         records_changed:
           type: integer
@@ -52106,7 +52186,7 @@ components:
     RenameCustomFieldRequest:
       type: object
       description: >-
-        Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` true on a field that is not a picklist or boolean is refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to.
+        Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` accepts picklists and booleans on deals and companies, and deal record-picker fields for extension report joins. Other types are refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to.
       properties:
         label: {type: string, maxLength: 120}
         label_translations: {$ref: '#/components/schemas/LabelTranslations'}
@@ -59151,6 +59231,7 @@ components:
       required: [id, source, category, level, actions, because, consequence, occurred_precision]
       properties:
         website_inquiry: {$ref: '#/components/schemas/WebsiteInquiryWork'}
+        business_reply: {$ref: '#/components/schemas/BusinessReplyWork'}
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         summary_parts:

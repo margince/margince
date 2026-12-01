@@ -65,6 +65,14 @@ it("sends the visible step and version when an operator pauses", async () => {
   );
 });
 
+it("says the queue is empty when the report lists no task", async () => {
+  routes({ data: [] });
+  render(<DataTasksHealthCard />);
+  expect(
+    await screen.findByText(englishCopy["dataTasks.empty"]),
+  ).toBeInTheDocument();
+});
+
 it("renders a capped estimate as a lower bound", async () => {
   routes({
     data: [{ ...runningDataTask, estimate: 1000, estimate_capped: true }],

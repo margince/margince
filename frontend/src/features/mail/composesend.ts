@@ -13,7 +13,12 @@ import { entityTimelineKeys } from "../../lib/activitykeys";
 import { fileListKeys } from "../../lib/attachmentkeys";
 import { asksWhy, contextFor } from "../../lib/compose-context";
 import { useNoMailboxConnected } from "../../lib/connectors";
-import { problemMessageOf, throwProblem } from "../../lib/problem";
+import {
+  isVersionSkewOf,
+  problemMessageOf,
+  problemStatus,
+  throwProblem,
+} from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import type { ChosenFile } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
@@ -27,6 +32,7 @@ import {
   refusalStillShown,
   type SendRequest,
   sendRequest,
+  withoutSchedule,
 } from "./composesendrequest";
 import {
   type DirectSendOutcome,
@@ -135,6 +141,7 @@ export function useComposeSend({
   needsDeal,
   savedDraft,
   meeting,
+  replaces,
   onSent,
   onClose,
 }: Readonly<{
@@ -156,6 +163,8 @@ export function useComposeSend({
   savedDraft: ReturnType<typeof useSavedDraft>;
   /** A meeting face to face to note on the contact before the send. */
   meeting?: Meeting;
+  /** The scheduled message this send replaces, when the composer is editing one. */
+  replaces?: string;
   onSent?: () => void;
   onClose: () => void;
 }>) {
@@ -177,6 +186,9 @@ export function useComposeSend({
     ];
     for (const queryKey of changed) {
       queryClient.invalidateQueries({ queryKey });
+    }
+    if (replaces) {
+      queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     }
     onSent?.();
     onClose();
@@ -234,8 +246,15 @@ export function useComposeSend({
   // A refusal keeps the form open under copy naming the next move, without
   // the raw server detail beside it.
   const refusal = refusalOf(send.error);
+  const replacedGone =
+    replaces !== undefined &&
+    (isVersionSkewOf(send.error) || problemStatus(send.error) === 404);
   const sendError =
-    send.isError && refusal === null ? problemMessageOf(send.error, t) : null;
+    send.isError && refusal === null
+      ? replacedGone
+        ? t("compose.replaceGone")
+        : problemMessageOf(send.error, t)
+      : null;
   const claimedContext = contextFor({
     anchor: anchorActivity,
     chosen: fields.context,
@@ -264,6 +283,7 @@ export function useComposeSend({
     evidence,
     links,
     answerAtSend: undefined,
+    replaces,
   });
   const shownRefusal = refusalStillShown(
     refusal,
@@ -273,7 +293,8 @@ export function useComposeSend({
   );
   const noMailbox = useNoMailboxConnected() && !isChannelReply;
   const hold = inlineSendHold(
-    shownRefusal === "legacyFooter" ||
+    meeting?.access.readOnly === true ||
+      shownRefusal === "legacyFooter" ||
       shownRefusal === "noMailbox" ||
       noMailbox,
   );
@@ -288,7 +309,7 @@ export function useComposeSend({
     : new Set<MissingField>();
   const fieldsRef = useRef<HTMLDivElement | null>(null);
   const focusFirstMissing = () => focusFirstRefused(fieldsRef.current);
-  const confirm = () => {
+  const submit = (outgoing: SendRequest) => {
     // Marking and focusing is harmless when only a carriage block is present.
     if (missing.length > 0 || carriageBlocked || sourceBlocked) {
       setAttempted(true);
@@ -299,16 +320,19 @@ export function useComposeSend({
       return;
     }
     if (!meeting?.on) {
-      send.mutate(request);
+      send.mutate(outgoing);
       return;
     }
     // The meeting is the evidence the send is judged on, so it is noted
     // first. A failed note sends nothing and says so beside the meeting.
     meeting.record().then(
-      () => send.mutate(request),
+      () => send.mutate(outgoing),
       () => undefined,
     );
   };
+  const confirm = () => submit(request);
+  // Sends the edited copy now whatever moment it carries, still replacing the original.
+  const confirmNow = () => submit(withoutSchedule(request));
   // What this client already knows will stop the send. The mark beside Send
   // makes no passed claim while any of it stands.
   const blocked =
@@ -331,6 +355,8 @@ export function useComposeSend({
     flagged,
     fieldsRef,
     confirm,
+    editing: replaces !== undefined,
+    confirmNow,
     clearAttempt: () => setAttempted(false),
     directSent,
     hold,

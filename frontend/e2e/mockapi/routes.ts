@@ -397,7 +397,6 @@ export const routes: readonly MockRoute[] = [
   { path: "/audit-log", handle: work.auditLog },
   { path: "/automations/catalog", handle: reply({ data: automationCatalog }) },
   { method: "GET", path: "/automations", handle: work.listAutomations },
-  { method: "POST", path: "/automations", handle: work.createAutomation },
   {
     path: (path) => path.startsWith("/automations/"),
     handle: work.automationById,
@@ -420,7 +419,6 @@ export const routes: readonly MockRoute[] = [
     path: "/public/booking/host-1/availability",
     handle: reply(booking.hostAvailability),
   },
-  { method: "POST", path: "/public/booking/host-1", handle: booking.bookSlot },
   { path: "/availability", handle: reply(booking.availability) },
   { path: "/search", handle: insight.search },
   { path: "/analytics/context", handle: reply(insight.analyticsContext) },
@@ -468,11 +466,6 @@ export const routes: readonly MockRoute[] = [
     method: "GET",
     path: "/installation/jurisdiction",
     handle: reply(installationJurisdiction),
-  },
-  {
-    path: "/me/ai-activity",
-    when: (state) => state.options.agentRunning === true,
-    handle: ai.runningActivity,
   },
   { method: "GET", path: "/ai/routing", handle: reply(aiRouting) },
   { path: "/ai/status", handle: ai.aiStatus },

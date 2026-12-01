@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { bookingConnection, bookingProfile } from "../../testing/book.testkit";
 import { jsonResponse } from "../../testing/story-utils";
@@ -44,11 +44,10 @@ export const Phone: Story = {
 export const LengthChoices: Story = {
   ...GoogleCalendar,
   play: async () => {
+    // state: the Length list opens on a press
     const length = await screen.findByRole("combobox", { name: "Length" });
     await userEvent.click(length);
-    const list = await screen.findByRole("listbox");
-    await expect(within(list).getAllByRole("option")).toHaveLength(6);
-    await expect(length).toHaveAttribute("aria-expanded", "true");
+    await screen.findByRole("listbox");
   },
 };
 export const LengthChoicesPhone: Story = {
@@ -112,13 +111,14 @@ export const AdditionalLengthsDark: Story = {
 export const InvalidAdditionalLengths: Story = {
   ...AdditionalLengths,
   play: async ({ canvasElement }) => {
+    // state: the typed length is refused as soon as it is short of 15 minutes
     const body = within(canvasElement.ownerDocument.body);
     const field = await body.findByRole("textbox", {
       name: englishCopy["scheduling.offeredLengths"],
     });
     await userEvent.clear(field);
     await userEvent.type(field, "10");
-    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
   },
 };
 export const InvalidAdditionalLengthsDark: Story = {

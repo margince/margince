@@ -131,10 +131,12 @@ const TWO_ENTITIES = {
   ],
 };
 
+const NO_ENTITIES = { data: [] };
+
 function story(
   jurisdiction: Jurisdiction,
   actions: GrantSpec["installation_settings"] = ["read", "update"],
-  entities: object = { data: [] },
+  entities: object = NO_ENTITIES,
 ) {
   return () => {
     stubWithSession(
@@ -188,6 +190,7 @@ export const ReadOnly: Story = { render: story(UNSET, ["read"]) };
 export const ChangeDialog: Story = {
   render: story(UNSET),
   play: async ({ canvasElement }) => {
+    // state: the confirm lists its changes only after a new jurisdiction is picked in the dialog.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", {

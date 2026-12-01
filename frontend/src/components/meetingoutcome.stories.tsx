@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import {
@@ -60,12 +60,14 @@ type Story = StoryObj<typeof MeetingOutcome>;
 // Opening the composer is the same act in both stories below, so it is one
 // function rather than two copies that can drift apart.
 const openComposer: Story["play"] = async ({ canvasElement }) => {
+  // state: the composer opens only on a press of Add notes
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", {
       name: "Add notes to Discovery call with Turbinenbau",
     }),
   );
+  await within(document.body).findByRole("dialog");
 };
 
 /**
@@ -225,13 +227,7 @@ export const CalendarManaged: Story = {
     );
   },
   play: async (context) => {
-    const canvas = within(context.canvasElement);
-    await canvas.findByRole("button", {
-      name: "Add notes to Discovery call with Turbinenbau",
-    });
-    await expect(
-      canvas.queryByRole("button", { name: /canceled/ }),
-    ).not.toBeInTheDocument();
+    // state: the composer opens only on a press of Add notes
     await openComposer?.(context);
   },
 };
@@ -239,6 +235,7 @@ export const CalendarManaged: Story = {
 export const HeldNextStep: Story = {
   ...ThreeVerbs,
   play: async ({ canvasElement }) => {
+    // state: the next-step box exists only after the dialog opens and its box is ticked
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -251,10 +248,9 @@ export const HeldNextStep: Story = {
         name: englishCopy["log.addFollowUp"],
       }),
     );
-    await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Next step" }),
-      "Send revised quote",
-    );
+    const step = within(dialog).getByRole("textbox", { name: "Next step" });
+    await userEvent.type(step, "Send revised quote");
+    await waitFor(() => expect(step).toHaveValue("Send revised quote"));
   },
 };
 

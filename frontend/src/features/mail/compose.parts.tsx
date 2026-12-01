@@ -142,6 +142,7 @@ function useToWhenNothingCame(recipientFirst: boolean, bodyId: string) {
 // The footer: files and draft state on the left, the send at the end where the hand is.
 export function ComposeFoot({
   scheduling,
+  editing,
   send,
   isChannelReply,
   held,
@@ -155,6 +156,8 @@ export function ComposeFoot({
 }: Readonly<{
   /** A moment is chosen, so the press schedules rather than sends. */
   scheduling: boolean;
+  /** A scheduled message is being edited: the press is Send now or Reschedule. */
+  editing: boolean;
   send: ComposeSend;
   /** A channel reply goes now, and has no engine answer to mark. */
   isChannelReply: boolean;
@@ -182,30 +185,21 @@ export function ComposeFoot({
   const { hold } = send;
   const holdLine =
     !addressRefused && hold.blocks && hold.line ? hold.line : undefined;
-  const heldBy = holdLine && hold.blocks ? holdId : undefined;
   return (
     <div className="compose-foot">
       {send.sendError && <ErrorLine>{send.sendError}</ErrorLine>}
       <SavedDraftFailure draft={savedDraft} />
       <div className="compose-foot-row">
-        <span className="actions-split">
-          <Button
-            variant="primary"
-            onClick={send.confirm}
-            pending={send.send.isPending}
-            disabled={held || hold.blocks}
-            reason={
-              addressRefused ? t("compose.sendWaitsForAddress") : undefined
-            }
-            reasonId={heldBy}
-            aria-describedby={holdLine && !hold.blocks ? holdId : undefined}
-          >
-            {t(confirmKey(scheduling, hold.withReason))}
-          </Button>
-          {!isChannelReply && (
-            <ScheduleMenu onOpen={onPickMoment} reasonId={heldBy} />
-          )}
-        </span>
+        <SendButtons
+          scheduling={scheduling}
+          editing={editing && !isChannelReply}
+          send={send}
+          held={held}
+          showMenu={!isChannelReply}
+          onPickMoment={onPickMoment}
+          holdId={holdId}
+          addressRefused={addressRefused}
+        />
         <div className="compose-foot-marks" ref={marksRef} />
         <span className="t-caption compose-foot-status" role="status">
           {scheduled
@@ -228,6 +222,78 @@ export function ComposeFoot({
         </p>
       )}
     </div>
+  );
+}
+
+// The press: Send or Schedule send for a new message, Send now and Reschedule
+// for the edit of a scheduled one.
+function SendButtons({
+  scheduling,
+  editing,
+  send,
+  held,
+  showMenu,
+  onPickMoment,
+  holdId,
+  addressRefused,
+}: Readonly<{
+  scheduling: boolean;
+  editing: boolean;
+  send: ComposeSend;
+  held: boolean;
+  showMenu: boolean;
+  onPickMoment: () => void;
+  holdId: string;
+  addressRefused: boolean;
+}>) {
+  const t = useT();
+  const { hold } = send;
+  const holdLine =
+    !addressRefused && hold.blocks && hold.line ? hold.line : undefined;
+  const heldBy = holdLine && hold.blocks ? holdId : undefined;
+  const addressReason = addressRefused
+    ? t("compose.sendWaitsForAddress")
+    : undefined;
+  if (editing) {
+    return (
+      <span className="compose-edit-actions">
+        <Button
+          variant="primary"
+          onClick={send.confirmNow}
+          pending={send.send.isPending}
+          disabled={held || hold.blocks}
+          reason={addressReason}
+          reasonId={heldBy}
+        >
+          {t("compose.sendNow")}
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={onPickMoment}
+          disabled={held || hold.blocks || send.send.isPending}
+          reason={addressReason}
+          reasonId={heldBy}
+        >
+          {t("compose.reschedule")}
+        </Button>
+      </span>
+    );
+  }
+  return (
+    <span className="actions-split">
+      <Button
+        variant="primary"
+        onClick={send.confirm}
+        pending={send.send.isPending}
+        disabled={held || hold.blocks}
+        reason={addressReason}
+        reasonId={heldBy}
+        aria-describedby={holdLine && !hold.blocks ? holdId : undefined}
+      >
+        {t(confirmKey(scheduling, hold.withReason))}
+      </Button>
+      {showMenu && <ScheduleMenu onOpen={onPickMoment} reasonId={heldBy} />}
+    </span>
   );
 }
 
@@ -346,9 +412,12 @@ export function ComposeBody({
         footIn={marksIn}
         revealText={voice.drafted}
         thinking={voice.control.pending ? t("compose.draftingBody") : null}
-        // A held Send still claims the keys, so they type no line break.
+        // A held Send still claims the keys, so they type no line break. In
+        // an edit the keys press Send now, the footer's primary.
         onSubmit={() => {
-          if (!sendBlocked) send.confirm();
+          if (sendBlocked) return;
+          if (send.editing) send.confirmNow();
+          else send.confirm();
         }}
         undoableRevision={fields.undoableRevision}
       />

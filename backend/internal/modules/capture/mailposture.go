@@ -109,7 +109,11 @@ func (r *Registry) SetMailPosture(
 		// Audit-only, like every other capture-configuration change beside it:
 		// the closed public-event catalog carries no type for a posture, and
 		// inventing one would put a mailbox's own setting on the outbound bus.
-		if _, err := storekit.Audit(ctx, tx, "update", captureSettingsObject, storekit.MustWorkspace(ctx),
+		installation, err := storekit.Workspace(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if _, err := storekit.Audit(ctx, tx, "update", captureSettingsObject, installation,
 			mailPostureImage(name, before), mailPostureImage(name, posture)); err != nil {
 			return err
 		}
@@ -140,7 +144,7 @@ func replacePostureTx(ctx context.Context, tx pgx.Tx, match connectionMatch, pos
 	err := tx.QueryRow(ctx, `
 		UPDATE capture_connection
 		   SET mail_posture = `+placeholder+`
-		 WHERE `+match.where+` AND archived_at IS NULL
+		 WHERE `+match.where+`
 		RETURNING (SELECT c.mail_posture
 		             FROM capture_connection c WHERE c.id = capture_connection.id)`,
 		args...).Scan(&before)

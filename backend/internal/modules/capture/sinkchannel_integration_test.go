@@ -70,7 +70,7 @@ func TestChannelRecordSkipsEveryMailDomainGate(t *testing.T) {
 	ctx := context.Background()
 	ws := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	// The workspace's own mail domain, so the T0 colleagues gate has something
@@ -216,7 +216,6 @@ func TestChannelRecordSkipsEveryMailDomainGate(t *testing.T) {
 // captured_by claims a connector other than the acting one — so a fixture on a
 // second transport needs the principal to move with it.
 func channelSinkContext(ctx context.Context, ws ids.UUID, connectorID string) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector,
 		ID:   connectorID,

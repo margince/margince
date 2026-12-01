@@ -453,6 +453,7 @@ it("judges a file's kind as the server does: by its declared type, else its endi
   expect(
     await screen.findByRole("button", { name: /Remove scan/ }),
   ).toBeTruthy();
+  expect(screen.getByText(/^scan · /)).toBeTruthy();
   expect(screen.getByText(/minutes\.pdf was not added/)).toBeTruthy();
 });
 

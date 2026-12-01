@@ -374,7 +374,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /scheduled-sends` | listScheduledSends | The caller's own messages waiting to be sent. | Read records | at once |
 | `GET /scheduled-sends/{id}` | getScheduledSend | One of the caller's scheduled messages. | Read records | at once |
 | `PATCH /scheduled-sends/{id}` | rescheduleScheduledSend | Move a scheduled message to a different moment. | Change records | at once |
-| `POST /scheduled-sends/{id}/cancel` | cancelScheduledSend | Withdraw a scheduled message before it fires. | Change records | at once |
+| `POST /scheduled-sends/{id}/cancel` | cancelScheduledSend | Delete a scheduled message before it fires. | Change records | at once |
 | `GET /mail-drafts` | getMailDraft | The caller's own unsent message for one place the composer opens. | Read records | at once |
 | `PUT /mail-drafts` | saveMailDraft | Save the caller's unsent message for one anchor, replacing what was saved before. | Change records | at once |
 | `DELETE /mail-drafts/{id}` | discardMailDraft | Discard one of the caller's unsent messages. | Change records | at once |

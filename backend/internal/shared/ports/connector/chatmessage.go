@@ -236,5 +236,17 @@ const CaptureOnlyThreadScope = "biz"
 // IsCaptureOnlyThread reports whether a stored thread key names a conversation
 // that is captured and never replied to from here.
 func IsCaptureOnlyThread(provider, threadKey string) bool {
-	return strings.HasPrefix(threadKey, provider+":"+CaptureOnlyThreadScope+":")
+	if strings.HasPrefix(threadKey, provider+":"+CaptureOnlyThreadScope+":") {
+		return true
+	}
+	// Retained forwards used the source ID as their conversation key.
+	switch provider {
+	case "whatsapp", "zalo_oa":
+		return strings.HasPrefix(threadKey, CaptureOnlyThreadScope+":")
+	case "telegram":
+		_, rest, found := strings.Cut(threadKey, ":")
+		return found && strings.HasPrefix(rest, CaptureOnlyThreadScope+":")
+	default:
+		return false
+	}
 }

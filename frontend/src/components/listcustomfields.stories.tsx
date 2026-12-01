@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -115,6 +115,7 @@ export default meta;
 type Story = StoryObj<typeof CustomFieldListExample>;
 export const OptionalColumnsAndFilters: Story = {
   play: async ({ canvasElement }) => {
+    // state: the Columns list opens only on two presses
     const canvas = within(canvasElement);
     await canvas.findByText("Dana Buyer");
     await userEvent.click(canvas.getByRole("button", { name: "View" }));
@@ -122,9 +123,7 @@ export const OptionalColumnsAndFilters: Story = {
     await userEvent.click(
       await dialog.findByRole("button", { name: /Columns/ }),
     );
-    await expect(
-      dialog.getByRole("checkbox", { name: "Customer tier" }),
-    ).toBeInTheDocument();
+    await dialog.findByRole("checkbox", { name: "Customer tier" });
   },
 };
 export const MaskedBudget: Story = { args: { masked: true } };

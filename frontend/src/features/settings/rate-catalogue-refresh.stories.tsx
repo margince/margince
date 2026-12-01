@@ -111,13 +111,13 @@ function stub(refuse = false) {
   });
 }
 
-const press: Story["play"] = async ({ canvasElement }) => {
+async function press(canvasElement: HTMLElement) {
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: englishCopy["aiRates.refresh.button"],
     }),
   );
-};
+}
 
 export const AtRest: Story = {
   render: () => {
@@ -130,12 +130,20 @@ export const Report: Story = {
     stub();
     return <Demo />;
   },
-  play: press,
+  play: async ({ canvasElement }) => {
+    // state: the report is the answer to a press, and the hook holds it, not a prop
+    await press(canvasElement);
+    await within(canvasElement).findAllByText(/prices? written/);
+  },
 };
 export const Refused: Story = {
   render: () => {
     stub(true);
     return <Demo />;
   },
-  play: press,
+  play: async ({ canvasElement }) => {
+    // state: the refusal is the answer to a press, and the hook holds it, not a prop
+    await press(canvasElement);
+    await within(canvasElement).findByRole("alert");
+  },
 };

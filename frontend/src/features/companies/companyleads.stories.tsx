@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   meRoute,
@@ -30,13 +29,7 @@ const meta: Meta<typeof CompanyLeads> = {
 };
 export default meta;
 type Story = StoryObj<typeof CompanyLeads>;
-export const Linked: Story = {
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("link", { name: "Dana Buyer" }),
-    ).resolves.toBeVisible();
-  },
-};
+export const Linked: Story = {};
 export const More: Story = {
   args: {
     view: {

@@ -119,6 +119,7 @@ export const ImportedDark: Story = {
 export const NoticePreview: Story = {
   render: duty(IMPORTED),
   play: async ({ canvasElement }) => {
+    // state: the preview opens only on a press of Send notice.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

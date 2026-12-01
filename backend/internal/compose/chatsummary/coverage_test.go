@@ -47,11 +47,14 @@ func TestAnOversizedSourceIsRefusedInsteadOfBeingSummarisedInPart(t *testing.T) 
 
 func TestBriefDetailLimitsTheWordingWithoutShorteningTheModelInput(t *testing.T) {
 	reply := Reply{Relevant: true, Title: "Policy review", Summary: strings.Repeat("x", BriefSummaryRunes+1)}
-	if err := CheckForInput(reply, Input{Brief: true}); err == nil {
+	if err := CheckForInput(reply, Input{FromCRM: true, Brief: true}); err == nil {
 		t.Fatal("brief response ignored its display bound")
 	}
-	if err := CheckForInput(reply, Input{}); err != nil {
+	if err := CheckForInput(reply, Input{FromCRM: true}); err != nil {
 		t.Fatalf("full response inherited the brief bound: %v", err)
+	}
+	if err := CheckForInput(reply, Input{}); err == nil {
+		t.Fatal("automatic recap ignored its display bound")
 	}
 }
 
@@ -87,5 +90,26 @@ func TestReconfirmationMustQuoteOneAllowedMessageAndCannotInventADeadline(t *tes
 	reply.Reconfirmation.Quote = strings.Repeat("x", 501)
 	if err := CheckForInput(reply, Input{Messages: []Message{{Text: reply.Reconfirmation.Quote}}}); err == nil {
 		t.Fatal("accepted an oversized evidence quote")
+	}
+}
+
+func TestAutomaticRecapRequiresAnExactQuoteForEveryDecision(t *testing.T) {
+	in := Input{Messages: []Message{{Text: "I approve the pilot, subject to Legal’s review."}}}
+	reply := Reply{Relevant: true, Title: "Pilot approval", Summary: "The pilot was approved subject to Legal’s review.", Decisions: []string{"Conditional approval"}}
+	if err := CheckForInput(reply, in); err == nil {
+		t.Fatal("a decision without evidence was accepted")
+	}
+	reply.DecisionQuotes = []string{"The pilot was approved without conditions."}
+	if err := CheckForInput(reply, in); err == nil {
+		t.Fatal("an invented quote was accepted")
+	}
+	in.Messages = append(in.Messages, Message{Text: "Can you approve the pilot?"})
+	reply.DecisionQuotes = []string{"Can you approve the pilot?"}
+	if err := CheckForInput(reply, in); err == nil {
+		t.Fatal("a request for approval was accepted as a decision")
+	}
+	reply.DecisionQuotes = []string{"I approve the pilot, subject to Legal’s review."}
+	if err := CheckForInput(reply, in); err != nil {
+		t.Fatalf("an exact source quote was refused: %v", err)
 	}
 }

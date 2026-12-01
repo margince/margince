@@ -10,12 +10,16 @@ import { messengerContext, messengerScope } from "./messenger.testkit";
 
 export function MessengerStory({
   children,
+  provider = "slack",
   manageProviders = false,
   dispactConfigured = true,
+  linked = false,
 }: Readonly<{
   children: ReactNode;
+  provider?: "dispact" | "slack" | "teams";
   manageProviders?: boolean;
   dispactConfigured?: boolean;
+  linked?: boolean;
 }>) {
   const path = `/messenger/slack/deal/${messengerScope.id}`;
   installFetchStub(
@@ -26,6 +30,8 @@ export function MessengerStory({
           name: "Pilot rollout",
           writable: true,
         }),
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: [provider], active_provider: provider }),
       "GET /me": meRoute(
         {
           activity: ["create"],
@@ -34,7 +40,23 @@ export function MessengerStory({
         { seat: "full" },
       ),
       [`GET /channel-links/deal/${messengerScope.id}`]: () =>
-        jsonResponse({ state: "none" }),
+        jsonResponse(
+          linked
+            ? {
+                state: "linked",
+                link: {
+                  id: "018f3a1b-0000-7000-8000-00000000c002",
+                  provider,
+                  channel_name: messengerContext.conversation.name,
+                  channel_slug: messengerContext.conversation.id,
+                  channel_url: "https://chat.example.test/channels/pilot",
+                  status: "active",
+                  native_identity: true,
+                  verbosity: "important",
+                },
+              }
+            : { state: "none" },
+        ),
       "GET /messenger/dispact/identity": () =>
         jsonResponse({ state: "needs_consent", provider: "dispact" }),
       "GET /messenger/slack/identity": () =>
@@ -84,6 +106,11 @@ export function MessengerStory({
               state: "matched",
             },
           ],
+        }),
+      [`POST ${path}/outcome-draft`]: () =>
+        jsonResponse({
+          subject: "Legal approval required",
+          body: "The pilot is awaiting Legal approval. Alex will confirm the trial date.",
         }),
       [`GET ${path}/channels`]: () =>
         jsonResponse({

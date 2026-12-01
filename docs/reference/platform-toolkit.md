@@ -56,8 +56,9 @@ It writes the design-system tokens in as values, and `backend/gates/emaildesign_
 Outbox relay, a reader for each consumer group, and dedupe. It never starts an event. (More:
 [write-backbone.md](../explanation/write-backbone.md).)
 - `NewRelay(pool, rdb, log)`, `OutboxBacklog(ctx, pool)`, `PublishedTotal()`.
-- `NewSubscriber(rdb, group, handler, log)`; `type Handler func(ctx, env) error`.
-- `Dedupe(rdb, group, next)` (`DedupeTTL = 96h`), `ForWorkspace(wsID, next)`, `NewClient(ctx, addr)`.
+- `NewSubscriber(rdb, group, handler, log)`; `type Handler func(ctx, env) error`. It runs the handler
+  behind the group's dedupe (`DedupeTTL = 96h`), and `WithBatch(h)` does the same for a batch handler.
+- `NewClient(ctx, addr, password)`.
 - **Use it when:** you read domain events or connect the relay.
 
 ### `platform/httperr`: the one place an error becomes HTTP
@@ -171,9 +172,9 @@ Has no outside imports, so seam signatures do not pull in a UUID library.
 - **Use it when:** you make or parse any record id.
 
 ### `shared/kernel/principal`: who is acting in a request
-The tenant key, the acting principal and the trace ids on the context. Read them only through the typed
+The acting principal and the trace ids on the context. Read them only through the typed
 functions here (any other context key is not allowed).
-- Read and set: `WithActor`/`Actor`, `WithWorkspaceID`/`WorkspaceID`, `WithCorrelationID`/`CorrelationID`, `WithCausationEvent`/`CausationEvent`.
+- Read and set: `WithActor`/`Actor`, `WithCorrelationID`/`CorrelationID`, `WithCausationEvent`/`CausationEvent`.
 - `type Principal { Type, ID, UserID, TeamIDs, PassportID, OnBehalfOf, Scopes, SeatType, Permissions }`.
 - Value sets: `PrincipalType` (`Human`/`Agent`/`Connector`/`System`), `Scope` (`Read`/`Draft`/`Write`/`Send`/`Enrich`).
 - More value sets: `SeatType` (`Full`/`Read`, `.CanMutate()`), `Action` (`Create`/`Read`/`Update`/`Delete`), `RowScope` (`Own`/`Team`/`All`).

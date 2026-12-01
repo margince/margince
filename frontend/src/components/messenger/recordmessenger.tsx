@@ -3,39 +3,43 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSquare } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { DockedWindow, type DockState } from "../../design-system/dockedwindow";
 import { VerbWord } from "../../design-system/iconaction";
-import { ProviderMark } from "../../design-system/provider-mark";
 import { QueryStates } from "../../design-system/querystates";
-import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
-import { isMessengerProvider } from "../../lib/messagingproviders";
+import { useCanWrite } from "../../lib/capability";
 import { unwrap } from "../../lib/problem";
+import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
+import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
-import { CHANNEL_LINK_KEY } from "../channelpanel";
+import {
+  CHANNEL_LINK_KEY,
+  ConfirmChannelAction,
+  channelNeedsConfirmation,
+  LinkRecordChannelAction,
+} from "../channelpanel";
 import { MessengerAccountActions } from "./messenger.account";
 import { MessengerMessages } from "./messenger.messages";
-import { MessengerPicker } from "./messenger.picker";
 import {
-  MESSENGER_PROVIDERS,
-  type MessengerProvider,
   type MessengerScope,
   useMessengerConversation,
   useMessengerIdentity,
 } from "./messenger.queries";
 import "./messenger.css";
 
+type ChannelLink = components["schemas"]["ChannelLink"];
+
 type RecordType = components["schemas"]["ChannelLinkRecordType"];
 
 export function RecordMessenger({
   recordType,
   recordId,
-  name,
   disabled,
   reasonId,
 }: Readonly<{
@@ -48,7 +52,6 @@ export function RecordMessenger({
   const t = useT();
   const [params, replaceParams] = useUrlParams();
   const [open, Open] = useState(() => params.has("messenger") && !disabled);
-  const returnedProvider = params.get("provider") ?? "";
   return (
     <>
       <Button
@@ -63,10 +66,6 @@ export function RecordMessenger({
         <RecordMessengerWindow
           recordType={recordType}
           recordId={recordId}
-          name={name}
-          initialProvider={
-            isMessengerProvider(returnedProvider) ? returnedProvider : undefined
-          }
           onClose={() => {
             Open(false);
             const next = new Map(params);
@@ -83,23 +82,14 @@ export function RecordMessenger({
 function RecordMessengerWindow({
   recordType,
   recordId,
-  name,
   onClose,
-  initialProvider,
 }: Readonly<{
   recordType: RecordType;
   recordId: string;
-  name: string;
   onClose: () => void;
-  initialProvider?: MessengerProvider;
 }>) {
   const t = useT();
-  const [dock, Dock] = useState<DockState>("open");
-  const [chosen, Chosen] = useState<MessengerProvider | null>(
-    initialProvider ?? null,
-  );
-  const [destination, Destination] = useState<string | null>(null);
-  const [picking, Picking] = useState(false);
+  const [dock, setDock] = useState<DockState>("open");
   const seat = useViewerId();
   const link = useQuery({
     queryKey: [CHANNEL_LINK_KEY, recordType, recordId],
@@ -108,19 +98,18 @@ function RecordMessengerWindow({
         await api.GET("/channel-links/{record_type}/{id}", {
           params: { path: { record_type: recordType, id: recordId } },
         }),
+        t,
       ),
-    retry: false,
   });
-  const provider = chosen ?? link.data?.link?.provider ?? "dispact";
-  const identity = useMessengerIdentity(provider, Boolean(seat), seat);
   const linked = link.data?.link;
-  const conversation =
-    destination ??
-    (!picking &&
-    linked?.provider === provider &&
-    (provider !== "dispact" || linked.native_identity === true)
-      ? linked.channel_slug
-      : "");
+  const provider = linked?.provider ?? "dispact";
+  const confirmed =
+    linked?.status === "active" && !channelNeedsConfirmation(linked);
+  const identity = useMessengerIdentity(
+    provider,
+    Boolean(seat && confirmed),
+    seat,
+  );
   const scope: MessengerScope = {
     provider,
     account: JSON.stringify([
@@ -131,167 +120,132 @@ function RecordMessengerWindow({
     record_type: recordType,
     id: recordId,
   };
+  const conversation = linked?.channel_slug ?? "";
   const context = useMessengerConversation(
     scope,
     conversation,
-    identity.data?.state === "connected" && conversation !== "" && !picking,
+    confirmed && identity.data?.state === "connected",
   );
-  const ready = !identity.isError && identity.data?.state === "connected";
-  const current =
-    ready && !context.isError && !picking ? context.data : undefined;
-  const title = conversationTitle(current, t("messenger.verb"));
+  const title = linked?.channel_name || t("messenger.verb");
+  if (
+    confirmed &&
+    identity.data?.state === "connected" &&
+    seat &&
+    context.data
+  ) {
+    return (
+      <MessengerMessages
+        key={JSON.stringify([linked.id, context.data.grant_version])}
+        scope={scope}
+        context={context.data}
+        seat={seat}
+        initialRoot={linked.root_id ?? ""}
+        frame={(aside, transcript) => (
+          <DockedWindow
+            title={title}
+            aside={aside}
+            state={dock}
+            onStateChange={setDock}
+            onClose={onClose}
+          >
+            <div className="record-messenger">
+              {context.isError && (
+                <div className="messenger-retry" role="status">
+                  <span>{t("messenger.loadProblem")}</span>
+                  <Button onClick={() => void context.refetch()}>
+                    {t("common.retry")}
+                  </Button>
+                </div>
+              )}
+              {transcript}
+            </div>
+          </DockedWindow>
+        )}
+      />
+    );
+  }
   return (
     <DockedWindow
-      title={title || t("messenger.verb")}
+      title={title}
       state={dock}
-      onStateChange={Dock}
+      onStateChange={setDock}
       onClose={onClose}
     >
       <div className="record-messenger">
-        <p className="t-caption">{t("messenger.openedFrom", { name })}</p>
-        <MessengerProviderToolbar
-          provider={provider}
-          account={
-            <MessengerAccountActions
-              provider={provider}
-              returnRecord={scope}
-              state={identity.data?.state}
-              compact
-            />
-          }
-          onProvider={(next) => {
-            Chosen(next);
-            Destination(null);
-            Picking(true);
-          }}
-          showDestination={Boolean(conversation) && !picking}
-          destinationDisabled={!ready}
-          onDestination={() => Picking(true)}
-        />
-        <QueryStates query={identity} pendingLabel={t("messenger.loading")}>
-          {identity.data?.state !== "connected" && (
-            <MessengerAccountActions
-              provider={provider}
-              returnRecord={scope}
-              state={identity.data?.state}
-            />
-          )}
-          {ready && (
-            <MessengerDestination
-              scope={scope}
-              conversation={conversation}
-              picking={picking}
-              onChoose={(id) => {
-                Destination(id);
-                Picking(false);
-              }}
-              query={context}
-              context={current}
-              seat={seat}
-            />
-          )}
+        <QueryStates query={link} pendingLabel={t("messenger.loading")}>
+          <MessengerUnavailable
+            linked={linked}
+            confirmed={confirmed}
+            identity={identity}
+            context={context}
+            scope={scope}
+          />
         </QueryStates>
       </div>
     </DockedWindow>
   );
 }
 
-function conversationTitle(
-  context: ReturnType<typeof useMessengerConversation>["data"],
-  fallback: string,
-) {
-  if (!context || context.conversation.kind === "channel") return fallback;
-  return (
-    context.conversation.members
-      .filter((person) => person.id !== context.sender.id)
-      .map((person) => person.name)
-      .join(", ") || fallback
-  );
-}
-
-function MessengerProviderToolbar({
-  provider,
-  onProvider,
-  showDestination,
-  destinationDisabled,
-  account,
-  onDestination,
-}: Readonly<{
-  provider: MessengerProvider;
-  onProvider: (value: MessengerProvider) => void;
-  showDestination: boolean;
-  destinationDisabled: boolean;
-  account: ReactNode;
-  onDestination: () => void;
-}>) {
-  const t = useT();
-  return (
-    <div className="messenger-toolbar">
-      <Select
-        aria-label={t("messenger.provider")}
-        value={provider}
-        options={MESSENGER_PROVIDERS.map((item) => ({
-          ...item,
-          adornment: <ProviderMark providerKey={item.value} />,
-        }))}
-        onChange={(value) => {
-          const next = MESSENGER_PROVIDERS.find((item) => item.value === value);
-          if (next) onProvider(next.value);
-        }}
-      />
-      {account}
-      {showDestination && (
-        <Button
-          variant="ghost"
-          disabled={destinationDisabled}
-          onClick={onDestination}
-        >
-          {t("messenger.change")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function MessengerDestination({
-  scope,
-  conversation,
-  picking,
-  onChoose,
-  query,
+function MessengerUnavailable({
+  linked,
+  confirmed,
+  identity,
   context,
-  seat,
+  scope,
 }: Readonly<{
+  linked: ChannelLink | undefined;
+  confirmed: boolean;
+  identity: ReturnType<typeof useMessengerIdentity>;
+  context: ReturnType<typeof useMessengerConversation>;
   scope: MessengerScope;
-  conversation: string;
-  picking: boolean;
-  onChoose: (id: string) => void;
-  query: ReturnType<typeof useMessengerConversation>;
-  context: ReturnType<typeof useMessengerConversation>["data"];
-  seat: string | undefined;
 }>) {
   const t = useT();
-  if (!conversation || picking)
+  const canConfirm = useCanWrite(scope.record_type, "update");
+  const record = { recordType: scope.record_type, recordId: scope.id };
+  if (!linked) {
     return (
-      <MessengerPicker key={scope.provider} scope={scope} onChoose={onChoose} />
-    );
-  return (
-    <QueryStates query={query} pendingLabel={t("messenger.loading")}>
-      {context && seat && (
-        <>
-          {context.conversation.kind !== "channel" && (
-            <p className="t-caption">{t("messenger.private")}</p>
-          )}
-          <MessengerMessages
-            key={JSON.stringify([
-              scope.provider,
-              conversation,
-              context.grant_version,
-            ])}
-            scope={scope}
-            context={context}
-            seat={seat}
+      <>
+        <p>{t("channelLink.none")}</p>
+        {canConfirm && (
+          <LinkRecordChannelAction
+            record={record}
+            label={t("channelLink.linkCta")}
           />
+        )}
+      </>
+    );
+  }
+  if (!confirmed) {
+    const reason =
+      linked.status === "channel_gone"
+        ? "channelLink.pausedBody"
+        : "channelLink.confirmHelp";
+    return (
+      <>
+        <p>{t(reason)}</p>
+        {canConfirm && channelNeedsConfirmation(linked) && (
+          <ConfirmChannelAction record={record} channel={linked} />
+        )}
+      </>
+    );
+  }
+  return (
+    <QueryStates query={identity} pendingLabel={t("messenger.loading")}>
+      {identity.data?.state === "connected" ? (
+        <QueryStates query={context} pendingLabel={t("messenger.loading")}>
+          {null}
+        </QueryStates>
+      ) : (
+        <>
+          <MessengerAccountActions
+            provider={scope.provider}
+            state={identity.data?.state}
+            returnRecord={scope}
+            showSettings={false}
+          />
+          <AppLink href={routeHash(settingsHref("connections", "messenger"))}>
+            {t("messenger.settings")}
+          </AppLink>
         </>
       )}
     </QueryStates>

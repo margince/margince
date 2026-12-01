@@ -141,6 +141,13 @@ describe("the deal list's commercial filters", () => {
     ).toBeInTheDocument();
   });
 
+  it("names an applied country in the reader's language", () => {
+    renderBar({ initial: { country: "VN" } }, "vi");
+    expect(
+      screen.getByRole("group", { name: "Quốc gia: Việt Nam" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers countries by name in the reader's language", async () => {
     let filters: Record<string, string> = {};
     renderBar({ seen: (next) => (filters = next) }, "de");
@@ -164,9 +171,13 @@ describe("the deal list's commercial filters", () => {
     {
       refused: ["value_min", "value_max", "currency"],
       gone: ["Value", "Currency"],
-      kept: ["Country"],
+      kept: ["Country", "Close date"],
     },
-    { refused: ["country"], gone: ["Country"], kept: ["Value", "Currency"] },
+    {
+      refused: ["country"],
+      gone: ["Country"],
+      kept: ["Value", "Currency", "Close date"],
+    },
   ])(
     "offers no dial the server refuses this role: $refused",
     async ({ refused, gone, kept }) => {

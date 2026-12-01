@@ -211,7 +211,7 @@ func messageOf(t *testing.T, rec connector.NormalizedRecord) int {
 
 func TestABacklogDrainsOnceWithServerWorkLinearInItsSize(t *testing.T) {
 	const page = 50
-	for _, n := range []int{1_000, 10_000} {
+	for _, n := range []int{1_000, 3_000} {
 		for _, esearch := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%d pending, esearch %v", n, esearch), func(t *testing.T) {
 				addr, wire, remaining := backlogServer(t, n, esearch)

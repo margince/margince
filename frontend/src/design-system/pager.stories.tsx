@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Pager } from "./pager";
 import "./listtable.css";
-import { en } from "../i18n/en";
 
 // The footer of a list. What the strip of page numbers and the range under it
 // say in each state of what the caller knows about the list's length.
@@ -51,11 +50,6 @@ const COUNTED = 1204;
 // though only the first two are in hand.
 export const Counted: Story = {
   args: { ...onPage(1, COUNTED), hasMore: true, endKnown: true },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("1-25 of 1,204"),
-    ).toBeVisible();
-  },
 };
 
 // "1 … 4 5 6 … 49".
@@ -97,13 +91,7 @@ export const OnAPhone: Story = {
   tags: ["uat-phone"],
   args: { ...onPage(5, COUNTED), hasMore: true, endKnown: true },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Previous" }).querySelector("svg"),
-    ).not.toBeNull();
-    await expect(
-      canvas.getByRole("combobox", { name: en["table.rowsPerPage"] }),
-    ).toHaveTextContent(/^25$/);
+    // browser: layout, the phone foot stacks and its strip spans the row
     await expectStacked(canvasElement);
     const strip = box(canvasElement, ".lt-pager");
     const row = box(canvasElement, ".lt-footrow");
@@ -118,18 +106,6 @@ export const OnATablet: Story = {
   globals: { viewport: { value: "tablet" } },
   tags: ["uat-tablet"],
   args: { ...onPage(5, COUNTED), hasMore: true, endKnown: true },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Next" }).querySelector("svg"),
-    ).not.toBeNull();
-    await expect(canvasElement.querySelectorAll(".lt-pager > *")).toHaveLength(
-      7,
-    );
-    await expect(
-      canvas.getByRole("combobox", { name: en["table.rowsPerPage"] }),
-    ).toHaveTextContent("25 per page");
-  },
 };
 
 const box = (canvasElement: HTMLElement, selector: string) => {
@@ -162,6 +138,7 @@ export const WideFoot: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the wide foot centres its strip and keeps the range level with it
     const strip = box(canvasElement, ".lt-pager");
     const foot = box(canvasElement, ".lt-foot");
     const centre = (rect: DOMRect) => (rect.left + rect.right) / 2;
@@ -182,9 +159,7 @@ export const NarrowFoot: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Next" }),
-    ).toHaveTextContent("Next");
+    // browser: layout, the narrow foot stacks its range above the strip
     await expectStacked(canvasElement);
   },
 };

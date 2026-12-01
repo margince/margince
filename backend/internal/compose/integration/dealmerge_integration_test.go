@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/recordmerge"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -126,6 +127,33 @@ func TestDealMergeMovesTheFactsAndLeavesThePathOnTheLoser(t *testing.T) {
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE action = 'merge' AND entity_id IN ($1, $2)`, source, target); n != 2 {
 		t.Errorf("merge audit rows = %d, want one on each deal", n)
+	}
+	assertMergedAwayDealWriteShape(t, source.UUID, target.UUID)
+}
+
+// assertMergedAwayDealWriteShape reads the deal.merged event on the merged-away
+// deal, the audit row its trace names and that deal's row. One transaction
+// wrote all three, and the event points at the survivor.
+func assertMergedAwayDealWriteShape(t *testing.T, source, target ids.UUID) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, mergedInto string
+	if err := OwnerConn(t).QueryRow(context.Background(), `
+		SELECT d.xmin::text, a.xmin::text, a.action, o.xmin::text, o.envelope #>> '{payload,merged_into_id}'
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN deal d ON d.id = a.entity_id AND a.entity_type = 'deal'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
+		 WHERE o.envelope->>'type' = 'deal.merged' AND o.envelope #>> '{entity,id}' = $1::text`, source).Scan(
+		&rowXact, &auditXact, &auditAction, &eventXact, &mergedInto); err != nil {
+		t.Fatalf("reading the deal.merged event with its audit row and the merged-away deal: %v", err)
+	}
+	if auditAction != "merge" || mergedInto != target.String() {
+		t.Errorf("deal.merged sits beside a %q audit row and names survivor %s, want merge into %s",
+			auditAction, mergedInto, target)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the merged-away deal, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
 	}
 }
 
@@ -311,6 +339,36 @@ func TestAMergeIntoAMissingTargetAnswersLikeOneUnseen(t *testing.T) {
 	_, err := e.Contacts.MergeContact(e.Admin(), ContactIDOf(one), ids.New[ids.ContactKind](), nil)
 	if !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("contact merge into a missing target → %v, want the same conflict", err)
+	}
+}
+
+// A merge archives its source for good, so a write share on a colleague's deal
+// merges it no more than it archives it. Once the rep owns it, the same merge
+// goes through.
+func TestAWriteShareDoesNotMergeAColleaguesDealAway(t *testing.T) {
+	e := Setup(t)
+	_, source, target := twoDealsOnOneCompany(t, e)
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, source, e.Rep3)
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, target, e.Rep1)
+	e.WsExec(t, `INSERT INTO record_grant (record_type, record_id, subject_type, subject_id, access, granted_by)
+		VALUES ('deal', $1, 'user', $2, 'write', $3)`, source, e.Rep1, e.Rep3)
+	rep := e.As(e.Rep1, nil, principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},
+		RowScope: principal.RowScopeOwn,
+	})
+
+	_, err := e.Deals.MergeDeal(rep, source, target, nil)
+	fault, ok := httperr.Classify(err)
+	if !ok || !errors.Is(err, apperrors.ErrPermissionDenied) || fault.Code != "archive_owner_required" {
+		t.Fatalf("merging a colleague's shared deal away → %v (%+v), want archive_owner_required", err, fault)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM deal WHERE id = $1 AND archived_at IS NULL AND merged_into_id IS NULL`, source); n != 1 {
+		t.Fatal("the refused merge archived the colleague's deal")
+	}
+
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, source, e.Rep1)
+	if _, err := e.Deals.MergeDeal(rep, source, target, nil); err != nil {
+		t.Fatalf("merging the rep's own deal into another of theirs: %v", err)
 	}
 }
 

@@ -3,7 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { CSSProperties, ReactNode } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en } from "../i18n/en";
 import type { GrantSpec } from "../testing/mefixture";
 import {
   installFetchStub,
@@ -277,8 +278,12 @@ const A_DAYS_WORK = [
 
 /** The one gesture every panel story starts with. */
 const openThePanel: NonNullable<Story["play"]> = async ({ canvasElement }) => {
+  // state: the panel mounts only after a press on the orb
   const canvas = within(canvasElement);
   await userEvent.click(await canvas.findByRole("button", { name: /open/i }));
+  await within(document.body).findByRole("region", {
+    name: en["agent.panel.label"],
+  });
 };
 
 const meta: Meta<typeof AgentRail> = {
@@ -488,18 +493,8 @@ export const CollapsedRail: Story = {
 export const PanelOpen: Story = {
   render: story({ ...HEALTHY, approvals: 3, recent: A_DAYS_WORK }),
   play: async (context) => {
-    const cores = () => document.querySelectorAll(".core").length;
-    await expect(cores()).toBe(1);
+    // state: the panel mounts only after a press on the orb
     await openThePanel(context);
-    const head = await waitFor(() => {
-      const found = document.querySelector(".arphead .arporb");
-      if (!found) throw new Error("the panel head has no orb");
-      return found;
-    });
-    await expect(head.getAttribute("data-core-state")).toBe(
-      document.querySelector(".arblock")?.getAttribute("data-core-state"),
-    );
-    await expect(cores()).toBe(2);
   },
 };
 

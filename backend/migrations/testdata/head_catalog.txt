@@ -7,6 +7,7 @@ public.activity.activity_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES a
 public.activity.activity_assignee_id_retirement_guard CREATE TRIGGER activity_assignee_id_retirement_guard BEFORE INSERT OR UPDATE ON public.activity FOR EACH ROW WHEN (((new.assignee_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.kind = 'task'::text) AND (NOT new.is_done)))) EXECUTE FUNCTION refuse_retired_member_work('assignee_id')
 public.activity.activity_audience_check CHECK ((audience = ANY (ARRAY['workspace'::text, 'participants'::text, 'selected'::text])))
 public.activity.activity_body_completeness_check CHECK ((body_completeness = ANY (ARRAY['complete'::text, 'partial'::text, 'unreadable'::text, 'forwarded'::text, 'unassessed'::text, 'unverifiable'::text])))
+public.activity.activity_business_chat_link_id_fkey FOREIGN KEY (business_chat_link_id) REFERENCES channel_connection(id) ON DELETE SET NULL
 public.activity.activity_calendar_event_shape CHECK (((calendar_event IS NULL) OR ((jsonb_typeof(calendar_event) = 'object'::text) AND (octet_length((calendar_event)::text) <= 32768))))
 public.activity.activity_calendar_method_check CHECK ((calendar_method = ANY (ARRAY['PUBLISH'::text, 'REQUEST'::text, 'REPLY'::text, 'ADD'::text, 'CANCEL'::text, 'REFRESH'::text, 'COUNTER'::text, 'DECLINECOUNTER'::text])))
 public.activity.activity_call_outcome_check CHECK (((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY['reached'::text, 'not_reached'::text, 'voicemail'::text, 'call_back_later'::text, 'put_through'::text]))))
@@ -32,7 +33,7 @@ public.activity.activity_internal_mail_remains_restricted CHECK (((internal_mail
 public.activity.activity_invitation_sender_fkey FOREIGN KEY (invitation_sender) REFERENCES app_user(id) ON DELETE SET NULL
 public.activity.activity_kind_fkey FOREIGN KEY (kind) REFERENCES activity_kind(kind) ON DELETE RESTRICT
 public.activity.activity_language_fkey FOREIGN KEY (language) REFERENCES language(code) ON UPDATE RESTRICT ON DELETE RESTRICT NOT VALID
-public.activity.activity_last_activity CREATE TRIGGER activity_last_activity AFTER UPDATE OF occurred_at, archived_at, audience, audience_reason, thread_key, origin, kind, meeting_status, occurred_precision, call_outcome, bulk_mail_attested ON public.activity FOR EACH ROW WHEN (((old.occurred_at IS DISTINCT FROM new.occurred_at) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.audience IS DISTINCT FROM new.audience) OR (old.audience_reason IS DISTINCT FROM new.audience_reason) OR (old.thread_key IS DISTINCT FROM new.thread_key) OR (old.origin IS DISTINCT FROM new.origin) OR (old.kind IS DISTINCT FROM new.kind) OR (old.meeting_status IS DISTINCT FROM new.meeting_status) OR (old.occurred_precision IS DISTINCT FROM new.occurred_precision) OR (old.call_outcome IS DISTINCT FROM new.call_outcome) OR (old.bulk_mail_attested IS DISTINCT FROM new.bulk_mail_attested))) EXECUTE FUNCTION trg_activity_last_activity()
+public.activity.activity_last_activity CREATE TRIGGER activity_last_activity AFTER UPDATE ON public.activity REFERENCING OLD TABLE AS clock_before NEW TABLE AS clock_after FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_last_activity()
 public.activity.activity_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
 public.activity.activity_meeting_host CHECK (((host_user_id IS NULL) OR (kind = 'meeting'::text)))
 public.activity.activity_meeting_intent_kind CHECK (((meeting_wall IS NULL) OR ((kind = 'meeting'::text) AND (occurred_precision = 'instant'::text))))
@@ -42,6 +43,7 @@ CASE
     WHEN booking_interval_exact THEN duration_seconds
     ELSE 3600
 END)::double precision * '00:00:01'::interval)), '[)'::text) WITH &&) WHERE (((kind = 'meeting'::text) AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'::text)))
+public.activity.activity_meeting_notes_kind CHECK (((meeting_notes IS NULL) OR (kind = 'meeting'::text)))
 public.activity.activity_meeting_status_check CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked'::text, 'held'::text, 'no_show'::text, 'canceled'::text]))))
 public.activity.activity_message_has_provider CHECK (((kind = 'message'::text) = (channel_provider IS NOT NULL)))
 public.activity.activity_no_company_meeting_on_rekind CREATE TRIGGER activity_no_company_meeting_on_rekind BEFORE UPDATE OF kind ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_refuses_becoming_a_company_meeting()
@@ -52,7 +54,6 @@ public.activity.activity_owed_verdict_check CHECK (((owed_verdict IS NULL) OR (o
 public.activity.activity_owed_verdict_ruleset_shape CHECK (((owed_verdict_ruleset IS NULL) OR (owed_verdict IS NOT NULL)))
 public.activity.activity_owed_verdict_stamped CHECK (((owed_verdict IS NULL) = (owed_verdict_at IS NULL)))
 public.activity.activity_pkey PRIMARY KEY (id)
-public.activity.activity_project_last_activity CREATE TRIGGER activity_project_last_activity AFTER UPDATE OF occurred_at, archived_at, audience, origin, kind, meeting_status, occurred_precision, call_outcome, bulk_mail_attested ON public.activity FOR EACH ROW WHEN (((old.occurred_at IS DISTINCT FROM new.occurred_at) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.audience IS DISTINCT FROM new.audience) OR (old.origin IS DISTINCT FROM new.origin) OR (old.kind IS DISTINCT FROM new.kind) OR (old.meeting_status IS DISTINCT FROM new.meeting_status) OR (old.occurred_precision IS DISTINCT FROM new.occurred_precision) OR (old.call_outcome IS DISTINCT FROM new.call_outcome) OR (old.bulk_mail_attested IS DISTINCT FROM new.bulk_mail_attested))) EXECUTE FUNCTION trg_activity_project_last_activity()
 public.activity.activity_raw_capture_id_fkey FOREIGN KEY (raw_capture_id) REFERENCES raw_capture(id) ON DELETE SET NULL
 public.activity.activity_refuse_restricted_mutation CREATE TRIGGER activity_refuse_restricted_mutation BEFORE DELETE OR UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_refuse_restricted_mutation()
 public.activity.activity_reminder_intent_pair CHECK (valid_intent_time(remind_wall, remind_zone))
@@ -66,7 +67,7 @@ public.activity.activity_restriction_window CHECK (((restricted_until IS NULL) O
 public.activity.activity_retention_class_known CHECK (((retention_class IS NULL) OR (retention_class = 'commercial_correspondence'::text)))
 public.activity.activity_retention_class_stamped CHECK (((retention_class IS NULL) = (retention_class_at IS NULL)))
 public.activity.activity_search_tsv_insert CREATE TRIGGER activity_search_tsv_insert BEFORE INSERT ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_keeps_search_tsv()
-public.activity.activity_search_tsv_update CREATE TRIGGER activity_search_tsv_update BEFORE UPDATE OF subject, body, language, body_own_end, search_tsv ON public.activity FOR EACH ROW WHEN ((((((old.subject IS DISTINCT FROM new.subject) OR (old.body IS DISTINCT FROM new.body)) OR (old.language IS DISTINCT FROM new.language)) OR (old.body_own_end IS DISTINCT FROM new.body_own_end)) OR (old.search_tsv IS DISTINCT FROM new.search_tsv))) EXECUTE FUNCTION activity_keeps_search_tsv()
+public.activity.activity_search_tsv_update CREATE TRIGGER activity_search_tsv_update BEFORE UPDATE OF subject, body, meeting_notes, language, body_own_end, search_tsv ON public.activity FOR EACH ROW WHEN (((((((old.subject IS DISTINCT FROM new.subject) OR (old.body IS DISTINCT FROM new.body)) OR (old.meeting_notes IS DISTINCT FROM new.meeting_notes)) OR (old.language IS DISTINCT FROM new.language)) OR (old.body_own_end IS DISTINCT FROM new.body_own_end)) OR (old.search_tsv IS DISTINCT FROM new.search_tsv))) EXECUTE FUNCTION activity_keeps_search_tsv()
 public.activity.activity_sent_by_colleague_fkey FOREIGN KEY (sent_by_colleague) REFERENCES app_user(id) ON DELETE SET NULL
 public.activity.activity_source_activity_id_fkey FOREIGN KEY (source_activity_id) REFERENCES activity(id) ON DELETE SET NULL
 public.activity.activity_source_author_id_fkey FOREIGN KEY (source_author_id) REFERENCES app_user(id) ON DELETE SET NULL
@@ -92,6 +93,8 @@ public.activity.body_completeness text NOT NULL gen=- def='complete'::text
 public.activity.body_own_end integer gen=- def=-
 public.activity.booking_interval_exact boolean NOT NULL gen=- def=false
 public.activity.bulk_mail_attested boolean NOT NULL gen=- def=false
+public.activity.business_chat_customer_keys text[] gen=- def=-
+public.activity.business_chat_link_id uuid gen=- def=-
 public.activity.calendar_event jsonb gen=- def=-
 public.activity.calendar_method text gen=- def=-
 public.activity.calendar_uid text gen=- def=-
@@ -135,6 +138,7 @@ public.activity.language text gen=- def=-
 public.activity.legal_entity_id uuid gen=- def=-
 public.activity.meeting_intent_insert CREATE TRIGGER meeting_intent_insert BEFORE INSERT ON public.activity FOR EACH ROW WHEN ((new.meeting_wall IS NOT NULL)) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')
 public.activity.meeting_intent_update CREATE TRIGGER meeting_intent_update BEFORE UPDATE OF meeting_wall, meeting_zone, occurred_at, meeting_status ON public.activity FOR EACH ROW WHEN ((((new.meeting_wall IS NOT NULL) OR (old.meeting_wall IS NOT NULL)) AND ((new.meeting_status IS NULL) OR (new.meeting_status = 'booked'::text) OR (old.meeting_status IS NULL) OR (old.meeting_status = 'booked'::text) OR (new.meeting_wall IS DISTINCT FROM old.meeting_wall) OR (new.meeting_zone IS DISTINCT FROM old.meeting_zone) OR (new.occurred_at IS DISTINCT FROM old.occurred_at)))) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')
+public.activity.meeting_notes text gen=- def=-
 public.activity.meeting_status text gen=- def=-
 public.activity.meeting_wall timestamp without time zone gen=- def=-
 public.activity.meeting_zone text gen=- def=-
@@ -179,8 +183,8 @@ public.activity.source_system text gen=- def=-
 public.activity.subject text gen=- def=-
 public.activity.system_text jsonb gen=- def=-
 public.activity.task_type text gen=- def=-
-public.activity.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity FOR EACH ROW WHEN (((char_length(new.agenda_fingerprint) > 20000) OR (char_length(new.audience) > 20000) OR (char_length(new.audience_reason) > 2000) OR (char_length(new.body_completeness) > 20000) OR (char_length(new.calendar_method) > 20000) OR (char_length(new.calendar_uid) > 20000) OR (char_length(new.call_outcome) > 20000) OR (char_length(new.capture_label) > 120) OR (char_length(new.capture_label_declined_ruleset) > 20000) OR (char_length(new.captured_by) > 20000) OR (char_length(new.channel_provider) > 20000) OR (char_length(new.counterparty_email) > 20000) OR (char_length(new.deal_topic_digest) > 20000) OR (char_length(new.direction) > 20000) OR (char_length(new.due_zone) > 20000) OR (char_length(new.kind) > 20000) OR (char_length(new.language) > 20000) OR (char_length(new.meeting_status) > 20000) OR (char_length(new.meeting_zone) > 20000) OR (char_length(new.occurred_precision) > 20000) OR (char_length(new.origin) > 20000) OR (char_length(new.owed_ask) > 2000) OR (char_length(new.owed_verdict) > 20000) OR (char_length(new.owed_verdict_declined_ruleset) > 20000) OR (char_length(new.owed_verdict_ruleset) > 20000) OR text_values_exceed_bound(new.redacted_fields, NULL::text[], 20000) OR (char_length(new.remind_zone) > 20000) OR (char_length(new.reply_verdict) > 20000) OR (char_length(new.reply_verdict_by) > 20000) OR (char_length(new.restricted_reason) > 2000) OR (char_length(new.retention_class) > 20000) OR (char_length(new.source) > 20000) OR (char_length(new.source_id) > 20000) OR (char_length(new.source_system) > 20000) OR (char_length(new.subject) > 20000) OR (char_length(new.task_type) > 20000) OR (char_length(new.thread_key) > 20000))) EXECUTE FUNCTION refuse_oversized_text('{"agenda_fingerprint":20000,"audience":20000,"audience_reason":2000,"body_completeness":20000,"calendar_method":20000,"calendar_uid":20000,"call_outcome":20000,"capture_label":120,"capture_label_declined_ruleset":20000,"captured_by":20000,"channel_provider":20000,"counterparty_email":20000,"deal_topic_digest":20000,"direction":20000,"due_zone":20000,"kind":20000,"language":20000,"meeting_status":20000,"meeting_zone":20000,"occurred_precision":20000,"origin":20000,"owed_ask":2000,"owed_verdict":20000,"owed_verdict_declined_ruleset":20000,"owed_verdict_ruleset":20000,"redacted_fields":20000,"remind_zone":20000,"reply_verdict":20000,"reply_verdict_by":20000,"restricted_reason":2000,"retention_class":20000,"source":20000,"source_id":20000,"source_system":20000,"subject":20000,"task_type":20000,"thread_key":20000}')
-public.activity.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((char_length(new.agenda_fingerprint) > 20000) AND ((new.agenda_fingerprint COLLATE "C") IS DISTINCT FROM (old.agenda_fingerprint COLLATE "C"))) OR ((char_length(new.audience) > 20000) AND ((new.audience COLLATE "C") IS DISTINCT FROM (old.audience COLLATE "C"))) OR ((char_length(new.audience_reason) > 2000) AND ((new.audience_reason COLLATE "C") IS DISTINCT FROM (old.audience_reason COLLATE "C"))) OR ((char_length(new.body_completeness) > 20000) AND ((new.body_completeness COLLATE "C") IS DISTINCT FROM (old.body_completeness COLLATE "C"))) OR ((char_length(new.calendar_method) > 20000) AND ((new.calendar_method COLLATE "C") IS DISTINCT FROM (old.calendar_method COLLATE "C"))) OR ((char_length(new.calendar_uid) > 20000) AND ((new.calendar_uid COLLATE "C") IS DISTINCT FROM (old.calendar_uid COLLATE "C"))) OR ((char_length(new.call_outcome) > 20000) AND ((new.call_outcome COLLATE "C") IS DISTINCT FROM (old.call_outcome COLLATE "C"))) OR ((char_length(new.capture_label) > 120) AND ((new.capture_label COLLATE "C") IS DISTINCT FROM (old.capture_label COLLATE "C"))) OR ((char_length(new.capture_label_declined_ruleset) > 20000) AND ((new.capture_label_declined_ruleset COLLATE "C") IS DISTINCT FROM (old.capture_label_declined_ruleset COLLATE "C"))) OR ((char_length(new.captured_by) > 20000) AND ((new.captured_by COLLATE "C") IS DISTINCT FROM (old.captured_by COLLATE "C"))) OR ((char_length(new.channel_provider) > 20000) AND ((new.channel_provider COLLATE "C") IS DISTINCT FROM (old.channel_provider COLLATE "C"))) OR ((char_length(new.counterparty_email) > 20000) AND ((new.counterparty_email COLLATE "C") IS DISTINCT FROM (old.counterparty_email COLLATE "C"))) OR ((char_length(new.deal_topic_digest) > 20000) AND ((new.deal_topic_digest COLLATE "C") IS DISTINCT FROM (old.deal_topic_digest COLLATE "C"))) OR ((char_length(new.direction) > 20000) AND ((new.direction COLLATE "C") IS DISTINCT FROM (old.direction COLLATE "C"))) OR ((char_length(new.due_zone) > 20000) AND ((new.due_zone COLLATE "C") IS DISTINCT FROM (old.due_zone COLLATE "C"))) OR ((char_length(new.kind) > 20000) AND ((new.kind COLLATE "C") IS DISTINCT FROM (old.kind COLLATE "C"))) OR ((char_length(new.language) > 20000) AND ((new.language COLLATE "C") IS DISTINCT FROM (old.language COLLATE "C"))) OR ((char_length(new.meeting_status) > 20000) AND ((new.meeting_status COLLATE "C") IS DISTINCT FROM (old.meeting_status COLLATE "C"))) OR ((char_length(new.meeting_zone) > 20000) AND ((new.meeting_zone COLLATE "C") IS DISTINCT FROM (old.meeting_zone COLLATE "C"))) OR ((char_length(new.occurred_precision) > 20000) AND ((new.occurred_precision COLLATE "C") IS DISTINCT FROM (old.occurred_precision COLLATE "C"))) OR ((char_length(new.origin) > 20000) AND ((new.origin COLLATE "C") IS DISTINCT FROM (old.origin COLLATE "C"))) OR ((char_length(new.owed_ask) > 2000) AND ((new.owed_ask COLLATE "C") IS DISTINCT FROM (old.owed_ask COLLATE "C"))) OR ((char_length(new.owed_verdict) > 20000) AND ((new.owed_verdict COLLATE "C") IS DISTINCT FROM (old.owed_verdict COLLATE "C"))) OR ((char_length(new.owed_verdict_declined_ruleset) > 20000) AND ((new.owed_verdict_declined_ruleset COLLATE "C") IS DISTINCT FROM (old.owed_verdict_declined_ruleset COLLATE "C"))) OR ((char_length(new.owed_verdict_ruleset) > 20000) AND ((new.owed_verdict_ruleset COLLATE "C") IS DISTINCT FROM (old.owed_verdict_ruleset COLLATE "C"))) OR ((new.redacted_fields IS DISTINCT FROM old.redacted_fields) AND text_values_exceed_bound(new.redacted_fields, old.redacted_fields, 20000)) OR ((char_length(new.remind_zone) > 20000) AND ((new.remind_zone COLLATE "C") IS DISTINCT FROM (old.remind_zone COLLATE "C"))) OR ((char_length(new.reply_verdict) > 20000) AND ((new.reply_verdict COLLATE "C") IS DISTINCT FROM (old.reply_verdict COLLATE "C"))) OR ((char_length(new.reply_verdict_by) > 20000) AND ((new.reply_verdict_by COLLATE "C") IS DISTINCT FROM (old.reply_verdict_by COLLATE "C"))) OR ((char_length(new.restricted_reason) > 2000) AND ((new.restricted_reason COLLATE "C") IS DISTINCT FROM (old.restricted_reason COLLATE "C"))) OR ((char_length(new.retention_class) > 20000) AND ((new.retention_class COLLATE "C") IS DISTINCT FROM (old.retention_class COLLATE "C"))) OR ((char_length(new.source) > 20000) AND ((new.source COLLATE "C") IS DISTINCT FROM (old.source COLLATE "C"))) OR ((char_length(new.source_id) > 20000) AND ((new.source_id COLLATE "C") IS DISTINCT FROM (old.source_id COLLATE "C"))) OR ((char_length(new.source_system) > 20000) AND ((new.source_system COLLATE "C") IS DISTINCT FROM (old.source_system COLLATE "C"))) OR ((char_length(new.subject) > 20000) AND ((new.subject COLLATE "C") IS DISTINCT FROM (old.subject COLLATE "C"))) OR ((char_length(new.task_type) > 20000) AND ((new.task_type COLLATE "C") IS DISTINCT FROM (old.task_type COLLATE "C"))) OR ((char_length(new.thread_key) > 20000) AND ((new.thread_key COLLATE "C") IS DISTINCT FROM (old.thread_key COLLATE "C"))))) EXECUTE FUNCTION refuse_oversized_text('{"agenda_fingerprint":20000,"audience":20000,"audience_reason":2000,"body_completeness":20000,"calendar_method":20000,"calendar_uid":20000,"call_outcome":20000,"capture_label":120,"capture_label_declined_ruleset":20000,"captured_by":20000,"channel_provider":20000,"counterparty_email":20000,"deal_topic_digest":20000,"direction":20000,"due_zone":20000,"kind":20000,"language":20000,"meeting_status":20000,"meeting_zone":20000,"occurred_precision":20000,"origin":20000,"owed_ask":2000,"owed_verdict":20000,"owed_verdict_declined_ruleset":20000,"owed_verdict_ruleset":20000,"redacted_fields":20000,"remind_zone":20000,"reply_verdict":20000,"reply_verdict_by":20000,"restricted_reason":2000,"retention_class":20000,"source":20000,"source_id":20000,"source_system":20000,"subject":20000,"task_type":20000,"thread_key":20000}')
+public.activity.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity FOR EACH ROW WHEN (((char_length(new.agenda_fingerprint) > 20000) OR (char_length(new.audience) > 20000) OR (char_length(new.audience_reason) > 2000) OR (char_length(new.body_completeness) > 20000) OR (char_length(new.calendar_method) > 20000) OR (char_length(new.calendar_uid) > 20000) OR (char_length(new.call_outcome) > 20000) OR (char_length(new.capture_label) > 120) OR (char_length(new.capture_label_declined_ruleset) > 20000) OR (char_length(new.captured_by) > 20000) OR (char_length(new.channel_provider) > 20000) OR (char_length(new.counterparty_email) > 20000) OR (char_length(new.deal_topic_digest) > 20000) OR (char_length(new.direction) > 20000) OR (char_length(new.due_zone) > 20000) OR (char_length(new.kind) > 20000) OR (char_length(new.language) > 20000) OR (char_length(new.meeting_notes) > 20000) OR (char_length(new.meeting_status) > 20000) OR (char_length(new.meeting_zone) > 20000) OR (char_length(new.occurred_precision) > 20000) OR (char_length(new.origin) > 20000) OR (char_length(new.owed_ask) > 2000) OR (char_length(new.owed_verdict) > 20000) OR (char_length(new.owed_verdict_declined_ruleset) > 20000) OR (char_length(new.owed_verdict_ruleset) > 20000) OR text_values_exceed_bound(new.redacted_fields, NULL::text[], 20000) OR (char_length(new.remind_zone) > 20000) OR (char_length(new.reply_verdict) > 20000) OR (char_length(new.reply_verdict_by) > 20000) OR (char_length(new.restricted_reason) > 2000) OR (char_length(new.retention_class) > 20000) OR (char_length(new.source) > 20000) OR (char_length(new.source_id) > 20000) OR (char_length(new.source_system) > 20000) OR (char_length(new.subject) > 20000) OR (char_length(new.task_type) > 20000) OR (char_length(new.thread_key) > 20000))) EXECUTE FUNCTION refuse_oversized_text('{"agenda_fingerprint":20000,"audience":20000,"audience_reason":2000,"body_completeness":20000,"calendar_method":20000,"calendar_uid":20000,"call_outcome":20000,"capture_label":120,"capture_label_declined_ruleset":20000,"captured_by":20000,"channel_provider":20000,"counterparty_email":20000,"deal_topic_digest":20000,"direction":20000,"due_zone":20000,"kind":20000,"language":20000,"meeting_notes":20000,"meeting_status":20000,"meeting_zone":20000,"occurred_precision":20000,"origin":20000,"owed_ask":2000,"owed_verdict":20000,"owed_verdict_declined_ruleset":20000,"owed_verdict_ruleset":20000,"redacted_fields":20000,"remind_zone":20000,"reply_verdict":20000,"reply_verdict_by":20000,"restricted_reason":2000,"retention_class":20000,"source":20000,"source_id":20000,"source_system":20000,"subject":20000,"task_type":20000,"thread_key":20000}')
+public.activity.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((((char_length(new.agenda_fingerprint) > 20000) AND ((new.agenda_fingerprint COLLATE "C") IS DISTINCT FROM (old.agenda_fingerprint COLLATE "C"))) OR ((char_length(new.audience) > 20000) AND ((new.audience COLLATE "C") IS DISTINCT FROM (old.audience COLLATE "C"))) OR ((char_length(new.audience_reason) > 2000) AND ((new.audience_reason COLLATE "C") IS DISTINCT FROM (old.audience_reason COLLATE "C"))) OR ((char_length(new.body_completeness) > 20000) AND ((new.body_completeness COLLATE "C") IS DISTINCT FROM (old.body_completeness COLLATE "C"))) OR ((char_length(new.calendar_method) > 20000) AND ((new.calendar_method COLLATE "C") IS DISTINCT FROM (old.calendar_method COLLATE "C"))) OR ((char_length(new.calendar_uid) > 20000) AND ((new.calendar_uid COLLATE "C") IS DISTINCT FROM (old.calendar_uid COLLATE "C"))) OR ((char_length(new.call_outcome) > 20000) AND ((new.call_outcome COLLATE "C") IS DISTINCT FROM (old.call_outcome COLLATE "C"))) OR ((char_length(new.capture_label) > 120) AND ((new.capture_label COLLATE "C") IS DISTINCT FROM (old.capture_label COLLATE "C"))) OR ((char_length(new.capture_label_declined_ruleset) > 20000) AND ((new.capture_label_declined_ruleset COLLATE "C") IS DISTINCT FROM (old.capture_label_declined_ruleset COLLATE "C"))) OR ((char_length(new.captured_by) > 20000) AND ((new.captured_by COLLATE "C") IS DISTINCT FROM (old.captured_by COLLATE "C"))) OR ((char_length(new.channel_provider) > 20000) AND ((new.channel_provider COLLATE "C") IS DISTINCT FROM (old.channel_provider COLLATE "C"))) OR ((char_length(new.counterparty_email) > 20000) AND ((new.counterparty_email COLLATE "C") IS DISTINCT FROM (old.counterparty_email COLLATE "C"))) OR ((char_length(new.deal_topic_digest) > 20000) AND ((new.deal_topic_digest COLLATE "C") IS DISTINCT FROM (old.deal_topic_digest COLLATE "C"))) OR ((char_length(new.direction) > 20000) AND ((new.direction COLLATE "C") IS DISTINCT FROM (old.direction COLLATE "C"))) OR ((char_length(new.due_zone) > 20000) AND ((new.due_zone COLLATE "C") IS DISTINCT FROM (old.due_zone COLLATE "C"))) OR ((char_length(new.kind) > 20000) AND ((new.kind COLLATE "C") IS DISTINCT FROM (old.kind COLLATE "C"))) OR ((char_length(new.language) > 20000) AND ((new.language COLLATE "C") IS DISTINCT FROM (old.language COLLATE "C"))) OR ((char_length(new.meeting_notes) > 20000) AND ((new.meeting_notes COLLATE "C") IS DISTINCT FROM (old.meeting_notes COLLATE "C"))) OR ((char_length(new.meeting_status) > 20000) AND ((new.meeting_status COLLATE "C") IS DISTINCT FROM (old.meeting_status COLLATE "C"))) OR ((char_length(new.meeting_zone) > 20000) AND ((new.meeting_zone COLLATE "C") IS DISTINCT FROM (old.meeting_zone COLLATE "C"))) OR ((char_length(new.occurred_precision) > 20000) AND ((new.occurred_precision COLLATE "C") IS DISTINCT FROM (old.occurred_precision COLLATE "C"))) OR ((char_length(new.origin) > 20000) AND ((new.origin COLLATE "C") IS DISTINCT FROM (old.origin COLLATE "C"))) OR ((char_length(new.owed_ask) > 2000) AND ((new.owed_ask COLLATE "C") IS DISTINCT FROM (old.owed_ask COLLATE "C"))) OR ((char_length(new.owed_verdict) > 20000) AND ((new.owed_verdict COLLATE "C") IS DISTINCT FROM (old.owed_verdict COLLATE "C"))) OR ((char_length(new.owed_verdict_declined_ruleset) > 20000) AND ((new.owed_verdict_declined_ruleset COLLATE "C") IS DISTINCT FROM (old.owed_verdict_declined_ruleset COLLATE "C"))) OR ((char_length(new.owed_verdict_ruleset) > 20000) AND ((new.owed_verdict_ruleset COLLATE "C") IS DISTINCT FROM (old.owed_verdict_ruleset COLLATE "C"))) OR ((new.redacted_fields IS DISTINCT FROM old.redacted_fields) AND text_values_exceed_bound(new.redacted_fields, old.redacted_fields, 20000)) OR ((char_length(new.remind_zone) > 20000) AND ((new.remind_zone COLLATE "C") IS DISTINCT FROM (old.remind_zone COLLATE "C"))) OR ((char_length(new.reply_verdict) > 20000) AND ((new.reply_verdict COLLATE "C") IS DISTINCT FROM (old.reply_verdict COLLATE "C"))) OR ((char_length(new.reply_verdict_by) > 20000) AND ((new.reply_verdict_by COLLATE "C") IS DISTINCT FROM (old.reply_verdict_by COLLATE "C"))) OR ((char_length(new.restricted_reason) > 2000) AND ((new.restricted_reason COLLATE "C") IS DISTINCT FROM (old.restricted_reason COLLATE "C"))) OR ((char_length(new.retention_class) > 20000) AND ((new.retention_class COLLATE "C") IS DISTINCT FROM (old.retention_class COLLATE "C"))) OR ((char_length(new.source) > 20000) AND ((new.source COLLATE "C") IS DISTINCT FROM (old.source COLLATE "C"))) OR ((char_length(new.source_id) > 20000) AND ((new.source_id COLLATE "C") IS DISTINCT FROM (old.source_id COLLATE "C"))) OR ((char_length(new.source_system) > 20000) AND ((new.source_system COLLATE "C") IS DISTINCT FROM (old.source_system COLLATE "C"))) OR ((char_length(new.subject) > 20000) AND ((new.subject COLLATE "C") IS DISTINCT FROM (old.subject COLLATE "C"))) OR ((char_length(new.task_type) > 20000) AND ((new.task_type COLLATE "C") IS DISTINCT FROM (old.task_type COLLATE "C"))) OR ((char_length(new.thread_key) > 20000) AND ((new.thread_key COLLATE "C") IS DISTINCT FROM (old.thread_key COLLATE "C"))))) EXECUTE FUNCTION refuse_oversized_text('{"agenda_fingerprint":20000,"audience":20000,"audience_reason":2000,"body_completeness":20000,"calendar_method":20000,"calendar_uid":20000,"call_outcome":20000,"capture_label":120,"capture_label_declined_ruleset":20000,"captured_by":20000,"channel_provider":20000,"counterparty_email":20000,"deal_topic_digest":20000,"direction":20000,"due_zone":20000,"kind":20000,"language":20000,"meeting_notes":20000,"meeting_status":20000,"meeting_zone":20000,"occurred_precision":20000,"origin":20000,"owed_ask":2000,"owed_verdict":20000,"owed_verdict_declined_ruleset":20000,"owed_verdict_ruleset":20000,"redacted_fields":20000,"remind_zone":20000,"reply_verdict":20000,"reply_verdict_by":20000,"restricted_reason":2000,"retention_class":20000,"source":20000,"source_id":20000,"source_system":20000,"subject":20000,"task_type":20000,"thread_key":20000}')
 public.activity.thread_key text gen=- def=-
 public.activity.trg_activity_updated CREATE TRIGGER trg_activity_updated BEFORE UPDATE ON public.activity FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.activity.updated_at timestamp with time zone NOT NULL gen=- def=now()
@@ -199,6 +203,10 @@ public.activity_audience_member.subject_type text NOT NULL gen=- def=-
 public.activity_audience_member.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member_pkey CREATE UNIQUE INDEX activity_audience_member_pkey ON public.activity_audience_member USING btree (activity_id, subject_type, subject_id)
+public.activity_business_chat_connection CREATE INDEX activity_business_chat_connection ON public.activity USING btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)
+public.activity_business_chat_customer_keys CREATE INDEX activity_business_chat_customer_keys ON public.activity USING gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_messages CREATE INDEX activity_business_chat_messages ON public.activity USING btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_tasks CREATE INDEX activity_business_chat_tasks ON public.activity USING btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task'::text) AND (archived_at IS NULL))
 public.activity_calendar_method_backfill acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_activity_fk FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_direction_check CHECK ((direction = ANY (ARRAY['inbound'::text, 'outbound'::text])))
@@ -288,6 +296,9 @@ public.activity_keeps_search_tsv() secdef=false cfg=- acl=-
 DECLARE
     fresh tsvector := activity_search_tsv(NEW.subject, NEW.body, NEW.body_own_end, NEW.language);
 BEGIN
+    IF NEW.meeting_notes IS NOT NULL AND NEW.meeting_notes <> '' THEN
+        fresh := fresh || activity_search_tsv(NULL, NEW.meeting_notes, NULL, NEW.language);
+    END IF;
     IF NEW.search_tsv IS DISTINCT FROM fresh THEN
         NEW.search_tsv := fresh;
     END IF;
@@ -310,12 +321,16 @@ public.activity_link.activity_link_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES
 public.activity_link.activity_link_deal_relevance_check CHECK ((deal_relevance = ANY (ARRAY['relevant'::text, 'unrelated'::text, 'uncertain'::text])))
 public.activity_link.activity_link_deal_relevance_shape CHECK ((((deal_relevance IS NULL) = (relevance_source IS NULL)) AND ((deal_relevance IS NULL) OR (entity_type = 'deal'::text))))
 public.activity_link.activity_link_entity_type_check CHECK ((entity_type = ANY (ARRAY['contact'::text, 'company'::text, 'deal'::text, 'lead'::text, 'project'::text])))
-public.activity_link.activity_link_last_activity CREATE TRIGGER activity_link_last_activity AFTER INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION trg_activity_link_last_activity()
+public.activity_link.activity_link_last_activity_added CREATE TRIGGER activity_link_last_activity_added AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_added()
+public.activity_link.activity_link_last_activity_moved CREATE TRIGGER activity_link_last_activity_moved AFTER UPDATE ON public.activity_link REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_moved()
+public.activity_link.activity_link_last_activity_removed CREATE TRIGGER activity_link_last_activity_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_removed()
 public.activity_link.activity_link_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE CASCADE
 public.activity_link.activity_link_no_company_meeting CREATE TRIGGER activity_link_no_company_meeting BEFORE INSERT OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION activity_link_refuses_a_company_meeting()
 public.activity_link.activity_link_pkey PRIMARY KEY (id)
 public.activity_link.activity_link_project_id_fkey FOREIGN KEY (project_id) REFERENCES project(id) ON DELETE CASCADE
-public.activity_link.activity_link_project_last_activity CREATE TRIGGER activity_link_project_last_activity AFTER INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION trg_activity_link_project_last_activity()
+public.activity_link.activity_link_project_last_activity_added CREATE TRIGGER activity_link_project_last_activity_added AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_project_last_activity_added()
+public.activity_link.activity_link_project_last_activity_moved CREATE TRIGGER activity_link_project_last_activity_moved AFTER UPDATE ON public.activity_link REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_project_last_activity_moved()
+public.activity_link.activity_link_project_last_activity_removed CREATE TRIGGER activity_link_project_last_activity_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_project_last_activity_removed()
 public.activity_link.activity_link_relevance_source_check CHECK ((relevance_source = ANY (ARRAY['human'::text, 'classifier'::text])))
 public.activity_link.activity_link_shape CHECK ((((entity_type = 'contact'::text) AND (contact_id IS NOT NULL) AND (company_id IS NULL) AND (deal_id IS NULL) AND (lead_id IS NULL) AND (project_id IS NULL)) OR ((entity_type = 'company'::text) AND (company_id IS NOT NULL) AND (contact_id IS NULL) AND (deal_id IS NULL) AND (lead_id IS NULL) AND (project_id IS NULL)) OR ((entity_type = 'deal'::text) AND (deal_id IS NOT NULL) AND (contact_id IS NULL) AND (company_id IS NULL) AND (lead_id IS NULL) AND (project_id IS NULL)) OR ((entity_type = 'lead'::text) AND (lead_id IS NOT NULL) AND (contact_id IS NULL) AND (company_id IS NULL) AND (deal_id IS NULL) AND (project_id IS NULL)) OR ((entity_type = 'project'::text) AND (project_id IS NOT NULL) AND (contact_id IS NULL) AND (company_id IS NULL) AND (deal_id IS NULL) AND (lead_id IS NULL))))
 public.activity_link.activity_link_strength_dates_added CREATE TRIGGER activity_link_strength_dates_added AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_added()
@@ -671,7 +686,7 @@ BEGIN
     -- callers erase as they lift, and a lift that leaves the body readable is
     -- not a completion of the erasure — it is a way to undo the restriction
     -- and keep the data.
-    IF NEW.body IS NOT NULL OR NEW.raw IS NOT NULL
+    IF NEW.body IS NOT NULL OR NEW.meeting_notes IS NOT NULL OR NEW.raw IS NOT NULL
        OR NEW.counterparty_email IS NOT NULL
        -- The byline a record was imported with names a human exactly as the
        -- body does. Cleared outright by every writer, so null is the test —
@@ -686,7 +701,7 @@ BEGIN
        -- second copy of a Go constant, drifting the first time somebody edits
        -- one of them.
        OR (OLD.subject IS NOT NULL AND NEW.subject IS NOT DISTINCT FROM OLD.subject) THEN
-      RAISE EXCEPTION 'activity % may only leave restriction by being erased: clear body, raw, counterparty_email and source_author_name, and replace the subject, in the same statement', OLD.id
+      RAISE EXCEPTION 'activity % may only leave restriction by being erased: clear body, meeting_notes, raw, counterparty_email and source_author_name, and replace the subject, in the same statement', OLD.id
         USING ERRCODE = 'check_violation',
               CONSTRAINT = 'activity_restriction_lift_erases';
     END IF;
@@ -1009,24 +1024,44 @@ BEGIN
   RETURN NULL;
 END;
 
-public.advance_last_activity(tbl regclass, rid uuid, at timestamp with time zone) secdef=false cfg=- acl=- BEGIN
-  IF rid IS NULL OR at IS NULL THEN RETURN; END IF;
+public.advance_last_activities(tbl regclass, rids uuid[], ats timestamp with time zone[]) secdef=false cfg=- acl=- 
+DECLARE
+  moved_ids uuid[];
+  moved_ats timestamptz[];
+BEGIN
+  SELECT array_agg(u.rid ORDER BY u.rid), array_agg(u.at ORDER BY u.rid)
+    INTO moved_ids, moved_ats
+    FROM (SELECT p.rid, max(p.at) AS at FROM unnest(rids, ats) p(rid, at)
+           WHERE p.rid IS NOT NULL GROUP BY p.rid) u;
+  IF moved_ids IS NULL THEN RETURN; END IF;
   PERFORM set_config('margince.last_activity_move', 'on', true);
   CASE tbl
     WHEN 'contact'::regclass THEN
-      PERFORM 1 FROM contact WHERE id = rid FOR UPDATE;
-      UPDATE contact SET last_activity_at = at WHERE id = rid AND (last_activity_at IS NULL OR last_activity_at < at);
+      PERFORM 1 FROM contact WHERE id = ANY (moved_ids) ORDER BY id FOR NO KEY UPDATE;
+      UPDATE contact SET last_activity_at = m.at FROM unnest(moved_ids, moved_ats) m(rid, at)
+       WHERE contact.id = m.rid AND m.at IS NOT NULL
+         AND (contact.last_activity_at IS NULL OR contact.last_activity_at < m.at);
     WHEN 'deal'::regclass THEN
-      PERFORM 1 FROM deal WHERE id = rid FOR UPDATE;
-      UPDATE deal SET last_activity_at = at WHERE id = rid AND (last_activity_at IS NULL OR last_activity_at < at);
+      PERFORM 1 FROM deal WHERE id = ANY (moved_ids) ORDER BY id FOR NO KEY UPDATE;
+      UPDATE deal SET last_activity_at = m.at FROM unnest(moved_ids, moved_ats) m(rid, at)
+       WHERE deal.id = m.rid AND m.at IS NOT NULL
+         AND (deal.last_activity_at IS NULL OR deal.last_activity_at < m.at);
     WHEN 'company'::regclass THEN
-      PERFORM 1 FROM company WHERE id = rid FOR UPDATE;
-      UPDATE company SET last_activity_at = at WHERE id = rid AND (last_activity_at IS NULL OR last_activity_at < at);
+      PERFORM 1 FROM company WHERE id = ANY (moved_ids) ORDER BY id FOR NO KEY UPDATE;
+      UPDATE company SET last_activity_at = m.at FROM unnest(moved_ids, moved_ats) m(rid, at)
+       WHERE company.id = m.rid AND m.at IS NOT NULL
+         AND (company.last_activity_at IS NULL OR company.last_activity_at < m.at);
     WHEN 'project'::regclass THEN
-      PERFORM 1 FROM project WHERE id = rid FOR UPDATE;
-      UPDATE project SET last_activity_at = at WHERE id = rid AND (last_activity_at IS NULL OR last_activity_at < at);
+      PERFORM 1 FROM project WHERE id = ANY (moved_ids) ORDER BY id FOR NO KEY UPDATE;
+      UPDATE project SET last_activity_at = m.at FROM unnest(moved_ids, moved_ats) m(rid, at)
+       WHERE project.id = m.rid AND m.at IS NOT NULL
+         AND (project.last_activity_at IS NULL OR project.last_activity_at < m.at);
   END CASE;
   PERFORM set_config('margince.last_activity_move', 'off', true);
+END;
+
+public.advance_last_activity(tbl regclass, rid uuid, at timestamp with time zone) secdef=false cfg=- acl=- BEGIN
+  PERFORM advance_last_activities(tbl, ARRAY[rid], ARRAY[at]);
 END;
 
 public.advance_report_projection_authority() secdef=false cfg=- acl=- 
@@ -1778,10 +1813,48 @@ public.attachment.archived_at timestamp with time zone gen=- def=-
 public.attachment.attachment_byte_size_js_safe CHECK (((byte_size >= '-9007199254740991'::bigint) AND (byte_size <= '9007199254740991'::bigint)))
 public.attachment.attachment_category_check CHECK ((category = ANY (ARRAY['contract'::text, 'offer'::text, 'legal'::text, 'email_attachment'::text, 'message_attachment'::text, 'other'::text, 'link'::text])))
 public.attachment.attachment_contract_id_fkey FOREIGN KEY (contract_id) REFERENCES contract(id) ON DELETE SET NULL
+public.attachment.attachment_deleted_object CREATE TRIGGER attachment_deleted_object AFTER DELETE ON public.attachment FOR EACH ROW EXECUTE FUNCTION queue_deleted_attachment_object()
 public.attachment.attachment_doc_state_check CHECK ((doc_state = ANY (ARRAY['draft'::text, 'current'::text, 'final'::text, 'superseded'::text])))
-public.attachment.attachment_entity_type_check CHECK ((entity_type = ANY (ARRAY['contact'::text, 'company'::text, 'deal'::text, 'lead'::text, 'activity'::text, 'project'::text, 'relationship'::text, 'partner'::text, 'product'::text, 'offer_template'::text, 'offer'::text, 'commission'::text, 'deal_room'::text, 'deal_room_thread'::text, 'deal_room_comment'::text, 'deal_room_document'::text, 'deal_room_participant'::text])))
+public.attachment.attachment_entity_type_check CHECK ((entity_type = ANY (ARRAY['contact'::text, 'company'::text, 'deal'::text, 'lead'::text, 'project'::text, 'activity'::text])))
 public.attachment.attachment_external_identity_complete CHECK (((external_source_id IS NULL) = (external_part_id IS NULL)))
 public.attachment.attachment_link_shape CHECK ((((category <> 'link'::text) OR (url IS NOT NULL)) AND ((url IS NULL) OR ((storage_key = ''::text) AND bytes_withheld AND (url ~ '^https?://'::text) AND (length(url) <= 2048)))))
+public.attachment.attachment_owner_activity_id_bound CHECK ((owner_unkeyed OR (NOT (owner_activity_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'activity'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_activity_id_fkey FOREIGN KEY (owner_activity_id) REFERENCES activity(id) ON DELETE CASCADE
+public.attachment.attachment_owner_company_id_bound CHECK ((owner_unkeyed OR (NOT (owner_company_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'company'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_company_id_fkey FOREIGN KEY (owner_company_id) REFERENCES company(id) ON DELETE CASCADE
+public.attachment.attachment_owner_contact_id_bound CHECK ((owner_unkeyed OR (NOT (owner_contact_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'contact'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_contact_id_fkey FOREIGN KEY (owner_contact_id) REFERENCES contact(id) ON DELETE CASCADE
+public.attachment.attachment_owner_deal_id_bound CHECK ((owner_unkeyed OR (NOT (owner_deal_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'deal'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_deal_id_fkey FOREIGN KEY (owner_deal_id) REFERENCES deal(id) ON DELETE CASCADE
+public.attachment.attachment_owner_lead_id_bound CHECK ((owner_unkeyed OR (NOT (owner_lead_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'lead'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_lead_id_fkey FOREIGN KEY (owner_lead_id) REFERENCES lead(id) ON DELETE CASCADE
+public.attachment.attachment_owner_project_id_bound CHECK ((owner_unkeyed OR (NOT (owner_project_id IS DISTINCT FROM
+CASE
+    WHEN (entity_type = 'project'::text) THEN entity_id
+    ELSE NULL::uuid
+END))))
+public.attachment.attachment_owner_project_id_fkey FOREIGN KEY (owner_project_id) REFERENCES project(id) ON DELETE CASCADE
+public.attachment.attachment_owner_shape CHECK ((owner_unkeyed OR (num_nonnulls(owner_contact_id, owner_company_id, owner_deal_id, owner_lead_id, owner_project_id, owner_activity_id) = 1)))
 public.attachment.attachment_pkey PRIMARY KEY (id)
 public.attachment.attachment_supersedes_fkey FOREIGN KEY (supersedes_id) REFERENCES attachment(id) ON DELETE SET NULL (supersedes_id)
 public.attachment.attachment_supersedes_not_self CHECK (((supersedes_id IS NULL) OR (supersedes_id <> id)))
@@ -1802,6 +1875,13 @@ public.attachment.external_part_id text gen=- def=-
 public.attachment.external_source_id text gen=- def=-
 public.attachment.filename text NOT NULL gen=- def=-
 public.attachment.id uuid NOT NULL gen=- def=uuidv7()
+public.attachment.owner_activity_id uuid gen=- def=-
+public.attachment.owner_company_id uuid gen=- def=-
+public.attachment.owner_contact_id uuid gen=- def=-
+public.attachment.owner_deal_id uuid gen=- def=-
+public.attachment.owner_lead_id uuid gen=- def=-
+public.attachment.owner_project_id uuid gen=- def=-
+public.attachment.owner_unkeyed boolean NOT NULL gen=- def=false
 public.attachment.pinned boolean NOT NULL gen=- def=false
 public.attachment.project_id uuid gen=- def=-
 public.attachment.source text NOT NULL gen=- def=-
@@ -1810,7 +1890,8 @@ public.attachment.supersedes_id uuid gen=- def=-
 public.attachment.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.attachment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"title": 120, "source": 20000, "category": 20000, "checksum": 20000, "filename": 20000, "doc_state": 20000, "captured_by": 20000, "entity_type": 20000, "storage_key": 20000, "content_type": 20000, "declared_type": 20000, "external_part_id": 20000, "external_source_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"category":20000,"checksum":20000,"content_type":20000,"declared_type":20000,"doc_state":20000,"entity_type":20000,"external_part_id":20000,"external_source_id":20000,"filename":20000,"source":20000,"storage_key":20000,"title":120}')
 public.attachment.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.attachment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"title": 120, "source": 20000, "category": 20000, "checksum": 20000, "filename": 20000, "doc_state": 20000, "captured_by": 20000, "entity_type": 20000, "storage_key": 20000, "content_type": 20000, "declared_type": 20000, "external_part_id": 20000, "external_source_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"category":20000,"checksum":20000,"content_type":20000,"declared_type":20000,"doc_state":20000,"entity_type":20000,"external_part_id":20000,"external_source_id":20000,"filename":20000,"source":20000,"storage_key":20000,"title":120}')
 public.attachment.title text gen=- def=-
-public.attachment.trg_attachment_updated CREATE TRIGGER trg_attachment_updated BEFORE UPDATE ON public.attachment FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+public.attachment.trg_attachment_owner_keys CREATE TRIGGER trg_attachment_owner_keys BEFORE INSERT OR UPDATE ON public.attachment FOR EACH ROW EXECUTE FUNCTION trg_attachment_owner_keys()
+public.attachment.trg_attachment_updated CREATE TRIGGER trg_attachment_updated BEFORE UPDATE ON public.attachment FOR EACH ROW WHEN (((NOT (((((((old.owner_unkeyed IS DISTINCT FROM new.owner_unkeyed) OR (old.owner_contact_id IS DISTINCT FROM new.owner_contact_id)) OR (old.owner_company_id IS DISTINCT FROM new.owner_company_id)) OR (old.owner_deal_id IS DISTINCT FROM new.owner_deal_id)) OR (old.owner_lead_id IS DISTINCT FROM new.owner_lead_id)) OR (old.owner_project_id IS DISTINCT FROM new.owner_project_id)) OR (old.owner_activity_id IS DISTINCT FROM new.owner_activity_id))) OR ((to_jsonb(old.*) - ARRAY['owner_unkeyed'::text, 'owner_contact_id'::text, 'owner_company_id'::text, 'owner_deal_id'::text, 'owner_lead_id'::text, 'owner_project_id'::text, 'owner_activity_id'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['owner_unkeyed'::text, 'owner_contact_id'::text, 'owner_company_id'::text, 'owner_deal_id'::text, 'owner_lead_id'::text, 'owner_project_id'::text, 'owner_activity_id'::text])))) EXECUTE FUNCTION set_updated_at()
 public.attachment.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.attachment.url text gen=- def=-
 public.attachment_activity_ix CREATE INDEX attachment_activity_ix ON public.attachment USING btree (activity_id) WHERE (activity_id IS NOT NULL)
@@ -2392,7 +2473,6 @@ public.capture_backfill_pkey CREATE UNIQUE INDEX capture_backfill_pkey ON public
 public.capture_connection acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_connection.account_bound_at timestamp with time zone gen=- def=-
 public.capture_connection.account_label text gen=- def=-
-public.capture_connection.archived_at timestamp with time zone gen=- def=-
 public.capture_connection.auth bytea gen=- def=-
 public.capture_connection.backup_owner_id uuid gen=- def=-
 public.capture_connection.capture_connection_backup_owner_id_fkey FOREIGN KEY (backup_owner_id) REFERENCES app_user(id) ON DELETE SET NULL
@@ -2778,6 +2858,7 @@ public.channel_connection.account_id text gen=- def=-
 public.channel_connection.address text gen=- def=-
 public.channel_connection.approved_at timestamp with time zone gen=- def=-
 public.channel_connection.archived_at timestamp with time zone gen=- def=-
+public.channel_connection.business_can_reply boolean gen=- def=-
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
@@ -2796,6 +2877,7 @@ public.channel_connection.connected_by uuid NOT NULL gen=- def=-
 public.channel_connection.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
+public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
@@ -3050,6 +3132,20 @@ public.chat_send_attempt.updated_at timestamp with time zone NOT NULL gen=- def=
 public.chat_send_attempt.user_id uuid NOT NULL gen=- def=-
 public.chat_send_attempt_pkey CREATE UNIQUE INDEX chat_send_attempt_pkey ON public.chat_send_attempt USING btree (id)
 public.chat_send_attempt_user_id_request_id_key CREATE UNIQUE INDEX chat_send_attempt_user_id_request_id_key ON public.chat_send_attempt USING btree (user_id, request_id)
+public.chat_service acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.chat_service.chat_service_pkey PRIMARY KEY (id)
+public.chat_service.chat_service_provider_check CHECK ((provider = ANY (ARRAY['dispact'::text, 'slack'::text, 'teams'::text])))
+public.chat_service.chat_service_singleton_check CHECK (singleton)
+public.chat_service.chat_service_singleton_key UNIQUE (singleton)
+public.chat_service.chat_service_version_check CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
+public.chat_service.id uuid NOT NULL gen=- def=uuidv7()
+public.chat_service.provider text gen=- def=-
+public.chat_service.singleton boolean NOT NULL gen=- def=true
+public.chat_service.slack_history_profile jsonb gen=- def=-
+public.chat_service.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.chat_service.version bigint NOT NULL gen=- def=1
+public.chat_service_pkey CREATE UNIQUE INDEX chat_service_pkey ON public.chat_service USING btree (id)
+public.chat_service_singleton_key CREATE UNIQUE INDEX chat_service_singleton_key ON public.chat_service USING btree (singleton)
 public.chat_team_installation acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.chat_team_installation.app_id text NOT NULL gen=- def=-
 public.chat_team_installation.bot_member_id text NOT NULL gen=- def=-
@@ -3498,8 +3594,6 @@ public.communication_review.communication_review_initiated_by_fkey FOREIGN KEY (
 public.communication_review.communication_review_pkey PRIMARY KEY (id)
 public.communication_review.communication_review_resolution_shape CHECK (((state = ANY (ARRAY['resolved'::text, 'superseded'::text, 'cancelled'::text])) = (resolved_at IS NOT NULL)))
 public.communication_review.communication_review_state CHECK ((state = ANY (ARRAY['needs_context'::text, 'needs_repair'::text, 'resolved'::text, 'superseded'::text, 'cancelled'::text])))
-public.communication_review.communication_review_superseded_by_fkey FOREIGN KEY (superseded_by) REFERENCES communication_review(id) ON DELETE RESTRICT
-public.communication_review.communication_review_supersession_shape CHECK (((state = 'superseded'::text) = (superseded_by IS NOT NULL)))
 public.communication_review.delivery_intent_id uuid gen=- def=-
 public.communication_review.id uuid NOT NULL gen=- def=uuidv7()
 public.communication_review.initiated_by uuid gen=- def=-
@@ -3508,7 +3602,6 @@ public.communication_review.reason_code text NOT NULL gen=- def=-
 public.communication_review.refusals jsonb NOT NULL gen=- def='[]'::jsonb
 public.communication_review.resolved_at timestamp with time zone gen=- def=-
 public.communication_review.state text NOT NULL gen=- def='needs_context'::text
-public.communication_review.superseded_by uuid gen=- def=-
 public.communication_review.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.communication_review FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"state": 20000, "reason_code": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"reason_code":2000,"state":20000}')
 public.communication_review.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.communication_review FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"state": 20000, "reason_code": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"reason_code":2000,"state":20000}')
 public.communication_review_by_initiator CREATE INDEX communication_review_by_initiator ON public.communication_review USING btree (initiated_by, opened_at DESC)
@@ -4255,7 +4348,7 @@ public.consent_event.captured_by text NOT NULL gen=- def=-
 public.consent_event.confirm_ip text gen=- def=-
 public.consent_event.confirm_user_agent text gen=- def=-
 public.consent_event.consent_event_consent_text_version_id_fkey FOREIGN KEY (consent_text_version_id) REFERENCES consent_text_version(id) ON DELETE RESTRICT
-public.consent_event.consent_event_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE CASCADE
+public.consent_event.consent_event_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE RESTRICT
 public.consent_event.consent_event_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE RESTRICT
 public.consent_event.consent_event_new_state_check CHECK ((new_state = ANY (ARRAY['granted'::text, 'withdrawn'::text])))
 public.consent_event.consent_event_pkey PRIMARY KEY (id)
@@ -4340,10 +4433,10 @@ public.consent_qualifying_event acl=margince_owner=arwdDxt/margince_owner,margin
 public.consent_qualifying_event.about_deal_id uuid gen=- def=-
 public.consent_qualifying_event.asks_for_quote boolean NOT NULL gen=- def=false
 public.consent_qualifying_event.captured_by text NOT NULL gen=- def=-
-public.consent_qualifying_event.consent_qualifying_event_contact_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE CASCADE
+public.consent_qualifying_event.consent_qualifying_event_contact_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE RESTRICT
 public.consent_qualifying_event.consent_qualifying_event_evidence CHECK ((((kind = ANY (ARRAY['in_person'::text, 'requested_by_subject'::text])) AND (note IS NOT NULL)) OR ((kind <> ALL (ARRAY['in_person'::text, 'requested_by_subject'::text])) AND (source_entity_type IS NOT NULL) AND (source_entity_id IS NOT NULL))))
 public.consent_qualifying_event.consent_qualifying_event_kind_check CHECK ((kind = ANY (ARRAY['inbound_message'::text, 'inquiry'::text, 'active_deal'::text, 'in_person'::text, 'meeting'::text, 'requested_by_subject'::text])))
-public.consent_qualifying_event.consent_qualifying_event_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE CASCADE
+public.consent_qualifying_event.consent_qualifying_event_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES lead(id) ON DELETE RESTRICT
 public.consent_qualifying_event.consent_qualifying_event_one_subject CHECK ((num_nonnulls(contact_id, lead_id) = 1))
 public.consent_qualifying_event.consent_qualifying_event_pkey PRIMARY KEY (id)
 public.consent_qualifying_event.consent_qualifying_event_source_entity_type_check CHECK ((source_entity_type = ANY (ARRAY['activity'::text, 'deal'::text])))
@@ -4376,21 +4469,17 @@ public.consent_text_version.consent_text_version_no_edit_after_publish CREATE TR
 public.consent_text_version.consent_text_version_pkey PRIMARY KEY (id)
 public.consent_text_version.consent_text_version_published_shape CHECK (((published_at IS NULL) OR (content_hash IS NOT NULL)))
 public.consent_text_version.consent_text_version_purpose_fkey FOREIGN KEY (purpose_id) REFERENCES consent_purpose(id) ON DELETE RESTRICT
-public.consent_text_version.consent_text_version_window CHECK (((effective_until IS NULL) OR (effective_from IS NULL) OR (effective_until > effective_from)))
 public.consent_text_version.content_hash text gen=- def=-
 public.consent_text_version.disclosures jsonb NOT NULL gen=- def='{}'::jsonb
-public.consent_text_version.effective_from timestamp with time zone gen=- def=-
-public.consent_text_version.effective_until timestamp with time zone gen=- def=-
 public.consent_text_version.id uuid NOT NULL gen=- def=uuidv7()
-public.consent_text_version.jurisdiction text gen=- def=-
 public.consent_text_version.key text NOT NULL gen=- def=-
 public.consent_text_version.live_consent_purpose_reference CREATE TRIGGER live_consent_purpose_reference BEFORE INSERT OR UPDATE OF purpose_id ON public.consent_text_version FOR EACH ROW EXECUTE FUNCTION require_a_live_consent_purpose_reference('purpose_id')
 public.consent_text_version.locale text gen=- def=-
 public.consent_text_version.published_at timestamp with time zone gen=- def=-
 public.consent_text_version.purpose_id uuid gen=- def=-
 public.consent_text_version.subject_line text gen=- def=-
-public.consent_text_version.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.consent_text_version FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"key": 20000, "locale": 20000, "channel": 20000, "version": 20000, "content_hash": 20000, "jurisdiction": 20000, "subject_line": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel":20000,"content_hash":20000,"jurisdiction":20000,"key":20000,"locale":20000,"subject_line":20000,"version":20000}')
-public.consent_text_version.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.consent_text_version FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"key": 20000, "locale": 20000, "channel": 20000, "version": 20000, "content_hash": 20000, "jurisdiction": 20000, "subject_line": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel":20000,"content_hash":20000,"jurisdiction":20000,"key":20000,"locale":20000,"subject_line":20000,"version":20000}')
+public.consent_text_version.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.consent_text_version FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"key": 20000, "locale": 20000, "channel": 20000, "version": 20000, "content_hash": 20000, "subject_line": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel":20000,"content_hash":20000,"key":20000,"locale":20000,"subject_line":20000,"version":20000}')
+public.consent_text_version.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.consent_text_version FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"key": 20000, "locale": 20000, "channel": 20000, "version": 20000, "content_hash": 20000, "subject_line": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"channel":20000,"content_hash":20000,"key":20000,"locale":20000,"subject_line":20000,"version":20000}')
 public.consent_text_version.version text NOT NULL gen=- def=-
 public.consent_text_version_is_immutable() secdef=false cfg=- acl=- 
 BEGIN
@@ -4404,15 +4493,6 @@ BEGIN
        OR NEW.disclosures IS DISTINCT FROM OLD.disclosures
        OR NEW.content_hash IS DISTINCT FROM OLD.content_hash
        OR NEW.published_at IS DISTINCT FROM OLD.published_at
-       -- Not only the words: what the version APPLIED TO is evidence too.
-       -- Backdating effective_from makes a version claim it was live on a day
-       -- it was not, which is how a proof row from March is made to resolve
-       -- against wording published in June — retroactive fabrication of the
-       -- evidentiary window, and unlike an edited body it leaves no trace.
-       -- jurisdiction, locale and channel say who it applied to; purpose_id
-       -- says what it is evidence OF.
-       OR NEW.effective_from IS DISTINCT FROM OLD.effective_from
-       OR NEW.jurisdiction IS DISTINCT FROM OLD.jurisdiction
        OR NEW.locale IS DISTINCT FROM OLD.locale
        OR NEW.channel IS DISTINCT FROM OLD.channel
        OR NEW.purpose_id IS DISTINCT FROM OLD.purpose_id THEN
@@ -4519,7 +4599,7 @@ public.contact.visibility text NOT NULL gen=- def='workspace'::text
 public.contact_acquisition_evidence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.contact_acquisition_evidence.captured_at timestamp with time zone NOT NULL gen=- def=now()
 public.contact_acquisition_evidence.captured_by text NOT NULL gen=- def=-
-public.contact_acquisition_evidence.contact_acquisition_evidence_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE CASCADE
+public.contact_acquisition_evidence.contact_acquisition_evidence_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE RESTRICT
 public.contact_acquisition_evidence.contact_acquisition_evidence_kind CHECK ((kind = ANY (ARRAY['subject_initiated'::text, 'customer_contract'::text, 'requested_quote_or_meeting'::text, 'in_person_permission'::text, 'referral'::text, 'event_or_form'::text, 'public_or_business_source'::text, 'purchased_or_imported'::text, 'unknown_legacy'::text, 'crm_migration'::text, 'mailbox_history'::text])))
 public.contact_acquisition_evidence.contact_acquisition_evidence_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
 public.contact_acquisition_evidence.contact_acquisition_evidence_pkey PRIMARY KEY (id)
@@ -4532,15 +4612,14 @@ public.contact_acquisition_evidence.kind text NOT NULL gen=- def=-
 public.contact_acquisition_evidence.legal_entity_id uuid gen=- def=-
 public.contact_acquisition_evidence.note text gen=- def=-
 public.contact_acquisition_evidence.occurred_at timestamp with time zone gen=- def=-
-public.contact_acquisition_evidence.purpose_claimed text gen=- def=-
 public.contact_acquisition_evidence.recorded_for_addresses text[] gen=- def=-
 public.contact_acquisition_evidence.request_retracted_at timestamp with time zone gen=- def=-
 public.contact_acquisition_evidence.request_retracted_by text gen=- def=-
 public.contact_acquisition_evidence.source_entity_id uuid gen=- def=-
 public.contact_acquisition_evidence.source_entity_type text gen=- def=-
 public.contact_acquisition_evidence.stated_source text gen=- def=-
-public.contact_acquisition_evidence.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.contact_acquisition_evidence FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "purpose_claimed": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"purpose_claimed":20000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')
-public.contact_acquisition_evidence.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.contact_acquisition_evidence FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "purpose_claimed": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"purpose_claimed":20000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')
+public.contact_acquisition_evidence.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.contact_acquisition_evidence FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')
+public.contact_acquisition_evidence.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.contact_acquisition_evidence FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')
 public.contact_acquisition_evidence_by_contact CREATE INDEX contact_acquisition_evidence_by_contact ON public.contact_acquisition_evidence USING btree (contact_id, captured_at DESC)
 public.contact_acquisition_evidence_pkey CREATE UNIQUE INDEX contact_acquisition_evidence_pkey ON public.contact_acquisition_evidence USING btree (id)
 public.contact_address_country acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -5326,7 +5405,6 @@ public.conversation_claim.captured_by text NOT NULL gen=- def=-
 public.conversation_claim.contact_id uuid NOT NULL gen=- def=-
 public.conversation_claim.conversation_claim_activity_fkey FOREIGN KEY (source_activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.conversation_claim.conversation_claim_contact_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE CASCADE
-public.conversation_claim.conversation_claim_corrector_fkey FOREIGN KEY (corrected_by_user_id) REFERENCES app_user(id) ON DELETE SET NULL
 public.conversation_claim.conversation_claim_kind_check CHECK ((kind = ANY (ARRAY['commitment_ours'::text, 'commitment_theirs'::text, 'open_question'::text, 'decision'::text, 'priority'::text, 'objection'::text, 'success_criterion'::text, 'decision_process'::text])))
 public.conversation_claim.conversation_claim_pkey PRIMARY KEY (id)
 public.conversation_claim.conversation_claim_status_check CHECK ((status = ANY (ARRAY['open'::text, 'done'::text, 'dismissed'::text])))
@@ -5334,7 +5412,6 @@ public.conversation_claim.conversation_claim_taker_fkey FOREIGN KEY (taken_by_us
 public.conversation_claim.conversation_claim_task_fkey FOREIGN KEY (task_activity_id) REFERENCES activity(id) ON DELETE SET NULL
 public.conversation_claim.conversation_claim_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.conversation_claim.corrected_at timestamp with time zone gen=- def=-
-public.conversation_claim.corrected_by_user_id uuid gen=- def=-
 public.conversation_claim.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.conversation_claim.due_at timestamp with time zone gen=- def=-
 public.conversation_claim.evidence_fingerprint text NOT NULL gen=- def=-
@@ -5371,7 +5448,6 @@ public.currency_minor_digits.digits smallint NOT NULL gen=- def=-
 public.currency_minor_digits_pkey CREATE UNIQUE INDEX currency_minor_digits_pkey ON public.currency_minor_digits USING btree (currency)
 public.custom_field acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.custom_field.activity_kinds text[] gen=- def=-
-public.custom_field.archived_at timestamp with time zone gen=- def=-
 public.custom_field.column_name text NOT NULL gen=- def=-
 public.custom_field.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.custom_field.created_by uuid NOT NULL gen=- def=-
@@ -5382,7 +5458,7 @@ public.custom_field.custom_field_created_by_fkey FOREIGN KEY (created_by) REFERE
 public.custom_field.custom_field_object_check CHECK ((object = ANY (ARRAY['contact'::text, 'company'::text, 'deal'::text, 'lead'::text, 'activity'::text, 'project'::text, 'relationship'::text, 'partner'::text, 'contract'::text])))
 public.custom_field.custom_field_pipeline_ids_check CHECK (((pipeline_ids IS NULL) OR ((object = 'deal'::text) AND (cardinality(pipeline_ids) > 0))))
 public.custom_field.custom_field_pkey PRIMARY KEY (id)
-public.custom_field.custom_field_reportable_type_check CHECK (((NOT reportable) OR ((object = ANY (ARRAY['deal'::text, 'company'::text])) AND (type = ANY (ARRAY['picklist'::text, 'boolean'::text])))))
+public.custom_field.custom_field_reportable_type_check CHECK (((NOT reportable) OR ((object = ANY (ARRAY['deal'::text, 'company'::text])) AND (type = ANY (ARRAY['picklist'::text, 'boolean'::text]))) OR ((object = 'deal'::text) AND (type = 'record'::text))))
 public.custom_field.custom_field_status_check CHECK ((status = ANY (ARRAY['active'::text, 'retired'::text])))
 public.custom_field.custom_field_type_check CHECK ((type = ANY (ARRAY['text'::text, 'number'::text, 'date'::text, 'currency'::text, 'picklist'::text, 'multiselect'::text, 'boolean'::text, 'record'::text, 'url'::text])))
 public.custom_field.custom_field_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
@@ -6546,7 +6622,6 @@ public.finance_customer_link_external_ux CREATE UNIQUE INDEX finance_customer_li
 public.finance_customer_link_mapping_key CREATE UNIQUE INDEX finance_customer_link_mapping_key ON public.finance_customer_link USING btree (id, connection_id, company_id)
 public.finance_customer_link_pkey CREATE UNIQUE INDEX finance_customer_link_pkey ON public.finance_customer_link USING btree (id)
 public.finance_external_customer acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.finance_external_customer.archived_at timestamp with time zone gen=- def=-
 public.finance_external_customer.captured_by text NOT NULL gen=- def=-
 public.finance_external_customer.connection_id uuid NOT NULL gen=- def=-
 public.finance_external_customer.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -6567,7 +6642,6 @@ public.finance_external_customer.version bigint NOT NULL gen=- def=1
 public.finance_external_customer_connection_id_extern_key CREATE UNIQUE INDEX finance_external_customer_connection_id_extern_key ON public.finance_external_customer USING btree (connection_id, external_customer_id)
 public.finance_external_customer_pkey CREATE UNIQUE INDEX finance_external_customer_pkey ON public.finance_external_customer USING btree (id)
 public.finance_invoice acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.finance_invoice.archived_at timestamp with time zone gen=- def=-
 public.finance_invoice.captured_by text NOT NULL gen=- def=-
 public.finance_invoice.company_id uuid NOT NULL gen=- def=-
 public.finance_invoice.connection_id uuid NOT NULL gen=- def=-
@@ -6629,7 +6703,6 @@ public.finance_invoice_owner_key CREATE UNIQUE INDEX finance_invoice_owner_key O
 public.finance_invoice_pkey CREATE UNIQUE INDEX finance_invoice_pkey ON public.finance_invoice USING btree (id)
 public.finance_payment acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.finance_payment.amount_minor bigint NOT NULL gen=- def=-
-public.finance_payment.archived_at timestamp with time zone gen=- def=-
 public.finance_payment.captured_by text NOT NULL gen=- def=-
 public.finance_payment.company_id uuid NOT NULL gen=- def=-
 public.finance_payment.connection_id uuid NOT NULL gen=- def=-
@@ -6664,6 +6737,7 @@ public.finance_payment_customer_owner_idx CREATE INDEX finance_payment_customer_
 public.finance_payment_invoice_ix CREATE INDEX finance_payment_invoice_ix ON public.finance_payment USING btree (invoice_id) WHERE (invoice_id IS NOT NULL)
 public.finance_payment_invoice_owner_idx CREATE INDEX finance_payment_invoice_owner_idx ON public.finance_payment USING btree (invoice_id, connection_id, company_id)
 public.finance_payment_pkey CREATE UNIQUE INDEX finance_payment_pkey ON public.finance_payment USING btree (id)
+public.fold_identifier(value text) secdef=false cfg=- acl=- 
 public.forecast_call acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.forecast_call.amount_minor bigint NOT NULL gen=- def=-
 public.forecast_call.author_id uuid NOT NULL gen=- def=-
@@ -7024,6 +7098,8 @@ public.idempotency_key.response_status integer gen=- def=-
 public.idempotency_key.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.idempotency_key FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"key": 20000, "endpoint": 20000, "principal_id": 20000, "request_digest": 20000, "response_content_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"endpoint":20000,"key":20000,"principal_id":20000,"request_digest":20000,"response_content_type":20000}')
 public.idempotency_key.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.idempotency_key FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"key": 20000, "endpoint": 20000, "principal_id": 20000, "request_digest": 20000, "response_content_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"endpoint":20000,"key":20000,"principal_id":20000,"request_digest":20000,"response_content_type":20000}')
 public.idempotency_key_pkey CREATE UNIQUE INDEX idempotency_key_pkey ON public.idempotency_key USING btree (principal_id, key, endpoint)
+public.identifier_spelling(value text) secdef=false cfg=- acl=- 
+public.identifier_spelling_row_id(value text) secdef=false cfg=- acl=- 
 public.idx_aam_subject CREATE INDEX idx_aam_subject ON public.activity_audience_member USING btree (subject_type, subject_id)
 public.idx_activity_answer_mail_subject CREATE INDEX idx_activity_answer_mail_subject ON public.activity USING btree (counterparty_email, kind, lower(btrim(regexp_replace(regexp_replace(COALESCE(subject, ''::text), '^(\s*(re|aw|antw)\s*:)+\s*'::text, ''::text, 'i'::text), '\s+'::text, ' '::text, 'g'::text))), occurred_at) WHERE ((direction = 'outbound'::text) AND counterparty_outbound_attested AND (restricted_at IS NULL) AND (audience = 'workspace'::text) AND (archived_at IS NULL))
 public.idx_activity_answer_touch CREATE INDEX idx_activity_answer_touch ON public.activity USING btree (id, occurred_at) WHERE (((kind = 'call'::text) OR ((kind = 'meeting'::text) AND (meeting_status = 'held'::text))) AND (restricted_at IS NULL) AND (audience = 'workspace'::text) AND (archived_at IS NULL))
@@ -7082,6 +7158,7 @@ public.idx_aparticipant_address_to_lowercase CREATE INDEX idx_aparticipant_addre
 public.idx_aparticipant_contact CREATE INDEX idx_aparticipant_contact ON public.activity_participant USING btree (contact_id, activity_id) WHERE (contact_id IS NOT NULL)
 public.idx_aparticipant_one_roster_seat CREATE INDEX idx_aparticipant_one_roster_seat ON public.activity_participant USING btree (id) WHERE (roster_seat IS NOT NULL)
 public.idx_aparticipant_sender_domain_reversed CREATE INDEX idx_aparticipant_sender_domain_reversed ON public.activity_participant USING btree (reverse(address_domain_folded) COLLATE "C") WHERE ((role = 'from'::text) AND (address_domain_folded IS NOT NULL))
+public.idx_aparticipant_unresolved_channel CREATE INDEX idx_aparticipant_unresolved_channel ON public.activity_participant USING btree (channel_user_id, activity_id, id) WHERE ((channel_user_id IS NOT NULL) AND (contact_id IS NULL) AND (user_id IS NULL) AND (NOT past_party_cap))
 public.idx_aparticipant_user CREATE INDEX idx_aparticipant_user ON public.activity_participant USING btree (user_id, activity_id) WHERE (user_id IS NOT NULL)
 public.idx_aparticipant_waiting_address_time CREATE INDEX idx_aparticipant_waiting_address_time ON public.activity_participant USING btree (lower(address), domain_evidence_at DESC) WHERE ((role = 'to'::text) AND (address IS NOT NULL))
 public.idx_app_user_live CREATE INDEX idx_app_user_live ON public.app_user USING btree (created_at, id) WHERE (archived_at IS NULL)
@@ -7108,7 +7185,14 @@ public.idx_attachment_extraction_activity_live CREATE INDEX idx_attachment_extra
 public.idx_attachment_extraction_activity_settled CREATE INDEX idx_attachment_extraction_activity_settled ON public.attachment_extraction USING btree (finished_at DESC) WHERE (status = ANY (ARRAY['done'::text, 'failed'::text]))
 public.idx_attachment_extraction_latest CREATE INDEX idx_attachment_extraction_latest ON public.attachment_extraction USING btree (attachment_id, created_at DESC)
 public.idx_attachment_held_copy CREATE INDEX idx_attachment_held_copy ON public.attachment USING btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))
+public.idx_attachment_owner_activity CREATE INDEX idx_attachment_owner_activity ON public.attachment USING btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)
+public.idx_attachment_owner_company CREATE INDEX idx_attachment_owner_company ON public.attachment USING btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)
+public.idx_attachment_owner_contact CREATE INDEX idx_attachment_owner_contact ON public.attachment USING btree (owner_contact_id) WHERE (owner_contact_id IS NOT NULL)
+public.idx_attachment_owner_deal CREATE INDEX idx_attachment_owner_deal ON public.attachment USING btree (owner_deal_id) WHERE (owner_deal_id IS NOT NULL)
+public.idx_attachment_owner_lead CREATE INDEX idx_attachment_owner_lead ON public.attachment USING btree (owner_lead_id) WHERE (owner_lead_id IS NOT NULL)
+public.idx_attachment_owner_project CREATE INDEX idx_attachment_owner_project ON public.attachment USING btree (owner_project_id) WHERE (owner_project_id IS NOT NULL)
 public.idx_attachment_storage_key CREATE INDEX idx_attachment_storage_key ON public.attachment USING btree (storage_key) WHERE (storage_key <> ''::text)
+public.idx_attachment_unkeyed_owner CREATE INDEX idx_attachment_unkeyed_owner ON public.attachment USING btree (id) WHERE owner_unkeyed
 public.idx_audit_actor CREATE INDEX idx_audit_actor ON public.audit_log USING btree (actor_id, occurred_at DESC)
 public.idx_audit_claim_status CREATE INDEX idx_audit_claim_status ON public.audit_log USING btree (((after ->> 'claim_id'::text)), occurred_at DESC, id DESC) WHERE (after ? 'claim_status'::text)
 public.idx_audit_entity CREATE INDEX idx_audit_entity ON public.audit_log USING btree (entity_type, entity_id, occurred_at DESC)
@@ -7129,7 +7213,7 @@ public.idx_brief_run_user CREATE INDEX idx_brief_run_user ON public.brief_run US
 public.idx_bulk_confirmation_expires CREATE INDEX idx_bulk_confirmation_expires ON public.bulk_confirmation USING btree (expires_at)
 public.idx_capture_auto_enrich_due CREATE INDEX idx_capture_auto_enrich_due ON public.capture_auto_enrich_state USING btree (next_attempt_at) WHERE (next_attempt_at IS NOT NULL)
 public.idx_capture_backfill_conn CREATE INDEX idx_capture_backfill_conn ON public.capture_backfill USING btree (connection_id, created_at DESC)
-public.idx_capture_connection CREATE INDEX idx_capture_connection ON public.capture_connection USING btree (provider, status) WHERE (archived_at IS NULL)
+public.idx_capture_connection CREATE INDEX idx_capture_connection ON public.capture_connection USING btree (provider, status)
 public.idx_capture_exclusion_connection CREATE INDEX idx_capture_exclusion_connection ON public.capture_exclusion USING btree (connection_id) WHERE (connection_id IS NOT NULL)
 public.idx_capture_exclusion_user CREATE INDEX idx_capture_exclusion_user ON public.capture_exclusion USING btree (user_id)
 public.idx_capture_exclusion_value CREATE INDEX idx_capture_exclusion_value ON public.capture_exclusion USING btree (kind, value)
@@ -7242,7 +7326,7 @@ public.idx_custom_field_object CREATE INDEX idx_custom_field_object ON public.cu
 public.idx_deal_acquisition_source CREATE INDEX idx_deal_acquisition_source ON public.deal USING btree (acquisition_source) WHERE ((archived_at IS NULL) AND (acquisition_source IS NOT NULL))
 public.idx_deal_close CREATE INDEX idx_deal_close ON public.deal USING btree (expected_close_date) WHERE ((status = 'open'::text) AND (archived_at IS NULL))
 public.idx_deal_commercial_motion CREATE INDEX idx_deal_commercial_motion ON public.deal USING btree (commercial_motion) WHERE ((archived_at IS NULL) AND (commercial_motion IS NOT NULL))
-public.idx_deal_company CREATE INDEX idx_deal_company ON public.deal USING btree (company_id) WHERE ((company_id IS NOT NULL) AND (archived_at IS NULL))
+public.idx_deal_company CREATE INDEX idx_deal_company ON public.deal USING btree (company_id) WHERE (company_id IS NOT NULL)
 public.idx_deal_correction_deal CREATE INDEX idx_deal_correction_deal ON public.deal_correction USING btree (deal_id)
 public.idx_deal_correction_stage_history CREATE INDEX idx_deal_correction_stage_history ON public.deal_correction USING btree (stage_history_id)
 public.idx_deal_document_hide_attachment CREATE INDEX idx_deal_document_hide_attachment ON public.deal_document_hide USING btree (attachment_id)
@@ -7368,6 +7452,7 @@ public.idx_offer_legal_entity CREATE INDEX idx_offer_legal_entity ON public.offe
 public.idx_offer_status CREATE INDEX idx_offer_status ON public.offer USING btree (status) WHERE (archived_at IS NULL)
 public.idx_offer_template_fk CREATE INDEX idx_offer_template_fk ON public.offer USING btree (template_id) WHERE (template_id IS NOT NULL)
 public.idx_offer_template_search CREATE INDEX idx_offer_template_search ON public.offer_template USING gin (search_tsv)
+public.idx_own_domain_spelling_cursor CREATE INDEX idx_own_domain_spelling_cursor ON public.workspace_email_domain USING btree (identifier_spelling_row_id(domain))
 public.idx_participant_domain_evidence_incomplete CREATE INDEX idx_participant_domain_evidence_incomplete ON public.activity_participant USING btree (id) WHERE ((domain_evidence_parent_version IS NULL) OR (domain_evidence_at IS NULL) OR (domain_evidence_precision IS NULL) OR (domain_evidence_visible IS NULL))
 public.idx_participant_domain_evidence_latest CREATE INDEX idx_participant_domain_evidence_latest ON public.activity_participant USING gist (reverse(address_domain_folded) COLLATE "C", domain_evidence_precision, domain_evidence_at) WHERE (domain_evidence_visible AND (NOT past_party_cap) AND (address_domain_folded IS NOT NULL))
 public.idx_partner_kinds CREATE INDEX idx_partner_kinds ON public.partner USING gin (partner_kinds)
@@ -7410,7 +7495,6 @@ public.idx_relationship_counterparty_contact CREATE INDEX idx_relationship_count
 public.idx_relationship_dedupe_scan CREATE INDEX idx_relationship_dedupe_scan ON public.relationship USING btree (updated_at, id) WHERE ((kind = 'employment'::text) AND (company_id IS NOT NULL))
 public.idx_report_run_asker CREATE INDEX idx_report_run_asker ON public.report_run USING btree (asked_by, created_at DESC, id DESC)
 public.idx_restore_drill_recent CREATE INDEX idx_restore_drill_recent ON public.restore_drill USING btree (started_at DESC)
-public.idx_role_assignment_team CREATE INDEX idx_role_assignment_team ON public.role_assignment USING btree (team_id)
 public.idx_role_assignment_user CREATE INDEX idx_role_assignment_user ON public.role_assignment USING btree (user_id)
 public.idx_runner_job_due CREATE INDEX idx_runner_job_due ON public.runner_job USING btree (status, due_at)
 public.idx_sales_goal_plan_revision_created_by CREATE INDEX idx_sales_goal_plan_revision_created_by ON public.sales_goal_plan_revision USING btree (created_by)
@@ -7737,7 +7821,7 @@ public.last_activity_of_activity(aid uuid) secdef=false cfg=- acl=- SELECT max(a
     JOIN activity a ON a.id = l.activity_id AND a.archived_at IS NULL
      AND a.audience = 'workspace'
      AND a.origin NOT IN ('system_remediation', 'system_notice')
-     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.activity_id = aid
 
 public.last_activity_of_company(cid uuid) secdef=false cfg=- acl=- 
@@ -7753,7 +7837,7 @@ public.last_activity_of_company(cid uuid) secdef=false cfg=- acl=-
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE l.company_id = cid
     UNION ALL
     -- Filed against one of its deals.
@@ -7768,7 +7852,7 @@ public.last_activity_of_company(cid uuid) secdef=false cfg=- acl=-
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE d.company_id = cid
     UNION ALL
     -- Filed against a contact it currently employs, sent while they worked there.
@@ -7783,7 +7867,7 @@ public.last_activity_of_company(cid uuid) secdef=false cfg=- acl=-
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE r.company_id = cid
        AND r.kind = 'employment' AND r.archived_at IS NULL AND (coalesce(r.employment_status, 'current') = 'current' AND (r.ended_at IS NULL OR CASE WHEN r.ended_precision = 'month' THEN (date_trunc('month', r.ended_at::date) + interval '1 month')::date ELSE r.ended_at END > (CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))::date))
        AND (CASE WHEN r.started_at IS NOT NULL THEN (r.started_at::timestamp AT TIME ZONE 'UTC' <= a.occurred_at)
@@ -7804,7 +7888,7 @@ public.last_activity_of_company_activity(aid uuid, oid uuid) secdef=false cfg=- 
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE l.activity_id = aid AND l.company_id = oid
     UNION ALL
     -- Filed against one of its deals.
@@ -7819,7 +7903,7 @@ public.last_activity_of_company_activity(aid uuid, oid uuid) secdef=false cfg=- 
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE l.activity_id = aid AND d.company_id = oid
     UNION ALL
     -- Filed against a contact it currently employs, sent while they worked there.
@@ -7834,7 +7918,7 @@ public.last_activity_of_company_activity(aid uuid, oid uuid) secdef=false cfg=- 
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure')))
        AND a.origin NOT IN ('system_remediation', 'system_notice')
-       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+       AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
      WHERE l.activity_id = aid AND r.company_id = oid
        AND r.kind = 'employment' AND r.archived_at IS NULL AND (coalesce(r.employment_status, 'current') = 'current' AND (r.ended_at IS NULL OR CASE WHEN r.ended_precision = 'month' THEN (date_trunc('month', r.ended_at::date) + interval '1 month')::date ELSE r.ended_at END > (CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC'))::date))
        AND (CASE WHEN r.started_at IS NOT NULL THEN (r.started_at::timestamp AT TIME ZONE 'UTC' <= a.occurred_at)
@@ -7849,7 +7933,7 @@ public.last_activity_of_contact(cid uuid) secdef=false cfg=- acl=-
     JOIN activity a ON a.id = l.activity_id AND a.archived_at IS NULL
      AND a.audience = 'workspace'
      AND a.origin NOT IN ('system_remediation', 'system_notice')
-     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.contact_id = cid
 
 public.last_activity_of_deal(did uuid) secdef=false cfg=- acl=- 
@@ -7863,7 +7947,7 @@ public.last_activity_of_deal(did uuid) secdef=false cfg=- acl=-
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
      AND a.origin NOT IN ('system_remediation', 'system_notice')
-     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.deal_id = did
 
 public.last_activity_of_deal_activity(aid uuid, did uuid) secdef=false cfg=- acl=- SELECT max(a.occurred_at)
@@ -7876,7 +7960,7 @@ public.last_activity_of_deal_activity(aid uuid, did uuid) secdef=false cfg=- acl
  AND thread_hold.thread_key=a.thread_key
  WHERE thread_hold_import.activity_id=a.id AND thread_hold.kind = 'personal' AND thread_hold.status IN ('held', 'held_by_owner', 'unsure'))) AND NOT EXISTS (SELECT 1 FROM activity_link judged WHERE judged.activity_id = a.id AND judged.deal_id = l.deal_id AND judged.deal_relevance IN ('unrelated', 'uncertain')))
      AND a.origin NOT IN ('system_remediation', 'system_notice')
-     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.activity_id = aid AND l.deal_id = did
 
 public.last_activity_of_project(pid uuid) secdef=false cfg=- acl=- 
@@ -7885,7 +7969,7 @@ public.last_activity_of_project(pid uuid) secdef=false cfg=- acl=-
     JOIN activity a ON a.id = l.activity_id AND a.archived_at IS NULL
      AND a.audience = 'workspace'
      AND a.origin NOT IN ('system_remediation', 'system_notice')
-     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND a.origin = 'agent') AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
+     AND (a.kind IN ('email','message','meeting','call','note') AND ((a.kind <> 'meeting' OR ((a.meeting_status IS NULL OR a.meeting_status IN ('booked','held')) AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now())))) AND (a.kind <> 'call' OR (a.call_outcome IS NULL OR a.call_outcome IN ('reached','put_through')))) AND NOT (a.kind = 'note' AND (a.origin = 'agent' OR starts_with(coalesce(a.captured_by, ''), 'agent:'))) AND NOT (a.kind = 'email' AND a.bulk_mail_attested) AND ((a.kind = 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' AND a.occurred_at < ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC') OR a.occurred_precision = 'instant' AND a.occurred_at <= now()))) OR (a.kind <> 'meeting' AND (a.occurred_at <= greatest(now(), ((date_trunc('day', CAST(now() AS timestamptz) AT TIME ZONE COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')) + interval '12 hours') AT TIME ZONE 'UTC')) AND (a.occurred_precision = 'day' OR a.occurred_at <= now())))))
    WHERE l.project_id = pid
 
 public.last_activity_reach(contact_ids uuid[], deal_ids uuid[], company_ids uuid[]) secdef=false cfg=- acl=- 
@@ -8436,10 +8520,10 @@ BEGIN
      ORDER BY 1, 2
   LOOP
     CASE reached.kind
-      WHEN 'company' THEN PERFORM 1 FROM company WHERE id = reached.id FOR UPDATE;
-      WHEN 'contact' THEN PERFORM 1 FROM contact WHERE id = reached.id FOR UPDATE;
-      WHEN 'deal' THEN PERFORM 1 FROM deal WHERE id = reached.id FOR UPDATE;
-      WHEN 'project' THEN PERFORM 1 FROM project WHERE id = reached.id FOR UPDATE;
+      WHEN 'company' THEN PERFORM 1 FROM company WHERE id = reached.id FOR NO KEY UPDATE;
+      WHEN 'contact' THEN PERFORM 1 FROM contact WHERE id = reached.id FOR NO KEY UPDATE;
+      WHEN 'deal' THEN PERFORM 1 FROM deal WHERE id = reached.id FOR NO KEY UPDATE;
+      WHEN 'project' THEN PERFORM 1 FROM project WHERE id = reached.id FOR NO KEY UPDATE;
     END CASE;
   END LOOP;
 END;
@@ -8685,17 +8769,17 @@ BEGIN
   IF rid IS NULL THEN RETURN; END IF;
   CASE tbl
     WHEN 'contact'::regclass THEN
-      PERFORM 1 FROM contact WHERE id = rid FOR UPDATE;
+      PERFORM 1 FROM contact WHERE id = rid FOR NO KEY UPDATE;
       v := last_activity_of_contact(rid);
       PERFORM set_config('margince.last_activity_move', 'on', true);
       UPDATE contact SET last_activity_at = v WHERE id = rid AND last_activity_at IS DISTINCT FROM v;
     WHEN 'deal'::regclass THEN
-      PERFORM 1 FROM deal WHERE id = rid FOR UPDATE;
+      PERFORM 1 FROM deal WHERE id = rid FOR NO KEY UPDATE;
       v := last_activity_of_deal(rid);
       PERFORM set_config('margince.last_activity_move', 'on', true);
       UPDATE deal SET last_activity_at = v WHERE id = rid AND last_activity_at IS DISTINCT FROM v;
     WHEN 'company'::regclass THEN
-      PERFORM 1 FROM company WHERE id = rid FOR UPDATE;
+      PERFORM 1 FROM company WHERE id = rid FOR NO KEY UPDATE;
       v := last_activity_of_company(rid);
       PERFORM set_config('margince.last_activity_move', 'on', true);
       UPDATE company SET last_activity_at = v WHERE id = rid AND last_activity_at IS DISTINCT FROM v;
@@ -8723,7 +8807,7 @@ DECLARE
   v timestamptz;
 BEGIN
   IF pid IS NULL THEN RETURN; END IF;
-  PERFORM 1 FROM project WHERE id = pid FOR UPDATE;
+  PERFORM 1 FROM project WHERE id = pid FOR NO KEY UPDATE;
   v := last_activity_of_project(pid);
   PERFORM set_config('margince.last_activity_move', 'on', true);
   UPDATE project SET last_activity_at = v WHERE id = pid AND last_activity_at IS DISTINCT FROM v;
@@ -8836,14 +8920,12 @@ public.oauth_authorization_code.consumed_at timestamp with time zone gen=- def=-
 public.oauth_authorization_code.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.oauth_authorization_code.expires_at timestamp with time zone NOT NULL gen=- def=-
 public.oauth_authorization_code.id uuid NOT NULL gen=- def=uuidv7()
-public.oauth_authorization_code.lent_passport_id uuid gen=- def=-
 public.oauth_authorization_code.oauth_authorization_code_code_hash_check CHECK ((code_hash ~ '^[0-9a-f]{64}$'::text))
 public.oauth_authorization_code.oauth_authorization_code_expires_after_creation CHECK ((expires_at > created_at))
 public.oauth_authorization_code.oauth_authorization_code_pkey PRIMARY KEY (id)
 public.oauth_authorization_code.oauth_authorization_code_scopes_present CHECK ((cardinality(scopes) > 0))
 public.oauth_authorization_code.oauth_authorization_code_scopes_vocabulary CHECK ((scopes <@ ARRAY['read'::text, 'draft'::text, 'write'::text, 'send'::text, 'enrich'::text, 'offline_access'::text]))
 public.oauth_authorization_code.oauth_authorization_code_work_areas_vocabulary CHECK ((work_areas <@ ARRAY['business'::text, 'compliance'::text, 'capture'::text, 'workspace_settings'::text, 'admin_settings'::text, 'own_account'::text, 'agent_governance'::text, 'operator'::text, 'public'::text]))
-public.oauth_authorization_code.oauth_code_lent_passport_fkey FOREIGN KEY (lent_passport_id) REFERENCES passport(id) ON DELETE SET NULL (lent_passport_id)
 public.oauth_authorization_code.oauth_code_unique UNIQUE (code_hash)
 public.oauth_authorization_code.oauth_code_user_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.oauth_authorization_code.redirect_uri text NOT NULL gen=- def=-
@@ -8863,7 +8945,6 @@ public.oauth_client.created_via text NOT NULL gen=- def='dcr'::text
 public.oauth_client.deleted_at timestamp with time zone gen=- def=-
 public.oauth_client.disabled_at timestamp with time zone gen=- def=-
 public.oauth_client.id uuid NOT NULL gen=- def=uuidv7()
-public.oauth_client.last_used_at timestamp with time zone gen=- def=-
 public.oauth_client.metadata_expires_at timestamp with time zone gen=- def=-
 public.oauth_client.oauth_client_client_id_key UNIQUE (client_id)
 public.oauth_client.oauth_client_created_via_check CHECK ((created_via = ANY (ARRAY['dcr'::text, 'admin'::text, 'cimd'::text])))
@@ -8874,15 +8955,12 @@ public.oauth_client.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INS
 public.oauth_client.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.oauth_client FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"client_id": 20000, "client_name": 120, "created_via": 20000, "redirect_uris": 20000, "client_secret_hash": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"client_id":20000,"client_name":120,"client_secret_hash":20000,"created_via":20000,"redirect_uris":20000}')
 public.oauth_client_client_id_key CREATE UNIQUE INDEX oauth_client_client_id_key ON public.oauth_client USING btree (client_id)
 public.oauth_client_pkey CREATE UNIQUE INDEX oauth_client_pkey ON public.oauth_client USING btree (id)
-public.oauth_code_lent_passport_ix CREATE INDEX oauth_code_lent_passport_ix ON public.oauth_authorization_code USING btree (lent_passport_id)
 public.oauth_code_unique CREATE UNIQUE INDEX oauth_code_unique ON public.oauth_authorization_code USING btree (code_hash)
 public.oauth_grant acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.oauth_grant.client_id text NOT NULL gen=- def=-
 public.oauth_grant.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.oauth_grant.id uuid NOT NULL gen=- def=uuidv7()
-public.oauth_grant.lent_passport_id uuid gen=- def=-
 public.oauth_grant.oauth_grant_client_fkey FOREIGN KEY (client_id) REFERENCES oauth_client(client_id) ON DELETE RESTRICT
-public.oauth_grant.oauth_grant_lent_passport_fkey FOREIGN KEY (lent_passport_id) REFERENCES passport(id) ON DELETE SET NULL (lent_passport_id)
 public.oauth_grant.oauth_grant_pkey PRIMARY KEY (id)
 public.oauth_grant.oauth_grant_scopes_present CHECK ((cardinality(scopes) > 0))
 public.oauth_grant.oauth_grant_scopes_vocabulary CHECK ((scopes <@ ARRAY['read'::text, 'draft'::text, 'write'::text, 'send'::text, 'enrich'::text]))
@@ -8896,7 +8974,6 @@ public.oauth_grant.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSE
 public.oauth_grant.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.oauth_grant FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scopes": 20000, "resource": 20000, "client_id": 20000, "work_areas": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"client_id":20000,"resource":20000,"scopes":20000,"work_areas":20000}')
 public.oauth_grant.user_id uuid NOT NULL gen=- def=-
 public.oauth_grant.work_areas text[] gen=- def=-
-public.oauth_grant_lent_passport_ix CREATE INDEX oauth_grant_lent_passport_ix ON public.oauth_grant USING btree (lent_passport_id)
 public.oauth_grant_pkey CREATE UNIQUE INDEX oauth_grant_pkey ON public.oauth_grant USING btree (id)
 public.oauth_grant_user_live_ix CREATE INDEX oauth_grant_user_live_ix ON public.oauth_grant USING btree (user_id, id) WHERE (revoked_at IS NULL)
 public.oauth_refresh_token acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -9599,7 +9676,7 @@ public.provider_run.provider_job_id text gen=- def=-
 public.provider_run.provider_run_attempt_count_check CHECK ((attempt_count >= 0))
 public.provider_run.provider_run_claims_unwritten_shape CHECK (((NOT claims_unwritten) OR (state = 'completed'::text)))
 public.provider_run.provider_run_connection_version_js_safe CHECK (((connection_version >= '-9007199254740991'::bigint) AND (connection_version <= '9007199254740991'::bigint)))
-public.provider_run.provider_run_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE CASCADE
+public.provider_run.provider_run_contact_id_fkey FOREIGN KEY (contact_id) REFERENCES contact(id) ON DELETE RESTRICT
 public.provider_run.provider_run_external_correlation_id_key UNIQUE (external_correlation_id)
 public.provider_run.provider_run_pkey PRIMARY KEY (id)
 public.provider_run.provider_run_requested_by_fkey FOREIGN KEY (requested_by) REFERENCES app_user(id) ON DELETE SET NULL
@@ -9657,6 +9734,12 @@ public.provider_run_reservation.text_bound_insert CREATE TRIGGER text_bound_inse
 public.provider_run_reservation.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.provider_run_reservation FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"pool": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"pool":20000}')
 public.provider_run_reservation_pkey CREATE UNIQUE INDEX provider_run_reservation_pkey ON public.provider_run_reservation USING btree (run_id, pool)
 public.provider_run_subject_identity CREATE UNIQUE INDEX provider_run_subject_identity ON public.provider_run USING btree (id, contact_id, provider)
+public.queue_deleted_attachment_object() secdef=false cfg=- acl=- BEGIN
+    IF NOT OLD.bytes_withheld AND OLD.storage_key <> '' THEN
+        PERFORM write_stored_object_intent('attachment', OLD.storage_key, true);
+    END IF;
+    RETURN OLD;
+END;
 public.raw_capture acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.raw_capture.ask_attempts smallint NOT NULL gen=- def=0
 public.raw_capture.ask_batch_id uuid gen=- def=-
@@ -9859,14 +9942,7 @@ public.record_source_channel(source text) secdef=false cfg=- acl=-
  END
 
 public.record_stored_object_intent(requested_kind text, requested_key text) secdef=false cfg=- acl==X/margince_owner,margince_owner=X/margince_owner,margince_app=X/margince_owner BEGIN
-    INSERT INTO stored_object_intent (storage_key, kind)
-    VALUES (requested_key, requested_kind)
-    ON CONFLICT (storage_key) DO UPDATE
-       SET kind = excluded.kind, recorded_at = now()
-       WHERE stored_object_intent.reaping_since IS NULL;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'The stored file has expired; upload it again' USING ERRCODE = '55000';
-    END IF;
+    PERFORM write_stored_object_intent(requested_kind, requested_key, false);
 END;
 public.refresh_clocks_of_activity(aid uuid) secdef=false cfg=- acl=- 
 DECLARE
@@ -9911,7 +9987,7 @@ DECLARE
   moving text := current_setting('margince.last_activity_move', true);
 BEGIN
   IF cids IS NULL OR cardinality(cids) = 0 THEN RETURN; END IF;
-  PERFORM 1 FROM contact WHERE id = ANY (cids) ORDER BY id FOR UPDATE;
+  PERFORM 1 FROM contact WHERE id = ANY (cids) ORDER BY id FOR NO KEY UPDATE;
   PERFORM set_config('margince.last_activity_move', 'on', true);
   UPDATE contact p
      SET strength_last_interaction_at = f.interaction_at,
@@ -9931,16 +10007,28 @@ BEGIN
   PERFORM set_config('margince.last_activity_move', coalesce(moving, ''), true);
 END;
 
-public.refresh_last_activity_for_link(cid uuid, did uuid, oid uuid) secdef=false cfg=- acl=- 
+public.refresh_last_activity_for_link(cid uuid, did uuid, oid uuid) secdef=false cfg=- acl=- BEGIN
+  PERFORM refresh_last_activity_for_links(ARRAY[cid], ARRAY[did], ARRAY[oid]);
+END;
+
+public.refresh_last_activity_for_links(cids uuid[], dids uuid[], oids uuid[], strength_cids uuid[]) secdef=false cfg=- acl=- 
 DECLARE
   reached record;
 BEGIN
   FOR reached IN
-     SELECT reach.kind, reach.id
-       FROM last_activity_reach(ARRAY[cid], ARRAY[did], ARRAY[oid]) reach
-      ORDER BY reach.kind, reach.id
+     SELECT r.kind, r.id, bool_or(r.move_clock) AS move_clock
+       FROM (
+         SELECT reach.kind, reach.id, true AS move_clock FROM last_activity_reach(cids, dids, oids) reach
+         UNION ALL
+         SELECT 'contact', cid, false FROM unnest(strength_cids) cid WHERE cid IS NOT NULL
+       ) r
+      GROUP BY r.kind, r.id ORDER BY r.kind, r.id
   LOOP
-    PERFORM move_last_activity(reached.kind::regclass, reached.id);
+    IF reached.move_clock THEN
+      PERFORM move_last_activity(reached.kind::regclass, reached.id);
+    ELSE
+      PERFORM 1 FROM contact WHERE id = reached.id FOR NO KEY UPDATE;
+    END IF;
   END LOOP;
 END;
 
@@ -10473,10 +10561,8 @@ public.role_assignment.id uuid NOT NULL gen=- def=uuidv7()
 public.role_assignment.report_authority_role_assignment CREATE TRIGGER report_authority_role_assignment BEFORE INSERT OR DELETE OR UPDATE ON public.role_assignment FOR EACH STATEMENT EXECUTE FUNCTION advance_report_projection_authority()
 public.role_assignment.role_assignment_pkey PRIMARY KEY (id)
 public.role_assignment.role_assignment_role_id_fkey FOREIGN KEY (role_id) REFERENCES role(id) ON DELETE CASCADE
-public.role_assignment.role_assignment_team_id_fkey FOREIGN KEY (team_id) REFERENCES team(id) ON DELETE CASCADE
 public.role_assignment.role_assignment_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.role_assignment.role_id uuid NOT NULL gen=- def=-
-public.role_assignment.team_id uuid gen=- def=-
 public.role_assignment.user_id uuid NOT NULL gen=- def=-
 public.role_assignment_pkey CREATE UNIQUE INDEX role_assignment_pkey ON public.role_assignment USING btree (id)
 public.role_key_unique CREATE UNIQUE INDEX role_key_unique ON public.role USING btree (key)
@@ -10544,7 +10630,6 @@ public.sales_goal_plan_revision.text_bound_insert CREATE TRIGGER text_bound_inse
 public.sales_goal_plan_revision.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.sales_goal_plan_revision FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "origin": 20000, "reason": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"kind":20000,"origin":20000,"reason":2000}')
 public.sales_goal_plan_revision_pkey CREATE UNIQUE INDEX sales_goal_plan_revision_pkey ON public.sales_goal_plan_revision USING btree (plan_id, revision)
 public.sales_initiative acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.sales_initiative.archived_at timestamp with time zone gen=- def=-
 public.sales_initiative.captured_by text NOT NULL gen=- def=-
 public.sales_initiative.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.sales_initiative.deadline date NOT NULL gen=- def=-
@@ -10559,7 +10644,7 @@ public.sales_initiative.objective_metric text NOT NULL gen=- def=-
 public.sales_initiative.owner_id uuid NOT NULL gen=- def=-
 public.sales_initiative.sales_initiative_live_has_launch CHECK (((status = 'draft'::text) OR (launch_at IS NOT NULL)))
 public.sales_initiative.sales_initiative_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES app_user(id) ON DELETE RESTRICT
-public.sales_initiative.sales_initiative_owner_id_retirement_guard CREATE TRIGGER sales_initiative_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.sales_initiative FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
+public.sales_initiative.sales_initiative_owner_id_retirement_guard CREATE TRIGGER sales_initiative_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.sales_initiative FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND true)) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
 public.sales_initiative.sales_initiative_pkey PRIMARY KEY (id)
 public.sales_initiative.sales_initiative_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'live'::text, 'ended'::text])))
 public.sales_initiative.sales_initiative_target_value_check CHECK (((target_value IS NULL) OR (target_value > 0)))
@@ -10629,7 +10714,7 @@ public.sales_initiative_revision.sales_initiative_revision_pkey PRIMARY KEY (ini
 public.sales_initiative_revision.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.sales_initiative_revision FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"reason": 2000, "created_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"reason":2000}')
 public.sales_initiative_revision.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.sales_initiative_revision FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"reason": 2000, "created_by": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"reason":2000}')
 public.sales_initiative_revision_pkey CREATE UNIQUE INDEX sales_initiative_revision_pkey ON public.sales_initiative_revision USING btree (initiative_id, revision)
-public.sales_initiative_status_idx CREATE INDEX sales_initiative_status_idx ON public.sales_initiative USING btree (status) WHERE (archived_at IS NULL)
+public.sales_initiative_status_idx CREATE INDEX sales_initiative_status_idx ON public.sales_initiative USING btree (status)
 public.sales_target acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.sales_target.created_at timestamp with time zone NOT NULL gen=- def=-
 public.sales_target.id uuid NOT NULL gen=- def=uuidv7()
@@ -11728,7 +11813,7 @@ DECLARE
   moving text := current_setting('margince.last_activity_move', true);
 BEGIN
   IF cids IS NULL OR cardinality(cids) = 0 THEN RETURN; END IF;
-  PERFORM 1 FROM contact WHERE id IN (SELECT unnest(cids)) ORDER BY id FOR UPDATE;
+  PERFORM 1 FROM contact WHERE id IN (SELECT unnest(cids)) ORDER BY id FOR NO KEY UPDATE;
   PERFORM set_config('margince.last_activity_move', 'on', true);
   WITH grouped AS (
     SELECT t.cid, array_agg(t.aid) AS aids, array_agg(t.was) AS was, bool_or(t.was IS NULL) AS unknown
@@ -11841,63 +11926,112 @@ public.transcript_read_proposal_pkey CREATE UNIQUE INDEX transcript_read_proposa
 public.transcript_read_proposal_position_key CREATE UNIQUE INDEX transcript_read_proposal_position_key ON public.transcript_read_proposal USING btree (transcript_read_id, "position")
 public.trg_activity_last_activity() secdef=false cfg=- acl=- 
 DECLARE
-  l record;
+  cids uuid[];
+  dids uuid[];
+  oids uuid[];
+  pids uuid[];
+  pid uuid;
 BEGIN
-  FOR l IN
-     SELECT contact_id, deal_id, company_id FROM activity_link
-      WHERE activity_id = NEW.id
-      ORDER BY contact_id, deal_id, company_id
-  LOOP
-    PERFORM refresh_last_activity_for_link(l.contact_id, l.deal_id, l.company_id);
+  -- Transition tables require the changed-field guard inside the trigger function.
+  WITH changed AS (
+    SELECT n.id,
+           ROW(o.occurred_at, o.archived_at, o.audience, o.origin, o.captured_by, o.kind,
+               o.meeting_status, o.occurred_precision, o.call_outcome, o.bulk_mail_attested)
+           IS DISTINCT FROM
+           ROW(n.occurred_at, n.archived_at, n.audience, n.origin, n.captured_by, n.kind,
+               n.meeting_status, n.occurred_precision, n.call_outcome, n.bulk_mail_attested) AS clock_changed,
+           ROW(o.audience_reason, o.thread_key)
+           IS DISTINCT FROM ROW(n.audience_reason, n.thread_key) AS scope_changed
+      FROM clock_before o JOIN clock_after n ON n.id = o.id
+  )
+  SELECT array_agg(l.contact_id) FILTER (WHERE l.contact_id IS NOT NULL),
+         array_agg(l.deal_id) FILTER (WHERE l.deal_id IS NOT NULL),
+         array_agg(l.company_id) FILTER (WHERE l.company_id IS NOT NULL),
+         array_agg(l.project_id) FILTER (WHERE c.clock_changed AND l.project_id IS NOT NULL)
+    INTO cids, dids, oids, pids
+    FROM changed c JOIN activity_link l ON l.activity_id = c.id
+   WHERE c.clock_changed OR c.scope_changed;
+  IF cids IS NULL AND dids IS NULL AND oids IS NULL AND pids IS NULL THEN RETURN NULL; END IF;
+  PERFORM refresh_last_activity_for_links(cids, dids, oids,
+    ARRAY(SELECT l.contact_id FROM clock_after n JOIN activity_link l ON l.activity_id = n.id
+           WHERE l.contact_id IS NOT NULL));
+  FOR pid IN SELECT DISTINCT p.id FROM unnest(pids) p(id) WHERE p.id IS NOT NULL ORDER BY p.id LOOP
+    PERFORM move_project_last_activity(pid);
   END LOOP;
   RETURN NULL;
 END;
 
-public.trg_activity_link_last_activity() secdef=false cfg=- acl=- 
+public.trg_activity_link_last_activity_added() secdef=false cfg=- acl=- 
 DECLARE
-  at timestamptz;
-  deal_at timestamptz;
-  reached record;
+  moved record;
 BEGIN
-  IF TG_OP = 'INSERT' THEN
-    IF NEW.contact_id IS NULL AND NEW.deal_id IS NULL AND NEW.company_id IS NULL THEN
-      RETURN NULL;
-    END IF;
-    at := last_activity_of_activity(NEW.activity_id);
-    IF NEW.deal_id IS NOT NULL THEN
-      deal_at := last_activity_of_deal_activity(NEW.activity_id, NEW.deal_id);
-    END IF;
-    IF at IS NOT NULL OR deal_at IS NOT NULL THEN
-      FOR reached IN
-         SELECT reach.kind, reach.id
-           FROM last_activity_reach(ARRAY[NEW.contact_id], ARRAY[NEW.deal_id], ARRAY[NEW.company_id]) reach
-          ORDER BY reach.kind, reach.id
-      LOOP
-        PERFORM advance_last_activity(reached.kind::regclass, reached.id,
-          CASE reached.kind WHEN 'company' THEN last_activity_of_company_activity(NEW.activity_id, reached.id)
-                            WHEN 'deal' THEN deal_at ELSE at END);
-      END LOOP;
-    END IF;
-    RETURN NULL;
-  END IF;
-  PERFORM refresh_last_activity_for_link(OLD.contact_id, OLD.deal_id, OLD.company_id);
-  IF TG_OP = 'UPDATE' THEN
-    PERFORM refresh_last_activity_for_link(NEW.contact_id, NEW.deal_id, NEW.company_id);
-  END IF;
+  FOR moved IN
+     WITH timed AS (
+       SELECT n.activity_id, n.contact_id, n.deal_id, n.company_id,
+              last_activity_of_activity(n.activity_id) AS at,
+              CASE WHEN n.deal_id IS NOT NULL THEN last_activity_of_deal_activity(n.activity_id, n.deal_id) END AS deal_at
+         FROM added n
+        WHERE n.contact_id IS NOT NULL OR n.deal_id IS NOT NULL OR n.company_id IS NOT NULL
+     ), reached AS (
+       SELECT reach.kind, reach.id,
+              CASE reach.kind WHEN 'company' THEN last_activity_of_company_activity(t.activity_id, reach.id)
+                              WHEN 'deal' THEN t.deal_at ELSE t.at END AS at
+         FROM timed t
+        CROSS JOIN LATERAL last_activity_reach(ARRAY[t.contact_id], ARRAY[t.deal_id], ARRAY[t.company_id]) reach
+     )
+     SELECT reached.kind, array_agg(reached.id) AS ids, array_agg(reached.at) AS ats
+       FROM reached GROUP BY reached.kind ORDER BY reached.kind
+  LOOP
+    PERFORM advance_last_activities(moved.kind::regclass, moved.ids, moved.ats);
+  END LOOP;
   RETURN NULL;
 END;
 
-public.trg_activity_link_project_last_activity() secdef=false cfg=- acl=- BEGIN
-  IF TG_OP = 'INSERT' THEN
-    IF NEW.project_id IS NOT NULL THEN
-      PERFORM advance_last_activity('project'::regclass, NEW.project_id, last_activity_of_activity(NEW.activity_id));
-    END IF;
-    RETURN NULL;
-  END IF;
-  PERFORM move_project_last_activity(OLD.project_id);
-  IF TG_OP = 'UPDATE' THEN
-    PERFORM move_project_last_activity(NEW.project_id);
-  END IF;
+public.trg_activity_link_last_activity_moved() secdef=false cfg=- acl=- BEGIN
+  PERFORM refresh_last_activity_for_links(
+    ARRAY(SELECT contact_id FROM moved_from UNION SELECT contact_id FROM moved_to),
+    ARRAY(SELECT deal_id FROM moved_from UNION SELECT deal_id FROM moved_to),
+    ARRAY(SELECT company_id FROM moved_from UNION SELECT company_id FROM moved_to));
+  RETURN NULL;
+END;
+
+public.trg_activity_link_last_activity_removed() secdef=false cfg=- acl=- BEGIN
+  PERFORM refresh_last_activity_for_links(
+    ARRAY(SELECT DISTINCT contact_id FROM removed),
+    ARRAY(SELECT DISTINCT deal_id FROM removed),
+    ARRAY(SELECT DISTINCT company_id FROM removed));
+  RETURN NULL;
+END;
+
+public.trg_activity_link_project_last_activity_added() secdef=false cfg=- acl=- 
+DECLARE
+  project_ids uuid[];
+  project_ats timestamptz[];
+BEGIN
+  SELECT array_agg(n.project_id), array_agg(last_activity_of_activity(n.activity_id))
+    INTO project_ids, project_ats
+    FROM added n WHERE n.project_id IS NOT NULL;
+  PERFORM advance_last_activities('project'::regclass, project_ids, project_ats);
+  RETURN NULL;
+END;
+
+public.trg_activity_link_project_last_activity_moved() secdef=false cfg=- acl=- 
+DECLARE
+  pid uuid;
+BEGIN
+  FOR pid IN SELECT project_id FROM moved_from UNION SELECT project_id FROM moved_to ORDER BY 1 LOOP
+    PERFORM move_project_last_activity(pid);
+  END LOOP;
+  RETURN NULL;
+END;
+
+public.trg_activity_link_project_last_activity_removed() secdef=false cfg=- acl=- 
+DECLARE
+  pid uuid;
+BEGIN
+  FOR pid IN SELECT DISTINCT project_id FROM removed ORDER BY 1 LOOP
+    PERFORM move_project_last_activity(pid);
+  END LOOP;
   RETURN NULL;
 END;
 
@@ -11968,13 +12102,6 @@ BEGIN
   RETURN NULL;
 END;
 
-public.trg_activity_project_last_activity() secdef=false cfg=- acl=- 
-BEGIN
-  PERFORM move_project_last_activity(l.project_id)
-     FROM activity_link l WHERE l.activity_id = NEW.id AND l.project_id IS NOT NULL;
-  RETURN NULL;
-END;
-
 public.trg_activity_strength_dates() secdef=false cfg=- acl=- 
 DECLARE
   c uuid[];
@@ -12007,6 +12134,23 @@ BEGIN
 	END IF;
 	RETURN NEW;
 END 
+public.trg_attachment_owner_keys() secdef=false cfg=- acl=- BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.owner_unkeyed := false;
+    ELSE
+        NEW.owner_unkeyed := OLD.owner_unkeyed AND NEW.owner_unkeyed;
+    END IF;
+    IF NOT NEW.owner_unkeyed THEN
+        NEW.owner_contact_id := CASE WHEN NEW.entity_type = 'contact' THEN NEW.entity_id END;
+        NEW.owner_company_id := CASE WHEN NEW.entity_type = 'company' THEN NEW.entity_id END;
+        NEW.owner_deal_id := CASE WHEN NEW.entity_type = 'deal' THEN NEW.entity_id END;
+        NEW.owner_lead_id := CASE WHEN NEW.entity_type = 'lead' THEN NEW.entity_id END;
+        NEW.owner_project_id := CASE WHEN NEW.entity_type = 'project' THEN NEW.entity_id END;
+        NEW.owner_activity_id := CASE WHEN NEW.entity_type = 'activity' THEN NEW.entity_id END;
+    END IF;
+    RETURN NEW;
+END;
+
 public.trg_capture_import_clocks() secdef=false cfg=- acl=- 
 DECLARE
   imported capture_import;
@@ -12289,7 +12433,6 @@ public.uq_company_fact CREATE UNIQUE INDEX uq_company_fact ON public.company_fac
 public.uq_company_profile_field CREATE UNIQUE INDEX uq_company_profile_field ON public.company_profile_field_legacy USING btree (company_id, field)
 public.uq_company_rel_type CREATE UNIQUE INDEX uq_company_rel_type ON public.company_relationship_type USING btree (company_id, relationship_type) WHERE (archived_at IS NULL)
 public.uq_company_source CREATE UNIQUE INDEX uq_company_source ON public.company USING btree (source_system, source_id) WHERE ((source_system IS NOT NULL) AND (source_id IS NOT NULL))
-public.uq_contact_channel_identity CREATE UNIQUE INDEX uq_contact_channel_identity ON public.contact_channel_identity USING btree (provider, channel_user_id) WHERE (archived_at IS NULL)
 public.uq_contact_channel_identity_scoped CREATE UNIQUE INDEX uq_contact_channel_identity_scoped ON public.contact_channel_identity USING btree (provider, account_scope, channel_user_id) WHERE (archived_at IS NULL)
 public.uq_contact_email_dedupe CREATE UNIQUE INDEX uq_contact_email_dedupe ON public.contact_email USING btree (email) WHERE (archived_at IS NULL)
 public.uq_contact_email_primary CREATE UNIQUE INDEX uq_contact_email_primary ON public.contact_email USING btree (contact_id) WHERE (is_primary AND (archived_at IS NULL))
@@ -12355,7 +12498,7 @@ public.uq_rel_employment CREATE UNIQUE INDEX uq_rel_employment ON public.relatio
 public.uq_rel_project_company CREATE UNIQUE INDEX uq_rel_project_company ON public.relationship USING btree (project_id, company_id) WHERE ((kind = 'project_company'::text) AND (archived_at IS NULL))
 public.uq_rel_project_stakeholder CREATE UNIQUE INDEX uq_rel_project_stakeholder ON public.relationship USING btree (project_id, contact_id) WHERE ((kind = 'project_stakeholder'::text) AND (archived_at IS NULL))
 public.uq_rel_works_with CREATE UNIQUE INDEX uq_rel_works_with ON public.relationship USING btree (LEAST(contact_id, counterparty_contact_id), GREATEST(contact_id, counterparty_contact_id)) WHERE ((kind = 'works_with'::text) AND (archived_at IS NULL))
-public.uq_role_assignment CREATE UNIQUE INDEX uq_role_assignment ON public.role_assignment USING btree (role_id, user_id, team_id) NULLS NOT DISTINCT
+public.uq_role_assignment CREATE UNIQUE INDEX uq_role_assignment ON public.role_assignment USING btree (role_id, user_id)
 public.uq_signal_fingerprint CREATE UNIQUE INDEX uq_signal_fingerprint ON public.signal USING btree (fingerprint) WHERE ((fingerprint IS NOT NULL) AND (archived_at IS NULL))
 public.uq_site_read_company_inflight CREATE UNIQUE INDEX uq_site_read_company_inflight ON public.site_read USING btree (company_id, seed_url) WHERE ((target_kind = 'company'::text) AND (status = ANY (ARRAY['queued'::text, 'deferred'::text, 'running'::text])))
 public.uq_site_read_onboarding_inflight CREATE UNIQUE INDEX uq_site_read_onboarding_inflight ON public.site_read USING btree (seed_url) WHERE ((target_kind = 'onboarding'::text) AND (status = ANY (ARRAY['queued'::text, 'deferred'::text, 'running'::text])))
@@ -12582,7 +12725,6 @@ public.voice_profile.profile_version integer NOT NULL gen=- def=0
 public.voice_profile.scope text NOT NULL gen=- def='user'::text
 public.voice_profile.source text NOT NULL gen=- def=-
 public.voice_profile.status text NOT NULL gen=- def='collecting'::text
-public.voice_profile.team_id uuid gen=- def=-
 public.voice_profile.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.voice_profile FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"scope": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "personality_md": 20000, "active_source_hash": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"active_source_hash":20000,"captured_by":20000,"personality_md":20000,"scope":20000,"source":20000,"status":20000}')
 public.voice_profile.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.voice_profile FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"scope": 20000, "source": 20000, "status": 20000, "captured_by": 20000, "personality_md": 20000, "active_source_hash": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"active_source_hash":20000,"captured_by":20000,"personality_md":20000,"scope":20000,"source":20000,"status":20000}')
 public.voice_profile.updated_at timestamp with time zone NOT NULL gen=- def=now()
@@ -12593,9 +12735,8 @@ public.voice_profile.voice_profile_owner_fkey FOREIGN KEY (owner_id) REFERENCES 
 public.voice_profile.voice_profile_owner_id_retirement_guard CREATE TRIGGER voice_profile_owner_id_retirement_guard BEFORE INSERT OR UPDATE ON public.voice_profile FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')
 public.voice_profile.voice_profile_pkey PRIMARY KEY (id)
 public.voice_profile.voice_profile_scope_check CHECK ((scope = ANY (ARRAY['user'::text, 'team'::text, 'workspace'::text])))
-public.voice_profile.voice_profile_scope_owner_check CHECK ((((scope = 'user'::text) AND (owner_id IS NOT NULL) AND (team_id IS NULL)) OR ((scope = 'team'::text) AND (owner_id IS NULL) AND (team_id IS NOT NULL)) OR ((scope = 'workspace'::text) AND (owner_id IS NULL) AND (team_id IS NULL))))
+public.voice_profile.voice_profile_scope_owner_check CHECK ((((scope = 'user'::text) AND (owner_id IS NOT NULL)) OR ((scope = 'workspace'::text) AND (owner_id IS NULL))))
 public.voice_profile.voice_profile_status_check CHECK ((status = ANY (ARRAY['collecting'::text, 'ready'::text, 'stale'::text])))
-public.voice_profile.voice_profile_team_fkey FOREIGN KEY (team_id) REFERENCES team(id) ON DELETE RESTRICT
 public.voice_profile.voice_profile_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.voice_profile.voice_profile_version_nonnegative CHECK ((profile_version >= 0))
 public.voice_profile_delta acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -12625,7 +12766,6 @@ public.voice_profile_delta_history CREATE INDEX voice_profile_delta_history ON p
 public.voice_profile_delta_pkey CREATE UNIQUE INDEX voice_profile_delta_pkey ON public.voice_profile_delta USING btree (id)
 public.voice_profile_owner_fk CREATE INDEX voice_profile_owner_fk ON public.voice_profile USING btree (owner_id) WHERE (owner_id IS NOT NULL)
 public.voice_profile_pkey CREATE UNIQUE INDEX voice_profile_pkey ON public.voice_profile USING btree (id)
-public.voice_profile_team_fk CREATE INDEX voice_profile_team_fk ON public.voice_profile USING btree (team_id) WHERE (team_id IS NOT NULL)
 public.voice_profile_version acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.voice_profile_version.activated_at timestamp with time zone gen=- def=-
 public.voice_profile_version.activation_policy_version text NOT NULL gen=- def=-
@@ -13169,11 +13309,6 @@ public.worklist_snapshot.worklist_snapshot_pkey PRIMARY KEY (id)
 public.worklist_snapshot.worklist_snapshot_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.worklist_snapshot_by_reader CREATE INDEX worklist_snapshot_by_reader ON public.worklist_snapshot USING btree (reader_id, created_at DESC)
 public.worklist_snapshot_pkey CREATE UNIQUE INDEX worklist_snapshot_pkey ON public.worklist_snapshot USING btree (id)
-public.workspace acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.workspace.archived_at timestamp with time zone gen=- def=-
-public.workspace.created_at timestamp with time zone NOT NULL gen=- def=now()
-public.workspace.id uuid NOT NULL gen=- def=uuidv7()
-public.workspace.workspace_pkey PRIMARY KEY (id)
 public.workspace_email_domain acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.workspace_email_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.workspace_email_domain.domain text NOT NULL gen=- def=-
@@ -13188,7 +13323,17 @@ public.workspace_email_domain.workspace_email_domain_domain_one_spelling CHECK (
 public.workspace_email_domain.workspace_email_domain_pkey PRIMARY KEY (domain)
 public.workspace_email_domain.workspace_email_domain_source_check CHECK ((source = ANY (ARRAY['admin'::text, 'mailbox'::text])))
 public.workspace_email_domain_pkey CREATE UNIQUE INDEX workspace_email_domain_pkey ON public.workspace_email_domain USING btree (domain)
-public.workspace_pkey CREATE UNIQUE INDEX workspace_pkey ON public.workspace USING btree (id)
+public.write_stored_object_intent(requested_kind text, requested_key text, for_deletion boolean) secdef=false cfg=- acl=- BEGIN
+    INSERT INTO stored_object_intent (storage_key, kind)
+    VALUES (requested_key, requested_kind)
+    ON CONFLICT (storage_key) DO UPDATE
+       SET kind = CASE WHEN for_deletion THEN stored_object_intent.kind ELSE excluded.kind END,
+           recorded_at = CASE WHEN for_deletion THEN clock_timestamp() ELSE now() END
+       WHERE for_deletion OR stored_object_intent.reaping_since IS NULL;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'The stored file has expired; upload it again' USING ERRCODE = '55000';
+    END IF;
+END;
 public.written_contact_email_clears_reply_settled() secdef=false cfg=- acl=- 
 BEGIN
   PERFORM clear_reply_settled_by_thread(array_agg(thread_key), array_agg(since))

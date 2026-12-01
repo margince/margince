@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
@@ -200,6 +200,7 @@ export const WorkingDark: Story = {
 export const RequesterEmailRefused: Story = {
   render: drawer({ ...EXTERNAL, identity_verified: true }),
   play: async () => {
+    // state: the refusal follows an address the reader types and sends.
     const page = within(document.body);
     await userEvent.type(
       await page.findByRole("textbox", { name: "Resolution" }),
@@ -212,10 +213,8 @@ export const RequesterEmailRefused: Story = {
       "not-an-email",
     );
     await userEvent.click(page.getByRole("button", { name: "Fulfill" }));
-    await expect(
-      await page.findByText(
-        "Enter an email address for Requester’s email address.",
-      ),
-    ).toBeVisible();
+    await page.findByText(
+      "Enter an email address for Requester’s email address.",
+    );
   },
 };

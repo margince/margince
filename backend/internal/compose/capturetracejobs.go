@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // traceRetention is the window the sweep enforces, and the same one the read
@@ -48,23 +47,21 @@ type captureTraceSweepWorker struct {
 	purger *CapturePurger
 }
 
-// Work sweeps EVERY workspace, archived ones included — the enumeration the
-// other retention passes use, and for the reason its own comment gives:
-// archiving a workspace does not un-store the data inside it, and storage
-// limitation does not pause because a tenant stopped logging in.
+// Work sweeps the installation once through runCleanupPass. No table carries a
+// workspace id, so one run covers every trace row. That includes rows an archived
+// predecessor left. It runs when the installation has no company.
 //
-// It matters more here than for most passes. Under the trace_payloads posture
-// these rows hold correspondence content, so skipping archived tenants would
-// keep it past the 24-hour retention this feature promises, in exactly the
-// workspaces nobody looks at any more.
+// Under the trace_payloads posture these rows hold correspondence content, so
+// skipping any of them would keep it past the 24-hour retention this feature
+// promises.
 //
 // One worker where there were two (ADR-0103).
 func (w *captureTraceSweepWorker) Work(ctx context.Context, _ *river.Job[CaptureTraceSweepArgs]) error {
-	return jobs.FaultContext(ctx, runPerEveryWorkspace(ctx, w.pool, w.sweepWorkspace))
+	return jobs.FaultContext(ctx, runCleanupPass(ctx, w.pool, w.sweep))
 }
 
-func (w *captureTraceSweepWorker) sweepWorkspace(ctx context.Context, workspace ids.UUID) error {
-	return tracesweep.Workspace(ctx, w.pool, workspace, traceRetention, w.purger)
+func (w *captureTraceSweepWorker) sweep(ctx context.Context) error {
+	return tracesweep.Installation(ctx, w.pool, traceRetention, w.purger)
 }
 
 // ChatClarificationSweepArgs runs one fleet-wide pass over the forwards colleagues
@@ -82,7 +79,8 @@ func (ChatClarificationSweepArgs) FleetWide() {
 
 type chatClarificationSweepWorker struct{ sweep chatclarify.Sweep }
 
-// Work asks the colleagues of every workspace who wrote what they forwarded.
+// Work asks the installation's colleagues who wrote what they forwarded. It
+// sends messages, so it runs only while a company is live.
 func (w *chatClarificationSweepWorker) Work(ctx context.Context, _ *river.Job[ChatClarificationSweepArgs]) error {
-	return jobs.FaultContext(ctx, runPerEveryWorkspace(ctx, w.sweep.Pool, w.sweep.Workspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.sweep.Pool, w.sweep.Workspace))
 }

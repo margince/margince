@@ -36,7 +36,7 @@ func (e *privacyEnv) linker(user ids.UUID, scope principal.RowScope) context.Con
 }
 
 func (e *privacyEnv) linkerWith(user ids.UUID, scope principal.RowScope, grants map[string]principal.ObjectGrant) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -416,6 +416,7 @@ func TestMergingTheLinkedCompanyAwayMovesTheLead(t *testing.T) {
 	if _, err := e.store.MergeCompany(ctx, retired, survivor, nil); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "company", retired.UUID, "company.merged", "merge")
 	var linked ids.UUID
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT company_id FROM lead WHERE id = $1`, lead).Scan(&linked)

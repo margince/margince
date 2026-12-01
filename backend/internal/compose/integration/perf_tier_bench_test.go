@@ -322,7 +322,7 @@ func benchReaderCtx(ws ids.UUID, objects ...string) context.Context {
 	for _, object := range objects {
 		grants[object] = principal.ObjectGrant{Read: true}
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
 		Permissions: principal.Permissions{Objects: grants, RowScope: principal.RowScopeAll},
@@ -385,7 +385,7 @@ func seedBenchTier(t *testing.T, owner *pgx.Conn, ws ids.UUID, spec benchTierSpe
 	// run on the pool, not here.
 	exec(`SET jit = off`)
 
-	exec(`INSERT INTO workspace (id) VALUES ($1)`, ws)
+	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws)
 
 	// Every ~97th contact carries the FTS token the canonical search
 	// query hits, so the query does real ranking work over a real

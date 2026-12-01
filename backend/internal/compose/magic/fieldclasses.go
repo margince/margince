@@ -296,6 +296,7 @@ var internalColumns = map[string]map[string]bool{
 	),
 	typeProject: setOf("closed_reason", "company_id", "key", "phase"),
 	typeActivity: setOf(
+		"business_chat_customer_keys", "business_chat_link_id",
 		"system_text",
 		"agenda_fingerprint", "audience", "body_completeness", "booking_interval_exact",
 		"bulk_mail_attested", "calendar_event", "calendar_method", "calendar_uid", "capture_label", "capture_label_declined_at",

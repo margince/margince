@@ -135,13 +135,18 @@ func scenarioStampsWith(ctx context.Context, rule string, checks map[string]stri
 		if err != nil {
 			return nil, err
 		}
+		textLane, err := textLaneDigest(ctx, sc, census, candidate)
+		if err != nil {
+			return nil, err
+		}
 		grader, err := graderStamp(checkedRule(rule, checks[sc.Task+"/"+sc.Site]), sc, census, request)
 		if err != nil {
 			return nil, err
 		}
 		sum := sha256.Sum256(encoded)
-		// All three parts are fixed-width hex, so concatenating them is unambiguous.
-		stamp := hex.EncodeToString(sum[:]) + candidate + grader
+		// Every part is fixed-width hex, and textLane is empty or one more
+		// digest, so concatenating them is unambiguous.
+		stamp := hex.EncodeToString(sum[:]) + candidate + grader + textLane
 		// A duplicate name would silently drop one scenario's stamp from the map
 		// and, with it, from the task stamp the map folds into — two corpora
 		// would then share one stamp. LoadCorpus does not forbid it, so this does.
@@ -177,6 +182,33 @@ func (c *stampCompleter) Complete(_ context.Context, req model.Request) (model.R
 	return model.Response{Text: stampReply}, nil
 }
 
+// textCarrier is a stamp completer for a binding that carries no attachment. A
+// site that picks its lane by carriage builds its text lane on it.
+type textCarrier struct{ *stampCompleter }
+
+func (textCarrier) AttachmentMIMEs() []string { return nil }
+
+// textLaneDigest is the digest of the request sc's case builds for a binding
+// that carries no attachment. It is empty when onFixtureLane digests that same
+// request. A PDF fixture goes as a file to one binding and as its text to
+// another, and the stamp must move when either request does. A fixture the
+// text lane refuses, such as a PDF with no text layer, is stamped by its refusal.
+func textLaneDigest(ctx context.Context, sc Scenario, census *aitasks.Registry, onFixtureLane string) (string, error) {
+	request, err := firstBuiltRequestOn(ctx, sc, census, textCarrier{&stampCompleter{}})
+	if errors.Is(err, aitasks.ErrNotGiven) {
+		refusal := sha256.Sum256([]byte(err.Error()))
+		return hex.EncodeToString(refusal[:]), nil
+	}
+	if err != nil {
+		return "", err
+	}
+	digest, err := canonicalRequestDigest(request)
+	if err != nil || digest == onFixtureLane {
+		return "", err
+	}
+	return digest, nil
+}
+
 // firstBuiltRequest is the first request sc's site builds from it — the one both
 // halves of the stamp are taken from, the candidate's directly and the grader's
 // through the ask and rules it carries. A site whose case cannot be prepared, or which
@@ -184,6 +216,20 @@ func (c *stampCompleter) Complete(_ context.Context, req model.Request) (model.R
 // refused: a silently empty half would let the product's own code drift under a
 // stamp that still matched.
 func firstBuiltRequest(ctx context.Context, sc Scenario, census *aitasks.Registry) (model.Request, error) {
+	return firstBuiltRequestOn(ctx, sc, census, &stampCompleter{})
+}
+
+// stampDriver is the completer a stamp drives a case through: it keeps the
+// first request the case built.
+type stampDriver interface {
+	aitasks.Completer
+	built() (model.Request, bool)
+}
+
+func (c *stampCompleter) built() (model.Request, bool) { return c.first, c.firstSeen }
+
+// firstBuiltRequestOn is firstBuiltRequest driven through completer.
+func firstBuiltRequestOn(ctx context.Context, sc Scenario, census *aitasks.Registry, completer stampDriver) (model.Request, error) {
 	factory, bound := census.CaseFor(ai.Task(sc.Task), sc.Site)
 	if !bound {
 		return model.Request{}, fmt.Errorf("aicert: stamp: scenario %q names site %s/%s, which binds no certification case", sc.Name, sc.Task, sc.Site)
@@ -192,23 +238,23 @@ func firstBuiltRequest(ctx context.Context, sc Scenario, census *aitasks.Registr
 	if err != nil {
 		return model.Request{}, fmt.Errorf("aicert: stamp: scenario %q: preparing the case: %w", sc.Name, err)
 	}
-	completer := &stampCompleter{}
 	// Whether the case REACHES a usable reply is not this function's
 	// question, and stampReply is not one: a run that ends in the site's own
 	// refusal still built the request that refusal came from. The only failure
 	// the stamp can have is a case that built no request at all, which is what
 	// the check below names — carrying the run's own error when there is one.
 	_, runErr := prepared.Run(ctx, completer)
-	if !completer.firstSeen {
+	first, seen := completer.built()
+	if !seen {
 		if runErr != nil {
 			return model.Request{}, fmt.Errorf("aicert: stamp: scenario %q: the case built no request to stamp: %w", sc.Name, runErr)
 		}
 		return model.Request{}, fmt.Errorf("aicert: stamp: scenario %q: the case completed without building a request, so nothing it sends can be stamped", sc.Name)
 	}
-	if err := refuseMisnamedSite(sc, completer.first); err != nil {
+	if err := refuseMisnamedSite(sc, first); err != nil {
 		return model.Request{}, err
 	}
-	return completer.first, nil
+	return first, nil
 }
 
 // refuseMisnamedSite holds a site's request to the site it is built for. A

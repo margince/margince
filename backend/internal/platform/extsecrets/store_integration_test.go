@@ -81,10 +81,6 @@ func setup(t *testing.T) *env {
 		user:  ids.NewV7(),
 	}
 	seed := func(ws, user ids.UUID, mailLabel string) {
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-			t.Fatal(err)
-		}
 		if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +103,7 @@ func setup(t *testing.T) *env {
 // ctxFor binds the workspace and an actor: the store writes a system_log row
 // on every operation, and storekit.LogSystem needs both.
 func (e *env) ctxFor(ws ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	return principal.SystemActing(ctx, "system:extsecrets-test")
 }
 

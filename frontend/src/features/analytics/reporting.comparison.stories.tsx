@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { screen } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -46,9 +45,6 @@ export const Default: Story = {
         <Preview />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    await screen.findByRole("dialog");
   },
 };
 

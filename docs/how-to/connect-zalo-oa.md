@@ -15,6 +15,18 @@ does. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connec
 - `--public-base-url` set, so Zalo can reach `<public_base_url>/v1/channel-events/zalo-oa`.
 - A worker running. The API stores each message and queues its job; the worker files it and renews the tokens.
 
+## Authorize the app
+
+The OA administrator must authorize the app through Zalo's OAuth flow. Follow
+[Zalo's authorization guide](https://stc-developers.zdn.vn/docs/v2/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new).
+Check the app's message-event grants and the OA's current API plan, quota and account requirements in the
+[developer console](https://developers.zalo.me/). Complete any domain verification the console requires before
+adding the public webhook. Margince does not run the OAuth grant or verify domain ownership for the operator.
+
+Obtain a fresh access and refresh token pair together. Once pasted, leave renewal to Margince. Testing the same
+refresh token in another tool spends it. Keep the app and OA secrets separate; the webhook uses the OA secret
+key. Verify real signed payloads and native OA Admin replies before qualifying the account.
+
 ## Connect the account
 
 An admin sends `POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
@@ -88,8 +100,7 @@ the first run replaces it with a pair whose expiry Zalo stated.
   locked row, so two runs never spend one refresh token.
 - If sealing fails after Zalo issued the new pair, the new pair is lost and the old refresh token no longer works.
   The next run then sees Zalo refuse it, and the connection becomes `reauth_required`.
-- When Zalo refuses the refresh token, the connection becomes `reauth_required`. Disconnect it and connect it again
-  with new tokens. A `reauth_required` connection still receives and files messages, because their signature does
+- When Zalo refuses the refresh token, the connection becomes `reauth_required`. Use **Replace credentials** with a fresh token pair. A `reauth_required` connection still receives and files messages, because their signature does
   not use the access token. Only sending and calls that need the token fail.
 
 ## Disconnect
@@ -97,11 +108,18 @@ the first run replaces it with a pair whose expiry Zalo stated.
 `DELETE /v1/channel-connections/zalo-oa/{id}` archives the connection, ends its seat and destroys the sealed secrets.
 The route then stores nothing for the OA, and what it filed stays. Connecting the same OA again makes a new connection.
 
-## Known limit
+## Multiple accounts and recovery
 
-One Zalo user id can be bound to a contact under only one OA, until the unscoped identity index on
-`contact_channel_identity` is dropped. A second OA that sees the same user id stores and files the message, but cannot
-bind that id to a second contact.
+Customer identities are unique within their account scope. A repeated user ID under another OA can bind a
+separate customer. The account ID also keeps its conversation and message keys separate.
+
+A member's profile confirmation still names one Zalo OA. A colleague submitting through another OA must first
+confirm that OA's account. Do not assume confirmation on one OA recognizes the colleague through another.
+
+`PATCH /v1/channel-connections/zalo-oa/{id}/credentials` replaces the access token, refresh token, app secret and
+OA secret key without disconnecting. The account and reader team stay. The optional `readerTeamId` on its
+visibility request moves that seat to another team. Follow [recovery](recover-business-messaging.md) for retained
+failures and [qualification](qualify-business-messaging.md) for the live procedure.
 
 ## What the tests prove, and what needs a live account
 
@@ -139,5 +157,7 @@ customer-service message endpoint (`/v3.0/oa/message/cs`), so the OA needs its m
 messages, and Zalo allows the message only within 48 hours after the member last wrote to the OA. Outside that
 window, or with no quota left, the batch stays held until it expires. The OA sends nothing to a customer.
 
-Zalo's webhook does not mark a message as forwarded, so no forward reaches this question from a Zalo OA yet. The send
-path, the answer path and the tests are in place for the day the webhook does.
+Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
+author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer
+or contact card goes through the clarification handler first. A usable card must identify the customer's account;
+a phone-only card cannot invent a Zalo identity. Test real cards before advertising automatic author resolution.

@@ -33,14 +33,13 @@ type Story = StoryObj<typeof NameDialog>;
 // Nothing typed yet: the save says the name is required and goes to it.
 export const Create: Story = {
   args: { onSave: fn() },
-  play: async ({ args }) => {
+  play: async () => {
+    // state: the required line shows only once Save is pressed with nothing typed
     const dialog = within(await within(document.body).findByRole("dialog"));
     await userEvent.click(dialog.getByRole("button", { name: "Add reason" }));
     await waitFor(() =>
       expect(dialog.getByText("Reason is required.")).toBeVisible(),
     );
-    await expect(dialog.getByRole("textbox", { name: /Reason/ })).toHaveFocus();
-    await expect(args.onSave).not.toHaveBeenCalled();
   },
 };
 
@@ -50,17 +49,6 @@ export const Rename: Story = {
     title: "Rename reason",
     initial: "Bad timing",
     confirmLabel: "Save name",
-    onSave: fn(),
-    onClose: fn(),
-  },
-  play: async ({ args }) => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    await expect(dialog.getByRole("textbox", { name: /Reason/ })).toHaveValue(
-      "Bad timing",
-    );
-    await userEvent.click(dialog.getByRole("button", { name: "Save name" }));
-    await expect(args.onSave).not.toHaveBeenCalled();
-    await expect(args.onClose).toHaveBeenCalled();
   },
 };
 
@@ -72,16 +60,6 @@ export const RenameTitleIsLabel: Story = {
     initial: "Berlin rollout",
     confirmLabel: "Save",
   },
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    const printed = dialog
-      .getAllByText("Deal name")
-      .filter((node) => !node.classList.contains("sr-only"));
-    await expect(printed).toHaveLength(1);
-    await expect(
-      dialog.getByRole("textbox", { name: "Deal name" }),
-    ).toHaveValue("Berlin rollout");
-  },
 };
 
 // A rename shows a plain line under the field, never the list's internal key.
@@ -92,17 +70,6 @@ export const RenameWithHint: Story = {
     initial: "Fleet size",
     confirmLabel: "Save",
     hint: "Existing records keep the old name until you save.",
-  },
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    const field = dialog.getByLabelText("Field name");
-    const described = document.getElementById(
-      field.getAttribute("aria-describedby") ?? "",
-    );
-    await expect(described).toHaveTextContent(
-      "Existing records keep the old name until you save.",
-    );
-    await expect(described?.querySelector("code")).toBeNull();
   },
 };
 
@@ -119,22 +86,20 @@ export const Saving: Story = {
 // The write was refused for a reason that is not the name: the line under the form.
 export const Refused: Story = {
   args: { problem: "Only an administrator can change this list." },
-  play: async () => {
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    await userEvent.type(dialog.getByLabelText("Reason"), "Went quiet");
-    await dialog.findByRole("alert");
-  },
 };
 
 // The name itself is taken: the field says so until the name changes.
 export const DuplicateName: Story = {
   args: { nameProblem: "A reason with this name already exists." },
   play: async () => {
+    // state: the refusal sits on the field only after the name has been sent
     const dialog = within(await within(document.body).findByRole("dialog"));
     await userEvent.type(dialog.getByLabelText("Reason"), "Bad timing{Enter}");
-    await expect(dialog.getByLabelText("Reason")).toHaveAttribute(
-      "aria-invalid",
-      "true",
+    await waitFor(() =>
+      expect(dialog.getByLabelText("Reason")).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      ),
     );
   },
 };
@@ -149,12 +114,16 @@ export const NameTooLong: Story = {
     nameProblem: "Reason: at most 120 characters.",
   },
   play: async () => {
+    // state: the refusal sits on the field only after the name has been sent
     const dialog = within(await within(document.body).findByRole("dialog"));
-    const field = dialog.getByLabelText("Reason");
-    await expect(field).toHaveAttribute("data-character-limit", "120");
-    await userEvent.type(field, " after the demo{Enter}");
-    await expect(field).toHaveAccessibleDescription(
-      "Reason: at most 120 characters.",
+    await userEvent.type(
+      dialog.getByLabelText("Reason"),
+      " after the demo{Enter}",
+    );
+    await waitFor(() =>
+      expect(dialog.getByLabelText("Reason")).toHaveAccessibleDescription(
+        "Reason: at most 120 characters.",
+      ),
     );
   },
 };

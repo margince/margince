@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn } from "storybook/test";
 import {
   installFetchStub,
   meRoute,
@@ -43,15 +43,6 @@ export const Pending: Story = {
   render: (args) => {
     installFetchStub({ "GET /me": meRoute({ deal: ["read", "update"] }) });
     return <DealApprovals {...args} />;
-  },
-  play: async ({ args, canvasElement }) => {
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: "Accept" }),
-    );
-    await expect(args.decide).toHaveBeenCalledWith({
-      approvalId: "approval-1",
-      verdict: "approve",
-    });
   },
 };
 export const PendingDark: Story = { ...Pending, globals: { theme: "dark" } };

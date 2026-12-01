@@ -121,6 +121,7 @@ describe("renaming the record", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Full name" });
     const field = within(dialog).getByRole("textbox", { name: "Full name" });
+    expect(field).toHaveValue("Brandt Automotive GmbH");
     await user.clear(field);
     await user.type(field, "Brandt Mobility GmbH");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

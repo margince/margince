@@ -94,6 +94,22 @@ func setupImportApp(t *testing.T) *apptest.AppEnv {
 	return e
 }
 
+// sliceRows sizes the slices of a suite that only needs a file to cross one.
+// slicedFileRows is such a file: two whole slices and one row more.
+const (
+	sliceRows      = 5
+	slicedFileRows = 2*sliceRows + 1
+)
+
+// setupSlicedImportApp is setupImportApp with import workers that end a slice
+// every sliceRows rows.
+func setupSlicedImportApp(t *testing.T) *apptest.AppEnv {
+	t.Helper()
+	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blobstore.NewMemory()), compose.WithImportSliceRowsForTest(sliceRows))
+	e.BootstrapWorkspace(t)
+	return e
+}
+
 // setupImportAppWithStore hands the suite the object store the server holds.
 // A scenario can then make an uploaded file disappear, as a retention sweep or
 // an operator would. Its import jobs run when a scenario drains them.

@@ -12,6 +12,9 @@ import (
 type momentCopy struct {
 	langcopy.Spoken
 	zone *time.Location
+	// lastMailAnswered is the badge's own answer for our latest mail: the
+	// contact it went to accepted a later meeting, so nothing is awaited.
+	lastMailAnswered bool
 }
 
 func momentCopyFor(language string) momentCopy {
@@ -87,9 +90,9 @@ var momentWords = struct {
 	HiddenNothing:     langcopy.Phrase{En: "Nothing needs you in what you can see. Parts of this record are hidden from you.", De: "In den sichtbaren Daten ist nichts zu tun. Teile dieses Datensatzes sind für Sie nicht sichtbar.", Vi: "Không có việc cần làm trong dữ liệu bạn được xem. Một số phần của hồ sơ bị ẩn với bạn."},
 	Nothing:           langcopy.Phrase{En: "Nothing needs you today", De: "Heute steht nichts an", Vi: "Hôm nay không có việc cần bạn xử lý"},
 	MissingEvidence:   langcopy.Phrase{En: "%s has no next step with them", De: "Für %s ist kein nächster Schritt mit diesem Kontakt geplant", Vi: "%s chưa có bước tiếp theo với họ"},
-	MissingHeadline:   langcopy.Phrase{En: "No next step on the open deal", De: "Kein nächster Schritt für den offenen Deal", Vi: "Giao dịch đang mở chưa có bước tiếp theo"},
-	MissingWhy:        langcopy.Phrase{En: "The deal is open and no meeting with them is recorded. Their role is %s.", De: "Der Deal ist offen, aber es ist keine Besprechung mit diesem Kontakt erfasst. Beteiligung: %s.", Vi: "Giao dịch đang mở nhưng chưa ghi nhận lịch hẹn với họ. Vai trò: %s."},
-	OpenDeal:          langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở giao dịch"},
+	MissingHeadline:   langcopy.Phrase{En: "No next step on the open deal", De: "Kein nächster Schritt für den offenen Deal", Vi: "Deal đang mở chưa có bước tiếp theo"},
+	MissingWhy:        langcopy.Phrase{En: "The deal is open and no meeting with them is recorded. Their role is %s.", De: "Der Deal ist offen, aber es ist keine Besprechung mit diesem Kontakt erfasst. Beteiligung: %s.", Vi: "Deal đang mở nhưng chưa ghi nhận lịch hẹn với họ. Vai trò: %s."},
+	OpenDeal:          langcopy.Phrase{En: "Open the deal", De: "Deal öffnen", Vi: "Mở deal"},
 	Thin:              langcopy.Phrase{En: "No interactions recorded", De: "Keine Interaktionen erfasst", Vi: "Chưa ghi nhận tương tác"},                                                                                                                                            //nolint:misspell // German translation uses German spelling.
 	ThinWhy:           langcopy.Phrase{En: "No interactions or colleagues found in the records you can see.", De: "In den sichtbaren Daten wurden keine Interaktionen oder Teammitglieder gefunden.", Vi: "Không tìm thấy tương tác hay đồng nghiệp trong các hồ sơ bạn được xem."}, //nolint:misspell // German translation uses German spelling.
 	Book:              langcopy.Phrase{En: "Book a meeting", De: "Besprechung buchen", Vi: "Đặt lịch họp"},

@@ -168,7 +168,7 @@ func TestNoScheduledAgentAttachesADecideVerb(t *testing.T) {
 // arguments may outgrow the ordinary body bound (a whole file) is never attached.
 func TestNoAgentLoopAttachesAToolThatCarriesAFile(t *testing.T) {
 	carriesFile := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.MaxArgsBytes > httperr.MaxBodyBytes {
 			carriesFile[spec.Name] = true
 		}

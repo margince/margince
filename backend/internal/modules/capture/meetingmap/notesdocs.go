@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 )
 
 // Document is one file the provider lists as attached to the event.
@@ -23,22 +24,6 @@ type Document struct {
 // googleDocMimeType is the MIME type Drive reports for a Google Doc. Notes and
 // transcripts are always one; a PDF or a sheet attached by hand is not read.
 const googleDocMimeType = "application/vnd.google-apps.document"
-
-// notesTitleSuffixes are the endings Google gives the notes and transcript
-// documents it writes for a meeting, in the organizer's account language.
-// Google titles them "<meeting> - <date> - Notes by Gemini" and
-// "<meeting> - Transcript". An agenda attached by hand carries no such ending,
-// so it is not read. A language not listed here is never matched.
-var notesTitleSuffixes = []struct {
-	suffix string
-	kind   string
-}{
-	{"notes by gemini", capture.MeetingDocumentNotes},
-	{"notizen von gemini", capture.MeetingDocumentNotes},
-	{"ghi chú của gemini", capture.MeetingDocumentNotes},
-	{"transcript", capture.MeetingDocumentTranscript},
-	{"transkript", capture.MeetingDocumentTranscript}, //nolint:misspell // German: Google's title for a transcript
-}
 
 // maxMeetingDocuments bounds the notes rows one meeting writes. Google writes
 // one notes document and one transcript per meeting; a longer list is not theirs.
@@ -88,12 +73,13 @@ func organizedInHouse(organizer, owner string) bool {
 }
 
 // notesKindOf is the kind a title names, or "" when it is not one Google writes.
+// The wording per account language is geminiwording's.
 func notesKindOf(title string) string {
-	folded := strings.ToLower(strings.Join(strings.Fields(title), " "))
-	for _, s := range notesTitleSuffixes {
-		if strings.HasSuffix(folded, s.suffix) {
-			return s.kind
-		}
+	switch {
+	case geminiwording.IsNotesDocTitle(title):
+		return capture.MeetingDocumentNotes
+	case geminiwording.IsTranscriptDocTitle(title):
+		return capture.MeetingDocumentTranscript
 	}
 	return ""
 }

@@ -118,6 +118,7 @@ export const SearchesTheServer: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the server's answer is asked for only by typing a term
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /Add teams/ }),
     );

@@ -196,7 +196,11 @@ func TestARefusalFiredAgainKeepsOneReview(t *testing.T) {
 // opens one fresh review.
 func TestAMovedUndecidedMessageOpensAFreshReviewWhenRefusedAgain(t *testing.T) {
 	p, id := heldByAnObjectionAtFire(t)
+	// The move asks the send check, so it passes once the objection is lifted
+	// and the recipient objects again before the new moment.
+	p.restoreConsent(t)
 	p.rescheduleTo(t, id, time.Now().Add(time.Hour))
+	p.withdrawConsent(t)
 	if all, live := p.reviewsFor(t, id); all != 1 || live != 0 {
 		t.Fatalf("%d review(s), %d live, after the undecided message moved; want the one closed", all, live)
 	}
@@ -307,8 +311,8 @@ func TestARescheduleBeforeTheFireOpensNoReview(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	id := p.scheduleFor(t, time.Now().Add(2*time.Hour))
-	p.withdrawConsent(t)
 	p.rescheduleTo(t, id, time.Now().Add(48*time.Hour))
+	p.withdrawConsent(t)
 	p.fire(t, id)
 
 	if status, _ := p.scheduledStatus(t, id); status != activities.ScheduledStatusScheduled {

@@ -199,7 +199,16 @@ const (
 	// finish case, which checks a repeated id keeps its first place.
 	// Raised by 21 test lines for the case that reads a timeline entry's request
 	// state into the deal status input, which is unexported.
-	composeRootTestLines = 364_269
+	// Raised by 58 test lines for the crawl's unexported rank order under a
+	// sitemap nudge and the debug probe's refusal of an http vendor host.
+	// Raised by 24 test lines for the document copy's PDF text for open models,
+	// which drives unexported compose code.
+	// Raised by 14 for the Messenger linked-record cases, which drive the
+	// unexported dispatch wiring.
+	// Raised by 38 for seeds copied past the waiting and task caps, each with
+	// its census, which replace writing every row through the writers.
+	// Raised by 1 for the decisions test's check that its census stops at depth.
+	composeRootTestLines = 364_404
 )
 
 // A read under these floors stopped early or read the wrong place, and would

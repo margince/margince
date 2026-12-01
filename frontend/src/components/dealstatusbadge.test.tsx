@@ -15,10 +15,26 @@ describe("the deal status badge", () => {
       <LocaleProvider initial="vi">
         <DealStatusBadge status="open" />
         <DealStatusBadge status="won" />
+        <DealStatusBadge status="lost" />
       </LocaleProvider>,
     );
     expect(screen.getByText("Đang mở")).toBeTruthy();
     expect(screen.getByText("Thắng")).toBeTruthy();
+    expect(screen.getByText("Thua")).toBeTruthy();
+    expect(screen.queryByText("open")).toBeNull();
+  });
+
+  it("names the three statuses in English", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealStatusBadge status="open" />
+        <DealStatusBadge status="won" />
+        <DealStatusBadge status="lost" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Open")).toBeTruthy();
+    expect(screen.getByText("Won")).toBeTruthy();
+    expect(screen.getByText("Lost")).toBeTruthy();
   });
 
   it("reads a status this build has no word for as sent", () => {

@@ -14,7 +14,7 @@
 # merge into, main and develop, and each serves the pull requests into it.
 #
 # On a SCHEDULE rather than on push. Seeding both flavours means redoing a full
-# `make check-backend` and an integration shard against a live Postgres; at ~80
+# `make check-backend` and the integration lane's build; at ~80
 # merges a day, running that pair per push would burn the pipeline and mostly
 # self-cancel — the same starvation this whole change exists to remove, merely
 # made harmless. Go's build cache is content-addressed and the key ends in the
@@ -114,12 +114,13 @@ jobs:
           # would silently disarm it and warm a different set of artifacts than
           # the gate actually compiles.
           fetch-depth: 0
-      # The image has Go, so its leg asks for no version and setup-go restores
-      # and saves only that leg's module cache.
+      # The image has Go, so its leg asks for no version.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ matrix.where == 'runner' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # KEY ONLY, no restore. This job exists to produce the entry every other Go
       # job restores, and restoring the previous entry before compiling is what
       # made it grow without bound: Go trims a build cache only when its own
@@ -130,25 +131,10 @@ jobs:
       # against a design note that described it as ~550 MB. Eleven Go jobs
       # restore it per run, and the restore alone was 6m35s of a 13m merge gate.
       #
-      # Compiled from an empty GOCACHE (the step above; skipping the restore here
-      # is necessary but NOT sufficient, because setup-go restores one too), what
-      # this saves is exactly the working set of the lane it mirrors — bounded by
-      # the build rather than by history. The cold compile costs THIS job, which
-      # is scheduled and which nobody waits on.
-      # setup-go restores a build cache of its own — small (~25 MB) but not
-      # nothing, and it lands in GOCACHE before anything here runs. Without this
-      # the entry saved below would carry those artifacts forward, which is the
-      # accumulation this job exists to stop, just with a smaller seed.
-      #
-      # `go clean -cache` rather than `cache: false` on setup-go: only the BUILD
-      # cache has to be cold. Turning setup-go's caching off entirely would also
-      # drop the module cache and make this job re-download every dependency to
-      # produce the same artifacts.
-      - name: Start from an empty build cache
-        shell: bash
-        run: |
-          go clean -cache
-          echo "GOCACHE is $(go env GOCACHE), now $(du -sm "$(go env GOCACHE)" 2>/dev/null | cut -f1 || echo 0) MB"
+      # Compiled from an empty GOCACHE (setup-go caches nothing here either),
+      # what this saves is exactly the working set of the lane it mirrors —
+      # bounded by the build rather than by history. The cold compile costs THIS
+      # job, which is scheduled and which nobody waits on.
       - name: Compute the Go build cache key (this job writes it, never reads it)
         id: go-cache
         uses: ./.github/actions/go-build-cache
@@ -237,10 +223,8 @@ jobs:
           path: ~/.cache/go-build
           key: ${{ steps.go-cache.outputs.key }}
 
-  # What the integration lane reads: the `-tags=integration -cover
-  # -coverpkg=./...` compile of its build job, and the `go run` tools its shards
-  # use. It does what the lane does, the build and then one shard from its
-  # binaries, so the entry holds both.
+  # What the integration lane's build job reads: the `-tags=integration -cover
+  # -coverpkg=./...` compile. The shards read no build cache.
   integration:
     name: warm integration
     timeout-minutes: 45
@@ -257,42 +241,19 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # Key only, for the reason spelled out on the `plain` job above.
-      # setup-go restores a build cache of its own — small (~25 MB) but not
-      # nothing, and it lands in GOCACHE before anything here runs. Without this
-      # the entry saved below would carry those artifacts forward, which is the
-      # accumulation this job exists to stop, just with a smaller seed.
-      #
-      # `go clean -cache` rather than `cache: false` on setup-go: only the BUILD
-      # cache has to be cold. Turning setup-go's caching off entirely would also
-      # drop the module cache and make this job re-download every dependency to
-      # produce the same artifacts.
-      - name: Start from an empty build cache
-        shell: bash
-        run: |
-          go clean -cache
-          echo "GOCACHE is $(go env GOCACHE), now $(du -sm "$(go env GOCACHE)" 2>/dev/null | cut -f1 || echo 0) MB"
       - name: Compute the Go build cache key (this job writes it, never reads it)
         id: go-cache
         uses: ./.github/actions/go-build-cache
         with:
           flavor: integration
           restore: "false"
-      - name: Start the dev infra stack (compose + app role)
-        run: make db-up
       - name: Compile every integration test binary
         env:
           INTEGRATION_BUILD_OUT: ${{ runner.temp }}/integration-bin
-        run: make test-integration
-      - name: Run one shard from the binaries
-        env:
-          INTEGRATION_SHARD: 1/8
-          INTEGRATION_BIN_DIR: ${{ runner.temp }}/integration-bin
-          INTEGRATION_SHARD_OUT: ${{ runner.temp }}/shard-out
-          # The value of the shard it mirrors, in _lane-integration.yml, for its
-          # reason: sixteen ran the 16GB runner out of memory and got it signalled.
-          INTEGRATION_JOBS: 8
         run: make test-integration
       - name: Refresh the shared build cache
         if: ${{ !cancelled() }}
@@ -391,7 +352,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       - name: Compute the frontend cache key
         id: frontend-key
         uses: ./.github/actions/frontend-cache-key

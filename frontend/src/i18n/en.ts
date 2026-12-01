@@ -3,6 +3,61 @@
 // use {name} and are filled by t(key, params).
 // Every value is written to docs/reference/ui-copy-style.md.
 export const en = {
+  "tools.name.annotate_brief": "Write findings onto the morning brief",
+  "tools.name.archive_record": "Archive a record",
+  "tools.name.bulk_update_records": "Change many records at once",
+  "tools.name.change_access": "Share records and set up members and teams",
+  "tools.name.change_activities": "Log, plan and file activities",
+  "tools.name.change_attention":
+    "Act on proposals, notices and the weekly plan",
+  "tools.name.change_capture": "Decide what comes into the CRM",
+  "tools.name.change_compliance":
+    "Record consent, stops, holds and privacy work",
+  "tools.name.change_lists": "Make and change lists",
+  "tools.name.change_my_settings":
+    "Change the user’s own preferences and voice",
+  "tools.name.change_offers": "Work offers, contracts and deal rooms",
+  "tools.name.change_record_parts": "Change the parts of a record",
+  "tools.name.change_relationships":
+    "Work a company’s relationships and briefs",
+  "tools.name.change_reports": "Work saved reports and the forecast",
+  "tools.name.change_settings": "Change how the company is set up",
+  "tools.name.change_state": "Move a lead, deal, project or partner",
+  "tools.name.change_tags": "Change tags",
+  "tools.name.check_availability": "Check calendar availability",
+  "tools.name.commit_import": "Commit an import",
+  "tools.name.create_record": "Create a record",
+  "tools.name.decide_approvals": "Approve or reject staged actions",
+  "tools.name.draft_outbound": "Draft an email or follow-ups",
+  "tools.name.enrich": "Enrich a company from its website",
+  "tools.name.find_records": "Find records",
+  "tools.name.list_approvals": "List what is waiting for a decision",
+  "tools.name.list_documents": "List a record’s documents or read one",
+  "tools.name.preview_import": "Preview an import",
+  "tools.name.read_analytics": "Write a report or query data",
+  "tools.name.read_approval": "Read one staged action in full",
+  "tools.name.read_attention": "See what needs attention",
+  "tools.name.read_context": "Get the story so far",
+  "tools.name.read_details": "Read a record’s panels and the day’s lists",
+  "tools.name.read_forecast": "Read the forecast and how it moved",
+  "tools.name.read_import": "Read an import run or the import format",
+  "tools.name.read_lists": "Find and read lists",
+  "tools.name.read_project": "Read a project or its handover",
+  "tools.name.read_record": "Read a record",
+  "tools.name.read_relationships": "Read who your team knows, and how well",
+  "tools.name.read_reports": "Read sales reports",
+  "tools.name.read_tags": "Read tags",
+  "tools.name.read_view": "Read a view",
+  "tools.name.read_workspace": "Read how this company is set up",
+  "tools.name.resolve_duplicates":
+    "Merge two records or dismiss a flagged pair",
+  "tools.name.run_research": "Run AI work for your user",
+  "tools.name.schedule_meeting": "Invite to a meeting",
+  "tools.name.send_outbound": "Send a message",
+  "tools.name.update_record": "Update a record",
+  "tools.name.whoami": "Who this passport acts for",
+  "tools.sourceTitle": "Title shown to AI",
+
   "history.field.chat_source_changed": "Conversation source changed",
   "history.field.chat_source_deleted": "Conversation source removed",
   "history.field.kind": "Kind",
@@ -139,7 +194,7 @@ export const en = {
     "Home groups invoices past this age at the bottom. It starts at 365 days. Company totals stay the same.",
   "payments.ageRefusal": "Enter a whole number from 1 to 3,650 days.",
   "messenger.deliveryPending":
-    "This delivery is still in progress. Check its receipt before starting another attempt.",
+    "Still sending. Check send status before starting again.",
   "messenger.accessWorkspace":
     "This is a public channel. Colleagues who have not joined can also read it.",
   "messenger.accessTeam": "Team channel: the full team can read.",
@@ -160,36 +215,33 @@ export const en = {
   "messenger.teamMatches":
     "All verified assigned members are in this conversation.",
   "messenger.messageRequired": "Write a message before sending.",
-  "messenger.recipientsRequired": "Select at least one recipient.",
-  "channelDelivery.review": "Review delivery status",
+  "channelDelivery.copyDetails": "Earlier posts",
+  "channelDelivery.review": "Delivery history",
   "channelDelivery.cardPaused": "Overview card updates are paused",
   "channelDelivery.cardPausedHelp":
-    "An overview card had no confirmed receipt. Other eligible CRM updates can continue. A previous card may still exist in the channel.",
+    "Check the channel for the earlier overview card. Other CRM posts can still go out.",
   "channelDelivery.restart": "Create a new overview card",
   "channelDelivery.restartTitle": "Create one new overview card",
   "channelDelivery.title": "Review uncertain delivery",
   "channelDelivery.skip": "Skip these retries",
   "channelDelivery.restartWarning":
-    "A previous overview card may still exist. This creates one new card and resumes its automatic updates. It does not edit or remove the unconfirmed copy.",
+    "The earlier card may still be in the channel. This posts a new card and resumes automatic card updates.",
   "channelDelivery.help":
-    "Check the channel in Messenger or the messaging app first. Skipping stops retries for the listed updates without marking them delivered. A copy or a late provider response may still arrive. This does not cancel a request or remove a provider copy. An uncertain overview card pauses its automatic updates.",
+    "Check the channel before retrying. A previous post may still arrive.",
   "channelDelivery.linkChanged":
     "The linked channel changed. Close this review and open it again.",
   "channelDelivery.reviewFirst":
     "Review the uncertain deliveries before creating another overview card.",
-  "channelDelivery.none":
-    "No uncertain delivery is ready for review. A send may still be in progress; check again after it finishes.",
+  "channelDelivery.none": "No deliveries need review.",
   "channelDelivery.list": "Uncertain deliveries",
   "channelDelivery.card": "Record overview card",
   "channelDelivery.updates_one": "CRM updates: {count}",
   "channelDelivery.updates_other": "CRM updates: {count}",
-  "timeline.chatSummary.sourceHelp":
-    "Connect your own messaging account from Messenger on this record, check that you can open the channel there, then check source access again.",
   "channelInstall.slackReader":
-    "Shared channel installation also asks the installing account for read-only channel history. That account must belong to the linked private channels. It grants no direct-message access or personal sending permission.",
-  "channelProfile.distribution": "Slack app distribution",
+    "The shared Slack bot reads channel history and replies using its own permissions. Add the bot to each linked channel. Personal Messenger consent is separate.",
+  "channelProfile.distribution": "Slack app type",
   "channelProfile.declaration":
-    "Choose how this app is distributed. Margince records your declaration and the documented history limits when you install or reconnect it.",
+    "Choose how this Slack app is distributed. Margince uses that to apply Slack’s history limits.",
   "channelProfile.internal": "Internal Slack app",
   "channelProfile.marketplace": "Slack Marketplace app",
   "channelProfile.nonMarketplace": "Commercial app outside Slack Marketplace",
@@ -197,9 +249,9 @@ export const en = {
   "channelProfile.missing":
     "History limits have not been confirmed for this installation.",
   "channelProfile.reconnect":
-    "Ask an administrator to reconnect Slack in Shared channel connections, confirm the app distribution and approve read-only channel history. The installing account must belong to the linked private channels. Complete summaries remain paused until access and limits are confirmed.",
+    "Ask an administrator to reconnect the Slack bot, confirm the app type and approve its permissions. Add the bot to each linked channel.",
   "channelProfile.unsupported":
-    "This distribution allows only one history and one thread request per minute, with 15 messages per page. Complete channel summaries are unavailable. Personal Messenger and CRM updates to Slack remain separate.",
+    "Slack limits how often this app can read messages. Automatic channel recaps are off. Reading in Messenger may take longer.",
   "channelProfile.limits":
     "History: {history} requests/minute, {historyPage} messages/page. Threads: {replies} requests/minute, {repliesPage} messages/page.",
   "channelProfile.provenance":
@@ -219,14 +271,14 @@ export const en = {
   "channelInstall.adminRequired":
     "An administrator with channel connection access must approve this connection.",
   "channelInstall.teamsSteps":
-    "Register the Microsoft bot with the event address below. Upload the app package to Teams and add it to the intended team, approve its team permissions, then refresh and approve that team here.",
+    "Register the Microsoft bot with the event address below. Upload the app package to Teams, add it to each intended team and approve its permissions, then approve those teams here. Add the app separately to each private or shared channel you want to link.",
   "channelInstall.teamsApp": "Microsoft app {app}, tenant {tenant}",
   "channelInstall.refresh": "Refresh installed teams",
   "channelInstall.noTeams":
     "No verified team installation yet. Check the bot registration and add the app to your team, then refresh.",
   "channelInstall.team": "Verified installed team",
   "channelInstall.approval":
-    "Only this team will be connected. Existing links keep their destination; connecting another team requires disconnecting the current connection first.",
+    "Approve this team for the Teams connection. You can approve several teams from the same Microsoft directory; existing links keep their destination.",
   "channelInstall.approve": "Approve team connection",
   "channelInstall.connected":
     "Team connected. You can now link its channels from a company, deal or project.",
@@ -2509,6 +2561,7 @@ export const en = {
   "systemJob.capture_personal_purge": "Personal mail removal",
   "systemJob.capture_purge_receipt": "Mail removal receipt",
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
+  "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
@@ -2848,6 +2901,7 @@ export const en = {
   "history.field.invitation_status": "Invitation status",
   "history.field.attendees": "Invited attendees",
   "history.field.proposal_status": "Meeting proposal status",
+  "history.field.meeting_notes": "Internal meeting notes",
   "history.field.meeting_status": "Meeting outcome",
   "history.field.meeting_intent": "Meeting start (local time)",
   "history.field.candidate_company_key": "Matched company",
@@ -3076,6 +3130,9 @@ export const en = {
   "shell.shortcuts.singleKeyOff": "Single-key shortcuts are off",
   "shell.shortcuts.singleKeyOffHint": "Turn them on in Settings → Account.",
   "shell.more": "More",
+  "shell.embedSignInBody":
+    "Sign in to Margince in a browser tab. Then come back here and select Retry.",
+  "shell.embedOpen": "Open Margince",
   "shell.unknownPage": "Not found",
   "shell.unavailableForRole": "Not available for your role.",
   "shell.unknownAddress": "This address does not lead anywhere in Margince.",
@@ -4467,7 +4524,7 @@ export const en = {
   "standing.sources.model_one": "Margince · {count} source",
   "standing.sources.model_other": "Margince · {count} sources",
   "standing.ring.rated": "{rated} of {total} rated",
-  "standing.ring.noInteractions": "No interactions yet",
+  "standing.ring.noInteractions": "No shared interactions yet",
   "standing.ring.strength": "Relationship strength {score} of 100, {band}",
   "standing.ring.score": "Score {score} of 100",
   "standing.ladder.position": "Stage {n} of {total}",
@@ -5416,7 +5473,7 @@ export const en = {
   "timeline.chatSummary.from": "From {provider}",
   "timeline.chatSummary.meta_one": "{count} message, until {ended}",
   "timeline.chatSummary.meta_other": "{count} messages, until {ended}",
-  "timeline.chatSummary.open": "Open in {provider}",
+  "timeline.chatSummary.open": "Open original message in {provider}",
   "compose.deadRecipients":
     "Mail to {addresses} is bouncing: the last delivery was refused and none has succeeded since. Send anyway, or use another address.",
   "compose.threadShare": "Share with the company",
@@ -8541,7 +8598,7 @@ export const en = {
   "log.recordOfMeetingRecorded":
     "{subject} is already recorded as held. Saving again adds only what did not save.",
   "log.recordOfMeetingManaged":
-    "The calendar invitation keeps the subject and notes of that meeting. Your notes are saved as a note here, and the meeting is marked held.",
+    "The calendar invitation keeps its title and description. Your internal notes are saved on this meeting, and the meeting is marked held.",
   "log.recordOfMeetingTranscript":
     "The transcript is saved as its own entry, and the meeting is marked held.",
   "log.asTranscript": "This text is a transcript",
@@ -8965,6 +9022,10 @@ export const en = {
   "compose.whyHint.customer": "Service mail, no unsubscribe link.",
   "compose.whyHint.marketing":
     "Adds an unsubscribe link and the company footer. Needs their consent or a past purchase.",
+  "compose.readOnly.contact":
+    "You can only read this contact, so Send is off until you may change it.",
+  "compose.readOnly.lead":
+    "You can only read this lead, so Send is off until you may change it.",
   "compose.met.failed":
     "The meeting was not saved, so nothing was sent. Try again.",
   "sendPermission.stopWithReason": "Sending needs your reason",
@@ -9095,6 +9156,10 @@ export const en = {
     "The contact reason given does not match this thread.",
   "sendPermission.reason.other": "This message cannot be sent as it stands.",
   "compose.send": "Send",
+  "compose.sendNow": "Send now",
+  "compose.reschedule": "Reschedule",
+  "compose.replaceGone":
+    "This email already went out or changed. Nothing was sent.",
   "compose.sendConfirmTitle": "Send email",
   "compose.threadLeave": "New email",
   "compose.channelDraftUnavailable":
@@ -9304,6 +9369,8 @@ export const en = {
     "Created because this lead had no answer within its response time. Answer the lead, then mark the task done.",
   "tasks.origin.lead_qualify":
     "Created because this lead stayed open without a decision. Qualify the lead or close it.",
+  "tasks.origin.business_chat_reply":
+    "A customer sent a message to this business account.",
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
@@ -9667,6 +9734,7 @@ export const en = {
   "analytics.field.meeting_ahead": "Meeting ahead",
   "analytics.field.company_days_since_activity":
     "Days since the company’s last activity",
+  "analytics.field.single_contact": "Depends on a single contact",
   "analytics.field.owner_id": "Owner",
   "analytics.field.partner_company_id": "Partner company",
   "analytics.field.partner_sourced": "Partner-sourced",
@@ -13678,6 +13746,89 @@ export const en = {
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
   "connectors.provTelegram": "Telegram",
+  "connectors.business.retryEvents": "Retry failed events",
+  "connectors.business.retryResult_one":
+    "Queued {count} retained event for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.retryResult_other":
+    "Queued {count} retained events for another attempt. This does not recover events the provider never delivered.",
+  "connectors.business.setup": "Setup guide",
+  "connectors.business.webhookUrl": "Webhook URL",
+  "connectors.business.publicUrlMissing":
+    "Ask your operator to configure the public API address before subscribing the webhook.",
+  "connectors.business.metaTitle": "Finish WhatsApp setup in Meta",
+  "connectors.business.metaOpen": "Open the webhook settings in Meta",
+  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaNavigate":
+    "Select the app for this WhatsApp number. Open WhatsApp → Configuration → Webhook. In the use-case layout, open Connect on WhatsApp → Configuration.",
+  "connectors.business.metaPaste": "Paste these two values into Meta",
+  "connectors.business.callbackUrl": "Callback URL",
+  "connectors.business.copyCallback": "Copy callback URL",
+  "connectors.business.copyVerify": "Copy verify token",
+  "connectors.business.copyRemedy": "Select the value and copy it manually.",
+  "connectors.business.copiedField": "Copied {field}",
+  "connectors.business.callbackHelp":
+    "Meta sends message events to this address.",
+  "connectors.business.tokenHelp":
+    "Meta uses this token to verify the callback.",
+  "connectors.business.metaSave": "Click Verify and save in Meta.",
+  "connectors.business.metaFields": "Choose the messages to receive",
+  "connectors.business.metaSubscribe":
+    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
+  "connectors.business.metaConfirmAccount":
+    "Ask the Meta app admin to confirm the account subscription",
+  "connectors.business.metaAccountHelp":
+    "The app must subscribe to the WhatsApp Business Account that owns this number.",
+  "connectors.business.metaAdmin": "Instructions for the Meta app admin",
+  "connectors.business.metaAccountCheck":
+    "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",
+  "connectors.business.metaAccountDocs": "Meta account subscription reference",
+  "connectors.business.metaTest": "Test with a new message",
+  "connectors.business.metaTestHelp":
+    "From a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
+  "connectors.business.zaloSetup":
+    "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+  "connectors.business.testSetup":
+    "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
+  "connectors.business.historyLimit":
+    "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
+  "connectors.business.showVerifyToken": "Show verification token",
+  "connectors.business.replaceCredentials": "Replace credentials",
+  "connectors.business.replaceHelp":
+    "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.awaiting": "Awaiting first event",
+  "connectors.business.receiving": "Events received",
+  "connectors.business.attention": "Needs attention",
+  "connectors.business.permissionHelp":
+    "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
+  "connectors.business.processingError":
+    "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
+  "connectors.business.lastReceived": "Last event received {date}",
+  "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.business.whatsapp": "WhatsApp Business",
+  "connectors.business.zalo": "Zalo Official Account",
+  "connectors.business.connect": "Connect account",
+  "connectors.business.intro":
+    "Customer messages appear in History. Replies stay in the provider’s app.",
+  "connectors.business.empty":
+    "No account connected. Connect an account to receive customer messages.",
+  "connectors.business.connectHelp":
+    "Enter the account’s credentials and choose the team that reads its messages.",
+  "connectors.business.wabaId": "WhatsApp Business Account ID",
+  "connectors.business.phoneNumberId": "Phone number ID",
+  "connectors.business.phone": "Display phone number",
+  "connectors.business.oaId": "Official Account ID",
+  "connectors.business.appId": "App ID",
+  "connectors.business.name": "Account name",
+  "connectors.business.accessToken": "Access token",
+  "connectors.business.refreshToken": "Refresh token",
+  "connectors.business.appSecret": "App secret",
+  "connectors.business.oaSecretKey": "Official Account secret key",
+  "connectors.business.verifyToken": "Verify token",
+  "connectors.business.reauthHelp":
+    "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
+  "connectors.business.disconnectTitle": "Disconnect {name}?",
+  "connectors.business.disconnectHelp":
+    "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
   "connectors.telegramTitle": "Telegram bot",
   "connectors.telegramSub":
     "One bot receives and sends messages for the whole company.",
@@ -13705,21 +13856,24 @@ export const en = {
   "connectors.telegramConnectedAs": "Connected as @{username}.",
   "connectors.telegramConnectFailed": "Bot not connected",
 
+  "connectors.tgbiz.replyPermissionMissing":
+    "The bot cannot ask colleagues who wrote a forward. Allow replies in Telegram and approve the changed link again.",
+  "connectors.tgbiz.approveBeforeTest":
+    "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
-    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram.",
+    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Opens Telegram, then Settings, then Telegram Business, then Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
-    "The account then shows here as Waiting for approval. Nothing from it is captured until an admin approves it.",
+    "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusConnected": "Connected",
   "connectors.tgbiz.statusOff": "Switched off in Telegram",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -13735,12 +13889,12 @@ export const en = {
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",
   "connectors.tgbiz.visibilityWarning":
-    "This applies to messages the account captures after the change. Messages held before stay held.",
+    "Visibility changes apply to future messages. Earlier held messages stay held. Changing the reader team also moves access to this account’s held history.",
   "connectors.tgbiz.visibilityHeldHint":
     "Only the reader team can read a message.",
   "connectors.tgbiz.visibilitySharedHint":
     "A message follows the sharing of the contact it is filed on.",
-  "connectors.tgbiz.visibilityConfirm": "Change visibility",
+  "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
     "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
@@ -13771,10 +13925,13 @@ export const en = {
     "Leave empty to keep the events secret already saved.",
 
   // The team chat card on a deal or project.
-  "channelLink.identityReviewBody":
-    "Confirm this channel again to bind its permanent identity. Unlink it, then choose it from the channel list. Saved History stays on the record.",
+  "channelLink.confirmChannel": "Confirm channel",
+  "channelLink.confirmHelp":
+    "Confirm this channel to resume recaps. Saved History stays here.",
+  "channelLink.recapsPaused": "Recaps paused",
+  "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
-    "Teams supports incoming recaps in private channels. Use a standard channel to send CRM updates as the bot.",
+    "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
   "channelLink.chooseConversation": "Conversation to link",
   "channelLink.specificConversation":
     "Link one conversation in a shared channel",
@@ -13782,6 +13939,8 @@ export const en = {
   "channelLink.none": "No channel yet",
   "channelLink.noneSub":
     "A private channel keeps the team up to date on this record.",
+  "channelLink.createInTeams":
+    "Create the channel and manage its members in Teams, then link it here.",
   "channelLink.create": "Create a channel",
   "channelLink.linkExisting": "Link an existing channel",
   "channelLink.linkCta": "Link channel",
@@ -13802,9 +13961,9 @@ export const en = {
     "The card in the channel stays current at every level.",
   "channelLink.verbosityFailed": "Setting not saved",
   "channelLink.verbosity.everything": "Everything",
-  "channelLink.verbosity.important": "Important only",
+  "channelLink.verbosity.important": "Important changes",
   "channelLink.verbosity.milestones": "Milestones only",
-  "channelLink.verbosity.silent": "Silent (card only)",
+  "channelLink.verbosity.silent": "Overview card only",
   "channelLink.open": "Open {name} in the team chat",
   "channelLink.copy": "Copy channel link",
   "channelLink.copied": "Channel link copied",
@@ -13816,7 +13975,6 @@ export const en = {
     "{count} invited member was not added. Check the app’s audience in Dispact.",
   "channelLink.notAdded_other":
     "{count} invited members were not added. Check the app’s audience in Dispact.",
-  "channelLink.pausedBadge": "Paused",
   "channelLink.paused": "Channel paused",
   "channelLink.pausedBody":
     "The channel was archived, or the bot lost access to it. Nothing is posted until you unlink it and link another channel.",
@@ -15603,7 +15761,9 @@ export const en = {
   "audit.kind.capture_exclusion": "Capture exclusion",
   "audit.kind.capture_pending_counterparty": "New sender to review",
   "audit.kind.capture_personal_sweep": "Private mail cleanup",
+  "audit.kind.company_domain_disposition": "Company domain decision",
   "audit.kind.capture_settings": "Capture settings",
+  "audit.kind.chat_service": "Team messaging service",
   "audit.kind.chat_link": "Chat link",
   "audit.kind.commission": "Commission",
   "audit.kind.communication_instruction": "Communication instruction",
@@ -15940,7 +16100,7 @@ export const en = {
   "settings.part.integrations.contact": "Contact data",
   "settings.part.integrations.accounting": "Accounting",
   "settings.part.integrations.webhooks": "Webhooks",
-  "settings.part.integrations.telegram": "Messaging providers",
+  "settings.part.integrations.telegram": "Messaging accounts",
   "settings.part.integrations.sharedMailboxes": "Shared mailboxes",
   "sharedMailboxes.title": "Shared mailboxes",
   "sharedMailboxes.intro":
@@ -15958,7 +16118,7 @@ export const en = {
   "sharedMailboxes.address": "Mailbox address",
   "sharedMailboxes.readerTeam": "Team that reads it",
   "sharedMailboxes.readerTeamPlaceholder": "Choose a team",
-  "sharedMailboxes.visibility": "Mail visibility",
+  "sharedMailboxes.visibility": "Message visibility",
   "sharedMailboxes.visibilityHeld": "Held",
   "sharedMailboxes.visibilityShared": "Shared",
   "sharedMailboxes.visibilityHeldHint":
@@ -18433,16 +18593,24 @@ export const en = {
   "account.pictureEdit": "Edit profile picture",
   "account.pictureSaved": "Picture saved",
   "account.pictureRemoved": "Picture removed",
-  "account.chatWhatsapp": "WhatsApp account",
-  "account.chatTelegram": "Telegram account",
-  "account.chatZalo": "Zalo account",
+  "account.chatWhatsapp": "Your WhatsApp account",
+  "account.chatTelegram": "Your Telegram account",
+  "account.chatZalo": "Your Zalo account",
+  "account.chatGroup": "Verify your chat accounts for forwarding",
+  "account.chatGroupHelp":
+    "When you forward a customer message to a company WhatsApp, Telegram or Zalo account, Margince needs to know the forward came from you. Confirm each of your own accounts once with a code. Margince then files the forwarded message for the customer. Confirming an account does not connect it to Margince or sync its chats.",
+  "account.chatAdminLink":
+    "Administrators set up the company accounts (WhatsApp Business, Telegram Business and Zalo Official Account) under Settings → Integrations → Messaging accounts.",
+  "account.chatAdminOpen": "Open Messaging accounts",
+  "account.chatZaloSubmissionHelp":
+    "Messages you send to the company OA are treated as customer submissions. Answer the author question with a customer contact card.",
   "account.chatHelp":
-    "Confirm your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
+    "Confirm that you forward from your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":
     "Send this code as a message from your {network} account to a company {network} account within 10 minutes: {code}",
   "account.chatWaiting":
     "A code is waiting. Send it from your {network} account to a company {network} account, or start again for a new one.",
-  "account.chatConfirmed": "Confirmed: {account}",
+  "account.chatConfirmed": "Confirmed for forwarding: {account}",
   "account.chatConfirm": "Confirm with a code",
   "account.chatRemove": "Remove",
   "account.chatRemoved": "Account removed",
@@ -19779,8 +19947,6 @@ export const en = {
   "webhooks.event.deal.restored.when": "An archived deal is brought back.",
   "webhooks.event.deal.merged.label": "Deals merged",
   "webhooks.event.deal.merged.when": "Two deals are merged into one.",
-  "webhooks.event.deal.erased.label": "Deal erased",
-  "webhooks.event.deal.erased.when": "A deal is erased for good.",
   "webhooks.eventGroup.offers": "Offers",
   "webhooks.event.offer.updated.label": "Draft offer edited",
   "webhooks.event.offer.updated.when":
@@ -19854,8 +20020,6 @@ export const en = {
   "webhooks.event.company.restored.label": "Company restored",
   "webhooks.event.company.restored.when":
     "An archived company is brought back.",
-  "webhooks.event.company.erased.label": "Company erased",
-  "webhooks.event.company.erased.when": "A company is erased for good.",
   "webhooks.eventGroup.leads": "Leads",
   "webhooks.event.lead.created.label": "Lead created",
   "webhooks.event.lead.created.when":
@@ -20856,7 +21020,7 @@ export const en = {
   "standing.ofOpen_other": "of {count} open",
   "standing.open_one": "{count} open",
   "standing.open_other": "{count} open",
-  "contact.standing.dim.exchange": "Exchange",
+  "contact.standing.dim.exchange": "Shared exchange",
   "contact.standing.dim.exchangeValue": "{in} in · {out} out",
   "contact.standing.dim.window": "Last 90 days",
   "contact.standing.dim.reach": "Reach",
@@ -21700,36 +21864,31 @@ export const en = {
   "release.skewVersions": "app {app} · server {server}",
   "release.skewReload": "Reload",
 
-  // The queue behind "send later". Every sentence here is addressed to ONE
-  // contact: the list is the sender's own, so there is no "a teammate scheduled
-  // this" reading to write for.
+  // The queue behind "send later". Every sentence is addressed to one contact,
+  // because the list is the sender's own.
   //
-  // The verb is "withdraw", not "delete" or "cancel". Nothing was transmitted
-  // and nothing reaches the timeline, so there is no send to cancel and no
-  // record to delete — the rep is taking a message back before it goes, and
-  // "withdraw" is the only one of the three that says so.
+  // The verb is "delete": an unsent email has no send to cancel. The page and
+  // the dialog use that one word so "withdraw" never reads as a second action.
   "nav.scheduled": "Scheduled messages",
   "sched.sub": "Only you can see these messages.",
   "sched.empty": "No messages scheduled.",
   "sched.write": "Write a message",
   "sched.writeHow": "Open a contact and choose Email.",
-  "sched.group.held": "Held for your action",
-  "sched.group.waiting": "Scheduled",
-  "sched.group.waitingEmpty": "No messages scheduled.",
   "sched.status.scheduled": "Scheduled",
   // "Released" is the wire's word for the step between waiting and sent: the
   // activity and the delivery exist and the provider has not answered yet. To a
   // rep that is a message on its way out, and there is nothing left to do to it.
   "sched.status.released": "Sending",
   "sched.status.sent": "Sent",
-  "sched.status.cancelled": "Withdrawn",
+  "sched.status.cancelled": "Deleted",
+  "sched.status.parked": "Not delivered",
   "sched.status.held": "Held",
   "sched.held.consentWithdrawn":
     "A recipient withdrew their consent after you scheduled this. It will not send until you write to them under a purpose they have agreed to.",
   "sched.held.senderInactive":
     "Your seat or mailbox changed after you scheduled this, so it cannot be sent as you.",
   "sched.held.missedWindow":
-    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or withdraw it.",
+    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or delete it.",
   "sched.held.timerExhausted":
     "The send job ran out of attempts. Reschedule it to retry.",
   "sched.held.passportRevoked":
@@ -21752,49 +21911,60 @@ export const en = {
   "sched.move": "Reschedule",
   "sched.moveToDay": "New day for “{subject}”",
   "sched.moveToTime": "New time for “{subject}”",
-  "sched.moveSave": "Move message",
-  "sched.withdraw": "Withdraw",
-  "sched.withdrawTitle": "Withdraw this message?",
-  "sched.withdrawBody":
-    "“{subject}” will not be sent, and nothing reaches the timeline. Sending it later means writing it again.",
-  "sched.withdrawConfirm": "Withdraw message",
+  "sched.moveSave": "Reschedule",
+  "sched.delete": "Delete",
+  "sched.deleteTitle": "Delete scheduled email?",
+  "sched.deleteBody": "This email won’t be sent.",
+  "sched.deleteConfirm": "Delete email",
   "sched.skewTitle": "List out of date",
   "sched.skew":
-    "The message was already sent, withdrawn or moved. Reload the list.",
+    "The message was already sent, deleted or moved. Reload the list.",
   "sched.writeFailed": "Change not saved",
   "sched.reload": "Reload",
   "sched.view": "Show",
-  "sched.view.all": "All",
-  "sched.view.held": "Held",
-  "sched.view.today": "Today",
+  "sched.view.upcoming": "Upcoming",
+  "sched.view.attention": "Needs attention",
+  "sched.view.history": "History",
+  "sched.empty.upcoming": "No messages scheduled.",
+  "sched.empty.attention": "Nothing needs your attention.",
+  "sched.empty.history": "Nothing sent or deleted yet.",
   "sched.next": "Next message goes out in {countdown}.",
   "sched.nextBadge": "Next",
-  "sched.todayEmpty": "Nothing goes out today.",
   "sched.day.today": "Today",
   "sched.day.tomorrow": "Tomorrow",
-  "sched.group.closedCount_one": "Sent or withdrawn ({count})",
-  "sched.group.closedCount_other": "Sent or withdrawn ({count})",
   "sched.moved": "Message moved to {when}",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.edit": "Edit",
   "sched.editFor": "Edit: {subject}",
-  "sched.withdrawFor": "Withdraw: {subject}",
+  "sched.deleteFor": "Delete: {subject}",
   "sched.editRefused.operatorReason":
-    "Not editable: an edit would drop the reason you gave when scheduling it. Withdraw the message and schedule a new one.",
+    "Not editable: an edit would drop the reason you gave when scheduling it. Delete the message and schedule a new one.",
   "sched.editRefused.title": "Message not editable",
   "sched.editRefused.files_one":
-    "{count} attached file can no longer be sent. Withdraw the message and schedule a new one.",
+    "{count} attached file can no longer be sent. Delete the message and schedule a new one.",
   "sched.editRefused.files_other":
-    "{count} attached files can no longer be sent. Withdraw the message and schedule a new one.",
+    "{count} attached files can no longer be sent. Delete the message and schedule a new one.",
   "sched.editStale.title": "Message changed",
   "sched.editStale.body":
-    "It was sent, withdrawn, changed or removed after the list was loaded.",
+    "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
+  "sched.scheduledFor": "Scheduled for {when}",
+  "sched.sentAt": "Sent {when}",
+  "sched.openSent": "Open sent copy",
+  "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
+  "sched.parked": "Delivery failed: {outcome}",
+  "sched.parkedNoReason": "Delivery failed. The message did not leave.",
+  "sched.retryNote":
+    "Rescheduling only runs the same check again. The problem above still needs fixing.",
+  "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.openQueue": "Open scheduled messages",
+  "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
-  "outbox.nameHeld": "Scheduled messages, {waiting} waiting, {held} held",
+  "outbox.nameHeld":
+    "Scheduled messages, {waiting} waiting, {held} needing attention",
   // Projects — the body of work a deal is about. It starts during the deal,
   // in the initiative phase, and outlives close-won; this namespace is every
   // word the list, the page and the deal form's picker say about one.
@@ -22935,7 +23105,7 @@ export const en = {
   "worklist.verb.meetingReading": "Loading meeting…",
   "worklist.verb.meetingWhatHappened": "What happened",
   "worklist.verb.meetingBodyHint":
-    "Discussion and next steps. Calendar notes can be edited here.",
+    "Discussion and next steps. Notes stay inside Margince.",
   "worklist.verb.meetingHeld": "It happened",
   "worklist.verb.meetingNoShow": "No-show",
   "worklist.verb.meetingCanceled": "Did not happen",
@@ -22950,8 +23120,17 @@ export const en = {
   "worklist.verb.meetingCanceledFor": "Did not happen: {subject}",
   "worklist.verb.meetingCancelInCalendar":
     "The calendar invitation keeps this meeting. Cancel it through the invitation.",
+  "meeting.transcripts": "Notes and transcripts",
+  "meeting.readOnly":
+    "You can read this meeting, but your access does not allow editing it.",
+  "meeting.transcriptText": "Transcript text",
+  "meeting.transcriptFileRetry":
+    "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
+  "meeting.internalNotes": "Internal meeting notes",
+  "meeting.internalNotesHelp":
+    "Anyone who can read the content of this meeting can read these notes. They are not added to the calendar invitation.",
   "worklist.verb.meetingCalendarManaged":
-    "The calendar invitation keeps the subject, notes and date. Only the outcome is saved here.",
+    "The title and date follow the calendar invitation. Notes stay inside Margince.",
   "worklist.verb.retry": "Run again",
   "worklist.verb.retryStarted": "Rerunning rule…",
   "worklist.verb.retryFailed": "Rule was not rerun. Retry.",
@@ -24472,6 +24651,18 @@ export const en = {
   "scheduling.pause": "Pause bookings",
   "record.details.showEmpty_one": "Show {count} empty field",
   "record.details.showEmpty_other": "Show {count} empty fields",
+  "worklist.businessReply.account": "{provider} · {account}",
+  "worklist.businessReply.history": "Open conversation in History",
+  "worklist.businessReply.native": "Open in {provider}",
+  "worklist.businessReply.title": "Reply to {customer}",
+  "contact.channel.clearConversation": "Show all History",
+  "contact.channel.telegramId": "Telegram user ID",
+  "contact.channel.telegramUsername": "Telegram username",
+  "contact.channel.whatsappId": "WhatsApp ID",
+  "contact.channel.whatsappScopedId": "WhatsApp business-scoped user ID",
+  "contact.channel.whatsappAccount": "WhatsApp Business Account ID",
+  "contact.channel.zaloId": "Zalo user ID",
+  "contact.channel.zaloAccount": "Zalo Official Account ID",
   "contact.handles.more_one": "+{count} more",
   "contact.handles.more_other": "+{count} more",
   "contact.handles.fewer": "Show fewer",
@@ -24584,7 +24775,7 @@ export const en = {
     "The project is on day {day} of {total}, and no task is overdue.",
   "contact.verdict.nothingOwed": "Nothing is owed on either side.",
   "contact.verdict.noExchange":
-    "No exchange with this contact is recorded yet.",
+    "No exchange with this contact is shared with everyone yet.",
   "contactCase.title": "Possible duplicates",
   "contactCase.intro":
     "Tick the contacts that are the same person. Then choose which one stays and who owns it.",
@@ -25394,13 +25585,6 @@ export const en = {
   "messenger.signingSecret": "Signing secret",
   "messenger.signingSecretHint":
     "Copy the app signing secret from Slack’s Basic Information page for channel sync. Re-enter it when replacing the app credentials. Personal Messenger consent is separate.",
-  "messenger.writeOutcome": "Write outcome",
-  "messenger.shareOutcome": "Share outcome",
-  "messenger.outcomeDestination": "Choose destination",
-  "messenger.outcomePrivacy":
-    "Write the outcome you want to share. The private conversation and its links stay out of CRM History.",
-  "messenger.outcomeAudience":
-    "This saves a CRM note. Members who can read the destination record can read the note. If that record sends CRM updates to a linked channel, the note may also be summarized there. Check the destination and your text before saving.",
   "messenger.dispactConsent":
     "Connect with a personal token from your own Dispact account.",
   "messenger.dispactTokenTitle": "Connect your Dispact account",
@@ -25410,12 +25594,7 @@ export const en = {
   "messenger.dispactOpen": "Open Dispact",
   "messenger.loadLater": "Load later replies",
   "messenger.verb": "Messenger",
-  "messenger.provider": "Messaging provider",
 
-  "messenger.channels": "Channels",
-  "messenger.people": "People",
-
-  "messenger.change": "Change conversation",
   "messenger.needsConsent": "Connect your account to send as yourself.",
   "messenger.unavailable":
     "This provider is not available. Ask a company administrator to set it up.",
@@ -25424,31 +25603,51 @@ export const en = {
   "messenger.sendProblem": "Your message could not be confirmed",
   "messenger.failed": "The message was not sent. Your draft is still here.",
   "messenger.checkDelivery":
-    "Delivery is unconfirmed. Check the receipt before sending again.",
-  "messenger.checkReceipt": "Check receipt",
-  "messenger.accepted": "Accepted by provider",
+    "Check the conversation before sending again. The message may already be there.",
+  "messenger.checkReceipt": "Check send status",
+  "messenger.sent": "Sent",
+  "messenger.accepted": "Sent to the messaging app",
   "messenger.send": "Send",
-  "messenger.openedFrom": "Opened from {name}",
-  "messenger.private":
-    "Private messages stay out of CRM History unless you share an outcome.",
-  "messenger.audience": "Recipients: {names}",
   "messenger.audienceUnknown":
     "The full audience cannot be verified. Sending is unavailable.",
   "messenger.loadEarlier": "Load earlier messages",
   "messenger.newMessages": "Jump to latest messages",
   "messenger.empty": "No messages in this conversation yet.",
+  "messenger.incompleteContent":
+    "Some content or attachment contents were not read.",
+  "messenger.openSource": "Open in messaging app",
+  "messenger.replyCount_one": "View reply ({count}+)",
+  "messenger.replyCount_other": "View replies ({count}+)",
+  "messenger.serviceTitle": "Team messaging service",
+  "messenger.oneService":
+    "Use one service for your company: Dispact, Slack or Teams. Messenger and channel links use the same service.",
+  "messenger.chooseService":
+    "An administrator selects the service below. Messenger and channel links then use that choice.",
+  "messenger.serviceConflict":
+    "Older connections to several services remain. Confirm the service to keep; the other accounts and channel links will be disconnected.",
+  "messenger.switchService": "Change service",
+  "messenger.disconnectService": "Disconnect service",
+  "messenger.switchServiceBody":
+    "Use {name} for your company. Other shared connections and personal accounts will be disconnected, and their channel links will end. History stays. Link channels again from their records and connect personal accounts to this service.",
+  "channelInstall.downloadSlack": "Download Slack app setup",
+  "messenger.useService": "Use this service",
   "messenger.reply": "Reply in thread",
   "messenger.back": "Back to conversation",
   "messenger.deleted": "Message deleted",
   "messenger.edited": "Edited",
+  "messenger.failureAccess":
+    "Check your access in the messaging app. An admin may need to renew app consent.",
+  "messenger.slackPlan":
+    "The Slack app type sets how often Messenger can read messages, even without a shared bot.",
+  "messenger.chooseSlackPlan": "Choose the Slack app type",
+  "messenger.disconnectServiceBody":
+    "Disconnect this service and its personal accounts, and end its channel links. History stays. Choose a service before connecting again.",
   "messenger.loading": "Loading conversation…",
   "messenger.loadProblem": "Conversation unavailable",
-  "messenger.searchPeople": "Find people",
-  "messenger.openPeople": "Open conversation",
   "messenger.more": "Load more",
 
   "messenger.connect": "Connect my account",
-  "messenger.settings": "Messaging provider settings",
+  "messenger.settings": "Messenger sign-in",
   "messenger.connectProblem": "Account connection could not start",
   "oauthApp.slack.title": "Slack app",
   "oauthApp.slack.sub": "The app behind native Slack messaging.",
@@ -25457,7 +25656,7 @@ export const en = {
   "oauthApp.slack.clientIdPlaceholder": "Slack client ID",
   "oauthApp.slack.removeConfirmTitle": "Remove the Slack app?",
   "oauthApp.slack.removeConfirmBody":
-    "Participant accounts need this app to connect and renew consent.",
+    "This app is required to connect Slack accounts and renew access.",
   "oauthApp.slack.save": "Save Slack app",
   "oauthApp.slack.removeSecret": "The stored app secret is deleted.",
   "oauthApp.slack.removeUsedBy":
@@ -25480,7 +25679,7 @@ export const en = {
   "oauthApp.drawer.slack.step1Link": "Open Slack app console",
   "oauthApp.drawer.slack.scopesTitle": "Allow participant messaging",
   "oauthApp.drawer.slack.scopesBody":
-    "Under “OAuth & Permissions”, configure the participant scopes shown in Messaging providers. Each person grants access with Connect my account.",
+    "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
   "oauthApp.redirect.messenger_connect": "Messenger account",
@@ -25488,45 +25687,45 @@ export const en = {
   "messenger.disconnectTitle": "Disconnect this messaging account?",
   "messenger.disconnectBody":
     "Messenger stops reading and sending through your account. Existing provider conversations remain with their participants.",
-  "messenger.myAccounts": "My messaging accounts",
+  "messenger.teamGroupAnswer":
+    "One service for your company. Messenger and channel links use it. Its shared setup follows the choice.",
+  "messenger.customerGroup": "Customer messaging",
+  "messenger.customerGroupAnswer":
+    "The business accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.serviceChoice": "Company service",
+  "messenger.signInTitle": "Messenger sign-in",
+  "messenger.signInHelp":
+    "Signing in authorizes Messenger to read and send messages as you through the service your company chose. Company setup stays under Settings → Integrations.",
+  "messenger.signInNoService":
+    "Your company has not chosen a messaging service yet. An administrator chooses it under Settings → Integrations → Messaging accounts.",
+  "messenger.companySetup": "Company messaging setup",
   "messenger.apps": "Messaging apps",
   "messenger.setupDetails": "Account setup details",
-  "messenger.appReady": "The app is configured for participant consent.",
+  "messenger.appReady": "Ready to connect accounts.",
   "messenger.appMissing":
-    "An administrator needs to complete app setup before accounts can connect.",
+    "An administrator must finish setting up the app first.",
   "messenger.participantScopes": "Required participant permissions",
   "messenger.teamsTenant":
-    "Pin the Microsoft app to your directory ID and grant the listed delegated permissions in Entra.",
+    "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
   "messenger.editDraft": "Edit draft",
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",
   "messenger.newAttemptWarning":
-    "Check the conversation for your previous message. A new send may duplicate it. Your text stays here for editing.",
-  "messenger.refresh": "Refresh messages",
-  "messenger.team": "Record team",
+    "Check the conversation first. Sending again may create a duplicate.",
   "messenger.noTeam":
     "No owner or team assignments on this record yet. Choose people or a channel.",
-  "messenger.teamUnresolved":
-    "The full team needs review. Choose people explicitly or resolve the assignments before messaging everyone.",
-  "messenger.groupLimit":
-    "This provider can open a group with up to {limit} recipients. Choose a channel or fewer people.",
-  "messenger.messageTeam": "Message the record team",
-  "messenger.matched": "Matched account",
-  "messenger.you": "You",
-  "messenger.inactive": "Inactive assignment",
-  "messenger.unresolved": "Account not matched",
   "messenger.failureReconnect":
     "Reconnect the account before sending again. Your draft is kept.",
   "messenger.failureUnavailable":
-    "This conversation is unavailable. Choose another destination. Your draft is kept.",
+    "This conversation is unavailable. Your draft is still here.",
   "messenger.failureReview":
-    "Review the recipients and message. The provider rejected this send.",
+    "The messaging app rejected the message. Check the recipients and message.",
   "messenger.failureUnsupported":
-    "This provider cannot send to the selected destination.",
+    "The messaging app cannot send to this conversation.",
   "messenger.failureAuthorization":
-    "Your access changed before sending. Reopen the conversation and review the recipients.",
+    "Your access changed. Reopen the conversation and review who can read it.",
   "messenger.failureRate":
-    "The provider asked Margince to wait. Your draft is kept.",
+    "The messaging app is limiting sends. Your draft is still here.",
   "messenger.retryAfter": "You can send again after {at}.",
   "messenger.audienceCount_one": "{count} member",
   "messenger.audienceCount_other": "{count} members",
@@ -25540,75 +25739,78 @@ export const en = {
   "messenger.externalMember": "External account",
   "messenger.inactiveMember": "Inactive account",
   "messenger.accountMenu": "Messaging account",
-  "channelLink.messageDetail": "Message detail",
-  "channelLink.detailHelp":
-    "Both options preserve conditions, dates and open questions. Full adds context.",
   "channelLink.detailBrief": "Brief",
   "channelLink.detailFull": "Full",
-  "channelLink.coverageThrough":
-    "Conversation discovery checked through {at}. Pending recaps are listed below.",
-  "channelLink.notificationsDelayed": "Channel notifications need recovery",
+  "channelLink.coverageThrough": "Channel checked through {at}.",
+  "channelLink.syncDetails": "Sync details",
+  "channelLink.notificationsDelayed": "Channel updates are delayed",
   "channelLink.notificationsPolling":
-    "Periodic source checks continue. New messages may take longer to appear while the connection recovers.",
-  "channelLink.coverageWaiting":
-    "Source coverage has not been confirmed. Earlier conversations are included only when history was requested.",
+    "Margince still checks the channel for new messages.",
   "channelLink.conversationQueue":
-    "Recaps pending: {pending}. Conversations needing another attempt: {failed}.",
+    "Recaps waiting ({pending}). Conversations to check again ({failed}).",
   "channelLink.syncNeedsAttention": "Some channel updates are waiting",
   "channelLink.outboundQueue_one": "CRM updates waiting to be sent: {count}.",
   "channelLink.outboundQueue_other": "CRM updates waiting to be sent: {count}.",
-  "channelLink.deliveryUnconfirmed": "Channel delivery is unconfirmed",
+  "channelLink.deliveryUnconfirmed": "Unconfirmed CRM posts",
   "channelLink.deliveryUnconfirmedHelp":
-    "A provider did not confirm delivery. Margince will not automatically resend this post. Open the channel to check what arrived.",
+    "Open the channel to see which posts arrived. These posts are never resent automatically.",
   "channelLink.sourceIncomplete":
-    "An update is waiting because the complete source message is unavailable. Other eligible updates can continue. Check the original activity and its capture status.",
-  "channelLink.sourceTooLong":
-    "A conversation exceeds the complete-read limit. It has not been summarized in part. Other conversations continue syncing.",
+    "Check the original activity. Margince needs the full message to post this update.",
+  "channelLink.sourceTooLong": "This conversation is too long to summarize.",
   "channelLink.summaryWaiting":
-    "A summary is waiting for the configured AI model. Its source has not been marked as summarized.",
+    "The AI model is unavailable. The recap is still queued.",
   "channelLink.providerWaiting":
-    "The provider asked Margince to wait. Sync will resume after its retry window.",
+    "Sync will resume when the messaging app allows it.",
   "channelLink.sourceAccessLost":
-    "Margince cannot currently read the linked source. Check the app installation and channel membership.",
+    "Check whether the shared bot is still in the channel and has access.",
   "channelLink.sourceChanged":
-    "The source changed during processing. Margince will read it again before saving a recap.",
+    "The conversation changed. Margince will read it again.",
   "channelLink.sourceUnavailable":
-    "A complete source read is temporarily unavailable. Existing recaps are kept and the conversation will be checked again.",
+    "Margince could not read the full conversation. It will try again.",
+  "timeline.chatSummary.connectSource": "Connect Messenger to open the source",
+  "timeline.chatSummary.sourceNoAccess":
+    "You no longer have access to the original message.",
+  "timeline.chatSummary.sourceMissing": "The original message is unavailable.",
   "timeline.chatSummary.sourceCheck": "Check source access",
   "timeline.chatSummary.sourceChecking": "Checking source access…",
   "timeline.chatSummary.sourceUnavailable":
     "Source access could not be verified.",
-  "channelEnded.title": "Sync ended {at}",
-  "channelEnded.retention":
-    "Eligible History remains under its existing access and retention rules. No channel changes after the last coverage time are reflected here.",
-  "channelEnded.read": "Channel coverage through {at}.",
-  "channelEnded.noRead": "No successful channel coverage was recorded.",
-  "channelEnded.posted": "Last confirmed CRM update: {at}.",
-  "channelEnded.noPost": "No confirmed CRM update was recorded.",
-  "channelEnded.copies":
-    "Provider update messages retained: {retained}. Messages confirmed rewritten without withdrawn content: {redacted}. This does not confirm removal of other copies.",
-  "channelEnded.action":
-    "Provider-side review is needed: {withdrawals} unverified withdrawals and {unknown} unconfirmed deliveries. Check the channel before taking further action.",
-  "channelPreview.title": "Review channel delivery",
+  "channelEnded.endedAt": "Sync ended on {at}.",
+  "channelEnded.retained_one": "{count} CRM post kept in the channel",
+  "channelEnded.retained_other": "{count} CRM posts kept in the channel",
+  "channelEnded.redacted_one": "{count} CRM post edited to remove content",
+  "channelEnded.redacted_other": "{count} CRM posts edited to remove content",
+  "channelEnded.checkRemovals":
+    "Check whether withdrawn content is still in the channel.",
+  "channelEnded.checkDeliveries": "Check which CRM posts arrived.",
+  "channelEnded.otherCopies": "Other copies may still show the old content.",
+  "channelEnded.title": "Channel sync ended",
+  "channelEnded.retention": "Look for earlier recaps in History.",
+  "channelEnded.read": "Last channel check on {at}.",
+  "channelEnded.noRead": "No channel check completed.",
+  "channelEnded.posted": "Last confirmed CRM post on {at}.",
+  "channelEnded.checkPosts": "Check earlier CRM posts",
+  "channelEnded.checkPreviousPosts":
+    "Check posts from the last {provider} channel",
+  "channelPreview.dispactReconnect":
+    "Reconnect the shared Dispact bot with permission to read channel members.",
+  "channelPreview.dispactAskAdmin":
+    "Ask your admin to reconnect the shared Dispact bot with permission to read channel members.",
+  "channelPreview.dispactSettings": "Open Dispact integration settings",
+  "channelPreview.title": "Preview and enable posts",
   "channelPreview.enable": "Enable CRM updates",
-  "channelPreview.help":
-    "Review who can read this channel and what Margince will post before enabling automatic delivery.",
   "channelPreview.loading": "Checking audience and outgoing content…",
   "channelPreview.thread": "Updates will go into the selected thread.",
   "channelPreview.channel": "Updates will go into this channel.",
-  "channelPreview.audience": "Current human audience",
+  "channelPreview.audience": "Who can read this now",
   "channelPreview.settings":
     "Frequency: {frequency}. Message detail: {detail}.",
-  "channelPreview.scope":
-    "Only eligible record updates and content every channel member may read are shared. Private exchanges and restricted content are excluded.",
   "channelPreview.overview": "Current overview card",
-  "channelPreview.updates": "Eligible queued updates",
+  "channelPreview.updates": "Updates ready to post",
   "channelPreview.noUpdates":
-    "There are no eligible updates queued. Enabling delivery starts with future changes; it does not replay earlier history.",
+    "No updates ready to post. Turning on CRM posts will share future changes.",
   "channelPreview.excluded":
-    "Some queued updates are excluded from this preview because they cannot be shared with the complete audience.",
-  "channelPreview.recheck":
-    "Margince checks audience and access again before every delivery. The preview does not send a message.",
+    "Some updates are hidden because not everyone in the channel can read them.",
   "channelHandoff.title": "Review delivery handoff",
   "channelHandoff.noOutgoing":
     "Automatic CRM posts are off or unavailable for this channel. Starting delivery does not turn them on.",
@@ -25629,17 +25831,16 @@ export const en = {
   "channelHandoff.target": "Project target: {at}.",
   "channelHandoff.noTarget": "No project target date is recorded.",
   "channelHandoff.promises": "Open project commitments and dates",
-  "channelHandoff.noPromises":
-    "No readable open project commitments were returned.",
-  "channelHandoff.partial": "Some handoff information is withheld",
+  "channelHandoff.noPromises": "No open commitments you can see.",
+  "channelHandoff.partial": "Limited handoff view",
   "channelHandoff.omitted":
-    "Your permissions exclude some sections. A missing section does not mean there is nothing outstanding.",
+    "Some handoff details need more access. More work may still be open.",
   "channelHandoff.gaps": "Gaps to resolve at handoff",
   "channelInstall.slackHistoryProfile":
     "Channel sync needs Slack’s standard history limits, available to Marketplace-approved apps and internal apps. With the one-request-per-minute limit, complete thread verification stays paused; use an eligible app profile.",
   "channelLink.outboundNeedsAttention": "CRM sharing needs attention",
   "channelLink.audienceNeedsReview":
-    "The channel audience could not be cleared for this record. Automatic sharing is paused. Review channel members and their record access, then use Manage to review delivery again.",
+    "CRM posts are paused. Check who can read the channel and the record, then review posting in Manage.",
   "timeline.filters.chatProvider": "Channel recap source",
   "timeline.filters.allProviders": "All sources",
   "timeline.filters.providerOmitsLimited":

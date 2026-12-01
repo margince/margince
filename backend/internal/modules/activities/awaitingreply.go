@@ -261,6 +261,13 @@ const (
 // thread key is chosen by the sender, so a later message counts only when
 // filed under the same record. Id order only picks which of our two mails waits.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
+	// A chat message statement gates its later rows inline, so a second use of
+	// that gate would plan it twice. A meeting answers mail, not a chat.
+	answeredByMeeting := ""
+	if kinds == mailKinds {
+		answeredByMeeting = `
+	   AND NOT ` + acceptedMeetingAnswerSQL(laterContent)
+	}
 	return `(a.kind IN (` + kinds + `)
 	   AND a.direction = 'outbound'
 	   AND a.archived_at IS NULL
@@ -283,7 +290,48 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                                    JOIN activity_link sent ON sent.activity_id = a.id
 	                                   WHERE heard.activity_id = later.id
 	                                     AND (heard.contact_id = sent.contact_id
-	                                       OR heard.company_id = sent.company_id))))`
+	                                       OR heard.company_id = sent.company_id)))` + answeredByMeeting + `)`
+}
+
+// acceptedMeetingAnswerSQL is true when every contact the mail on alias a was
+// addressed to has accepted a later meeting that is not called off. Accepting
+// answers the mail as a reply does, so every reader of awaitingTheirAnswerSQL
+// clears "waiting for them" together. An addressee is a contact the To line
+// or counterparty names. Captured mail is linked under every participant, so
+// a contact only copied in answers nothing. The mail keeps waiting while any
+// addressee has not accepted.
+func acceptedMeetingAnswerSQL(laterContent string) string {
+	return `(EXISTS (SELECT 1 FROM activity_link sent
+	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
+	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + `)
+	  AND NOT EXISTS (SELECT 1 FROM activity_link sent
+	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
+	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + `
+	      AND NOT ` + contactAcceptedMeetingSQL("sent.contact_id", laterContent) + `))`
+}
+
+// contactAcceptedMeetingSQL is true when the contact accepted a meeting that
+// is not called off and comes after the mail on alias a. laterContent gates the
+// meeting's content.
+func contactAcceptedMeetingSQL(contact, laterContent string) string {
+	return `EXISTS (SELECT 1 FROM activity_participant guest
+	    JOIN activity later ON later.id = guest.activity_id
+	   WHERE guest.contact_id = ` + contact + ` AND guest.role = 'attendee' AND guest.response = 'accepted'
+	     AND later.kind = 'meeting' AND later.archived_at IS NULL
+	     AND ` + relstrength.MeetingNotCalledOffSQL("later") + `
+	     AND ` + auth.ParticipantStandsSQL("guest", "later") + `
+	     AND (later.occurred_at, later.id) > (a.occurred_at, a.id)
+	     AND ` + laterContent + `)`
+}
+
+// answerNeedSQL names the activities a waiting-for-them statement reads: the
+// candidates, their threads and the meetings their contacts accepted.
+func answerNeedSQL(candidates string) string {
+	return threadNeedSQL(candidates) + `
+	 UNION SELECT guest.activity_id FROM ` + candidates + ` c
+	   JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
+	   JOIN activity_participant guest ON guest.contact_id = sent.contact_id
+	    AND guest.role = 'attendee' AND guest.response = 'accepted'`
 }
 
 // sentByReaderSQL is true when the reader sent the mail on alias a. Sent and
@@ -318,7 +366,7 @@ func awaitingCandidatesSQL(asOf, sentByReader, window string) string {
 // Each arm keeps only terms the statement's own test also holds. A contact's
 // history is read once, from its earliest candidate, not once per mail.
 func awaitingNeedSQL() string {
-	return threadNeedSQL(followUpCandidates) + `
+	return answerNeedSQL(followUpCandidates) + `
 	 UNION SELECT later.id FROM (
 	        SELECT sent.contact_id, min(c.occurred_at) AS since
 	          FROM ` + followUpCandidates + ` c

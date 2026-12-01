@@ -93,7 +93,7 @@ func TestTheReapDestroysAnOrphansBytesAndRetiresItsKey(t *testing.T) {
 	orphanedObject(t, e, blob, key)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -113,7 +113,7 @@ func TestAnObjectTheStoreWillNotDeleteStaysInTheLedger(t *testing.T) {
 	orphanedObject(t, e, blob, key)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v — one key that will not delete must not stop the pass", err)
 	}
 
@@ -182,7 +182,7 @@ func TestTheSweepCollectsAnOrphanOfEveryDeclaredKind(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -222,7 +222,7 @@ func TestAKeyStillInsideItsGracePeriodSurvivesAPass(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -262,7 +262,7 @@ func TestAReferencedObjectOfEveryKindSurvivesTheSweep(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -352,7 +352,7 @@ func TestEveryReferenceCheckRefusesASeatAndAnswersNothingForNoKeys(t *testing.T)
 		t.Fatal("no owners are registered, so this test asserts nothing about any of them")
 	}
 	seat := e.As(e.Rep1, nil, integration.AdminPerms)
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS),
+	system := principal.SystemActing(context.Background(),
 		"stored_object_reap_worker")
 
 	for kind, check := range owners {
@@ -451,7 +451,7 @@ func TestAReferenceCheckThatCannotReachTheDatabaseSaysSoWithoutTheStatement(t *t
 	// Nothing about the ledger is mocked: the failure is the real one a lost database
 	// produces.
 	stopped, cancel := context.WithCancel(principal.SystemActing(
-		principal.WithWorkspaceID(context.Background(), e.WS), "stored_object_reap_worker"))
+		context.Background(), "stored_object_reap_worker"))
 	cancel()
 
 	for kind, check := range owners {
@@ -491,7 +491,7 @@ func TestALogoOnlyASentOfferNamesSurvivesTheSweep(t *testing.T) {
 		ids.NewV7(), e.SeedWonDealLinkedTo(t), printed)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 	if blob.deleted[printed] {

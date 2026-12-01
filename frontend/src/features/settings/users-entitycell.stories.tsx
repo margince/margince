@@ -66,6 +66,7 @@ export const ReadOnly: Story = { render: cell("le-default", false) };
 export const ChooserOpen: Story = {
   render: cell("le-vienna", true),
   play: async ({ canvasElement }) => {
+    // state: the chooser opens through a press and a combobox open; no arg opens it.
     const name = /Dana Kessler’s legal entity/;
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name }),
@@ -75,5 +76,6 @@ export const ChooserOpen: Story = {
       { name },
     );
     await userEvent.click(within(dialog).getByRole("combobox", { name }));
+    await within(canvasElement.ownerDocument.body).findByRole("listbox");
   },
 };

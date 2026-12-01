@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  briefEmpty,
   briefManager,
-  briefOmitted,
+  briefReady,
   briefWithPlan,
 } from "../../src/features/brief/meetingbrief/fixtures";
 import {
@@ -239,24 +238,12 @@ export const contact360 = {
 // a surface the e2e run never serves.
 export const meetingBrief: Handler = ({ json }, { options }) => {
   switch (options.meetingBrief) {
-    case "empty":
-      return json(briefEmpty);
-    case "withheld":
-      return json(
-        {
-          type: "about:blank",
-          title: "Not found",
-          status: 404,
-          code: "not_found",
-        },
-        404,
-      );
     case "plan":
       return json(briefWithPlan);
     case "manager":
       return json(briefManager);
     default:
-      return json(briefOmitted);
+      return json(briefReady);
   }
 };
 

@@ -12,11 +12,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
 import { de } from "../../../i18n/de";
 import { en } from "../../../i18n/en";
 import { meFixture } from "../../../testing/mefixture";
+import { pretendReaderZone } from "../../../testing/readerzone.testkit";
 import { CompanyContactsList } from "./contacts";
 import { contactsFixture, stubContacts } from "./contacts.fixtures";
 
@@ -24,6 +25,7 @@ import { contactsFixture, stubContacts } from "./contacts.fixtures";
 // the document and a name-based query finds two of everything.
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.location.hash = "";
 });
 
@@ -109,6 +111,32 @@ test("a day each way on one date reads as answered", async () => {
     within(row as HTMLElement).getByText(/Your team wrote/),
   ).not.toBeNull();
   expect(within(row as HTMLElement).queryByText(/They wrote/)).toBeNull();
+});
+
+// Fourteen hours ahead of UTC, so the stored noon is already the next day for
+// this reader. A day entry still reads its own date.
+test("a day entry names its own date and no clock", async () => {
+  pretendReaderZone("Pacific/Kiritimati");
+  const [, waiting] = contactsFixture();
+  stubContacts([
+    {
+      ...waiting,
+      last_inbound_at: "2026-08-30T12:00:00Z",
+      last_inbound_precision: "day",
+      last_outbound_at: undefined,
+      last_outbound_precision: undefined,
+    },
+  ]);
+  render(<CompanyContactsList companyId="o-1" />);
+
+  const touch = await screen.findByText(
+    new RegExp(`^${en["co.contacts.theyWrote"]} · `),
+  );
+  expect(touch.textContent).toMatch(/30\/08\/2026/);
+  expect(touch.textContent).not.toMatch(/\d:\d\d/);
+  expect(
+    screen.queryByRole("img", { name: en["standing.ring.noInteractions"] }),
+  ).toBeNull();
 });
 
 // Two instants at one stored instant have no order to read, so the server's

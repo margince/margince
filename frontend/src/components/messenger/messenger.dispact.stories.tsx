@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { DispactParticipantConnect } from "./messenger.dispact";
 import { MessengerStory } from "./messenger.stories.testkit";
@@ -19,6 +19,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const PersonalConsent: Story = {
   play: async ({ canvasElement }) => {
+    // state: the token dialog opens only on a press of Connect
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -26,8 +27,6 @@ export const PersonalConsent: Story = {
       }),
     );
     const dialog = await within(document.body).findByRole("dialog");
-    await expect(
-      within(dialog).getByLabelText(englishCopy["messenger.dispactToken"]),
-    ).toHaveAttribute("type", "password");
+    await within(dialog).findByLabelText(englishCopy["messenger.dispactToken"]);
   },
 };

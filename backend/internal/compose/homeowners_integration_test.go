@@ -50,11 +50,12 @@ func TestAnOwnedDealBeyondOtherOwnersScanBudgetStillReachesHome(t *testing.T) {
 	for _, id := range []ids.UUID{own, unowned, former} {
 		e.WsExec(t, `UPDATE deal SET created_at = $2, last_activity_at = $2 WHERE id = $1`, id, at.AddDate(0, 0, -90))
 	}
-	for i := range slippingScanLimit + 1 {
+	caps := laneScanCaps{slipping: 5}
+	for i := range caps.slipping + 1 {
 		id := e.SeedDeal(t, fmt.Sprintf("Another owner's recent candidate %d", i), pipeline, stage, &e.Rep3)
 		e.WsExec(t, `UPDATE deal SET created_at = $2, last_activity_at = $2 WHERE id = $1`, id, at.AddDate(0, 0, -21))
 	}
-	unscoped, cut, err := quietDealScanWithClock(e.Pool, 19, func() time.Time { return at })(e.Admin(), nil)
+	unscoped, cut, err := quietDealScanCapped(e.Pool, 19, func() time.Time { return at }, caps.slipping)(e.Admin(), nil)
 	if err != nil || !cut {
 		t.Fatalf("unscoped flood fixture was not bounded: cut=%v, err=%v", cut, err)
 	}
@@ -63,7 +64,7 @@ func TestAnOwnedDealBeyondOtherOwnersScanBudgetStillReachesHome(t *testing.T) {
 			t.Fatal("fixture did not place older work beyond the workspace scan")
 		}
 	}
-	service := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at })
+	service := newAttentionServiceCapped(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at }, caps)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	ownPerms := integration.AdminPerms
 	ownPerms.RoleKeys = []string{"custom"}

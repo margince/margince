@@ -43,8 +43,13 @@ func (s *scriptedSummary) Complete(_ context.Context, req model.Request) (model.
 	if strings.Contains(req.Messages[0].Content, "lunch") {
 		return model.Response{Text: `{"relevant":false,"reason":"small talk","title":"","summary":"","decisions":[],"open_questions":[]}`}, nil
 	}
+	if strings.Contains(req.Messages[0].Content, "OK, we can give 12% if they sign this week") {
+		return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Discount agreed",` +
+			`"summary":"The team agreed a discount for the renewal.","decisions":["12% if they sign this week"],` +
+			`"decision_quotes":["OK, we can give 12% if they sign this week"],"open_questions":[]}`}, nil
+	}
 	return model.Response{Text: `{"relevant":true,"reason":"a price","title":"Discount agreed",` +
-		`"summary":"The team agreed a discount for the renewal.","decisions":["Discount agreed"],"open_questions":[]}`}, nil
+		`"summary":"The team agreed a discount for the renewal.","decisions":[],"open_questions":[]}`}, nil
 }
 
 type pullEnv struct {
@@ -99,7 +104,7 @@ func (e *pullEnv) sayIn(slug string, m dispacttest.Message, minutes int) {
 
 func (e *pullEnv) pull(t *testing.T) {
 	t.Helper()
-	if err := e.puller.Pull(principal.WithWorkspaceID(context.Background(), e.ws), e.conn); err != nil {
+	if err := e.puller.Pull(context.Background(), e.conn); err != nil {
 		t.Fatalf("pull: %v", err)
 	}
 }
@@ -316,7 +321,7 @@ func TestAChosenThreadLeavesOutAReplyStampedBeforeTheLink(t *testing.T) {
 }
 
 func (e *pullEnv) memberCtx() context.Context {
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, chatLinksPrincipal)
 }
 
@@ -589,7 +594,7 @@ func TestAMemberWhoCanReadTheDealBoundsTheNames(t *testing.T) {
 func (e *partyEnv) chatNotesAs(t *testing.T, user ids.UUID, query *string) int {
 	t.Helper()
 	var found int
-	ws := principal.WithWorkspaceID(context.Background(), e.ws)
+	ws := context.Background()
 	err := database.WithTx(ws, e.pool, func(tx pgx.Tx) error {
 		members, err := identity.MemberPrincipalsTx(ws, tx, []ids.UUID{user})
 		if err != nil {
@@ -660,7 +665,7 @@ func (e *pullEnv) previous(t *testing.T, before time.Time) string {
 	t.Helper()
 	link := chatlinks.Link{DealID: &e.deal, ChannelSlug: "acme"}
 	var got string
-	err := database.WithTx(principal.WithWorkspaceID(context.Background(), e.ws), e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(context.Background(), e.pool, func(tx pgx.Tx) error {
 		var err error
 		got, err = previousNote(context.Background(), tx, link, before)
 		return err

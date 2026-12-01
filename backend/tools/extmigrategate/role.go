@@ -18,12 +18,6 @@ import (
 // core owns public (backend/migrations/core/0213_ext_schema.up.sql).
 const extSchema = "ext"
 
-// coreTenantParent is the core table extension tables used to hang off. The
-// role is granted nothing on it, or on anything else in public; the constant
-// survives only so assertNoCorePrivileges can name the last exemption that was
-// dropped when the tier stopped carrying a tenant column.
-const coreTenantParent = "public.workspace"
-
 // extRole is the restricted role a unit's migrations are applied as: the
 // ext_<name> role a deployed installation would own its tables under.
 type extRole struct {
@@ -238,16 +232,13 @@ func (r *extRole) assertRestricted(ctx context.Context) error {
 	case createPublic:
 		return fmt.Errorf("role %s holds CREATE on schema public — the namespace wall is that it does not, and with it a migration can create a core-schema table that this gate would then have to detect rather than have refused", r.name)
 	case !usagePublic:
-		// Not a violation of the role's own shape, and no longer about a key a
-		// unit declares — none may, and assertNoForeignKeysOutOfExt refuses one.
-		// It is what makes the probes below MEAN anything: without USAGE the
-		// role cannot name a core object at all, so "this role cannot reference
-		// public.workspace" would be true of a cluster's schema permissions
-		// rather than of the grant surface this gate exists to police, and the
-		// gate would report a wall it never tested.
+		// Not a violation of the role's own shape. Without USAGE the role
+		// cannot name a core object at all. "This role cannot reference a core
+		// table" would then describe the cluster's schema permissions, and
+		// nothing about the grants this gate polices.
 		return fmt.Errorf("role %s cannot USE schema public, so this gate cannot tell a role that "+
-			"may not reach %s from a cluster where nobody may — grant USAGE on public to PUBLIC "+
-			"here (CREATE stays revoked)", r.name, coreTenantParent)
+			"may not reach a core table from a cluster where nobody may — grant USAGE on public to PUBLIC "+
+			"here (CREATE stays revoked)", r.name)
 	case !createExt || !usageExt:
 		return fmt.Errorf("role %s lacks CREATE/USAGE on schema %s — migration 0206 creates that schema; is this database migrated to head?", r.name, extSchema)
 	}
@@ -320,7 +311,7 @@ func (r *extRole) assertNoWiderReferences(ctx context.Context) error {
 	case err != nil:
 		return fmt.Errorf("checking what %s can reference in public: %w", r.name, err)
 	}
-	return fmt.Errorf("role %s can declare a foreign key against %s — a unit takes no core dependency at all since %s(id) stopped being one, and a key onto core makes core deletes wait on, or refuse for, a unit's table", r.name, reachable, coreTenantParent)
+	return fmt.Errorf("role %s can declare a foreign key against %s — a unit takes no core dependency at all, and a key onto core makes core deletes wait on, or refuse for, a unit's table", r.name, reachable)
 }
 
 // drop removes the role and everything it owns. A failure is returned rather
@@ -330,7 +321,7 @@ func (r *extRole) assertNoWiderReferences(ctx context.Context) error {
 func (r *extRole) drop(ctx context.Context, admin *pgx.Conn) error {
 	for _, statement := range []string{
 		`DROP OWNED BY ` + r.name + ` CASCADE`,
-		`REVOKE ALL ON TABLE ` + coreTenantParent + ` FROM ` + r.name,
+		`REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ` + r.name,
 		`DROP ROLE IF EXISTS ` + r.name,
 	} {
 		if _, err := admin.Exec(ctx, statement); err != nil && !isMissingRole(err) {

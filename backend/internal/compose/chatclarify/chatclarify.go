@@ -51,11 +51,11 @@ func SendersOf(registry *capture.Registry, vault keyvault.Vault) func(db *databa
 // Workspace runs the pass for one tenant. No member decides it, so it runs as
 // the system and is bound to the workspace it was queued for.
 func (s Sweep) Workspace(ctx context.Context, workspace ids.UUID) error {
-	ctx = principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), actorID)
+	ctx = principal.SystemActing(ctx, actorID)
 	return s.asker(workspace).Sweep(ctx)
 }
 
 func (s Sweep) asker(workspace ids.UUID) *capture.ChatAsker {
-	db := database.BindTo(s.Pool, ids.From[ids.WorkspaceKind](workspace))
+	db := database.ForInstallation(s.Pool)
 	return &capture.ChatAsker{DB: db, Members: chatmembers.New(s.Pool), Senders: s.Senders(db), Now: s.Now, Log: s.Log}
 }

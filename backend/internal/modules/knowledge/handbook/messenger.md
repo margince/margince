@@ -1,35 +1,33 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/features/settings/messagingproviders.tsx backend/internal/modules/chatlinks/messenger.go backend/internal/modules/chatlinks/messengerdelivery.go backend/internal/modules/chatlinks/messengersend.go backend/internal/modules/chatlinks/mergedealrefs.go backend/internal/modules/chatlinks/mergecompanyrefs.go -->
+<!-- describes: frontend/src/components/messenger frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks/messenger.go backend/internal/modules/chatlinks/messengerdelivery.go backend/internal/modules/chatlinks/messengersend.go backend/internal/modules/chatlinks/mergedealrefs.go backend/internal/modules/chatlinks/mergecompanyrefs.go -->
 # Messenger on a record
 
-Open **Messenger** beside Email on a company, deal or project. The small window keeps the record
-in view while you write. Dispact, Slack and Teams use the same layout, with their own provider marks.
+Open **Messenger** beside Email on a company, deal or project to read and reply in its
+linked team channel. The channel name and member count show where the message will go.
+Select the member count to review recipients. Open other conversations in the messaging app.
+
+For setup and limits by app, read [What you can do with messaging apps](messaging-apps.md).
 
 ## Connect your account
 
-Under **Settings**, **Integrations**, connect your own provider account. This authorizes actions as
-you. A shared channel installation is separate and does not replace your personal access.
+Under **Settings**, **Connections**, **Messenger**, sign in to the messaging service your company chose.
+This authorizes Messenger to send as you. A shared channel installation is separate and does not
+replace your personal access. If no service is chosen yet, the tab says so, and an administrator
+chooses one under **Settings**, **Integrations**, **Messaging accounts**.
+
+Replies sent from Messenger use your account. The shared bot controls automatic CRM posts.
 If your provider access is revoked, reconnect before reopening the conversation.
 
-## Choose recipients and send
+## Send a message
 
-Choose the assigned record team, a colleague or an available conversation. Review the sender,
-workspace and complete recipient list before sending. Unresolved colleagues stay visible as missing
-recipients; Margince does not send to a smaller group. A provider's group limit is shown
-before a group is opened.
-
-Choose the relevant thread when replying. Drafts belong to the selected account, record,
-conversation and thread. Changing the recipient or provider keeps that context separate.
-
-The window loads replies from your authorized conversation even when the record has no linked
-channel or channel sync is off. More messages can be loaded on request. A provider pause keeps
-your draft and tells you to wait.
+Write in the channel or open a thread and use **Reply in thread**. If the members change,
+review them again before sending. If the record has no channel, someone who can edit the
+record can link one. Use **Confirm channel** if Margince asks to confirm an older link.
 
 ## Check delivery
 
-A confirmed provider receipt marks the message accepted. When the result is unknown, first check
-the conversation and use the receipt check. The check reads the app's saved attempt record; it
-does not search the provider for a lost receipt.
+When a send result is missing, check the conversation before sending again. **Check send status**
+looks up the result saved in Margince.
 
 When companies or deals merge, saved delivery results follow the record you keep. If both records
 already opened a group with the same colleagues, that record keeps its existing group. A send with
@@ -40,9 +38,6 @@ a new human attempt, which could duplicate a message that already arrived. Revie
 
 ## Keep a business outcome
 
-Private conversation bodies are fetched for the window rather than copied into CRM History.
-**Share outcome** opens the existing note editor. Review and edit the business result, then save it
-as a note. The editor says when that note may also reach a linked work channel.
-
-Use [Team chat channels](chat-channels.md) to choose which channel updates to save and which CRM updates to send.
-Sending a quick message does not enable either setting.
+Use **Log → Note** on the record to write down a decision or next step. Use
+[Team chat channels](chat-channels.md) to choose which channel updates to save
+and which CRM updates to send automatically.

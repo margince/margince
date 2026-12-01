@@ -40,9 +40,11 @@ export default meta;
 
 type Story = StoryObj;
 
+const UNDOABLE = { undoable: true };
+
 const band = (
   grants: Parameters<typeof meRoute>[0],
-  undoable: Record<string, unknown> = { undoable: true },
+  undoable: Record<string, unknown> = UNDOABLE,
 ) => {
   installFetchStub({
     "GET /me": meRoute(grants),
@@ -74,6 +76,7 @@ const band = (
 export const MayRestore: Story = {
   render: () => band({ deal: ["read", "update", "delete"] }),
   play: async ({ canvasElement }) => {
+    // state: Restore enables once the reader's role has loaded
     const restore = await within(canvasElement).findByRole("button", {
       name: englishCopy["deal.restore"],
     });

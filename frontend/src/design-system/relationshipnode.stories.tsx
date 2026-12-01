@@ -105,6 +105,7 @@ export const LongName: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, a long name is cut with an ellipsis inside its box with the real font
     await document.fonts.ready;
     const box = canvasElement
       .querySelector<SVGRectElement>(".rmap-box")

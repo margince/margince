@@ -204,11 +204,9 @@ export const ReadOnly: Story = {
 
 /** Open a dialog the way the reader does: the sheets hold the open state
  *  themselves, so the frame has to press the verb in the action band. */
-function openDialog(name: string) {
-  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name }));
-  };
+async function openDialog(canvasElement: HTMLElement, name: string) {
+  const canvas = within(canvasElement);
+  await userEvent.click(await canvas.findByRole("button", { name }));
 }
 
 // Setting a currency rate: three boxes submitted together, so they live behind
@@ -217,7 +215,11 @@ function openDialog(name: string) {
 // bottom.
 export const SetRateDialog: Story = {
   name: "Set rate dialog",
-  play: openDialog("Set rate"),
+  play: async ({ canvasElement }) => {
+    // state: the sheet holds its dialog's open state; no prop opens it
+    await openDialog(canvasElement, "Set rate");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
   render: () => {
     installFetchStub({
       "GET /me": admin(),
@@ -237,7 +239,8 @@ export const SetRateDialog: Story = {
 export const SetRateRefused: Story = {
   name: "Set rate dialog, refused",
   play: async ({ canvasElement }) => {
-    await openDialog("Set rate")({ canvasElement });
+    // state: the refusal answers a typed save; no prop holds a server refusal
+    await openDialog(canvasElement, "Set rate");
     const dialog = within(canvasElement.ownerDocument.body);
     await userEvent.type(
       await dialog.findByRole("textbox", { name: "From" }),
@@ -250,6 +253,7 @@ export const SetRateRefused: Story = {
       "1.17",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await dialog.findByText(englishCopy["settings.rates.pastDate"]);
   },
   render: () => {
     installFetchStub({
@@ -289,7 +293,11 @@ export const SetRateRefused: Story = {
 // sheet opens.
 export const ModelPriceDialog: Story = {
   name: "Model price dialog",
-  play: openDialog("Add model rate"),
+  play: async ({ canvasElement }) => {
+    // state: the sheet holds its dialog's open state; no prop opens it
+    await openDialog(canvasElement, "Add model rate");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
+  },
   render: () => {
     installFetchStub({
       "GET /me": admin(),

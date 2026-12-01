@@ -94,6 +94,8 @@ export function useMessengerConversation(
     enabled,
     retry: false,
     staleTime: 15000,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? 30000 : false,
   });
 }
 export function useMessengerMessages(
@@ -101,6 +103,7 @@ export function useMessengerMessages(
   conversation: string,
   root: string,
   enabled: boolean,
+  pollingInterval = 15000,
 ) {
   return useQuery({
     queryKey: ["messenger-messages", scope, conversation, root],
@@ -118,7 +121,8 @@ export function useMessengerMessages(
       ),
     enabled,
     retry: false,
-    refetchInterval: 60000,
+    refetchInterval: () =>
+      document.visibilityState === "visible" ? pollingInterval : false,
   });
 }
 export function useMessengerSend() {
@@ -221,20 +225,6 @@ export function useMessengerPage() {
             },
           },
         }),
-      ),
-  });
-}
-export function useMessengerOpenPeople() {
-  return useMutation({
-    mutationFn: async ({
-      scope,
-      members,
-    }: Readonly<{ scope: MessengerScope; members: string[] }>) =>
-      unwrap(
-        await api.POST(
-          "/messenger/{provider}/{record_type}/{id}/conversation",
-          { params: messengerPath(scope), body: { members } },
-        ),
       ),
   });
 }

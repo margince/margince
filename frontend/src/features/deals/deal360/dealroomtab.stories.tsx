@@ -230,10 +230,12 @@ export const ActiveDark: Story = {
 export const ManageRoom: Story = {
   render: () => wholeTab("live", true),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press and Closed is a press in it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Manage room" }),
     );
     await userEvent.click(await screen.findByRole("radio", { name: /Closed/ }));
+    await screen.findByRole("radio", { name: /Closed/, checked: true });
   },
 };
 
@@ -306,6 +308,7 @@ export const OpeningARoom: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the form opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["room.create.open"],

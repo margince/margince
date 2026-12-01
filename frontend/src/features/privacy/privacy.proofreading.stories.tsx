@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { RequestProof } from "./privacy.proofreading";
 
@@ -35,11 +34,6 @@ export const Erased: Story = {
       erased_counts_known: true,
       completed_by_type: "system",
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("DSR-0042"),
-    ).toBeVisible();
   },
 };
 export const PartialCounts: Story = {

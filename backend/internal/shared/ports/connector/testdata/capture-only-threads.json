@@ -1,0 +1,47 @@
+[
+  {
+    "provider": "telegram",
+    "thread": "telegram:biz:account:customer",
+    "captureOnly": true
+  },
+  {
+    "provider": "telegram",
+    "thread": "77:biz:account:customer:message",
+    "captureOnly": true
+  },
+  {
+    "provider": "telegram",
+    "thread": "telegram:ordinary:customer",
+    "captureOnly": false
+  },
+  {
+    "provider": "whatsapp",
+    "thread": "whatsapp:biz:account:customer",
+    "captureOnly": true
+  },
+  {
+    "provider": "whatsapp",
+    "thread": "biz:account:customer:message",
+    "captureOnly": true
+  },
+  {
+    "provider": "whatsapp",
+    "thread": "whatsapp:ordinary:customer",
+    "captureOnly": false
+  },
+  {
+    "provider": "zalo_oa",
+    "thread": "zalo_oa:biz:account:customer",
+    "captureOnly": true
+  },
+  {
+    "provider": "zalo_oa",
+    "thread": "biz:account:customer:message",
+    "captureOnly": true
+  },
+  {
+    "provider": "zalo_oa",
+    "thread": "zalo_oa:ordinary:customer",
+    "captureOnly": false
+  }
+]

@@ -8,10 +8,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ACTIVITY_KINDS } from "../../design-system/recordtimeline";
+import { GroupedTimelineList } from "../../design-system/timeline";
 import { isConversationKind } from "../../design-system/timelineentry";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { useViewerZone } from "../../lib/viewerzone";
 import { company, company360 } from "../../testing/company.fixtures";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { stubWithSession } from "../../testing/story-utils";
@@ -27,6 +29,7 @@ const withheld: Company360 = {
 };
 
 function History({ view }: Readonly<{ view: Company360 }>) {
+  const zone = useViewerZone();
   const { slots } = useChronologySlots({
     company,
     view,
@@ -36,7 +39,9 @@ function History({ view }: Readonly<{ view: Company360 }>) {
   return (
     <>
       {slots.timelineHeader}
-      {slots.timelineNotice}
+      {slots.timelineNotice ?? (
+        <GroupedTimelineList groups={slots.timelineGroups ?? []} zone={zone} />
+      )}
     </>
   );
 }
@@ -110,6 +115,52 @@ describe("the Threads cut of a company history", () => {
         ACTIVITY_KINDS.filter((kind) => isConversationKind(kind)),
       ),
     );
+  });
+});
+
+describe("a thread the Threads cut reads", () => {
+  it("is listed, and the cut is not called empty", async () => {
+    const user = userEvent.setup();
+    stubWithSession(
+      {
+        "GET /activities": () =>
+          new Response(
+            JSON.stringify({
+              data: [
+                {
+                  id: "m-1",
+                  kind: "email",
+                  subject: "Re: Fleet renewal",
+                  body: "The revised offer is attached.",
+                  direction: "inbound",
+                  thread_key: "thread-1",
+                  occurred_at: "2026-06-14T09:00:00Z",
+                  occurred_precision: "instant",
+                  content_state: "available",
+                  links: [{ entity_type: "company", entity_id: company.id }],
+                  source: "manual",
+                  captured_by: "human:u-1",
+                  created_at: "2026-06-01T08:00:00Z",
+                  updated_at: "2026-06-01T08:00:00Z",
+                  offers_email: false,
+                  is_done: false,
+                },
+              ],
+              page: { has_more: false, next_cursor: null },
+            }),
+            { headers: { "content-type": "application/json" } },
+          ),
+      },
+      { activity: ["read"] },
+    );
+    draw(company360);
+
+    await user.click(await screen.findByRole("button", { name: "Threads" }));
+
+    expect(await screen.findByText("Re: Fleet renewal")).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["chronology.conversationsEmpty"]),
+    ).toBeNull();
   });
 });
 

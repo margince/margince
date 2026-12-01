@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -56,7 +55,7 @@ type Flusher struct {
 // flush acts as the chat engine's system actor. A rate limit or more pending
 // work answers a River snooze.
 func (w *Flusher) Flush(ctx context.Context, linkID ids.UUID) error {
-	ctx = principal.WithActor(ctx, chatLinksPrincipal)
+	ctx = chatJobContext(ctx)
 	pending, err := w.Store.PendingFor(ctx, linkID)
 	if errors.Is(err, chatlinks.ErrLinkNotFound) {
 		return nil
@@ -81,6 +80,9 @@ func (w *Flusher) Flush(ctx context.Context, linkID ids.UUID) error {
 	}
 	if err := w.send(ctx, session, pending); err != nil {
 		return errors.Join(w.answerFailure(ctx, pending, err), w.Store.RecordPostResult(ctx, linkID, postFailureReason(err)))
+	}
+	if pending.Link.NeedsPostingReview() {
+		return nil
 	}
 	if err := w.Store.RecordPostResult(ctx, linkID, ""); err != nil {
 		return err
@@ -126,7 +128,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			return err
 		}
 	}
-	if pending.Link.PostDisabled {
+	if pending.Link.PostDisabled || pending.Link.NeedsPostingReview() {
 		return nil
 	}
 	return w.post(ctx, session.Chat, pending, record)
@@ -161,7 +163,8 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 // activity the workspace may no longer read is withdrawn instead of shown.
 func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, error) {
 	out := make([]string, 0, len(items))
-	for _, item := range items {
+	seenLines := map[string]bool{}
+	for _, item := range channelTransitions(items) {
 		var shared sharedText
 		if item.ActivityID != nil {
 			err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
@@ -179,8 +182,11 @@ func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, 
 				continue
 			}
 		}
-		if line := chatItemLine(item, shared); line != "" {
+		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
 			out = append(out, line)
+			if item.ActivityID == nil {
+				seenLines[line] = true
+			}
 		}
 	}
 	return out, nil
@@ -242,29 +248,24 @@ func (w *Flusher) answerFailure(ctx context.Context, pending chatlinks.Pending, 
 
 // FlushJob is the args of the flush job, which compose declares.
 type FlushJob interface {
-	jobs.WorkspaceScoped
+	river.JobArgs
 	Link() ids.UUID
 }
 
 // Worker runs the flush job. Bind is compose's one workspace binder, so the
 // args' own WorkspaceID is the binding.
 type Worker[T FlushJob] struct {
-	Bind    func(context.Context, jobs.WorkspaceScoped) (context.Context, error)
 	Flusher *Flusher
 }
 
 // Work implements River's worker for the flush.
 func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) error {
-	// Bind answers no context when it refuses, so the fault rides the job's own.
-	bound, err := w.Bind(ctx, job.Args)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	bound := ctx
 	return jobs.FaultContext(bound, w.Flusher.Flush(bound, job.Args.Link()))
 }
 
 func (w *Flusher) refreshEnabledCard(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord) error {
-	if link.PostDisabled {
+	if link.PostDisabled || link.NeedsPostingReview() {
 		return nil
 	}
 	return w.refreshCard(ctx, chat, link, record)

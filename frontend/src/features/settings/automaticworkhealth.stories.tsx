@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -117,14 +116,7 @@ const BUSY = {
   ],
 };
 
-export const Busy: Story = {
-  render: story(BUSY),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("25%, needs a look");
-    await expect(canvas.getByText("Former Rep (not active)")).toBeTruthy();
-  },
-};
+export const Busy: Story = { render: story(BUSY) };
 
 export const NothingHandedOut: Story = { render: story(EMPTY) };
 

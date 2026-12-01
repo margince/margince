@@ -322,7 +322,10 @@ export const LongAddresses: Story = {
       </div>
     ),
   ],
-  play: ({ canvasElement }) => expectHandlesInColumn(canvasElement, allBeside),
+  play: ({ canvasElement }) => {
+    // browser: layout, handles stay on their own lines and inside the column
+    return expectHandlesInColumn(canvasElement, allBeside);
+  },
 };
 export const LongAddressesDark: Story = {
   ...LongAddresses,
@@ -334,6 +337,7 @@ export const LongAddressesPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, handles stay on their own lines and inside the column
     await expectHandlesInColumn(canvasElement, allBeside);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
@@ -351,11 +355,13 @@ export const LongAddressesNarrowGerman: Story = {
       </div>
     ),
   ],
-  play: ({ canvasElement }) =>
-    expectHandlesInColumn(canvasElement, {
+  play: ({ canvasElement }) => {
+    // browser: layout, handles stay on their own lines and inside the column
+    return expectHandlesInColumn(canvasElement, {
       kindsBeneath: [0, 1, 2, 3, 4],
       marksBeneath: [0],
-    }),
+    });
+  },
 };
 // Every kind stays beside its address; the bought one's mark drops beneath it.
 export const LongAddressesGerman: Story = {
@@ -367,11 +373,13 @@ export const LongAddressesGerman: Story = {
       </div>
     ),
   ],
-  play: ({ canvasElement }) =>
-    expectHandlesInColumn(canvasElement, {
+  play: ({ canvasElement }) => {
+    // browser: layout, handles stay on their own lines and inside the column
+    return expectHandlesInColumn(canvasElement, {
       kindsBeneath: [],
       marksBeneath: [0],
-    }),
+    });
+  },
 };
 
 const twoNumbers: components["schemas"]["Contact"] = {
@@ -430,8 +438,10 @@ async function expectNumbersOnOneLine(
 
 export const TwoNumbers: Story = {
   args: { contact: twoNumbers },
-  play: ({ canvasElement, parameters }) =>
-    expectNumbersOnOneLine(canvasElement, storyLocale(parameters)),
+  play: ({ canvasElement, parameters }) => {
+    // browser: layout, each number keeps one line with its chat glyph inside the page
+    return expectNumbersOnOneLine(canvasElement, storyLocale(parameters));
+  },
 };
 export const TwoNumbersPhone: Story = {
   ...TwoNumbers,
@@ -475,6 +485,7 @@ export const AddressSection: Story = {
   },
   render: (args) => <LeftColumn contact={args.contact} />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the Address Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
@@ -483,15 +494,35 @@ export const AddressSection: Story = {
     );
     const dialog = await screen.findByRole("dialog", { name: "Address" });
     await waitFor(() => expect(dialog).toBeVisible());
-    await expect(
-      within(dialog).getByRole("textbox", { name: "City" }),
-    ).toHaveValue("Berlin");
-    await expect(
-      within(dialog).queryByRole("textbox", { name: "Job title" }),
-    ).toBeNull();
   },
 };
 export const AddressSectionDark: Story = {
   ...AddressSection,
   globals: { theme: "dark" },
+};
+
+export const BusinessMessagingIdentities: Story = {
+  args: {
+    contact: {
+      ...fixture,
+      channel_identities: [
+        {
+          provider: "telegram",
+          customer_id: "9007199254740993123",
+          username: "demo_buyer",
+        },
+        {
+          provider: "whatsapp",
+          customer_id: "demo-opaque-user",
+          account_scope: "90071450001",
+        },
+        {
+          provider: "zalo_oa",
+          customer_id: "9007199254740993123",
+          account_scope: "904305001",
+        },
+      ],
+    },
+  },
+  render: (args) => <LeftColumn contact={args.contact} />,
 };

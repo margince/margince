@@ -3,25 +3,6 @@
 
 package contacts
 
-// The channel counterparty auto-create engine (telegram-oa design §6.4): the
-// sibling of EnsureCounterparty for an inbound channel message, whose human is
-// named by a provider identity rather than by an address.
-//
-// It is a SIBLING and not a widening because every load-bearing step of the
-// mail path is mail-shaped. That path refuses an empty address, derives the
-// display name from the address's local part, owns its rows through the
-// granting human, writes an email satellite, derives a company from the mail
-// domain, and quarantines on domain-shaped impersonation tells. A channel
-// message supplies none of those inputs, and a workspace bot has no granting
-// human at all: it serves the whole workspace, so the contact it creates is
-// OWNERLESS and workspace-visible (design D2 — a deliberate divergence from
-// ADR-0063's owner-visible connector records, raised upstream, because
-// attributing the record to whoever ran Connect would fill that admin's
-// pipeline with conversations they never had).
-//
-// What it shares with the mail path is what must not fork: the ONE dedupe
-// chokepoint (PO-F-1), the erasure-suppression refusal, and the activity link.
-
 import (
 	"context"
 	"errors"
@@ -67,7 +48,8 @@ type EnsureChannelCounterpartyInput struct {
 	CapturedBy string         // "connector:<provider>"
 	// LinkOnly files the activity under the contact the identity already names
 	// and creates none.
-	LinkOnly bool
+	LinkOnly            bool
+	ReviewNameCollision bool
 }
 
 // EnsureChannelCounterpartyResult reports what the ensure did. It carries no
@@ -124,13 +106,8 @@ func (s *Store) EnsureChannelCounterparty(ctx context.Context, in EnsureChannelC
 // message never leaves behind a contact nobody is bound to or a binding no
 // message points at.
 func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput) (EnsureChannelCounterpartyResult, error) {
-	// The probe below is a READ COMMITTED read followed by a dependent write, so
-	// it needs the lock the eraser holds across its whole purge: without it this
-	// transaction can pass the probe and then bind a LIVE identity to a new
-	// contact while the erasure destroys the old one. uq_contact_channel_identity
-	// is partial on archived_at IS NULL, so nothing in the database refuses that
-	// second binding — and the erasure writes by contact_id, so the rival it
-	// never named keeps the erased human's account and name for good.
+	// The subject lock keeps a new binding out of an erasure between the
+	// suppression probe and the write. A partial identity index cannot do that.
 	if err := storekit.LockSubjectKeys(ctx, tx,
 		channelKeysOf(in.Identity),
 		// The address is locked too, and it is the half that covers the subject
@@ -186,19 +163,19 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 			return EnsureChannelCounterpartyResult{}, err
 		}
 	}
+	if res.Conflict == nil {
+		if err := ensureChannelBindings(ctx, tx, in.Identity, res.ContactID); err != nil {
+			return EnsureChannelCounterpartyResult{}, err
+		}
+	}
 	if err := refreshChannelUsername(ctx, tx, in.Identity); err != nil {
 		return EnsureChannelCounterpartyResult{}, err
 	}
 	if err := s.linkActivityToContact(ctx, tx, in.ActivityID, res.ContactID); err != nil {
 		return EnsureChannelCounterpartyResult{}, err
 	}
-	// The identity the record names beside the main one belongs to the same
-	// human, so the contact holds both and an erasure suppresses both.
-	// One another contact already holds stays with that contact.
-	if alias := in.Identity.Alias; alias != nil {
-		if _, err := ResolveOrCreateChannelIdentity(ctx, tx, res.ContactID, *alias); err != nil && !errors.Is(err, ErrChannelIdentityInOtherScope) {
-			return EnsureChannelCounterpartyResult{}, err
-		}
+	if _, err := materializeChannelPhone(ctx, tx, res.ContactID, in.Identity); err != nil {
+		return EnsureChannelCounterpartyResult{}, err
 	}
 	return res, nil
 }
@@ -211,20 +188,18 @@ func (s *Store) resolveChannelContact(ctx context.Context, tx pgx.Tx, in EnsureC
 		return err
 	}
 	name := channelCounterpartyName(in.DisplayName, in.Identity)
-	match, err := DedupeContact(ctx, tx, channelCandidate(in, name))
+	candidate := channelCandidate(in, name)
+	if err := lockPhoneLane(ctx, tx, candidate.Phones); err != nil {
+		return err
+	}
+	match, err := DedupeContact(ctx, tx, candidate)
 	if err != nil {
 		return err
 	}
-	if match.Decision == DecisionExactCollision && match.MatchedLane == LaneEmail {
-		// The address found a human the channel lane could not, which means
-		// they exist from mail capture and hold no binding for this account
-		// yet. Routing alone would leave them unbound — unreachable for a
-		// reply, invisible to a channel-keyed erasure, and re-resolved by
-		// address on every later message. Adopting them is what makes the two
-		// captures one contact rather than one contact and one alias.
-		return s.adoptEmailRoutedIncumbent(ctx, tx, in, match, res)
+	if match.Decision == DecisionExactCollision && (match.MatchedLane == LaneEmail || (match.MatchedLane == lanePhone && match.Conflict == nil)) {
+		return s.adoptAddressRoutedIncumbent(ctx, tx, in, match, res)
 	}
-	if match.Decision == DecisionExactCollision {
+	if match.Decision == DecisionExactCollision && match.MatchedLane != lanePhone {
 		// A live binding already names this human; every later message from the
 		// same sender takes this branch. Conflict rides along unread here —
 		// routing is this function's whole job, and design §7.3/D8 puts the
@@ -373,22 +348,34 @@ func channelContactEmails(email string) []ContactEmailInput {
 	}}
 }
 
-// recordChannelDedupeCandidate stores the fuzzy pair the review queue renders,
-// with the detection-time snapshot of the incumbent (DH-N-8) — never re-derived
-// later. A decision other than fuzzy review records nothing.
+// The review keeps the evidence that caused a separate channel contact to be
+// created, rather than choosing an owner of an ambiguous phone number.
 func (s *Store) recordChannelDedupeCandidate(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput, name string, id ids.ContactID, match ContactResolution) (bool, error) {
-	if match.Decision != DecisionFuzzyReview {
+	if match.Decision == DecisionExactCollision && match.MatchedLane == lanePhone {
+		return recordIdentityConflictTx(ctx, tx, LaneConflict{
+			RoutedTo: id, Rival: match.ContactID, RoutedLane: laneChannelIdentity, RivalLane: lanePhone,
+		}, in.Source, in.CapturedBy)
+	}
+	if match.Decision != DecisionFuzzyReview && match.Decision != DecisionNameCollisionReview {
 		return false, nil
 	}
 	var incumbentName string
-	if err := tx.QueryRow(ctx, `SELECT full_name FROM contact WHERE id = $1`, match.ContactID).Scan(&incumbentName); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT full_name FROM contact WHERE id = @id`, pgx.StrictNamedArgs{"id": match.ContactID}).Scan(&incumbentName); err != nil {
 		return false, fmt.Errorf("contacts: reading dedupe incumbent: %w", err)
 	}
+	nameEvidence := map[string]any{
+		evidenceFieldKey: fieldFullName, evidenceLeftKey: name, evidenceRightKey: incumbentName, evidenceSignalKey: evidenceSignalCollide,
+	}
+	score := 0.0
+	if match.Decision == DecisionFuzzyReview {
+		score = match.Confidence
+		nameEvidence[evidenceScoreKey] = score
+	}
 	evidence := []map[string]any{
-		{evidenceFieldKey: fieldFullName, evidenceLeftKey: name, evidenceRightKey: incumbentName, evidenceSignalKey: evidenceSignalCollide, evidenceScoreKey: match.Confidence},
+		nameEvidence,
 		{evidenceFieldKey: fieldChannelIdentity, evidenceLeftKey: channelIdentityKey(in.Identity), evidenceRightKey: nil, evidenceSignalKey: evidenceSignalOneSided},
 	}
-	return recordDedupeCandidate(ctx, tx, entityContact, id.UUID, match.ContactID.UUID, match.Confidence,
+	return recordDedupeCandidate(ctx, tx, entityContact, id.UUID, match.ContactID.UUID, score,
 		evidence, in.Source, in.CapturedBy)
 }
 

@@ -53,11 +53,13 @@ export const Settled: Story = { render };
 export const Edited: Story = {
   render,
   play: async ({ canvasElement }) => {
+    // state: no arg types a name, and the save bar shows only once a name has moved.
     const canvas = within(canvasElement);
     const field = await canvas.findByRole("textbox", {
       name: englishCopy["settings.greetingName"],
     });
     await userEvent.type(field, "Ada");
+    await canvas.findByText(englishCopy["saveBar.unsaved"]);
   },
 };
 

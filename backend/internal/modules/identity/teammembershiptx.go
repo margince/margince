@@ -74,3 +74,40 @@ func teamMembershipHuman(ctx context.Context) (ids.UUID, error) {
 	}
 	return actor.UserID, nil
 }
+
+// SharesLiveTeamWithCallerAmong answers which of others share a live team with
+// the caller, in one read. It is SharesLiveTeamWithCaller asked of a set, under
+// the same rule. Humans only, live team, live seat, no walk up parent_team_id.
+// The caller shares a team with themself.
+func (s *Service) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	me, err := teamMembershipHuman(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var shared []ids.UUID
+	rest := make([]ids.UUID, 0, len(others))
+	for _, other := range others {
+		if other == me {
+			shared = append(shared, other)
+		} else {
+			rest = append(rest, other)
+		}
+	}
+	if len(rest) == 0 {
+		return shared, nil
+	}
+	var teammates []ids.UUID
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT DISTINCT mb.user_id FROM team_membership ma
+ JOIN team_membership mb ON mb.team_id=ma.team_id
+ JOIN team t ON t.id=ma.team_id AND t.archived_at IS NULL
+ JOIN app_user u ON u.id=mb.user_id AND `+LiveMemberSQL("u")+`
+ WHERE ma.user_id=$1 AND mb.user_id = ANY($2)`, me, rest)
+		if err != nil {
+			return err
+		}
+		teammates, err = pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+		return err
+	})
+	return append(shared, teammates...), err
+}

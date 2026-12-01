@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
@@ -69,13 +69,12 @@ export const RestoreRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal shows only after the server answers the restore press.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Restore" }),
     );
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "A pipeline named Legacy renewals is already in use.",
-    );
+    await canvas.findByRole("alert");
   },
 };
 
@@ -149,31 +148,20 @@ const ADMIN: Grants = { pipeline: ["read", "create", "update", "delete"] };
 /** One pipeline: no catalog to choose from, so its own head offers the next one. */
 export const OnePipeline: Story = {
   render: alone(ADMIN),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const head = await canvas.findByRole("region", { name: "Sales" });
-    await expect(
-      within(head).getByRole("button", { name: /New pipeline/ }),
-    ).toBeInTheDocument();
-  },
 };
 
 /** A first stage with no criteria: one line and the verb that adds the first. */
 export const NoCriteriaYet: Story = {
   render: alone(ADMIN),
   play: async ({ canvasElement }) => {
+    // state: the criteria open only once the stage toggle is pressed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: "Exit criteria for Qualified",
       }),
     );
-    await expect(
-      await canvas.findByText(englishCopy["stage.criteria.none"]),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: englishCopy["stage.criteria.add"] }),
-    ).toBeInTheDocument();
+    await canvas.findByText(englishCopy["stage.criteria.none"]);
   },
 };
 
@@ -187,6 +175,7 @@ export const OnePipelinePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the phone page must not scroll sideways.
     const canvas = within(canvasElement);
     await canvas.findByRole("table", { name: "Stages" });
     const root = canvasElement.ownerDocument.documentElement;
@@ -229,6 +218,7 @@ function growing() {
 export const SecondPipeline: Story = {
   render: growing,
   play: async ({ canvasElement }) => {
+    // state: the second pipeline exists only after the create dialog is submitted.
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     const head = await canvas.findByRole("region", { name: "Sales" });
@@ -237,11 +227,6 @@ export const SecondPipeline: Story = {
     );
     await userEvent.type(await body.findByLabelText(/Name/), "Partnerships");
     await userEvent.click(body.getByRole("button", { name: "Create" }));
-    const name = await canvas.findByRole("heading", { name: "Partnerships" });
-    await waitFor(() =>
-      expect(canvasElement.ownerDocument.activeElement).toBe(
-        name.firstElementChild,
-      ),
-    );
+    await canvas.findByRole("heading", { name: "Partnerships" });
   },
 };

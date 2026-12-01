@@ -64,7 +64,7 @@ func (h ChannelHandlers) UpdateTelegramBusinessConnectionVisibility(w http.Respo
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	link, err := h.store.ChangeBusinessVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm)
+	link, err := h.store.ChangeBusinessVisibility(r.Context(), ids.UUID(id), string(req.MailVisibility), req.Confirm, requestedReaderTeam(req.ReaderTeamId))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
@@ -87,14 +87,16 @@ func (h ChannelHandlers) DisconnectTelegramBusinessConnection(w http.ResponseWri
 func wireBusinessConnection(c BusinessConnection) crmcontracts.TelegramBusinessConnection {
 	return crmcontracts.TelegramBusinessConnection{
 		Id:             openapi_types.UUID(c.ID),
-		AccountId:      c.AccountID,
-		OwnerLabel:     c.OwnerLabel,
-		Status:         crmcontracts.TelegramBusinessConnectionStatus(c.Status),
-		ConnectedAt:    c.ConnectedAt,
-		ApprovedAt:     c.ApprovedAt,
-		SeatId:         optionalUUID(c.SeatID),
-		ReaderTeamId:   optionalUUID(c.ReaderTeam),
-		MailVisibility: optionalVisibility(c.Visibility),
+		LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		AccountId:        c.AccountID,
+		CanAskColleagues: c.CanAskColleagues,
+		OwnerLabel:       c.OwnerLabel,
+		Status:           crmcontracts.TelegramBusinessConnectionStatus(c.Status),
+		ConnectedAt:      c.ConnectedAt,
+		ApprovedAt:       c.ApprovedAt,
+		SeatId:           optionalUUID(c.SeatID),
+		ReaderTeamId:     optionalUUID(c.ReaderTeam),
+		MailVisibility:   optionalVisibility(c.Visibility),
 	}
 }
 
@@ -112,4 +114,11 @@ func optionalVisibility(v *string) *crmcontracts.TelegramBusinessConnectionMailV
 	}
 	wire := crmcontracts.TelegramBusinessConnectionMailVisibility(*v)
 	return &wire
+}
+
+func requestedReaderTeam(id *openapi_types.UUID) ids.UUID {
+	if id == nil {
+		return ids.Nil
+	}
+	return ids.UUID(*id)
 }

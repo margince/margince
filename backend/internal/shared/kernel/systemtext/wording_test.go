@@ -92,6 +92,20 @@ func TestTextStoredInAnEarlierEnglishWordingRecoversToItsCodeAndShowsTodaysWords
 	}
 }
 
+// An approval summary is stored in the base language, so a Vietnamese one
+// written before "thất bại" became "thua" must still bind.
+func TestAVietnameseReopenSummaryStoredInItsEarlierWordingStillBinds(t *testing.T) {
+	component := Sentence("agent.dealReopen", Text("Example"), Text("thất bại"))
+	stored := "MỞ LẠI deal Example, hiện đang là thất bại; thao tác này xóa ngày chốt, lý do thất bại và tỷ giá đã cố định khi deal đóng"
+	bound, err := Bind(&Message{Subject: component}, stored, "")
+	if err != nil || bound == nil || bound.Subject == nil {
+		t.Fatalf("the earlier Vietnamese wording %q did not bind: %v", stored, err)
+	}
+	if shown := bound.Subject.Display(stored, textlang.Vietnamese); shown == nil || *shown != Canonical(component, textlang.Vietnamese) {
+		t.Errorf("stored as %q shows %v, not today's words", stored, shown)
+	}
+}
+
 // Codes are reworded in different releases, so one stored sentence can hold a
 // part in today's words beside a part in an earlier wording.
 func TestEachPartOfAStoredSentenceBindsInTheWordingItWasStoredIn(t *testing.T) {

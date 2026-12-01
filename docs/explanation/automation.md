@@ -154,13 +154,13 @@ across workspaces to guard against.
     `Spec().Trigger.EventType` matches. It runs once per **turned on instance** in the event's
     workspace, and the instance's `params` go with the event into `Plan`.
   - `cmd/worker` is the only reader of `cg:workflows`.
-- **Clock triggers** have no event to come in on. One `time_scan` job runs for the whole fleet. It lists
-  the live workspaces and runs the pass for each one in turn.
+- **Clock triggers** have no event to come in on. One `time_scan` job runs once for the installation. It runs
+  the pass for the installation's company.
   - `TimeScanner.ScanWorkspace` (`timescan.go`) runs the pass for that tenant against an **injected clock**.
     It reads each clock automation's candidates through a seam: `ActivityScan` for handlers on the last
     touch, and `DateFieldScan` for the custom date field of `renewal_reminder`.
-  - It makes a `workflow.Event` per candidate, and hands each to `runOne`. A workspace whose pass fails
-    does not stop the rest. The job still runs every workspace, then fails and names each one that
+  - It makes a `workflow.Event` per candidate, and hands each to `runOne`. A candidate whose pass fails
+    does not stop the rest. The job still runs every candidate, then fails and names each one that
     failed. So a failure never turns into a log line inside a run that River recorded as completed.
 
 ## The occurrence key and the trap it avoids
@@ -227,16 +227,16 @@ database:
 
 | | Event trigger (`HandleEvent`, `engine.go`) | Clock trigger (`TimeScanner`, `timescan.go`) |
 |---|---|---|
-| **Tenant** | `WithWorkspaceID(env.WorkspaceID)`, from the bus envelope | `WithWorkspaceID(wsID)`, one per listed workspace |
+| **Tenant** | none: the store's database handle names the installation's company | none: the same |
 | **Actor** | `PrincipalSystem`, id `"system"` | `PrincipalSystem`, id `"system:time-scan"` |
 | **Correlation** | a new `ids.NewV7()` per event | a new `ids.NewV7()` per scan pass |
 | **Cause** | `WithCausationEvent(env.EventID)`: the event that triggered it is the parent edge | none: a clock pass has no source event |
 
 **The workspace goes with the context.** Every statement runs inside one transaction. The reads and writes
 of a firing all open through `database.WithTx` (see [write-backbone.md](write-backbone.md)).
-The row, its audit row and its outbox row commit together. The clock scan is the one place that reads
-across the installation (`database.LiveWorkspaces`, a pool query marked `pool-exempt` over the `workspace`
-table). It binds a context per workspace again before any work per record.
+The row, its audit row and its outbox row commit together. The clock scan starts from the installation's one
+company (`database.LiveWorkspace`, a pool query marked `pool-exempt` over the `installation_company`
+row of `installation_state`). It binds a context to that workspace before any work per record.
 
 **A firing acts *as the system*, with the rights *of its owner*.** These are two different identities:
 

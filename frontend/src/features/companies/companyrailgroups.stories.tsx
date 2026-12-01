@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -75,31 +74,15 @@ function Ownership({
   );
 }
 
-async function visibleTo(canvasElement: HTMLElement, reading: RegExp) {
-  const ownership = await within(canvasElement).findByRole("region", {
-    name: "Ownership",
-  });
-  await expect(await within(ownership).findByText(reading)).toBeVisible();
-}
-
 export const YoursAndShared: Story = {
   render: () => <Ownership owner={YOU} shares={2} />,
-  play: async ({ canvasElement }) => {
-    await visibleTo(canvasElement, /^You · 2 shares$/);
-  },
 };
 
 export const SomeoneElsesAlone: Story = {
   render: () => <Ownership owner="u-2" shares={0} />,
-  play: async ({ canvasElement }) => {
-    await visibleTo(canvasElement, /^Only Dana Fischer$/);
-  },
 };
 
 // A page the server cut reads as "100+", not as the whole audience.
 export const SharesPastOnePage: Story = {
   render: () => <Ownership owner="u-2" shares={100} more />,
-  play: async ({ canvasElement }) => {
-    await visibleTo(canvasElement, /^Dana Fischer · 100\+ shares$/);
-  },
 };

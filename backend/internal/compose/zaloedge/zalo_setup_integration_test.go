@@ -53,7 +53,6 @@ type env struct {
 }
 
 func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, SeatType: principal.SeatFull,
 		Permissions: principal.Permissions{
@@ -92,7 +91,7 @@ func setup(t *testing.T) *env {
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO workspace (id) VALUES ($1)`, []any{e.ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, []any{e.ws}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'admin@zalo.test', 'Admin')`, []any{adminID}},
 		{`INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@zalo.test', 'Rep')`, []any{repID}},
 		{`INSERT INTO team (id, name) VALUES ($1, 'Front desk')`, []any{e.team}},
@@ -117,14 +116,14 @@ func setup(t *testing.T) *env {
 		DB:        e.db,
 		Inserter:  inserter,
 		Job: func(ws, connection, raw ids.UUID) river.JobArgs {
-			return compose.ZaloOAIngestArgs{Workspace: ws, ConnectionID: connection, RawCaptureID: raw}
+			return compose.ZaloOAIngestArgs{ConnectionID: connection, RawCaptureID: raw}
 		},
 		MaxAttempts: 3,
 		Log:         slog.Default(),
 	})
 	e.admin = human(ctx, e.ws, adminID, principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true})
 	e.rep = human(ctx, e.ws, repID, principal.ObjectGrant{Read: true})
-	e.anon = principal.WithWorkspaceID(ctx, e.ws)
+	e.anon = ctx
 	return e
 }
 
@@ -159,7 +158,7 @@ func (e *env) rawRows(t *testing.T) int {
 }
 
 func (e *env) ingestJobs(t *testing.T) int {
-	return e.count(t, `SELECT count(*) FROM river_job WHERE kind = 'zalo_oa_ingest' AND args->>'workspace_id' = $1`, e.ws.String())
+	return e.count(t, `SELECT count(*) FROM river_job WHERE kind = 'zalo_oa_ingest'`)
 }
 
 func sign(secret string, body []byte) string { return signFor(appID, secret, body) }

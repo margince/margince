@@ -67,6 +67,7 @@ export const PickedTime: Story = {
       jsonResponse({ ...bookingProfile, video_app: "google_meet" }),
   }),
   play: async ({ canvasElement }) => {
+    // state: a time is picked by a press, and the details form takes its place
     const page = within(canvasElement.ownerDocument.body);
     if (!timesThisMonth())
       await userEvent.click(
@@ -77,6 +78,7 @@ export const PickedTime: Story = {
     });
     if (!first) throw new Error("the month offers no time");
     await userEvent.click(first);
+    await page.findByRole("button", { name: /Change time/ });
   },
 };
 export const PickedTimeDark: Story = {

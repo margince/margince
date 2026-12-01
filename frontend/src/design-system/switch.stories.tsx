@@ -151,6 +151,7 @@ export const WritesOnFlipWithToast: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
+    // state: the toast is a reply to the flip, so only a press raises it
     const canvas = within(canvasElement);
     await userEvent.click(
       canvas.getByRole("switch", { name: "Weekly digest" }),

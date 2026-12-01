@@ -73,6 +73,17 @@ describe("the settings search box", () => {
     expect(box().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("leads each hit with its page's glyph", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.type(box(), "audit");
+
+    const hit = screen.getByRole("option", {
+      name: new RegExp(englishCopy["settings.tab.audit"]),
+    });
+    expect(hit.querySelector("svg")).not.toBeNull();
+  });
+
   it("offers the pages a word reaches", async () => {
     const user = userEvent.setup();
     mount();

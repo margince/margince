@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { use } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { pickOption } from "../../design-system/select-testing";
 import { en as englishCopy } from "../../i18n/en";
 import type { Route } from "../../lib/router";
@@ -191,10 +191,12 @@ export const AccountTabDark: Story = {
 export const AccountPreferences: Story = {
   render: tab("account", { "GET /me": me() }),
   play: async ({ canvasElement }) => {
+    // state: a listbox opens only on a click, so no prop reaches it open.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: "Language" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("listbox");
   },
 };
 
@@ -214,12 +216,14 @@ export const AccountSignatureDialog: Story = {
       jsonResponse({ body: "Marek Janetzke\nGradion · +49 40 123456" }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the editor dialog opens only on the Edit click.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: englishCopy["settings.signatureEdit"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -234,11 +238,16 @@ const aiAccessRoutes = {
 
 async function openDevelopers(canvasElement: HTMLElement, tab?: string) {
   const canvas = within(canvasElement);
-  await userEvent.click(
-    await canvas.findByText(englishCopy["aiAccess.dev.title"]),
+  const title = await canvas.findByText(englishCopy["aiAccess.dev.title"]);
+  await userEvent.click(title);
+  // The section's body is in the DOM while it is shut, so the summary's own
+  // state is what says the press landed.
+  await waitFor(() =>
+    expect(title.closest("summary")).toHaveAttribute("aria-expanded", "true"),
   );
   if (tab !== undefined) {
     await userEvent.click(await canvas.findByRole("button", { name: tab }));
+    await canvas.findByRole("button", { name: tab, pressed: true });
   }
 }
 
@@ -263,14 +272,19 @@ export const AiAccessPhone: Story = {
 export const AiAccessDevelopersOpen: Story = {
   name: "AI access — for developers open",
   render: tab("agents", aiAccessRoutes),
-  play: async ({ canvasElement }) => openDevelopers(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the developer disclosure opens only on a click.
+    await openDevelopers(canvasElement);
+  },
 };
 
 export const AiAccessAgentRules: Story = {
   name: "AI access — agent rules",
   render: tab("agents", aiAccessRoutes),
-  play: async ({ canvasElement }) =>
-    openDevelopers(canvasElement, "Agent rules"),
+  play: async ({ canvasElement }) => {
+    // state: the Agent rules tab opens only on a click.
+    await openDevelopers(canvasElement, "Agent rules");
+  },
 };
 
 // Agent rules' own address opens the section on that tab, scrolled into view.
@@ -303,6 +317,7 @@ export const AiAccessConnectorOff: Story = {
 export const PassportRevokeConfirm: Story = {
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the row menu and its confirm open only on clicks.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -312,6 +327,7 @@ export const PassportRevokeConfirm: Story = {
     await userEvent.click(
       await body.findByRole("button", { name: "Revoke Scout" }),
     );
+    await body.findByRole("dialog");
   },
 };
 
@@ -321,6 +337,7 @@ export const PassportMintDialog: Story = {
   name: "Create a passport",
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the mint dialog opens only on a click.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -328,6 +345,7 @@ export const PassportMintDialog: Story = {
         name: englishCopy["settings.mintOpen"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -352,6 +370,7 @@ const mintPassport = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the created token exists only after the mint dialog is submitted.
   await openDevelopers(canvasElement);
   const canvas = within(canvasElement);
   await userEvent.click(
@@ -393,6 +412,7 @@ export const PassportMintDialogDark: Story = {
   globals: { theme: "dark" },
   render: tab("agents", aiAccessRoutes),
   play: async ({ canvasElement }) => {
+    // state: the mint dialog opens only on a click.
     await openDevelopers(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -400,6 +420,7 @@ export const PassportMintDialogDark: Story = {
         name: englishCopy["settings.mintOpen"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -412,6 +433,7 @@ const selectScoutPassport = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the passport filter and the opened scope row need picks and clicks.
   await openDevelopers(canvasElement, "Agent rules");
   const canvas = within(canvasElement);
   // The listbox is portalled to the body, outside this story's canvas, so the
@@ -430,6 +452,7 @@ const selectScoutPassport = async ({
   await userEvent.click(
     await canvas.findByText(englishCopy["passport.scope.send"]),
   );
+  await canvas.findByText(englishCopy["tools.unreachable"]);
 };
 
 export const AgentToolConsole: Story = {
@@ -660,6 +683,27 @@ const SYSTEM_HEALTH_ROUTES: RouteMap = {
 const catalogRoutes = (page: SettingsPageId): RouteMap => ({
   ...(page === "system-health" ? SYSTEM_HEALTH_ROUTES : {}),
   ...UNUSED_INSTALLATION_ROUTES,
+  ...(page === "integrations" || page === "connections"
+    ? {
+        "GET /messenger/service": () =>
+          jsonResponse({ active_provider: "slack", providers: ["slack"] }),
+        // A Dispact bot left from an earlier choice is drawn beside the Slack
+        // setup, so one story draws every name this tab offers to search.
+        "GET /channel-connections": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "00000000-0000-4000-8000-000000000001",
+                provider: "dispact",
+                channelId: "team-1",
+                channelLabel: "dispact",
+                status: "connected",
+                version: 1,
+              },
+            ],
+          }),
+      }
+    : {}),
   "GET /me": everyGrantMe,
 });
 
@@ -740,6 +784,10 @@ export const ConnectionsAddressesTab: Story = catalogTab(
 export const ConnectionsLinkedinTab: Story = catalogTab(
   "connections",
   "linkedin",
+);
+export const ConnectionsMessengerTab: Story = catalogTab(
+  "connections",
+  "messenger",
 );
 export const ConnectionsActivityTab: Story = catalogTab(
   "connections",

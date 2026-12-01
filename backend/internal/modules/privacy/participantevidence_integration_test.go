@@ -31,7 +31,7 @@ func TestBothPrivacyActsClearProjectedParticipantDomains(t *testing.T) {
 			workspace, user, activity := ids.NewV7(), ids.NewV7(), ids.NewV7()
 			subject := ids.New[ids.ContactKind]()
 			const address = "subject@sub.contact.test"
-			mustExec(ctx, t, tx, `INSERT INTO workspace(id) VALUES (@id)`, pgx.NamedArgs{"id": workspace})
+			mustExec(ctx, t, tx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', @id::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, pgx.NamedArgs{"id": workspace})
 			mustExec(ctx, t, tx, `INSERT INTO app_user(id,email,display_name) VALUES (@id,@email,'Colleague')`, pgx.NamedArgs{"id": user, "email": user.String() + "@own.test"})
 			mustExec(ctx, t, tx, `INSERT INTO contact(id,full_name,source,captured_by) VALUES (@id,'Subject','manual','test:privacy')`, pgx.NamedArgs{"id": subject})
 			mustExec(ctx, t, tx, `INSERT INTO activity(id,kind,source,captured_by) VALUES (@id,'email','manual','test:privacy')`, pgx.NamedArgs{"id": activity})

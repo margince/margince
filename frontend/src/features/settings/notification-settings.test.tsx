@@ -155,7 +155,7 @@ describe("NotificationSettingsCard", () => {
     render(<NotificationSettingsCard />);
 
     const approvals = await screen.findByRole("combobox", {
-      name: /Approvals waiting on you/i,
+      name: en["notifications.class.approval_pending.label"],
     });
     expect(approvals.textContent).toContain("Email");
     expect(
@@ -213,7 +213,9 @@ describe("NotificationSettingsCard", () => {
     await user.keyboard("{Escape}");
 
     await user.click(
-      screen.getByRole("combobox", { name: /Approvals waiting on you/i }),
+      screen.getByRole("combobox", {
+        name: en["notifications.class.approval_pending.label"],
+      }),
     );
     expect(
       within(screen.getByRole("listbox")).getByRole("option", {
@@ -269,7 +271,7 @@ describe("NotificationSettingsCard", () => {
     await user.keyboard("{Escape}");
 
     const approvals = screen.getByRole("combobox", {
-      name: /Approvals waiting on you/i,
+      name: en["notifications.class.approval_pending.label"],
     });
     expect(approvals.textContent).toContain("Email");
     await user.click(approvals);
@@ -383,8 +385,9 @@ describe("NotificationSettingsCard", () => {
     ).toContain(en["notifications.delivery.digest"]);
     // The set came back whole and the untouched rows came back with it.
     expect(
-      screen.getByRole("combobox", { name: /Approvals waiting on you/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.approval_pending.label"],
+      }).textContent,
     ).toContain("Email");
   });
 
@@ -401,7 +404,9 @@ describe("NotificationSettingsCard", () => {
     );
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: /Approvals waiting on you/i }),
+      screen.getByRole("combobox", {
+        name: en["notifications.class.approval_pending.label"],
+      }),
       "In the app",
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -486,6 +491,14 @@ describe("NotificationSettingsCard", () => {
       "“Automations that ran” was not saved",
     );
     expect(notice?.textContent).toContain("coaching cannot be switched off");
+    // A row outside the refused write must not point at its notice.
+    expect(
+      screen
+        .getByRole("combobox", {
+          name: en["notifications.class.approval_pending.label"],
+        })
+        .getAttribute("aria-describedby") ?? "",
+    ).not.toContain(notice?.id);
     expect(
       alerts.some((alert) =>
         alert.textContent?.includes("coaching cannot be switched off"),

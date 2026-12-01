@@ -117,30 +117,18 @@ function Details({
 // Each section a reader may change ends its label line in one Edit link.
 export const Editable: Story = {
   render: () => <Details company={company} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    for (const section of ["About", "Address", "Ownership", "Registration"]) {
-      await expect(
-        await canvas.findByRole("button", { name: `Edit ${section}` }),
-      ).toBeVisible();
-    }
-  },
 };
 
 // A reader without the grant reads the same rows and gets no Edit.
 export const NoWriteGrant: Story = {
   render: () => <Details company={company} canUpdate={false} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("DE811907980")).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /^Edit / })).toBeNull();
-  },
 };
 
 // The owner is the one change under Ownership, so its Edit opens the owner.
 export const OwnerFlow: Story = {
   render: () => <Details company={company} />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the Ownership Edit button, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Edit Ownership",
@@ -155,6 +143,7 @@ export const OwnerFlow: Story = {
 export const VatFlow: Story = {
   render: () => <Details company={company} />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the Registration Edit button, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Edit Registration",

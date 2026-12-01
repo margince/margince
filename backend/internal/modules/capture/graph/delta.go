@@ -130,10 +130,13 @@ type AnchorCensus struct {
 	After  time.Time
 	Opened time.Time
 	seen   map[string]struct{}
+	// limit is the reading client's seenCap. A stored census does not carry
+	// it; the client that resumes the round sets it.
+	limit int
 }
 
-func newAnchorCensus(after, opened time.Time) *AnchorCensus {
-	return &AnchorCensus{After: after, Opened: opened, seen: map[string]struct{}{}}
+func newAnchorCensus(after, opened time.Time, limit int) *AnchorCensus {
+	return &AnchorCensus{After: after, Opened: opened, seen: map[string]struct{}{}, limit: limit}
 }
 
 // count adds one entry. A tombstone, a move out of the folder included, takes
@@ -151,7 +154,7 @@ func (c *AnchorCensus) count(id string, receivedAt time.Time, removed bool) erro
 	if _, ok := c.seen[digest]; ok {
 		return nil
 	}
-	if len(c.seen) >= anchorSeenCap {
+	if len(c.seen) >= c.limit {
 		return ErrAnchorTooLarge
 	}
 	c.seen[digest] = struct{}{}
@@ -220,7 +223,7 @@ func (a *httpAPI) DeltaInit(ctx context.Context, accessToken, folder string, aft
 		if err != nil {
 			return "", err
 		}
-		if held > anchorSeenCap {
+		if held > a.seenCap {
 			return "", a.narrowAnchor(ctx, accessToken, folder, census)
 		}
 	}
@@ -259,6 +262,7 @@ func (a *httpAPI) anchorStart(folder string, after time.Time, resume *DeltaResum
 		if err := a.sameMailbox(resume.NextLink); err != nil {
 			return nil, "", err
 		}
+		resume.Anchor.limit = a.seenCap
 		return resume.Anchor, resume.NextLink, nil
 	}
 	// $select asks for receivedDateTime, which Graph does not promise by
@@ -268,7 +272,7 @@ func (a *httpAPI) anchorStart(folder string, after time.Time, resume *DeltaResum
 		paramFilter: {receivedAfterFilter(after)},
 		paramSelect: {"id,receivedDateTime"},
 	}
-	return newAnchorCensus(after, a.now().UTC()),
+	return newAnchorCensus(after, a.now().UTC(), a.seenCap),
 		a.root() + "/mailFolders/" + url.PathEscape(folder) + "/messages/delta?" + q.Encode(), nil
 }
 
