@@ -456,6 +456,11 @@ var goEqualNamePairs = []goEqualNamePair{
 	{"greek final sigma", "Οδυσσεύς Παππάς", "ΟΔΥΣΣΕΥΣ ΠΑΠΠΑΣ"},
 	// The apostrophe the SQL arm folds, which the key folds to agree with it.
 	{"apostrophe", "Sean O'Brien", "Sean OBrien"},
+	// A dash reads as a space, in the Go key and in the SQL arm alike.
+	{"hyphen", "Karl-Heinz Fischer", "Karl Heinz Fischer"},
+	{"en dash", "Karl–Heinz Fischer", "Karl Heinz Fischer"},
+	{"two hyphens and accents", "Anna-Lena Müller-Lüdenscheidt", "Anna Lena Muller Ludenscheidt"},
+	{"dash runs and ends", "-Karl--Heinz – Fischer-", "Karl Heinz Fischer"},
 }
 
 // The arm's own claim, asked of the arm. The reachability test below cannot ask
