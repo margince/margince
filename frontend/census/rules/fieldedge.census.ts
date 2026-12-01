@@ -40,10 +40,22 @@ const ENTRY_TAGS = new Set(["input", "textarea", "select"]);
 const TOGGLE_TYPES = ["checkbox", "radio", "range", "file", "color", "hidden"];
 const TOGGLE = new RegExp(`\\[type=["']?(?:${TOGGLE_TYPES.join("|")})`);
 const ENTRY_ELEMENT = /^(?:input|textarea|select)(?![\w-])/;
-// The whole attribute name, and for `role` the whole value, so a longer name
-// or value that only starts the same is no field.
-const EDITABLE_ATTRIBUTE =
-  /\[\s*(?:contenteditable\s*(?:\]|=\s*(?!["']?false["'\s\]])[^\]]*\])|role\s*=\s*(?:"textbox"|'textbox'|textbox)\s*(?:[is]\s*)?\])/i;
+const ATTRIBUTE =
+  /\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\s\]]+)\s*(?:[is]\s*)?)?\]/gi;
+
+// A box that takes typing by its attribute: `contenteditable` but for "false",
+// or the `textbox` role. The name and value are read whole.
+function editableAttribute(compound: string): boolean {
+  for (const [, name, operator, quoted] of compound.matchAll(ATTRIBUTE)) {
+    const value = quoted?.replace(/^["']|["']$/g, "").toLowerCase();
+    const attribute = name.toLowerCase();
+    if (attribute === "contenteditable" && operator === undefined) return true;
+    if (operator !== "=") continue;
+    if (attribute === "contenteditable" && value !== "false") return true;
+    if (attribute === "role" && value === "textbox") return true;
+  }
+  return false;
+}
 // `:focus` and `:focus-within` light a field whenever the caret is in it.
 // A rule that answers only `:focus-visible` is a control taking the keyboard.
 const CARET_FOCUS = /:focus(?:-within)?(?![\w-])/;
@@ -469,7 +481,7 @@ export function fieldPainter({ fields, framed }: Omit<Frames, "rows">) {
     const subject = subjectOf(alternative);
     const written = subject.replace(NEGATED, "");
     return (
-      ((ENTRY_ELEMENT.test(written) || EDITABLE_ATTRIBUTE.test(written)) &&
+      ((ENTRY_ELEMENT.test(written) || editableAttribute(written)) &&
         !TOGGLE.test(written)) ||
       ownClasses(subject).some((name) => fields.has(name)) ||
       litInContext.has(loose(wholeRun(alternative)))

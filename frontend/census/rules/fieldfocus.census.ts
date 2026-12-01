@@ -23,15 +23,18 @@ import { fieldCorpus, fieldPainter, fieldsOf } from "./fieldedge.census";
 const FOCUS = /:focus(?:-visible|-within)?(?![\w-])/;
 const NEGATED = /:not\((?:[^()]|\([^()]*\))*\)/g;
 const HAS = /:has\(((?:[^()]|\([^()]*\))*)\)/g;
-// What a focus rule adds to the box it lights, taken off to name that box.
 // A rule scoped to the box while unfocused leaves its focus free.
 const UNFOCUSED = /:not\(\s*:focus(?:-visible|-within)?\s*\)/;
+// What a focus rule adds to the box it lights, taken off to name that box.
 const STATE = /:not\(:focus[\w-]*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
 // Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
 const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
-const GLOBAL = /^(?:initial|unset|revert|revert-layer)$/;
+// Outline's initial style is none. A revert rolls back to the platform or an
+// earlier layer, whose outline this rule cannot see.
+const RESET = /^(?:initial|unset)$/;
+const REVERT = /^revert(?:-layer)?$/;
 const STYLES =
-  /^(?:none|hidden|auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
+  /^(?:none|auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
 const DRAWN = /^(?:auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
 const ZERO = /^[+-]?(?:0+(?:\.0*)?|\.0+)[a-z]*$/;
 const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
@@ -62,7 +65,8 @@ type Drawn = { style?: string; width?: string };
 // A shorthand resets the style and width it leaves out. A style a variable may
 // hold is unknown, so it neither turns the outline off nor draws one.
 function shorthand(value: string): Drawn {
-  if (GLOBAL.test(value)) return { style: "none", width: "medium" };
+  if (RESET.test(value)) return { style: "none", width: "medium" };
+  if (REVERT.test(value)) return { style: "?", width: "?" };
   if (RING_TOKEN.test(value)) return { style: "solid", width: "2px" };
   const tokens = splitTopLevel(value, " ");
   const style = tokens.find((token) => STYLES.test(token));
@@ -75,13 +79,19 @@ function shorthand(value: string): Drawn {
 }
 
 function declared(property: string, value: string): Drawn | undefined {
-  const reset = GLOBAL.test(value);
+  // `hidden` is a border style outline does not take, so the browser drops it.
+  if (splitTopLevel(value, " ").includes("hidden")) return undefined;
+  const rolled = REVERT.test(value) ? "?" : undefined;
+  const reset = RESET.test(value);
   if (property === "outline") return shorthand(value);
-  if (property === "outline-style") return { style: reset ? "none" : value };
-  if (property === "outline-width") return { width: reset ? "medium" : value };
-  return property === "all" && reset
-    ? { style: "none", width: "medium" }
-    : undefined;
+  if (property === "outline-style") {
+    return { style: rolled ?? (reset ? "none" : value) };
+  }
+  if (property === "outline-width") {
+    return { width: rolled ?? (reset ? "medium" : value) };
+  }
+  if (property !== "all" || !(rolled || reset)) return undefined;
+  return { style: rolled ?? "none", width: rolled ?? "medium" };
 }
 
 // Within one rule an important longhand holds against a later normal one.
@@ -116,8 +126,7 @@ function outlineOf(body: string): Outline | undefined {
 
 const zeroWide = ({ width }: Outline) =>
   width !== undefined && ZERO.test(width.value);
-const styledOff = ({ style }: Outline) =>
-  style?.value === "none" || style?.value === "hidden";
+const styledOff = ({ style }: Outline) => style?.value === "none";
 const turnsOff = (outline: Outline) => styledOff(outline) || zeroWide(outline);
 const draws = (outline: Outline) =>
   outline.style !== undefined &&

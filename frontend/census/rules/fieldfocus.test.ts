@@ -160,13 +160,10 @@ describe("a text field's focus in forced-colors mode", () => {
       "outline: 2px;",
       "outline: NONE;",
       "outline-width: 0rem;",
-      "outline-style: hidden;",
+      "outline-style: none;",
       "outline: initial;",
       "outline: unset;",
-      "outline: revert;",
-      "outline: revert-layer;",
       "all: unset;",
-      "all: revert;",
     ];
     for (const spelling of spellings) {
       expect(findings([`.box { ${spelling} }`])).toEqual([
@@ -281,6 +278,39 @@ describe("a text field's focus in forced-colors mode", () => {
         '[contenteditable="plaintext-only"] { outline: none; }',
       ]),
     ).toEqual([unanswered(4, '[contenteditable="plaintext-only"]')]);
+  });
+
+  it("reads a revert as unknown and drops a declaration the browser refuses", () => {
+    for (const spelling of [
+      "outline: revert;",
+      "outline: revert-layer;",
+      "outline-style: revert;",
+      "all: revert;",
+      "all: revert-layer;",
+      "outline-style: hidden;",
+      "outline: 1px hidden;",
+    ]) {
+      expect(findings([`.box { ${spelling} }`])).toEqual([]);
+    }
+    expect(
+      findings([".box { outline: none; outline-style: hidden; }"]),
+    ).toEqual([unanswered(1, ".box")]);
+    expect(
+      findings([".box { outline: none; }", ".box:focus { outline: revert; }"]),
+    ).toEqual([unanswered(1, ".box")]);
+  });
+
+  it("reads an attribute value whole, with spaces around its operator", () => {
+    expect(
+      findings([
+        '[contenteditable = "false"] { outline: none; }',
+        '[contenteditable = "true"] { outline: none; }',
+        "[role = 'textbox' i] { outline: none; }",
+      ]),
+    ).toEqual([
+      unanswered(2, '[contenteditable = "true"]'),
+      unanswered(3, "[role = 'textbox' i]"),
+    ]);
   });
 
   it("fails its floor on a tree with too few fields to read", () => {
