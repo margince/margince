@@ -14,6 +14,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -128,6 +129,25 @@ describe("deal and activity hits", () => {
     expect(lines[1]).toMatch(/Task · 28 Nov( 2026)? · Kiel Werft/);
   });
 
+  it("draws no facts row for a deal or an activity with nothing to say", async () => {
+    serve([
+      { type: "deal", id: deal.id, title: "Fleet retrofit" },
+      { type: "activity", id: task.id, title: "Follow up with the new lead" },
+    ]);
+    render(<SearchScreen q="f" />);
+    const dealLink = await screen.findByRole("link", {
+      name: /Fleet retrofit/,
+    });
+    const activity = screen.getByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    for (const hit of [dealLink, activity]) {
+      expect(
+        hit.closest(".record-card")?.querySelector(".record-card-position"),
+      ).toBeNull();
+    }
+  });
+
   it("marks a task past its due day with the late badge", async () => {
     serve([
       {
@@ -136,7 +156,7 @@ describe("deal and activity hits", () => {
           kind: "task",
           occurred_at: "2025-11-28T12:00:00Z",
           occurred_precision: "day",
-          due_at: "2025-12-03T22:59:59Z",
+          due_at: "2025-12-03T12:00:00Z",
           due_has_time: false,
           is_done: false,
         },
@@ -235,7 +255,10 @@ describe("a mail hit's time", () => {
         <SearchHit
           hit={hit}
           onOpen={() => undefined}
-          now={new Date("2026-12-01T09:00:00Z")}
+          clock={{
+            now: new Date("2026-12-01T09:00:00Z"),
+            companyZone: UTC_ZONE,
+          }}
         />
       </ul>,
     );

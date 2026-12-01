@@ -13,6 +13,7 @@ import { useSettledValue } from "../design-system/debouncedsearch";
 import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
 import { useLocale, usePlural, useT } from "../i18n";
+import { useCompanyZone } from "../lib/companyzone";
 import { SCREEN_ENTITY } from "../lib/entity";
 import { previousOfScope, useHealthScope } from "../lib/healthscope";
 import {
@@ -99,6 +100,7 @@ export function useSearchCommands(
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const companyZone = useCompanyZone();
   // Leading blanks only: a trailing one tells the server the word is finished.
   const typed = query.trimStart();
   const settled = useSettledValue(typed);
@@ -202,6 +204,7 @@ export function useSearchCommands(
               locale,
               zone,
               now,
+              companyZone,
             }),
             kind: searchHitGroup(hit),
             // A message is cited the way every surface cites one; this file

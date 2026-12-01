@@ -5,7 +5,7 @@ import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { activityDay, activitySince } from "../format/activitywhen";
-import { taskDueOnDay } from "../format/calendarday";
+import { taskDueOnDay, taskDueZone } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
@@ -26,13 +26,20 @@ export type HitDescription = Readonly<{
   aside?: string;
 }>;
 
-type Reading = Readonly<{
-  t: Translator;
-  plural: PluralTranslator;
-  locale: Locale;
-  zone: string;
+/** The clock a result list reads its hits on, taken once for the list. */
+export type HitClock = Readonly<{
   now: Date;
+  // A date-only task falls due on the company's calendar, as task rows read it.
+  companyZone: string;
 }>;
+
+type Reading = HitClock &
+  Readonly<{
+    t: Translator;
+    plural: PluralTranslator;
+    locale: Locale;
+    zone: string;
+  }>;
 
 const DEAL_STATE: Readonly<Record<string, [StatusKind, MessageKey]>> = {
   won: ["done", "deals.statusWon"],
@@ -168,7 +175,7 @@ function describeActivity(
   activity: NonNullable<SearchResult["activity"]>,
   reading: Reading,
 ): HitDescription {
-  const { t, locale, zone, now } = reading;
+  const { t, locale, zone, now, companyZone } = reading;
   const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);
   const due =
     activity.kind === "task" && activity.is_done === false
@@ -192,12 +199,13 @@ function describeActivity(
         zone,
         (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
       );
+  const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
   const late =
     due &&
     latePromise(
-      taskDueOnDay(due, activity.due_has_time, activity.due_intent, zone),
+      taskDueOnDay(due, activity.due_has_time, activity.due_intent, dayZone),
       now.toISOString(),
-      zone,
+      dayZone,
       "task",
       reading,
     );

@@ -7,7 +7,11 @@ import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import { RecordCard } from "../../design-system/recordcard";
 import { StatusBadge } from "../../design-system/statusbadge";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { describeHit, type HitDescription } from "../../lib/searchstanding";
+import {
+  describeHit,
+  type HitClock,
+  type HitDescription,
+} from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -20,12 +24,12 @@ export function DealHit({
   hit,
   href,
   marks,
-  now,
+  clock,
 }: Readonly<{
   hit: SearchResult;
   href: string;
   marks: ReactNode[];
-  now: Date;
+  clock: HitClock;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -36,7 +40,7 @@ export function DealHit({
     plural,
     locale,
     zone,
-    now,
+    ...clock,
   });
   return (
     <li className="search-hit">
@@ -46,24 +50,23 @@ export function DealHit({
         name={hit.title ?? hit.id}
         identity={hit.id}
         href={href}
-        position={<HitFacts status={status} lines={[subtitle]} marks={marks} />}
+        position={hitFacts(status, [subtitle], marks)}
       />
     </li>
   );
 }
 
-/** The row under a hit's name: its status, its lines, then its own badges. */
-export function HitFacts({
-  status,
-  lines,
-  marks,
-}: Readonly<{
-  status: HitDescription["status"];
-  lines: readonly (string | undefined)[];
-  marks: ReactNode[];
-}>) {
+/**
+ * The row under a hit's name: its status, its lines, then its own badges.
+ * Undefined when it has none, so the card draws no empty row.
+ */
+export function hitFacts(
+  status: HitDescription["status"],
+  lines: readonly (string | undefined)[],
+  marks: ReactNode[],
+): ReactNode {
   const said = lines.filter((line): line is string => Boolean(line));
-  if (!status && said.length === 0 && marks.length === 0) return null;
+  if (!status && said.length === 0 && marks.length === 0) return undefined;
   return (
     <span className="search-hit-marks">
       {status && <StatusBadge kind={status.kind} label={status.label} />}

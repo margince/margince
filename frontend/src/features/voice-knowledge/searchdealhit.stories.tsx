@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
+import { UTC_ZONE } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import { DealHit } from "./searchdealhit";
 import "./search.css";
@@ -31,7 +32,10 @@ function renderDeal(hit: SearchResult) {
           hit={hit}
           href="#/deals/00000000-0000-4000-8000-0000000000d1"
           marks={[]}
-          now={new Date("2026-12-01T09:00:00Z")}
+          clock={{
+            now: new Date("2026-12-01T09:00:00Z"),
+            companyZone: UTC_ZONE,
+          }}
         />
       </ul>
     </StoryProviders>

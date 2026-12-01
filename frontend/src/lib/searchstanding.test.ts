@@ -22,6 +22,7 @@ const reading = {
   locale: "en" as const,
   zone: "UTC",
   now: new Date("2026-11-17T12:00:00Z"),
+  companyZone: "UTC",
 };
 
 function hit(type: string, standing?: SearchResult["standing"]): SearchResult {
@@ -235,6 +236,32 @@ describe("describeHit", () => {
         subtitle: "Task · Due 3 Dec 2025",
         status: { kind: "failure", label: "349 days late" },
       });
+    });
+
+    // 12:00 UTC is already 18 Nov in Kiritimati and still 17 Nov in Honolulu.
+    it("counts a date-only due day on the company's calendar, as a task row does", () => {
+      const dueToday = task({
+        due_at: "2026-11-18T09:59:59Z",
+        due_has_time: false,
+        due_intent: {
+          wall_clock: "2026-11-17T23:59:59",
+          timezone: "Pacific/Honolulu",
+        },
+        is_done: false,
+      });
+      const east = { ...reading, zone: "Pacific/Kiritimati" };
+      expect(
+        describeHit(dueToday, undefined, {
+          ...east,
+          companyZone: "Pacific/Honolulu",
+        }).status,
+      ).toBeUndefined();
+      expect(
+        describeHit(dueToday, undefined, {
+          ...east,
+          companyZone: "Pacific/Kiritimati",
+        }).status,
+      ).toEqual({ kind: "failure", label: "1 day late" });
     });
 
     it("marks a task due earlier today overdue, and one still to come not at all", () => {

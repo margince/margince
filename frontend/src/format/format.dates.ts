@@ -399,8 +399,13 @@ export function formatDueCompact(
   now?: Date,
 ): string {
   const clock = dueDisplayClock(dueAt, zone, intent);
-  const day = now
-    ? formatDayMonthNearYear(clock.at, locale, clock.zone, now)
+  // A chosen clock prints on UTC, so `now` moves to the reader's own day there.
+  const readerNow =
+    now && clock.zone !== zone
+      ? new Date(`${calendarDay(now, zone)}T12:00:00Z`)
+      : now;
+  const day = readerNow
+    ? formatDayMonthNearYear(clock.at, locale, clock.zone, readerNow)
     : formatDayMonth(clock.at, locale, clock.zone);
   const shown =
     hasTime === true

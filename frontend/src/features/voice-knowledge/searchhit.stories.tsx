@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { UTC_ZONE } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import { SearchHit } from "./searchhit";
 import "./search.css";
@@ -42,7 +43,10 @@ function renderHit(hit: SearchResult) {
         <SearchHit
           hit={hit}
           onOpen={() => undefined}
-          now={new Date("2026-12-01T09:00:00Z")}
+          clock={{
+            now: new Date("2026-12-01T09:00:00Z"),
+            companyZone: UTC_ZONE,
+          }}
         />
       </ul>
     </StoryProviders>

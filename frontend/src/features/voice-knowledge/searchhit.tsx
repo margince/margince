@@ -21,9 +21,9 @@ import {
   searchHitHasCard,
   searchHitRoute,
 } from "../../lib/searchkinds";
-import { describeHit } from "../../lib/searchstanding";
+import { describeHit, type HitClock } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
-import { DealHit, HitFacts } from "./searchdealhit";
+import { DealHit, hitFacts } from "./searchdealhit";
 import type { OpenHit } from "./searchpanels";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -31,8 +31,8 @@ type SearchResult = components["schemas"]["SearchResult"];
 export function SearchHit({
   hit,
   onOpen,
-  now,
-}: Readonly<{ hit: SearchResult; onOpen: OpenHit; now: Date }>) {
+  clock,
+}: Readonly<{ hit: SearchResult; onOpen: OpenHit; clock: HitClock }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -78,7 +78,7 @@ export function SearchHit({
         hit={hit}
         href={routeHash(route)}
         marks={hitMarks(hit, t)}
-        now={now}
+        clock={clock}
       />
     );
   }
@@ -87,7 +87,7 @@ export function SearchHit({
       <ActivityHit
         hit={hit}
         marks={hitMarks(hit, t)}
-        now={now}
+        clock={clock}
         onOpen={() => onOpen(hit.id, "activity")}
       />
     );
@@ -173,12 +173,12 @@ function RecordHit({
 function ActivityHit({
   hit,
   marks,
-  now,
+  clock,
   onOpen,
 }: Readonly<{
   hit: SearchResult;
   marks: ReactNode[];
-  now: Date;
+  clock: HitClock;
   onOpen: () => void;
 }>) {
   const t = useT();
@@ -190,7 +190,7 @@ function ActivityHit({
     plural,
     locale,
     zone,
-    now,
+    ...clock,
   });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
   const kind = hit.activity?.kind;
@@ -204,9 +204,7 @@ function ActivityHit({
         name={hit.title ?? hit.id}
         identity={hit.id}
         onOpen={onOpen}
-        position={
-          <HitFacts status={status} lines={[subtitle, passage]} marks={marks} />
-        }
+        position={hitFacts(status, [subtitle, passage], marks)}
       />
     </li>
   );
