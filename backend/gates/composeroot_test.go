@@ -78,7 +78,9 @@ const (
 	// brief fixture.
 	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
 	// unexported knowledge ingest worker.
-	composeRootTestFiles = 1_941
+	// Raised by 1 test file for the shared snapshot cases, split from the
+	// analytics share cases when t.Parallel took that file over its size.
+	composeRootTestFiles = 1_942
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -214,7 +216,7 @@ const (
 	// Raised by 1 for the decisions test's check that its census stops at depth.
 	// Raised by the per-test state and t.Parallel lines that let every root
 	// compose test run in parallel, met with main's in the merge.
-	composeRootTestLines = 368_601
+	composeRootTestLines = 368_617
 )
 
 // A read under these floors stopped early or read the wrong place, and would
