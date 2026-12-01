@@ -143,7 +143,7 @@ func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *ht
 func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
 	out := crmcontracts.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
-		LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,

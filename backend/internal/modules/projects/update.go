@@ -78,7 +78,7 @@ func (s *Store) UpdateProjectTx(
 func (s *Store) updateProjectInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ProjectID, in UpdateProjectInput, active []fieldcatalog.Column,
 ) (crmcontracts.Project, error) {
-	if err := auth.EnsureWritable(ctx, tx, projectObject, id.UUID); err != nil {
+	if err := auth.EnsureWritable(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, projectObject, id.UUID); err != nil {
 		return crmcontracts.Project{}, err
 	}
 	if err := auth.RefuseArchived(ctx, tx, projectObject, id.UUID); err != nil {

@@ -168,6 +168,7 @@ var noticeSiteWaivers = gatekit.Waive(map[string]string{
 	"internal/compose/webforms.go: string(target.Type)":                "the intake record returned by Land, which is a contact or lead",
 	"internal/compose/approvalnotify.go: staged.TargetEntityType":      "an approval's own target type, which the approval staging refuses unless targettype.Type holds it",
 	"internal/compose/dealownernotify.go: request.TargetType":          "an approval's own target type, which the approval staging refuses unless targettype.Type holds it",
+	"internal/compose/tasktaken/taskwork.go: record.EntityType":        "the entity_type of a link the task holds, one of the five record types activity_link admits, all of them in targettype.Type",
 	"internal/compose/editaccess/effect.go: ask.RecordType":            "the record type of an edit-access request, one of the contract's five record types, all of them in targettype.Type",
 	"internal/compose/extnotice.go: noticeTargetType(in.Record.Type)":  "a record type an extension sends a notice about, or its declared kind's object; the test below reads extension.NoticeRecordTypes, and notices.requireKnownTarget refuses anything else",
 	"internal/compose/noticesseam.go: string(target.Type)":             "a datasource.EntityType, every value of which TestEveryApprovalStagerNamesAnApprovalTargetType holds inside targettype.Type",

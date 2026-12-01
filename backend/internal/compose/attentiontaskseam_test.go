@@ -18,6 +18,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -112,5 +113,15 @@ func TestADueReminderCrossesTheSeamOnlyForItsAssignee(t *testing.T) {
 	row.ContentState = new(crmcontracts.ActivityContentStateWithheld)
 	if task := taskFromActivity(row, assignee, asOf); task.ReminderDue {
 		t.Error("a task whose content is withheld from the assignee is raised as their reminder")
+	}
+}
+
+func TestATaskDroppedFromAPageLeavesTheOthersTheirOwnPositions(t *testing.T) {
+	kept, dropped, last := storedTask(nil, nil), storedTask(nil, nil), storedTask(nil, nil)
+	rows := []crmcontracts.Activity{kept, dropped, last}
+	tasks := []attention.Task{{ID: ids.UUID(kept.Id)}, {ID: ids.UUID(last.Id)}}
+	got := positionedTasks(rows, []string{"p1", "p2", "p3"}, tasks)
+	if len(got) != 2 || got[0].After != "p1" || got[1].After != "p3" {
+		t.Fatalf("positions = %+v, want p1 and p3", got)
 	}
 }

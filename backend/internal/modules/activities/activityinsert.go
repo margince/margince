@@ -61,13 +61,15 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	}
 	// An undated activity has happened both for now() and for the store's clock.
 	var occurredAt time.Time
+	args = append(args, in.businessChatLink)
+	businessChatHolder := storekit.SQLf(", $%d", len(args))
 	err = tx.QueryRow(ctx,
 		`INSERT INTO activity (id, kind, channel_provider, subject, body, occurred_at, direction, meeting_status,
 		                       due_at, remind_at, assignee_id, host_user_id, claims_host_slot, booking_interval_exact, source_system, source_id, source, captured_by,
 		                       thread_key, counterparty_email, counterparty_outbound_attested, origin,
-		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone)
+		                       source_activity_id, raw, duration_seconds, sender_is_machine, due_has_time, call_outcome, task_type`+authorCols+`, legal_entity_id, body_own_end`+precisionCol+languageCol+assistedCol+systemCol+cfCols+`, due_wall, due_zone, remind_wall, remind_zone, meeting_wall, meeting_zone, business_chat_link_id)
 		 VALUES ($1, $2, NULLIF($3, ''), $4, $5, coalesce($6, `+undated+`), $7, $8, $9, $10, $11, $12, $13, $13, $14, $15, $16, $17, NULLIF($18, ''),
-		         NULLIF($19, ''), $20, $21, $22, $23, $24, $25, $26, $27, $28`+authorHolders+`, `+entityHolder+ownEndHolder+precisionHolder+languageHolder+assistedHolder+systemHolder+cfHolders+timeHolders+`) RETURNING occurred_at`,
+		         NULLIF($19, ''), $20, $21, $22, $23, $24, $25, $26, $27, $28`+authorHolders+`, `+entityHolder+ownEndHolder+precisionHolder+languageHolder+assistedHolder+systemHolder+cfHolders+timeHolders+businessChatHolder+`) RETURNING occurred_at`,
 		args...).Scan(&occurredAt)
 	if err != nil {
 		if storekit.IsUniqueViolation(err) {

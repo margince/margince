@@ -13,6 +13,7 @@ import { aiTaskLabel } from "./ai-task-label";
 import {
   BRIEF_PARAM,
   COMPOSE_PARAM,
+  HISTORY_CONVERSATION_PARAM,
   THREAD_PARAM,
 } from "./contactpage.address";
 import { ENTITY, recordRoute } from "./entity";
@@ -101,6 +102,17 @@ const SOURCE_QUEUE: Partial<Record<WorklistItem["source"], string>> = {
 // neither — a system condition fixed on a settings screen the card does not
 // pretend to know.
 export function rowHref(item: WorklistItem): string | undefined {
+  if (item.business_reply && item.subject?.type === "contact") {
+    const path = routeHash({
+      screen: "contacts",
+      id: item.subject.id,
+      id2: "timeline",
+    });
+    const dials = new URLSearchParams({
+      [HISTORY_CONVERSATION_PARAM]: item.business_reply.thread_key,
+    });
+    return `${path}?${dials}`;
+  }
   return (
     askHref(item) ??
     caseQueueHref(item) ??

@@ -557,9 +557,9 @@ as that change's fault. The job \`every story renders (main)\` lists each failin
 and its errors. Each shard's \`fe-uat-shard-<i>\` artifact holds its manifest and the
 capture of each failing story.
 
-A shard with no manifest failed before it rendered (the install, the app build,
-the Chromium download or the Storybook build), or its 40-minute limit stopped it.
-Its step log names which.
+A shard with no manifest failed before it could write one, or its 40-minute limit
+stopped it. The install, the app build, the Chromium download, the Storybook build,
+the browser start and a crash mid-render all end that way. Its step log names which.
 
 Reproduce one shard locally with \`make fe-uat ARGS='--all-stories --shard <i>/<n>'\`."\
     || unreported=1

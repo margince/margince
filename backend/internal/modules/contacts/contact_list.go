@@ -86,7 +86,7 @@ var contactListFields = map[string]storekit.SortField{
 	updatedAtColumn:    storekit.Column(storekit.KindTimestamp),
 	contactNameColumn:  storekit.Column(fieldcatalog.TypeText),
 	ownerIDColumn:      storekit.OwnerNameSort(contactEntity),
-	lastActivityColumn: storekit.Column(storekit.KindTimestamp),
+	lastActivityColumn: {Kind: storekit.KindTimestamp, Expr: contactLastActivitySQL, CursorField: "visible_last_activity"},
 	// The Company header, by the employer the row prints.
 	contactEmployerField: {Kind: fieldcatalog.TypeText, Expr: orderByCurrentEmployer},
 	// The Email header, by the one address the row prints.

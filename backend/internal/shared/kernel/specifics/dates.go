@@ -94,9 +94,9 @@ var dateForms = []dateForm{
 			return dayKeys(g[3], monthNumber(g[2]), g[1])
 		},
 	},
-	// June 2, 2024
+	// June 2, 2024 and Jun. 2, 2024
 	{
-		pattern: regexp.MustCompile(`(?i)\b(` + monthAlternatives + `)\s+(\d{1,2}),?\s+(\d{4})\b`),
+		pattern: regexp.MustCompile(`(?i)\b(` + monthBeforeDay + `)\s+(\d{1,2}),?\s+(\d{4})\b`),
 		read: func(g []string) (Specific, bool) {
 			return dayKeys(g[3], monthNumber(g[1]), g[2])
 		},
@@ -108,10 +108,10 @@ var dateForms = []dateForm{
 			return dayKeys("", monthNumber(g[2]), g[1])
 		},
 	},
-	// June 2, Jun 2 — and never "June 2026", which the year guard below refuses
-	// so it is read as the month it is.
+	// June 2, Jun 2, Jun. 2, and never "June 2026": a day has at most two digits,
+	// so that one is read as the month it is.
 	{
-		pattern: regexp.MustCompile(`(?i)\b(` + monthAlternatives + `)\s+(\d{1,2})\b`),
+		pattern: regexp.MustCompile(`(?i)\b(` + monthBeforeDay + `)\s+(\d{1,2})\b`),
 		read: func(g []string) (Specific, bool) {
 			return dayKeys("", monthNumber(g[1]), g[2])
 		},

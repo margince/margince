@@ -140,7 +140,7 @@ func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids
 func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.UUID, to ids.UserID) (moved, kept int, err error) {
 	at := s.now()
 	for _, id := range candidates {
-		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone}
+		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone, onAssigneeChanged: s.passTaskWork}
 		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
 		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			kept++

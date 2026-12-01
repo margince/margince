@@ -500,3 +500,29 @@ export const AddressSectionDark: Story = {
   ...AddressSection,
   globals: { theme: "dark" },
 };
+
+export const BusinessMessagingIdentities: Story = {
+  args: {
+    contact: {
+      ...fixture,
+      channel_identities: [
+        {
+          provider: "telegram",
+          customer_id: "9007199254740993123",
+          username: "demo_buyer",
+        },
+        {
+          provider: "whatsapp",
+          customer_id: "demo-opaque-user",
+          account_scope: "90071450001",
+        },
+        {
+          provider: "zalo_oa",
+          customer_id: "9007199254740993123",
+          account_scope: "904305001",
+        },
+      ],
+    },
+  },
+  render: (args) => <LeftColumn contact={args.contact} />,
+};

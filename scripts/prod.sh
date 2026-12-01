@@ -44,6 +44,7 @@ compose() {
 	(
 		if [[ -f "$state/.env" ]]; then
 			set -a
+			# source-ok: the install .env, assignments only
 			# shellcheck source=/dev/null
 			. "$state/.env"
 			set +a

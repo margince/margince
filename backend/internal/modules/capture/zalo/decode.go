@@ -12,7 +12,8 @@ import (
 )
 
 type wireParty struct {
-	ID idString `json:"id"`
+	ID          idString `json:"id"`
+	DisplayName string   `json:"display_name"`
 }
 
 type wireAttachment struct {
@@ -111,11 +112,12 @@ func Decode(body []byte) (Event, error) {
 // customer is the sender when the customer acted. An explicit oa_id wins over
 // the position.
 func fillParties(ev *Event, w *wireEvent, customerActed bool) {
-	user, oa := w.Recipient.ID, w.Sender.ID
+	user, oa := w.Recipient, w.Sender.ID
 	if customerActed {
-		user, oa = w.Sender.ID, w.Recipient.ID
+		user, oa = w.Sender, w.Recipient.ID
 	}
-	ev.UserID = string(user)
+	ev.UserID = string(user.ID)
+	ev.DisplayName = user.DisplayName
 	ev.OAID = firstNonEmpty(string(w.OAID), string(oa))
 }
 

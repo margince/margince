@@ -37,11 +37,12 @@ type Sink struct {
 	dueAsker DueAsker
 	// contactArrivals tells a contact's owner about a captured lead whose
 	// address is the contact's. Nil tells nobody, and the lead is still not made.
-	contactArrivals ContactArrivals
-	ensurer         CounterpartyEnsurer
-	partyAuthority  PartyAuthority
-	channelEnsurer  ChannelCounterpartyEnsurer
-	transactional   *TransactionalList
+	contactArrivals  ContactArrivals
+	ensurer          CounterpartyEnsurer
+	partyAuthority   PartyAuthority
+	channelEnsurer   ChannelCounterpartyEnsurer
+	businessChatWork businessChatSettler
+	transactional    *TransactionalList
 	// files is the timeline module's attachment writer. Nil is a role that
 	// keeps no files: messages still land, and their attachments do not.
 	files FileKeeper

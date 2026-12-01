@@ -107,6 +107,9 @@ export function ApproveBusinessDialog({
     >
       <div className="form-stack">
         <p>{t("connectors.tgbiz.approveBody")}</p>
+        {connection.captureEnabled === false && (
+          <p>{t("connectors.business.captureOffReason")}</p>
+        )}
         <TeamPicker
           teams={teams}
           value={team}

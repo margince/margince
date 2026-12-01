@@ -15,8 +15,9 @@
      Name the manual flow you drove if the change has a runtime surface. -->
 
 <!-- Work in a draft PR, and mark it ready only after `make check` passes locally. A push to a
-     draft skips the `ci.yml` gate jobs; do not start `ci.yml` by hand to test a draft. Each push to
-     a ready PR starts a `ci` run, and the next push cancels it. -->
+     draft skips the `ci.yml` gate jobs; do not start `ci.yml` by hand to test a draft, unless the
+     draft changes `.github/` and only a runner can show it works. Each push to a ready PR starts a
+     `ci` run, and the next push cancels it. -->
 
 - [ ] I worked in draft, and marked this PR ready only after `make check` passed locally
 - [ ] `make check` is green

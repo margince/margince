@@ -66,3 +66,19 @@ it("explains missing messaging permission without asking for new credentials", (
     ),
   ).toBe(en["connectors.business.permissionHelp"]);
 });
+
+it("keeps credential guidance visible while capture is off", () => {
+  const paused = { status: "reauth_required", captureEnabled: false };
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  expect(businessAccountState(paused)).toEqual({
+    tone: "warning",
+    label: "connectors.business.attention",
+  });
+  expect(businessAccountProgress(paused, say, () => "unused")).toContain(
+    en["connectors.business.reauthHelp"],
+  );
+  expect(businessAccountProgress(paused, say, () => "unused")).toContain(
+    en["connectors.business.captureOffReason"],
+  );
+});

@@ -151,7 +151,7 @@ func (h ChannelHandlers) DisconnectWhatsAppConnection(w http.ResponseWriter, r *
 func (h ChannelHandlers) wireWhatsAppConnection(c WhatsAppConnection) crmcontracts.WhatsAppConnection {
 	return crmcontracts.WhatsAppConnection{
 		Id:             openapi_types.UUID(c.ID),
-		LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
 		WabaId:             c.WABAID,
 		PhoneNumberId:      c.PhoneNumberID,
 		DisplayPhoneNumber: c.DisplayPhone,

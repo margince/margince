@@ -196,7 +196,7 @@ func (s *Store) writeDealInTx(ctx context.Context, tx pgx.Tx,
 	lock storekit.RowLock, in UpdateDealInput, active []fieldcatalog.Column,
 ) (dealUpdated, error) {
 	id := ids.From[ids.DealKind](lock.ID())
-	if err := auth.EnsureWritable(ctx, tx, dealTable, id.UUID); err != nil {
+	if err := auth.EnsureWritable(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, dealTable, id.UUID); err != nil {
 		return dealUpdated{}, err
 	}
 	// current reads WITH active columns so the patch's audit before-image

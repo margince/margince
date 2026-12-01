@@ -38,3 +38,6 @@ export const COMPOSE_PARAM = "compose";
  * own answer rather than as an absent transport.
  */
 export const THREAD_PARAM = "thread";
+
+// The provider conversation to show in the contact's History tab.
+export const HISTORY_CONVERSATION_PARAM = "conversation";
