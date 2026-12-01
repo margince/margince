@@ -66,8 +66,8 @@ func TestUploadingOntoAnArchivedParentIsRefused(t *testing.T) {
 				Filename: "offer.pdf", ContentType: "application/pdf",
 				Content: strings.NewReader("%PDF-1.4 BYTES"),
 			})
-			if !errors.Is(err, apperrors.ErrNotFound) {
-				t.Fatalf("upload onto an archived %s: got %v, want not found", tc.entityType, err)
+			if !errors.Is(err, apperrors.ErrArchived) {
+				t.Fatalf("upload onto an archived %s: got %v, want archived", tc.entityType, err)
 			}
 		})
 	}

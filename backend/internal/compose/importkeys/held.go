@@ -168,7 +168,7 @@ func WritableDomainHolder(ctx context.Context, pool *pgxpool.Pool, domain string
 	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return auth.EnsureWritableLive(ctx, tx, migration.ObjectCompany, holder)
 	})
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return ids.UUID{}, false, nil
 	}
 	if err != nil {

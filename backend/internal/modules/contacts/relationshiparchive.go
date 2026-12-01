@@ -89,7 +89,8 @@ func stampArchivable(ctx context.Context, tx pgx.Tx, rows []relationshipRow) err
 		err := requireRelationshipArchive(ctx, tx, rows[i])
 		var kindErr *RelationshipKindError
 		allowed := err == nil
-		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.As(err, &kindErr) {
+		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) &&
+			!errors.Is(err, apperrors.ErrArchived) && !errors.As(err, &kindErr) {
 			return err
 		}
 		rows[i].CanArchive = &allowed

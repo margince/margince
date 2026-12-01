@@ -149,8 +149,8 @@ func assertConsentSplit(
 	// the archived-subject probe — and what this asserts is the probe's answer,
 	// not the wording rule's.
 	grant.PolicyText = &grantWording
-	if _, err := store.Record(ctx, grant); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("granting consent for an archived subject: got %v, want not found", err)
+	if _, err := store.Record(ctx, grant); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("granting consent for an archived subject: got %v, want archived", err)
 	}
 
 	withdrawal := in

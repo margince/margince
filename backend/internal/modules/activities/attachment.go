@@ -133,21 +133,22 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 // was also one they owned; with a project readable workspace-wide it is the
 // difference between "look at another team's file" and "delete it".
 func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (entityType string, err error) {
-	return resolveAttachmentParentIn(ctx, tx, id, action, storekit.LiveOnly)
+	return resolveAttachmentParentOf(ctx, tx, id, action,
+		`SELECT entity_type, entity_id FROM attachment WHERE id = $1 AND archived_at IS NULL`)
 }
 
-// resolveAttachmentParentIn is resolveAttachmentParent for a chosen archive
-// filter: an archive asks it of an archived file too, to find a repeat.
-func resolveAttachmentParentIn(
-	ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, archived storekit.ArchivedFilter,
+// resolveAttachmentParentOrArchived is resolveAttachmentParent of an archived
+// file too, so an archive finds a repeat.
+func resolveAttachmentParentOrArchived(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (string, error) {
+	return resolveAttachmentParentOf(ctx, tx, id, action, `SELECT entity_type, entity_id FROM attachment WHERE id = $1`)
+}
+
+// resolveAttachmentParentOf runs the gates on the row parentQuery reads.
+func resolveAttachmentParentOf(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, parentQuery string,
 ) (entityType string, err error) {
 	var entityID ids.UUID
-	live := " AND archived_at IS NULL"
-	if archived != storekit.LiveOnly {
-		live = ""
-	}
-	row := tx.QueryRow(ctx,
-		`SELECT entity_type, entity_id FROM attachment WHERE id = $1`+live, id)
+	row := tx.QueryRow(ctx, parentQuery, id)
 	switch scanErr := row.Scan(&entityType, &entityID); {
 	case errors.Is(scanErr, pgx.ErrNoRows):
 		return "", apperrors.ErrNotFound

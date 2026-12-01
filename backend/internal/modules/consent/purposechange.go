@@ -53,20 +53,20 @@ func (s *Store) changeUnusedPurpose(ctx context.Context, id ids.PurposeID, label
 	}
 	var out Purpose
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		err := tx.QueryRow(ctx, `SELECT id,key,label,requires_double_opt_in,class,frequency,created_at
-    FROM consent_purpose WHERE id=$1 FOR UPDATE`, id).
-			Scan(&out.ID, &out.Key, &out.Label, &out.RequiresDoubleOptIn, &out.Class, &out.Frequency, &out.CreatedAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return apperrors.ErrNotFound
-		}
-		if err != nil {
-			return err
-		}
 		if label != nil {
 			if err := auth.RefuseArchived(ctx, tx, "consent_purpose", id.UUID); err != nil {
 				return err
 			}
 		} else if repeated, err := auth.ArchivedAlready(ctx, tx, "consent_purpose", id.UUID); err != nil || repeated {
+			return err
+		}
+		err := tx.QueryRow(ctx, `SELECT id,key,label,requires_double_opt_in,class,frequency,created_at
+    FROM consent_purpose WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).
+			Scan(&out.ID, &out.Key, &out.Label, &out.RequiresDoubleOptIn, &out.Class, &out.Frequency, &out.CreatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperrors.ErrNotFound
+		}
+		if err != nil {
 			return err
 		}
 		before := map[string]any{"label": out.Label, "archived_at": nil}

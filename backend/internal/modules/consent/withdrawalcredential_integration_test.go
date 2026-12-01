@@ -714,8 +714,8 @@ func TestTheMintRefusesASubjectWhoseRecordIsGone(t *testing.T) {
 		})
 		return mintErr
 	})
-	if !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("minting for an erased subject answered %v, want ErrNotFound — a capability carrying "+
+	if !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("minting for an erased subject answered %v, want ErrArchived — a capability carrying "+
 			"the plaintext address was written for the subject whose credentials were just deleted", err)
 	}
 }
