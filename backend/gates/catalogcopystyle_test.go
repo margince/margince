@@ -10,7 +10,7 @@ package gates
 // The corpus is docs/reference/mcp-info.json, which
 // TestPublishedMCPSurfaceMatchesWhatAClientIsServed holds to the wiring. The
 // member holding a string decides whether it is copy or a wire name, and a
-// member with no rule fails. The product speaks to the agent in member copy.
+// member with no rule fails.
 
 import (
 	"encoding/json"
@@ -25,9 +25,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
-// catalogCopyFloor is under the copy the catalog holds; a walk that reads
-// fewer sentences read something other than the catalog.
-const catalogCopyFloor = 800
+// catalogCopyParts are each a little under the copy that part of the catalog
+// holds. A part read short was walked past, whatever the total says.
+var catalogCopyParts = []struct {
+	part  string
+	holds func(where string) bool
+	floor int
+}{
+	{"tools", catalogUnder(".tools."), 600},
+	{"input schemas", func(where string) bool { return strings.Contains(where, ".inputSchema.") }, 470},
+	{"resources", catalogUnder(".resources."), 27},
+	{"documents", catalogUnder(".documents."), 520},
+	{"action catalog", catalogUnder(".action_catalog."), 210},
+}
+
+func catalogUnder(prefix string) func(string) bool {
+	return func(where string) bool { return strings.HasPrefix(where, prefix) }
+}
 
 type catalogMember uint8
 
@@ -56,6 +70,9 @@ var catalogMembers = map[string]catalogMember{
 
 // contractRoute marks an action the catalog describes from api/crm.yaml; the gate reads the text modules/agents writes.
 var contractRoute = regexp.MustCompile(`^(?:GET|POST|PUT|PATCH|DELETE) /`)
+
+// contractMembers are the members of a contract action copied from its api/crm.yaml operation.
+var contractMembers = []string{"does", "body", "query"}
 
 // catalogCopy is one sentence of the catalog and the JSON path it sits at.
 type catalogCopy struct{ where, text string }
@@ -129,14 +146,14 @@ func catalogActions(catalog any) map[string][]map[string]any {
 	return found
 }
 
-// ownLines drops the "action: summary" lines a router's tool text repeats from
-// a contract action's summary, keeping every line the agents module wrote.
+// ownLines drops each "action: sentence" line of a router's tool text that is
+// a contract action's lead sentence, keeping every line the agents module wrote.
 func (w *catalogCopyWalk) ownLines(text string) string {
 	summaries := w.contract[w.tool]
 	var kept []string
 	for _, line := range strings.Split(text, "\n") {
 		action, said, _ := strings.Cut(line, ": ")
-		if does, routed := summaries[action]; routed && said != "" && strings.HasPrefix(does, said) {
+		if does, routed := summaries[action]; routed && said == leadSentence(does) {
 			continue
 		}
 		kept = append(kept, line)
@@ -144,15 +161,25 @@ func (w *catalogCopyWalk) ownLines(text string) string {
 	return strings.Join(kept, "\n")
 }
 
+// leadSentence is a summary up to its first sentence's period, as the agents
+// module's actionSentences cuts it for a route verb's line.
+func leadSentence(summary string) string {
+	if end := strings.Index(summary, ". "); end >= 0 {
+		summary = summary[:end]
+	}
+	return strings.TrimSuffix(strings.TrimSpace(summary), ".")
+}
+
 //craft:ignore naked-any the node is any part of the decoded catalog
 func (w *catalogCopyWalk) node(where, key string, node any) {
 	switch value := node.(type) {
 	case map[string]any:
-		if route, ok := value["route"].(string); ok && contractRoute.MatchString(route) {
-			return
-		}
+		route, routed := value["route"].(string)
+		contract := routed && contractRoute.MatchString(route)
 		for _, member := range slices.Sorted(maps.Keys(value)) {
-			w.member(where+"."+member, member, value[member])
+			if !contract || !slices.Contains(contractMembers, member) {
+				w.member(where+"."+member, member, value[member])
+			}
 		}
 	case []any:
 		outer := w.tool
@@ -271,8 +298,16 @@ func readPublishedCatalog(t *testing.T) any {
 
 // checkCatalogCopy holds each distinct sentence to the style page once, named
 // by the first place it sits.
-func checkCatalogCopy(t langcopyReporter, walk catalogCopyWalk) {
+func checkCatalogCopy(t testing.TB, walk catalogCopyWalk) {
 	t.Helper()
+	for _, part := range catalogCopyParts {
+		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
+			return !part.holds(said.where)
+		})); read < part.floor {
+			t.Errorf("read %d sentence(s) from the catalog's %s, expected at least %d; "+
+				"a part read short was walked past", read, part.part, part.floor)
+		}
+	}
 	for _, where := range walk.unread {
 		t.Errorf("%s holds a string under a member catalogMembers has no rule for; "+
 			"say whether it is copy a model reads or a wire value", where)
@@ -286,20 +321,9 @@ func checkCatalogCopy(t langcopyReporter, walk catalogCopyWalk) {
 	}
 }
 
-// langcopyReporter is the part of testing.TB that langcopytest reports through.
-type langcopyReporter interface {
-	Helper()
-	Errorf(format string, args ...any)
-	Fatalf(format string, args ...any)
-}
-
 func TestTheToolCatalogIsWrittenInTheEnglishOfTheStylePage(t *testing.T) {
 	t.Parallel()
-	walk := walkCatalogCopy(readPublishedCatalog(t))
-	if len(walk.copies) < catalogCopyFloor {
-		t.Fatalf("read %d sentence(s) out of %s, expected at least %d", len(walk.copies), publishedCatalog, catalogCopyFloor)
-	}
-	checkCatalogCopy(t, walk)
+	checkCatalogCopy(t, walkCatalogCopy(readPublishedCatalog(t)))
 }
 
 // A sentence planted at each kind of place the catalog holds copy fails. A
@@ -313,6 +337,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 	}{
 		{"tool description", plantIn("tools", "tools", 0, "description"), "uses a dash"},
 		{"router action list", plantActionList, "uses a dash"},
+		{"shortened contract line", plantShortenedLine, "uses a dash"},
 		{"nested input description", plantNested, "uses a British spelling"},
 		{"router how to call", plantRouter("how_to_call"), "uses a dash"},
 		{"in-process action", plantInProcessAction, "uses a British spelling"},
@@ -320,6 +345,12 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"text document", plantDocument(plantedBritish), "uses a British spelling"},
 		{"JSON document", plantDocument(`{"model":"` + plantedBritish + `"}`), "uses a British spelling"},
 		{"unknown member", plantUnknownMember, "no rule for"},
+		{"unknown member of a contract action", plantUnknownContractMember, "no rule for"},
+		{"no tools", dropPart("tools"), "from the catalog's tools"},
+		{"no input schemas", dropInputSchemas, "from the catalog's input schemas"},
+		{"no resources", dropPart("resources"), "from the catalog's resources"},
+		{"no documents", dropPart("documents"), "from the catalog's documents"},
+		{"no action catalog", dropPart("action_catalog"), "from the catalog's action catalog"},
 		{"contract action", plantContractAction, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -367,36 +398,67 @@ func appendTo(object any, field, plant string) bool {
 		return false
 	}
 	text, ok := fields[field].(string)
-	fields[field] = text + plant
+	if ok {
+		fields[field] = text + plant
+	}
 	return ok
 }
 
 // plantActionList adds a line of the router's own beside the lines it repeats from contract summaries.
 func plantActionList(catalog map[string]any) bool {
-	tools, ok := catalog["tools"].(map[string]any)
+	action, ok := actionArgument(catalog, "change_activities")
+	return ok && appendTo(action, "description", "\nown_line:"+plantedDash)
+}
+
+// plantShortenedLine cuts a repeated contract line short, which leaves it the
+// agents module's own words and no longer the contract's.
+func plantShortenedLine(catalog map[string]any) bool {
+	action, ok := actionArgument(catalog, "change_activities")
 	if !ok {
 		return false
+	}
+	text, ok := action["description"].(string)
+	if !ok {
+		return false
+	}
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		if dash := strings.Index(line, " — "); dash > 0 {
+			lines[i] = line[:dash+len(" —")]
+			action["description"] = strings.Join(lines, "\n")
+			return true
+		}
+	}
+	return false
+}
+
+// actionArgument is the schema of a router tool's action argument.
+func actionArgument(catalog map[string]any, tool string) (map[string]any, bool) {
+	tools, ok := catalog["tools"].(map[string]any)
+	if !ok {
+		return nil, false
 	}
 	list, ok := tools["tools"].([]any)
 	if !ok {
-		return false
+		return nil, false
 	}
-	for _, tool := range list {
-		fields, ok := tool.(map[string]any)
-		if !ok || fields["name"] != "change_activities" {
+	for _, entry := range list {
+		fields, ok := entry.(map[string]any)
+		if !ok || fields["name"] != tool {
 			continue
 		}
 		schema, ok := fields["inputSchema"].(map[string]any)
 		if !ok {
-			return false
+			return nil, false
 		}
 		properties, ok := schema["properties"].(map[string]any)
 		if !ok {
-			return false
+			return nil, false
 		}
-		return appendTo(properties["action"], "description", "\nown_line:"+plantedDash)
+		action, ok := properties["action"].(map[string]any)
+		return action, ok
 	}
-	return false
+	return nil, false
 }
 
 // plantNested finds an input property description inside an array's items.
@@ -442,25 +504,53 @@ func plantUnknownMember(catalog map[string]any) bool {
 
 // plantContractAction plants in the summary a routed action carries from api/crm.yaml.
 func plantContractAction(catalog map[string]any) bool {
-	planted := false
-	var walk func(any)
-	walk = func(node any) {
-		switch value := node.(type) {
-		case map[string]any:
-			if route, ok := value["route"].(string); ok && contractRoute.MatchString(route) && !planted {
-				planted = appendTo(value, "does", plantedDash)
-			}
-			for _, child := range value {
-				walk(child)
-			}
-		case []any:
-			for _, child := range value {
-				walk(child)
+	return plantInContractAction(catalog, func(action map[string]any) bool {
+		return appendTo(action, "does", plantedDash)
+	})
+}
+
+// plantUnknownContractMember adds a member no rule names to a contract action.
+func plantUnknownContractMember(catalog map[string]any) bool {
+	return plantInContractAction(catalog, func(action map[string]any) bool {
+		action["zzz"] = plantedDash
+		return true
+	})
+}
+
+func plantInContractAction(catalog map[string]any, plant func(action map[string]any) bool) bool {
+	actions := catalogActions(catalog)
+	for _, router := range slices.Sorted(maps.Keys(actions)) {
+		for _, action := range actions[router] {
+			if route, ok := action["route"].(string); ok && contractRoute.MatchString(route) {
+				return plant(action)
 			}
 		}
 	}
-	walk(catalog["action_catalog"])
-	return planted
+	return false
+}
+
+// dropPart removes one part of the catalog, which its floor must notice.
+func dropPart(part string) func(map[string]any) bool {
+	return func(catalog map[string]any) bool {
+		_, held := catalog[part]
+		delete(catalog, part)
+		return held
+	}
+}
+
+// dropInputSchemas removes every tool's input schema and keeps the rest of each tool.
+func dropInputSchemas(catalog map[string]any) bool {
+	tools, ok := catalog["tools"].(map[string]any)
+	if !ok {
+		return false
+	}
+	list, ok := tools["tools"].([]any)
+	for _, tool := range list {
+		if fields, isTool := tool.(map[string]any); isTool {
+			delete(fields, "inputSchema")
+		}
+	}
+	return ok && len(list) > 0
 }
 
 // plantFirst appends plant to the first copy the walk reads at a path matching

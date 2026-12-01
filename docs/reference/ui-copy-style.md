@@ -250,9 +250,9 @@ stands, keeps none of them.
 
 `backend/gates/catalogcopystyle_test.go` holds the published tool catalog,
 `docs/reference/mcp-info.json`, to the English rules as member copy. It leaves
-out what the catalog copies from a `crm.yaml` operation: a routed action's entry
-in `action_catalog`, and the line a router's action list repeats from its
-summary.
+out what the catalog copies from a `crm.yaml` operation: a routed action's
+summary, body and query in `action_catalog`, and the line a router's action list
+repeats from that summary.
 
 Findings that wait for a rewrite are listed in `stylebaseline.txt` in that
 folder, one rule and sentence a line. The file only gets shorter.
