@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileUp } from "lucide-react";
 import { useState } from "react";
-import { fireEvent, within } from "storybook/test";
+import { expect, fireEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Field } from "./atoms";
 import { FileDropzone, FileDropzoneControl } from "./filedropzone";
@@ -100,6 +100,7 @@ export const Dragover: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: drag, a real DataTransfer held over the zone
     const canvas = within(canvasElement);
     // The drag handlers live on the input, which covers the whole zone.
     //
@@ -108,9 +109,9 @@ export const Dragover: Story = {
     // the object-literal spelling passed the unit test and failed the render
     // gate. Empty on purpose — the state under review is "something is being
     // held over the zone", not what it is.
-    await fireEvent.dragOver(await canvas.findByLabelText("Document"), {
-      dataTransfer: new DataTransfer(),
-    });
+    const input = await canvas.findByLabelText("Document");
+    await fireEvent.dragOver(input, { dataTransfer: new DataTransfer() });
+    await waitFor(() => expect(input.parentElement).toHaveClass("dragover"));
   },
 };
 

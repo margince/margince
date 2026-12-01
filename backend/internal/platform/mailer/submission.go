@@ -13,7 +13,9 @@ import (
 	"log/slog"
 	"net"
 	"net/smtp"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/outbound"
@@ -141,12 +143,57 @@ func (s Submission) connect(ctx context.Context) (*smtp.Client, error) {
 		return nil, err
 	}
 	if s.Username != "" {
-		if err := client.Auth(smtp.PlainAuth("", s.Username, s.Password, s.Host)); err != nil {
+		if err := client.Auth(s.login(client)); err != nil {
 			closeQuietly(client)
 			return nil, fmt.Errorf("mailer: relay %s: %w: %w", s.addr(), ErrCredentialsRefused, err)
 		}
 	}
 	return client, nil
+}
+
+// login picks the password login the server offers. PLAIN is the default.
+// LOGIN is used when the server lists LOGIN and not PLAIN, as Azure
+// Communication Services and Microsoft 365 do: they answer AUTH PLAIN with
+// 504 5.7.4.
+func (s Submission) login(client *smtp.Client) smtp.Auth {
+	_, offered := client.Extension("AUTH")
+	mechanisms := strings.Fields(strings.ToUpper(offered))
+	if slices.Contains(mechanisms, "LOGIN") && !slices.Contains(mechanisms, "PLAIN") {
+		return loginAuth{username: s.Username, password: s.Password, host: s.Host}
+	}
+	return smtp.PlainAuth("", s.Username, s.Password, s.Host)
+}
+
+// loginAuth is the LOGIN mechanism: the server asks for the username, then
+// the password. Like smtp.PlainAuth, it sends the password only over TLS or
+// on loopback, and only to the host the submission names.
+type loginAuth struct {
+	username, password, host string
+}
+
+func (a loginAuth) Start(server *smtp.ServerInfo) (string, []byte, error) {
+	if server.Name != a.host {
+		return "", nil, errors.New("mailer: LOGIN offered by a host other than the relay")
+	}
+	if !server.TLS && !isLoopback(server.Name) {
+		return "", nil, errors.New("mailer: refusing LOGIN over a cleartext channel")
+	}
+	return "LOGIN", nil, nil
+}
+
+// Next answers the two prompts. Any other prompt is refused, so the password
+// never answers a question it was not asked for.
+func (a loginAuth) Next(fromServer []byte, more bool) ([]byte, error) {
+	if !more {
+		return nil, nil
+	}
+	switch strings.ToLower(strings.TrimSpace(string(fromServer))) {
+	case "username:":
+		return []byte(a.username), nil
+	case "password:":
+		return []byte(a.password), nil
+	}
+	return nil, fmt.Errorf("mailer: unexpected LOGIN prompt %q", fromServer)
 }
 
 // secure announces the sender and upgrades a cleartext channel.

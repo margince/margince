@@ -71,6 +71,10 @@ func (s *Store) ResolveBookingPage(ctx context.Context, slug string) (BookingPag
 // publicBookingSource is the source a record written by the public booking door carries.
 const publicBookingSource = "public_booking"
 
+// publicBookingActor is the principal the public booking door runs as, and so
+// the captured_by of what it writes.
+const publicBookingActor = "system:" + publicBookingSource
+
 // ContactEnsurer is the contacts seam of the public capture path (compose
 // injects it — activities never imports a sibling).
 type ContactEnsurer interface {

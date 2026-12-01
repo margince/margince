@@ -5,8 +5,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { partition } from "./lib/partition.ts";
 import { testCosts } from "./lib/test-cost";
-import { partition, shuffledTests } from "./vitest-shards";
+import { shuffledTests } from "./vitest-shards";
 
 // Any corpus proves the split. check-shard-union.sh proves the same of each CI
 // run against vitest's discovery.

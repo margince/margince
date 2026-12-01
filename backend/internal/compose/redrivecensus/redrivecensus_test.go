@@ -76,6 +76,8 @@ var judged = map[string]struct {
 	"lead_status_ladder":                     {true, "the ladder only climbs: AdvanceLeadStatus returns unless the current status Advances to the target"},
 	"follow_up_auto_resolve_on_sent_proof":   {true, "completes only open tasks; audit evidence preserves an undone completion on replay"},
 	"follow_up_auto_resolve":                 {true, "completes only tasks still is_done=false, so a second pass finds none open"},
+	"meeting_answers_task":                   {true, "closes only open tasks and reopens only done tasks this meeting answered last, so a second pass finds nothing to change"},
+	"meeting_answers_task_on_change":         {true, "the same close and reopen on a different trigger"},
 	"follow_up_auto_resolve_on_promoted":     {true, "the same resolve on a different trigger"},
 	"follow_up_auto_resolve_on_disqualified": {true, "the same resolve on a different trigger"},
 	"follow_up_owner_reconcile":              {true, "reconciles to the owner NOW, selecting on assignee_id IS DISTINCT FROM it, so an aligned task is not selected twice"},

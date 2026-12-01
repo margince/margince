@@ -12,6 +12,10 @@ import (
 type momentCopy struct {
 	langcopy.Spoken
 	zone *time.Location
+	// lastMailAnswered is the badge's own answer for our latest mail: the
+	// contact it went to accepted a later meeting. Nothing is awaited then, and
+	// the contact has not gone quiet.
+	lastMailAnswered bool
 }
 
 func momentCopyFor(language string) momentCopy {

@@ -3,9 +3,10 @@
 
 package contacts
 
-// A promise to invite someone looks kept when that someone accepted a later
-// meeting. The finder here writes nothing. A claim with a responsible seat is
-// closed from it by promisekept.go; any other claim only carries the hint.
+// A promise to invite someone looks kept when that someone, or the contact the
+// promise was made to, accepted a later meeting. The finder here writes
+// nothing. A claim with a responsible seat is closed from it by promisekept.go;
+// any other claim only carries the hint.
 
 import (
 	"context"
@@ -81,12 +82,13 @@ func worksWithClaimContactSQL(alias string) string {
 // FindKeptEvidence is the one matcher for "this promise to invite someone is
 // kept": per claim, the earliest meeting the reader in ctx may open.
 //
-// The guest matches by full name on word boundaries, each part at least three
-// letters, and works at the claim contact's company. Two contacts of that name
-// there name nobody, as ContactNamedAmong does. Every other contact the claim
-// names at that company must have accepted the same meeting. The claim's contact
-// is on the meeting, which starts after the promise and is neither archived nor
-// called off.
+// The guest is the claim's own contact, or a contact at its company named in
+// full, on word boundaries, each part at least three letters. Two contacts of
+// that name there name nobody, as ContactNamedAmong does. Every other contact
+// the claim names must have accepted the same meeting. For a named guest that
+// means at the company; for the claim's own contact, anywhere.
+// The claim's contact is on the meeting. It starts after the promise and is
+// neither archived nor called off.
 func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.UUID]KeptEvidence, error) {
 	if len(open) == 0 || !auth.ReadGranted(ctx, "activity") || !auth.ReadGranted(ctx, "contact") || !auth.ReadGranted(ctx, "relationship") {
 		return map[ids.UUID]KeptEvidence{}, nil
@@ -119,18 +121,19 @@ func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.
 		   AND `+relstrength.MeetingNotCalledOffSQL("m")+` AND `+occurredday.FromSQL("m", "src.occurred_at")+` AND (%[1]s)
 		  JOIN activity_participant ap ON ap.activity_id = m.id AND ap.role = 'attendee'
 		   AND ap.response = 'accepted' AND ap.contact_id IS NOT NULL AND `+auth.ParticipantStandsSQL("ap", "m")+`
-		  JOIN contact g ON g.id = ap.contact_id AND g.archived_at IS NULL AND g.id <> c.contact_id AND (%[2]s)
+		  JOIN contact g ON g.id = ap.contact_id AND g.archived_at IS NULL AND (%[2]s)
 		 WHERE c.id = ANY($%[4]d) AND c.body ~* '\yinvit'
-		   AND `+nameInBodySQL("g")+`
 		   AND (EXISTS (SELECT 1 FROM activity_participant mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id)
 		        OR EXISTS (SELECT 1 FROM activity_link mine WHERE mine.activity_id = m.id AND mine.contact_id = c.contact_id))
-		   AND `+worksWithClaimContactSQL("g")+`
-		   AND NOT EXISTS (SELECT 1 FROM contact other
-		        WHERE other.id <> g.id AND other.archived_at IS NULL AND (%[3]s)
-		          AND lower(trim(other.full_name)) = lower(trim(g.full_name)) AND `+worksWithClaimContactSQL("other")+`)
+		   AND (g.id = c.contact_id
+		        OR (`+nameInBodySQL("g")+`
+		            AND `+worksWithClaimContactSQL("g")+`
+		            AND NOT EXISTS (SELECT 1 FROM contact other
+		                 WHERE other.id <> g.id AND other.archived_at IS NULL AND (%[3]s)
+		                   AND lower(trim(other.full_name)) = lower(trim(g.full_name)) AND `+worksWithClaimContactSQL("other")+`)))
 		   AND NOT EXISTS (SELECT 1 FROM contact named
 		        WHERE named.id <> c.contact_id AND named.archived_at IS NULL AND (%[5]s)
-		          AND `+nameInBodySQL("named")+` AND `+worksWithClaimContactSQL("named")+`
+		          AND `+nameInBodySQL("named")+` AND (g.id = c.contact_id OR `+worksWithClaimContactSQL("named")+`)
 		          AND NOT EXISTS (SELECT 1 FROM activity_participant there WHERE there.activity_id = m.id
 		               AND there.contact_id = named.id AND there.role = 'attendee' AND there.response = 'accepted'))
 		 ORDER BY c.id, m.occurred_at, m.id`, meetingScope, scopes[0], scopes[1], claimPos, scopes[2]), args...)

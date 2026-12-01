@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "./atoms";
 import { ComboBox, type ComboBoxSuggestion } from "./combobox";
 
@@ -90,10 +90,12 @@ export const Default: Story = {
 export const Open: Story = {
   render: Default.render,
   play: async ({ canvasElement }) => {
+    // state: the list opens on focus or press; no prop holds it open.
     const box = await within(canvasElement).findByRole("combobox", {
       name: "Model",
     });
     await userEvent.click(box);
+    await waitFor(() => expect(box).toHaveAttribute("aria-expanded", "true"));
   },
 };
 
