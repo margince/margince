@@ -74,7 +74,7 @@ type zaloSecrets struct {
 
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
-	err := r.Scan(&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
 	return c, err
 }
 

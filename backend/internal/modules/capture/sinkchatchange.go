@@ -81,23 +81,26 @@ func (s *Sink) ChangeChat(ctx context.Context, key connector.NaturalKey, change 
 	return outcome, s.dropUnlinkedRaw(ctx, change.StoredOriginal)
 }
 
-// dropUnlinkedRaw deletes the raw row a report arrived in unless a message
-// holds it as its stored original. A row that changed nothing keeps no text,
-// and the privacy purge and erasure reach only the rows an activity links.
 func (s *Sink) dropUnlinkedRaw(ctx context.Context, raw ids.UUID) error {
 	if raw.IsZero() {
 		return nil
 	}
-	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var linked bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity WHERE raw_capture_id = $1)`, raw).Scan(&linked); err != nil {
-			return fmt.Errorf("capture: checking whether a message holds a raw row: %w", err)
-		}
-		if linked {
-			return nil
-		}
-		return DeleteRawCaptureTx(ctx, tx, raw)
-	})
+	return s.db.Tx(ctx, func(tx pgx.Tx) error { return dropUnlinkedRawTx(ctx, tx, raw) })
+}
+
+// dropUnlinkedRawTx preserves originals even when their activity is held from the caller.
+func dropUnlinkedRawTx(ctx context.Context, tx pgx.Tx, raw ids.UUID) error {
+	if raw.IsZero() {
+		return nil
+	}
+	var linked bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity WHERE raw_capture_id = @raw)`, pgx.NamedArgs{"raw": raw}).Scan(&linked); err != nil {
+		return fmt.Errorf("capture: checking whether a message holds a raw row: %w", err)
+	}
+	if linked {
+		return nil
+	}
+	return DeleteRawCaptureTx(ctx, tx, raw)
 }
 
 // editChatMessage writes an edit under the lock filing the message takes. An

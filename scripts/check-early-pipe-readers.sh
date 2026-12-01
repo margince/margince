@@ -8,6 +8,11 @@
 # A line that is safe for a reason a pattern cannot see carries
 # `# early-pipe-ok: <reason>`.
 #
+# A library a pipefail script sources runs under that pipefail without setting
+# it, so the scan follows each `.` or `source` to the file it names. A line
+# whose file it cannot find fails, as an unread library would pass unseen; one
+# that reads data rather than a script carries `# source-ok: <reason>`.
+#
 # Usage: check-early-pipe-readers.sh [file ...]   (default: every tracked *.sh)
 set -euo pipefail
 
@@ -20,11 +25,188 @@ else
   while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh')
 fi
 
+sets_pipefail() { # file
+  grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$1"
+}
+
+# tidy_path PATH — PATH with its . and .. segments folded, so one library
+# reached by two spellings is scanned once.
+tidy_path() { # path
+  local part parts=() IFS=/
+  for part in $1; do
+    case "$part" in
+      '' | .) ;;
+      ..) if [[ ${#parts[@]} -gt 0 && "${parts[${#parts[@]} - 1]}" != .. ]]; then
+            parts=("${parts[@]:0:${#parts[@]} - 1}")
+          else
+            parts+=(..)
+          fi ;;
+      *) parts+=("$part") ;;
+    esac
+  done
+  [[ "$1" == /* ]] && printf /
+  printf '%s\n' "${parts[*]}"
+}
+
+existing() { # path
+  [[ -f "$1" ]] && tidy_path "$1"
+}
+
+# locate DIR WRITTEN — the file a source argument names, for a script in DIR.
+# A path the scan can build is taken as written; one led by a variable it
+# cannot expand is tried from the root and from DIR before any name lookup.
+locate() { # dir written
+  local dir="$1" word rest
+  word="$(printf '%s' "$2" | tr -d "\"'" | sed -E \
+    -e 's#^\$\(cd \$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\) && pwd\)#@caller#' \
+    -e 's#^\$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\)#@caller#' \
+    -e 's#^\$\(git rev-parse --show-toplevel\)#@root#')"
+  word="${word%%[[:space:]]*}"
+  [[ "$word" == *.sh ]] || return 0
+  case "$word" in
+    @caller/*) existing "$dir/${word#@caller/}" ;;
+    @root/*) existing "${word#@root/}" ;;
+    /*) existing "$word" ;;
+    *'$'*)
+      rest="${word#*/}"
+      if [[ "$word" == '$'*/* && "$rest" != *'$'* ]]; then
+        { [[ "$rest" != ../* ]] && existing "$rest"; } || existing "$dir/$rest"
+      fi
+      ;;
+    *) existing "$dir/$word" || existing "$word" ;;
+  esac
+  return 0
+}
+
+# sourced_libraries FILE — one line per file FILE sources: `lib<TAB>path`, or
+# `miss<TAB>where` for a `.` or `source` command whose file the scan cannot find.
+# Only a path the scan cannot build falls back to every tracked script of its name.
+sourced_libraries() { # file
+  local dir n written found name lib
+  dir="$(dirname "$1")"
+  while IFS=$'\t' read -r n written; do
+    if [[ "$n" == end ]]; then
+      printf 'miss\t%s: ends inside a quote or heredoc the scan could not close, so it may have missed a source line\n' "$1"
+      continue
+    fi
+    if [[ "$n" == sub:* ]]; then
+      printf 'miss\t%s:%s: sources a file the gate cannot follow; move the source out of the substitution or mark # source-ok: <reason>\n' "$1" "${n#sub:}"
+      continue
+    fi
+    found="$(locate "$dir" "$written")"
+    name="$(tr -d "\"'" <<<"$written")"
+    name="${name%%[[:space:]]*}"
+    name="${name##*/}"
+    if [[ -z "$found" && "$written" == *'$'* && "$name" == *.sh && "$name" != *'$'* ]]; then
+      found="$(git ls-files -- "$name" "*/$name")"
+    fi
+    if [[ -z "$found" ]]; then
+      printf 'miss\t%s:%s: sources %s, which the scan cannot find\n' "$1" "$n" "$written"
+    else
+      while IFS= read -r lib; do printf 'lib\t%s\n' "$lib"; done <<<"$found"
+    fi
+  done < <(LC_ALL=C awk '
+    # Quote and $( ) state carries from line to line, as a string spanning lines
+    # does, so a dot in prose or in an embedded program never reads as a command.
+    function pop() { stack = substr(stack, 1, length(stack) - 1) }
+    # walk S — move the state past S up to the first ; & | or ) outside quotes,
+    # and return its index; past the end when there is none.
+    function walk(s,   i, c, top) {
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        top = substr(stack, length(stack))
+        if (top == "s") { if (c == "\047") pop(); continue }
+        if (c == "\\") { i++; continue }
+        if (c == "$" && substr(s, i + 1, 1) == "(") {
+          if (match(substr(s, i + 2), command)) inner = 1
+          stack = stack "c"
+          i++
+          continue
+        }
+        if (top == "d") { if (c == "\"") pop(); continue }
+        if (c == "<" && substr(s, i, 3) ~ /^<<[^<]/ && substr(s, i - 1, 1) != "<" &&
+            match(substr(s, i + 2), /^-?[[:space:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
+          pending = substr(s, i + 2, RLENGTH)
+          i += 1 + RLENGTH
+          dash = pending ~ /^-/
+          gsub(/^-|[[:space:]"\047]/, "", pending)
+          continue
+        }
+        if (c == "\047") { stack = stack "s"; continue }
+        if (c == "\"") { stack = stack "d"; continue }
+        if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) return length(s) + 1
+        if (top == "c") {
+          if (c ~ /[;&|(]/ && match(substr(s, i + 1), command)) inner = 1
+          if (c == ")") pop()
+          continue
+        }
+        if (c ~ /[;&|)]/) return i
+      }
+      return length(s) + 1
+    }
+    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]" }
+    {
+      if (heredoc != "") {
+        line = $0
+        if (dash) sub(/^\t+/, "", line)
+        if (line == heredoc) heredoc = ""
+        next
+      }
+      if (joined == "") at = NR
+      line = joined $0
+      if (match(line, /\\+$/) && RLENGTH % 2 == 1) { joined = substr(line, 1, length(line) - 1); next }
+      joined = ""
+      if (stack !~ /[sd]$/ && line ~ /^[[:space:]]*#/) { if (index(line, "source-ok:")) waive = 1; next }
+      held = waive || index(line, "source-ok:")
+      waive = 0
+      # A source inside $( ) runs under pipefail too, but its file is not one the
+      # scan can follow, so it is refused rather than read.
+      inner = stack ~ /c$/ && match(line, command)
+      rest = line
+      while (rest != "") {
+        if (stack == "" && match(rest, command)) {
+          rest = substr(rest, RLENGTH)
+          end = walk(rest)
+          if (!held) print at "\t" substr(rest, 1, end - 1)
+        } else {
+          end = walk(rest)
+        }
+        rest = substr(rest, end + 1)
+      }
+      if (inner && !held) print "sub:" at "\t"
+      heredoc = pending
+      pending = ""
+    }
+    END { if (stack != "" || heredoc != "") print "end\t" }' "$1")
+}
+
+scan=()
+seen=$'\n'
+enqueue() { # file
+  case "$seen" in *$'\n'"$1"$'\n'*) return ;; esac
+  seen+="$1"$'\n'
+  scan+=("$1")
+}
+for f in "${files[@]}"; do
+  [[ -f "$f" ]] && sets_pipefail "$f" && enqueue "$f"
+done
+unresolved=0
+next=0
+while [[ $next -lt ${#scan[@]} ]]; do
+  while IFS=$'\t' read -r kind value; do
+    if [[ "$kind" == lib ]]; then
+      enqueue "$value"
+    else
+      echo "$value" >&2
+      unresolved=1
+    fi
+  done < <(sourced_libraries "${scan[next]}")
+  next=$((next + 1))
+done
+
 scanned=0
 bad=0
-for f in "${files[@]}"; do
-  [[ -f "$f" ]] || continue
-  grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$f" || continue
+for f in "${scan[@]+"${scan[@]}"}"; do
   scanned=$((scanned + 1))
   # Matches lines, not statements: a trailing `|` joins the next line, and a
   # quoted `|` inside a string can false-positive (waive it with early-pipe-ok).
@@ -62,6 +244,10 @@ done
 
 if [[ $scanned -eq 0 ]]; then
   echo "check-early-pipe-readers: scanned no pipefail script; the file census is empty, so a pass would mean nothing." >&2
+  exit 1
+fi
+if [[ $unresolved -ne 0 ]]; then
+  echo "check-early-pipe-readers: a \`.\` or \`source\` line above names no file the scan can read, so a library it loads would go unchecked. Name the *.sh file on the line, or mark a data file with # source-ok: <reason>." >&2
   exit 1
 fi
 if [[ $bad -ne 0 ]]; then

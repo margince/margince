@@ -6,6 +6,8 @@ Two deals of one opportunity can be merged into one. The duplicate is archived a
 
 ## How do I merge two deals?
 To merge two deals in Margince, open the duplicate and choose **Merge deal** in its **More actions** menu. Pick the deal that stays, check the sentence that names both, and confirm. You need edit rights on both deals, and both must name the same company. A deal with no company has no **Merge deal**.
+
+The merge archives the duplicate, so you also need the right to archive it. That is the delete right, or edit rights on a deal you own. Owning it does not count if you assigned it to yourself after creation. [Archiving a record](records.md#how-do-i-archive-a-contact-company-deal-or-project) states the whole rule.
 Also called: merge duplicate deals, combine two deals, fix a double-entered opportunity.
 
 ## What moves to the deal that stays?

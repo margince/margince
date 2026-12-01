@@ -9,6 +9,8 @@ package activities
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -83,10 +85,39 @@ func (s *Store) TakeTask(ctx context.Context, id ids.ActivityID, version int64) 
 // admitWriter is the write-authority arm of a patch. A take asks only that the
 // caller can read the live row, because it changes nothing a colleague holds.
 func (in UpdateActivityInput) admitWriter(ctx context.Context, tx pgx.Tx, id ids.ActivityID, held bool) error {
-	if !in.takesUnassigned {
-		return auth.EnsureActivityWritableIn(ctx, tx, id.UUID, !held)
+	if in.takesUnassigned {
+		return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
 	}
-	return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
+	err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, !held)
+	if held || !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) ||
+		!in.onlyMarksTaskDone() || MayTakeTasks(ctx) != nil {
+		return err
+	}
+	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
+		return err
+	}
+	current, readErr := readActivity(ctx, tx, id, storekit.LiveOnly)
+	if readErr != nil {
+		return readErr
+	}
+	if !isBusinessReply(current) {
+		return err
+	}
+	return in.admitBusinessReplyPatch(ctx, current, held)
+}
+
+func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, task crmcontracts.Activity, held bool) error {
+	if held || !isBusinessReply(task) || in.takesUnassigned {
+		return nil
+	}
+	if !in.onlyMarksTaskDone() {
+		return apperrors.ErrConflict
+	}
+	actor, _ := principal.Actor(ctx)
+	if actor.Type == principal.PrincipalSystem {
+		return nil
+	}
+	return MayTakeTasks(ctx)
 }
 
 // admitTake locks the task and admits the take only for a reader who can see it.
@@ -103,7 +134,26 @@ func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	if err != nil {
 		return err
 	}
+	if isBusinessReply(current) && current.AssigneeId != nil {
+		var currentClaim bool
+		if err := tx.QueryRow(ctx, fmt.Sprintf("SELECT (%s) FROM activity task WHERE task.id = @task", businessReplyClaimSQL()), pgx.StrictNamedArgs{"task": id.UUID}).Scan(&currentClaim); err != nil {
+			return err
+		}
+		if !currentClaim {
+			current.AssigneeId = nil
+		}
+	}
 	return refuseUntakeable(current)
+}
+
+func isBusinessReply(task crmcontracts.Activity) bool {
+	return task.SourceSystem != nil && *task.SourceSystem == provenance.BusinessReplyTaskSource
+}
+
+func businessReplyClaimSQL() string {
+	return fmt.Sprintf(`EXISTS (
+		SELECT 1 FROM channel_connection account JOIN capture_connection reply_claim_box ON reply_claim_box.id = account.seat_id
+		WHERE account.id = task.business_chat_link_id AND %s)`, auth.SeatReadsSharedMailboxSQL("reply_claim_box", "task.assignee_id"))
 }
 
 // TakeableTask reports whether a stored activity is an open task nobody holds

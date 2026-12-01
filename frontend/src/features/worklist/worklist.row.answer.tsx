@@ -152,14 +152,7 @@ const ANSWER_BY_SOURCE: Partial<
   task: {
     verbs: ["complete"],
     draw: (item, quiet) => {
-      const complete = (
-        <TaskComplete
-          id={item.id}
-          version={item.version}
-          quiet={quiet}
-          inquiry={item.kind === "website_inquiry"}
-        />
-      );
+      const complete = <TaskComplete item={item} quiet={quiet} />;
       const replyTo = repliedMessage(item) ? replyTarget(item) : undefined;
       const menu = <RowTaskReminder item={item} />;
       return replyTo
@@ -379,23 +372,17 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
 // that opens a page leaves the task open while the reader believes otherwise.
 // Every other surface uses the mutation, so the row completes the task too.
 function TaskComplete({
-  id,
-  version,
+  item,
   quiet,
-  inquiry,
-}: Readonly<{
-  id: string;
-  version: number | undefined;
-  quiet: boolean;
-  inquiry: boolean;
-}>) {
+}: Readonly<{ item: WorklistItem; quiet: boolean }>) {
   const t = useT();
-  const done = useTaskDone(id, version);
+  const done = useTaskDone(item.id, item.version);
+  const inquiry = item.kind === "website_inquiry";
   return (
     <Button
       variant={quiet ? "ghost" : "primary"}
       pending={done.pending}
-      onClick={done.complete}
+      onClick={item.business_reply ? done.completeWithoutUndo : done.complete}
     >
       {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
     </Button>

@@ -241,7 +241,7 @@ func timelineNarrowings(in ListActivitiesInput, reminders string, arg func(any) 
 	if in.onlyID != nil {
 		where = append(where, sprintf("a.id = $%d", arg(*in.onlyID)))
 	}
-	if clause := ownQueueClause(in.OwnQueueOf, arg); clause != "" {
+	if clause := ownQueueClause(in.OwnQueueOf, in.IncludeTeamBusinessReplies, arg); clause != "" {
 		where = append(where, clause)
 	}
 	if in.UnassignedQueue {

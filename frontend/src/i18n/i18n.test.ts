@@ -235,6 +235,11 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.bot.provDispact",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
+  // Meta's own field names match the dashboard when the operator pastes values.
+  "connectors.business.callbackUrl",
+  "connectors.business.verifyToken",
+  // Both placeholders display the provider's name and the account label.
+  "worklist.businessReply.account",
   "ob.s4.provGoogle",
   "ob.s4.provMicrosoft",
   "magic.by.system",

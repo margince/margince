@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
 import { MeetingBriefAction } from "../../components/recordmeetings";
+import { Button } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
@@ -16,6 +17,8 @@ import { TimelineFilterBar } from "../../design-system/timelinefilterbar";
 import { groupChronology } from "../../design-system/timelinegroups";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { HISTORY_CONVERSATION_PARAM } from "../../lib/contactpage.address";
+import { useUrlParams } from "../../lib/urlstate";
 import { RecordHistoryTab } from "../records/history";
 import {
   CHRONOLOGY_EMPTY_KEYS,
@@ -168,6 +171,11 @@ export function ContactTimelineTab({
   // Every cut renders through the ONE chronicle, off the same groups: the
   // Conversations list is the same rows cut to the exchanges somebody can
   // answer, never a second rendering of what another cut already shows.
+  const [params, setParams] = useUrlParams();
+  const conversation = params.get(HISTORY_CONVERSATION_PARAM) ?? undefined;
+  // One conversation narrows the read as the filters do, so it counts for the
+  // filtered empty sentence and the narrowed wait too.
+  const narrowedRead: TimelineFilters = { ...read, thread_key: conversation };
   const List =
     filter === "conversations" ? ConversationList : GroupedTimelineList;
   // Withheld on the 360 is withheld on every cut.
@@ -176,7 +184,7 @@ export function ContactTimelineTab({
   // The 360's own page seeds the list; older pages and every narrowed read
   // come from the activity list itself.
   const timeline = useRecordTimeline("contact", contactId, {
-    filters: read,
+    filters: narrowedRead,
     firstPage: view?.activities,
     enabled: !withheld,
   });
@@ -215,6 +223,18 @@ export function ContactTimelineTab({
       }
     >
       <PanelBody>
+        {conversation && (
+          <Button
+            variant="link"
+            onClick={() => {
+              const next = new Map(params);
+              next.delete(HISTORY_CONVERSATION_PARAM);
+              setParams(next);
+            }}
+          >
+            {t("contact.channel.clearConversation")}
+          </Button>
+        )}
         {/* Both sets of dials under the head, in the one block the account and
             the project pages already put them in (`timeline-header`): the cuts
             through the chronology, then the narrowing of whichever cut is open.
@@ -259,10 +279,10 @@ export function ContactTimelineTab({
               view,
               chronology,
               timeline,
-              hasTimelineFilters(read) && !withheld,
+              hasTimelineFilters(narrowedRead) && !withheld,
               loading,
             )}
-            emptyLabel={t(contactTimelineEmptyKey(filter, read))}
+            emptyLabel={t(contactTimelineEmptyKey(filter, narrowedRead))}
           >
             <List
               groups={groupChronology(chronology.entries, timeline.hasNextPage)}

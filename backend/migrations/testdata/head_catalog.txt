@@ -7,6 +7,7 @@ public.activity.activity_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES a
 public.activity.activity_assignee_id_retirement_guard CREATE TRIGGER activity_assignee_id_retirement_guard BEFORE INSERT OR UPDATE ON public.activity FOR EACH ROW WHEN (((new.assignee_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.kind = 'task'::text) AND (NOT new.is_done)))) EXECUTE FUNCTION refuse_retired_member_work('assignee_id')
 public.activity.activity_audience_check CHECK ((audience = ANY (ARRAY['workspace'::text, 'participants'::text, 'selected'::text])))
 public.activity.activity_body_completeness_check CHECK ((body_completeness = ANY (ARRAY['complete'::text, 'partial'::text, 'unreadable'::text, 'forwarded'::text, 'unassessed'::text, 'unverifiable'::text])))
+public.activity.activity_business_chat_link_id_fkey FOREIGN KEY (business_chat_link_id) REFERENCES channel_connection(id) ON DELETE SET NULL
 public.activity.activity_calendar_event_shape CHECK (((calendar_event IS NULL) OR ((jsonb_typeof(calendar_event) = 'object'::text) AND (octet_length((calendar_event)::text) <= 32768))))
 public.activity.activity_calendar_method_check CHECK ((calendar_method = ANY (ARRAY['PUBLISH'::text, 'REQUEST'::text, 'REPLY'::text, 'ADD'::text, 'CANCEL'::text, 'REFRESH'::text, 'COUNTER'::text, 'DECLINECOUNTER'::text])))
 public.activity.activity_call_outcome_check CHECK (((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY['reached'::text, 'not_reached'::text, 'voicemail'::text, 'call_back_later'::text, 'put_through'::text]))))
@@ -23,6 +24,7 @@ public.activity.activity_done_at CHECK (((is_done = false) OR (done_at IS NOT NU
 public.activity.activity_due_intent_pair CHECK (valid_intent_time(due_wall, due_zone))
 public.activity.activity_due_time_follows_due_at CREATE TRIGGER activity_due_time_follows_due_at BEFORE INSERT OR UPDATE OF due_at, due_has_time ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_due_time_follows_due_at()
 public.activity.activity_duration_not_negative CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0))) NOT VALID
+public.activity.activity_ends_work_right CREATE TRIGGER activity_ends_work_right AFTER UPDATE OF assignee_id, is_done, archived_at ON public.activity FOR EACH ROW WHEN (((old.assignee_id IS DISTINCT FROM new.assignee_id) OR (old.is_done IS DISTINCT FROM new.is_done) OR (old.archived_at IS DISTINCT FROM new.archived_at))) EXECUTE FUNCTION activity_ends_work_right()
 public.activity.activity_exact_booking_duration CHECK (((NOT booking_interval_exact) OR ((duration_seconds IS NOT NULL) AND (duration_seconds > 0))))
 public.activity.activity_guests_left_out_check CHECK ((guests_left_out >= 0))
 public.activity.activity_host_user_id_fkey FOREIGN KEY (host_user_id) REFERENCES app_user(id) ON DELETE SET NULL (host_user_id)
@@ -92,6 +94,8 @@ public.activity.body_completeness text NOT NULL gen=- def='complete'::text
 public.activity.body_own_end integer gen=- def=-
 public.activity.booking_interval_exact boolean NOT NULL gen=- def=false
 public.activity.bulk_mail_attested boolean NOT NULL gen=- def=false
+public.activity.business_chat_customer_keys text[] gen=- def=-
+public.activity.business_chat_link_id uuid gen=- def=-
 public.activity.calendar_event jsonb gen=- def=-
 public.activity.calendar_method text gen=- def=-
 public.activity.calendar_uid text gen=- def=-
@@ -200,6 +204,10 @@ public.activity_audience_member.subject_type text NOT NULL gen=- def=-
 public.activity_audience_member.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member_pkey CREATE UNIQUE INDEX activity_audience_member_pkey ON public.activity_audience_member USING btree (activity_id, subject_type, subject_id)
+public.activity_business_chat_connection CREATE INDEX activity_business_chat_connection ON public.activity USING btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)
+public.activity_business_chat_customer_keys CREATE INDEX activity_business_chat_customer_keys ON public.activity USING gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_messages CREATE INDEX activity_business_chat_messages ON public.activity USING btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_tasks CREATE INDEX activity_business_chat_tasks ON public.activity USING btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task'::text) AND (archived_at IS NULL))
 public.activity_calendar_method_backfill acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_activity_fk FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_direction_check CHECK ((direction = ANY (ARRAY['inbound'::text, 'outbound'::text])))
@@ -271,6 +279,13 @@ BEGIN
   RETURN NEW;
 END;
 
+public.activity_ends_work_right() secdef=false cfg=- acl=- 
+BEGIN
+  UPDATE activity_link SET work_given_by = NULL
+   WHERE activity_id = NEW.id AND work_given_by IS NOT NULL;
+  RETURN NULL;
+END;
+
 public.activity_identity acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_identity.activity_id uuid NOT NULL gen=- def=-
 public.activity_identity.activity_identity_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
@@ -313,6 +328,7 @@ public.activity_link.activity_link_contact_id_fkey FOREIGN KEY (contact_id) REFE
 public.activity_link.activity_link_deal_id_fkey FOREIGN KEY (deal_id) REFERENCES deal(id) ON DELETE CASCADE
 public.activity_link.activity_link_deal_relevance_check CHECK ((deal_relevance = ANY (ARRAY['relevant'::text, 'unrelated'::text, 'uncertain'::text])))
 public.activity_link.activity_link_deal_relevance_shape CHECK ((((deal_relevance IS NULL) = (relevance_source IS NULL)) AND ((deal_relevance IS NULL) OR (entity_type = 'deal'::text))))
+public.activity_link.activity_link_drops_work_right_on_retarget CREATE TRIGGER activity_link_drops_work_right_on_retarget BEFORE UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION activity_link_drops_work_right_on_retarget()
 public.activity_link.activity_link_entity_type_check CHECK ((entity_type = ANY (ARRAY['contact'::text, 'company'::text, 'deal'::text, 'lead'::text, 'project'::text])))
 public.activity_link.activity_link_last_activity_added CREATE TRIGGER activity_link_last_activity_added AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_added()
 public.activity_link.activity_link_last_activity_moved CREATE TRIGGER activity_link_last_activity_moved AFTER UPDATE ON public.activity_link REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_moved()
@@ -329,6 +345,7 @@ public.activity_link.activity_link_shape CHECK ((((entity_type = 'contact'::text
 public.activity_link.activity_link_strength_dates_added CREATE TRIGGER activity_link_strength_dates_added AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_added()
 public.activity_link.activity_link_strength_dates_moved CREATE TRIGGER activity_link_strength_dates_moved AFTER UPDATE ON public.activity_link REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_moved()
 public.activity_link.activity_link_strength_dates_removed CREATE TRIGGER activity_link_strength_dates_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_removed()
+public.activity_link.activity_link_work_given_by_fkey FOREIGN KEY (work_given_by) REFERENCES app_user(id) ON DELETE SET NULL (work_given_by)
 public.activity_link.company_id uuid gen=- def=-
 public.activity_link.contact_id uuid gen=- def=-
 public.activity_link.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -345,6 +362,21 @@ public.activity_link.relevance_source text gen=- def=-
 public.activity_link.settlement_evidence_share CREATE TRIGGER settlement_evidence_share BEFORE INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION settlement_evidence_share_link()
 public.activity_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"entity_type": 20000, "deal_relevance": 20000, "relevance_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"deal_relevance":20000,"entity_type":20000,"relevance_source":20000}')
 public.activity_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"entity_type": 20000, "deal_relevance": 20000, "relevance_source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"deal_relevance":20000,"entity_type":20000,"relevance_source":20000}')
+public.activity_link.work_given_by uuid gen=- def=-
+public.activity_link_drops_work_right_on_retarget() secdef=false cfg=- acl=- 
+BEGIN
+  IF NEW.work_given_by IS NOT NULL
+     AND (NEW.contact_id IS DISTINCT FROM OLD.contact_id
+       OR NEW.company_id IS DISTINCT FROM OLD.company_id
+       OR NEW.deal_id IS DISTINCT FROM OLD.deal_id
+       OR NEW.lead_id IS DISTINCT FROM OLD.lead_id
+       OR NEW.project_id IS DISTINCT FROM OLD.project_id
+       OR NEW.activity_id IS DISTINCT FROM OLD.activity_id) THEN
+    NEW.work_given_by := NULL;
+  END IF;
+  RETURN NEW;
+END;
+
 public.activity_link_pkey CREATE UNIQUE INDEX activity_link_pkey ON public.activity_link USING btree (id)
 public.activity_link_refuses_a_company_meeting() secdef=false cfg=- acl=- 
 DECLARE
@@ -1409,6 +1441,7 @@ public.app_user.app_user_delivery_hour_check CHECK (((delivery_hour_local IS NUL
 public.app_user.app_user_does_not_merge_into_itself CHECK (((merged_into_user_id IS NULL) OR (merged_into_user_id <> id)))
 public.app_user.app_user_email_is_canonical CHECK ((email = lower(btrim(email))))
 public.app_user.app_user_email_one_spelling CHECK (is_identifier_text(email))
+public.app_user.app_user_ends_work_right CREATE TRIGGER app_user_ends_work_right AFTER UPDATE OF status, archived_at, is_agent, seat_type ON public.app_user FOR EACH ROW WHEN ((((new.status <> 'active'::text) OR (new.archived_at IS NOT NULL) OR new.is_agent OR (new.seat_type = 'read'::text)) AND ((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.is_agent IS DISTINCT FROM new.is_agent) OR (old.seat_type IS DISTINCT FROM new.seat_type)))) EXECUTE FUNCTION app_user_ends_work_right()
 public.app_user.app_user_failed_login_count_check CHECK ((failed_login_count >= 0))
 public.app_user.app_user_forced_rotation_needs_a_password CHECK ((NOT (must_change_password AND (password_hash IS NULL))))
 public.app_user.app_user_forget_weekly_plan_responses CREATE TRIGGER app_user_forget_weekly_plan_responses BEFORE DELETE ON public.app_user FOR EACH ROW EXECUTE FUNCTION weekly_plan_commitment_forget_manager()
@@ -1490,6 +1523,15 @@ public.app_user.weekly_delivery_day integer gen=- def=-
 public.app_user.work_days smallint[] gen=- def=-
 public.app_user.work_end_minute smallint gen=- def=-
 public.app_user.work_start_minute smallint gen=- def=-
+public.app_user_ends_work_right() secdef=false cfg=- acl=- 
+BEGIN
+  UPDATE activity_link l SET work_given_by = NULL
+    FROM activity a
+   WHERE a.id = l.activity_id AND a.assignee_id = NEW.id AND l.work_given_by IS NOT NULL;
+  UPDATE activity_link SET work_given_by = NULL WHERE work_given_by = NEW.id;
+  RETURN NULL;
+END;
+
 public.app_user_pkey CREATE UNIQUE INDEX app_user_pkey ON public.app_user USING btree (id)
 public.approval acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.approval.acknowledged_effect_failed_at timestamp with time zone gen=- def=-
@@ -2852,6 +2894,8 @@ public.channel_connection.address text gen=- def=-
 public.channel_connection.approved_at timestamp with time zone gen=- def=-
 public.channel_connection.archived_at timestamp with time zone gen=- def=-
 public.channel_connection.business_can_reply boolean gen=- def=-
+public.channel_connection.capture_enabled boolean NOT NULL gen=- def=true
+public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=-
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
@@ -2870,6 +2914,7 @@ public.channel_connection.connected_by uuid NOT NULL gen=- def=-
 public.channel_connection.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
+public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
@@ -7141,6 +7186,7 @@ public.idx_alink_contact CREATE INDEX idx_alink_contact ON public.activity_link 
 public.idx_alink_deal CREATE INDEX idx_alink_deal ON public.activity_link USING btree (deal_id) WHERE (deal_id IS NOT NULL)
 public.idx_alink_lead CREATE INDEX idx_alink_lead ON public.activity_link USING btree (lead_id) WHERE (lead_id IS NOT NULL)
 public.idx_alink_project CREATE INDEX idx_alink_project ON public.activity_link USING btree (project_id) WHERE (project_id IS NOT NULL)
+public.idx_alink_work_given_by CREATE INDEX idx_alink_work_given_by ON public.activity_link USING btree (work_given_by) WHERE (work_given_by IS NOT NULL)
 public.idx_analytics_share_creator CREATE INDEX idx_analytics_share_creator ON public.analytics_share USING btree (created_by, created_at DESC)
 public.idx_analytics_share_scope_team CREATE INDEX idx_analytics_share_scope_team ON public.analytics_share USING btree (scope_team_id) WHERE (scope_team_id IS NOT NULL)
 public.idx_analytics_share_scope_user CREATE INDEX idx_analytics_share_scope_user ON public.analytics_share USING btree (scope_user_id) WHERE (scope_user_id IS NOT NULL)
@@ -9743,6 +9789,7 @@ public.raw_capture.ask_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.raw_capture.ask_next_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_sent_at timestamp with time zone gen=- def=-
 public.raw_capture.channel_subjects text[] gen=- def=-
+public.raw_capture.chat_capture_epoch timestamp with time zone gen=- def=-
 public.raw_capture.held_by uuid gen=- def=-
 public.raw_capture.held_connection uuid gen=- def=-
 public.raw_capture.id uuid NOT NULL gen=- def=uuidv7()
