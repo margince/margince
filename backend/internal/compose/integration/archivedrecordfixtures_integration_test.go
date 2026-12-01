@@ -108,7 +108,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(made(t, e, "/v1/activities", AnyMap{"kind": "note", "subject": "Archive fixture note"}), AnyMap{"subject": "Edited"})
 	},
 	"archiveRecordAssignment": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		role := made(t, e, "/v1/record-roles", AnyMap{"label": "Archive fixture role", "record_types": []string{"company"}, "assignee_kinds": []string{"user"}})
+		role := made(t, e, "/v1/record-roles", AnyMap{"label": "Archive fixture role " + ids.NewV7().String()[24:], "record_types": []string{"company"}, "assignee_kinds": []string{"user"}})
 		company := madeCompany(t, e)
 		assignment := made(t, e, "/v1/records/company/"+company.ID+"/assignments", AnyMap{"subject_kind": "user", "subject_id": myUserID(t, e), "role_id": role.ID})
 		return byID(assignment, AnyMap{"role_id": role.ID})
@@ -198,7 +198,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(corpus, AnyMap{"name": "Edited"})
 	},
 	"archiveConsentPurpose": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture", "label": "Archive fixture purpose"})
+		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture_" + ids.NewV7().String()[24:], "label": "Archive fixture purpose"})
 		return byID(purpose, AnyMap{"label": "Edited"})
 	},
 	"deleteAttachment": func(t *testing.T, e *apptest.AppEnv) archivedSubject {

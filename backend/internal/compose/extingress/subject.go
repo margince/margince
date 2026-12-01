@@ -42,7 +42,7 @@ func CheckSubject(ctx context.Context, pool *pgxpool.Pool, subject datasource.En
 // refuseSubject maps an access or lookup refusal onto ErrSubjectNotFound and
 // lets a real fault through.
 func refuseSubject(err error) error {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return ErrSubjectNotFound
 	}
 	return err

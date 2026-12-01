@@ -174,7 +174,7 @@ func (s *Store) sealWatchCredential(ctx context.Context) (keyvault.Ref, error) {
 }
 
 func watchWriteRolledBack(err error) bool {
-	return errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, ErrLinkNotFound) || errors.Is(err, pgx.ErrNoRows)
+	return errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, ErrLinkNotFound) || errors.Is(err, pgx.ErrNoRows)
 }
 
 func validChannelWatchTarget(link Link, app, tenant, address string, now time.Time) bool {

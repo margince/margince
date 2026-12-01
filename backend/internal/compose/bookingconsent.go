@@ -288,7 +288,7 @@ func bookingConsentRecord(contactID ids.UUID, c activities.BookingConsent) conse
 // the neutral outcome whatever the subject's state, so it cannot probe an
 // address. A signed-in user's booking keeps the detailed answer.
 func bookingMarketingFailure(err error, askedBySubject bool) (activities.MarketingOutcome, error) {
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return activities.MarketingNotRequested, err
 	}
 	if askedBySubject {

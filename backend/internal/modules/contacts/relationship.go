@@ -373,16 +373,10 @@ func (s *Store) RefuseArchiveRelationship(ctx context.Context, id ids.UUID) erro
 // back for the reason the statement's RETURNING never had to think about: the
 // row this reads is the one just archived.
 func (s *Store) ArchiveRelationship(ctx context.Context, id ids.UUID, ifVersion *int64) (relationshipRow, error) {
-	return s.archiveRelationshipWithEvidence(ctx, id, ifVersion, nil)
-}
-
-// archiveRelationship is the archive carrying audit evidence — the reversal path
-// names the entry it put back, and every other caller records none.
-func (s *Store) archiveRelationshipWithEvidence(ctx context.Context, id ids.UUID, ifVersion *int64, evidence map[string]any) (relationshipRow, error) {
 	var out relationshipRow
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.archiveRelationshipTx(ctx, tx, id, ifVersion, evidence)
+		out, err = s.archiveRelationshipTx(ctx, tx, id, ifVersion, nil)
 		return err
 	})
 	return out, err

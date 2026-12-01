@@ -66,7 +66,7 @@ func (w postMeetingRecap) Match(ctx context.Context, ev workflow.Event) (bool, e
 		return false, err
 	}
 	ready, err := w.ex.MeetingRecaps.ReadyForRecap(owner, ids.From[ids.ActivityKind](ev.Entity.ID), ev.OccurredAt)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return ready, err

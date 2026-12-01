@@ -117,7 +117,7 @@ func (w *vcardIngestWorker) Work(ctx context.Context, job *river.Job[VCardIngest
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		// Not a fault. The mailbox's granting human can no longer write here,
 		// or the message is gone — both are answers, and retrying either would
 		// have the job beat against the same refusal until it exhausts.

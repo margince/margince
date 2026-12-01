@@ -98,7 +98,7 @@ func (s *Store) ContactArchivedByClaimTx(ctx context.Context, tx pgx.Tx, claim i
 // into "leave it": a claim never fails on the member's grants. Any other error
 // is a fault and stays one.
 func leftWhenRefused(err error) error {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	return err

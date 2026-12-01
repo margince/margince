@@ -305,7 +305,7 @@ func writableMessages(ctx context.Context, tx pgx.Tx, page []crmcontracts.LinkSu
 // decide it. It answers false when mayDecide refuses or the target is gone.
 func decidable(ctx, quiet context.Context, tx pgx.Tx, suggestion crmcontracts.LinkSuggestion) (crmcontracts.LinkSuggestion, bool, error) {
 	err := mayDecide(quiet, tx, suggestion)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return suggestion, false, nil
 	}
 	if err != nil {

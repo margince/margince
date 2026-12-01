@@ -466,7 +466,7 @@ func (r *Registry) ensureReplayVisible(
 	}
 	for _, ref := range evidence {
 		if _, err := r.replayReader.Read(ctx, datasource.EntityRef{Type: ref.RecordType, ID: ref.RecordID}); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				// Both answer the same way. A caller who has lost the object
 				// grant learns no more than one who has lost the row.
 				return apperrors.ErrNotFound

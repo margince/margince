@@ -117,7 +117,7 @@ func answerableBesideDeals(ctx context.Context, tx pgx.Tx, found []Exception, ou
 
 // admitted reads a refusal as "no" and passes any other failure on.
 func admitted(err error) (bool, error) {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err

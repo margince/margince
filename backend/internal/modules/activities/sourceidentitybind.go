@@ -241,7 +241,7 @@ func importerMayChangeMeeting(ctx context.Context, tx pgx.Tx, meeting ids.Activi
 		return false, nil
 	}
 	err := auth.EnsureActivityWritableIn(ctx, tx, meeting.UUID, true)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err

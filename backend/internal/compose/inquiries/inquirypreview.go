@@ -161,7 +161,7 @@ func previewItemError(item crmcontracts.WebsiteInquiryPreviewItem, err error) cr
 		return item
 	}
 	var declined *workflow.DeclinedError
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.As(err, &declined) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.As(err, &declined) {
 		return item
 	}
 	slog.Error("website inquiry preview failed", "source_activity_id", item.Id, "error", err)

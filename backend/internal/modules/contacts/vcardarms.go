@@ -54,7 +54,7 @@ func (s *Store) updateMatchedByCard(
 				return refusal
 			}
 		}
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			// Deliberately says nothing about WHAT was matched. The two refusals
 			// are one sentence because telling them apart would confirm that the
 			// address on this card belongs to a real contact in this workspace,

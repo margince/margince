@@ -86,7 +86,7 @@ func (s *Sink) AdmitActivityParties(ctx context.Context, activity ids.ActivityID
 			err = s.settlePartyAdmission(acting, activity, source)
 		}
 		if err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				continue
 			}
 			failed = errors.Join(failed, err)
@@ -120,7 +120,7 @@ func (s *Sink) admitPartiesAs(ctx context.Context, activity ids.ActivityID, sour
 			if errors.Is(err, errPartyAuthorityChanged) {
 				return ctx, false, nil
 			}
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				continue
 			}
 			failed = errors.Join(failed, err)

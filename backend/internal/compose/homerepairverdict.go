@@ -165,7 +165,7 @@ func applyHomeRepairVerdict(ctx context.Context, tx pgx.Tx, expected homeRepairT
 	if err == nil {
 		err = validateHomeRepairVerdictTx(ctx, tx, expected)
 	}
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, classificationSkipReason(err), activation.RuleVersion, runID)
 	}
 	if err != nil {
@@ -180,7 +180,7 @@ func applyHomeRepairVerdict(ctx context.Context, tx pgx.Tx, expected homeRepairT
 		wrote, err = activities.ApplyReviewedOwedVerdictTx(ctx, savepoint, candidate, expected.AfterVerdict, owedverdict.Ruleset, expected.Reason, runID, owedBodyLimit, owedPriorBodyLimit)
 		return err
 	})
-	if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, classificationSkipReason(err), activation.RuleVersion, runID)
 	}
 	return wrote, err

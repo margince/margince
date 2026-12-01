@@ -436,7 +436,7 @@ func holdReasonFor(err error) (string, bool) {
 		return HeldConsentWithdrawn, true
 	case errors.As(err, &notSendCapable), errors.As(err, &notConnected):
 		return HeldSenderInactive, true
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		// The scheduler lost the rights they had, or something the message
 		// named is gone. Both are refusals a human has to resolve.
 		return HeldSendRefused, true

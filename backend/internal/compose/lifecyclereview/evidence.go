@@ -101,7 +101,7 @@ func readSignalSources(ctx context.Context, tx pgx.Tx, signal crmcontracts.Signa
 			continue
 		}
 		activity, err := activities.ReadActivityContentTx(ctx, tx, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}
 		if err != nil {

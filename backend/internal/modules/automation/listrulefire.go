@@ -105,7 +105,7 @@ func (r listRule) expand(ctx context.Context, resolver authz.Resolver, ev workfl
 	changes, total, err := r.ex.Lists.ObservedChanges(owner, list.ID, check.DefinitionVersion, check.EvaluatedAt,
 		actionsFor(rule.Direction), burstCap, rule.IncludeImported == nil || *rule.IncludeImported)
 	switch {
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 		// The owner can no longer find or read the list: what it holds is no
 		// longer theirs to be told about.
 		return nil, &rulePause{reason: PausedListUnavailable}, nil

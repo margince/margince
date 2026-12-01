@@ -147,7 +147,7 @@ func (s *Service) admitRecord(ctx context.Context, ref ids.Ref) (*model.Subjects
 		return nil, apperrors.ErrNotFound
 	}
 	about, err := s.admit(ctx, ref)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, apperrors.ErrNotFound
 	}
 	return about, err

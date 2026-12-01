@@ -42,7 +42,7 @@ func FileOnDealIfUnfiledTx(
 	in := RelinkActivityInput{EntityType: linkEntityDeal, EntityID: deal, unfiledOnly: true, evidence: evidence, relevance: relevance}
 	wrote, _, err := relinkActivityRow(ctx, tx, id, in, linkColumn(linkEntityDeal))
 	switch {
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 		return DealFilingRefused, nil
 	case err != nil:
 		return "", err
@@ -63,7 +63,7 @@ func FileOnDealIfUnfiledTx(
 func FileOnLeadTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, lead ids.UUID, evidence map[string]any) (bool, error) {
 	in := RelinkActivityInput{EntityType: linkEntityLead, EntityID: lead, evidence: evidence}
 	wrote, _, err := relinkActivityRow(ctx, tx, id, in, linkColumn(linkEntityLead))
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return wrote, err
@@ -80,7 +80,7 @@ func FileOnProjectTx(ctx context.Context, tx pgx.Tx, id ids.ActivityID, project 
 	in := RelinkActivityInput{EntityType: linkEntityProject, EntityID: project, unfiledOnly: true, evidence: evidence}
 	wrote, _, err := relinkActivityRow(ctx, tx, id, in, linkColumn(linkEntityProject))
 	switch {
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 		return false, nil
 	case err != nil || !wrote:
 		return false, err

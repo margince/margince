@@ -153,7 +153,7 @@ func recordedMeetingWritable(ctx context.Context, tx pgx.Tx, id ids.ActivityID, 
 	if err == nil {
 		err = auth.EnsureActivityWritable(ctx, tx, id.UUID)
 	}
-	if automatic && (errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound)) {
+	if automatic && (errors.Is(err, apperrors.ErrPermissionDenied) || (errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived))) {
 		// Capture can file readable notes without authority to change the meeting.
 		return false, nil
 	}

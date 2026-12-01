@@ -287,7 +287,8 @@ func previewUnavailable(err error) bool {
 	if errors.As(err, &fieldFault) || errors.As(err, &messageFault) {
 		return true
 	}
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrInvalidArgument) || errors.Is(err, apperrors.ErrSeatTierInsufficient)
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) ||
+		errors.Is(err, apperrors.ErrInvalidArgument) || errors.Is(err, apperrors.ErrSeatTierInsufficient)
 }
 
 // The reasons previewReviewer gives, which the card and the approval email

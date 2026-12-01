@@ -91,7 +91,7 @@ func FillParticipantNamesTx(ctx context.Context, tx pgx.Tx, activityID ids.Activ
 		// there, and refusing the whole capture over a name would throw away a
 		// message that was read successfully.
 		if err := auth.EnsureLinkTarget(ctx, tx, entityContact, attendee.contact.UUID); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				continue
 			}
 			return fmt.Errorf("contacts: checking the attendee %s a name was given for: %w", attendee.contact, err)

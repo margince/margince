@@ -214,5 +214,5 @@ func workIn(ctx, work context.Context) context.Context {
 // a grant, or no longer see the record. The run is ended through its
 // bookkeeping as failed. A retry would meet the same answer.
 func workRefused(err error) bool {
-	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound)
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
 }

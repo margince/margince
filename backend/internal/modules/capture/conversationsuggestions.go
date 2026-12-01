@@ -101,7 +101,7 @@ func suggestionActivitiesTx(ctx context.Context, tx pgx.Tx, anchor datasource.En
 func (s *Sink) suggestionsOnActivityTx(ctx context.Context, tx pgx.Tx, activity suggestionActivity) ([]ConversationSuggestion, error) {
 	source := partySource{User: activity.User, Provider: activity.Provider}
 	rec, err := s.guardPartyActivity(ctx, tx, activity.ID, &source, false)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return nil, nil
 	}
 	if err != nil {

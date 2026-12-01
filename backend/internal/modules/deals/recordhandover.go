@@ -177,6 +177,6 @@ func refusedHandOn(err error) bool {
 	if _, ok := errors.AsType[apperrors.FieldFault](err); ok {
 		return true
 	}
-	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) ||
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
 		errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrVersionSkew)
 }

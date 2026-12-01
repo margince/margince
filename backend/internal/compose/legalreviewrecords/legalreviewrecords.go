@@ -58,7 +58,7 @@ func New(contractStore *contracts.Store, activityStore *activities.Store) Reader
 // unreadable is a refusal that means the caller may not read this kind of
 // record, which the pack shows as none.
 func unreadable(err error) bool {
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // ReviewContracts lists the deal's agreements, newest term first.

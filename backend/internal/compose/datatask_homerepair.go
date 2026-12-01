@@ -107,7 +107,7 @@ func applyHomeRepairItem(ctx context.Context, tx pgx.Tx, store *activities.Store
 
 func applyHomeRepairTask(ctx context.Context, tx pgx.Tx, store *activities.Store, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
 	task, err := activities.HomeRepairTaskTx(ctx, tx, expected.ID)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, "source_or_task_unavailable", activation.RuleVersion, runID)
 	}
 	if err != nil {
@@ -132,7 +132,7 @@ func applyHomeRepairTask(ctx context.Context, tx pgx.Tx, store *activities.Store
 		}
 		return store.ArchiveActivityTx(ctx, savepoint, task.ID, &expected.Version, activities.OnlyPristineAutomaticTask(), activities.WithArchiveReason(decision.Reason, activation.RuleVersion))
 	})
-	if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrRetentionHold) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrRetentionHold) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, "write_refused_since_review", activation.RuleVersion, runID)
 	}
 	return err == nil, err

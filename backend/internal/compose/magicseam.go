@@ -279,7 +279,7 @@ func (j magicUndoJudge) judgeOne(
 	// change — while a broken read is not. Collapsing both into a silent "no"
 	// would hide a failing gate behind a greyed button nobody questions.
 	if err := j.seam.visible(ctx, tx, row.EntityType, row.EntityID); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return magicRefusal(string(ReasonUnsupportedRecordType)), nil
 		}
 		return nil, err

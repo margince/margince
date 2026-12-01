@@ -26,7 +26,7 @@ import (
 func readServable(ctx context.Context, p datasource.SystemOfRecordProvider, ref datasource.EntityRef) (datasource.Record, bool, error) {
 	record, err := p.Read(ctx, ref)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return datasource.Record{}, false, nil
 		}
 		return datasource.Record{}, false, err

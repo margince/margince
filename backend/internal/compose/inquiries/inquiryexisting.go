@@ -181,7 +181,7 @@ func handlingItemError(item crmcontracts.WebsiteInquiryHandlingItem, err error) 
 	switch {
 	case errors.Is(err, apperrors.ErrVersionSkew):
 		item.Status = crmcontracts.WebsiteInquiryHandlingItemStatusChanged
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 		item.Status = crmcontracts.WebsiteInquiryHandlingItemStatusUnavailable
 	default:
 		item.Status = crmcontracts.WebsiteInquiryHandlingItemStatusFailed

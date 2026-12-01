@@ -186,7 +186,7 @@ func (s *Service) input(ctx context.Context, activity crmcontracts.Activity, loc
 // read, or words nobody wrote.
 func (s *Service) stillReadable(ctx context.Context, before crmcontracts.Activity, part *string) error {
 	after, err := s.activities.GetActivityContent(ctx, ids.From[ids.ActivityKind](ids.UUID(before.Id)), storekit.LiveOnly)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return apperrors.ErrNotFound
 	}
 	if err != nil {

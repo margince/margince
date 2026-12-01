@@ -130,7 +130,7 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 	// it is worked through, so such a contact matches nothing.
 	if in.FromContactID != nil {
 		if _, err := s.GetContact(ctx, *in.FromContactID, storekit.IncludeArchived); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				return []crmcontracts.Lead{}, storekit.Page{}, nil
 			}
 			return nil, storekit.Page{}, err

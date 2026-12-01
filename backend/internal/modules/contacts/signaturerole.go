@@ -51,7 +51,7 @@ func (s *Store) roleFromSignatureTitleTx(ctx context.Context, tx pgx.Tx, contact
 	}
 	for _, id := range idsToFill {
 		_, err := s.updateRelationshipInTx(ctx, tx, id, UpdateRelationshipInput{Role: title, Evidence: map[string]any{auditKeySource: enrichSource, auditKeySourceRef: source}}, enrichCapturedBy)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}
 		if err != nil {

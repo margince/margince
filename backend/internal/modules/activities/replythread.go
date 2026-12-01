@@ -67,7 +67,7 @@ func threadOnReplyTx(ctx context.Context, tx pgx.Tx, in *LogActivityInput) error
 	}
 	refuse := func(message string) error { return &ThreadFieldError{Field: fieldInReplyTo, Message: message} }
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, *in.InReplyTo); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return refuse("Choose a mail you can read.")
 		}
 		return err

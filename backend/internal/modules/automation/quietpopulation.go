@@ -130,7 +130,7 @@ func (s *TimeScanner) scanActivityInstance(ctx context.Context, h workflow.Handl
 		return errors.New("automation: quiet population scan is not configured")
 	}
 	reader, err := ownerContext(ctx, s.engine.resolver, inst.owner)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	if err != nil {

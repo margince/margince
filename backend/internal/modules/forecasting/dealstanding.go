@@ -98,7 +98,7 @@ func (s *Store) addTeamStandings(
 	}
 	visible, err := s.lens(ctx, tx, Scope{Kind: ScopeTeam, ID: &team}, nil, listed)
 	switch {
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied),
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied),
 		errors.As(err, new(auth.IndividualPerformanceOffError)):
 		return nil
 	case err != nil:

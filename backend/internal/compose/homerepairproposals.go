@@ -92,7 +92,7 @@ func validateHomeRepairProposalTx(ctx context.Context, tx pgx.Tx, expected homeR
 
 func applyHomeRepairProposal(ctx context.Context, tx pgx.Tx, expected homeRepairTaskRef, activation datatask.Activation, runID ids.UUID) (bool, error) {
 	if err := validateHomeRepairProposalTx(ctx, tx, expected, activation.AsOf, true); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
 			return false, recordHomeRepairSkip(ctx, tx, expected, "changed_since_review", activation.RuleVersion, runID)
 		}
 		return false, err
@@ -101,7 +101,7 @@ func applyHomeRepairProposal(ctx context.Context, tx pgx.Tx, expected homeRepair
 		return false, recordHomeRepairSkip(ctx, tx, expected, expected.Reason, activation.RuleVersion, runID)
 	}
 	changed, err := approvals.WithdrawReviewedTx(ctx, tx, ids.From[ids.ApprovalKind](expected.ID), expected.Snapshot, "home_repair/"+activation.RuleVersion+"/"+expected.Reason, activation.AsOf)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrConflict) {
 		return false, recordHomeRepairSkip(ctx, tx, expected, "changed_since_review", activation.RuleVersion, runID)
 	}
 	return changed, err
@@ -110,7 +110,7 @@ func applyHomeRepairProposal(ctx context.Context, tx pgx.Tx, expected homeRepair
 func homeRepairCommitmentAdmissionTx(ctx context.Context, tx pgx.Tx, commitment Commitment, due *time.Time, retire homeRepairAction, forDecision bool) (homeRepairAction, string, error) {
 	read, err := readCommitmentEvidence(ctx, tx, commitment, due, forDecision)
 	reason := read.Reason
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return repairHumanReview, string(activities.CommitmentSourceUnavailable), nil
 	}
 	if err != nil {

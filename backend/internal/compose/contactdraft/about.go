@@ -44,7 +44,7 @@ func (s *Service) aboutActivity(ctx context.Context, id ids.ActivityID, envelope
 		return nil, errNoAboutReader
 	}
 	activity, err := s.aboutReader.GetActivityContent(ctx, id, storekit.LiveOnly)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil, httperr.Validation("about_activity_id", "not_found",
 			"that activity is not one you can see — draft without it")
 	}

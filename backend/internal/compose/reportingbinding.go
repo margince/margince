@@ -237,7 +237,7 @@ func recordReadable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (
 
 // deniedOrFault turns a refusal into a plain no, and keeps every other error.
 func deniedOrFault(err error) error {
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return nil
 	}
 	return err

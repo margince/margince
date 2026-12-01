@@ -75,7 +75,7 @@ func (d legalReviewDocuments) OpenableDocuments(ctx context.Context, attachmentI
 	out := make(map[ids.UUID]deals.DocumentName, len(attachmentIDs))
 	for _, id := range attachmentIDs {
 		meta, err := d.store.GetAttachmentMeta(ctx, id)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}
 		if err != nil {

@@ -162,7 +162,7 @@ func (s *Service) assemble(ctx context.Context, taskID ids.ActivityID) (Input, e
 }
 
 func unreadable(err error) bool {
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // taskContact is the contact the task is with: its contact link, else the

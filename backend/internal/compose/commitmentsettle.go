@@ -183,7 +183,7 @@ func (t *CommitmentSettleTrigger) actingAs(ctx context.Context, by events.Actor)
 // refused reports an answer that means "not theirs to do": the write is
 // skipped, not retried, because asking again gets the same answer.
 func refused(err error) bool {
-	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound)
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
 }
 
 // originSeat is the human behind an event's actor: the human themselves, or

@@ -134,14 +134,14 @@ func CurrentLeadEngagementTx(ctx context.Context, tx pgx.Tx, source ids.UUID, ow
 	}
 	if owner != nil {
 		seat, err := auth.SeatPrincipal(ctx, tx, *owner)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return false, nil
 		}
 		if err != nil {
 			return false, fmt.Errorf("activities: reading lead owner authority: %w", err)
 		}
 		err = auth.EnsureActivityContentVisibleLive(principal.WithActor(ctx, seat), tx, source)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return false, nil
 		}
 		if err != nil {

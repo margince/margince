@@ -255,7 +255,7 @@ func mailCopyLinksAttachableTx(ctx context.Context, tx pgx.Tx, duplicate, kept i
 		return false, err
 	}
 	for _, link := range links {
-		if err := mayAttach(ctx, tx, link); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if err := mayAttach(ctx, tx, link); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return false, nil
 		} else if err != nil {
 			return false, err

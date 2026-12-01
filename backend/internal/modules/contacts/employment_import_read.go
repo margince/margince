@@ -151,7 +151,7 @@ func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID,
 	out.State = crmcontracts.EmploymentImportItemState(state)
 	if company != nil {
 		if err := auth.EnsureLinkTarget(ctx, tx, companyEntity, *company); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				out.State = "needs_match"
 				return out, nil
 			}

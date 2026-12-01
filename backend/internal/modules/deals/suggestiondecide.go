@@ -368,7 +368,7 @@ func (s *Store) linkInSavepoint(ctx context.Context, tx pgx.Tx, activityID, deal
 		return false, fmt.Errorf("deals: opening a savepoint: %w", err)
 	}
 	err = s.suggestionEffects.LinkActivityToDeal(ctx, savepoint, activityID, dealID)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		if rollbackErr := savepoint.Rollback(ctx); rollbackErr != nil {
 			return false, fmt.Errorf("deals: rolling back a refused link: %w", rollbackErr)
 		}

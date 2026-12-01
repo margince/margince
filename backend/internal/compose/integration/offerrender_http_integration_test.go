@@ -284,8 +284,8 @@ func TestOfferRenderHTTP_OfferArchivedBetweenPrepareAndSetReclaimsTheBlob(t *tes
 	if race.hookErr != nil {
 		t.Fatal(race.hookErr)
 	}
-	if status != http.StatusNotFound {
-		t.Fatalf("render whose offer was archived mid-flight = %d %+v, want 404", status, problem)
+	if status != http.StatusConflict || problem.Code != "record_archived" {
+		t.Fatalf("render whose offer was archived mid-flight = %d %+v, want 409 record_archived", status, problem)
 	}
 	if race.putKey == "" {
 		t.Fatal("the race hook never observed a Put — the render must have failed before writing any blob")

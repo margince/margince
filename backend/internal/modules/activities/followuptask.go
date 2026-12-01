@@ -108,7 +108,7 @@ func prepareFollowUpSource(ctx context.Context, tx pgx.Tx, in *LogActivityInput)
 			return err
 		}
 		err = auth.EnsureActivityContentVisibleLive(principal.WithActor(ctx, seat), tx, *in.SourceActivityID)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return &followUpFieldError{Field: fieldAssignee, Message: "Choose a colleague who can read the source conversation."}
 		}
 		if err != nil {

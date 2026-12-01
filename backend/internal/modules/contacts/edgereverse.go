@@ -26,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -156,8 +157,21 @@ func unreversibleEdgeAction(action string) error {
 func (s *Store) ReverseEdge(ctx context.Context, in ReverseEdgeInput) error {
 	switch in.Action {
 	case edgeEntryCreate:
-		_, err := s.archiveRelationshipWithEvidence(ctx, in.EdgeID, &in.IfVersion, in.Evidence)
-		return err
+		return s.tx(ctx, func(tx pgx.Tx) error {
+			if err := lockContactForEmployment(ctx, tx, in.EdgeID); err != nil {
+				return err
+			}
+			// One create is undone once. A link another reversal already removed is
+			// gone for this one, not a repeated archive that answers again.
+			if archived, err := auth.RowArchived(ctx, tx, "relationship", in.EdgeID); err != nil || archived {
+				if archived {
+					return apperrors.ErrNotFound
+				}
+				return err
+			}
+			_, err := s.archiveRelationshipTx(ctx, tx, in.EdgeID, &in.IfVersion, in.Evidence)
+			return err
+		})
 	case edgeEntryUpdate:
 		patch, err := relationshipPatchFromImage(in.Before)
 		if err != nil {

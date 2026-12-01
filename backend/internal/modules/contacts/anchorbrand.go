@@ -56,7 +56,7 @@ func (s *Store) InstallationBrand(ctx context.Context) (Brand, bool, error) {
 		}
 		found = true
 		err = requireLogoReadable(ctx, tx, companyID)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil
 		}
 		if err != nil {

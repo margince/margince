@@ -92,6 +92,6 @@ func (s *Store) FillBookerGaps(ctx context.Context, contact ids.UUID, host ids.U
 // refusedChange reports a refusal that means the actor may not change the
 // record, as opposed to a fault.
 func refusedChange(err error) bool {
-	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) ||
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
 		errors.Is(err, apperrors.ErrSeatTierInsufficient)
 }

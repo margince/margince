@@ -220,7 +220,7 @@ func (s *Store) sendableFile(ctx context.Context, id ids.UUID) (OutboundFile, er
 func fileRefusedAtSend(err error) bool {
 	var withheld *WithheldAttachmentError
 	var empty *EmptyAttachmentError
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) ||
+	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) ||
 		errors.As(err, &withheld) || errors.As(err, &empty)
 }
 

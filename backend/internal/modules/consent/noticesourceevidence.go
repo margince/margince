@@ -201,7 +201,7 @@ func attachSelectedSourceTx(ctx context.Context, tx pgx.Tx, current NoticeCase, 
 		return nil
 	}
 	ref := SourceEvidenceReference{Kind: *current.SourceEvidenceKind, ID: *current.SourceEvidenceID}
-	if _, err := resolveSourceEvidenceTx(ctx, tx, current, ref); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, err := resolveSourceEvidenceTx(ctx, tx, current, ref); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	} else if err != nil {
 		return err
@@ -221,7 +221,7 @@ func attachOriginalSourceActivityTx(ctx context.Context, tx pgx.Tx, current Noti
 		return err
 	}
 	evidence, err := resolveSourceEvidenceTx(ctx, tx, current, SourceEvidenceReference{Kind: entityActivity, ID: *source})
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	if err != nil {

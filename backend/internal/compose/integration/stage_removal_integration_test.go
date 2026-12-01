@@ -69,9 +69,9 @@ func TestStageRemovalRefusesWhileDealsSitOnIt(t *testing.T) {
 	if status := e.Call(t, "GET", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("reading the removed stage → %d, want 200 — the stage-change history references it", status)
 	}
-	// And it is gone from the pipeline: a second removal has nothing live to remove.
-	if status := e.Call(t, "DELETE", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusNotFound {
-		t.Fatalf("removing an already-removed stage → %d, want 404", status)
+	// A second removal is a no-op that answers as the first did.
+	if status := e.Call(t, "DELETE", "/v1/stages/"+empty.ID, nil, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("removing an already-removed stage → %d, want 204", status)
 	}
 
 	// Once the deal moves, the guard lifts.

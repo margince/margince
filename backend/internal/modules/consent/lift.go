@@ -115,7 +115,7 @@ func mayRetractSubject(ctx context.Context, tx pgx.Tx, sub subject, admissionErr
 	switch {
 	case err == nil:
 		return true, nil
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		return false, nil
 	}
 	return false, err

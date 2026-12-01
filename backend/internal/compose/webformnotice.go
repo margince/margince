@@ -45,14 +45,14 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 			return err
 		}
 		current, err := websiteNoticeOwner(seat, db, target)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil
 		}
 		if err != nil || current == nil || *current != *owner {
 			return err
 		}
 		note, err := activities.NewStore(db).GetActivity(seat, ids.From[ids.ActivityKind](source), storekit.LiveOnly)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil
 		}
 		if err != nil {
@@ -114,7 +114,7 @@ func websiteNoticeOwner(ctx context.Context, db *database.DB, target notices.Tar
 // websiteNoticeStillOwned prevents a queued email reaching a former owner.
 func websiteNoticeStillOwned(ctx context.Context, db *database.DB, target notices.Target, recipient ids.UUID) (bool, error) {
 	owner, err := websiteNoticeOwner(ctx, db, target)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
 	return err == nil && owner != nil && *owner == recipient, err

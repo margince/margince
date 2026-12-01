@@ -61,7 +61,7 @@ func questionQuery(question crmcontracts.ReportingCardQuestion, scope crmcontrac
 // failing. A refused question has no answer to keep or to show.
 func unanswerable(err error) bool {
 	var refusal *analyticsquery.RefusalError
-	return errors.As(err, &refusal) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound)
+	return errors.As(err, &refusal) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
 }
 
 // Capture implements reporting.Questions. A sender who may not see what a

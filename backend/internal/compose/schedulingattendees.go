@@ -92,7 +92,7 @@ func (c schedulingCalendar) resolveAttendee(hostCtx context.Context, address str
 // hostSees reads a row-scoped get as visible or not; a miss and a denial both
 // mean the host may not name that record.
 func hostSees(err error) (bool, error) {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err

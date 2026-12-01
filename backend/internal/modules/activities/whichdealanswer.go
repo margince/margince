@@ -265,7 +265,7 @@ func closeWhichDealQuestions(ctx context.Context, tx pgx.Tx, questions []whichDe
 // notTheirsToFile is a refusal that leaves one row as it is: the colleague
 // may not change it, or it is gone.
 func notTheirsToFile(err error) bool {
-	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound)
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
 }
 
 func threadIDs(ctx context.Context, tx pgx.Tx, query string, args ...any) ([]ids.UUID, error) {

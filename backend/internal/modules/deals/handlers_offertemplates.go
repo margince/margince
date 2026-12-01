@@ -184,7 +184,7 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcont
 		// own logic inside the transaction, so the transaction rolled back
 		// and pdf_asset_ref still names whatever it named before. Keying this
 		// on version_skew alone covered one refusal and orphaned an object on
-		// the others: an offer archived under the request answers not-found,
+		// the others: an offer archived under the request answers archived,
 		// and the deal's write authority lapsing between the two calls
 		// answers denied.
 		//
@@ -196,6 +196,7 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcont
 		// orphan is a GC concern, a dangling reference is data loss.
 		refused := errors.Is(err, apperrors.ErrVersionSkew) ||
 			errors.Is(err, apperrors.ErrNotFound) ||
+			errors.Is(err, apperrors.ErrArchived) ||
 			errors.Is(err, apperrors.ErrPermissionDenied)
 		// A failed cleanup is logged rather than returned: it leaves an inert
 		// orphan, and the caller is owed the reason their render was refused,

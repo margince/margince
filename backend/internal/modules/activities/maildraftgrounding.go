@@ -26,7 +26,7 @@ import (
 func discardUngrounded(ctx context.Context, tx pgx.Tx, draft MailDraft) (bool, error) {
 	for _, ground := range draft.Grounding {
 		err := ensureGroundReadable(ctx, tx, ground)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			var args []any
 			arg := func(v any) int { args = append(args, v); return len(args) }
 			if _, err := deleteDrafts(ctx, tx, fmt.Sprintf(`id = $%d`, arg(draft.ID)), args); err != nil {

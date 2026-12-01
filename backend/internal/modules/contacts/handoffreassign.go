@@ -176,7 +176,7 @@ func TransferPendingHandoffsTx(ctx context.Context, tx pgx.Tx, member ids.UUID, 
 }
 
 func handoffReassignmentRefused(err error) bool {
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) ||
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
 		errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrConflict) {
 		return true
 	}

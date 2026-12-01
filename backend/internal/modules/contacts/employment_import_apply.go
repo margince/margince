@@ -185,7 +185,7 @@ func (s *Store) matchEmploymentCompany(ctx context.Context, tx pgx.Tx, e employm
 	if len(outcome.Refs) == 1 && outcome.Refs[0].Exact {
 		company := ids.From[ids.CompanyKind](outcome.Refs[0].ID)
 		if err := auth.EnsureLinkTarget(ctx, tx, companyEntity, company.UUID); err != nil {
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				return nil, nil
 			}
 			return nil, err

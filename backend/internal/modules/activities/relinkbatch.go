@@ -391,7 +391,7 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 		for _, id := range members {
 			written, _, err := relinkActivityRow(ctx, tx, id, in, column)
 			switch {
-			case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+			case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 				continue
 			case err != nil:
 				return err

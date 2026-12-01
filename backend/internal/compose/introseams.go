@@ -353,7 +353,7 @@ const (
 // row — so nothing else in this path would have caught it.
 func dealAtRisk(ctx context.Context, tx pgx.Tx, d crmcontracts.Deal, now time.Time) (agents.AtRiskDeal, dealAssessment, error) {
 	if err := requireVisibleDeal(ctx, tx, ids.UUID(d.Id)); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			// The grant went away between the list and this read. Dropping the
 			// deal is the right answer; failing the whole sweep would turn one
 			// revoked grant into a broken tool.

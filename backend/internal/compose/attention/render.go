@@ -172,7 +172,7 @@ func (s *Service) namePairs(ctx context.Context, pairs []DuplicatePair) (pairFac
 	for entityType, rowIDs := range wanted {
 		faces, err := s.duplicates.DescribeMany(ctx, entityType, rowIDs)
 		switch {
-		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 			continue
 		case err != nil:
 			return nil, err
@@ -199,7 +199,7 @@ func (s *Service) decidablePairs(ctx context.Context, pairs []DuplicatePair) (pa
 	for entityType, rowIDs := range wanted {
 		writable, err := s.duplicates.DecidableSubset(ctx, entityType, rowIDs)
 		switch {
-		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 			continue
 		case err != nil:
 			return nil, err

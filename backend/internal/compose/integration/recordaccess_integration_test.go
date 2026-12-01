@@ -220,7 +220,7 @@ func pathAdmits(t *testing.T, what string, err error) bool {
 	switch {
 	case err == nil:
 		return true
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied),
+	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied),
 		errors.Is(err, apperrors.ErrSeatTierInsufficient):
 		return false
 	default:

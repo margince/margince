@@ -77,7 +77,7 @@ func linkLockTargets(links []ActivityLinkInput, project ids.UUID) storekit.LastA
 // skipRefusal turns a refusal into "no inherited link": the caller asked to
 // file on the deal, and that filing stands without the project.
 func skipRefusal(err error) error {
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return nil
 	}
 	return err
