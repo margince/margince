@@ -84,7 +84,11 @@ func (jobs *laneJobs) walkJob(t *testing.T, tree repoTree, file, name, workdir s
 	t.Helper()
 	workflow := readYAMLFile[laneWorkflowFile](t, file)
 	jobs.reads = append(jobs.reads, laneRead{"job " + name, file})
-	job := workflow.Jobs[name]
+	job, found := workflow.Jobs[name]
+	if !found {
+		jobs.refused = append(jobs.refused, fmt.Errorf("%s holds no job %q, so the census cannot read what it runs", file, name))
+		return
+	}
 	if called, ok := strings.CutPrefix(job.Uses, "./"); ok {
 		lane := readYAMLFile[laneWorkflowFile](t, called)
 		for inner := range lane.Jobs {
@@ -115,13 +119,17 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 	for _, step := range steps {
 		if action, ok := strings.CutPrefix(step.Uses, "./"); ok {
 			jobs.reads = append(jobs.reads, laneRead{reader, action})
-			var composite laneAction
+			metadata := ""
 			for _, name := range []string{"action.yml", "action.yaml"} {
-				if tree.files[path.Join(action, name)] {
-					composite = readYAMLFile[laneAction](t, path.Join(action, name))
+				if candidate := path.Join(action, name); metadata == "" && tree.files[candidate] {
+					metadata = candidate
 				}
 			}
-			jobs.walkSteps(t, tree, reader, composite.Runs.Steps, ".")
+			if metadata == "" {
+				jobs.refused = append(jobs.refused, fmt.Errorf("%s uses %s, which holds no action.yml or action.yaml to read", reader, action))
+			} else {
+				jobs.walkSteps(t, tree, reader, readYAMLFile[laneAction](t, metadata).Runs.Steps, ".")
+			}
 		}
 		for _, read := range stepInputReads(tree, step.With) {
 			jobs.reads = append(jobs.reads, laneRead{reader, read})
@@ -139,7 +147,8 @@ func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir s
 	workdir := cmp.Or(step.WorkingDirectory, dir)
 	cwd := workdir
 	run := workflowExpression.ReplaceAllString(step.Run, "_")
-	for _, line := range commandLines(shellBody(strings.Split(run, "\n"))) {
+	body, _ := shellBody(strings.Split(run, "\n"))
+	for _, line := range commandLines(body) {
 		jobs.runs = append(jobs.runs, line)
 		var reads []string
 		var calls []makeCall

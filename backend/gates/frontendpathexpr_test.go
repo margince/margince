@@ -120,19 +120,21 @@ func (r *tsReader) add(file, source string) error {
 		bind(exported.local, exported.original, exported.from, true)
 	}
 	for _, call := range parsed.calls {
-		if call.callee != "require" {
+		specifier, literal := jsStringLiteral(strings.TrimSpace(parsed.arg(call.at, 0)))
+		if call.callee != "require" && call.callee != "import" || !literal {
 			continue
 		}
-		if local, ok := parsed.declaredBefore(call.at); ok {
-			if specifier, ok := jsStringLiteral(strings.TrimSpace(parsed.arg(call.at, 0))); ok {
-				module, _ := r.module(file, specifier)
-				if module == "" && strings.HasPrefix(specifier, ".") {
-					failed = append(failed, fmt.Errorf("requires %q, which names no tracked module", specifier))
-					continue
-				}
-				r.addImport(jsImport{file, local, "*", specifier, module, false})
+		module, _ := r.module(file, specifier)
+		if module == "" && strings.HasPrefix(specifier, ".") {
+			if call.callee == "require" {
+				failed = append(failed, fmt.Errorf("requires %q, which names no tracked module", specifier))
 			}
+			continue
 		}
+		if local, ok := parsed.declaredBefore(call.at); ok && call.callee == "require" {
+			r.addImport(jsImport{file, local, "*", specifier, module, false})
+		}
+		r.bindPatternImports(file, call.at, specifier, module)
 	}
 	return errors.Join(append(failed, r.loadImported(file))...)
 }
@@ -162,6 +164,28 @@ func (r *tsReader) addImport(imported jsImport) {
 	r.imports[imported.file] = append(r.imports[imported.file], imported)
 	if imported.module != "" {
 		r.importers[imported.module] = append(r.importers[imported.module], imported)
+	}
+}
+
+// bindPatternImports binds the names a destructuring declaration takes from a
+// require or an await import, as named imports.
+func (r *tsReader) bindPatternImports(file string, at int, specifier, module string) {
+	tr := r.files[file].tree
+	assign := at - 2
+	if tr.word(assign) == "await" {
+		assign--
+	}
+	if !tr.is(assign, "=") || !tr.is(assign-1, "}") || !slices.Contains(jsDeclarers, tr.word(tr.match[assign-1]-1)) {
+		return
+	}
+	for _, part := range tr.split(tr.match[assign-1]) {
+		original, local := tr.word(part.from), tr.word(part.from)
+		if tr.is(part.from+1, ":") {
+			local = tr.word(part.from + 2)
+		}
+		if original != "" && local != "" {
+			r.addImport(jsImport{file, local, original, specifier, module, false})
+		}
 	}
 }
 

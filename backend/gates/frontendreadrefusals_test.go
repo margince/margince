@@ -48,7 +48,11 @@ func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 				continue
 			}
 			seen[token] = true
-			for _, bound := range parsed.boundTexts(token, at) {
+			bounds, compounded := parsed.boundTexts(token, at)
+			if compounded {
+				r.mark("a path built up across assignments")
+			}
+			for _, bound := range bounds {
 				walk(bound.from, parsed.text(bound.from, bound.to))
 			}
 		}
@@ -58,19 +62,18 @@ func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 }
 
 // boundTexts are the spans a name takes its value from at token at.
-func (f *jsFile) boundTexts(name string, at int) []tsSpan {
+func (f *jsFile) boundTexts(name string, at int) (spans []tsSpan, compounded bool) {
 	if binder, ok := f.binderAt(name, at); ok {
-		return []tsSpan{binder.fallback}
+		return []tsSpan{binder.fallback}, false
 	}
-	var spans []tsSpan
 	if start, ok := f.initialiser(name); ok {
 		spans = append(spans, tsSpan{start, f.statementEnd(start)})
 	}
-	assigned, _ := f.assignments(name)
+	assigned, compounded := f.assignments(name)
 	for _, start := range assigned {
 		spans = append(spans, tsSpan{start, f.statementEnd(start)})
 	}
-	return spans
+	return spans, compounded
 }
 
 // taggedSpawners are the modules whose tagged templates run a command.
@@ -122,4 +125,92 @@ func (r *tsReader) substitutionReads(file, template string) bool {
 		}
 		inner = rest[len(substitution)+1:]
 	}
+}
+
+// pathToken is a path a text may name: one with a "/", or a file name with an
+// ending. A token that a URL, an absolute path or a variable opens is none.
+var pathToken = regexp.MustCompile(`(?:^|[^\w@.$/:~-])((?:\.{1,2}/)*[\w@+-][\w@.+-]*(?:/[\w@.*+-]+)+/?|[\w@+-][\w@+-]*(?:\.[\w-]+)*\.[A-Za-z]\w*)`)
+
+// literalReads are the outside paths a text names. A token names the first
+// place it resolves from: its file's directory, frontend/, then the root.
+func (tree repoTree) literalReads(file, text string) []string {
+	var found []string
+	for _, match := range pathToken.FindAllStringSubmatch(text, -1) {
+		token := match[1]
+		bare := !strings.Contains(strings.TrimSuffix(token, "/"), "/")
+		for _, anchor := range []string{path.Dir(file), frontendTree, "."} {
+			joined := path.Join(anchor, staticPrefix(token))
+			if joined == "." || joined == ".." || strings.HasPrefix(joined, "../") || strings.HasPrefix(joined, ".git/") {
+				continue
+			}
+			read, ok := tree.tracked(joined)
+			if bare {
+				read, ok = joined, tree.files[joined]
+			}
+			if ok {
+				if !insideFrontend(read) {
+					found = append(found, read)
+				}
+				break
+			}
+		}
+	}
+	return found
+}
+
+// scriptLiteralText is every string and template literal of a script, one per line.
+func (r *tsReader) scriptLiteralText(file string) string {
+	parsed := r.files[file]
+	if parsed == nil {
+		return ""
+	}
+	var literals []string
+	for _, token := range parsed.tree.tokens {
+		if token.kind == tkString || token.kind == tkTemplate {
+			literals = append(literals, token.text)
+		}
+	}
+	return strings.Join(literals, "\n")
+}
+
+// withoutTextComments drops each "#" or "//" comment line, and a "#" comment that
+// ends a line outside quotes.
+func withoutTextComments(source string) string {
+	var kept []string
+	for line := range strings.SplitSeq(source, "\n") {
+		if trimmed := strings.TrimSpace(line); !strings.HasPrefix(trimmed, "#") && !strings.HasPrefix(trimmed, "//") {
+			kept = append(kept, withoutComment(line))
+		}
+	}
+	return strings.Join(kept, "\n")
+}
+
+var (
+	// A description, a summary or a title holds prose by convention: no tool
+	// resolves a path from one.
+	proseYAMLMember = regexp.MustCompile(`^(\s*)(?:-\s+)?["']?(?:description|summary|title)["']?\s*:`)
+	proseJSONMember = regexp.MustCompile(`"(?:description|summary|title)"\s*:\s*"(?:[^"\\]|\\.)*"`)
+)
+
+// withoutProse blanks the value of each prose member, with a YAML value's
+// continuation lines, which sit deeper than its key.
+func withoutProse(file, text string) string {
+	if path.Ext(file) == ".json" || path.Ext(file) == ".jsonc" {
+		return proseJSONMember.ReplaceAllString(text, "")
+	}
+	var kept []string
+	depth := -1
+	for line := range strings.SplitSeq(text, "\n") {
+		indent := len(line) - len(strings.TrimLeft(line, " "))
+		switch {
+		case depth >= 0 && (strings.TrimSpace(line) == "" || indent > depth):
+			continue
+		case proseYAMLMember.MatchString(line):
+			depth = len(proseYAMLMember.FindStringSubmatch(line)[1])
+			continue
+		}
+		depth = -1
+		kept = append(kept, line)
+	}
+	return strings.Join(kept, "\n")
 }

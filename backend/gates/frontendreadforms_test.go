@@ -303,7 +303,7 @@ func TestTheFrontendReadCensusSeesEachReadForm(t *testing.T) {
 			t.Errorf("%s: %v", c.name, err)
 			continue
 		}
-		got, refused := readsOf(ts, c.reader, c.source)
+		got, refused := sinkReadsOf(ts, c.reader, c.source)
 		if len(refused) > 0 {
 			t.Errorf("%s: the census refused %s: %v", c.name, c.reader, refused)
 		}
@@ -365,8 +365,8 @@ func TestARecipeReadIsPlacedOnTheDirectoryItsCdLeft(t *testing.T) {
 	if got, _, _, _ := shellLine(plantedTree(), ".", ".", joined[0]); len(joined) != 1 || !slices.Equal(got, []string{"docs/reference/copy.md"}) {
 		t.Errorf("a cd carried over a backslash continuation read %v from %q, want [docs/reference/copy.md]", got, joined)
 	}
-	if calls, _ := makeCalls(".", "\tPHASE=1 make -k -C backend lint FE=1 && $(MAKE) fe-unit"); !slices.Equal(calls, []makeCall{{"backend", "lint"}, {".", "fe-unit"}}) {
-		t.Errorf("makeCalls read %v, want backend lint and fe-unit", calls)
+	if calls, err := makeCalls(".", "\tPHASE=1 make -k -C backend lint FE=1 && $(MAKE) fe-unit"); err != nil || !slices.Equal(calls, []makeCall{{"backend", "lint"}, {".", "fe-unit"}}) {
+		t.Errorf("makeCalls read %v, %v; want backend lint and fe-unit", calls, err)
 	}
 	if _, calls, _, _ := shellLine(plantedTree(), ".", ".", "\tcd frontend && $(MAKE) -C ../backend lint"); !slices.Equal(calls, []makeCall{{"backend", "lint"}}) {
 		t.Errorf("a make after cd read %v, want backend lint", calls)
@@ -483,7 +483,7 @@ func TestAnAbsentOptionalIncludeIsSkipped(t *testing.T) {
 
 func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms()) {
+	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms()) {
 		reads, refused := readPlanted(c)
 		checkForm(t, c, reads, refused)
 	}
@@ -491,7 +491,7 @@ func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 
 func TestEachListedMakefileFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range makeForms() {
+	for _, c := range slices.Concat(makeForms(), makeProbes()) {
 		walked := walkPlantedMake(t, c.files, c.start)
 		var reads []string
 		for _, read := range walked.reads {
@@ -532,5 +532,15 @@ func TestADirectoryReadIsCoveredOnlyByItsSubtree(t *testing.T) {
 	}
 	if missing := uncoveredReads(plantedTree(), reads, []string{"docs/handbook/**"}); len(missing) != 0 {
 		t.Errorf("form 43: a listing of docs/handbook is reported under docs/handbook/**: %v", missing)
+	}
+}
+
+func TestAJobOrActionTheCensusCannotFindFailsIt(t *testing.T) {
+	t.Parallel()
+	var jobs laneJobs
+	jobs.walkSteps(t, formTree(), "job probe", []laneStep{{Uses: "./.github/actions/absent"}}, ".")
+	jobs.walkJob(t, formTree(), strings.TrimPrefix(classifierWorkflow, "../"), "no-such-job", ".")
+	if len(jobs.refused) != 2 {
+		t.Errorf("a local action with no metadata and a job the workflow lacks were refused %v, want both refused", jobs.refused)
 	}
 }

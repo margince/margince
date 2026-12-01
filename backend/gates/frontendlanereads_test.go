@@ -124,6 +124,9 @@ const (
 	subMakeReads    readerKind = "sub-Makefile recipe"
 	subprocessReads readerKind = "subprocess"
 	workflowReads   readerKind = "workflow and action"
+	// plainReader is any other text file in the lane's trees. Every path-shaped
+	// token in it counts, since no tool that reads it is known.
+	plainReader readerKind = "plain text"
 )
 
 var readerKinds = map[string]readerKind{
@@ -135,11 +138,24 @@ var readerKinds = map[string]readerKind{
 	".html": markupReader, ".mdx": markupReader,
 }
 
-// readerKindOf reads a file with no ending by its shebang.
+// readerKindOf reads a file with no ending by its shebang. A text file of no
+// known kind in the lane's trees is plain text; a NUL byte marks one binary.
+// Markdown is a document no tool runs, so its links are no reads.
 func readerKindOf(file, source string) readerKind {
-	if kind := readerKinds[path.Ext(file)]; kind != notAReader || path.Ext(file) != "" {
-		return kind
+	if path.Ext(file) == ".md" {
+		return notAReader
 	}
+	kind := readerKinds[path.Ext(file)]
+	if kind == notAReader && path.Ext(file) == "" {
+		kind = shebangKind(source)
+	}
+	if kind == notAReader && laneReaderTree.MatchString(file) && !strings.ContainsRune(source, 0) {
+		return plainReader
+	}
+	return kind
+}
+
+func shebangKind(source string) readerKind {
 	shebang, _, _ := strings.Cut(source, "\n")
 	switch {
 	case !strings.HasPrefix(shebang, "#!"):
@@ -153,8 +169,20 @@ func readerKindOf(file, source string) readerKind {
 }
 
 // readsOf answers a reader's reads, and each place it uses a form the census
-// cannot read.
+// cannot read. A literal naming an outside path is a read wherever it sits.
 func readsOf(ts *tsReader, file, source string) ([]string, []error) {
+	reads, refused := sinkReadsOf(ts, file, source)
+	return sortedUnique(append(reads, literalNetReads(ts, file, source)...)), refused
+}
+
+func sortedUnique(items []string) []string {
+	sorted := slices.Clone(items)
+	slices.Sort(sorted)
+	return slices.Compact(sorted)
+}
+
+// sinkReadsOf is what a reader hands the calls, commands and references that read.
+func sinkReadsOf(ts *tsReader, file, source string) ([]string, []error) {
 	switch readerKindOf(file, source) {
 	case scriptReader:
 		return ts.scriptReads(file)
@@ -167,6 +195,27 @@ func readsOf(ts *tsReader, file, source string) ([]string, []error) {
 	}
 	return nil, nil
 }
+
+// literalNetReads is each outside path a reader's text names, minus comments.
+// A workflow is read as the jobs the lane runs from it, not as its text.
+func literalNetReads(ts *tsReader, file, source string) []string {
+	switch kind := readerKindOf(file, source); {
+	case kind == scriptReader:
+		return ts.tree.literalReads(file, ts.scriptLiteralText(file))
+	case kind == configReader && !strings.HasPrefix(file, ".github/"):
+		return ts.tree.literalReads(file, withoutProse(file, withoutTextComments(source)))
+	case kind == shellReader:
+		return ts.tree.literalReads(file, shellLiteralText(source))
+	case kind == markupReader:
+		return ts.tree.literalReads(file, markupComment.ReplaceAllString(source, ""))
+	case kind == plainReader:
+		return ts.tree.literalReads(file, withoutTextComments(source))
+	}
+	return nil
+}
+
+// markupComment is a stylesheet's or a page's comment, which names no read.
+var markupComment = regexp.MustCompile(`(?s)/\*.*?\*/|<!--.*?-->`)
 
 var frontendGuard = regexp.MustCompile(`outputs\s*(?:\.\s*frontend\b|\[\s*['"]frontend['"]\s*\])`)
 
@@ -344,7 +393,7 @@ func frontendLaneReads(t *testing.T, workflow workflowFile) laneCensus {
 	census.reads = slices.Concat(jobs.reads, recipes.reads)
 	queue := laneQueue{tree: tree, open: openTracked, sources: map[string]string{}}
 	for _, file := range paths {
-		if laneReaderTree.MatchString(file) && (readerKinds[path.Ext(file)] != notAReader || path.Ext(file) == "") {
+		if laneReaderTree.MatchString(file) {
 			queue.enqueue(t, file)
 		}
 	}
@@ -398,7 +447,8 @@ type laneQueue struct {
 
 func (q *laneQueue) enqueue(t *testing.T, file string) {
 	t.Helper()
-	if _, read := q.sources[file]; read || !q.tree.files[file] || readerKinds[path.Ext(file)] == notAReader && path.Ext(file) != "" {
+	if _, read := q.sources[file]; read || !q.tree.files[file] ||
+		readerKinds[path.Ext(file)] == notAReader && path.Ext(file) != "" && !laneReaderTree.MatchString(file) {
 		return
 	}
 	source, err := q.open(file)

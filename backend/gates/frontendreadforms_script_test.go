@@ -13,7 +13,7 @@ import (
 )
 
 // formCase is a read form planted for the census: it reads read, or refuses with
-// refused, and either holds when both are set. exact is all it may read.
+// refused, and either holds when both are set. exact is all its sinks may read.
 type formCase struct {
 	form           int
 	name           string
@@ -21,6 +21,8 @@ type formCase struct {
 	others         map[string]string
 	read, refused  string
 	exact          []string
+	// net holds exact to every read, the literal net's included.
+	net bool
 }
 
 func formTree() repoTree {
@@ -64,12 +66,6 @@ func checkForm(t *testing.T, c formCase, reads []string, refused []error) {
 	}
 }
 
-func sortedUnique(items []string) []string {
-	sorted := slices.Clone(items)
-	slices.Sort(sorted)
-	return slices.Compact(sorted)
-}
-
 func readPlanted(c formCase) ([]string, []error) {
 	sources := map[string]string{"frontend/census/tree.ts": plantedCensusTree}
 	if readerKindOf(c.reader, c.source) == scriptReader {
@@ -81,6 +77,9 @@ func readPlanted(c formCase) ([]string, []error) {
 	ts, err := newTSReader(formTree(), sources, plantedDisk(nil))
 	if err != nil {
 		return nil, []error{err}
+	}
+	if c.exact != nil && !c.net {
+		return sinkReadsOf(ts, c.reader, c.source)
 	}
 	return readsOf(ts, c.reader, c.source)
 }

@@ -36,10 +36,10 @@ func configReads(tree repoTree, file, source string) []string {
 	if strings.HasPrefix(file, ".github/") {
 		return nil
 	}
-	text := strings.ReplaceAll(gatekit.TSWithoutComments(source), "${configDir}/", "")
+	text := strings.ReplaceAll(withoutProse(file, gatekit.TSWithoutComments(source)), "${configDir}/", "")
 	if path.Ext(file) != ".json" {
 		var kept []string
-		for line := range strings.SplitSeq(source, "\n") {
+		for line := range strings.SplitSeq(withoutProse(file, source), "\n") {
 			if !strings.HasPrefix(strings.TrimSpace(line), "#") {
 				kept = append(kept, line)
 			}
@@ -74,7 +74,8 @@ func shellReads(tree repoTree, file, source string) ([]string, []error) {
 	vars := shellVars{dir: path.Dir(file), values: map[string]string{}}
 	var found []string
 	var refused []error
-	for i, line := range shellBody(strings.Split(source, "\n")) {
+	body, _ := shellBody(strings.Split(source, "\n"))
+	for i, line := range body {
 		vars.assign(line)
 		for _, command := range simpleCommands(vars.expand(line)) {
 			words := strings.Fields(strings.TrimLeft(strings.TrimSpace(command), "( "))
@@ -172,8 +173,8 @@ var (
 
 // shellBody is the lines a shell runs, one for one. A case pattern names the
 // paths it matches, and a heredoc no shell runs is data: both are blanked.
-func shellBody(lines []string) []string {
-	body := make([]string, len(lines))
+func shellBody(lines []string) (body, heredocs []string) {
+	body = make([]string, len(lines))
 	depth, pattern, heredoc := 0, false, ""
 	for i, line := range lines {
 		text := strings.TrimSpace(line)
@@ -181,6 +182,8 @@ func shellBody(lines []string) []string {
 		case heredoc != "":
 			if text == heredoc {
 				heredoc = ""
+			} else {
+				heredocs = append(heredocs, line)
 			}
 			continue
 		case strings.HasPrefix(text, "#"):
@@ -209,7 +212,14 @@ func shellBody(lines []string) []string {
 		}
 		body[i] = text
 	}
-	return body
+	return body, heredocs
+}
+
+// shellLiteralText is what a script names: the lines it runs and the heredocs
+// it feeds a program, without comments or case patterns.
+func shellLiteralText(source string) string {
+	body, heredocs := shellBody(strings.Split(source, "\n"))
+	return strings.Join(slices.Concat(body, heredocs), "\n")
 }
 
 // What echo and printf print and what a write command such as mkdir is handed are

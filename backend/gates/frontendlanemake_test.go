@@ -7,6 +7,7 @@ package gates
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -33,6 +34,10 @@ type makefile struct {
 	vars    map[string]string
 	// fallback is the recipe make runs for a target no rule names.
 	fallback []string
+	// expanded holds every variable in any form, for make's own functions.
+	expanded map[string]string
+	// topLevel is each line outside a recipe, which make expands as it loads.
+	topLevel []string
 }
 
 func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefile, error) {
@@ -46,7 +51,7 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 	if main == "" {
 		return makefile{}, fmt.Errorf("make runs in %s, which holds no Makefile", dir)
 	}
-	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}}
+	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}, expanded: map[string]string{}}
 	files, err := makefileClosure(root, dir, main, func(file string) bool { return tree.files[file] })
 	if err != nil {
 		return loaded, err
@@ -67,6 +72,9 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 		if err != nil {
 			return loaded, err
 		}
+		lines, vars := makeText(string(body))
+		loaded.topLevel = append(loaded.topLevel, lines...)
+		maps.Copy(loaded.expanded, vars)
 		for _, rule := range fallbackRule.FindAllStringSubmatch(string(body), -1) {
 			if inline := strings.TrimSpace(rule[1]); inline != "" {
 				loaded.fallback = append(loaded.fallback, inline)
@@ -252,6 +260,15 @@ func laneRecipes(t *testing.T, root string, tree repoTree, starts []makeCall) re
 			for _, file := range loaded.files {
 				walked.reads = append(walked.reads, laneRead{"make", file})
 			}
+			for _, line := range loaded.topLevel {
+				reads, err := makeFunctionReads(tree, dir, line, loaded.expanded)
+				if err != nil {
+					walked.refused = append(walked.refused, fmt.Errorf("the Makefile in %s: %w", dir, err))
+				}
+				for _, read := range reads {
+					walked.reads = append(walked.reads, laneRead{"make -C " + dir, read})
+				}
+			}
 		}
 		reader := "make " + name
 		if dir != "." {
@@ -273,6 +290,13 @@ func laneRecipes(t *testing.T, root string, tree repoTree, starts []makeCall) re
 		for _, recipe := range commandLines(recipes) {
 			command := strings.ReplaceAll(expandRefs(recipe, makefiles[dir].vars), "$@", name)
 			walked.lines = append(walked.lines, command)
+			functionReads, err := makeFunctionReads(tree, dir, recipe, makefiles[dir].expanded)
+			if err != nil {
+				walked.refused = append(walked.refused, fmt.Errorf("%s: %w", reader, err))
+			}
+			for _, read := range functionReads {
+				walked.reads = append(walked.reads, laneRead{reader, read})
+			}
 			reads, calls, _, err := shellLine(tree, dir, dir, command)
 			if err != nil {
 				walked.refused = append(walked.refused, fmt.Errorf("%s: %w", reader, err))
@@ -304,4 +328,145 @@ func (walked *recipeWalk) walkFile(tree repoTree, reader, file string) {
 	if !tree.files[file] && !tree.dirs[file] {
 		walked.refused = append(walked.refused, fmt.Errorf("%s: no rule the census reads makes %s", reader, file))
 	}
+}
+
+var (
+	laneMakeAssignment = regexp.MustCompile(`^(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=|=)\s*(.*)$`)
+	// targetVariable sets a variable for one target, after its colon.
+	targetVariable = regexp.MustCompile(`^[^\t#=:]+:\s*(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=)\s*(.*)$`)
+	makeDefine     = regexp.MustCompile(`^define\s+([A-Za-z_][\w.-]*)`)
+	makeVariableAt = regexp.MustCompile(`\$[({]([A-Za-z_][\w.-]*)[)}]`)
+)
+
+// makeText is the lines make expands as it loads a Makefile, and every variable
+// it sets. A deferred assignment (=, ?=) expands only where it is used.
+func makeText(body string) (lines []string, vars map[string]string) {
+	vars = map[string]string{}
+	define, value := "", []string{}
+	for _, line := range commandLines(strings.Split(body, "\n")) {
+		switch {
+		case define != "" && strings.TrimSpace(line) == "endef":
+			vars[define], define = strings.Join(value, "\n"), ""
+		case define != "":
+			value = append(value, line)
+		case makeDefine.MatchString(line):
+			define, value = makeDefine.FindStringSubmatch(line)[1], nil
+		case strings.HasPrefix(line, "\t") || strings.HasPrefix(strings.TrimSpace(line), "#"):
+		default:
+			match := laneMakeAssignment.FindStringSubmatch(line)
+			if match == nil {
+				match = targetVariable.FindStringSubmatch(line)
+			}
+			switch {
+			case match == nil:
+				lines = append(lines, line)
+			case !slices.Contains([]string{"=", "?=", "+="}, match[2]):
+				setMakeVariable(vars, match[1], match[2], match[3])
+				lines = append(lines, vars[match[1]])
+			default:
+				setMakeVariable(vars, match[1], match[2], match[3])
+			}
+		}
+	}
+	return lines, vars
+}
+
+func setMakeVariable(vars map[string]string, name, op, value string) {
+	switch op {
+	case "!=":
+		vars[name] = "$(shell " + value + ")"
+	case "+=":
+		vars[name] = strings.TrimSpace(vars[name] + " " + value)
+	default:
+		vars[name] = value
+	}
+}
+
+// expandMake spells each variable reference and $(call) it can, a few levels deep.
+func expandMake(text string, vars map[string]string) string {
+	for range 8 {
+		next := makeVariableAt.ReplaceAllStringFunc(text, func(ref string) string {
+			if value, ok := vars[makeVariableAt.FindStringSubmatch(ref)[1]]; ok {
+				return value
+			}
+			return ref
+		})
+		for _, call := range makeCallsOf(next, "call") {
+			args := tsSplitTopLevel(call.args, ',')
+			body, ok := vars[strings.TrimSpace(args[0])]
+			if !ok {
+				continue
+			}
+			for i, arg := range args[1:] {
+				body = strings.ReplaceAll(body, fmt.Sprintf("$(%d)", i+1), arg)
+			}
+			next = strings.Replace(next, call.text, body, 1)
+		}
+		if next == text {
+			return text
+		}
+		text = next
+	}
+	return text
+}
+
+type makeFunction struct {
+	text, args string
+}
+
+// makeCallsOf finds each $(name …) in text, its parentheses balanced.
+func makeCallsOf(text, name string) []makeFunction {
+	var found []makeFunction
+	opener := "$(" + name + " "
+	for from := 0; ; {
+		open := strings.Index(text[from:], opener)
+		if open < 0 {
+			return found
+		}
+		open += from
+		depth, end := 0, -1
+		for i := open + 1; i < len(text) && end < 0; i++ {
+			switch text[i] {
+			case '(':
+				depth++
+			case ')':
+				if depth--; depth == 0 {
+					end = i
+				}
+			}
+		}
+		if end < 0 {
+			return found
+		}
+		found = append(found, makeFunction{text[open : end+1], text[open+len(opener) : end]})
+		from = end
+	}
+}
+
+// makeFunctionReads are the paths $(shell), $(file <) and $(wildcard) read in
+// text. An $(eval), or a $(call) of a name the Makefile does not set, is refused.
+func makeFunctionReads(tree repoTree, dir, text string, vars map[string]string) ([]string, error) {
+	text = expandMake(text, vars)
+	if strings.Contains(text, "$(eval ") || len(makeCallsOf(text, "call")) > 0 {
+		return nil, fmt.Errorf("%q expands through $(eval) or $(call), which the census cannot spell", strings.TrimSpace(text))
+	}
+	var found []string
+	for _, shell := range makeCallsOf(text, "shell") {
+		for _, command := range simpleCommands(shell.args) {
+			for _, rel := range commandPaths(command) {
+				found = append(found, tree.resolveRead(rel, []string{dir})...)
+			}
+			found = append(found, tree.listing(strings.Fields(command), []string{dir})...)
+		}
+		found = append(found, tree.literalReads(path.Join(dir, "Makefile"), shell.args)...)
+	}
+	for _, file := range makeCallsOf(text, "file") {
+		found = append(found, tree.resolveRead(strings.TrimSpace(strings.TrimLeft(file.args, "<")), []string{dir})...)
+	}
+	for _, wildcard := range makeCallsOf(text, "wildcard") {
+		for _, pattern := range strings.Fields(wildcard.args) {
+			found = append(found, tree.resolveRead(pattern, []string{dir})...)
+		}
+	}
+	return found, nil
 }

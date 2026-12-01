@@ -52,8 +52,35 @@ type scriptSink struct {
 	kind, function string
 }
 
-// sinkOf names the read a call makes, whatever name an import gave its function.
+// sinkOf names the read a call makes, whatever name an import or an alias gave
+// its function.
 func (r *tsReader) sinkOf(file, callee string) (scriptSink, bool) {
+	if sink, ok := r.directSink(file, callee); ok {
+		return sink, true
+	}
+	parsed := r.files[file]
+	for range 3 {
+		alias, ok := "", false
+		if parsed != nil && jsIdentifier.MatchString(callee) {
+			alias, ok = parsed.declaration(callee)
+		}
+		if !ok {
+			return scriptSink{}, false
+		}
+		callee = strings.TrimSpace(alias)
+		if inner := promisified.FindStringSubmatch(callee); inner != nil {
+			callee = inner[1]
+		}
+		if sink, ok := r.directSink(file, callee); ok {
+			return sink, true
+		}
+	}
+	return scriptSink{}, false
+}
+
+var promisified = regexp.MustCompile(`^(?:util\.)?promisify\(\s*([\w$.]+)\s*\)$`)
+
+func (r *tsReader) directSink(file, callee string) (scriptSink, bool) {
 	name := sinkName(callee)
 	if function, ok := r.moduleFunction(file, callee, processModules); ok && slices.Contains(processCalls, function) {
 		return scriptSink{"process", function}, true

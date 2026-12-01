@@ -23,6 +23,8 @@ type jsFile struct {
 	binders map[string][]jsBinder
 	// broken marks each token a line break comes before.
 	broken []bool
+	// initialisers is each declared name's first initialiser, built once.
+	initialisers map[string]int
 }
 
 type jsCall struct {
@@ -188,23 +190,37 @@ func (f *jsFile) declaration(name string) (string, bool) {
 }
 
 func (f *jsFile) initialiser(name string) (int, bool) {
-	tr := f.tree
-	for i := range tr.tokens {
-		if !slices.Contains(jsDeclarers, tr.word(i)) || tr.word(i+1) != name {
-			continue
-		}
-		for j := i + 2; j < len(tr.tokens); j++ {
-			switch {
-			case tr.match[j] > j:
-				j = tr.match[j]
-			case tr.is(j, "="):
-				return j + 1, true
-			case tr.is(j, ";") || tr.is(j, ",") || tr.match[j] >= 0 || tr.word(j) == "of" || tr.word(j) == "in":
-				j = len(tr.tokens)
+	if f.initialisers == nil {
+		f.initialisers = map[string]int{}
+		tr := f.tree
+		for i := range tr.tokens {
+			declared := tr.word(i + 1)
+			if _, seen := f.initialisers[declared]; seen || declared == "" || !slices.Contains(jsDeclarers, tr.word(i)) {
+				continue
+			}
+			if at := f.assignedAfter(i + 2); at > 0 {
+				f.initialisers[declared] = at
 			}
 		}
 	}
-	return 0, false
+	at, ok := f.initialisers[name]
+	return at, ok
+}
+
+// assignedAfter is the token after a declaration's "=", or -1 when it has none.
+func (f *jsFile) assignedAfter(from int) int {
+	tr := f.tree
+	for j := from; j < len(tr.tokens); j++ {
+		switch {
+		case tr.match[j] > j:
+			j = tr.match[j]
+		case tr.is(j, "="):
+			return j + 1
+		case tr.is(j, ";") || tr.is(j, ",") || tr.match[j] >= 0 || tr.word(j) == "of" || tr.word(j) == "in":
+			return -1
+		}
+	}
+	return -1
 }
 
 // assignments are the values a later `name = value` gives a declared name.
