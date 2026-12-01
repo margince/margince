@@ -10,8 +10,8 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// The table stores a unit's kind under its object name, and a screen opens only
-// the wire name, so a notice about such a record must go out under the wire name.
+// The table stores a unit's kind under its object name. A screen opens only the
+// wire name. So a notice about such a record goes out under the wire name.
 func TestANoticeAboutAnExtensionRecordGoesOutUnderItsWireName(t *testing.T) {
 	recordkinds.Reset()
 	t.Cleanup(recordkinds.Reset)
