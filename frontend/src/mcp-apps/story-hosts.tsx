@@ -56,10 +56,12 @@ export function ViewHost({
  *   The built document is read through import.meta.glob rather than a static
  *   `import … from "…?raw"`. A static import of an absent file is a
  *   module-resolution error: Storybook would fail to BUILD, taking the CI
- *   frontend job down for unrelated changes — and it could never render the
- *   "run pnpm build" panel below. A glob that matches nothing is an empty
- *   object, which is what that panel exists for.
+ *   frontend job down for unrelated changes. A glob that matches nothing is an
+ *   empty object, which the missing-document panel below answers.
  */
+const BUILD_DOCUMENTS = "node scripts/build-mcp-apps.mjs";
+const MISSING_DOCUMENT = `no built MCP App document; run ${BUILD_DOCUMENTS} in frontend/`;
+
 export function DocumentHost({
   html,
   theme,
@@ -113,10 +115,17 @@ export function DocumentHost({
     return () => window.removeEventListener("message", onMessage);
   }, [html, theme, answer]);
 
+  // fe-uat fails a capture that logs an error, so a story whose document is
+  // missing fails there instead of passing on the panel.
+  useEffect(() => {
+    if (html === undefined) console.error(`${title}: ${MISSING_DOCUMENT}`);
+  }, [html, title]);
+
   if (html === undefined) {
     return (
       <p>
-        No built document. Run <code>pnpm build</code>, then reload.
+        No built document. In <code>frontend/</code>, run{" "}
+        <code>{BUILD_DOCUMENTS}</code>, then reload.
       </p>
     );
   }
@@ -130,8 +139,8 @@ export function DocumentHost({
   );
 }
 
-/** builtDocument answers the document `pnpm build` produced for one view, or
- *  undefined when the build has not been run. */
+/** builtDocument answers the document scripts/build-mcp-apps.mjs produced for
+ *  one view, or undefined when that build has not been run. */
 export function builtDocument(
   glob: Record<string, unknown>,
   view: string,
