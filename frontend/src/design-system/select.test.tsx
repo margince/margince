@@ -9,6 +9,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
+import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
 import { Select } from "./select";
@@ -958,11 +959,32 @@ describe("pickOption", () => {
   // pick from — which it says out loud, because a helper that returned quietly
   // here would leave a suite asserting an untouched form and passing.
   it("refuses an already-open control rather than closing it and going quiet", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const { trigger, changes } = renderSelect();
 
     await user.click(trigger);
     await expect(pickOption(user, trigger, "Won")).rejects.toThrow();
     expect(changes).toEqual([]);
+  });
+});
+
+describe("a face shorter than the label", () => {
+  it("shows the picked option's face words and keeps its label in the list", async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        aria-label="Rows per page"
+        value="25"
+        onChange={() => undefined}
+        options={[
+          { value: "25", label: "25 per page", faceLabel: "25" },
+          { value: "50", label: "50 per page", faceLabel: "50" },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Rows per page" });
+    expect(trigger.textContent).toBe("25");
+    await user.click(trigger);
+    expect(screen.getByRole("option", { name: "25 per page" })).toBeTruthy();
   });
 });

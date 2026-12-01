@@ -148,6 +148,23 @@ func TestAnsweringAnInvitationRecordsItAndTakesItOffTheReadersList(t *testing.T)
 	if answered != 1 {
 		t.Errorf("%d activity.invitation_answered events, want one", answered)
 	}
+	// The answer lands on the rep's place in the meeting, so that row shares the
+	// transaction of the audit row and the event.
+	var placeXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT p.xmin::text, a.xmin::text, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN activity_participant p ON p.activity_id = $2 AND p.user_id = $3
+		 WHERE o.envelope->>'type' = 'activity.invitation_answered' AND o.envelope #>> '{entity,id}' = a.entity_id::text
+		   AND a.action = 'update' AND a.entity_type = 'activity' AND a.entity_id = $1`,
+		message, meeting, e.rep).Scan(&placeXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the answer with its audit row: %v", err)
+	}
+	if auditXact != placeXact || eventXact != placeXact {
+		t.Errorf("the meeting place, audit and event were written by transactions %s, %s and %s; they must be one",
+			placeXact, auditXact, eventXact)
+	}
 }
 
 func TestAColleagueCannotAnswerSomebodyElsesInvitation(t *testing.T) {

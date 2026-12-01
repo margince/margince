@@ -34,11 +34,11 @@ func TestTheDealMoveReadsRunAgainstTheRealSchema(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	dealID := e.SeedWonDealLinkedTo(t)
-	ctx := principal.WithWorkspaceID(e.As(e.AdminUser, nil, roomErasureAdmin), e.WS)
+	ctx := e.As(e.AdminUser, nil, roomErasureAdmin)
 
 	var moves []meetingbrief.DealMoveIn
 	var hidden bool
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		moves, hidden, err = meetingbrief.ReadDealMovesForTest(ctx, tx, dealID,
 			time.Now().UTC().AddDate(0, 0, -30), time.Now().UTC(), "en")
@@ -67,10 +67,10 @@ func TestAReaderWithoutTheRoomGrantIsToldTheRoomWasLeftOut(t *testing.T) {
 		"deal":     {Read: true},
 		"activity": {Read: true},
 	}
-	ctx := principal.WithWorkspaceID(e.As(e.AdminUser, nil, noRooms), e.WS)
+	ctx := e.As(e.AdminUser, nil, noRooms)
 
 	var hidden bool
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		_, hidden, err = meetingbrief.ReadDealMovesForTest(ctx, tx, dealID,
 			time.Now().UTC().AddDate(0, 0, -30), time.Now().UTC(), "en")
@@ -97,9 +97,9 @@ func TestAReaderWithoutDealAccessIsToldNothingAboutTheDeal(t *testing.T) {
 		"activity":  {Read: true},
 		"deal_room": {Read: true},
 	}
-	ctx := principal.WithWorkspaceID(e.As(e.AdminUser, nil, noDeals), e.WS)
+	ctx := e.As(e.AdminUser, nil, noDeals)
 
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		_, _, err := meetingbrief.ReadDealMovesForTest(ctx, tx, dealID,
 			time.Now().UTC().AddDate(0, 0, -30), time.Now().UTC(), "en")
 		return err

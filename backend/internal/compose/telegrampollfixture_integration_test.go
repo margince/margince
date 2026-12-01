@@ -166,7 +166,7 @@ func telegramHighestUpdateID(batch []json.RawMessage) int64 {
 // app_user in e.WS (integration.Setup seeds it), which the connected_by composite
 // FK requires.
 func telegramAdminContext(ws, user ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		SeatType: principal.SeatFull,
@@ -232,9 +232,9 @@ func ambientPollInserter(t *testing.T, e *integration.Env) telegramEnqueuer {
 // dispatcher stamps from its own scan.
 func runOnePoll(t *testing.T, worker *telegramPollWorker, ws ids.UUID, conn capture.ChannelConnection) error {
 	t.Helper()
-	return worker.Work(context.Background(), &river.Job[TelegramPollArgs]{
+	return worker.Work(boundBackground(t), &river.Job[TelegramPollArgs]{
 		JobRow: &rivertype.JobRow{Kind: TelegramPollArgs{}.Kind(), Attempt: 1},
-		Args:   TelegramPollArgs{Workspace: ws, ConnectionID: conn.ID.String()},
+		Args:   TelegramPollArgs{ConnectionID: conn.ID.String()},
 	})
 }
 
@@ -263,8 +263,8 @@ func telegramGroupUpdate(updateID, senderID int64) json.RawMessage {
 func telegramStoredPollOffset(t *testing.T, e *integration.Env, conn capture.ChannelConnection) int64 {
 	t.Helper()
 	var offset int64
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	ctx := context.Background()
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT poll_offset FROM channel_connection WHERE id = $1`, conn.ID).Scan(&offset)
 	}); err != nil {
 		t.Fatalf("reading the stored poll offset: %v", err)
@@ -277,8 +277,8 @@ func telegramStoredPollOffset(t *testing.T, e *integration.Env, conn capture.Cha
 func telegramConnectionVersion(t *testing.T, e *integration.Env, conn capture.ChannelConnection) int64 {
 	t.Helper()
 	var version int64
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	ctx := context.Background()
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT version FROM channel_connection WHERE id = $1`, conn.ID).Scan(&version)
 	}); err != nil {
 		t.Fatalf("reading the connection version: %v", err)
@@ -331,7 +331,7 @@ func workOneIngestJob(t *testing.T, e *integration.Env, worker *telegramIngestWo
 // queued job has none.
 func workIngestArgs(t *testing.T, worker *telegramIngestWorker, args TelegramIngestArgs) {
 	t.Helper()
-	if err := worker.Work(context.Background(), &river.Job[TelegramIngestArgs]{Args: args}); err != nil {
+	if err := worker.Work(boundBackground(t), &river.Job[TelegramIngestArgs]{Args: args}); err != nil {
 		t.Fatalf("ingest Work: %v", err)
 	}
 }

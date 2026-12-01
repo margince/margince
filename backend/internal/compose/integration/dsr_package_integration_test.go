@@ -131,7 +131,7 @@ func TestAnAgentIsRefusedTheAccessPackageWhateverItsPassportCarries(t *testing.T
 		Permissions: AdminPerms,
 	}
 	ctx := principal.WithActor(
-		principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.WS), ids.NewV7()),
+		principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		agent)
 	if _, err := privacy.AssembleSAR(ctx, e.DB(), ids.From[ids.ContactKind](contact)); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("an agent carrying an admin's grants assembled a package: err=%v, want permission denied", err)
@@ -419,7 +419,7 @@ func seedSubjectWithMail(t *testing.T, e *Env) ids.UUID {
 		t.Fatalf("creating the subject: %v", err)
 	}
 	activity := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, direction, source, captured_by,
 			                      counterparty_email, audience)

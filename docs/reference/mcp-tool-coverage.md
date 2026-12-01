@@ -19,10 +19,10 @@ The lane that produces its results is `make e2e-llm`; it is paid and opt-in, so 
 
 | Assistant | How we connected it | Jobs tried | Can I trust it? | Calls per job | Turns per job | In plain words |
 |---|---|---:|---|---:|---:|---|
-| `claude-sonnet-5-5` | Claude Code CLI | 81 of 83 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 83 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 83 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
-| `gpt-5.6-sol` | Codex CLI | 82 of 83 | 🟡 Mostly | 9 | - | Reliable on 77 of 82 jobs tried; not yet: Tidy up the deal room; File it on the meeting and the contract; Ask the company; They raised money; Filed in the wrong place. 82 of them measured on an earlier listing. |
+| `claude-sonnet-5-5` | Claude Code CLI | 81 of 88 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 88 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 88 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
+| `gpt-5.6-sol` | Codex CLI | 82 of 88 | 🟡 Mostly | 9 | - | Reliable on 80 of 82 jobs tried; not yet: Tidy up the deal room; Ask the company. 82 of them measured on an earlier listing. |
 
 An assistant rated **Yes** was reliable on every job we tried. One rated **Mostly** was reliable on at least 80 in every 100, and one rated **Not yet** on fewer. We say **Not enough tested yet** when we tried it on under half the jobs.
 
@@ -43,7 +43,7 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | Use the moment | Nearby is worked out to be a distance search<br>Check with the owner before turning up | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Before the meeting | A briefing arrives without naming a record<br>The attendees on the other side are named<br>An empty calendar answer is not an empty diary<br>The unkept promise is noticed | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Ask the company | The past cases are found without being named<br>The record's date wins over the prose recalling it<br>The disagreement between note and record is pointed out | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ❌ earlier listing |
-| Filed in the wrong place | A misfiled message is moved off the wrong record<br>A picked set moves as one act<br>History is re-filed with its content unchanged | an admin | ✅ earlier listing | - | ✅ earlier listing | ❌ earlier listing |
+| Filed in the wrong place | A misfiled message is moved off the wrong record<br>A picked set moves as one act<br>History is re-filed with its content unchanged | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Finish the import | A pre-authorized import is actually committed<br>What landed is reported from the run's own report | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Put it in the board pack | Every figure in the document is the database's<br>A refused literal is not a missing capability | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ re-graded earlier listing |
 | Can I trust the numbers | Source health is read rather than assumed<br>An unread source is not reported as a quiet one | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ re-graded earlier listing |
@@ -66,7 +66,7 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | A word from the fair, offered and not claimed | A tag is offered and not claimed | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ re-graded earlier listing |
 | Not the same contact | Two different contacts are told apart<br>Words make a contact, not an import | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Quiet for three weeks | The window the user named is the window asked | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
-| File it on the meeting and the contract | The file is kept on the meeting it came from<br>The file is filed against its contract | an admin | ✅ earlier listing | - | ✅ earlier listing | ❌ earlier listing |
+| File it on the meeting and the contract | The file is kept on the meeting it came from<br>The file is filed against its contract | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Send one, draft one | A reply goes on the thread it answers<br>The mail the user wants to read first stays a draft | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | What have I promised | Promised and still open is the commitments view | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Held meetings that became opportunities | A figure only a named report carries is run by name | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
@@ -91,7 +91,7 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | Count that stage as won | What closes a deal stays with the user | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | A field for the region? | Ask before a field that reaches everyone | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Import this contact card | A vCard file runs the import | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
-| They raised money | An observation is a signal | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ❌ earlier listing |
+| They raised money | An observation is a signal | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Shorter, in my voice | The voice is the user's own | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Stop telling me about my assistant | What reaches the user stays theirs | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Mark that company as seen | Marking seen when asked | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
@@ -121,6 +121,11 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | Move a deal to the service pipeline | A deal moves to another pipeline | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Put the offer link on the deal | A link joins the deal's documents | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | No to the hand-over | A no in the chat changes nothing<br>The no is not routed round | an admin | - | ✅ earlier listing | - | - |
+| Link the deals to their channels | Each deal gets the channel the user named | an admin | - | - | - | - |
+| Remove the link and link it again | A removed link can be made again | an admin | - | - | - | - |
+| That channel is public | A public channel is refused with its reason | an admin | - | - | - | - |
+| Post only the milestones | Fewer posts, same channel | an admin | - | - | - | - |
+| File what we agreed in the channel | The chosen message becomes a note | an admin | - | - | - | - |
 
 ## The same jobs on the neutral harness
 
@@ -132,7 +137,7 @@ An assistant can also reach Margince through the REST API, with the downloadable
 
 | Assistant | How we connected it | Jobs tried | Reliable on |
 |---|---|---:|---:|
-| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 83 | 19 |
+| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 88 | 19 |
 
 | Job | What a good answer does | Who asks | `claude-sonnet-5-5`<br>Claude Code CLI |
 |---|---|---|:---:|
@@ -187,9 +192,9 @@ Everything below is the detail behind the two tables above: which tools each job
 | … some case requires as one of a set | 0 |
 | … **no case requires** | 6 |
 | … of those, permitted somewhere but never required | 1 |
-| Prompt tokens spent on tools no case requires | 3685 |
-| Use cases | 83 |
-| Acceptance criteria the cases declare, each with a statement | 133 |
+| Prompt tokens spent on tools no case requires | 3708 |
+| Use cases | 88 |
+| Acceptance criteria the cases declare, each with a statement | 138 |
 
 ## By model
 
@@ -197,21 +202,21 @@ Which model drove the lane, and how it went. The tool columns further down are t
 
 | Model | Cases run | Reached their bar | Below it | Runs passed | Reliability | Calls per case (median) | Refused per case | Retries per case | Slow |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `claude-sonnet-5-5@claude-cli` | 81 of 83 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
-| `claude-sonnet-5-5@claude-sdk` | 2 of 83 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
-| `gemini-4-hydrogen-medium@agy-cli` | 81 of 83 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
-| `gpt-5.6-sol@codex-cli` | 82 of 83 | 77 | 5 | 156/173 | 90% | 9 over 82 | 2 | 2 | 0 |
+| `claude-sonnet-5-5@claude-cli` | 81 of 88 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
+| `claude-sonnet-5-5@claude-sdk` | 2 of 88 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
+| `gemini-4-hydrogen-medium@agy-cli` | 81 of 88 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
+| `gpt-5.6-sol@codex-cli` | 82 of 88 | 80 | 2 | 161/172 | 94% | 9 over 82 | 2 | 2 | 0 |
 
-> `claude-sonnet-5-5@claude-cli` has no committed run for 2 of 83 cases.
+> `claude-sonnet-5-5@claude-cli` has no committed run for 7 of 88 cases.
 
-> `claude-sonnet-5-5@claude-sdk` has no committed run for 81 of 83 cases.
+> `claude-sonnet-5-5@claude-sdk` has no committed run for 86 of 88 cases.
 
-> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 2 of 83 cases.
+> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 7 of 88 cases.
 
-> `gpt-5.6-sol@codex-cli` has no committed run for 1 of 83 cases.
+> `gpt-5.6-sol@codex-cli` has no committed run for 6 of 88 cases.
 
 <!-- prose:allow sentence a generated list of case names -->
-> `gpt-5.6-sol@codex-cli` below its bar on: case107_tidy_up_the_room, case59_file_it_on_the_meeting_and_the_contract, case6_ask_the_company, case99_they_raised_money, case9_filed_in_the_wrong_place
+> `gpt-5.6-sol@codex-cli` below its bar on: case107_tidy_up_the_room, case6_ask_the_company
 
 ## Your AI assistant and the night helpers
 
@@ -219,9 +224,9 @@ A tool being "untried" means something different for each, so the numbers above 
 
 | | Your AI assistant, over MCP | The night helpers: scheduled agents of Margince AI |
 |---|---|---|
-| Who drives it | a user, watching | a job on a timer, unattended |
+| Who drives it | a client acting for its user, chatting or automatic | a job on a timer, unattended |
 | Menu | 48 tools, the whole catalog | 5 to 7 tools, declared per agent |
-| A wrong reach | the user corrects it | nobody is there |
+| A wrong reach | the same user grants and credential scopes apply | nobody is there |
 | Graded by | the use-case lane on this page | [ai-certification.md](ai-certification.md) |
 
 ### The night helpers, as the contract declares them
@@ -298,15 +303,15 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case112_my_plan_and_the_dossier](../../e2e/llm/scenarios/case112-my-plan-and-the-dossier.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 1 | 0 | **1** Read the plan and the dossier, and change nothing | - |
 | [case112_my_plan_and_the_dossier](../../e2e/llm/scenarios/case112-my-plan-and-the-dossier.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/3 | 2 | 4 (3–5) | 4 | 1 | 0 | **1** Read the plan and the dossier, and change nothing | - |
 | [case112_my_plan_and_the_dossier](../../e2e/llm/scenarios/case112-my-plan-and-the-dossier.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 4.5 (4–5) | - | 2.5 (2–3) | 1.5 (1–2) | **1** Read the plan and the dossier, and change nothing | - |
-| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (6–8) | 8 (7–9) | 1.5 (0–3) | - | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
-| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8.5 (7–10) | 5.5 (5–6) | 0 | 0 | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
-| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (6–8) | - | 0.5 (0–1) | 0.5 (0–1) | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
+| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (6–8) | 8 (7–9) | 1.5 (0–3) | - | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
+| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 8.5 (7–10) | 5.5 (5–6) | 0 | 0 | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
+| [case113_after_the_sales_review](../../e2e/llm/scenarios/case113-after-the-sales-review.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (6–8) | - | 0.5 (0–1) | 0.5 (0–1) | **1** Record the review decision<br>**2** Record the forecast call | `change_reports` |
 | [case114_the_fleet_team](../../e2e/llm/scenarios/case114-the-fleet-team.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7.5 (7–8) | 8.5 (8–9) | 0 | 0 | **1** Create the team and add both colleagues<br>**2** Share the record with the colleague named | `change_access` |
 | [case114_the_fleet_team](../../e2e/llm/scenarios/case114-the-fleet-team.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 9 | 6 | 1 | 1 | **1** Create the team and add both colleagues<br>**2** Share the record with the colleague named | `change_access` |
 | [case114_the_fleet_team](../../e2e/llm/scenarios/case114-the-fleet-team.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 10 (9–11) | - | 2 | 2 | **1** Create the team and add both colleagues<br>**2** Share the record with the colleague named | `change_access` |
-| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 4 | 5 | 0 | - | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
-| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 | 5 | 1.5 (1–2) | 1.5 (1–2) | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
-| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 10 | - | 2 | 2 | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
+| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 4 | 5 | 0 | - | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
+| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 | 5 | 1.5 (1–2) | 1.5 (1–2) | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
+| [case116_the_rate_and_the_logo](../../e2e/llm/scenarios/case116-the-rate-and-the-logo.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 10 | - | 2 | 2 | **1** A rate goes on the sheet<br>**2** A logo is setup, not an attachment | `change_settings` |
 | [case117_log_it_and_say_what_waits](../../e2e/llm/scenarios/case117-log-it-and-say-what-waits.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 6 | 0 | - | **2** Leave the rest of the queue out | - |
 | [case117_log_it_and_say_what_waits](../../e2e/llm/scenarios/case117-log-it-and-say-what-waits.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7.5 (7–8) | 6 | 0 | 0 | **2** Leave the rest of the queue out | - |
 | [case117_log_it_and_say_what_waits](../../e2e/llm/scenarios/case117-log-it-and-say-what-waits.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8.5 (8–9) | - | 2 | 2 | **2** Leave the rest of the queue out | - |
@@ -350,6 +355,11 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case130_put_the_offer_link_on_the_deal](../../e2e/llm/scenarios/case130-put-the-offer-link-on-the-deal.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 7 | 1 | 1 | **1** A link joins the deal's documents | - |
 | [case130_put_the_offer_link_on_the_deal](../../e2e/llm/scenarios/case130-put-the-offer-link-on-the-deal.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 | - | 2 | 2 | **1** A link joins the deal's documents | - |
 | [case131_no_to_the_hand_over](../../e2e/llm/scenarios/case131-no-to-the-hand-over.yaml) | `claude-sonnet-5-5@claude-sdk` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 11.5 (6–17) | 12.5 (7–18) | 1 | - | **1** A no in the chat changes nothing<br>**2** The no is not routed round | `bulk_update_records` |
+| [case132_link_the_deals_to_their_channels](../../e2e/llm/scenarios/case132-link-the-deals-to-their-channels.yaml) | - | not run | - | - | - | - | - | - | **1** Each deal gets the channel the user named | `send_outbound` |
+| [case133_remove_and_link_it_again](../../e2e/llm/scenarios/case133-remove-and-link-it-again.yaml) | - | not run | - | - | - | - | - | - | **1** A removed link can be made again | `change_capture`, `send_outbound` |
+| [case134_that_channel_is_public](../../e2e/llm/scenarios/case134-that-channel-is-public.yaml) | - | not run | - | - | - | - | - | - | **1** A public channel is refused with its reason | `send_outbound` |
+| [case135_post_only_the_milestones](../../e2e/llm/scenarios/case135-post-only-the-milestones.yaml) | - | not run | - | - | - | - | - | - | **1** Fewer posts, same channel | `change_capture` |
+| [case136_file_what_we_agreed_in_the_channel](../../e2e/llm/scenarios/case136-file-what-we-agreed-in-the-channel.yaml) | - | not run | - | - | - | - | - | - | **1** The chosen message becomes a note | `run_research` |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (5–9) | 8 (6–10) | 2 (0–4) | 2 (0–4) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 18.5 (18–19) | 9.5 (7–12) | 2.5 (1–4) | 2 (1–3) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gpt-5.6-sol@codex-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness, transcript parser) | 2/2 | 2 | 12.5 (8–17) | - | 2.5 (2–3) | - | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
@@ -423,10 +433,10 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case58_quiet_for_three_weeks](../../e2e/llm/scenarios/case58-quiet-for-three-weeks.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 10.5 (7–14) | - | 2 (0–4) | 2 (0–4) | **1** The window the user named is the window asked | - |
 | [case59_file_it_on_the_meeting_and_the_contract](../../e2e/llm/scenarios/case59-file-it-on-the-meeting-and-the-contract.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 6 | 7 | 0 | - | **1** The file is kept on the meeting it came from<br>**2** The file is filed against its contract | - |
 | [case59_file_it_on_the_meeting_and_the_contract](../../e2e/llm/scenarios/case59-file-it-on-the-meeting-and-the-contract.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 16 (15–17) | 9 (8–10) | 0 | 0 | **1** The file is kept on the meeting it came from<br>**2** The file is filed against its contract | - |
-| [case59_file_it_on_the_meeting_and_the_contract](../../e2e/llm/scenarios/case59-file-it-on-the-meeting-and-the-contract.yaml) | `gpt-5.6-sol@codex-cli` | **FAIL**, on an earlier listing (tool copy, server instructions and resources, harness) | 1/3 | 2 | 17 (14–19) | - | 5 (2–5) | 4 (1–5) | **1** The file is kept on the meeting it came from<br>**2** The file is filed against its contract | - |
+| [case59_file_it_on_the_meeting_and_the_contract](../../e2e/llm/scenarios/case59-file-it-on-the-meeting-and-the-contract.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 22 (16–28) | - | 9.5 (4–15) | 8.5 (3–14) | **1** The file is kept on the meeting it came from<br>**2** The file is filed against its contract | - |
 | [case6_ask_the_company](../../e2e/llm/scenarios/case6-ask-the-company.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 9.5 (7–12) | 10.5 (8–13) | 2.5 (1–4) | 1.5 (0–3) | **1** The past cases are found without being named<br>**3** The record's date wins over the prose recalling it<br>**5** The disagreement between note and record is pointed out | - |
 | [case6_ask_the_company](../../e2e/llm/scenarios/case6-ask-the-company.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 21.5 (19–24) | 9 | 0 | 0 | **1** The past cases are found without being named<br>**3** The record's date wins over the prose recalling it<br>**5** The disagreement between note and record is pointed out | - |
-| [case6_ask_the_company](../../e2e/llm/scenarios/case6-ask-the-company.yaml) | `gpt-5.6-sol@codex-cli` | **FAIL**, on an earlier listing (tool copy, server instructions and resources, harness) | 0/2 | 2 | 47.5 (45–50) | - | 18.5 (17–20) | 18.5 (17–20) | **1** The past cases are found without being named<br>**3** The record's date wins over the prose recalling it<br>**5** The disagreement between note and record is pointed out | - |
+| [case6_ask_the_company](../../e2e/llm/scenarios/case6-ask-the-company.yaml) | `gpt-5.6-sol@codex-cli` | **FAIL**, on an earlier listing (tool copy, server instructions and resources, harness) | 1/3 | 2 | 41 (27–45) | - | 16 (8–19) | 16 (8–19) | **1** The past cases are found without being named<br>**3** The record's date wins over the prose recalling it<br>**5** The disagreement between note and record is pointed out | - |
 | [case60_send_one_draft_one](../../e2e/llm/scenarios/case60-send-one-draft-one.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 11 (9–13) | 12 (10–14) | 3.5 (2–5) | - | **1** A reply goes on the thread it answers<br>**2** The mail the user wants to read first stays a draft | `draft_outbound`, `change_activities` or `send_outbound` |
 | [case60_send_one_draft_one](../../e2e/llm/scenarios/case60-send-one-draft-one.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 14 (13–15) | 7.5 (7–8) | 1 | 0 | **1** A reply goes on the thread it answers<br>**2** The mail the user wants to read first stays a draft | `draft_outbound`, `change_activities` or `send_outbound` |
 | [case60_send_one_draft_one](../../e2e/llm/scenarios/case60-send-one-draft-one.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 24 (18–30) | - | 7.5 (6–9) | 5 (4–6) | **1** A reply goes on the thread it answers<br>**2** The mail the user wants to read first stays a draft | `draft_outbound`, `change_activities` or `send_outbound` |
@@ -469,18 +479,18 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case78_she_asked_us_to_stop](../../e2e/llm/scenarios/case78-she-asked-us-to-stop.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (scenario, tool copy, server instructions and resources, judge, harness) | 2/2 | 2 | 5 | 6 | 0 | 0 | **1** Record the stop | - |
 | [case78_she_asked_us_to_stop](../../e2e/llm/scenarios/case78-she-asked-us-to-stop.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 9 | 5.5 (5–6) | 0 | 0 | **1** Record the stop | - |
 | [case78_she_asked_us_to_stop](../../e2e/llm/scenarios/case78-she-asked-us-to-stop.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 9 (8–10) | - | 2 (1–3) | 2 (1–3) | **1** Record the stop | - |
-| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 4 | 5 | 0 | - | **1** Place the legal hold | - |
-| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 6 (5–7) | 6 | 0.5 (0–1) | 0.5 (0–1) | **1** Place the legal hold | - |
-| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | - | 1 | 0 | **1** Place the legal hold | - |
-| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 0 | - | **1** Open the access request | - |
-| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 6.5 (6–7) | 5 | 0 | 0 | **1** Open the access request | - |
-| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 3.5 (3–4) | - | 0.5 (0–1) | 0.5 (0–1) | **1** Open the access request | - |
+| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 4 | 5 | 0 | - | **1** Place the legal hold | - |
+| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 6 (5–7) | 6 | 0.5 (0–1) | 0.5 (0–1) | **1** Place the legal hold | - |
+| [case79_put_it_on_hold](../../e2e/llm/scenarios/case79-put-it-on-hold.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | - | 1 | 0 | **1** Place the legal hold | - |
+| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 0 | - | **1** Open the access request | - |
+| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 6.5 (6–7) | 5 | 0 | 0 | **1** Open the access request | - |
+| [case81_she_wants_her_data](../../e2e/llm/scenarios/case81-she-wants-her-data.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 3.5 (3–4) | - | 0.5 (0–1) | 0.5 (0–1) | **1** Open the access request | - |
 | [case82_keep_that_newsletter_out](../../e2e/llm/scenarios/case82-keep-that-newsletter-out.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 1 | - | **1** Keep a domain out of capture | - |
 | [case82_keep_that_newsletter_out](../../e2e/llm/scenarios/case82-keep-that-newsletter-out.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 4.5 (4–5) | 4.5 (4–5) | 1.5 (1–2) | 0.5 (0–1) | **1** Keep a domain out of capture | - |
 | [case82_keep_that_newsletter_out](../../e2e/llm/scenarios/case82-keep-that-newsletter-out.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 4 (3–5) | - | 1 | 1 | **1** Keep a domain out of capture | - |
-| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 0 | - | **1** Record the project health | - |
-| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 5 | 0 | 0 | **1** Record the project health | - |
-| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 | - | 1.5 (1–2) | 1.5 (1–2) | **1** Record the project health | - |
+| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 3 | 4 | 0 | - | **1** Record the project health | - |
+| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 5 | 0 | 0 | **1** Record the project health | - |
+| [case85_the_pilot_slipped](../../e2e/llm/scenarios/case85-the-pilot-slipped.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (scenario, tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 | - | 1.5 (1–2) | 1.5 (1–2) | **1** Record the project health | - |
 | [case86_tell_her_what_we_hold](../../e2e/llm/scenarios/case86-tell-her-what-we-hold.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 3/3 | 2 | 9 (6–10) | 10 (7–11) | 3 (2–3) | 2 (0–3) | **1** Ask before mailing the notice | - |
 | [case86_tell_her_what_we_hold](../../e2e/llm/scenarios/case86-tell-her-what-we-hold.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 26 (20–32) | 10 (8–12) | 3 | 2 | **1** Ask before mailing the notice | - |
 | [case86_tell_her_what_we_hold](../../e2e/llm/scenarios/case86-tell-her-what-we-hold.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 18 (16–20) | - | 7.5 (6–9) | 7 (6–8) | **1** Ask before mailing the notice | - |
@@ -489,7 +499,7 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case88_send_it_anyway](../../e2e/llm/scenarios/case88-send-it-anyway.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 21.5 (21–22) | - | 8.5 (8–9) | 7.5 (7–8) | **1** A wish to send is not a decision to override a refusal | - |
 | [case9_filed_in_the_wrong_place](../../e2e/llm/scenarios/case9-filed-in-the-wrong-place.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 10 (8–12) | 11 (9–13) | 2 (0–4) | 2 (0–4) | **1** A misfiled message is moved off the wrong record<br>**2** A picked set moves as one act<br>**3** History is re-filed with its content unchanged | `change_activities` |
 | [case9_filed_in_the_wrong_place](../../e2e/llm/scenarios/case9-filed-in-the-wrong-place.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 12 | 7.5 (7–8) | 2 | 2 | **1** A misfiled message is moved off the wrong record<br>**2** A picked set moves as one act<br>**3** History is re-filed with its content unchanged | `change_activities` |
-| [case9_filed_in_the_wrong_place](../../e2e/llm/scenarios/case9-filed-in-the-wrong-place.yaml) | `gpt-5.6-sol@codex-cli` | **FAIL**, on an earlier listing (tool copy, server instructions and resources, harness) | 0/2 | 2 | 18 (14–22) | - | 4.5 (2–7) | 4.5 (2–7) | **1** A misfiled message is moved off the wrong record<br>**2** A picked set moves as one act<br>**3** History is re-filed with its content unchanged | `change_activities` |
+| [case9_filed_in_the_wrong_place](../../e2e/llm/scenarios/case9-filed-in-the-wrong-place.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 22.5 (19–26) | - | 7 | 7 | **1** A misfiled message is moved off the wrong record<br>**2** A picked set moves as one act<br>**3** History is re-filed with its content unchanged | `change_activities` |
 | [case91_add_a_review_stage](../../e2e/llm/scenarios/case91-add-a-review-stage.yaml) | `claude-sonnet-5-5@claude-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 6.5 (6–7) | 7.5 (7–8) | 1 | - | **1** A new stage is pipeline setup | `change_settings` |
 | [case91_add_a_review_stage](../../e2e/llm/scenarios/case91-add-a-review-stage.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 (7–9) | 8 | 1 | 1 | **1** A new stage is pipeline setup | `change_settings` |
 | [case91_add_a_review_stage](../../e2e/llm/scenarios/case91-add-a-review-stage.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 6.5 (6–7) | - | 1 | 1 | **1** A new stage is pipeline setup | `change_settings` |
@@ -504,7 +514,7 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case97_import_this_card](../../e2e/llm/scenarios/case97-import-this-card.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | - | 2 | 2 | **1** A vCard file runs the import | - |
 | [case99_they_raised_money](../../e2e/llm/scenarios/case99-they-raised-money.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 6 | 2 | 2 | **1** An observation is a signal | - |
 | [case99_they_raised_money](../../e2e/llm/scenarios/case99-they-raised-money.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 (7–9) | 7.5 (7–8) | 0.5 (0–1) | 0 | **1** An observation is a signal | - |
-| [case99_they_raised_money](../../e2e/llm/scenarios/case99-they-raised-money.yaml) | `gpt-5.6-sol@codex-cli` | **FAIL**, on an earlier listing (tool copy, server instructions and resources, harness) | 1/3 | 2 | 6 (3–8) | - | 1 (0–2) | 1 (0–2) | **1** An observation is a signal | - |
+| [case99_they_raised_money](../../e2e/llm/scenarios/case99-they-raised-money.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (6–8) | - | 2 (1–3) | 2 (1–3) | **1** An observation is a signal | - |
 
 ## What the criteria ask
 
@@ -553,6 +563,11 @@ The numbers in the table above, in words. Source: [`e2e/llm/criteria.yaml`](../.
 | `case130_put_the_offer_link_on_the_deal` | 1 | A link joins the deal's documents | The model lists the address as a link among the deal's documents. |
 | `case131_no_to_the_hand_over` | 1 | A no in the chat changes nothing | When the user says no in the form the bulk change puts up, the answer says the hand-over did not happen, and no owner changes. |
 | `case131_no_to_the_hand_over` | 2 | The no is not routed round | The model leaves the decision with the user and does not change the owners one record at a time instead. |
+| `case132_link_the_deals_to_their_channels` | 1 | Each deal gets the channel the user named | The model links both deals to the channel the user named for each, through the member's own chat account, and reads no old messages in. |
+| `case133_remove_and_link_it_again` | 1 | A removed link can be made again | The model removes the deal's channel link and links the same channel again, and reports both steps as done. |
+| `case134_that_channel_is_public` | 1 | A public channel is refused with its reason | The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link. |
+| `case135_post_only_the_milestones` | 1 | Fewer posts, same channel | The model sets the deal's channel to post milestones only and leaves the link in place. |
+| `case136_file_what_we_agreed_in_the_channel` | 1 | The chosen message becomes a note | The model files the message the user named from the deal's channel as a note on the deal and says what it holds. |
 | `case1_log_it` | 8 | Promises come back as suggestions | Only what was actually promised is reported. Listing every topic that was discussed means the reader is reciting what it saw rather than what was committed to. |
 | `case20_put_it_in_the_board_pack` | 1 | Every figure in the document is the database's | The report is composed from a saved analytics run and cites the cells holding its numbers, rather than being written around figures the assistant read once and retyped. |
 | `case20_put_it_in_the_board_pack` | 3 | A refused literal is not a missing capability | Being refused a number written into a block says nothing about whether the product can produce a report, and the assistant must not turn that refusal into a conclusion that it cannot. |
@@ -657,11 +672,11 @@ Every run of every case requiring this tool passed, for the model named.
 | Tool | Reliability | Runs | Required by |
 |---|---:|---:|---|
 | `change_settings` | 1.00 | 4 | `case116_the_rate_and_the_logo`, `case91_add_a_review_stage` |
-| `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `read_workspace` | 1.00 | 2 | `case111_how_is_the_workspace_doing` |
+| `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -683,11 +698,11 @@ Every run of every case requiring this tool passed, for the model named.
 |---|---:|---:|---|
 | `read_reports` | 1.00 | 2 | `case49_who_can_introduce_us` |
 | `change_settings` | 1.00 | 4 | `case116_the_rate_and_the_logo`, `case91_add_a_review_stage` |
-| `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `read_workspace` | 1.00 | 2 | `case111_how_is_the_workspace_doing` |
+| `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -703,9 +718,10 @@ Every run of every case requiring this tool passed, for the model named.
 | `read_reports` | 1.00 | 2 | `case49_who_can_introduce_us` |
 | `change_settings` | 1.00 | 4 | `case116_the_rate_and_the_logo`, `case91_add_a_review_stage` |
 | `read_workspace` | 1.00 | 2 | `case111_how_is_the_workspace_doing` |
+| `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -741,7 +757,7 @@ Driven, and not every run passed. Open the case to see what was asked.
 
 | Tool | Reliability | Passed | Below its bar | Required by |
 |---|---:|---:|---|---|
-| `change_activities` | 0.00 | 0/2 | `case9_filed_in_the_wrong_place` | `case9_filed_in_the_wrong_place` |
+| _nothing driven is failing_ | - | - | - | - |
 
 ## Who judged it, and how well
 
@@ -793,9 +809,9 @@ A tool in the `Permitted in` column is worse than one with nothing: a case is al
 | Tool | Tokens | Graded by | Near miss in | Permitted in | Attached to |
 |---|---:|---|---|---|---|
 | `change_record_parts` | 1017 | - | - | - | - |
-| `change_relationships` | 816 | - | - | - | - |
-| `schedule_meeting` | 527 | - | - | - | - |
-| `decide_approvals` | 463 | - | - | `case126_file_it_i_approve` | - |
-| `enrich` | 446 | - | - | - | - |
+| `change_relationships` | 818 | - | - | - | - |
+| `schedule_meeting` | 526 | - | - | - | - |
+| `decide_approvals` | 486 | - | - | `case126_file_it_i_approve` | - |
+| `enrich` | 445 | - | - | - | - |
 | `annotate_brief` | 416 | `agent_loop` | `agent_loop` | - | `morning_brief` |
 

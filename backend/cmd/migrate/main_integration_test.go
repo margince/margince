@@ -73,7 +73,7 @@ func migratedDatabase(t *testing.T, suffix string) string {
 		t.Fatalf("connecting to the copied installation: %v", err)
 	}
 	var workspaces int
-	err = conn.QueryRow(ctx, `SELECT count(*) FROM workspace`).Scan(&workspaces)
+	err = conn.QueryRow(ctx, `SELECT count(*) FROM installation_state WHERE key = 'installation_company'`).Scan(&workspaces)
 	if closeErr := conn.Close(ctx); closeErr != nil {
 		t.Fatalf("disconnecting from the copied installation: %v", closeErr)
 	}
@@ -373,15 +373,14 @@ func TestUpAppliesAnExtensionNamespaceAndTheRiverIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("deriving the probe namespace: %v", err)
 	}
-	// The tenant shape a real unit's migration declares, so the apply is
-	// exercised against SQL that references a core table rather than a
-	// standalone CREATE TABLE that could pass in an empty database.
+	// A table with a column of its own, so the apply runs a CREATE TABLE with
+	// more than the key.
 	probe := dbmigrate.Namespace{Name: namespace, Migrations: []dbmigrate.Migration{{
 		Version: "0001",
 		Name:    "probe",
 		UpSQL: `CREATE TABLE ext.ext_up_probe_probe (
 			id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-			workspace_id uuid NOT NULL REFERENCES workspace(id) ON DELETE CASCADE)`,
+			owner_id uuid NOT NULL)`,
 		DownSQL: `DROP TABLE ext.ext_up_probe_probe`,
 	}}}
 
@@ -407,10 +406,16 @@ func TestUpAppliesAnExtensionNamespaceAndTheRiverIndex(t *testing.T) {
 		t.Fatal("the extension namespace's table is absent — up applied core+custom and silently skipped the extension lane")
 	}
 	assertRecorded(t, dsn, "schema_migrations_"+namespace, "0001")
-	assertRiverWorkspaceArgIndex(t, dsn)
+	assertNoRiverWorkspaceArgIndex(t, dsn)
+
+	// An installation upgraded from a release that built the index loses it on
+	// the next run.
+	if _, err := conn.Exec(ctx, `CREATE INDEX river_job_workspace_arg ON river_job ((args ->> 'workspace_id'))`); err != nil {
+		t.Fatalf("planting the retired index: %v", err)
+	}
 
 	// Idempotent: the second run must apply nothing at all, extension lane
-	// included, and must not fail re-creating the index.
+	// included, and must not fail dropping an index that is already gone.
 	out.Reset()
 	if err := up(ctx, conn, dsn, core, custom, []dbmigrate.Namespace{probe}, defaultStatementCeiling, &out); err != nil {
 		t.Fatalf("second up: %v", err)
@@ -418,6 +423,7 @@ func TestUpAppliesAnExtensionNamespaceAndTheRiverIndex(t *testing.T) {
 	if !strings.Contains(out.String(), "applied 0 core+custom+extension + 0 river") {
 		t.Errorf("re-running up over a database at head printed %q, want a zero-applied summary", out.String())
 	}
+	assertNoRiverWorkspaceArgIndex(t, dsn)
 }
 
 // TestWorkspaceExistsAnswersTheEntrypointsQuestion pins the three states the deploy
@@ -445,26 +451,22 @@ func TestWorkspaceExistsAnswersTheEntrypointsQuestion(t *testing.T) {
 		}
 	}()
 
-	var probeWS string
-	if err := conn.QueryRow(ctx, `INSERT INTO workspace DEFAULT VALUES RETURNING id`).Scan(&probeWS); err != nil {
-		t.Fatalf("seeding a workspace: %v", err)
+	if _, err := conn.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', uuidv7()))`); err != nil {
+		t.Fatalf("seeding a company: %v", err)
 	}
 	if out := mustMigrate(t, "workspace-exists", "--dsn", dsn); out != "true\n" {
 		t.Fatalf("workspace-exists against a bootstrapped installation printed %q, want %q", out, "true\n")
 	}
 
-	// By id, not table-wide: the probe archives the row it seeded. The database
-	// holds one today, so a bare UPDATE would pass — and would keep passing
-	// while quietly meaning something else the moment it holds two.
-	tag, err := conn.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE id = $1`, probeWS)
+	tag, err := conn.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`)
 	if err != nil {
-		t.Fatalf("archiving the workspace: %v", err)
+		t.Fatalf("removing the company: %v", err)
 	}
 	if tag.RowsAffected() != 1 {
-		t.Fatalf("archiving the seeded workspace touched %d rows, want 1", tag.RowsAffected())
+		t.Fatalf("removing the seeded company touched %d rows, want 1", tag.RowsAffected())
 	}
 	if out := mustMigrate(t, "workspace-exists", "--dsn", dsn); out != "false\n" {
-		t.Fatalf("workspace-exists counted an ARCHIVED workspace as present (printed %q); the api's boot count ignores it, so the two disagree", out)
+		t.Fatalf("workspace-exists counted a removed company as present (printed %q); the api's boot lookup finds none, so the two disagree", out)
 	}
 }
 
@@ -495,11 +497,9 @@ func assertRecorded(t *testing.T, dsn, table, version string) {
 	}
 }
 
-// assertRiverWorkspaceArgIndex pins the post-River statement. It cannot be a
-// core migration (river_job does not exist while the core lane runs, and
-// dbmigrate wraps each migration in a transaction), so nothing but this test
-// would notice it disappearing.
-func assertRiverWorkspaceArgIndex(t *testing.T, dsn string) {
+// assertNoRiverWorkspaceArgIndex pins the statement that retires the index.
+// Only this test would notice it disappearing, because it is not a migration.
+func assertNoRiverWorkspaceArgIndex(t *testing.T, dsn string) {
 	t.Helper()
 	ctx := context.Background()
 	conn, err := pgx.Connect(ctx, dsn)
@@ -519,7 +519,7 @@ func assertRiverWorkspaceArgIndex(t *testing.T, dsn string) {
 	).Scan(&exists); err != nil {
 		t.Fatalf("probing for the river index: %v", err)
 	}
-	if !exists {
-		t.Error("river_job_workspace_arg is absent — the per-workspace job fan-out and both job-health statements fall back to a sequential scan")
+	if exists {
+		t.Error("river_job_workspace_arg exists — nothing reads the job args' workspace key, so the index only slows river_job writes")
 	}
 }

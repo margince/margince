@@ -6,6 +6,7 @@
 package identity
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -48,6 +49,21 @@ func TestAnImportedMemberCanBeEditedAndPlacedOnATeamBeforeFirstSignIn(t *testing
 	}
 	if len(e.identityEvents(t, "user.updated", member.UUID)) != 1 {
 		t.Fatal("profile change did not publish its event")
+	}
+	var rowXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT u.xmin::text, a.xmin::text, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN app_user u ON u.id = a.entity_id
+		 WHERE o.envelope->>'type' = 'user.updated' AND o.envelope #>> '{entity,id}' = u.id::text
+		   AND a.entity_type = 'user' AND a.action = 'update' AND u.id = $1`, member).Scan(
+		&rowXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the profile change with its audit row: %v", err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the member, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
 	}
 	if err := e.svc.UpdateMember(ctx, e.admin, member, edit); !errors.Is(err, apperrors.ErrVersionSkew) {
 		t.Fatalf("stale edit = %v", err)

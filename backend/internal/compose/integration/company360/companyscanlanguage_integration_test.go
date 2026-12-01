@@ -18,12 +18,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// One language other than English proves the model is told the base language
+// and the reason keeps its written language; the copy holds each phrase.
 func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ language, worker, model string }{
-		{"en", "No worker", "The model's answer"},
 		{"de", "Es ist kein Worker", "Die Antwort des Modells"},
-		{"vi", "Không có tiến trình", "Câu trả lời của mô hình"},
 	} {
 		t.Run(tc.language, func(t *testing.T) {
 			e := integration.Setup(t)
@@ -55,11 +55,7 @@ func TestScanFailuresKeepTheirWrittenLanguage(t *testing.T) {
 				}
 			}
 			original := *got.DegradeReason
-			nextLanguage := "en"
-			if tc.language == "en" {
-				nextLanguage = "de"
-			}
-			integration.SetBaseLanguage(e.Admin(), t, e.Pool, nextLanguage)
+			integration.SetBaseLanguage(e.Admin(), t, e.Pool, "en")
 			replay, err := svc.Get(rep, company)
 			if err != nil {
 				t.Fatal(err)

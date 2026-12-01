@@ -67,7 +67,7 @@ func TestABackfillCountsTheContactTheVerdictMakesFromItsMail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartBackfill: %v", err)
 	}
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if done, _, _, err := registry.RunBackfillStep(wsCtx, run.ID); err != nil || !done {
 		t.Fatalf("the page: done=%v err=%v", done, err)
 	}
@@ -76,7 +76,7 @@ func TestABackfillCountsTheContactTheVerdictMakesFromItsMail(t *testing.T) {
 	}
 
 	var queuedBy *ids.UUID
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(wsCtx, `SELECT backfill_id FROM capture_pending_counterparty WHERE email = 'zoe@gmail.com'`).
 			Scan(&queuedBy)
 	}); err != nil {

@@ -59,7 +59,7 @@ func setupPromoteConsent(t *testing.T) *promoteConsentEnv {
 		newsletter: ids.NewV7(), updates: ids.NewV7(),
 	}
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -97,7 +97,7 @@ func setupPromoteConsent(t *testing.T) *promoteConsentEnv {
 			return reads, err
 		})
 
-	opCtx := principal.WithWorkspaceID(context.Background(), e.ws)
+	opCtx := context.Background()
 	opCtx = principal.WithCorrelationID(opCtx, ids.NewV7())
 	e.ctx = principal.WithActor(opCtx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,

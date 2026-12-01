@@ -33,6 +33,16 @@ func readAuthorityTx(ctx context.Context, tx pgx.Tx, humanID ids.UUID) (authz.RB
 	return identity.ReadAuthorityTx(ctx, tx, installedRbacObjects(), humanID)
 }
 
+// workPrincipalTx is identity.WorkPrincipalTx under the installed composition's vocabulary.
+func workPrincipalTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
+	return identity.WorkPrincipalTx(ctx, tx, installedRbacObjects(), user)
+}
+
+// memberPrincipalTx is identity.MemberPrincipalTx under the installed composition's vocabulary.
+func memberPrincipalTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
+	return identity.MemberPrincipalTx(ctx, tx, installedRbacObjects(), user)
+}
+
 // heldAuthorityTx is identity.HeldAuthorityTx under the installed composition's vocabulary.
 func heldAuthorityTx(ctx context.Context, tx pgx.Tx, humanID ids.UUID) (authz.RBAC, principal.SeatType, error) {
 	return identity.HeldAuthorityTx(ctx, tx, installedRbacObjects(), humanID)

@@ -22,15 +22,19 @@ const PHONE_TAG = "uat-phone";
 const PHONE_ON_ITS_SIDE_TAG = "uat-phone-on-its-side";
 // A wide desktop, for a layout that only exists above the top bar's 1100px.
 const WIDE_TAG = "uat-wide";
+// A tablet, for a layout between the phone and the desktop's 1024px.
+const TABLET_TAG = "uat-tablet";
 const DESKTOP = { width: 1024, height: 720 };
 const PHONE = { width: 390, height: 844 };
 const PHONE_ON_ITS_SIDE = { width: 844, height: 390 };
 const WIDE = { width: 1440, height: 900 };
+const TABLET = { width: 768, height: 1024 };
 
 export function viewportFor(tags) {
   if (tags.includes(PHONE_TAG)) return PHONE;
   if (tags.includes(PHONE_ON_ITS_SIDE_TAG)) return PHONE_ON_ITS_SIDE;
   if (tags.includes(WIDE_TAG)) return WIDE;
+  if (tags.includes(TABLET_TAG)) return TABLET;
   return DESKTOP;
 }
 
@@ -79,6 +83,16 @@ export async function storyOutcome(page) {
   );
 }
 
+// Whether the story Storybook rendered has a play, read off the story itself
+// rather than the indexer's tag. A play that ran and threw is an outcome error.
+export async function hasPlayOf(page) {
+  return await page.evaluate(
+    () =>
+      typeof globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story
+        ?.playFunction === "function",
+  );
+}
+
 export async function renderPhase(page) {
   return await page.evaluate(
     () => globalThis.__STORYBOOK_PREVIEW__?.currentRender?.phase ?? "unknown",
@@ -97,4 +111,30 @@ export function unroutedHints(consoleWarnings) {
   return [
     `the fetch stub answered ${[...new Set(keys)].join(", ")} with an empty list because the story routes no such request; if the failure reads a body that is not a list, add the route to the story's installFetchStub`,
   ];
+}
+
+// One page a worker captures on. A crash marks the lane so the next story it
+// draws gets a fresh page instead of the dead renderer.
+export async function openPage(browser, lane) {
+  // Each page owns its context, and a crashed one would otherwise stay open.
+  await lane.page?.context().close();
+  lane.page = await browser.newPage({
+    viewport: viewportFor([]),
+    deviceScaleFactor: 2,
+  });
+  lane.crashed = false;
+  lane.page.once("crash", () => {
+    lane.crashed = true;
+  });
+  return lane;
+}
+
+export function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function captureThrew(story, error) {
+  const message = `capture threw: ${messageOf(error)}`;
+  console.log(`✗ ${story.id} — ${message}`);
+  return { id: story.id, pass: false, png: null, errors: [message] };
 }

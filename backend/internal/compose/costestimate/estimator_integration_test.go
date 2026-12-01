@@ -27,7 +27,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // clockAt is the estimator's injected clock — the 7-day window and the rate
@@ -105,10 +104,10 @@ func (e *estEnv) seedWorkspace(t *testing.T) (ids.UUID, context.Context) {
 	ctx := context.Background()
 	ws := ids.NewV7()
 	if _, err := e.owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
-	return ws, principal.WithWorkspaceID(context.Background(), ws)
+	return ws, context.Background()
 }
 
 func (e *estEnv) seedUser(t *testing.T, ws ids.UUID) ids.UserID {

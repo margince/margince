@@ -97,7 +97,7 @@ func (c *rotatingConnector) Sync(ctx context.Context, _ connector.Auth, _ connec
 func readCredentialRef(t *testing.T, e *integration.SearchEnv, connID ids.UUID) string {
 	t.Helper()
 	var ref *string
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `SELECT credential_ref FROM capture_connection WHERE id = $1`, connID).Scan(&ref)
 	})
 	if err != nil {
@@ -128,7 +128,7 @@ func TestARotatedCredentialIsSealedAndTheOldOneRetired(t *testing.T) {
 		t.Fatal("the connection stored no credential ref to rotate")
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if err := registry.SyncOnce(wsCtx, connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestARotationThatLosesToADisconnectLandsNowhere(t *testing.T) {
 		}
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if err := registry.SyncOnce(wsCtx, connID); err != nil {
 		t.Fatalf("SyncOnce over a disconnected connection: %v, want a clean return", err)
 	}
@@ -221,7 +221,7 @@ func TestARotationThatLosesToAReconnectLandsNowhere(t *testing.T) {
 		}
 	}
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if err := registry.SyncOnce(wsCtx, connID); err != nil {
 		t.Fatalf("SyncOnce across a reconnect: %v, want a clean return", err)
 	}

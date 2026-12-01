@@ -225,9 +225,9 @@ func TestTheMCPDoorStagesTheSameShapeAsTheRESTDoor(t *testing.T) {
 	}
 }
 
-// Automatic work with no passport may not stage, so under the floor its account
-// send is refused and nothing leaves.
-func TestAFlooredAccountSendFromAutomaticWorkIsRefusedAndNothingLeaves(t *testing.T) {
+// Under the floor, automatic work with no passport stages its account send for
+// the colleague it acts for, and nothing leaves until that colleague answers.
+func TestAFlooredAccountSendFromAutomaticWorkWaitsForTheColleague(t *testing.T) {
 	t.Parallel()
 	a := setupAccountSend(t)
 	args, err := json.Marshal(map[string]any{
@@ -242,11 +242,10 @@ func TestAFlooredAccountSendFromAutomaticWorkIsRefusedAndNothingLeaves(t *testin
 		t.Fatal(err)
 	}
 	invoke := a.flooredAccountSendInvoker(t, a.mintAccountSendPassport(t), true)
-	if _, err := invoke(string(args)); !isPassportlessStagingRefusal(err) {
-		t.Fatalf("a floored account send from automatic work answered %v, want the refusal that it cannot stage", err)
-	}
+	_, err = invoke(string(args))
+	stagedForTheColleague(t, a.Owner, err)
 	if n := a.deliveryCount(t); n != 0 {
-		t.Fatalf("%d deliveries after a refused send, want 0", n)
+		t.Fatalf("%d deliveries before the colleague answered the staged send, want 0", n)
 	}
 }
 
@@ -308,11 +307,7 @@ func (a *accountSendEnv) flooredAccountSendInvoker(t *testing.T, agentToken stri
 
 	authSvc := identity.NewService(a.Pool)
 	return func(args string) (string, error) {
-		wsID, err := authSvc.InstallationWorkspace(context.Background())
-		if err != nil {
-			t.Fatal(err)
-		}
-		ctx := principal.WithWorkspaceID(context.Background(), wsID.UUID)
+		ctx := context.Background()
 		agent, err := authSvc.AuthenticateAgent(ctx, agentToken)
 		if err != nil {
 			t.Fatal(err)
@@ -335,11 +330,7 @@ func (a *accountSendEnv) accountSendStageInfo(t *testing.T, token string, args j
 	t.Helper()
 	registry := compose.NewRegistry(a.Pool, compose.SendPath{})
 	authSvc := identity.NewService(a.Pool)
-	wsID, err := authSvc.InstallationWorkspace(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx := principal.WithWorkspaceID(t.Context(), wsID.UUID)
+	ctx := t.Context()
 	agent, err := authSvc.AuthenticateAgent(ctx, token)
 	if err != nil {
 		t.Fatal(err)

@@ -58,7 +58,7 @@ import (
 // invisible for the row's lifetime.
 func ghostOwners(ctx context.Context, pool *pgxpool.Pool) ([]ids.UUID, error) {
 	var out []ids.UUID
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT DISTINCT owner_user_id FROM linkedin_connection
 			 WHERE match_status IN ('unmatched', 'suggested') AND tombstoned_at IS NULL`)
@@ -88,7 +88,7 @@ func ghostOwners(ctx context.Context, pool *pgxpool.Pool) ([]ids.UUID, error) {
 // denial, never empty permission. The seat rides along, so a read seat's
 // standing write shares confirm nothing on their behalf.
 func asGhostOwner(ctx context.Context, resolver authz.Resolver, workspace, owner ids.UUID) (context.Context, error) {
-	member, err := authz.MemberPrincipal(ctx, resolver, workspace, owner)
+	member, err := authz.MemberPrincipal(ctx, resolver, owner)
 	if err != nil {
 		return nil, err
 	}

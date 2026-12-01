@@ -161,6 +161,9 @@ func (s *Store) readyDealCreate(ctx context.Context, in CreateDealInput) (bornDe
 	if err := dealNameWithin(in.Name); err != nil {
 		return bornDeal{}, err
 	}
+	if err := dealDescriptionWithin(in.Description); err != nil {
+		return bornDeal{}, err
+	}
 	// The money pair holds from birth (data-model §6): a deal with an
 	// amount and no currency would silently skip the FX freeze at close
 	// and trip the deal_closed_fx CHECK far from the cause. moneyPairError is
@@ -362,6 +365,10 @@ func (s *Store) clearedForBirthWithOwner(ctx context.Context, tx pgx.Tx, in Crea
 func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInput, born bornDeal, active []fieldcatalog.Column) (crmcontracts.Deal, error) {
 	in, err := s.clearedForBirth(ctx, tx, in, born.pastCloseAllowed)
 	if err != nil {
+		return crmcontracts.Deal{}, err
+	}
+
+	if err := checkPipelineScope(in.PipelineID, active, in.CustomFields); err != nil {
 		return crmcontracts.Deal{}, err
 	}
 

@@ -72,6 +72,7 @@ var predicateLeadReads = gatekit.Waive(map[string]string{
 	"internal/platform/auth/leadinquiry.go":                                  "the shared task predicate withholds untouched automatic intake tasks unsupported by a live inquiry or caused by a historical import. No lead column is selected; removing it widens the separately gated activity result",
 	"internal/modules/notices/store.go:inTheReadersLane":                     "the delivery predicate withholds automatic response notices unsupported by a live inquiry. No lead column is selected; removing this predicate only widens the acting recipient's notice lane",
 	"internal/modules/contacts/leadevidence.go:leadTookPartSQL":              "the qualification-evidence predicate asks, inside EXISTS, whether the lead the evidence is filed on sent the mail or was on the meeting. No lead column is selected; it narrows the evidence the lead read and the promotion already reach past their own lead gate",
+	"internal/modules/activities/taskbooked.go:leadGuestDeclinedSQL":         "the meeting-answer predicate asks, inside EXISTS, whether the lead a task is on declined the meeting. No lead column is selected; it only keeps a task open that the meeting would otherwise close",
 	"internal/modules/contacts/leadmeetingproof.go:leadDeclinedSQL":          "the meeting-proof predicate asks, inside EXISTS, whether the lead a meeting is filed on declined its invitation. No lead column is selected; it only narrows what evidence, the score and the ladder count past their own lead gate",
 
 	"internal/platform/database/storekit/leadidentity.go:LeadEmailHeldAtClause": "the address-history arm of capture's lead filing: an EXISTS asking whether another lead, live or retired, holds or held the address. No lead column is selected, and its only effect is to refuse filing older mail under a lead. Removing it would widen the filing, never what a caller sees",
@@ -88,6 +89,7 @@ var predicateLeadReads = gatekit.Waive(map[string]string{
 // (platform/auth/rbac.go), so the gate would admit them anyway and the entry
 // records why asking was never the point.
 var lifecycleLeadReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/attachmentownerkeys.go:KeyAttachmentOwnersTx":       "system-only owner repair asks only whether the lead exists; no record column leaves the statement, and missing owners follow the attachment key cascade rule",
 	"internal/modules/activities/duplicatesystemtasks.go:RetireDuplicateLeadTasksTx": "System-only duplicate repair locks lead identities before tasks in the qualification writer order. IDs remain inside the repair transaction.",
 
 	"internal/modules/initiatives/enrolment.go:estimatedJoin":                        "the upgrade task's estimate reads only the created_at of a lead or deal the membership evaluation already admitted, to date its enrolment row. It runs under the system data task, and no field of the record leaves the statement",

@@ -343,6 +343,7 @@ func TestSendAnywayLaterOutlastsAReplyTheRepReviewed(t *testing.T) {
 	p := setupPreflight(t)
 	p.activityID = logConsentInbound(t, p.AppEnv, p.contactID)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	id := p.scheduleClaiming(t, AnyMap{"communication_context": "active_deal_followup"})
 	p.withdrawConsent(t)
 	p.makeDue(t, id)

@@ -50,13 +50,13 @@ const rivalHeldEmails = `
 	 WHERE pe.contact_id <> $1 AND p.archived_at IS NULL AND pe.email = ANY($2)`
 
 // rivalHeldChannelAccounts is the same rule over channel accounts, which
-// travel as the parallel provider ($2) and account ($3) arrays.
+// retain their provider and account scope.
 const rivalHeldChannelAccounts = `
-	SELECT pci.provider, pci.channel_user_id FROM contact_channel_identity pci
+	SELECT pci.provider, pci.channel_user_id, pci.account_scope FROM contact_channel_identity pci
 	  JOIN contact p ON p.id = pci.contact_id
-	 WHERE pci.contact_id <> $1 AND p.archived_at IS NULL
-	   AND (pci.provider, pci.channel_user_id) IN (
-	         SELECT provider, account FROM unnest($2::text[], $3::text[]) AS t(provider, account))`
+	 WHERE pci.contact_id <> @subject AND p.archived_at IS NULL
+	   AND (pci.provider, pci.channel_user_id, pci.account_scope) IN (
+	         SELECT provider, account, scope FROM unnest(@providers::text[], @accounts::text[], @scopes::text[]) AS t(provider, account, scope))`
 
 // refuseRivalIdentifierHolders reports ErrConflict when a different, live
 // Contact still holds one of the subject's addresses or channel accounts.
@@ -98,18 +98,14 @@ func anotherLiveContactHoldsAnEmail(ctx context.Context, tx pgx.Tx, subject ids.
 	return held, err
 }
 
-// anotherLiveContactHoldsAChannelAccount is the same probe over
-// contact_channel_identity. The (provider, account) pairs travel as two
-// parallel arrays and are re-paired by unnest, so a subject with accounts on
-// two providers cannot match a rival that merely holds one provider's name and
-// the other provider's account id.
+// A user ID under another business account is not the subject's identifier.
 func anotherLiveContactHoldsAChannelAccount(ctx context.Context, tx pgx.Tx, subject ids.ContactID, identities []channelIdentity) (bool, error) {
 	if len(identities) == 0 {
 		return false, nil
 	}
-	providers, accounts := channelIdentityPairs(identities)
+	providers, accounts, scopes := channelIdentityScopes(identities)
 	var held bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (`+rivalHeldChannelAccounts+`)`,
-		subject, providers, accounts).Scan(&held)
+		pgx.NamedArgs{sqlArgSubject: subject, sqlArgProviders: providers, sqlArgAccounts: accounts, "scopes": scopes}).Scan(&held)
 	return held, err
 }

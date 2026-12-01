@@ -26,12 +26,15 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/customfields"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
@@ -51,7 +54,11 @@ func newWebFormHandlers(pool *pgxpool.Pool, log *slog.Logger) webforms.Handlers 
 func newWebFormLander(db *database.DB, pool *pgxpool.Pool, log *slog.Logger) webformlead.Lander {
 	catalog := customfields.NewService(pool, nil)
 	leads := newContactsStore(db).WithFieldCatalog(catalog).WithLeadArrivals(newLeadWorkTasks(db, log))
-	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue)
+	return webformlead.New(leads, activities.NewStore(db), catalog, automation.NewAutomationStore(db), webFormFieldValue).WithTransaction(func(ctx context.Context, run func(context.Context) error) error {
+		return database.WithWriteTx(ctx, db.Pool(), run)
+	}).WithArrival(func(ctx context.Context, form, source ids.UUID, target activities.ActivityLinkInput) error {
+		return tellWebsiteLeadOwner(ctx, db, form, source, notices.Target{Type: target.EntityType, ID: target.EntityID})
+	})
 }
 
 // webFormFieldValue reads a form field as the import reads a cell. The visitor
@@ -88,13 +95,16 @@ func publicForms(forms webforms.Handlers) func(http.Handler) http.Handler {
 				forms.AnswerRefusal(w, r, apperrors.ErrNotFound)
 				return
 			}
-			// The workspace is already bound: the identity middleware binds the
-			// installation's into every request, public paths included.
 			ctx := principal.WithActor(r.Context(), principal.Principal{
 				Type: principal.PrincipalSystem,
 				ID:   "system:public_web_form",
 			})
-			workspace, _ := principal.WorkspaceID(ctx)
+			company, err := forms.Workspace(r.Context()) //nolint:contextcheck // the request's own context; r was rewritten above and the analyzer loses it
+			if err != nil {
+				forms.AnswerRefusal(w, r, err)
+				return
+			}
+			workspace := company.UUID
 			address := httpserver.ClientIP(r)
 			// A preflight has its own ceiling, so it spends no form's budget.
 			if r.Method == http.MethodOptions {
@@ -123,7 +133,9 @@ func publicForms(forms webforms.Handlers) func(http.Handler) http.Handler {
 type inquiryWork = inquiries.Work
 
 func newInquiryRouting(db *database.DB) inquiries.Routing {
-	return inquiries.NewRouting(db, newWebFormFence(db), NewProviderFor(db), identityServiceFor(db))
+	return inquiries.NewRouting(db, newWebFormFence(db), NewProviderFor(db), identityServiceFor(db)).WithArrival(func(ctx context.Context, form, source ids.UUID, target datasource.EntityRef) error {
+		return tellWebsiteLeadOwner(ctx, db, form, source, notices.Target{Type: string(target.Type), ID: target.ID})
+	})
 }
 
 func newInquiryAssignment(db *database.DB) inquiries.Assignment {

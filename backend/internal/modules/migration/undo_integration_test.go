@@ -362,7 +362,7 @@ func TestUndoRefusesEveryConnectorButCSV(t *testing.T) {
 	t.Parallel()
 	ctx, db := testWorkspaceCtx(t, adminImportRunGrant())
 	s := NewRunStore(db)
-	run, err := s.Create(ctx, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal", Source: "import_api"})
+	run, err := s.Create(ctx, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}

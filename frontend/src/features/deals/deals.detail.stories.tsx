@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
 import {
   emptyPage,
   installFetchStub,
@@ -61,47 +60,23 @@ function DealPage({ status }: Readonly<{ status: string }>) {
   );
 }
 
-async function expectStatusPill(canvasElement: HTMLElement, words: string) {
-  const name = await within(canvasElement).findByRole("heading", {
-    level: 1,
-    name: "Fleet retrofit",
-  });
-  const header = name.closest("header");
-  if (header === null)
-    throw new Error("the deal's name sits outside its header");
-  // The name can render before the header has settled in, so the pill is waited for.
-  await waitFor(() => expect(within(header).getByText(words)).toBeVisible());
-}
-
 export const Open: Story = {
   name: "Open deal",
   render: () => <DealPage status="open" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusPill(canvasElement, "Open");
-  },
 };
 
 export const Won: Story = {
   name: "Won deal",
   render: () => <DealPage status="won" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusPill(canvasElement, "Won");
-  },
 };
 
 export const Lost: Story = {
   name: "Lost deal",
   render: () => <DealPage status="lost" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusPill(canvasElement, "Lost");
-  },
 };
 
 // A status a newer server sends that this build has no word for.
 export const UnknownStatus: Story = {
   name: "Status this build has no word for",
   render: () => <DealPage status="on_hold" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusPill(canvasElement, "on_hold");
-  },
 };

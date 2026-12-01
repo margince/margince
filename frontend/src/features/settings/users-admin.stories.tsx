@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { SEEDED_ASSIGNABLE_ROLES } from "../../testing/roles.testkit";
 import {
@@ -317,6 +318,7 @@ export const RolesWithheld: Story = {
 export const RoleChooser: Story = {
   render: story(roster([LARS, DANA, IVY]), ADMIN),
   play: async ({ canvasElement }) => {
+    // state: the chooser opens through a press and a combobox open; no arg opens it.
     const canvas = within(canvasElement);
     const roleOf = /Dana Kessler’s role/;
     await userEvent.click(await canvas.findByRole("button", { name: roleOf }));
@@ -335,9 +337,12 @@ export const InviteDialog: Story = {
     allow: { user_admin: ["read", "create"] },
   }),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press of Invite; no arg opens it.
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Invite member" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["users.inviteOpen"],
+      }),
     );
     await within(document.body).findByRole("dialog");
   },
@@ -346,10 +351,15 @@ export const InviteDialog: Story = {
 export const RowMenuOpen: Story = {
   render: story(roster(ROSTER), ADMIN, true),
   play: async ({ canvasElement }) => {
+    // state: the menu opens on a press; no arg opens it.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Dana Kessler" }),
     );
+    await canvas.findByRole("button", {
+      name: "Actions for Dana Kessler",
+      expanded: true,
+    });
   },
 };
 

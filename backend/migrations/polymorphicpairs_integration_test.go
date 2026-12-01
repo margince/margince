@@ -95,6 +95,7 @@ func TestEveryPolymorphicPairAnswersForItsRecord(t *testing.T) {
 // leaves the corpus without a trace, so a query narrowed past one would pass.
 // Each must still be a candidate before shapeAnswers excuses it.
 var shapedPairsKnown = []polymorphicPair{
+	{table: "attachment", id: "entity_id", discriminator: "entity_type"},
 	{table: "analytics_share", id: "scope_id", discriminator: "scope_kind"},
 	{table: "assurance_task_item", id: "subject_id", discriminator: "subject_kind"},
 	{table: "record_grant", id: "record_id", discriminator: "record_type"},
@@ -154,6 +155,9 @@ func unansweredPairs(ctx context.Context, t *testing.T, conn *pgx.Conn) []string
 // can be picked yet. OUTLIVES is the one that stays, and its reason is the whole
 // entry.
 var pairResolution = gatekit.Waive(map[string]string{
+	"chat_send_attempt.record_id (record_type)": "OUTLIVES — delivery uncertainty and idempotency must survive record deletion; the ledger belongs to the sender and grant. MessengerAttempt gates the record before returning a receipt, while grant retirement keeps unresolved sends guarded. Live merges move its anchor without changing its original request hash",
+	"chat_member_room.record_id (record_type)":  "OUTLIVES — the native conversation belongs to the participant grant and can survive the CRM record. MessengerOpenMembers admits the live record before reading the cache, grant deletion cascades, and live merges keep the survivor's cache on collisions",
+
 	"sales_initiative_enrolment.record_id (record_type)":                 "OUTLIVES — the dated ledger preserves when a record belonged, after it leaves or is deleted. The sweep closes its open row, while initiatives.membersTx and SourcedDealsTx resolve against live lead and deal rows under the reader's scope, so a missing record contributes no live membership or readable source",
 	"sales_initiative_member.record_id (record_type)":                    "OUTLIVES — a pick or an exclusion is a manager's decision about a record, and the membership is resolved from the live lead and deal tables on every read (initiatives.visibleRecords), so a row whose record is gone contributes nothing and names nothing a reader can open. It is kept as the record of what was decided; a SHAPE with a key column per branch is the durable answer once membership rows carry dates",
 	"deal_stage_evidence.source_id (source_type)":                        "OUTLIVES — evidence is refuted, never deleted, and a stage decision rests on it, so a cascade would erase the reason for that decision and a RESTRICT would block a hard delete of the activity or contract. The observation outlives its source, and the deals readers report a deleted source as source_missing instead of failing on it",
@@ -167,7 +171,6 @@ var pairResolution = gatekit.Waive(map[string]string{
 	"approval.target_entity_id (target_entity_type)":                     "DECIDE — what the reference means is not settled, so neither shape nor split can be chosen yet",
 	"assurance_exception.subject_id (subject_kind)":                      "SHAPE — one nullable foreign key per branch with ON DELETE CASCADE, and a CHECK binding the discriminator to exactly one, as activity_link carries",
 	"assurance_input_change.subject_id (subject_kind)":                   "OUTLIVES — a marker that a deal, signal or the workspace changed after the last input check; it holds no personal data, a deleted subject did change, so its row truthfully counts as a change until the next complete run reads past it",
-	"attachment.entity_id (entity_type)":                                 "SHAPE — one nullable foreign key per branch with ON DELETE CASCADE, and a CHECK binding the discriminator to exactly one, as activity_link carries",
 	"audit_log.actor_id (actor_type)":                                    "OUTLIVES — the row is a record of what happened and is meant to survive the record it names; the reference resolving to nothing is the designed end state, not a leak",
 	"audit_log.entity_id (entity_type)":                                  "OUTLIVES — the row is a record of what happened and is meant to survive the record it names; the reference resolving to nothing is the designed end state, not a leak",
 	"communication_decision.subject_id (subject_kind)":                   "SHAPE — one nullable foreign key per branch with ON DELETE CASCADE, and a CHECK binding the discriminator to exactly one, as activity_link carries",

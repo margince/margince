@@ -16,6 +16,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
+	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -25,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -48,6 +50,9 @@ type Reads struct {
 	// ordinary configuration, not a failure: the note is then written from the
 	// template, which is a note a colleague can actually paste.
 	introNoteLane Completer
+	// introNoteRules reads the team rules the note follows; a model draft is
+	// refused when it cannot.
+	introNoteRules draftvoice.RulesReader
 	// askedRoutes knows which routes to a contact are already spoken for, so a
 	// route the server would refuse with a 409 is not offered as though it
 	// were free. Nil leaves every route available, which is what the tab
@@ -83,7 +88,7 @@ func (h Reads) GetContactNetwork(w http.ResponseWriter, r *http.Request, id crmc
 	out.CaptureGaps = []crmcontracts.ContactCaptureGap{}
 
 	ctx := r.Context()
-	err := database.WithWorkspaceTx(ctx, h.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		// EdgesForContact carries both gates: the contact grant, and the row
 		// probe that 404s a contact this caller cannot read. Capture privacy
 		// rides that probe, so an unpromoted contact discloses neither its
@@ -149,7 +154,7 @@ func (h Reads) GetDealCoverage(w http.ResponseWriter, r *http.Request, id crmcon
 	out.DealId = id
 
 	ctx := r.Context()
-	err := database.WithWorkspaceTx(ctx, h.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		// The deal gate first: a coverage payload names the deal's contacts, so
 		// a caller who cannot read the deal must not learn who sits on it.
 		if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
@@ -222,6 +227,7 @@ func WireColleague(e search.InteractionEdge, name string, now time.Time) crmcont
 	}
 	last := e.LastAt
 	out.LastAt = &last
+	out.LastPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](&last, e.LastAtDateOnly)
 	// Null means it never happened in that direction, which is not the same
 	// as "long ago" — the projection keeps them distinct and so does the wire.
 	out.LastInboundAt = e.LastInboundAt

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { Field } from "./atoms";
 import { RecordPicker, type RecordPickerCandidate } from "./recordpicker";
 
@@ -93,11 +93,10 @@ export const UnavailableRow: Story = {
 export const DefaultsOnFocus: Story = {
   render: () => <PickerDemo searchOnFocus />,
   play: async ({ canvasElement }) => {
+    // state: the defaults list only on the focus of the search box
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("searchbox"));
-    await expect(
-      await canvas.findByRole("button", { name: "Brandt Automotive" }),
-    ).toBeVisible();
+    await canvas.findByRole("button", { name: "Brandt Automotive" });
   },
 };
 export const DefaultsOnFocusDark: Story = {

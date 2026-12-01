@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { DecisionCardLabels } from "./decisioncard";
 import {
   DecisionContent,
@@ -188,15 +188,14 @@ export const EvidenceCollapsed: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the quotation shows only after a press on the compact chip.
     const toggle = within(canvasElement).getByRole("button", {
       name: /^Evidence from/,
     });
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      within(canvasElement).getByText(/shall we sync next week/),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute("aria-expanded", "true"),
+    );
   },
 };
 

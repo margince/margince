@@ -88,6 +88,7 @@ func TestTheRoundTripFixtureLeavesNoFieldUnset(t *testing.T) {
 		Evidence:         commsauthz.Evidence{ActivityID: ids.NewV7()},
 		SendingEntity:    ids.NewV7(),
 		FromConnection:   ids.NewV7(),
+		ResentFrom:       ids.NewV7(),
 	}
 	v := reflect.ValueOf(in)
 	for i := range v.NumField() {
@@ -118,6 +119,9 @@ var notFrozen = map[string]bool{
 	// The draft the message was composed in. The schedule discards it in the
 	// transaction that freezes the message, so a thawed id names nothing.
 	"MailDraftID": true,
+	// The scheduled message an edit replaces. The transaction that accepts the
+	// copy cancels it, so a thawed id would name a row already cancelled.
+	"Replaces": true,
 }
 
 // THE DROPPED FIELDS ARE ACTUALLY DROPPED. Without this the exemption above
@@ -131,6 +135,7 @@ func TestAFreezeCarriesNothingAboutTheCallThatMadeIt(t *testing.T) {
 		Body:             "As discussed.",
 		ResumingIntentID: ids.NewV7(),
 		MailDraftID:      ids.NewV7(),
+		Replaces:         ids.NewV7(),
 	}
 	out, err := freezePayload(in).thaw()
 	if err != nil {
@@ -143,6 +148,9 @@ func TestAFreezeCarriesNothingAboutTheCallThatMadeIt(t *testing.T) {
 	}
 	if !out.MailDraftID.IsZero() {
 		t.Error("a freeze carried the draft the message was composed in, which the schedule already discarded")
+	}
+	if !out.Replaces.IsZero() {
+		t.Error("a freeze carried the scheduled message it replaces, which the same transaction cancelled")
 	}
 }
 

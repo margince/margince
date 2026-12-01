@@ -103,7 +103,7 @@ func shareRequests(t *testing.T, e *integration.Env, held ids.ContactID, status 
 func openShareRequest(t *testing.T, e *integration.Env, held ids.ContactID) ids.ApprovalID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT id FROM approval
 			WHERE kind = 'contact_share' AND target_entity_id = $1 AND status = 'pending'`, held).Scan(&id)
 	}); err != nil {
@@ -261,7 +261,7 @@ func TestEveryCreateDoorAsksTheColleagueWhoHoldsTheAddress(t *testing.T) {
 		"vcard review accept": func(t *testing.T, e *integration.Env) error {
 			reviewer := e.As(e.Rep2, []ids.UUID{e.Team1}, vcardReviewerPerms())
 			card := contacts.VCardEntry{FullName: "Pat Example", Emails: []contacts.VCardChannel{{Value: heldAddress, Kind: "work"}}}
-			if err := vcardCreateStager(e.Pool)(reviewer, card, nil); err != nil {
+			if err := VCardCreateStager(e.Pool)(reviewer, card, nil); err != nil {
 				return err
 			}
 			svc := NewApprovalsServiceWithEffects(e.Pool)

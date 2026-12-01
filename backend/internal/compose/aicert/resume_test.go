@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
@@ -79,7 +80,7 @@ func certifyOnce(t *testing.T, dir string, sc Scenario, candidate, judge *ai.Fak
 	var rec Record
 	var err error
 	withJournal(t, dir, fixedResumeNow, func(j *runJournal) {
-		rec, err = certifyTask(wsContext(t), ai.TaskSummarize, []Scenario{sc}, testCensus(t),
+		rec, err = certifyTask(t.Context(), ai.TaskSummarize, []Scenario{sc}, testCensus(t),
 			testCandidateBinding, testJudgeBinding, ai.ProfileEUHosted, testRepeats, quietLogger(), &certifyHooks{
 				candidateOpts: []ai.LocalOption{ai.WithFakeClient(candidate)},
 				judgeOpts:     []ai.LocalOption{ai.WithFakeClient(judge)},
@@ -292,7 +293,8 @@ func TestAnExpiredRunIsCompactedOutOfTheJournal(t *testing.T) {
 // decides what it should round-trip as.
 func TestAJournaledRunCarriesEveryFieldOfARunOutcome(t *testing.T) {
 	want := runOutcome{
-		Output: "the widget is blue", Outcome: "accepted", LatencyMS: 1234,
+		Recovery: &aitasks.LoopRecoveryMeasure{FirstStepCorrect: true, Completed: true, Refusals: 2, Recovered: true, TerminalRepeated: true},
+		Output:   "the widget is blue", Outcome: "accepted", LatencyMS: 1234,
 		TokensIn: 11, TokensOut: 22, CachedTokens: 33, CacheWriteTokens: 44,
 		Degraded: true, HardPass: true, Score: 87, Ungraded: true, JudgeScores: []int{12, 87, 90},
 		Withheld: "SAFETY", Abandoned: true, Leak: true, AnswerConfidence: &ConfidenceRange{Min: 0.6, Max: 0.9},
@@ -590,7 +592,7 @@ func rewriteEveryJournaledRun(t *testing.T, dir string, edit func(*journaledRun)
 // certifyTask files a journal line under.
 func stampFor(t *testing.T, sc Scenario) string {
 	t.Helper()
-	stamps, err := ScenarioStamps(wsContext(t), []Scenario{sc}, testCensus(t))
+	stamps, err := ScenarioStamps(t.Context(), []Scenario{sc}, testCensus(t))
 	if err != nil {
 		t.Fatalf("ScenarioStamps: %v", err)
 	}

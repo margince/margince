@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -33,6 +34,7 @@ import (
 // a rename cannot leave the two halves disagreeing.
 const (
 	sectionContacts       = crmcontracts.Company360SectionsOmitted("contacts")
+	sectionLeads          = crmcontracts.Company360SectionsOmitted("leads")
 	sectionDeals          = crmcontracts.Company360SectionsOmitted("deals")
 	sectionProjects       = crmcontracts.Company360SectionsOmitted("projects")
 	sectionStrength       = crmcontracts.Company360SectionsOmitted("strength")
@@ -140,8 +142,8 @@ func (s *Service) AssembleScoped(ctx context.Context, companyID ids.CompanyID, o
 		return crmcontracts.Company360{}, err
 	}
 	// One repeatable-read snapshot, so every section reads the same state.
-	err = database.WithWorkspaceSnapshot(ctx, s.pool, func(ctx context.Context) error {
-		return database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
+		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			company, err := s.contacts.GetCompanyTx(ctx, tx, companyID, storekit.LiveOnly, active)
 			if err != nil {
 				return err
@@ -183,6 +185,7 @@ func (s *Service) sections(ctx context.Context, tx pgx.Tx, companyID ids.Company
 		read func() error
 	}{
 		{sectionContacts, a.readContacts},
+		{sectionLeads, a.readLeads},
 		{sectionStrength, a.readStrength},
 		{sectionDeals, a.readDeals},
 		{sectionProjects, a.readProjects},
@@ -316,6 +319,12 @@ func (a *assembly) readContacts() error {
 		Data []crmcontracts.Company360Contact `json:"data"`
 		Page crmcontracts.PageInfo            `json:"page"`
 	}{Data: data, Page: page}
+	withheld, err := contacts.HiddenCompanyContactsTx(a.ctx, a.tx, a.companyID)
+	if err != nil {
+		return err
+	}
+	hidden := withheld.Wire()
+	a.out.ContactsHidden = &hidden
 	return nil
 }
 
@@ -367,7 +376,10 @@ func (a *assembly) suggestionInputsOnce() (suggestionInputs, error) {
 		if a.adviceErr == nil {
 			// The stage and the name come off the company row this
 			// assembly already read, so the page adds no query for either.
-			heading := companyHeading{name: a.out.Company.DisplayName, lastActivity: a.out.Company.LastActivityAt}
+			heading := companyHeading{
+				name: a.out.Company.DisplayName, lastActivity: a.out.Company.LastActivityAt,
+				lastActivityDateOnly: occurredday.IsStatedDay(a.out.Company.LastActivityPrecision),
+			}
 			if owner := a.out.Company.OwnerId; owner != nil {
 				heading.owner = new(ids.UUID(*owner))
 			}

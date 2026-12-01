@@ -28,8 +28,8 @@ import (
 
 // importRunSeedSQL opens a running CSV import, the run every write of an import
 // job is marked with.
-const importRunSeedSQL = `INSERT INTO import_run (id, connector, status, source_ref, source, captured_by)
-	VALUES ($1, 'csv', 'running', 'deals.csv', 'upload', 'human:test')`
+const importRunSeedSQL = `INSERT INTO import_run (id, connector, status, source_ref, captured_by)
+	VALUES ($1, 'csv', 'running', 'deals.csv', 'human:test')`
 
 // importer is the context the import job writes under: a member allowed to
 // import, with every write marked as landed by one run.
@@ -37,7 +37,7 @@ func (f *stageCohortFixture) importer(t *testing.T) context.Context {
 	t.Helper()
 	run := f.env.seedID(t, importRunSeedSQL)
 	all := principal.ObjectGrant{Read: true, Create: true, Update: true, Delete: true}
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), f.env.WS), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + f.env.Rep1.String(), UserID: f.env.Rep1, SeatType: principal.SeatFull,
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{

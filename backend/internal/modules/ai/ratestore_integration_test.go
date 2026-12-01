@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type rateEnv struct {
@@ -62,10 +61,10 @@ func (e *rateEnv) seedWorkspace(ctx context.Context, t *testing.T) (ids.UUID, co
 	t.Helper()
 	ws := ids.NewV7()
 	if _, err := e.owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
-	return ws, principal.WithWorkspaceID(context.Background(), ws)
+	return ws, withTestCompany(context.Background())
 }
 
 // insertRate seeds one ai_model_rate row directly on the owner

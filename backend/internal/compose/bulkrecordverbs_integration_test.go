@@ -31,7 +31,7 @@ import (
 // seedBulkTag coins a tag through the tag writer.
 func seedBulkTag(t *testing.T, e *integration.Env) ids.TagID {
 	t.Helper()
-	tag, err := collections.NewStore(e.DB()).CreateTag(e.Admin(), "Bulk tag "+ids.NewV7().String()[:8], nil, nil)
+	tag, err := collections.NewStore(e.DB()).CreateTag(e.Admin(), "Bulk tag "+ids.NewV7().String()[24:], nil, nil)
 	if err != nil {
 		t.Fatalf("seeding a tag: %v", err)
 	}
@@ -326,7 +326,7 @@ func seedBulkLeads(t *testing.T, e *integration.Env, owner ids.UUID, n int) []cr
 	t.Helper()
 	items := make([]crmcontracts.BulkItem, 0, n)
 	for i := range n {
-		name := fmt.Sprintf("Bulk Lead %d %s", i, ids.NewV7().String()[:8])
+		name := fmt.Sprintf("Bulk Lead %d %s", i, ids.NewV7().String()[24:])
 		ownerID := ids.From[ids.UserKind](owner)
 		created, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: &name, OwnerID: &ownerID, Source: "manual"})
 		if err != nil {
@@ -342,7 +342,7 @@ func seedBulkLeads(t *testing.T, e *integration.Env, owner ids.UUID, n int) []cr
 func TestABulkChangeOverAnUnnamedLeadLabelsItByItsAddress(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	email := "unnamed-" + ids.NewV7().String()[:8] + "@example.com"
+	email := "unnamed-" + ids.NewV7().String()[24:] + "@example.com"
 	ownerID := ids.From[ids.UserKind](e.Rep1)
 	unnamed, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{Email: &email, OwnerID: &ownerID, Source: "manual"})
 	if err != nil {

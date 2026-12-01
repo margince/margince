@@ -124,8 +124,16 @@ parse_test_dsn() {
 # there is no second admin connection path that could point elsewhere. The
 # maintenance `postgres` db is the target: CREATE/DROP DATABASE never runs
 # inside the database being dropped. Runs from the repo root, like build_template.
+run_test_migrate() {
+  if [[ -n "${MARGINCE_MIGRATE_BIN:-}" ]]; then
+    "$MARGINCE_MIGRATE_BIN" "$@"
+  else
+    go run ./cmd/migrate "$@"
+  fi
+}
+
 db_admin() {
-  ( cd backend && MARGINCE_OWNER_DSN="${O_PREFIX}/postgres${O_QUERY:+?$O_QUERY}" go run ./cmd/migrate "$@" )
+  ( cd backend && MARGINCE_OWNER_DSN="${O_PREFIX}/postgres${O_QUERY:+?$O_QUERY}" run_test_migrate "$@" )
 }
 
 # ---------------------------------------------------------------------------
@@ -304,7 +312,7 @@ migrate_template() {
   # front of the summary this classifies on and report a template at head as
   # behind. Left alone it goes to the terminal, which is where a real failure
   # belongs anyway.
-  out="$( cd backend && MARGINCE_OWNER_DSN="$(owner_clone_dsn "$TEMPLATE_NAME")" go run ./cmd/migrate up )" || rc=$?
+  out="$( cd backend && MARGINCE_OWNER_DSN="$(owner_clone_dsn "$TEMPLATE_NAME")" run_test_migrate up )" || rc=$?
   if (( rc != 0 )); then
     return "$rc"
   fi
@@ -561,5 +569,5 @@ run_integration_packages() {
 # The migrator holds the composed set; test packages receive that exact source manifest.
 prepare_test_extension_manifest() {
   export MARGINCE_TEST_EXTENSION_MANIFEST="$1/extension-migrations.json"
-  (cd backend && go run ./cmd/migrate extension-manifest) > "$MARGINCE_TEST_EXTENSION_MANIFEST"
+  (cd backend && run_test_migrate extension-manifest) > "$MARGINCE_TEST_EXTENSION_MANIFEST"
 }

@@ -68,11 +68,11 @@ func (e env) note(t *testing.T) ids.UUID {
 
 func (e env) saveLine(t *testing.T, record generatedsummary.StandingRecord, text string, evidence ...ids.UUID) {
 	t.Helper()
-	e.inTx(t, func(tx pgx.Tx) error {
-		return generatedsummary.SaveStandingLineTx(e.ctx, tx, record, generatedsummary.StandingLine{
-			Text: text, Evidence: evidence, Language: "en", Fingerprint: text, WrittenAt: writtenAt,
-		})
-	})
+	if err := generatedsummary.SaveStandingLine(e.ctx, e.pool, record, generatedsummary.StandingLine{
+		Text: text, Evidence: evidence, Language: "en", Fingerprint: text, WrittenAt: writtenAt,
+	}, reads(text)); err != nil {
+		t.Fatalf("saving the line %q: %v", text, err)
+	}
 }
 
 func (e env) line(t *testing.T, record generatedsummary.StandingRecord) *generatedsummary.StandingLine {

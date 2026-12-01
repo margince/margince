@@ -177,7 +177,7 @@ func TestAColleaguesMeetingWithOutsideGuestsIsFiledOnGuestsWhoArriveLater(t *tes
 		lateGuestEvent("cancelled", "cancelled", held, lateGuestOrganizer,
 			ownerEntry("accepted"), guestEntry(lateGuests[0], "accepted")),
 	})
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	if err := env.registry.SyncOnce(wsCtx, connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}
@@ -187,7 +187,7 @@ func TestAColleaguesMeetingWithOutsideGuestsIsFiledOnGuestsWhoArriveLater(t *tes
 	}
 	var meeting ids.UUID
 	var occurred time.Time
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT id, occurred_at FROM activity
 			 WHERE source_system = 'gcal' AND source_id = 'kickoff' AND kind = 'meeting'`).Scan(&meeting, &occurred)

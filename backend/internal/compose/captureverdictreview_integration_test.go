@@ -28,7 +28,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // The accept branch: a human says yes, and the records capture withheld are
@@ -129,7 +128,7 @@ func TestEditingTheCapturedMessageDoesNotCancelItsWaitingReview(t *testing.T) {
 // trigger, so the row bumps the way any writer would bump it.
 func editCapturedSubject(t *testing.T, e *integration.Env, activityID ids.UUID, subject string) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET subject = $2 WHERE id = $1`, activityID, subject)
 		return err
@@ -142,7 +141,7 @@ func editCapturedSubject(t *testing.T, e *integration.Env, activityID ids.UUID, 
 func activityVersion(t *testing.T, e *integration.Env, activityID ids.UUID) int64 {
 	t.Helper()
 	var v int64
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT version FROM activity WHERE id = $1`, activityID).Scan(&v)
 	})
@@ -156,7 +155,7 @@ func activityVersion(t *testing.T, e *integration.Env, activityID ids.UUID) int6
 // judgement leaves it in, without spending two scripted model calls to get there.
 func retireToUnsure(t *testing.T, e *integration.Env, id ids.UUID) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty
 			   SET status = 'unsure', resolved_at = now(), next_attempt_at = NULL
@@ -171,7 +170,7 @@ func retireToUnsure(t *testing.T, e *integration.Env, id ids.UUID) {
 func stagedProposalID(t *testing.T, e *integration.Env, dispositionID ids.UUID) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT proposal_id FROM capture_pending_counterparty WHERE id = $1`, dispositionID).Scan(&id)
 	})
@@ -193,7 +192,7 @@ func TestAnExhaustedDispositionIsRetiredRatherThanStranded(t *testing.T) {
 	spendAttempts(t, e, dispositionID, capture.PendingMaxAttempts)
 
 	engine := NewCounterpartyVerdictEngine(e.Pool, &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN}, CaptureConfig{}, slog.Default())
-	if err := engine.ReconcileLedgerWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if err := engine.ReconcileLedgerWorkspace(context.Background()); err != nil {
 		t.Fatalf("reconciling the ledger: %v", err)
 	}
 
@@ -201,7 +200,7 @@ func TestAnExhaustedDispositionIsRetiredRatherThanStranded(t *testing.T) {
 		t.Fatalf("exhausted disposition = %q, want unsure — exhaustion must be terminal, not a dead end", got)
 	}
 	// And having reached `unsure`, it is now something a human can be offered.
-	if err := engine.StageReviewsWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.StageReviewsWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("staging reviews: %v", err)
 	}
 	if n := countIn(t, e, `SELECT count(*) FROM approval WHERE kind = 'capture_counterparty'`); n != 0 {
@@ -231,7 +230,7 @@ func TestADeclinedReviewClosesTheDispositionInsteadOfReasking(t *testing.T) {
 		t.Fatalf("declining the proposal: %v", err)
 	}
 
-	if err := engine.ReconcileLedgerWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if err := engine.ReconcileLedgerWorkspace(context.Background()); err != nil {
 		t.Fatalf("reconciling the ledger: %v", err)
 	}
 	if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusRejected {
@@ -254,7 +253,7 @@ func TestADeclinedReviewClosesTheDispositionInsteadOfReasking(t *testing.T) {
 // spendAttempts drives a row to the attempt bound without running the model.
 func spendAttempts(t *testing.T, e *integration.Env, id ids.UUID, attempts int) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE capture_pending_counterparty SET attempts = $2 WHERE id = $1`, id, attempts)
 		return err
@@ -284,7 +283,7 @@ func TestAnUnansweredReviewAgesOutAndTakesItsOfferWithIt(t *testing.T) {
 
 	// A window still open changes nothing: the question is young, and a
 	// workspace that took a weekend off must not lose it.
-	if err := engine.AgeOutStaleReviewsWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.UnsureReviewWindow); err != nil {
+	if err := engine.AgeOutStaleReviewsWorkspace(context.Background(), capture.UnsureReviewWindow); err != nil {
 		t.Fatalf("ageing out reviews: %v", err)
 	}
 	if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusUnsure {
@@ -292,7 +291,7 @@ func TestAnUnansweredReviewAgesOutAndTakesItsOfferWithIt(t *testing.T) {
 	}
 
 	// Now close the window by backdating when the row became `unsure`.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty
 			   SET resolved_at = now() - interval '31 days' WHERE id = $1`, dispositionID)
@@ -300,7 +299,7 @@ func TestAnUnansweredReviewAgesOutAndTakesItsOfferWithIt(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("backdating the review: %v", err)
 	}
-	if err := engine.AgeOutStaleReviewsWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.UnsureReviewWindow); err != nil {
+	if err := engine.AgeOutStaleReviewsWorkspace(context.Background(), capture.UnsureReviewWindow); err != nil {
 		t.Fatalf("ageing out reviews: %v", err)
 	}
 
@@ -343,7 +342,7 @@ func TestAgeingOutLosesToAHumanWhoDecidedFirst(t *testing.T) {
 		t.Fatalf("staging reviews: %v", err)
 	}
 	approvalID := stagedProposalID(t, e, dispositionID)
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty
 			   SET resolved_at = now() - interval '31 days' WHERE id = $1`, dispositionID)
@@ -357,7 +356,7 @@ func TestAgeingOutLosesToAHumanWhoDecidedFirst(t *testing.T) {
 		ids.From[ids.ApprovalKind](approvalID), true, nil); err != nil {
 		t.Fatalf("approving the proposal: %v", err)
 	}
-	if err := engine.AgeOutStaleReviewsWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.UnsureReviewWindow); err != nil {
+	if err := engine.AgeOutStaleReviewsWorkspace(context.Background(), capture.UnsureReviewWindow); err != nil {
 		t.Fatalf("ageing out reviews: %v", err)
 	}
 
@@ -402,7 +401,7 @@ func TestASenderQuestionWhoseMailboxOwnerLeftIsStagedForNobody(t *testing.T) {
 
 func assertSenderReviewCount(t *testing.T, e *integration.Env, owner ids.UUID, want int) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		owners, err := capturehealth.OwnerReviews(e.Admin(), tx)
 		if err != nil {
 			return err

@@ -47,14 +47,13 @@ type aiBudgetResumeWorker struct {
 }
 
 func (w *aiBudgetResumeWorker) Work(ctx context.Context, _ *river.Job[AIBudgetResumeArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.resumeWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.resumeWorkspace))
 }
 
 func (w *aiBudgetResumeWorker) resumeWorkspace(ctx context.Context, workspace ids.UUID) error {
-	ctx = principal.WithWorkspaceID(ctx, workspace)
 	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: "system:ai-budget-resume"})
 	db := InstallationDB(w.pool)
-	total, err := NewSeatBudget(w.pool).MonthlyTokenBudget(ctx, ids.From[ids.WorkspaceKind](workspace))
+	total, err := NewSeatBudget(w.pool).MonthlyTokenBudget(ctx)
 	if err != nil {
 		return err
 	}
@@ -75,13 +74,13 @@ func (w *aiBudgetResumeWorker) resumeWorkspace(ctx context.Context, workspace id
 		if err := resumeSiteReadAuthority(ctx, tx, users, read); err != nil {
 			return false, err
 		}
-		return runner.ResumeScheduledTx(ctx, tx, "site_deep_read", "site_read_id", read.ID, workspace)
+		return runner.ResumeScheduledTx(ctx, tx, "site_deep_read", "site_read_id", read.ID)
 	})
 	scanErr := companyscan.ResumeBudgetScans(ctx, db, func(ctx context.Context, tx pgx.Tx, id, requester, company ids.UUID) (bool, error) {
 		if err := resumeCompanyAuthority(ctx, tx, users, requester, id, company); err != nil {
 			return false, err
 		}
-		return runner.ResumeScheduledTx(ctx, tx, "account_scan", "scan_id", id, workspace)
+		return runner.ResumeScheduledTx(ctx, tx, "account_scan", "scan_id", id)
 	})
 	voice := ai.NewVoiceStore(db)
 	voiceErr := voice.ResumeBudgetBuilds(ctx, func(ctx context.Context, tx pgx.Tx, build ai.VoiceBuild) (bool, error) {
@@ -98,11 +97,11 @@ func (w *aiBudgetResumeWorker) resumeWorkspace(ctx context.Context, workspace id
 		if _, err := voice.GetProfile(userCtx, build.ProfileID); err != nil {
 			return false, err
 		}
-		inserted, err := runner.EnqueueTxUnique(ctx, tx, VoiceBuildArgs{Workspace: workspace, ProfileID: build.ProfileID.String(), BuildID: build.ID.String(), RequestedBy: build.RequestedBy.String()}, voiceBuildInsertOpts())
+		inserted, err := runner.EnqueueTxUnique(ctx, tx, VoiceBuildArgs{ProfileID: build.ProfileID.String(), BuildID: build.ID.String(), RequestedBy: build.RequestedBy.String()}, voiceBuildInsertOpts())
 		if err != nil || inserted {
 			return inserted, err
 		}
-		return runner.ResumeScheduledTx(ctx, tx, "voice_build", "build_id", build.ID, workspace)
+		return runner.ResumeScheduledTx(ctx, tx, "voice_build", "build_id", build.ID)
 	})
 	return errors.Join(siteErr, scanErr, voiceErr)
 }

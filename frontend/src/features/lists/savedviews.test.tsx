@@ -15,13 +15,18 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListQuery } from "../../components/listquery";
 import { LocaleProvider } from "../../i18n";
+import {
+  emptyPage,
+  ListTableHarness,
+  render as renderList,
+} from "../../testing/listquery.testkit";
 import { meFixture } from "../../testing/mefixture";
 import {
-  listStateOf,
   SavedViewsFailure,
   SaveViewAction,
   useSavedViewTabs,
 } from "./savedviews";
+import { listStateOf } from "./savedviews.state";
 
 afterEach(cleanup);
 
@@ -175,10 +180,17 @@ describe("saved views", () => {
       vi.fn(async () =>
         jsonResponse({
           data: [
+            {
+              id: "v-1",
+              owner_id: "u-1",
+              resource: "companies",
+              name: "Readable",
+              version: 1,
+              query: { list: { q: "", sort: "", filters: {} } },
+            },
             // A row from an older build, or one written by hand: required by
-            // the contract, absent here. A tab that lights up and restores
-            // nothing is worse than no tab, and reading it must not take the
-            // whole list screen down with it.
+            // the contract, absent here. A tab that restores nothing is worse
+            // than no tab. Reading it must not take the list screen down.
             {
               id: "v-2",
               owner_id: "u-1",
@@ -200,8 +212,10 @@ describe("saved views", () => {
       ),
     );
     wrap(<Tabs />);
-    await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
-    expect(screen.queryByRole("listitem")).toBeNull();
+    // The readable row comes from the same response, so once it draws the
+    // malformed rows have been read as well.
+    await screen.findByText(/^Readable\|/);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 
   it("reads an unreadable row as absent rather than throwing", () => {
@@ -409,5 +423,97 @@ describe("saved views", () => {
         { name: "Save view" },
       ),
     ).toBeNull();
+  });
+});
+
+/** The contacts rail as a list screen draws it, from the reader's views. */
+function ContactsRail() {
+  const tabs = useSavedViewTabs("contacts");
+  return (
+    <ListTableHarness
+      fetchPage={async () => emptyPage()}
+      views={[{ label: "list.viewAll" }]}
+      dataViews={tabs}
+    />
+  );
+}
+
+describe("a view built in Filters and views, on its list's rail", () => {
+  const berlin = { and: [{ field: "city", op: "eq", value: "Berlin" }] };
+  const views = [
+    {
+      id: "v-both",
+      owner_id: "u-1",
+      resource: "contacts",
+      name: "Both",
+      version: 1,
+      query: { filter: berlin, list: { sort: "full_name" } },
+    },
+    {
+      id: "v-vip",
+      owner_id: "u-1",
+      resource: "contacts",
+      name: "VIP in Berlin",
+      version: 2,
+      query: { filter: berlin },
+    },
+  ];
+
+  it("is a tab that opens the view there, and a view holding list state too opens wherever it is pressed: in the builder", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: views,
+          page: { next_cursor: null, has_more: false },
+        }),
+      ),
+    );
+    renderList(<ContactsRail />);
+
+    const link = await screen.findByRole("link", {
+      name: "VIP in Berlin, opens in Filters and views",
+    });
+    expect(
+      link.getAttribute("href")?.endsWith("#/filters/contacts/v-vip"),
+    ).toBe(true);
+    expect(link.hasAttribute("aria-pressed")).toBe(false);
+    const both = screen.getByRole("link", {
+      name: "Both, opens in Filters and views",
+    });
+    expect(
+      both.getAttribute("href")?.endsWith("#/filters/contacts/v-both"),
+    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "Both" })).toBeNull();
+  });
+
+  it("leaves a view out of the rail when its filter holds an operator this build does not know", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          data: [
+            ...views,
+            {
+              id: "v-old",
+              owner_id: "u-1",
+              resource: "contacts",
+              name: "Saved by an older build",
+              version: 1,
+              query: {
+                filter: { and: [{ field: "city", op: "like", value: "Ber" }] },
+              },
+            },
+          ],
+          page: { next_cursor: null, has_more: false },
+        }),
+      ),
+    );
+    renderList(<ContactsRail />);
+
+    await screen.findByRole("link", {
+      name: "VIP in Berlin, opens in Filters and views",
+    });
+    expect(screen.queryByText("Saved by an older build")).toBeNull();
   });
 });

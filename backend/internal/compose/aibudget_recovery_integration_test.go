@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -222,7 +221,7 @@ func setRecoveryAllowance(t *testing.T, e *integration.Env, tokens int64) {
 func TestAnAgentStepTheRouterDeclinedReachesTheRunnerAsItsReason(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	ctx := principal.WithWorkspaceID(t.Context(), e.WS)
+	ctx := t.Context()
 	meter := ai.NewMeter(InstallationDB(e.Pool))
 	if err := meter.Record(ctx, ai.Usage{Task: ai.TaskAgentLoop, Tier: ai.TierCheapCloud, TokensIn: 10}); err != nil {
 		t.Fatalf("spending the allowance: %v", err)

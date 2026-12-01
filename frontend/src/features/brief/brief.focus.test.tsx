@@ -17,6 +17,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { Triage } from "./brief.focus";
+import { stubTaskReads, triageOf } from "./brief.triage.testkit";
 
 afterEach(cleanup);
 
@@ -33,63 +34,18 @@ function stubReader() {
   });
 }
 
-/** The day's cards with the one at `at` in hand. */
-function triageOf(
-  rows: WorklistItem[],
-  at: number,
-  onChoose: (item: WorklistItem) => void = () => {},
-) {
-  return (
-    <StoryProviders>
-      <Triage
-        rows={rows}
-        at={at}
-        lead={rows[at]}
-        onChoose={onChoose}
-        onOpenEmail={() => {}}
-      />
-    </StoryProviders>
-  );
-}
-
 function showLead(
   lead: WorklistItem,
   taskType: TaskType,
   writeTo: WriteTo | null = null,
   replyChannel: "email" | "call" | null = null,
 ) {
-  installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }, { roles: ["rep"] }),
-    "GET /activities/task-1": () =>
-      jsonResponse({
-        id: "task-1",
-        kind: "task",
-        subject: LEAD.title,
-        occurred_at: "2026-09-08T09:00:00Z",
-        is_done: false,
-        task_type: taskType,
-        reply_channel: replyChannel,
-        source_activity_id: "call-1",
-        links: [{ entity_type: "contact", entity_id: "c-1" }],
-        // Only a mail task names a target; a call finds its contact by link.
-        ...(taskType === "reach_out" || taskType === "reply"
-          ? { email_target: { entity_type: "contact", entity_id: "c-1" } }
-          : {}),
-      }),
-    "GET /activities/call-1": () =>
-      jsonResponse({
-        id: "call-1",
-        kind: "call",
-        content_state: "available",
-        occurred_at: "2026-09-08T08:00:00Z",
-      }),
-    "GET /contacts/c-1": () =>
-      jsonResponse({
-        id: "c-1",
-        full_name: "Alice Brandt",
-        primary_email: "alice@example.com",
-        phones: [{ id: "ph-1", phone: "+491517654321", is_primary: true }],
-      }),
+  stubTaskReads({
+    taskId: "task-1",
+    title: LEAD.title,
+    contactId: "c-1",
+    taskType,
+    replyChannel,
   });
   render(
     <StoryProviders>
@@ -335,7 +291,7 @@ it("a task lead draws Done only once the read that weighs it has landed", async 
         landContact = land;
       }),
   });
-  render(triageOf([LEAD], 0));
+  render(triageOf([LEAD], LEAD));
   const card = within(await screen.findByRole("article"));
   const done = () => card.queryByRole("button", { name: en["tasks.complete"] });
   expect(done()).toBeNull();
@@ -368,10 +324,10 @@ it("Next task opens the following card, wraps past the last, and is absent alone
   const second = taskRow("task-2", "Send the sheet");
   stubReader();
   const chosen = vi.fn();
-  const triage = (rows: WorklistItem[], at: number) =>
-    triageOf(rows, at, chosen);
+  const triage = (rows: WorklistItem[], lead: WorklistItem) =>
+    triageOf(rows, lead, chosen);
   const user = userEvent.setup();
-  const view = render(triage([LEAD, second], 0));
+  const view = render(triage([LEAD, second], LEAD));
   const next = () =>
     screen.getByRole("button", { name: en["brief.focus.next"] });
 
@@ -380,11 +336,11 @@ it("Next task opens the following card, wraps past the last, and is absent alone
   await user.click(next());
   expect(chosen).toHaveBeenLastCalledWith(second);
 
-  view.rerender(triage([LEAD, second], 1));
+  view.rerender(triage([LEAD, second], second));
   await user.click(next());
   expect(chosen).toHaveBeenLastCalledWith(LEAD);
 
-  view.rerender(triage([LEAD], 0));
+  view.rerender(triage([LEAD], LEAD));
   expect(
     screen.queryByRole("button", { name: en["brief.focus.next"] }),
   ).toBeNull();
@@ -420,7 +376,7 @@ it("a card done from its own tick hands focus to the card that takes its place",
   stubReader();
   const second = taskRow("task-2", "Send the sheet");
   const third = taskRow("task-3", "Book the venue");
-  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
+  const triage = (rows: WorklistItem[]) => triageOf(rows, LEAD);
   const view = render(triage([LEAD, second, third]));
   screen.getByRole("button", { name: /^Mark done: Send the sheet/ }).focus();
 
@@ -436,7 +392,7 @@ it("a card done from its own tick hands focus to the card that takes its place",
 it("a card that leaves while focus is elsewhere moves no focus", () => {
   stubReader();
   const second = taskRow("task-2", "Send the sheet");
-  const triage = (rows: WorklistItem[]) => triageOf(rows, 0);
+  const triage = (rows: WorklistItem[]) => triageOf(rows, LEAD);
   const view = render(triage([LEAD, second]));
 
   view.rerender(triage([LEAD]));

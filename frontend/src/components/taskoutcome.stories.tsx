@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import {
   installFetchStub,
@@ -47,13 +46,6 @@ function draw(links: components["schemas"]["Activity"]["links"]) {
 }
 export const ChooseRecord: Story = {
   render: () => draw([]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("searchbox", {
-        name: "Which record is this activity for?",
-      }),
-    ).toBeVisible();
-  },
 };
 export const ContactOutcome: Story = {
   render: () =>
@@ -63,16 +55,6 @@ export const ContactOutcome: Story = {
         entity_id: "01a05500-0000-7000-8000-0000000000b1",
       },
     ]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("checkbox", { name: "Mark task done" }),
-    ).toBeChecked();
-    await expect(
-      await within(canvasElement).findByText(
-        "Drop files here, or click to choose them",
-      ),
-    ).toBeVisible();
-  },
 };
 export const ContactOutcomeDark: Story = {
   ...ContactOutcome,

@@ -109,9 +109,11 @@ export const Refused: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the field errors appear after Invite is pressed on an empty form.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /invite/i }),
     );
+    await canvas.findAllByRole("alert");
   },
 };

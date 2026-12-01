@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "07e742550f2bbb45e9626507ef27737c1f3dbf60d0ff130dbe5a2e8c8d62fbd6"
+const jobContractHash = "733f90b5447f761fe2010ea7d984fe8299533db2a5193f3f8e5d863c49abff24"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -43,11 +43,13 @@ func (CaptureClassifyArgs) declaredJobType(CaptureClassifyArgs)                 
 func (ConfidentialityVerdictArgs) declaredJobType(ConfidentialityVerdictArgs)         {}
 func (CounterpartyVerdictArgs) declaredJobType(CounterpartyVerdictArgs)               {}
 func (CaptureEnrichArgs) declaredJobType(CaptureEnrichArgs)                           {}
+func (CaptureHistoryNarrowingArgs) declaredJobType(CaptureHistoryNarrowingArgs)       {}
 func (CapturePartSlimArgs) declaredJobType(CapturePartSlimArgs)                       {}
 func (CaptureSyncArgs) declaredJobType(CaptureSyncArgs)                               {}
 func (CaptureTraceSweepArgs) declaredJobType(CaptureTraceSweepArgs)                   {}
 func (CapturedDealRefileArgs) declaredJobType(CapturedDealRefileArgs)                 {}
 func (CapturedDealRefileSweepArgs) declaredJobType(CapturedDealRefileSweepArgs)       {}
+func (ChatClarificationSweepArgs) declaredJobType(ChatClarificationSweepArgs)         {}
 func (ChatLinkFlushArgs) declaredJobType(ChatLinkFlushArgs)                           {}
 func (ChatPullArgs) declaredJobType(ChatPullArgs)                                     {}
 func (ChatPullSweepArgs) declaredJobType(ChatPullSweepArgs)                           {}
@@ -133,6 +135,9 @@ func (VoiceBuildRetryArgs) declaredJobType(VoiceBuildRetryArgs)                 
 func (WaitingHorizonRefreshArgs) declaredJobType(WaitingHorizonRefreshArgs)           {}
 func (WebhookRetryArgs) declaredJobType(WebhookRetryArgs)                             {}
 func (WeeklyReviewGenerateArgs) declaredJobType(WeeklyReviewGenerateArgs)             {}
+func (WhatsAppIngestArgs) declaredJobType(WhatsAppIngestArgs)                         {}
+func (ZaloOAIngestArgs) declaredJobType(ZaloOAIngestArgs)                             {}
+func (ZaloTokenRenewArgs) declaredJobType(ZaloTokenRenewArgs)                         {}
 
 // addDeclaredWorker is the sanctioned registration path. Its type parameter
 // is constrained to the declared set, so a kind absent from api/jobs.yaml
@@ -160,8 +165,10 @@ var (
 	_ jobs.FleetWide = ConfidentialityVerdictArgs{}
 	_ jobs.FleetWide = CounterpartyVerdictArgs{}
 	_ jobs.FleetWide = CaptureEnrichArgs{}
+	_ jobs.FleetWide = CaptureHistoryNarrowingArgs{}
 	_ jobs.FleetWide = CaptureTraceSweepArgs{}
 	_ jobs.FleetWide = CapturedDealRefileSweepArgs{}
+	_ jobs.FleetWide = ChatClarificationSweepArgs{}
 	_ jobs.FleetWide = ChatPullSweepArgs{}
 	_ jobs.FleetWide = CloseDateSweepArgs{}
 	_ jobs.FleetWide = CompanyNamePromotionArgs{}
@@ -204,43 +211,5 @@ var (
 	_ jobs.FleetWide = TranscriptAudienceSweepArgs{}
 	_ jobs.FleetWide = VoiceBuildRetryArgs{}
 	_ jobs.FleetWide = WeeklyReviewGenerateArgs{}
-)
-
-// The declared tenant-scoped kinds: each says which workspace it is for
-// in its own args.
-var (
-	_ jobs.WorkspaceScoped = AccountScanArgs{}
-	_ jobs.WorkspaceScoped = ApprovalOwnerNoticeArgs{}
-	_ jobs.WorkspaceScoped = AssuranceDealRescanArgs{}
-	_ jobs.WorkspaceScoped = AssuranceRunArgs{}
-	_ jobs.WorkspaceScoped = CaptureBackfillArgs{}
-	_ jobs.WorkspaceScoped = CaptureSyncArgs{}
-	_ jobs.WorkspaceScoped = CapturedDealRefileArgs{}
-	_ jobs.WorkspaceScoped = ChatLinkFlushArgs{}
-	_ jobs.WorkspaceScoped = ChatPullArgs{}
-	_ jobs.WorkspaceScoped = CheckCompanyVatArgs{}
-	_ jobs.WorkspaceScoped = ScheduledSendArgs{}
-	_ jobs.WorkspaceScoped = SendEmailArgs{}
-	_ jobs.WorkspaceScoped = DocumentExtractArgs{}
-	_ jobs.WorkspaceScoped = FinanceSyncArgs{}
-	_ jobs.WorkspaceScoped = FxRateRefreshArgs{}
-	_ jobs.WorkspaceScoped = GeocodeCompanyArgs{}
-	_ jobs.WorkspaceScoped = GmailWatchRenewArgs{}
-	_ jobs.WorkspaceScoped = GraphWatchRenewArgs{}
-	_ jobs.WorkspaceScoped = ImportCommitArgs{}
-	_ jobs.WorkspaceScoped = ImportUndoArgs{}
-	_ jobs.WorkspaceScoped = ImportValidateArgs{}
-	_ jobs.WorkspaceScoped = KnowledgeIngestArgs{}
-	_ jobs.WorkspaceScoped = SendNotificationEmailArgs{}
-	_ jobs.WorkspaceScoped = ProviderRunSubmitArgs{}
-	_ jobs.WorkspaceScoped = SiteDeepReadArgs{}
-	_ jobs.WorkspaceScoped = StageEvidenceReadArgs{}
-	_ jobs.WorkspaceScoped = StageEvidenceRereadArgs{}
-	_ jobs.WorkspaceScoped = StandingLineCheckArgs{}
-	_ jobs.WorkspaceScoped = TechnicalEnrichCompanyArgs{}
-	_ jobs.WorkspaceScoped = TelegramIngestArgs{}
-	_ jobs.WorkspaceScoped = TelegramPollArgs{}
-	_ jobs.WorkspaceScoped = TranscriptProposeArgs{}
-	_ jobs.WorkspaceScoped = VCardIngestArgs{}
-	_ jobs.WorkspaceScoped = VoiceBuildArgs{}
+	_ jobs.FleetWide = ZaloTokenRenewArgs{}
 )

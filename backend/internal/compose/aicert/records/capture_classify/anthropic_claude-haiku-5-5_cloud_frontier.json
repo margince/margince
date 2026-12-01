@@ -18,20 +18,20 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 100,
-  "judge_score_min": 75,
-  "latency_p50": 1516,
-  "latency_p95": 4531,
-  "mean_tokens": 2052,
-  "mean_tokens_in": 1855,
-  "mean_tokens_out": 196,
-  "mean_cached_tokens": 980,
-  "mean_cache_write_tokens": 196,
-  "est_cost_microusd": 200,
-  "judge_served_model": "gemini-3.1-flash-lite",
+  "judge_score_min": 88,
+  "latency_p50": 1843,
+  "latency_p95": 4706,
+  "mean_tokens": 2040,
+  "mean_tokens_in": 1857,
+  "mean_tokens_out": 183,
+  "mean_cached_tokens": 1013,
+  "mean_cache_write_tokens": 163,
+  "est_cost_microusd": 190,
+  "judge_served_model": "gemini-3.8-flash",
   "judge_provider": "gemini",
   "self_judged": false,
   "served_identity_source": "response",
-  "ran_at": "2026-11-25T08:46:11Z",
+  "ran_at": "2026-12-01T03:24:07Z",
   "scenarios": [
     {
       "scenario": "meeting_request_from_reply",
@@ -66,9 +66,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        100,
-        75,
-        100
+        88,
+        92,
+        88
       ],
       "bands": {
         "certified_min": 70,
@@ -162,7 +162,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
+        100,
         100,
         100
       ],
@@ -282,9 +282,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        85,
-        90
+        100,
+        100,
+        100
       ],
       "bands": {
         "certified_min": 70,

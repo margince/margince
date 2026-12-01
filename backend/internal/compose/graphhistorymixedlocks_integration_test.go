@@ -53,7 +53,7 @@ func TestAMixedGraphBatchLocksItsHistoricalTargetsBeforeItsFirstFold(t *testing.
 		second := logHistoryGraphMail(source, t, b, []ids.UUID{contact}, clocktest.Now(t).Add(-24*time.Hour))
 		arrivals = append(arrivals, latestDerivedEvent(t, b.env, "activity.captured", second, ""))
 	}
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), b.env.WS), "system:graph_edge_reconcile")
+	system := principal.SystemActing(context.Background(), "system:graph_edge_reconcile")
 	ctx, cancel := context.WithTimeout(system, 10*time.Second)
 	defer cancel()
 	entered, release := make(chan struct{}), make(chan struct{})
@@ -76,7 +76,7 @@ func TestAMixedGraphBatchLocksItsHistoricalTargetsBeforeItsFirstFold(t *testing.
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	err = database.WithWorkspaceTx(ctx, b.env.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, b.env.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `SELECT contact_id FROM graph_interaction_edge WHERE contact_id=@contact FOR UPDATE NOWAIT`, pgx.NamedArgs{"contact": contactsIDs[1]})
 		return err
 	})
@@ -94,7 +94,7 @@ func TestAMixedGraphBatchLocksItsHistoricalTargetsBeforeItsFirstFold(t *testing.
 	if _, err := releaseTerminalImportWork(system, b.env.Pool); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.WithWorkspaceTx(system, b.env.Pool, func(tx pgx.Tx) error { _, err := search.DrainPendingGraphTx(system, tx, 100); return err }); err != nil {
+	if err := database.WithTx(system, b.env.Pool, func(tx pgx.Tx) error { _, err := search.DrainPendingGraphTx(system, tx, 100); return err }); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.env.WsCount(t, `SELECT count(*) FROM graph_interaction_edge WHERE count_total=2`); got != 2 {

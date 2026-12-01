@@ -86,7 +86,8 @@ func TestDoneRefusesADealTheBriefRowReportsAbove(t *testing.T) {
 	clock := func() time.Time { return at }
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	today := installationDay(t, e, at)
-	for i := range slippingScanLimit + 1 {
+	caps := laneScanCaps{slipping: 5}
+	for i := range caps.slipping + 1 {
 		id := e.SeedDeal(t, fmt.Sprintf("Swept %d", i), pipeline, stage, &e.Rep1)
 		e.WsExec(t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, id, today.AddDate(0, 0, -(10+i)).Format(time.DateOnly))
 	}
@@ -105,7 +106,7 @@ func TestDoneRefusesADealTheBriefRowReportsAbove(t *testing.T) {
 	}
 	// Past its close now, so it is at risk and sorts after every swept deal.
 	e.WsExec(t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, briefed, today.AddDate(0, 0, -1).Format(time.DateOnly))
-	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), clock)
+	svc := newAttentionServiceCapped(e.Pool, approvals.NewService(e.DB()), clock, caps)
 	asBrief := false
 	for cursor := ""; ; {
 		page, err := svc.Worklist(ctx, "mine", "", ids.Nil, 100, cursor)

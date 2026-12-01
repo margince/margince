@@ -989,7 +989,6 @@
 .palette-input input {
   flex: 1;
   border: 0;
-  outline: none;
   background: transparent;
   font: var(--fontBodyLarge);
 }

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -153,6 +154,7 @@ export const OperatorNotYetConnectedPhone: Story = {
 export const ConnectDialog: Story = {
   render: cardStory(OPERATOR, [unconnected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog is portalled and exists only once Connect is pressed
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", { name: /connect/i }),
@@ -289,14 +291,17 @@ export const OperatorValidating: Story = {
 export const DeleteDataDialog: Story = {
   render: cardStory(OPERATOR, [connected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog is portalled and exists only once its menu verb is pressed
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Delete provider data" }),
+      await screen.findByRole("button", {
+        name: englishCopy["provider.deleteData"],
+      }),
     );
     await screen.findByRole("dialog");
   },

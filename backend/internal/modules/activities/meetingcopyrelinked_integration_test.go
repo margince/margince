@@ -42,9 +42,9 @@ func TestAFoldedCopyCarriesAGuestsRelinkMark(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	system := principal.SystemActing(principal.WithWorkspaceID(ctx, e.ws), "system:meeting-fold")
+	system := principal.SystemActing(ctx, "system:meeting-fold")
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
-	if err := database.WithWorkspaceTx(system, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
 		return store.RetireMeetingCopyTx(system, tx, ids.From[ids.ActivityKind](duplicate), ids.From[ids.ActivityKind](survivor))
 	}); err != nil {
 		t.Fatalf("folding the copy: %v", err)
@@ -92,9 +92,9 @@ func TestAFoldedCopyCarriesItsCalendarToTheSurvivorsGuests(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	system := principal.SystemActing(principal.WithWorkspaceID(ctx, e.ws), "system:meeting-fold")
+	system := principal.SystemActing(ctx, "system:meeting-fold")
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
-	if err := database.WithWorkspaceTx(system, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
 		return store.RetireMeetingCopyTx(system, tx, ids.From[ids.ActivityKind](duplicate), ids.From[ids.ActivityKind](survivor))
 	}); err != nil {
 		t.Fatalf("folding the copy: %v", err)
@@ -133,9 +133,9 @@ func TestAFoldedCopyCarriesAnOlderGuestInLowercase(t *testing.T) {
 		return err
 	})
 
-	system := principal.SystemActing(principal.WithWorkspaceID(ctx, e.ws), "system:meeting-fold")
+	system := principal.SystemActing(ctx, "system:meeting-fold")
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
-	if err := database.WithWorkspaceTx(system, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
 		return store.RetireMeetingCopyTx(system, tx, ids.From[ids.ActivityKind](duplicate), ids.From[ids.ActivityKind](survivor))
 	}); err != nil {
 		t.Fatalf("folding the copy: %v", err)
@@ -155,10 +155,10 @@ func TestAFoldedCopyCarriesAnOlderGuestInLowercase(t *testing.T) {
 func TestACopyCarryReportsAFoldItCouldNotRun(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.ws), "system:meeting-fold")
+	ctx := principal.SystemActing(context.Background(), "system:meeting-fold")
 	stopped, stop := context.WithCancel(ctx)
 	stop()
-	err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		_, err := carryMissingParticipantsTx(stopped, tx, ids.New[ids.ActivityKind](), ids.New[ids.ActivityKind]())
 		return err
 	})

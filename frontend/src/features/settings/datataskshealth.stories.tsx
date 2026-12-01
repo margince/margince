@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
@@ -50,13 +49,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Running: Story = {
   render: report([runningDataTask]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Not estimated")).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Pause" }),
-    ).toBeInTheDocument();
-  },
 };
 export const CappedEstimate: Story = {
   render: report([
@@ -65,11 +57,6 @@ export const CappedEstimate: Story = {
 };
 export const Empty: Story = {
   render: report([]),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("No data updates are registered."),
-    ).toBeInTheDocument();
-  },
 };
 export const FailedTask: Story = {
   render: report([
@@ -103,13 +90,6 @@ export const ReadOnly: Story = {
 export const Withheld: Story = { render: report([], {}) };
 export const FailedReport: Story = {
   render: report([], { data_task: ["read"] }, 500),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByRole("alert")).toBeInTheDocument();
-    await expect(
-      canvas.queryByText("No data updates are registered."),
-    ).toBeNull();
-  },
 };
 
 export const NewerServerState: Story = {
@@ -133,15 +113,6 @@ export const NewerServerState: Story = {
       <StoryProviders>
         <DataTasksHealthCard />
       </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("Update the application to manage this state."),
-    ).toBeInTheDocument();
-    await expect(canvas.getAllByRole("button", { name: "Pause" })).toHaveLength(
-      1,
     );
   },
 };

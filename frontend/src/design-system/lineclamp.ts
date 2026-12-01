@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useLayoutEffect, useState } from "react";
+import { onFontsLoaded } from "./fontsloaded";
 
 /** Whether a box's text runs past its height, with a pixel of rounding slack. */
 export function hidesLines(box: Element): boolean {
@@ -25,14 +26,11 @@ export function useLineClamped(
     if (!box || open || !content) {
       return;
     }
-    let live = true;
-    const measure = () => {
-      if (live) setClipped(hidesLines(box));
-    };
+    const measure = () => setClipped(hidesLines(box));
     measure();
     // A late web font rewraps the text inside a box whose height the clamp
-    // holds, so no resize reports it. A rejection measures too.
-    document.fonts?.ready.then(measure, measure);
+    // holds, so no resize reports it.
+    const stopFonts = onFontsLoaded(measure);
     // A width change can start or stop the clipping. jsdom has no observer.
     const observer =
       typeof ResizeObserver === "undefined"
@@ -40,7 +38,7 @@ export function useLineClamped(
         : new ResizeObserver(measure);
     observer?.observe(box);
     return () => {
-      live = false;
+      stopFonts();
       observer?.disconnect();
     };
   }, [box, open, content]);

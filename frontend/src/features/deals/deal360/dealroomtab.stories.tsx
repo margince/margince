@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -229,10 +230,12 @@ export const ActiveDark: Story = {
 export const ManageRoom: Story = {
   render: () => wholeTab("live", true),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press and Closed is a press in it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Manage room" }),
     );
     await userEvent.click(await screen.findByRole("radio", { name: /Closed/ }));
+    await screen.findByRole("radio", { name: /Closed/, checked: true });
   },
 };
 
@@ -305,9 +308,10 @@ export const OpeningARoom: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the form opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Open a Deal Room",
+        name: englishCopy["room.create.open"],
       }),
     );
     await screen.findByRole("dialog");

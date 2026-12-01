@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import {
@@ -72,13 +72,16 @@ export const SeveralOpenDealsDark: Story = {
 export const ExplicitNone: Story = {
   ...SeveralOpenDeals,
   play: async ({ canvasElement }) => {
+    // state: the explicit no-deal choice is a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: en["log.dealNone"] }),
     );
-    await expect(
-      canvas.getByRole("button", { name: en["log.dealNone"] }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: en["log.dealNone"] }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
   },
 };
 export const ExplicitNoneDark: Story = {

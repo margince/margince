@@ -82,7 +82,7 @@ func (f taskClockFixture) fileAgentTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	locator := commitmentLocator(sourceID, claimKindOurs, "seat:"+f.e.AdminUser.String(), "1:send the pricing")
-	if err := database.WithWorkspaceTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
 		_, err := writeCommitmentTask(ctx, tx, f.e.Activities, f.e.Contacts, commitmentTask{
 			Extractor: transcriptProposalActor, Locator: locator, Summary: "Send the pricing", Body: "send the pricing",
 			SourceActivityID: sourceID, Links: f.links(), Assignee: f.e.AdminUser, Origin: activities.OriginAgent,
@@ -194,7 +194,7 @@ func TestTheDataTaskTakesATaskOutOfAStoredClockOnce(t *testing.T) {
 	f.stampOldRule(t, tasked)
 	ctx := principal.SystemActing(f.e.Admin(), "system:datatask-test")
 
-	task := taskActivityClocksDataTask()
+	task := ActivityClocksTask()
 	for i := range task.Steps {
 		task.Steps[i].Limit, task.Steps[i].MinLimit = 1, 1
 	}
@@ -205,7 +205,7 @@ func TestTheDataTaskTakesATaskOutOfAStoredClockOnce(t *testing.T) {
 	for table, id := range map[string]ids.UUID{"contact": f.contact, "company": f.company, "deal": f.deal, "project": f.project} {
 		before[table] = readClockRow(t, f.e, table, id)
 	}
-	runCtx := datatask.Acting(principal.WithWorkspaceID(context.Background(), f.e.WS), task.ID)
+	runCtx := datatask.Acting(context.Background(), task.ID)
 	f.assertNoTaskClocks(t, "after the run")
 	for _, step := range task.Steps {
 		in := datatask.BatchIn{Limit: 10}
@@ -239,10 +239,10 @@ func TestTheDataTaskLeavesAClockATaskSharesWithAMail(t *testing.T) {
 // assertNoTaskClocks holds the data task's selection empty on every table.
 func (f taskClockFixture) assertNoTaskClocks(t *testing.T, why string) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), f.e.WS)
+	ctx := context.Background()
 	for _, table := range []storekit.ClockTable{storekit.ClockContacts, storekit.ClockCompanies, storekit.ClockDeals, storekit.ClockProjects} {
 		var selected []ids.UUID
-		if err := database.WithWorkspaceTx(ctx, f.e.Pool, func(tx pgx.Tx) (err error) {
+		if err := database.WithTx(ctx, f.e.Pool, func(tx pgx.Tx) (err error) {
 			_, selected, err = storekit.ClockPage(ctx, tx, table, storekit.ClockNotFolded, ids.Nil, 1000)
 			return err
 		}); err != nil || len(selected) != 0 {
@@ -259,7 +259,7 @@ func TestTheDataTaskRollsItsClocksBackWithItsProgress(t *testing.T) {
 	f.stampOldRule(t, tasked)
 	ctx := principal.SystemActing(f.e.Admin(), "system:datatask-test")
 
-	task := taskActivityClocksDataTask()
+	task := ActivityClocksTask()
 	for i := range task.Steps {
 		original := task.Steps[i].Batch
 		task.Steps[i].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {

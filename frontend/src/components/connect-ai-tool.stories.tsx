@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -28,33 +29,44 @@ function story(connectorEnabled = true) {
 
 function choosing(...names: string[]) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: the plan is a choice the reader makes, which no arg sets
     const canvas = within(canvasElement);
     for (const name of names) {
       await userEvent.click(await canvas.findByRole("button", { name }));
     }
+    const [last] = names.slice(-1);
+    if (last === undefined) return;
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: last })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      ),
+    );
   };
 }
 
 // Picks the AI, then where it is used; the listbox opens in the page body.
 function picking(ai: string, place?: string, ...then: string[]) {
   return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: the picked AI and place are a choice the reader makes, which no arg sets
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const answers: [string, string | undefined][] = [
-      ["Which AI do you use?", ai],
-      ["Where do you use it?", place],
-    ];
+    const answers: [string, string][] = [["Which AI do you use?", ai]];
+    if (place !== undefined) answers.push(["Where do you use it?", place]);
     for (const [question, answer] of answers) {
-      if (answer !== undefined) {
-        await userEvent.click(
-          await canvas.findByRole("combobox", { name: question }),
-        );
-        await userEvent.click(
-          await body.findByRole("option", { name: answer }),
-        );
-      }
+      await userEvent.click(
+        await canvas.findByRole("combobox", { name: question }),
+      );
+      await userEvent.click(await body.findByRole("option", { name: answer }));
     }
     await choosing(...then)({ canvasElement });
+    const [question, answer] = answers.slice(-1)[0] ?? [];
+    if (then.length > 0 || question === undefined) return;
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("combobox", { name: question }),
+      ).toHaveTextContent(answer ?? ""),
+    );
   };
 }
 
@@ -83,11 +95,13 @@ export const Unavailable: Story = {
 export const PlacesOpen: Story = {
   render: story(),
   play: async ({ canvasElement }) => {
+    // state: the list opens only on a press of the place field
     await userEvent.click(
       await within(canvasElement).findByRole("combobox", {
-        name: "Where do you use it?",
+        name: englishCopy["aiAccess.connect.placeQuestion"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("listbox");
   },
 };
 

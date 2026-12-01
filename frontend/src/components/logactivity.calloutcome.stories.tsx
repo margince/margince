@@ -3,7 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import type { CallOutcome } from "../lib/activitybody";
 import { CallOutcomeField } from "./logactivity.calloutcome";
 
@@ -26,12 +27,13 @@ export const NoOutcomeYet: Story = { render: () => <Outcomes initial="" /> };
 export const Picked: Story = {
   render: () => <Outcomes initial="" />,
   play: async ({ canvasElement }) => {
+    // state: the pick is a press on an answer
     const canvas = within(canvasElement);
     const answer = await canvas.findByRole("radio", {
-      name: "Left a voicemail",
+      name: englishCopy["activity.callOutcome.voicemail"],
     });
     await userEvent.click(answer);
-    await expect(answer).toBeChecked();
+    await waitFor(() => expect(answer).toBeChecked());
   },
 };
 

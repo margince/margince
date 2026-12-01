@@ -37,7 +37,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -97,7 +96,7 @@ func TestVerdictRealCreatesTheCounterpartyCaptureWithheld(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindContact}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -138,7 +137,7 @@ func TestVerdictNoiseHidesNowAndRedactsOnlyAfterTheUndoWindow(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -160,7 +159,7 @@ func TestVerdictNoiseHidesNowAndRedactsOnlyAfterTheUndoWindow(t *testing.T) {
 	}
 
 	// A sweep inside the window must do nothing at all.
-	if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 		t.Fatalf("redaction sweep inside the window: %v", err)
 	}
 	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, activityID); n != 1 {
@@ -169,7 +168,7 @@ func TestVerdictNoiseHidesNowAndRedactsOnlyAfterTheUndoWindow(t *testing.T) {
 
 	// Age the disposition past the window rather than waiting seven days for it.
 	backdateArchive(t, e, activityID)
-	if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 		t.Fatalf("redaction sweep past the window: %v", err)
 	}
 	if n := countIn(t, e, `
@@ -205,7 +204,7 @@ func TestVerdictBelowTheFloorAbstainsAndAsksAHuman(t *testing.T) {
 		confidence: map[string]float64{dispositionID.String(): 0.4},
 	}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -230,7 +229,7 @@ func TestVerdictBelowTheFloorAbstainsAndAsksAHuman(t *testing.T) {
 	}
 
 	for range 2 {
-		if err := engine.StageReviewsWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := engine.StageReviewsWorkspace(context.Background(), 0); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -286,7 +285,7 @@ func queueMail(batch *pgx.Batch, id ids.UUID, from, subject string, bulkAttested
 // sendSeed runs a queued seed in one workspace transaction and one round trip.
 func sendSeed(t *testing.T, e *integration.Env, batch *pgx.Batch, what string) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.SendBatch(context.Background(), batch).Close()
 	})
 	if err != nil {
@@ -299,7 +298,7 @@ func sendSeed(t *testing.T, e *integration.Env, batch *pgx.Batch, what string) {
 func seedPendingDisposition(t *testing.T, e *integration.Env, email, domain string, activityID ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_pending_counterparty
 			  (id, email, domain, display_name, activity_id, owner_id, status, next_attempt_at)
@@ -316,7 +315,7 @@ func seedPendingDisposition(t *testing.T, e *integration.Env, email, domain stri
 func dispositionStatus(t *testing.T, e *integration.Env, id ids.UUID) string {
 	t.Helper()
 	var status string
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT status FROM capture_pending_counterparty WHERE id = $1`, id).Scan(&status)
 	})
@@ -329,7 +328,7 @@ func dispositionStatus(t *testing.T, e *integration.Env, id ids.UUID) string {
 func countIn(t *testing.T, e *integration.Env, query string, args ...any) int {
 	t.Helper()
 	var n int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), query, args...).Scan(&n)
 	})
 	if err != nil {
@@ -355,7 +354,7 @@ func TestEachSendersPromptContainsOnlyThatSendersText(t *testing.T) {
 
 	brain := &promptRecordingBrain{}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -457,7 +456,7 @@ func TestEachSenderIsJudgedOnItsOwnMessage(t *testing.T) {
 		},
 	}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -491,7 +490,7 @@ func rawCaptureRows(t *testing.T, e *integration.Env, activityID ids.UUID) int {
 // sweep actually reads.
 func backdateArchive(t *testing.T, e *integration.Env, id ids.UUID) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET archived_at = now() - $2::interval WHERE id = $1`,
 			id, (capture.NoiseUndoWindow + time.Hour).String())
@@ -519,7 +518,7 @@ func TestAnAddressErasedBeforeTheVerdictRecordsSuppressedNotReal(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindContact}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -537,7 +536,7 @@ func TestAnAddressErasedBeforeTheVerdictRecordsSuppressedNotReal(t *testing.T) {
 // an Art. 17 erasure leaves behind.
 func suppressAddress(t *testing.T, e *integration.Env, email string) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO erasure_suppression (kind, value_hash)
 			VALUES ('email', $1)`, storekit.SuppressionHash(t.Context(), email))
@@ -582,7 +581,7 @@ func TestOnlyTheContactKindCreatesAContact(t *testing.T) {
 			id := seedPendingDisposition(t, e, tc.email, "example", activity)
 			brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{id.String(): tc.kind}}
 			engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-			if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+			if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 				t.Fatalf("verdict pass: %v", err)
 			}
 
@@ -603,7 +602,7 @@ func TestOnlyTheContactKindCreatesAContact(t *testing.T) {
 			}
 			// The ledger records WHO wrote, not just what happened to the row.
 			var kind string
-			if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 				return tx.QueryRow(context.Background(),
 					`SELECT COALESCE(kind, '') FROM capture_pending_counterparty WHERE id = $1`, id).Scan(&kind)
 			}); err != nil {
@@ -640,7 +639,7 @@ func TestARoleMailboxIsSettledWithoutAskingTheModel(t *testing.T) {
 			id := seedPendingDisposition(t, e, address, "example", activity)
 			brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN}
 			engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-			if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+			if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 				t.Fatalf("verdict pass: %v", err)
 			}
 
@@ -648,7 +647,7 @@ func TestARoleMailboxIsSettledWithoutAskingTheModel(t *testing.T) {
 				t.Errorf("%d model calls for a role mailbox, want 0 — the address already answers", brain.calls)
 			}
 			var kind string
-			if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 				return tx.QueryRow(context.Background(),
 					`SELECT COALESCE(kind, '') FROM capture_pending_counterparty WHERE id = $1`, id).Scan(&kind)
 			}); err != nil {
@@ -692,7 +691,7 @@ func TestAnInstallationWithNoModelStillAnswersItsSenders(t *testing.T) {
 	role := seedCapturedMail(t, e, "billing@realco.example", "your invoice")
 	roleRow := seedPendingDisposition(t, e, "billing@realco.example", "realco.example", role)
 
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass with no model: %v", err)
 	}
 
@@ -721,7 +720,7 @@ func TestTheLedgerRecordsHowSureTheVerdictWas(t *testing.T) {
 		confidence: map[string]float64{dispositionID.String(): 0.91},
 	}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -744,7 +743,7 @@ func TestADeterministicAnswerRecordsNoConfidence(t *testing.T) {
 	dispositionID := seedPendingDisposition(t, e, "billing@realco.example", "realco.example", activityID)
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -776,7 +775,7 @@ func TestAWeakContactAnswerAsksAHumanWhileAWeakNoiseAnswerStands(t *testing.T) {
 			confidence: map[string]float64{dispositionID.String(): 0.75},
 		}
 		engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-		if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("verdict pass: %v", err)
 		}
 		if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusUnsure {
@@ -799,7 +798,7 @@ func TestAWeakContactAnswerAsksAHumanWhileAWeakNoiseAnswerStands(t *testing.T) {
 			confidence: map[string]float64{dispositionID.String(): 0.75},
 		}
 		engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-		if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("verdict pass: %v", err)
 		}
 		if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusNoise {
@@ -813,7 +812,7 @@ func TestAWeakContactAnswerAsksAHumanWhileAWeakNoiseAnswerStands(t *testing.T) {
 func dispositionConfidence(t *testing.T, e *integration.Env, id ids.UUID) *float64 {
 	t.Helper()
 	var confidence *float64
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT confidence FROM capture_pending_counterparty WHERE id = $1`, id).Scan(&confidence)
 	}); err != nil {

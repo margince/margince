@@ -19,10 +19,7 @@ const installationNameMigration = "core/1791994619_the_installation_carries_its_
 
 func seedInstallationName(ctx context.Context, t *testing.T, conn *pgx.Conn, name string) {
 	t.Helper()
-	if _, err := conn.Exec(ctx,
-		`INSERT INTO workspace (id) SELECT uuidv7() WHERE NOT EXISTS (SELECT 1 FROM workspace)`); err != nil {
-		t.Fatalf("seeding the workspace: %v", err)
-	}
+	legacyWorkspaceTable(t, conn, true)
 	if _, err := conn.Exec(ctx,
 		`INSERT INTO setting (key, value) VALUES ('installation.name', to_jsonb($1::text))`, name); err != nil {
 		t.Fatalf("seeding the configured name: %v", err)
@@ -172,10 +169,7 @@ func TestAFirstStoredNameIsAuditedFromTheDefault(t *testing.T) {
 	conn := connect(t, dsn)
 	headSchema(t, conn)
 	ctx := context.Background()
-	if _, err := conn.Exec(ctx,
-		`INSERT INTO workspace (id) SELECT uuidv7() WHERE NOT EXISTS (SELECT 1 FROM workspace)`); err != nil {
-		t.Fatalf("seeding the workspace: %v", err)
-	}
+	legacyWorkspaceTable(t, conn, true)
 	if _, err := conn.Exec(ctx, `
 		INSERT INTO company (display_name, source, captured_by, is_anchor)
 		VALUES ('Profile Name AG', 'manual', 'human:test', true)`); err != nil {

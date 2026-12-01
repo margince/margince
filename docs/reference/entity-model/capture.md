@@ -225,6 +225,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `history_baseline_set_at` | `timestamp with time zone` |  |  |
 | `history_baseline_set_by` | `text` |  |  |
 | `history_baseline_tz` | `text` |  |  |
+| `history_narrowing_held` | `boolean` |  |  |
 | `keys_by_provider` | `boolean`, default `false` | yes |  |
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
 | `mail_posture` | `text`, default `'classified'::text` | yes | What this mailbox asks of the mail it brings in. |
@@ -243,7 +244,6 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `user_id` | `uuid` |  | Points at `app_user.id`. |
 | `watch_expires_at` | `timestamp with time zone` |  | Push/delta subscription renewal deadline (Gmail Pub/Sub / Graph change-notification), or null. |
 | `watch_ref` | `text` |  |  |
-| `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 
 **Points at**
@@ -273,7 +273,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_connection_one_default_sender`: `unique, btree (user_id) WHERE default_sender`
 - `capture_connection_shared_mailbox`: `unique, btree (provider, lower(account_label)) WHERE (user_id IS NULL)`
 - `connector_connection_pkey`: `unique, btree (id)`
-- `idx_capture_connection`: `btree (provider, status) WHERE (archived_at IS NULL)`
+- `idx_capture_connection`: `btree (provider, status)`
 - `idx_capture_watch_renew`: `btree (watch_expires_at) WHERE ((watch_expires_at IS NOT NULL) AND (status = 'connected'))`
 
 **Triggers**
@@ -374,6 +374,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 **Rules**
 
 - `capture_freemail_domain_domain_check`: `CHECK (((domain = lower(domain)) AND (domain <> '')))`
+- `capture_freemail_domain_domain_one_spelling`: `CHECK (is_identifier_text(domain))`
 - `capture_freemail_domain_kind_check`: `CHECK ((kind = ANY (ARRAY['extra', 'never'])))`
 
 **Indexes**
@@ -388,13 +389,14 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_import
 
-15 columns · primary key `(id)` · referenced by 0 foreign keys
+16 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `activity_id` | `uuid` | yes | Points at `activity.id`. |
 | `bcc_only` | `boolean` |  |  |
+| `burst_id` | `uuid` |  |  |
 | `connection_id` | `uuid` |  | Points at `capture_connection.id`. |
 | `delivered_by` | `text[]`, default `'{}'::text[]` | yes |  |
 | `imported_at` | `timestamp with time zone`, default `now()` | yes |  |
@@ -427,6 +429,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 **Indexes**
 
 - `capture_import_activity_user_key`: `unique, btree (activity_id, user_id)`
+- `capture_import_burst_idx`: `btree (user_id, burst_id) WHERE (burst_id IS NOT NULL)`
 - `capture_import_connection_activity_key`: `unique, btree (connection_id, activity_id) WHERE (connection_id IS NOT NULL)`
 - `capture_import_pkey`: `unique, btree (id)`
 - `capture_import_user_idx`: `btree (user_id, activity_id)`
@@ -625,6 +628,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 - `capture_pending_counterparty_confidence_range`: `CHECK (((confidence IS NULL) OR ((confidence >= (0)::numeric) AND (confidence <= (1)::numeric))))`
 - `capture_pending_counterparty_email_is_canonical`: `CHECK ((email = lower(btrim(email))))`
+- `capture_pending_counterparty_email_one_spelling`: `CHECK (is_identifier_text(email))`
 - `capture_pending_counterparty_kind_check`: `CHECK (((kind IS NULL) OR (kind = ANY (ARRAY['contact', 'role_mailbox', 'company_sender', 'newsletter', 'transactional', 'spam', 'personal', 'advisor', 'vendor_pitch']))))`
 - `capture_pending_counterparty_status_check`: `CHECK ((status = ANY (ARRAY['pending', 'unsure', 'real', 'noise', 'suppressed', 'rejected'])))`
 
@@ -653,7 +657,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `address` | `text` | yes |  |
-| `decision` | `text` | yes | One of `business`, `keep_out`. |
+| `decision` | `text` | yes | One of `business`, `keep_out`, `personal`. |
 | `overruled_kind` | `text` |  |  |
 | `user_id` | `uuid` | yes | Points at `app_user.id`. |
 | `captured_by` | `text` |  | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
@@ -667,7 +671,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 **Rules**
 
 - `capture_sender_override_address_is_canonical`: `CHECK ((address = lower(btrim(address))))`
-- `capture_sender_override_decision_check`: `CHECK ((decision = ANY (ARRAY['business', 'keep_out'])))`
+- `capture_sender_override_address_one_spelling`: `CHECK (is_identifier_text(address))`
+- `capture_sender_override_decision_check`: `CHECK ((decision = ANY (ARRAY['business', 'keep_out', 'personal'])))`
 - `capture_sender_override_user_address_key`: `UNIQUE (user_id, address)`
 
 **Indexes**
@@ -874,7 +879,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-20 columns · primary key `(id)` · referenced by 2 foreign keys
+21 columns · primary key `(id)` · referenced by 3 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -882,6 +887,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `account_id` | `text` |  |  |
 | `address` | `text` |  | The web address of a self-hosted provider's install (Dispact). |
 | `approved_at` | `timestamp with time zone` |  |  |
+| `business_can_reply` | `boolean` |  |  |
 | `channel_id` | `text` | yes |  |
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
@@ -891,7 +897,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ownership` | `text`, default `'workspace'::text` | yes | One of `workspace`, `member`. |
 | `parent_connection_id` | `uuid` |  | Points at `channel_connection.id`. |
 | `poll_offset` | `bigint`, default `0` | yes |  |
-| `provider` | `text` | yes | One of `telegram`, `telegram_business`, `dispact`, `whatsapp`, `zalo_oa`. |
+| `provider` | `text` | yes | One of `telegram`, `telegram_business`, `dispact`, `whatsapp`, `zalo_oa`, `slack` and 1 more. |
 | `seat_id` | `uuid` |  | Points at `capture_connection.id`. |
 | `status` | `text` | yes | Only `connected` is live, and it is the only state a connect can produce: a pull ingress makes no provider call after the write, so there is no half-connected state. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
@@ -914,7 +920,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `channel_connection_child_names_account`: `CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))`
 - `channel_connection_owner_shape`: `CHECK (((ownership = 'member') = (owner_user_id IS NOT NULL)))`
 - `channel_connection_ownership_check`: `CHECK ((ownership = ANY (ARRAY['workspace', 'member'])))`
-- `channel_connection_provider_check`: `CHECK ((provider = ANY (ARRAY['telegram', 'telegram_business', 'dispact', 'whatsapp', 'zalo_oa'])))`
+- `channel_connection_provider_check`: `CHECK ((provider = ANY (ARRAY['telegram', 'telegram_business', 'dispact', 'whatsapp', 'zalo_oa', 'slack', 'teams'])))`
 - `channel_connection_status_check`: `CHECK ((status = ANY (ARRAY['connected', 'disconnected', 'error', 'reauth_required', 'pending_approval'])))`
 - `channel_connection_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`
 
@@ -936,11 +942,23 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## raw_capture
 
-9 columns · primary key `(id)` · referenced by 2 foreign keys
+21 columns · primary key `(id)` · referenced by 2 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
+| `ask_attempts` | `smallint`, default `0` | yes |  |
+| `ask_batch_id` | `uuid` |  |  |
+| `ask_claimed_at` | `timestamp with time zone` |  |  |
+| `ask_followup_at` | `timestamp with time zone` |  |  |
+| `ask_hint_due_at` | `timestamp with time zone` |  |  |
+| `ask_hinted_at` | `timestamp with time zone` |  |  |
+| `ask_message_ids` | `text[]`, default `'{}'::text[]` | yes |  |
+| `ask_next_at` | `timestamp with time zone` |  |  |
+| `ask_sent_at` | `timestamp with time zone` |  |  |
+| `channel_subjects` | `text[]` |  |  |
+| `held_by` | `uuid` |  |  |
+| `held_connection` | `uuid` |  |  |
 | `parts_slim_outcome` | `text` |  | One of `slimmed`, `no_proved_parts`, `unreadable_spelling`, `unrewritable_original`, `nothing_came_out`, `unencodable_result` and 1 more. |
 | `parts_slimmed_at` | `timestamp with time zone` |  |  |
 | `payload` | `jsonb` | yes |  |
@@ -958,6 +976,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 **Indexes**
 
+- `raw_capture_channel_subjects`: `gin (channel_subjects) WHERE (channel_subjects IS NOT NULL)`
+- `raw_capture_held_forward_idx`: `btree (held_by, held_connection) WHERE (held_by IS NOT NULL)`
 - `raw_capture_original_legacy_hints`: `btree (id) WHERE ((payload_object IS NOT NULL) AND ((((payload_object -> 'subjects') ->> 'version') IS DISTINCT FROM '1') OR (jsonb_typeof(((payload_object -> 'subjects') -> 'email_bits')) IS DISTINCT FROM 'array') OR (COALESCE(((payload_object -> 'subjects') ->> 'email_saturated'), 'false') <> 'false')))`
 - `raw_capture_original_subject_hints`: `gin (payload_object jsonb_path_ops) WHERE (payload_object IS NOT NULL)`
 - `raw_capture_payload_object_key`: `btree (((payload_object ->> 'key'))) WHERE (payload_object IS NOT NULL)`
@@ -984,10 +1004,12 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 **Rules**
 
 - `workspace_email_domain_domain_check`: `CHECK (((domain = lower(domain)) AND (domain <> '')))`
+- `workspace_email_domain_domain_one_spelling`: `CHECK (is_identifier_text(domain))`
 - `workspace_email_domain_source_check`: `CHECK ((source = ANY (ARRAY['admin', 'mailbox'])))`
 
 **Indexes**
 
+- `idx_own_domain_spelling_cursor`: `btree (identifier_spelling_row_id(domain))`
 - `workspace_email_domain_pkey`: `unique, btree (domain)`
 
 **Triggers**

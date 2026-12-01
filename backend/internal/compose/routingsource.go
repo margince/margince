@@ -43,6 +43,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -288,14 +289,13 @@ func credentialDigest(refs map[string]string) string {
 // how the worker's sweeps read their settings too — the alternative would be an
 // ungated read, and `setting` has no RLS beneath that gate.
 func routingCtx(ctx context.Context, ws ids.UUID) context.Context {
-	return bootCtx(ctx, ws, routingSeedActor)
+	return bootCtx(ctx, routingSeedActor)
 }
 
 // bootCtx is that same binding for any boot-time settings read: the workspace,
 // a named system actor, and a correlation id, so a settings write made before
 // any request exists is still attributable to the thing that made it.
-func bootCtx(ctx context.Context, ws ids.UUID, actor string) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
+func bootCtx(ctx context.Context, actor string) context.Context {
 	return principal.SystemActing(ctx, actor)
 }
 
@@ -315,14 +315,11 @@ func readStoredRouting(ctx context.Context, pool *pgxpool.Pool) (ai.RoutingConfi
 // runs before this; taking the first here would be picking one of two answers
 // to a question that must not have two.
 func singletonWorkspace(ctx context.Context, pool *pgxpool.Pool) (ids.UUID, error) {
-	live, err := enumerateWorkspaces(ctx, pool)
+	ws, _, err := database.LiveWorkspace(ctx, pool)
 	if err != nil {
 		return ids.UUID{}, fmt.Errorf("compose: resolving the installation's workspace: %w", err)
 	}
-	if len(live) == 0 {
-		return ids.UUID{}, nil
-	}
-	return live[0], nil
+	return ws, nil
 }
 
 // RoutingFromDeployConfig reads a deployment config file's declared tier→model

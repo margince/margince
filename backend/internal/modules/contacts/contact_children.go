@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -46,6 +47,9 @@ func replaceContactEmails(ctx context.Context, tx pgx.Tx, wsID ids.WorkspaceID, 
 	}
 	held, err := liveContactEmails(ctx, tx, contactID)
 	if err != nil {
+		return err
+	}
+	if err := refuseLongerList(contactEmailsField, "addresses", maxContactEmails, len(emails), len(held)); err != nil {
 		return err
 	}
 	if err := parseContactHandles(emails, nil, held); err != nil {
@@ -154,7 +158,7 @@ func parseContactContacts(emails []ContactEmailInput, phones []ContactPhoneInput
 // restating it writes nothing new, so it passes as stored.
 func parseContactHandles(emails []ContactEmailInput, phones []ContactPhoneInput, held map[string]bool) error {
 	for i, e := range emails {
-		if stored := strings.ToLower(strings.TrimSpace(e.Email)); held[stored] {
+		if stored := correspondence.Fold(e.Email); held[stored] {
 			emails[i].Email = stored
 			continue
 		}
@@ -201,11 +205,15 @@ func refuseRepeatedAddress(emails []ContactEmailInput) error {
 
 //nolint:unparam // the same shape as its siblings; see writeContactSocial.
 func insertContactEmails(ctx context.Context, tx pgx.Tx, wsID ids.WorkspaceID, contactID ids.ContactID, source, by string, emails []ContactEmailInput, erasure storekit.ErasureAdmission, converting []ids.LeadID) error {
-	// Every address a contact gains is written here, so every create and
-	// update door meets the erasure list without asking for it.
+	// Identity locks and refusal probes must use the normalized spelling written below.
 	addresses := make([]string, 0, len(emails))
-	for _, e := range emails {
-		addresses = append(addresses, e.Email)
+	for i, e := range emails {
+		parsed, err := values.ParseEmail(e.Email)
+		if err != nil {
+			return err
+		}
+		emails[i].Email = parsed.String()
+		addresses = append(addresses, parsed.String())
 	}
 	// The public booking page's admission skips the refusal; storekit's
 	// AdmitSelfBooking says why. It still takes the lock an erasure orders by.
@@ -305,7 +313,7 @@ func scanContact(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 		&mergedInto, &fromLead, &p.Source, &p.CapturedBy,
 		&p.SourceSystem, &authorID, &authorName, &authorSeatName,
 		&version, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &p.LastActivityAt, &p.LegalHold,
-		&mark, &greetingRegister, &warnedAt, &warnedFor, &createdFrom,
+		&mark, &greetingRegister, &p.Salutation, &warnedAt, &warnedFor, &createdFrom,
 	}
 	cf := storekit.ScanDests(active)
 	if err := row.Scan(append(append(dests, cf...), extra...)...); err != nil {

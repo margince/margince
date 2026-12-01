@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { useT } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -95,12 +96,13 @@ export default meta;
 
 type Story = StoryObj<typeof RefreshFromSources>;
 
-const press: Story["play"] = async ({ canvasElement }) => {
-  const canvas = within(canvasElement);
+async function press(canvasElement: HTMLElement) {
   await userEvent.click(
-    await canvas.findByRole("button", { name: "Refresh from sources" }),
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["settings.rates.refresh"],
+    }),
   );
-};
+}
 
 /** At rest: one ghost verb in the band, and nothing claimed beside it. */
 export const AtRest: Story = {
@@ -117,7 +119,11 @@ export const AtRest: Story = {
  */
 export const Enqueued: Story = {
   render: band(enqueued),
-  play: press,
+  play: async ({ canvasElement }) => {
+    // state: the enqueued line answers a press, and the control takes no prop that shows it
+    await press(canvasElement);
+    await within(canvasElement).findByRole("status");
+  },
 };
 
 /**
@@ -128,7 +134,11 @@ export const Enqueued: Story = {
  */
 export const Refused: Story = {
   render: band(refused),
-  play: press,
+  play: async ({ canvasElement }) => {
+    // state: the refusal answers a press, and the control takes no prop that shows it
+    await press(canvasElement);
+    await within(canvasElement).findByRole("alert");
+  },
 };
 
 /**
@@ -137,5 +147,15 @@ export const Refused: Story = {
  */
 export const RefreshInFlight: Story = {
   render: band(neverSettles),
-  play: press,
+  play: async ({ canvasElement }) => {
+    // state: pending exists only while a pressed write is out, and no prop sets it
+    await press(canvasElement);
+    await waitFor(async () =>
+      expect(
+        await within(canvasElement).findByRole("button", {
+          name: englishCopy["settings.rates.refresh"],
+        }),
+      ).toHaveAttribute("aria-busy", "true"),
+    );
+  },
 };

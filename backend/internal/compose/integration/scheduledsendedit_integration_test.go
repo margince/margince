@@ -81,6 +81,7 @@ func TestAScheduledMessageReadsBackWhatAnEditRebuildsItFrom(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t, compose.WithBlobstore(blobstore.NewMemory()))
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	files := []string{p.uploadToAnchor(t), p.uploadToAnchor(t), p.uploadToAnchor(t), p.uploadToAnchor(t)}
 	const markup = "<p>Written <b>the night before</b>.</p>"

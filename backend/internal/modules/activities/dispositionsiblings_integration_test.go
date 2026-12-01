@@ -6,6 +6,7 @@
 package activities
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -39,6 +40,21 @@ func TestSettingACardAsideReachesItsEarlierRequests(t *testing.T) {
 
 	if err := store.SetMessageNotMine(rep, ids.From[ids.ActivityKind](asks[2])); err != nil {
 		t.Fatalf("setting the card aside: %v", err)
+	}
+	var stateXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT r.xmin::text, a.xmin::text, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN activity_reader_state r ON r.activity_id = a.entity_id AND r.reader_id = $2
+		 WHERE o.envelope->>'type' = 'activity.disposition_recorded' AND o.envelope #>> '{entity,id}' = a.entity_id::text
+		   AND a.action = 'update' AND a.entity_type = 'activity' AND a.entity_id = $1`,
+		asks[2], e.rep).Scan(&stateXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the set-aside with its audit row: %v", err)
+	}
+	if auditXact != stateXact || eventXact != stateXact {
+		t.Errorf("the reader state, audit and event were written by transactions %s, %s and %s; they must be one",
+			stateXact, auditXact, eventXact)
 	}
 	waiting := e.waitingAt(rep, t, at)
 	for _, id := range asks {

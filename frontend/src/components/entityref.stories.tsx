@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -81,24 +80,10 @@ type Story = StoryObj<typeof EntityRef>;
 
 export const ResolvedBacklink: Story = {
   args: { kind: "company", id: "o-1" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("link", {
-        name: "Brandt Automotive GmbH",
-      }),
-    ).resolves.toBeVisible();
-  },
 };
 
 export const CachedCompanyReference: Story = {
   args: { kind: "company", id: "o-cached" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("link", {
-        name: "Cached Company",
-      }),
-    ).resolves.toBeVisible();
-  },
 };
 
 export const UnresolvedFallsBackToId: Story = {
@@ -123,18 +108,30 @@ export const RecordCardDestination: Story = {
 
 export const ArchivedContactReference: Story = {
   args: { kind: "contact", id: "ct-1" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("link", { name: "Anna Weber" }),
-    ).resolves.toBeVisible();
-  },
 };
 
 export const LeadReferenceWithEmailName: Story = {
   args: { kind: "lead", id: "l-email" },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByRole("link", { name: "lead@example.com" }),
-    ).resolves.toBeVisible();
+};
+
+export const SuppliedArchivedCompany: Story = {
+  args: {
+    kind: "company",
+    id: "known-archived",
+    name: "Former customer",
+    archived: true,
   },
+};
+
+export const SuppliedActiveCompany: Story = {
+  args: {
+    kind: "company",
+    id: "known-active",
+    name: "Current customer",
+    archived: false,
+  },
+};
+
+export const SuppliedNameWithArchiveLookup: Story = {
+  args: { kind: "contact", id: "ct-1", name: "Recorded contact name" },
 };

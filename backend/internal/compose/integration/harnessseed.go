@@ -132,22 +132,6 @@ func (e *Env) SeedPartnerCompany(t *testing.T, name string, tier *string, owner 
 	return company
 }
 
-// SeedCompanyAs creates an ownerless company in a SECOND workspace, under
-// that workspace's own context — unlike SeedCompany, which always writes the
-// harness's primary workspace as e.Admin().
-//
-// It names the workspace as well as the ctx because the row lands wherever the
-// STORE is bound: the harness's own store would stamp the second tenant's ids
-// into the first tenant's transaction, which RLS refuses.
-func (e *Env) SeedCompanyAs(ctx context.Context, t *testing.T, ws ids.UUID, name string) ids.UUID {
-	t.Helper()
-	company, err := e.ContactsFor(ws).CreateCompany(ctx, contacts.CreateCompanyInput{DisplayName: name})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return ids.UUID(company.Id)
-}
-
 // SeedDeal creates a deal owned by the given user, acting as admin.
 func (e *Env) SeedDeal(t *testing.T, name string, pipeline ids.PipelineID, stage ids.StageID, owner *ids.UUID) ids.UUID {
 	t.Helper()
@@ -342,7 +326,7 @@ func (e *Env) tryGrantRole(t *testing.T, user ids.UUID, roleKey string) bool {
 func tryGrantSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, user ids.UUID, roleKey string) bool {
 	t.Helper()
 	var assigned int
-	if err := database.WithWorkspaceTx(admin, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(admin, `
 			WITH granted AS (
 			  INSERT INTO role_assignment (role_id, user_id)
@@ -369,7 +353,7 @@ func (e *Env) holdsRole(t *testing.T, user ids.UUID, roleKey string) bool {
 func holdsSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, user ids.UUID, roleKey string) bool {
 	t.Helper()
 	var held bool
-	if err := database.WithWorkspaceTx(admin, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(admin, `
 			SELECT EXISTS (
 			  SELECT 1 FROM role_assignment ra JOIN role r ON r.id = ra.role_id

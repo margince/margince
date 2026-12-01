@@ -1,6 +1,8 @@
 // Usage: node frontend/scripts/fe-uat.mjs [--allow-missing | --all-stories]
 //   --allow-missing  do not fail when a changed component has no story yet
 //   --all-stories    render every story the build registers, whatever the diff
+//   --shard i/n      with --all-stories, render only the i-th of n even slices
+//   --diff-only      keep to the diff's reach when shared configuration changed
 //   FE_UAT_WORKERS   pages capturing at once (default: half the cores, max 4)
 import { spawnSync } from "node:child_process";
 import {
@@ -16,32 +18,27 @@ import { fileURLToPath } from "node:url";
 import { importSpecifiers } from "./lib/import-specifiers.mjs";
 import { stable } from "./lib/stable.mjs";
 import { isDocsPage, storyCensus } from "./lib/story-files.ts";
-import { outcomeErrors, SETTLED_EVENTS } from "./lib/story-outcome.mjs";
 import {
   buildStaticStorybook,
   loadPlaywright,
   readStoryIndex,
   serveStaticStorybook,
 } from "./lib/storybook-harness.mjs";
-import { startupModules } from "./lib/uat-entry.mjs";
-import {
-  EXPECTED_ERROR_TAG,
-  PAINTED,
-  paintCensus,
-  renderPhase,
-  storyOutcome,
-  unroutedHints,
-  viewportFor,
-} from "./lib/uat-page.mjs";
+import { entryModule, startupModules } from "./lib/uat-entry.mjs";
+import { captureStory } from "./lib/uat-capture.mjs";
+import { captureThrew, messageOf, openPage } from "./lib/uat-page.mjs";
 import {
   baseRefFor,
+  changesSharedConfig,
   changesSince,
   needsStory,
   scopeFor,
   storiesInScope,
   uatVerdict,
+  unrenderedStoryFiles,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
+import { censusOf, shardFor, storiesOfShard } from "./lib/uat-shards.mjs";
 import {
   drainInOrder,
   renewingBroken,
@@ -63,58 +60,20 @@ const allowMissing = process.argv.includes("--allow-missing");
 let scope = scopeFor(process.argv);
 
 let requested;
+let shard;
+let indexCensus = null;
 try {
   requested = requestedWorkers(
     process.env.FE_UAT_WORKERS,
     availableParallelism(),
   );
+  shard = shardFor(process.argv);
 } catch (error) {
   console.error(`fe-uat: ${error.message}`);
   process.exit(2);
 }
 
-// The document's OWN entry module is not a component: it exports nothing and
-// renders the application into the DOM, so there is no story that could cover
-// it and requiring one is the same false gate the `.d.ts` skip above avoids.
-//
-// Read out of `index.html` rather than named here, for the reason the rulebook
-// gives about a gate that hard-codes part of its subject: spelled as a literal,
-// renaming the entry would silently stop excluding anything, and the next
-// author would meet this failure with no clue why. Derived, it follows the
-// rename. Absent or unparseable, nothing is excluded and the gate stays strict.
-function entryModule() {
-  const html = join(repoRoot, "frontend/index.html");
-  if (!existsSync(html)) return null;
-  // Each `<script>` tag's attributes are read INDEPENDENTLY rather than matched
-  // in one fixed order. A single pattern pinning `type` before `src` and double
-  // quotes is a detector that answers correctly for the file as it is written
-  // today and wrongly the moment somebody swaps two attributes — and its way of
-  // being wrong is to exclude nothing, which fails the gate on a file no story
-  // can ever cover.
-  for (const tag of readFileSync(html, "utf8").matchAll(
-    /<script\b([^>]*)>/gi,
-  )) {
-    const attributes = tag[1];
-    // Anchored on whitespace or the tag's start, NOT on a word boundary: `\b`
-    // sits happily between the hyphen and the `t` of `data-type`, so a tag
-    // carrying `data-type="module" data-src="…"` read as the entry module and
-    // excluded a file that is not one.
-    const read = (name) =>
-      new RegExp(`(?:^|\\s)${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(
-        attributes,
-      );
-    const type = read("type");
-    if (!type || (type[2] ?? type[3]).trim().toLowerCase() !== "module") {
-      continue;
-    }
-    const src = read("src");
-    const value = src ? (src[2] ?? src[3]).trim() : "";
-    if (value.startsWith("/")) return "frontend" + value;
-  }
-  return null;
-}
-
-const documentEntry = entryModule();
+const documentEntry = entryModule(repoRoot);
 
 // git without a shell — args split on spaces (a range like "<sha>..HEAD" is one arg).
 function git(args) {
@@ -131,7 +90,7 @@ if (scope === "diff") {
     base = git(`merge-base ${baseRef} HEAD`);
   } catch {
     console.error(
-      `fe-uat: cannot compute merge-base with ${baseRef} (shallow/detached?) — fall back to full-stack UAT`,
+      `fe-uat: cannot compute merge-base with ${baseRef} (shallow/detached?) — fall back to the full stack`,
     );
     process.exit(2);
   }
@@ -143,10 +102,15 @@ const head = git("rev-parse HEAD");
 // gate reporting its own bookkeeping as a defect. The sibling spacing gate
 // filters the same way.
 const changed = base === null ? [] : changesSince(git, base);
-scope = scopeFor(
-  process.argv,
-  base === null ? [] : changesSince(git, base, { includeDeleted: true }),
-);
+const touched =
+  base === null ? [] : changesSince(git, base, { includeDeleted: true });
+scope = scopeFor(process.argv, touched);
+const heldToDiff = scope === "diff" && changesSharedConfig(touched);
+if (heldToDiff) {
+  console.log(
+    "fe-uat: the diff changes shared Storybook configuration, which reaches every story; --diff-only keeps this run to what the diff imports",
+  );
+}
 
 // 2. Story-coverage map: for every source file, the story files that import it.
 //    A component is covered by ANY story that renders it — coverage is not tied
@@ -247,122 +211,19 @@ const wantImportPaths = new Set(
   wantedStoryFiles.map((p) => `./${p.replace(/^frontend\//, "")}`),
 );
 
-async function captureStory(page, port, story) {
-  const errors = [];
-  page.removeAllListeners("pageerror");
-  page.removeAllListeners("console");
-  page.on("pageerror", (e) => errors.push(String(e)));
-  // A story whose SUBJECT is a failure has to be able to say so. React reports
-  // an error a boundary caught through console.error, so a story that renders
-  // a caught throw — the only way to show what an error boundary draws — can
-  // never pass a blanket console-error rule, and the alternative is having no
-  // story for the boundary at all. The opt-out is a tag on that one story
-  // rather than a flag on the run, so it names the story it excuses and shows
-  // up in the index beside it.
-  const tags = story.tags ?? [];
-  const expectsConsoleError = tags.includes(EXPECTED_ERROR_TAG);
-  // Set before navigating: a resize after first paint measures a reflow rather
-  // than the layout the story is about.
-  await page.setViewportSize(viewportFor(tags));
-  const warnings = [];
-  page.on("console", (m) => {
-    if (m.type() === "error" && !expectsConsoleError) errors.push(m.text());
-    if (m.type() === "warning") warnings.push(m.text());
-  });
-
-  await page.goto(
-    `http://localhost:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
-    {
-      waitUntil: "networkidle",
-    },
-  );
-  // A play() whose query rejects reports after the root has painted, so the
-  // verdict waits for Storybook's own end of render, not for paint or a delay.
-  let settled = true;
-  try {
-    await page.waitForFunction(
-      (events) => {
-        const channel = globalThis.__STORYBOOK_ADDONS_CHANNEL__;
-        return events.some((event) => channel?.last(event) !== undefined);
-      },
-      SETTLED_EVENTS,
-      { timeout: 30_000 },
-    );
-  } catch {
-    settled = false;
-    errors.push(
-      `Storybook never reported the story rendered within the render deadline (phase: ${await renderPhase(page)})`,
-    );
-  }
-  if (settled) errors.push(...outcomeErrors(await storyOutcome(page)));
-  let rendered = true;
-  try {
-    // Large histories can still be rendering after the network is idle.
-    // Keep a finite visibility deadline separate from network settling.
-    await page.waitForSelector(PAINTED, { timeout: 30_000 });
-  } catch {
-    rendered = false;
-    errors.push(
-      `the story painted neither a visible #storybook-root child nor an open dialog within the render deadline — ${await paintCensus(page)}`,
-    );
-  }
-  // Effects a story starts on mount, a mocked query resolving say, can still
-  // paint after Storybook reports the render done.
-  await page.waitForTimeout(250);
-  const png = join(outDir, `${story.id}.png`);
-  await page.screenshot({ path: png });
-  const expectedTheme = await page.evaluate(
-    (requested) =>
-      globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story?.storyGlobals
-        ?.theme ?? requested,
-    theme,
-  );
-  const drawnTheme = await page.getAttribute("html", "data-theme");
-  if (drawnTheme !== expectedTheme) {
-    errors.push(`theme is ${drawnTheme}, expected ${expectedTheme}`);
-  }
-  const pass = rendered && errors.length === 0;
-  if (!pass) errors.push(...unroutedHints(warnings));
-  console.log(pass ? `✓ ${story.id}` : `✗ ${story.id} — ${errors.join("; ")}`);
-  return {
-    id: story.id,
-    pass,
-    png: relative(repoRoot, png),
-    theme: drawnTheme,
-    expectedTheme,
-    errors,
-  };
-}
-
-async function openPage(browser, lane) {
-  lane.page = await browser.newPage({
-    viewport: viewportFor([]),
-    deviceScaleFactor: 2,
-  });
-  lane.crashed = false;
-  lane.page.once("crash", () => {
-    lane.crashed = true;
-  });
-  return lane;
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 async function captureOnLane(lane, port, story) {
   try {
-    return await captureStory(lane.page, port, story);
+    return await captureStory(lane.page, {
+      port,
+      story,
+      outDir,
+      theme,
+      repoRoot,
+    });
   } catch (error) {
     if (!lane.crashed) throw error;
     throw new Error(`the page crashed: ${messageOf(error)}`, { cause: error });
   }
-}
-
-function captureThrew(story, error) {
-  const message = `capture threw: ${messageOf(error)}`;
-  console.log(`✗ ${story.id} — ${message}`);
-  return { id: story.id, pass: false, png: null, errors: [message] };
 }
 
 function writeManifest(fields) {
@@ -373,6 +234,9 @@ function writeManifest(fields) {
     base,
     head,
     requestedTheme: theme,
+    shard,
+    heldToDiff,
+    census: indexCensus,
     fanOut: fanOutMap,
     ...fields,
   };
@@ -383,15 +247,26 @@ function writeManifest(fields) {
 }
 
 // Empty scope (no component/story touched) → nothing to render; pass.
-if (scope === "diff" && storyFiles.size === 0 && missing.length === 0) {
+if (
+  scope === "diff" &&
+  storyFiles.size === 0 &&
+  fanOut.size === 0 &&
+  missing.length === 0
+) {
   writeManifest({
     workers: 0,
     stories: [],
     missing: [],
     unresolved: [],
+    unrendered: [],
+    seconds: { build: 0, capture: 0 },
     pass: true,
   });
-  console.log("fe-uat OK — diff touches no component/story (empty scope)");
+  console.log(
+    heldToDiff
+      ? "fe-uat SKIPPED — the diff changes shared Storybook configuration and reaches no story; the daily every-story job renders every story"
+      : "fe-uat OK — diff touches no component/story (empty scope)",
+  );
   process.exit(0);
 }
 
@@ -399,26 +274,34 @@ if (scope === "diff" && storyFiles.size === 0 && missing.length === 0) {
 // component with no story (missing), skip straight to the verdict below.
 let results = [];
 let unresolved = [];
+let unrendered = [];
 let workers = 0;
 let captureSeconds = 0;
-if (scope === "all" || storyFiles.size > 0) {
+let buildSeconds = 0;
+if (scope === "all" || storyFiles.size > 0 || fanOut.size > 0) {
   // Force a FRESH build so we render the current diff — a cached build would
   // show the previous source and green-light a broken change.
+  const buildStarted = performance.now();
   buildStaticStorybook(repoRoot, staticDir, { force: true });
+  buildSeconds = (performance.now() - buildStarted) / 1000;
 
-  const inScope = storiesInScope(
+  const registered = storiesInScope(
     readStoryIndex(staticDir),
     scope,
     wantImportPaths,
   );
+  if (scope === "all") indexCensus = censusOf(registered);
+  const inScope = storiesOfShard(registered, shard);
   // A changed/added story file the fresh build did not register (bad glob, no
   // exported stories, malformed meta) must FAIL — never silently drop it.
-  unresolved = unresolvedStoryFiles(wantImportPaths, inScope);
+  unresolved = unresolvedStoryFiles(wantImportPaths, registered);
+  // A shard holds part of the index by design, so only a whole run is checked.
+  if (shard === null) unrendered = unrenderedStoryFiles(fanOut, inScope);
 
   workers = workersFor(requested, inScope.length);
   const scopeLine =
     scope === "all"
-      ? `fe-uat scope: every story the build registers, ${inScope.length} stories, ${workers} worker(s).`
+      ? `fe-uat scope: every story the build registers, ${shard ? `shard ${shard.index}/${shard.count}: ` : ""}${inScope.length} of ${registered.length} stories, ${workers} worker(s).`
       : `fe-uat scope: ${fanOut.size} changed module(s) → ${storyFiles.size} story file(s), ${inScope.length} stories, ${workers} worker(s). Fan-out: every story file that directly imports a changed module, or sits beside it, is rendered.`;
   console.log(scopeLine);
   for (const [module, stories] of fanOutByReach) {
@@ -443,7 +326,7 @@ if (scope === "all" || storyFiles.size > 0) {
         lanes,
         renewingBroken((story, lane) => captureOnLane(lane, port, story), {
           isBroken: (lane) => lane.crashed || lane.page.isClosed(),
-          // The crashed page is left to browser.close(): its renderer is gone.
+          // openPage closes the crashed page's context before it opens the next.
           renew: (lane) => openPage(browser, lane),
         }),
         captureThrew,
@@ -461,16 +344,25 @@ const { pass, emptyCensus } = uatVerdict({
   scope,
   results,
   unresolved,
+  unrendered,
   missing,
   allowMissing,
 });
-writeManifest({ workers, stories: results, missing, unresolved, pass });
+writeManifest({
+  workers,
+  stories: results,
+  missing,
+  unresolved,
+  unrendered,
+  seconds: { build: buildSeconds, capture: captureSeconds },
+  pass,
+});
 
 const took = `${results.length} story(ies) in ${captureSeconds.toFixed(1)}s on ${workers} worker(s)`;
 if (!pass) {
   if (emptyCensus)
     console.error(
-      "fe-uat FAIL — the build registered no story to render (storybook-static/index.json)",
+      "fe-uat FAIL — nothing to render: the build registered no story (storybook-static/index.json), or this shard holds none",
     );
   const failed = results.filter((r) => !r.pass).map((r) => r.id);
   if (failed.length)
@@ -480,6 +372,10 @@ if (!pass) {
   if (unresolved.length)
     console.error(
       `fe-uat FAIL — story files the build did not register: [${unresolved.join(", ")}]`,
+    );
+  if (unrendered.length)
+    console.error(
+      `fe-uat FAIL — story files the diff reached that rendered no story: [${unrendered.join(", ")}]`,
     );
   if (!allowMissing && missing.length) {
     const comps = missing.map((m) => m.component).join(", ");

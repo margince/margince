@@ -13,7 +13,7 @@ package compose
 // operator cleared or accepted what it named. After the column is gone the rows
 // are indistinguishable by construction — there is no residue query left to
 // write. What survives is the one fact that says a merge was possible at all:
-// an archived workspace row.
+// the archived_predecessor count in installation_state.
 //
 // So this WARNS and does not refuse. Refusing would take down installations
 // that archived a predecessor, were told to, accepted the merge and have been
@@ -30,23 +30,26 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
 // WarnOnArchivedPredecessor says, once per boot, what an archived company
 // left behind in this installation.
 func WarnOnArchivedPredecessor(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
-	var archived int
+	var predecessor storekit.ArchivedPredecessor
+	var found bool
 	if err := database.WithInfraTx(ctx, pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx,
-			`SELECT count(*) FROM workspace WHERE archived_at IS NOT NULL`).Scan(&archived)
+		var err error
+		predecessor, found, err = storekit.InstallationStateTx[storekit.ArchivedPredecessor](ctx, tx, storekit.StateArchivedPredecessor)
+		return err
 	}); err != nil {
 		return fmt.Errorf("compose: checking for an archived predecessor company: %w", err)
 	}
-	if archived == 0 {
+	if !found || predecessor.ArchivedCompanies == 0 {
 		return nil
 	}
 	log.Warn("this installation carries an archived company's rows, and they are no longer distinguishable from its own",
-		"archived_companies", archived,
+		"archived_companies", predecessor.ArchivedCompanies,
 		"what_merged", "login credentials, sessions and RBAC grants — not only records",
 		"what_to_check", "the roster and every role assignment: a seat from the archived company "+
 			"authenticates here and holds whatever role it held there",

@@ -242,6 +242,15 @@ describe("capture activity", () => {
     expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
+  it("draws the funnel as a compact strip", async () => {
+    renderTab(windowBody());
+    const funnel = await screen.findByTestId("capture-activity-funnel");
+    expect(funnel.closest("[data-density]")).toHaveAttribute(
+      "data-density",
+      "compact",
+    );
+  });
+
   it("says once that the installation stores no sender, not once per row", async () => {
     // The old spelling put "content not stored" on every row, which reads as a
     // fact about THAT message — as though this one arrived without a sender.
@@ -680,7 +689,9 @@ describe("capture activity", () => {
       ).toBeInTheDocument();
     }
     // The block list a rep reaches for sits on this page.
-    expect(await screen.findByText("Capture exclusions")).toBeInTheDocument();
+    expect(
+      await screen.findByText(en["captureExclusions.title"]),
+    ).toBeInTheDocument();
     const log = await messagesTable();
     const position = counters?.compareDocumentPosition(log) ?? 0;
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -747,7 +758,9 @@ describe("the pipeline drill-down", () => {
     await user.click(screen.getByRole("button", { name: /^captured/i }));
     const list = within(await messagesTable());
     expect(list.getByText("Captured")).toBeInTheDocument();
-    expect(list.queryByText("Dropped as internal")).not.toBeInTheDocument();
+    expect(
+      list.queryByText(en["captureActivity.outcome.internal"]),
+    ).not.toBeInTheDocument();
   });
 
   // Every row's chevron would read alike, so each names its sender and time.

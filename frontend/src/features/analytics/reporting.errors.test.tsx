@@ -108,6 +108,30 @@ it.each(cases)(
   },
 );
 
+it("lets the reader close a history that opened by itself on a failed read", async () => {
+  const user = userEvent.setup({ delay: null });
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /analytics/reports/report/editions": denied,
+  });
+  render(
+    <StoryProviders>
+      <ReportingReportDetail reportId="report" />
+    </StoryProviders>,
+  );
+  const summary = (await screen.findByText(en["reporting.history"])).closest(
+    "summary",
+  );
+  if (summary === null) throw new Error("the history has no summary");
+  await waitFor(() => expect(summary).toHaveAttribute("aria-expanded", "true"));
+
+  await user.click(summary);
+
+  await waitFor(() =>
+    expect(summary).toHaveAttribute("aria-expanded", "false"),
+  );
+});
+
 it("keeps a rejected schedule edit open with the entered cadence", async () => {
   const user = userEvent.setup({ delay: null });
   const close = vi.fn();
@@ -131,10 +155,12 @@ it("keeps a rejected schedule edit open with the entered cadence", async () => {
   );
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Activate schedule" }),
+      screen.getByRole("button", { name: en["reporting.activateSchedule"] }),
     ).toBeEnabled(),
   );
-  await user.click(screen.getByRole("button", { name: "Activate schedule" }));
+  await user.click(
+    screen.getByRole("button", { name: en["reporting.activateSchedule"] }),
+  );
   expect(
     await screen.findByText("Refresh the schedule before editing it"),
   ).toBeVisible();
@@ -237,7 +263,7 @@ it("shows a refused reporting setup instead of an empty editor", async () => {
     </StoryProviders>,
   );
   await user.click(
-    await screen.findByRole("button", { name: "Reporting setup" }),
+    await screen.findByRole("button", { name: en["reporting.framework"] }),
   );
   expect(await screen.findByText("Reporting access has changed")).toBeVisible();
 });
@@ -267,9 +293,7 @@ it("does not describe an old snapshot with the current ownership rule", async ()
   );
   await screen.findByText("Northstar rollout");
   expect(
-    await screen.findByText(
-      "This snapshot uses an earlier metric definition. Its saved figures have not been recalculated.",
-    ),
+    await screen.findByText(en["reporting.earlierDefinition"]),
   ).toBeVisible();
   expect(
     screen.queryByText(

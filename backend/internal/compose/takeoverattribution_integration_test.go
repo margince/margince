@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type takeoverReading struct {
@@ -62,7 +61,7 @@ func newTakeoverReading(t *testing.T) takeoverReading {
 	}
 	return takeoverReading{
 		e: e, contact: contact, source: ids.UUID(source.Id), asOf: asOf,
-		ctx:      withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7()),
+		ctx:      withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7()),
 		dispatch: NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB())),
 	}
 }
@@ -88,7 +87,7 @@ func (r takeoverReading) reading(sentence string, seat *ids.UUID) Commitment {
 func (r takeoverReading) dispatchOnce(t *testing.T, c Commitment) CommitmentOutcome {
 	t.Helper()
 	var outcome CommitmentOutcome
-	if err := database.WithWorkspaceTx(r.ctx, r.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(r.ctx, r.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		outcome, _, err = r.dispatch.DispatchTx(r.ctx, tx, c, ids.NewV7())
 		return err
@@ -115,7 +114,7 @@ func TestATakenOverPromiseKeepsOneTaskWhenALaterReadingNamesItsPromiser(t *testi
 		WHERE contact_id = $1 AND source_activity_id = $2 AND kind = 'commitment_ours'`, r.contact.UUID, r.source))
 	// A member corrected the claim, which keeps a promise nobody may be asked
 	// about current, so it can be taken over.
-	r.e.WsExec(t, `UPDATE conversation_claim SET corrected_at = now(), corrected_by_user_id = $2 WHERE id = $1`, claim, r.e.Rep2)
+	r.e.WsExec(t, `UPDATE conversation_claim SET corrected_at = now() WHERE id = $1`, claim)
 	priya := r.e.As(r.e.Rep2, []ids.UUID{r.e.Team1}, integration.AdminPerms)
 	if _, err := newPromiseTakeOverHandlers(r.e.Pool).TakeOver(priya, claim); err != nil {
 		t.Fatalf("taking the promise over: %v", err)

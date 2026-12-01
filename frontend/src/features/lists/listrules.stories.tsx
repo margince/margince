@@ -84,13 +84,19 @@ const watched: List = {
 export const ArchiveList: Story = {
   render: menu(liveList),
   play: async ({ canvasElement }) => {
+    // state: the row menu opens only on a press of its trigger.
     await openMenu(canvasElement, liveList);
+    await within(canvasElement).findByRole("button", {
+      name: en["filters.library.rowMore"].replace("{name}", liveList.name),
+      expanded: true,
+    });
   },
 };
 
 export const ArchiveNamesItsAutomations: Story = {
   render: menu(watched),
   play: async ({ canvasElement }) => {
+    // state: the question follows Archive on a list that automations watch.
     const { user, body } = await openMenu(canvasElement, watched);
     await user.click(
       await body.findByRole("button", { name: en["lists.archive"] }),
@@ -117,6 +123,7 @@ export const ArchivedWithUndo: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: Undo appears only once the reader archives the list.
     const { user, body } = await openMenu(canvasElement, liveList);
     await user.click(
       await body.findByRole("button", { name: en["lists.archive"] }),

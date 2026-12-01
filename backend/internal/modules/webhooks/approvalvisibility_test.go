@@ -206,7 +206,7 @@ func TestEveryClassifiedApprovalTargetRidesTheObjectReadFloor(t *testing.T) {
 						"answer above every arm, so a new arm inherits it", reached)
 				}
 			}()
-			ctx := principal.WithWorkspaceID(writerWithoutReadOn(targetType), target)
+			ctx := writerWithoutReadOn(targetType)
 			ok, err := s.approvalTargetVisible(ctx, targetType, target)
 			if err != nil {
 				t.Fatalf("approvalTargetVisible: %v — a missing read grant is an ANSWER, not an error", err)
@@ -225,11 +225,11 @@ func TestEveryClassifiedApprovalTargetRidesTheObjectReadFloor(t *testing.T) {
 // a grant-holding owner is not refused by the floor and does reach the ownership
 // probe, so the deny above can only have come from the missing grant.
 //
-// Reaching the probe is asserted by a NAMED value rather than by a panic: the
-// probe opens its transaction through WithWorkspaceTx, which refuses an unbound
-// workspace with database.ErrNoWorkspace before it touches the pool. That
-// sentinel can only be produced by the arm having run, and a test that asserts
-// it cannot pass on some unrelated failure the way a bare recover can.
+// Reaching the probe is asserted by a named value rather than by a panic. The
+// probe resolves the workspace before it touches the pool, and refuses an
+// unbound one with database.ErrNoWorkspace. Only the arm having run produces
+// that sentinel, so the test cannot pass on an unrelated failure the way a bare
+// recover can.
 func TestTheOwnerOnlyArmIsReachedWhenTheReadFloorAdmits(t *testing.T) {
 	s := NewStore(nil, nil)
 	viewID := ids.NewV7()
@@ -254,13 +254,13 @@ func TestTheOwnerOnlyArmIsReachedWhenTheReadFloorAdmits(t *testing.T) {
 // The read half this arm also owes is derived for every classified type by the
 // floor gate above; the nil pool proves this arm reaches no table at all.
 func TestARateSheetApprovalIsAnnouncedOnlyForThisWorkspace(t *testing.T) {
-	s := NewStore(nil, nil)
 	here := ids.NewV7()
 	elsewhere := ids.NewV7()
+	s := NewStore(database.BindTo(nil, ids.From[ids.WorkspaceKind](here)), nil)
 
 	for _, targetType := range []string{"fx_rate", "ai_model_rate"} {
 		t.Run(targetType, func(t *testing.T) {
-			admin := principal.WithWorkspaceID(readerOf(targetType, principal.ObjectGrant{Read: true}), here)
+			admin := readerOf(targetType, principal.ObjectGrant{Read: true})
 			if ok, err := s.approvalTargetVisible(admin, targetType, here); !ok || err != nil {
 				t.Errorf("proposal against this workspace, owner holding %s.read = (%v, %v), want (true, nil)",
 					targetType, ok, err)
@@ -270,11 +270,11 @@ func TestARateSheetApprovalIsAnnouncedOnlyForThisWorkspace(t *testing.T) {
 					"writes to the acting workspace's sheet, not the claimed one", ok, err)
 			}
 
-			// No workspace bound is not "any workspace": it fails closed rather
+			// No live company is not "any workspace": it fails closed rather
 			// than comparing the target against the nil UUID.
-			unbound := readerOf(targetType, principal.ObjectGrant{Read: true})
-			if ok, err := s.approvalTargetVisible(unbound, targetType, here); ok || err != nil {
-				t.Errorf("proposal with no workspace bound = (%v, %v), want (false, nil)", ok, err)
+			noCompany := NewStore(nil, nil)
+			if ok, err := noCompany.approvalTargetVisible(admin, targetType, here); ok || err == nil {
+				t.Errorf("proposal with no live company = (%v, %v), want (false, an error)", ok, err)
 			}
 		})
 	}

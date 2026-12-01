@@ -19,7 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // seedSharedThread seeds one activity carrying BOTH contacts (and our
@@ -49,8 +48,8 @@ func seedSharedThread(t *testing.T, e *Env, colleague, contactA, contactB ids.UU
 			t.Fatalf("seeding a contact participant: %v", err)
 		}
 	}
-	wsCtx := principal.WithWorkspaceID(ctx, e.WS)
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	wsCtx := ctx
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(wsCtx, tx, []ids.UUID{id})
 	}); err != nil {
 		t.Fatalf("folding the edges: %v", err)
@@ -102,14 +101,14 @@ func TestDroppingAContactRemovesTheirContactEdgesOnEitherEnd(t *testing.T) {
 	birgit := e.SeedContact(t, "Birgit Sommer", &e.Rep1)
 	seedSharedThread(t, e, e.Rep1, anna, birgit, "the shared thread", "workspace")
 
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	// The subject on the LEXICALLY GREATER side, so a contact_a-only delete —
 	// the copy-paste this test exists to refuse — would leave the row.
 	subject := anna
 	if birgit.String() > anna.String() {
 		subject = birgit
 	}
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.DropEdgesForContact(wsCtx, tx, subject)
 	}); err != nil {
 		t.Fatalf("dropping the subject's edges: %v", err)
@@ -134,7 +133,7 @@ func TestContactPeersCarryOnlyContactsInsideRowScope(t *testing.T) {
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, graphPerms)
 	var peers []search.PeerEdge
-	err := database.WithWorkspaceTx(rep, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(rep, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		peers, err = search.ContactEdgesForContact(rep, tx, anchor, 10)
 		return err

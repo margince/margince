@@ -106,12 +106,12 @@ func seedReply(t *testing.T, e *integration.Env, owner *pgx.Conn, contact ids.UU
 // the projection the worker would have built.
 func foldEdges(t *testing.T, e *integration.Env, activityID ids.UUID) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:test",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(ctx, tx, []ids.UUID{activityID})
 	}); err != nil {
 		t.Fatalf("folding interaction edges: %v", err)

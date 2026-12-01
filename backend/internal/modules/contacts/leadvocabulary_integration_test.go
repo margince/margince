@@ -151,10 +151,12 @@ func TestEveryLeadVocabularyMutationPublishesItsChange(t *testing.T) {
 	published := func(eventType string) []string {
 		t.Helper()
 		rows, err := e.store.db.Pool().Query(e.ctx, `
-			SELECT (envelope->'payload'->>'change') || ':' ||
-			       coalesce(envelope->'payload'->>'key', envelope->'payload'->>'label')
-			FROM event_outbox
-			WHERE envelope->>'type' = $1`, eventType)
+			SELECT (o.envelope->'payload'->>'change') || ':' ||
+			       coalesce(o.envelope->'payload'->>'key', o.envelope->'payload'->>'label'),
+			       a.id IS NULL
+			FROM event_outbox o
+			LEFT JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			WHERE o.envelope->>'type' = $1`, eventType)
 		if err != nil {
 			t.Fatalf("read outbox: %v", err)
 		}
@@ -162,8 +164,12 @@ func TestEveryLeadVocabularyMutationPublishesItsChange(t *testing.T) {
 		var out []string
 		for rows.Next() {
 			var s string
-			if err := rows.Scan(&s); err != nil {
+			var unlinked bool
+			if err := rows.Scan(&s, &unlinked); err != nil {
 				t.Fatalf("scan: %v", err)
+			}
+			if unlinked {
+				t.Fatalf("the %s publication %q names no audit row", eventType, s)
 			}
 			out = append(out, s)
 		}
@@ -179,10 +185,12 @@ func TestEveryLeadVocabularyMutationPublishesItsChange(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create reason: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "lead_disqualify_reason", ids.UUID(reason.Id), "lead_disqualify_reason.changed", "create")
 	relabelled := "Budget withdrawn"
 	if _, err := e.store.UpdateLeadDisqualifyReason(e.ctx, ids.UUID(reason.Id), UpdateLeadDisqualifyReasonInput{Label: &relabelled}); err != nil {
 		t.Fatalf("update reason: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "lead_disqualify_reason", ids.UUID(reason.Id), "lead_disqualify_reason.changed", "update")
 	if err := e.store.DeleteLeadDisqualifyReason(e.ctx, ids.UUID(reason.Id)); err != nil {
 		t.Fatalf("delete reason: %v", err)
 	}

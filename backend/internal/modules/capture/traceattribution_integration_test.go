@@ -47,7 +47,11 @@ func traceOwnerFor(ctx context.Context, t *testing.T, db *database.DB, sourceID 
 func TestAPersonalCaptureIsAttributedToItsMember(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t)
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	member := ids.NewV7()
 
 	seedMember(ctx, t, db, member)
@@ -76,7 +80,11 @@ func TestAPersonalCaptureIsAttributedToItsMember(t *testing.T) {
 func TestAPrincipalWithOnlyAUserIdStillAttributes(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t)
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	member := ids.NewV7()
 
 	seedMember(ctx, t, db, member)
@@ -98,14 +106,18 @@ func TestAPrincipalWithOnlyAUserIdStillAttributes(t *testing.T) {
 func TestAnInternalDropIsTracedAndAttributed(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	member := ids.NewV7()
 
 	seedMember(ctx, t, db, member)
 
 	sink := capture.NewSink(db)
 	// Both parties on the workspace's own domain.
-	_, err := sink.Upsert(memberSinkContext(ctx, ws, member),
+	_, err = sink.Upsert(memberSinkContext(ctx, ws, member),
 		mailRecord("attr-3", "colleague@acme.com", "colleague@acme.com", "rep@acme.com"))
 	// The sentinel, not merely non-nil: a failure in the trace write would also
 	// be non-nil, and this test would then blame the read below on it.
@@ -151,7 +163,6 @@ func userIDOnlySinkContext(ctx context.Context, ws, member ids.UUID) context.Con
 }
 
 func sinkContextFor(ctx context.Context, ws, userID, onBehalfOf ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type:       principal.PrincipalConnector,
 		ID:         "connector:imap",

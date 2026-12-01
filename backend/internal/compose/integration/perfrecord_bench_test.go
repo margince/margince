@@ -33,24 +33,11 @@ import (
 	"net/http"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/search"
-)
-
-// The published budgets (acceptance-standards.md §Parameters — performance
-// budgets). They are calibration values per ADR-0021 §5: changing one is a
-// noted budget revision, never a silent bump to make a red run green.
-const (
-	// perf1RecordOpenBudget bounds opening a contact, company or deal.
-	// PERF-1's other half — 300 ms PERCEIVED — is a browser measurement and
-	// belongs to the throttled mobile profile (MOBILE-AC-2), not here.
-	perf1RecordOpenBudget = 100 * time.Millisecond
-	// perf4RecordSaveBudget bounds a save/mutation (PERF-4).
-	perf4RecordSaveBudget = 150 * time.Millisecond
 )
 
 // recordBenchSpec sizes the measurement loop. benchRuns reads only warmups and

@@ -17,9 +17,11 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 type newAddressEnv struct {
@@ -218,5 +220,31 @@ func TestASendToALeadsAddressLeavesTheLeadALead(t *testing.T) {
 	}
 	if !live {
 		t.Error("the lead was archived by a send, want it left a lead")
+	}
+}
+
+// A schedule the engine refuses files no contact for the address it names.
+// The contact is made in the transaction that accepts the schedule, so a
+// refusal leaves the address as it was.
+//
+// Mutation: file the address in PrepareSend for a schedule and the refused
+// schedule leaves a contact behind.
+func TestARefusedScheduleToANewAddressLeavesNoContact(t *testing.T) {
+	t.Parallel()
+	e := setupNewAddress(t)
+	const address = "unwelcome@prospect.test"
+	if answer := e.preview(t, address); answer.Allowed {
+		t.Fatalf("the preview allows %s, so this fixture cannot show a refused schedule", address)
+	}
+
+	body := e.message(address)
+	body["scheduled_at"] = clocktest.Now(t).Add(48 * time.Hour).UTC().Format(time.RFC3339)
+	body["scheduled_tz"] = "Europe/Berlin"
+	var problem problemBody
+	if status := e.Call(t, "POST", "/v1/emails", body, nil, &problem); status != http.StatusConflict {
+		t.Fatalf("scheduling to a refused new address → %d, want 409", status)
+	}
+	if owners := e.contactsHolding(t, address); len(owners) != 0 {
+		t.Fatalf("the refused schedule left %d contact(s) for %s, want none", len(owners), address)
 	}
 }

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { ProblemError } from "../../lib/problem";
 import { StoryProviders } from "../../testing/story-utils";
 import { FieldBuilder } from "./customfields.builder";
@@ -35,6 +36,7 @@ export const Phone: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the currency code input appears only once the type is picked.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
@@ -45,7 +47,9 @@ export const Phone: Story = {
     await userEvent.click(
       await page.findByRole("option", { name: "Currency" }),
     );
-    await canvas.findByRole("textbox", { name: "Currency code" });
+    await canvas.findByRole("textbox", {
+      name: englishCopy["cf.currencyCode"],
+    });
   },
 };
 
@@ -72,11 +76,13 @@ export const LabelTaken: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back only from a submit the server turns down.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
       "Budget",
     );
     await userEvent.click(canvas.getByRole("button", { name: "Add field" }));
+    await canvas.findByText(englishCopy["cf.labelTaken"]);
   },
 };

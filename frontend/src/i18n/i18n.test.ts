@@ -90,6 +90,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // the tab that opens it.
   "room.card.title",
   "tab.dealRoom",
+  "search.kind.dealRoom",
   "buyer.eyebrow",
   // Sales nouns Vietnamese borrows: vi writes "Tên deal" and "Pipeline" elsewhere,
   // so translating only these drill-through headers would split the vocabulary.
@@ -129,6 +130,9 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // Two signed counts and a slash, with no word to translate. Its spoken
   // form, lists.pulse.label, is translated normally.
   "lists.pulse.chip",
+  // "Deal" and "Email" are the words Vietnamese sales teams use, borrowed
+  // rather than translated, as the Deals screen itself is named.
+  "co.deals.col.deal",
   // The area's name, which is the same word in all three catalogs by decision:
   // "Analytics" is what the product calls this surface, and both German and
   // Vietnamese borrow it as a term of art rather than translating it. The
@@ -227,6 +231,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.provGmail",
   "connectors.provGraph",
   "connectors.provTelegram",
+  "connectors.business.whatsapp",
   "connectors.bot.provDispact",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
@@ -247,6 +252,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
 
   // "deal", "pipeline" and "lead" are loanwords Vietnamese keeps.
   "board.count_one",
+  "history.field.lead_id",
   "lead.boardCount_one",
   "deals.pipeline",
   "filters.field.pipeline_id",
@@ -259,7 +265,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "filters.sentence.ref.pipeline_one",
   "cf.obj.deal",
   "cf.obj.lead",
-  "unit.lead",
   "co.brief.cite.deal",
   "co.brief.cite.lead",
   // The borrowed noun in the singular, which English and Vietnamese spell alike;
@@ -293,7 +298,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "restricted.kind.email",
   "timeline.filters.kind.email",
   "auth.email",
-  "contact.action.email",
   "contact.memory.channelEmail",
   "history.field.email",
   "activity.webForm.email",
@@ -335,10 +339,16 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // catalog leaves it untranslated, and the marker on the record page names
   // the same object those keys do.
   "lead.marker",
+  "history.field.lead_id",
   // The singular kind name on a search hit: "Deal" and "Lead" are loanwords, and
   // only the plural headings differ because English pluralises.
   "search.kind.deal",
   "search.kind.lead",
+  // Vietnamese also keeps these product words in column, kind and action labels.
+  "forecast.deals.colDeal",
+  "auto.stages.pipeline",
+  "linkSuggestions.kind.deal",
+  "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",
   "worklist.pane.deal",
@@ -558,14 +568,14 @@ describe("the product's word for the tenant", () => {
  * Where the Responsibilities card says the owner's word, a reader is told
  * "X is responsible" and "nobody is responsible" on one page.
  *
- * The word, not the whole label: Vietnamese says "Người chịu trách nhiệm" as a
- * label and "ai chịu trách nhiệm" in a sentence. The label check below keeps
+ * The word, not the whole label: Vietnamese says "Người phụ trách" as a label
+ * and "ai phụ trách" in a sentence. The label check below keeps
  * this table in step with the catalogs.
  */
 const OWNER_WORD: Record<string, string> = {
   en: "owner",
   de: "verantwortlich",
-  vi: "chịu trách nhiệm",
+  vi: "phụ trách",
 };
 
 describe("the owner and the responsibility roles", () => {

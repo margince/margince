@@ -2,9 +2,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  render as renderIn,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LocaleProvider, translate } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import { meFixture } from "../../testing/mefixture";
 import { jsonResponse, render } from "../../testing/settings.testkit";
@@ -66,7 +74,11 @@ const TEMPLATES = [
   }),
 ];
 
-function served(allow: GrantSpec, onPatch = vi.fn()) {
+function served(
+  allow: GrantSpec,
+  onPatch = vi.fn(),
+  templates: readonly ReviewTemplate[] = TEMPLATES,
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -82,7 +94,7 @@ function served(allow: GrantSpec, onPatch = vi.fn()) {
         return jsonResponse(meFixture({ roles: ["admin"], allow }));
       }
       if (url.includes("/activity-review-templates")) {
-        return jsonResponse({ data: TEMPLATES });
+        return jsonResponse({ data: templates });
       }
       return jsonResponse({ data: [], page: {} });
     }),
@@ -92,6 +104,48 @@ function served(allow: GrantSpec, onPatch = vi.fn()) {
 const EDITOR: GrantSpec = { custom_field: ["read", "update"] };
 
 describe("outcome review questions", () => {
+  it("words a shipped template and its built-in questions in the reader's language, a reworded one as written", async () => {
+    served({ custom_field: ["read"] }, vi.fn(), [
+      template({
+        label_key: "reviewTemplates.builtin.win_review",
+        questions: [
+          {
+            key: "why_we_won",
+            label: "Why did we win?",
+            label_key: "reviewTemplates.builtin.question.why_we_won",
+            type: "text",
+            required: true,
+          },
+          {
+            key: "pricing",
+            label: "Giá có phải lý do?",
+            type: "text",
+            required: false,
+          },
+        ],
+      }),
+    ]);
+    renderIn(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="vi">
+          <ReviewTemplatesCard />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        translate("vi", "reviewTemplates.builtin.win_review"),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        translate("vi", "reviewTemplates.builtin.question.why_we_won"),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Giá có phải lý do?")).toBeTruthy();
+  });
+
   it("lists each template's questions in order under that template's own heading", async () => {
     served(EDITOR);
     render(<ReviewTemplatesCard />);
@@ -135,7 +189,7 @@ describe("outcome review questions", () => {
     const head = lossHead.closest<HTMLElement>(".panel-head");
     if (!head) throw new Error("the template name is not a panel title");
     const edit = screen.getByRole("button", {
-      name: "Edit questions",
+      name: englishCopy["reviewTemplates.edit"],
       description: "Loss review",
     });
     expect(head.contains(edit)).toBe(true);
@@ -164,8 +218,16 @@ describe("outcome review questions", () => {
     render(<ReviewTemplatesCard />);
 
     await screen.findByRole("list", { name: "Win review" });
-    expect(screen.queryByRole("button", { name: "Edit questions" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Add template" })).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["reviewTemplates.edit"],
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["reviewTemplates.add"],
+      }),
+    ).toBeNull();
     expect(
       screen
         .getByRole("switch", { name: "Ask Win review when a deal closes" })
@@ -199,11 +261,15 @@ describe("outcome review questions", () => {
     render(<ReviewTemplatesCard />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Add template" }),
+      await screen.findByRole("button", {
+        name: englishCopy["reviewTemplates.add"],
+      }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("heading", { name: "New review template" }),
+      within(dialog).getByRole("heading", {
+        name: englishCopy["reviewTemplates.newTitle"],
+      }),
     ).toBeTruthy();
   });
 });

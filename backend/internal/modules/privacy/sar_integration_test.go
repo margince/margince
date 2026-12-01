@@ -25,7 +25,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -67,8 +69,7 @@ func setupSARIdentifiers(t *testing.T) *sarIdentifierEnv {
 
 	ws, user := ids.NewV7(), ids.NewV7()
 	contact := ids.New[ids.ContactKind]()
-	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -141,7 +142,7 @@ func seedIdentifierPairs(ctx context.Context, t *testing.T, owner *pgx.Conn, con
 // contact.delete grant AND an unbounded row scope, since the assembly crosses
 // every rep's slice on purpose.
 func exportContext(ws, user ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,

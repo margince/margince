@@ -21,7 +21,7 @@ func TestABulkArchiveTakesTheRepsOwnDealsAndSkipsATeammates(t *testing.T) {
 	e := integration.Setup(t)
 	pipeline, open, _ := integration.DealFixture(t, e)
 	item := func(owner ids.UUID) crmcontracts.BulkItem {
-		id := ids.From[ids.DealKind](e.SeedDeal(t, "Deal "+ids.NewV7().String()[:8], pipeline, open, &owner))
+		id := ids.From[ids.DealKind](e.SeedDeal(t, "Deal "+ids.NewV7().String()[24:], pipeline, open, &owner))
 		deal, err := e.Deals.GetDeal(e.Admin(), id, storekit.LiveOnly)
 		if err != nil {
 			t.Fatal(err)

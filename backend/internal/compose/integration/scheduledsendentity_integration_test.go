@@ -33,13 +33,18 @@ func TestAHeldMessagePreviewsTheSignatureOfItsFrozenEntity(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
+	marketing := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing"})
 	branch := ids.NewV7()
 	p.inWorkspace(t, `INSERT INTO legal_entity (id, display_name, legal_name, country, imprint, signature_template, captured_by)
 		VALUES ($1, 'Branch', 'Branch GmbH', 'at', 'Branch GmbH imprint', '<p>{name}</p><p>{imprint}</p>', 'human:x')`, branch)
 	p.inWorkspace(t, `INSERT INTO legal_entity_member (legal_entity_id, user_id, assigned_by)
 		VALUES ($1, $2, 'human:x')`, branch, p.user)
+	// The row freezes the entity it was scheduled for. It was scheduled under the
+	// default entity, where the engine allowed it, and is frozen on the branch here.
+	p.inWorkspace(t, `UPDATE scheduled_send SET payload = payload || jsonb_build_object('sending_entity', $2::text)
+		WHERE id = $1`, marketing, branch.String())
 
-	marketing := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing"})
 	stop := compose.NewScheduledSendStop(p.Pool, identity.NewService(p.Pool), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := stop.HandleEvent(context.Background(), kevents.Envelope{
 		EventID: ids.NewV7(), Type: "consent.suppressed", Version: 1, OccurredAt: clocktest.Now(t).UTC(),

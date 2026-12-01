@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -89,13 +90,17 @@ func upsertConsentWithProof(
 	ctx context.Context, tx pgx.Tx, in RecordInput, sub subject,
 	doiConfirmedAt *time.Time, capturedAt time.Time, keptUntil *time.Time, actorID string,
 ) (ids.UUID, error) {
+	// Default the wording and version together before inserting either value.
+	// admitRecord takes its input by value, so a default there would be lost.
+	text, version := wordingFor(ConsentState(in.NewState), in.PolicyText, in.PolicyVersion)
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO contact_consent (`+sub.column+`, purpose_id, state, lawful_basis, captured_at, source)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO contact_consent (`+sub.column+`, purpose_id, state, lawful_basis, captured_at, source, policy_version)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (`+sub.column+`, purpose_id)
 		DO UPDATE SET state = EXCLUDED.state, lawful_basis = EXCLUDED.lawful_basis,
-		              captured_at = EXCLUDED.captured_at, source = EXCLUDED.source`,
-		sub.id, in.PurposeID, in.NewState, in.LawfulBasis, capturedAt, in.Source); err != nil {
+		              captured_at = EXCLUDED.captured_at, source = EXCLUDED.source,
+		              policy_version = EXCLUDED.policy_version`,
+		sub.id, in.PurposeID, in.NewState, in.LawfulBasis, capturedAt, in.Source, version); err != nil {
 		return ids.Nil, err
 	}
 	// issuance_trigger names the mailbox proof this grant rests on, so the chain
@@ -108,18 +113,14 @@ func upsertConsentWithProof(
 	// a claimed one (verdict.go, gate.go). Rows the retired operator-token
 	// endpoint produced carry NULL here and authorize nothing.
 	var trigger *string
+	var confirmedFrom httpserver.RequestOrigin
 	if doiConfirmedAt != nil && in.MailboxProof.proves() {
 		named := string(in.MailboxProof)
 		trigger = &named
+		// The device and address that opened the mailed link are the evidence a
+		// human, not a scanner of the mail, answered it.
+		confirmedFrom = httpserver.RequestOriginFrom(ctx)
 	}
-	// The version travels with the text, both-or-neither, held by
-	// consent_event_wording_pairs. Doors that show wording without naming a
-	// version — the preference centre, the confirm link — get the default here
-	// rather than each spelling one, because a version each invented would be a
-	// second answer to "which wording was this". Set HERE and not in admitRecord,
-	// which takes its input by value: a default written there never reaches the
-	// INSERT, and the CHECK would refuse every row that door writes.
-	text, version := wordingFor(ConsentState(in.NewState), in.PolicyText, in.PolicyVersion)
 	// The published row this rests on, where the door knew which one. Written
 	// BESIDE policy_text rather than instead of it: the text stays readable
 	// without a join, and the id is what a reader checks it against.
@@ -127,11 +128,13 @@ func upsertConsentWithProof(
 	err := tx.QueryRow(ctx, `
 		INSERT INTO consent_event (`+sub.column+`, purpose_id, new_state, lawful_basis, source,
 		                           policy_text, policy_version, double_opt_in_confirmed_at, captured_at, captured_by,
-		                           issuance_trigger, consent_text_version_id, subject_request_id, kept_until)
-		VALUES ($1, $2, $3, $4, coalesce($5, 'api'), $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		                           issuance_trigger, consent_text_version_id, subject_request_id, kept_until,
+		                           confirm_ip, confirm_user_agent)
+		VALUES ($1, $2, $3, $4, coalesce($5, 'api'), $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 		RETURNING id`,
 		sub.id, in.PurposeID, in.NewState, in.LawfulBasis, in.Source,
 		text, version, doiConfirmedAt, capturedAt, actorID, trigger,
-		zeroUUIDAsNull(in.TextVersionID), zeroUUIDAsNull(in.SubjectRequest), keptUntil).Scan(&proofID)
+		zeroUUIDAsNull(in.TextVersionID), zeroUUIDAsNull(in.SubjectRequest), keptUntil,
+		confirmedFrom.IP, confirmedFrom.UserAgent).Scan(&proofID)
 	return proofID, err
 }

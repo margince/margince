@@ -21,7 +21,7 @@ import (
 func TestARoleMailboxAnswerOnAMeetingBindsNoSeat(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		seat, login := seedSeat(ctx, t, tx, "active")
 		colleague, _ := seedSeat(ctx, t, tx, "active")
 		role := "sales-" + seat.String() + "@example.test"

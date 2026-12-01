@@ -14,6 +14,7 @@ import (
 // rows: a hand-edited verdict or count fails here. A record whose grader third
 // moved was graded by an older rule, reads stale, and is not held to this one.
 func TestEveryRecordGradedUnderTodaysRuleSaysWhatItsRowsSay(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the census: %v", err)
@@ -26,7 +27,7 @@ func TestEveryRecordGradedUnderTodaysRuleSaysWhatItsRowsSay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loading the records: %v", err)
 	}
-	stamps, perSite, err := CurrentStamps(wsContext(t), corpus, census)
+	stamps, perSite, err := CurrentStamps(t.Context(), corpus, census)
 	if err != nil {
 		t.Fatalf("stamping the corpus: %v", err)
 	}

@@ -22,7 +22,7 @@ import (
 
 // PullJob is the args of the chat_pull job, which compose declares.
 type PullJob interface {
-	jobs.WorkspaceScoped
+	river.JobArgs
 	Connection() ids.UUID
 }
 
@@ -33,18 +33,13 @@ const noticeRerun = 5 * time.Second
 // notices. A notice's own enqueue adds nothing while this pull runs. So a
 // notice that arrived during the run makes the pull run once more.
 type PullWorker[T PullJob] struct {
-	Bind   func(context.Context, jobs.WorkspaceScoped) (context.Context, error)
 	Puller *Puller
 	Marks  Marks
 }
 
 // Work implements River's worker for the pull.
 func (w *PullWorker[T]) Work(ctx context.Context, job *river.Job[T]) error {
-	// Bind answers no context when it refuses, so the fault rides the job's own.
-	bound, err := w.Bind(ctx, job.Args)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	bound := ctx
 	// Marks are held to the millisecond, so the start is compared at that grain.
 	started := w.Puller.Now().Truncate(time.Millisecond)
 	if err := w.Puller.Pull(bound, job.Args.Connection()); errors.Is(err, errPullAgain) {
@@ -98,7 +93,7 @@ func (s Sweeper) Swept(ctx context.Context, connection ids.UUID) {
 }
 
 // NewPuller builds the pull of a worker role over the chat sessions of chats.
-func NewPuller(pool *pgxpool.Pool, store *chatlinks.Store, chats LiveChats, lane ai.Completer, log *slog.Logger) *Puller {
+func NewPuller(pool *pgxpool.Pool, store *chatlinks.Store, chats *LiveChats, lane ai.Completer, log *slog.Logger) *Puller {
 	return &Puller{
 		Pool: pool, Store: store, Chats: chats, Activities: activities.NewStore(chats.DB),
 		Contacts: contacts.NewStore(chats.DB), Lane: lane, Now: time.Now, Zone: time.UTC, Log: log, Rbac: chats.Rbac,
@@ -106,7 +101,7 @@ func NewPuller(pool *pgxpool.Pool, store *chatlinks.Store, chats LiveChats, lane
 }
 
 // NewFiler builds the file_channel_message engine of an api role.
-func NewFiler(pool *pgxpool.Pool, store *chatlinks.Store, chats LiveChats, lane ai.Completer) *Filer {
+func NewFiler(pool *pgxpool.Pool, store *chatlinks.Store, chats *LiveChats, lane ai.Completer) *Filer {
 	return &Filer{
 		Pool: pool, Store: store, Chats: chats, Activities: activities.NewStore(chats.DB),
 		Contacts: contacts.NewStore(chats.DB), Lane: lane, Rbac: chats.Rbac,

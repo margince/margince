@@ -29,7 +29,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -167,6 +166,23 @@ type storedOffering struct {
 	IsDefault bool   `json:"is_default"`
 }
 
+// read builds what the growth fit is assessed from and what that fingerprints
+// as. The save runs it again, so both must derive the fingerprint the same way.
+func (s *GrowthFitService) read(
+	ctx context.Context, companyID ids.CompanyID, lang string,
+) (Input, Offering, string, error) {
+	in, err := BuildInput(ctx, s.facts, companyID)
+	if err != nil {
+		return Input{}, Offering{}, "", err
+	}
+	offering, err := s.self(ctx, in.AssessAgainst)
+	if err != nil {
+		return Input{}, Offering{}, "", err
+	}
+	fingerprint, err := growthFitFingerprint(in, s.routingVersion(), offering, lang)
+	return in, offering, fingerprint, err
+}
+
 // Get serves the growth fit, re-assessing when the cache no longer describes
 // the company's current facts or our own confirmation state.
 func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyGrowthFit, error) {
@@ -181,10 +197,6 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 	// The gates that matter run HERE, in the caller's own reads: a company this
 	// caller cannot read refuses before any cache is consulted, and the
 	// completeness figure counts only records they could already fetch.
-	in, err := BuildInput(ctx, s.facts, companyID)
-	if err != nil {
-		return zero, err
-	}
 	if s.self == nil {
 		// An unwired self-offering check is a deployment defect on a surface
 		// whose whole premise is measuring them against us. It refuses — and
@@ -193,12 +205,8 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 		// every company a stronger band than the evidence supports.
 		return zero, errors.New("the growth fit has no way to read this workspace's own offering")
 	}
-	offering, err := s.self(ctx, in.AssessAgainst)
-	if err != nil {
-		return zero, err
-	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
-	fingerprint, err := growthFitFingerprint(in, s.routingVersion(), offering, lang)
+	lang := readerLanguage(ctx, s.pool)
+	in, offering, fingerprint, err := s.read(ctx, companyID, lang)
 	if err != nil {
 		return zero, err
 	}
@@ -248,7 +256,11 @@ func (s *GrowthFitService) Get(ctx context.Context, companyID ids.CompanyID, for
 	if laneFailed || withheld {
 		return s.enrich(ctx, written.wire(companyID, crmcontracts.AssemblyServedFromGenerated))
 	}
-	if err := s.save(ctx, userID, companyID, written); err != nil {
+	standing := func(ctx context.Context) (string, error) {
+		_, _, current, err := s.read(ctx, companyID, lang)
+		return current, err
+	}
+	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
 		return zero, err
 	}
 	return s.enrich(ctx, written.wire(companyID, crmcontracts.AssemblyServedFromGenerated))
@@ -369,7 +381,10 @@ func (s *GrowthFitService) cached(ctx context.Context, userID ids.UserID, compan
 	return out, true, nil
 }
 
-func (s *GrowthFitService) save(ctx context.Context, userID ids.UserID, companyID ids.CompanyID, fit storedGrowthFit) error {
+func (s *GrowthFitService) save(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, fit storedGrowthFit,
+	standing generatedsummary.Standing,
+) error {
 	payload, err := json.Marshal(fit)
 	if err != nil {
 		return fmt.Errorf("encode the growth-fit payload: %w", err)
@@ -380,5 +395,5 @@ func (s *GrowthFitService) save(ctx context.Context, userID ids.UserID, companyI
 			GeneratedAt: fit.GeneratedAt,
 			GeneratedBy: fit.GeneratedBy,
 			Payload:     payload,
-		})
+		}, standing)
 }

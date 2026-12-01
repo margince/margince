@@ -25,8 +25,8 @@ func (failingCatalog) ActiveColumns(context.Context, string) ([]fieldcatalog.Col
 }
 
 // A transaction-held read refuses a caller without deal:read, and a deal that
-// is not there. An empty outside id is not a filter. The erased and merged
-// events stage in the writing transaction.
+// is not there. An empty outside id is not a filter. The merged event
+// stages in the writing transaction.
 func TestDealTxReadsRefuseWhatTheyMustAndTheEventsStage(t *testing.T) {
 	t.Parallel()
 	e := setupConfigEnv(t)
@@ -47,12 +47,9 @@ func TestDealTxReadsRefuseWhatTheyMustAndTheEventsStage(t *testing.T) {
 		if _, err := e.store.GetDealTx(ctx, tx, ids.New[ids.DealKind](), storekit.LiveOnly, CustomColumns{}); err == nil {
 			t.Error("GetDealTx of a missing deal succeeded")
 		}
-		auditID, err := storekit.AuditEvent(ctx, tx, "erase", "deal", id.UUID, nil)
+		auditID, err := storekit.AuditEvent(ctx, tx, "merge", "deal", id.UUID, nil)
 		if err != nil {
 			return err
-		}
-		if err := EmitDealErased(ctx, tx, auditID, id); err != nil {
-			t.Errorf("EmitDealErased: %v", err)
 		}
 		if err := EmitDealMerged(ctx, tx, auditID, id, ids.New[ids.DealKind]()); err != nil {
 			t.Errorf("EmitDealMerged: %v", err)

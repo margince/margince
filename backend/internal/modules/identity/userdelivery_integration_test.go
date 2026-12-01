@@ -99,6 +99,7 @@ func TestASaveThatChangesNothingWritesNothing(t *testing.T) {
 		t.Fatalf("the first save wrote %d audit rows, wanted 1 — without this the "+
 			"no-op check below proves nothing", before)
 	}
+	assertDeliveryWriteReadsBack(t, svc, userID)
 
 	if _, err := svc.SaveMyDelivery(ctx, Delivery{MorningBrief: &email}); err != nil {
 		t.Fatal(err)
@@ -163,4 +164,28 @@ func deliveryAudits(t *testing.T, svc *Service, userID ids.UUID) int {
 		t.Fatal(err)
 	}
 	return n
+}
+
+// assertDeliveryWriteReadsBack reads the newest user_delivery.changed on the
+// seat and the audit row its trace names. The seat row must share their transaction.
+func assertDeliveryWriteReadsBack(t *testing.T, svc *Service, userID ids.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	var rowXact, auditXact, eventXact string
+	if err := svc.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT u.xmin::text, a.xmin::text, o.xmin::text
+			  FROM event_outbox o
+			  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			  JOIN app_user u ON u.id = a.entity_id
+			 WHERE o.envelope->>'type' = 'user_delivery.changed' AND o.envelope #>> '{entity,id}' = u.id::text
+			   AND a.entity_type = 'user' AND a.action = 'update' AND u.id = $1
+			 ORDER BY o.seq DESC LIMIT 1`, userID).Scan(&rowXact, &auditXact, &eventXact)
+	}); err != nil {
+		t.Fatalf("reading back the delivery change with its audit row: %v", err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the seat, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
 }

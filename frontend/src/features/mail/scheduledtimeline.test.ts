@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import type { ScheduledSend } from "./scheduledqueue";
+import { queueCounts, type ScheduledSend } from "./scheduledqueue";
 import { dayGroups, readQueue, relativeDay } from "./scheduledtimeline";
 
 const ZONE = "Europe/Berlin";
@@ -64,28 +64,82 @@ describe("relativeDay", () => {
 });
 
 describe("readQueue", () => {
-  const now = new Date("2026-10-20T10:00:00Z");
+  const delivery = (
+    id: string,
+    state: "in_progress" | "sent" | "parked",
+  ): ScheduledSend => ({
+    ...send(id, "2026-10-19T09:00:00Z", state === "sent" ? "sent" : "released"),
+    delivery_status: state,
+    delivery_outcome: state === "parked" ? "the mailbox refused it" : undefined,
+  });
 
-  it("splits by what the sender must do and names the message that goes next", () => {
-    const queue = readQueue(
-      [
-        send("later", "2026-10-22T09:00:00Z"),
-        send("today", "2026-10-20T15:00:00Z"),
-        send("stuck", "2026-10-19T09:00:00Z", "held"),
-        send("done", "2026-10-18T09:00:00Z", "sent"),
-        send("gone", "2026-10-18T09:00:00Z", "cancelled"),
-      ],
-      now,
-      ZONE,
-    );
-    expect(queue.held.map((s) => s.id)).toEqual(["stuck"]);
-    expect(queue.closed.map((s) => s.id)).toEqual(["done", "gone"]);
-    expect(queue.goingToday.map((s) => s.id)).toEqual(["today"]);
+  it("cuts the queue into the three tabs and names the message that goes next", () => {
+    const queue = readQueue([
+      send("later", "2026-10-22T09:00:00Z"),
+      send("today", "2026-10-20T15:00:00Z"),
+      send("stuck", "2026-10-19T09:00:00Z", "held"),
+      delivery("sending", "in_progress"),
+      delivery("failed", "parked"),
+      send("done", "2026-10-18T09:00:00Z", "sent"),
+      send("gone", "2026-10-17T09:00:00Z", "cancelled"),
+    ]);
+    expect(queue.upcoming.map((s) => s.id)).toEqual([
+      "later",
+      "today",
+      "sending",
+    ]);
+    expect(queue.attention.map((s) => s.id)).toEqual(["stuck", "failed"]);
+    expect(queue.history.map((s) => s.id)).toEqual(["done", "gone"]);
     expect(queue.next?.id).toBe("today");
-    expect(queue.counts).toEqual({ waiting: 2, held: 1 });
+  });
+
+  it("counts exactly the rows each tab lists", () => {
+    const sends = [
+      send("a", "2026-10-22T09:00:00Z"),
+      delivery("b", "in_progress"),
+      delivery("c", "parked"),
+      send("d", "2026-10-19T09:00:00Z", "held"),
+      send("e", "2026-10-18T09:00:00Z", "sent"),
+    ];
+    const queue = readQueue(sends);
+    expect(queue.counts).toEqual({
+      upcoming: queue.upcoming.length,
+      attention: queue.attention.length,
+      history: queue.history.length,
+    });
+    expect(queue.counts).toEqual({ upcoming: 2, attention: 2, history: 1 });
+    expect(queue.counts).toEqual(queueCounts(sends));
+  });
+
+  it("keeps a delivery in progress out of history", () => {
+    const queue = readQueue([delivery("sending", "in_progress")]);
+    expect(queue.history).toEqual([]);
+    expect(queue.upcoming.map((s) => s.id)).toEqual(["sending"]);
+  });
+
+  it("orders history by when each row closed, newest first", () => {
+    const queue = readQueue([
+      {
+        ...send("early-slot-sent-last", "2026-10-18T08:00:00Z", "sent"),
+        sent_at: "2026-10-18T10:00:00Z",
+      },
+      {
+        ...send("late-slot-sent-first", "2026-10-18T09:00:00Z", "sent"),
+        sent_at: "2026-10-18T09:30:00Z",
+      },
+      {
+        ...send("deleted-in-between", "2026-10-25T09:00:00Z", "cancelled"),
+        updated_at: "2026-10-18T09:45:00Z",
+      },
+    ]);
+    expect(queue.history.map((s) => s.id)).toEqual([
+      "early-slot-sent-last",
+      "deleted-in-between",
+      "late-slot-sent-first",
+    ]);
   });
 
   it("has no next message when nothing waits", () => {
-    expect(readQueue([], now, ZONE).next).toBeUndefined();
+    expect(readQueue([]).next).toBeUndefined();
   });
 });

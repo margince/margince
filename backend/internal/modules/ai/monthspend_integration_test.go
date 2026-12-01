@@ -224,7 +224,7 @@ func TestMonthSpendRefusesAReaderWithoutTheDiagnosticsGrant(t *testing.T) {
 	t.Parallel()
 	ledger := newSpendLedger(t, setupRateStore(t))
 	ledger.at(julyDay(20, 15))
-	seat := principal.WithActor(principal.WithWorkspaceID(context.Background(), ledger.ws), principal.Principal{
+	seat := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:spend-test",
 		Permissions: principal.Permissions{
 			RoleKeys: []string{"fixture"},

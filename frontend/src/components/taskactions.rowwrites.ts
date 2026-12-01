@@ -62,6 +62,34 @@ export function useAutomationRetry(invalidateKeys: readonly QueryKey[]) {
 }
 
 /**
+ * Sending a bounced message again to a corrected address.
+ *
+ * The server replaces the bounced address on the contact and sends the same
+ * message through the one send. A refusal throws with the server's own
+ * sentence: consent withdrawn, a suppression, or a seat that may not send. The
+ * reader sees it on the address field.
+ */
+export function useBounceSendAgain(invalidateKeys: readonly QueryKey[]) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (send: { id: string; address: string }) =>
+      unwrap(
+        await api.POST("/attention/bounces/{id}/send-again", {
+          params: { path: { id: send.id } },
+          body: { address: send.address },
+        }),
+        t,
+      ),
+    onSuccess: () => {
+      for (const queryKey of invalidateKeys) {
+        queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+}
+
+/**
  * Recording how a meeting went.
  *
  * Its own hook, not a wider `useTaskUpdate`, whose body is task-shaped (is_done,
@@ -83,6 +111,7 @@ export type MeetingOutcomeWrite = {
   // Each sent only when given, so an answer alone never touches the notes.
   subject?: string;
   body?: string | null;
+  meeting_notes?: string | null;
   // A model polished the notes this write carries.
   aiAssisted?: boolean;
   start?: Readonly<{
@@ -113,6 +142,9 @@ export async function writeMeetingOutcome(
         ...(input.dealFiling ? { deal_filing: input.dealFiling } : {}),
         ...(input.subject === undefined ? {} : { subject: input.subject }),
         ...(input.body === undefined ? {} : { body: input.body }),
+        ...(input.meeting_notes === undefined
+          ? {}
+          : { meeting_notes: input.meeting_notes }),
         ...(input.aiAssisted ? { ai_assisted: true } : {}),
         ...input.start,
         ...input.custom,
@@ -138,7 +170,7 @@ export async function writeMeetingNotes(
   input: Readonly<{
     id: string;
     version: number | undefined;
-    body: string | null;
+    meeting_notes: string | null;
   }>,
   t: ReturnType<typeof useT>,
 ): Promise<components["schemas"]["Activity"]> {
@@ -148,7 +180,7 @@ export async function writeMeetingNotes(
         path: { id: input.id },
         ...ifMatch(requireVersion(input.version)),
       },
-      body: { body: input.body },
+      body: { meeting_notes: input.meeting_notes ?? "" },
     }),
     t,
   );

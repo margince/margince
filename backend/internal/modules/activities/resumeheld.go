@@ -112,7 +112,7 @@ func (s *Store) ResumeHeldSend(
 		if err := discardHeldDraftTx(ctx, tx, claimed, origin, in); err != nil {
 			return err
 		}
-		if err := s.releaseHeldInTx(ctx, tx, id, ids.UUID(sent.Id)); err != nil {
+		if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusHeld); err != nil {
 			return err
 		}
 		// A fire-time hold raised an inbox card; the message has gone, so the
@@ -177,13 +177,19 @@ func (s *Store) readHeldRow(ctx context.Context, tx pgx.Tx, id ids.UUID) (claime
 // heldRow is the one query both spellings run, so the claim and the read cannot
 // come to disagree about which rows are resumable.
 func (s *Store) heldRow(ctx context.Context, tx pgx.Tx, id ids.UUID, lock string) (claimedSend, bool, error) {
+	return s.rowWhere(ctx, tx, id, lock, "status = 'held' AND held_reason = ANY($2)", heldreason.Reviewable())
+}
+
+// rowWhere reads one scheduled row as the fire reads it, under a condition the
+// caller names. Its args follow the id as $2 onward.
+func (s *Store) rowWhere(ctx context.Context, tx pgx.Tx, id ids.UUID, lock, where string, args ...any) (claimedSend, bool, error) {
 	var c claimedSend
 	err := tx.QueryRow(ctx, `
 		SELECT `+scheduleInstantSQL+`, origin_kind, anchor_activity_id,
 		       origin_links, also_links, payload, payload_version, version,
-		       scheduled_by, nullif(payload->>'pending_draft_id', '')::uuid, created_at, held_reason
+		       scheduled_by, nullif(payload->>'pending_draft_id', '')::uuid, created_at, coalesce(held_reason, '')
 		  FROM scheduled_send
-		 WHERE id = $1 AND status = 'held' AND held_reason = ANY($2)`+lock, id, heldreason.Reviewable()).
+		 WHERE id = $1 AND `+where+lock, append([]any{id}, args...)...).
 		Scan(&c.ScheduledAt, &c.OriginKind, &c.Anchor,
 			&c.OriginLinks, &c.AlsoLinks, &c.Payload, &c.Version, &c.RowVersion, &c.ScheduledBy, &c.PendingDraftID, &c.CreatedAt, &c.HeldReason)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -203,35 +209,4 @@ func refuseAnotherSeatsHold(ctx context.Context, held claimedSend) error {
 		return err
 	}
 	return heldreason.RefuseAnotherSeat(actor.UserID, held.ScheduledBy)
-}
-
-// releaseHeldInTx records that the held message reached the delivery
-// machinery.
-//
-// 'released' rather than 'sent', for the scheduled path's reason: the provider
-// has not been called and the dispatcher can still park or fail this delivery.
-// The held_reason is cleared with the move, which the row's shape CHECK
-// requires of anything that is no longer held.
-func (s *Store) releaseHeldInTx(ctx context.Context, tx pgx.Tx, id, activityID ids.UUID) error {
-	var deliveryID ids.UUID
-	if err := tx.QueryRow(ctx, `
-		SELECT id FROM comms_outbound WHERE activity_id = $1`, activityID).Scan(&deliveryID); err != nil {
-		return fmt.Errorf("held send: finding the delivery it staged: %w", err)
-	}
-	tag, err := tx.Exec(ctx, `
-		UPDATE scheduled_send
-		   SET status = 'released', held_reason = NULL,
-		       activity_id = $2, delivery_id = $3,
-		       version = version + 1, updated_at = now()
-		 WHERE id = $1 AND status = 'held'`, id, activityID, deliveryID)
-	if err != nil {
-		return fmt.Errorf("held send: recording that the message went: %w", err)
-	}
-	if tag.RowsAffected() != 1 {
-		// The claim above holds this row's lock, so this cannot happen unless a
-		// caller reached here without one. Refusing is the safe direction.
-		return fmt.Errorf("held send: the message was no longer held when it was sent: %w",
-			apperrors.ErrConflict)
-	}
-	return nil
 }

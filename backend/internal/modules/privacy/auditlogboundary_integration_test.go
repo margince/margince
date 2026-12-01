@@ -70,7 +70,7 @@ func setupAuditBoundary(t *testing.T) *auditBoundaryEnv {
 		statement string
 		args      []any
 	}{
-		{`INSERT INTO workspace (id) VALUES ($1)`, []any{ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, []any{ws}},
 		{
 			`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Admin')`,
 			[]any{user, "admin-" + user.String() + "@boundary.test"},

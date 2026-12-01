@@ -66,7 +66,7 @@ func seedHeldThreads(t *testing.T, e *integration.Env, n int) {
 // host's would leave every thread not yet due, and a pass would judge none.
 func dueByTheDatabaseClock(t *testing.T, e *integration.Env) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE capture_thread_verdict SET next_attempt_at = now() - interval '1 minute'`)
 		return err
@@ -88,7 +88,7 @@ func setPassCap(t *testing.T, e *integration.Env, passCap int) {
 // does.
 func runPassOn(t *testing.T, e *integration.Env, engine *ConfidentialityVerdictEngine) {
 	t.Helper()
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("confidentiality pass: %v", err)
 	}
 }
@@ -158,7 +158,7 @@ func TestAnUntunedInstallationRunsTheDeclaredPassCap(t *testing.T) {
 	e := integration.Setup(t)
 	store := capture.NewThreadVerdictStore(InstallationDB(e.Pool))
 
-	got, err := store.PassCap(principal.WithWorkspaceID(context.Background(), e.WS))
+	got, err := store.PassCap(context.Background())
 	if err != nil {
 		t.Fatalf("reading the pass cap: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestTheBacklogCountsWhatThePassStillOwesAndAgesTheOldest(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	db := InstallationDB(e.Pool)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 
 	empty, err := capture.ReadThreadBacklog(ctx, db)
 	if err != nil || empty.Waiting != 0 || empty.OldestWait != 0 {
@@ -184,7 +184,7 @@ func TestTheBacklogCountsWhatThePassStillOwesAndAgesTheOldest(t *testing.T) {
 	seedThreadQuestion(t, e, "thread-backlog-old", oldest)
 	seedThreadQuestion(t, e, "thread-backlog-new", seedHeldThreadMail(t, e, "thread-backlog-new", "kunde@example.test", "Neu"))
 	dueByTheDatabaseClock(t, e)
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET created_at = now() - interval '30 minutes' WHERE id = $1`, oldest)
 		return err
@@ -218,7 +218,7 @@ func TestTheBacklogLeavesOutThreadsThePassWillNotClaim(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	db := InstallationDB(e.Pool)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	seedThreadQuestion(t, e, "thread-unclaimable", seedHeldThreadMail(t, e, "thread-unclaimable", "kunde@example.test", "Anfrage"))
 	// The seat leaves the classified posture through the registry's own writer.
 	registry := capture.NewRegistry(e.DB(), capture.NewSink(e.DB()), backfillAuthority{}, keyvault.NewMemory())
@@ -265,7 +265,7 @@ func TestAnUnreachableDatabaseFailsThePassCapAndTheBacklogReads(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	seedHeldThreads(t, e, 1)
-	cancelled, cancel := context.WithCancel(principal.WithWorkspaceID(context.Background(), e.WS))
+	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
 
 	if _, err := capture.ReadThreadBacklog(cancelled, InstallationDB(e.Pool)); err == nil {
@@ -292,7 +292,7 @@ func TestAnUnreachableDatabaseFailsThePassCapAndTheBacklogReads(t *testing.T) {
 // past the cap it read. Printing this value after the pass tells them apart.
 func passCapNow(t *testing.T, e *integration.Env) int {
 	t.Helper()
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS),
+	ctx := principal.SystemActing(context.Background(),
 		confidentialityActor)
 	got, err := capture.NewThreadVerdictStore(InstallationDB(e.Pool)).PassCap(ctx)
 	if err != nil {
@@ -331,7 +331,7 @@ func TestTheVerdictRunJudgesNoMoreSendersThanTheSavedCap(t *testing.T) {
 	brain := &unreadableVerdictBrain{}
 
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict run: %v", err)
 	}
 

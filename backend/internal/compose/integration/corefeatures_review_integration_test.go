@@ -79,6 +79,7 @@ func TestAQueuedMessageRechecksFeatureAvailabilityWhenItFires(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	company := p.seedCompany(t, "Queued company")
 	var scheduled struct {
 		ID string `json:"id"`

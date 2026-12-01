@@ -162,7 +162,6 @@ internal/compose/jobargsjsonfields.go#func jsonCandidateFields
 internal/compose/jobcensus.go#method JobCensus.NilAfterLoggingWaivers
 internal/compose/jobs_documentextract.go#const documentExtractActor
 internal/compose/jobs_integration_test.go#const awaitBudget
-internal/compose/jobs_transcript.go#func withTranscriptReader
 internal/compose/jobs_transcript.go#type TranscriptProposeArgs.RequestedBy
 internal/compose/license.go#func correctTheToken
 internal/compose/linkedinrematch.go#method linkedInRematchWorker.systemContext
@@ -196,7 +195,6 @@ internal/compose/signalextractread.go#type settledThread.PrivateTo
 internal/compose/signalproposals.go#const signalKindContractEnded
 internal/compose/signalscan.go#const kindGhostedThread
 internal/compose/signalscan_project.go#const kindProjectGoneQuiet
-internal/compose/sitelogo.go#func siteReadLogoKey
 internal/compose/sitepagefacts_test.go#func TestOneRoleLabelServesEveryOfficerListedUnderIt
 internal/compose/sitereaddebugreport.go#type DebugExtraction.Dropped
 internal/compose/sitetriage.go#const block at const triageFieldKind
@@ -205,7 +203,6 @@ internal/compose/telegrampollfixture_integration_test.go#type telegramPollFakeAP
 internal/compose/telegrampollscope.go#func polledBatchAccounts
 internal/compose/transcriptproposetransport.go#func TranscriptReadOnLanding
 internal/modules/activities/activity.go#const block at const fieldKind
-internal/modules/activities/activitylinks.go#func insertActivityLinks
 internal/modules/activities/activityread.go#func scanActivity
 internal/modules/activities/channelsend.go#method outboundChannelMessage.activity
 internal/modules/activities/companyscope.go#func ActivityWithinProject
@@ -287,7 +284,6 @@ internal/modules/approvals/stageagentcall.go#method Service.StageAgentCall
 internal/modules/approvals/staging.go#func withCanonicalIdentity
 internal/modules/automation/automations_catalog_renewal.go#func RenewalReminderObjects
 internal/modules/automation/automations_preview.go#const previewBaseWhereNotArchived
-internal/modules/automation/engine.go#const systemSource
 internal/modules/automation/handlers_clock.go#func renewalAnchor
 internal/modules/automation/handlers_clock.go#func touchAnchor
 internal/modules/automation/handlers_event.go#const block at const dealStageStatusField
@@ -491,7 +487,6 @@ internal/platform/jobs/faultreschedule_test.go#func TestAPostponementIsNotAvaila
 internal/platform/jobs/faultreschedule_test.go#var transientClass
 internal/platform/jobs/spec.go#func DeclaredQueues
 internal/platform/jobs/stats.go#const sweepTagPredicate
-internal/platform/jobs/stats.go#type StateRow.Untenanted
 internal/platform/settings/entry.go#const CodeInvalidValue
 internal/platform/settings/store.go#type Store
 internal/platform/testdb/dropschema.go#const unreferencedTables

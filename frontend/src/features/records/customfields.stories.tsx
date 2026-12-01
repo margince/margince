@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -127,13 +128,16 @@ export const BuilderCurrency: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the currency code input appears only once the type is picked.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
       "Ceiling",
     );
     await pickType(canvasElement, "Currency");
-    await canvas.findByRole("textbox", { name: "Currency code" });
+    await canvas.findByRole("textbox", {
+      name: englishCopy["cf.currencyCode"],
+    });
   },
 };
 
@@ -152,19 +156,25 @@ export const BuilderPicklist: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: options exist only once the type is picked and a second is added.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
       "Stage reason",
     );
     await pickType(canvasElement, "Picklist");
-    const [first] = await canvas.findAllByLabelText("Option label");
+    const [first] = await canvas.findAllByLabelText(
+      englishCopy["cf.optionPlaceholder"],
+    );
     if (first === undefined) throw new Error("the picklist drew no option");
     await userEvent.type(first, "Budget");
     await userEvent.click(canvas.getByRole("button", { name: "Add option" }));
-    const added = (await canvas.findAllByLabelText("Option label")).at(-1);
+    const added = (
+      await canvas.findAllByLabelText(englishCopy["cf.optionPlaceholder"])
+    ).at(-1);
     if (added === undefined) throw new Error("Add option drew no option");
     await userEvent.type(added, "Timing");
+    await canvas.findByDisplayValue("Timing");
   },
 };
 
@@ -183,20 +193,13 @@ export const BuilderRefusal: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the standing refusal shows only for a label that names a relationship.
     const canvas = within(canvasElement);
     await userEvent.type(
       canvas.getByRole("textbox", { name: "Label" }),
       "Link to parent account",
     );
-    // The refusal is STANDING — true of the label as it stands, and redrawn on
-    // every keystroke — so it announces nothing: an `alert` per character is
-    // how a reader learns to ignore every notice on a page. What holds it is
-    // the claim itself and the verb it keeps dead, which is what the co-located
-    // test asserts too.
-    await canvas.findByText("This looks like a new object or relationship");
-    await expect(
-      canvas.getByRole("button", { name: "Add field" }),
-    ).toBeDisabled();
+    await canvas.findByText(englishCopy["cf.refuse.title"]);
   },
 };
 
@@ -257,12 +260,14 @@ export const CardAddDialog: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only from the card's New field button.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: "New field",
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -277,6 +282,7 @@ export const CardRenameDialog: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the rename dialog opens only from a row's action menu.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Actions for Renewal date" }),
@@ -365,6 +371,7 @@ export const CardObjectPickerPhone: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the object list opens only from its combobox.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("combobox", { name: "Object" }),
@@ -383,13 +390,16 @@ export const CardObjectPickerPhone: Story = {
 // each frame is what earns the tag back; the `render` can still be spread,
 // because nothing is keyed on it.
 const chooseMultiple: Story["play"] = async ({ canvasElement }) => {
+  // state: the choice list appears only once the type is picked.
   const canvas = within(canvasElement);
   await userEvent.type(
     canvas.getByRole("textbox", { name: "Label" }),
     "Capabilities",
   );
   await pickType(canvasElement, "Multiple choice");
-  const [first] = await canvas.findAllByLabelText("Option label");
+  const [first] = await canvas.findAllByLabelText(
+    englishCopy["cf.optionPlaceholder"],
+  );
   if (first === undefined) throw new Error("the choice list drew no option");
   await userEvent.type(first, "Fit, scope");
 };

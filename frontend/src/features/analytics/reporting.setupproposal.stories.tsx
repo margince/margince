@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -72,7 +73,9 @@ function Step() {
 
 async function ask() {
   await userEvent.click(
-    await screen.findByRole("button", { name: "Suggest filters and charts" }),
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.setup.suggestReport"],
+    }),
   );
 }
 
@@ -86,7 +89,11 @@ export const Ready: Story = {
 
 /** The proposal, naming the phrase behind each field it filled. */
 export const Proposed: Story = {
-  play: ask,
+  play: async () => {
+    // state: the proposal arrives once the ask is pressed
+    await ask();
+    await screen.findByText(englishCopy["reporting.setup.proposedTitle"]);
+  },
   render: () => {
     installFetchStub({
       ...reportingStoryRoutes(),
@@ -98,7 +105,11 @@ export const Proposed: Story = {
 
 /** With no AI model set up, the step says so in place of the button. */
 export const NoModel: Story = {
-  play: ask,
+  play: async () => {
+    // state: the refusal arrives once the ask is pressed
+    await ask();
+    await screen.findByText(englishCopy["reporting.setup.noModel"]);
+  },
   render: () => {
     installFetchStub({
       ...reportingStoryRoutes(),

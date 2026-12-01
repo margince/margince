@@ -43,7 +43,7 @@ func address(t *testing.T, e *channelConsentEnv, email string, primary bool) {
 func TestThePreferencePageNamesTheAddressTheLinkWentTo(t *testing.T) {
 	t.Parallel()
 	e := setupChannelConsent(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:public_preferences",
@@ -85,7 +85,7 @@ func TestThePreferencePageNamesTheAddressTheLinkWentTo(t *testing.T) {
 func TestAPreferenceTokenWithNoAddressStillOpensThePage(t *testing.T) {
 	t.Parallel()
 	e := setupChannelConsent(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:public_preferences",
@@ -121,7 +121,7 @@ func TestAPreferenceTokenWithNoAddressStillOpensThePage(t *testing.T) {
 func TestEachAddressGetsItsOwnPreferenceToken(t *testing.T) {
 	t.Parallel()
 	e := setupChannelConsent(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:public_preferences",

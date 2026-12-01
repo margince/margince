@@ -35,7 +35,6 @@ components:
         - deal.updated
         - deal.restored
         - deal.merged
-        - deal.erased
         - project.created
         - project.updated
         - project.phase_changed
@@ -94,7 +93,6 @@ components:
         - company.merged
         - company.updated
         - company.restored
-        - company.erased
         - lead.created
         - lead.disqualified
         - lead.promoted
@@ -1252,17 +1250,6 @@ components:
           description: The surviving (target) deal.
       additionalProperties: false
 
-    PublicEventDealErased:
-      type: object
-      x-event-type: deal.erased
-      x-entity-type: deal
-      x-version: 1
-      description: >-
-        Payload for deal.erased: a deal was erased for good, not archived. The
-        event's entity is the erased deal. Carries no data, so no name or
-        other personal field travels with it.
-      additionalProperties: false
-
     PublicEventDealRestored:
       type: object
       x-event-type: deal.restored
@@ -1327,18 +1314,21 @@ components:
       x-entity-type: offer
       x-version: 1
       description: >-
-        Payload for offer.updated: a draft offer was edited, its header or its
-        line items. Names what changed and carries no values, so a subscriber
-        reads the offer for them.
+        Payload for offer.updated: an offer was edited or its stored source was
+        normalized. Names the changed fields. Source normalization also carries
+        the stored source and may occur after the offer left draft status.
       required:
         - offer_id
         - deal_id
         - changed_fields
       properties:
+        source:
+          type: string
+          description: The stored source channel when this edit changed it, including a trigger's normalization.
         offer_id:
           type: string
           format: uuid
-          description: The edited draft offer.
+          description: The edited offer.
         deal_id:
           type: string
           format: uuid
@@ -1879,17 +1869,6 @@ components:
         they can still come back. Carries no data.
       additionalProperties: false
 
-    PublicEventCompanyErased:
-      type: object
-      x-event-type: company.erased
-      x-entity-type: company
-      x-version: 1
-      description: >-
-        Payload for company.erased: a company was erased for good, not
-        archived. The event's entity is the erased company. Carries no data,
-        so no name or other personal field travels with it.
-      additionalProperties: false
-
     PublicEventCompanyMerged:
       type: object
       x-event-type: company.merged
@@ -2419,6 +2398,9 @@ components:
         subject:
           type: string
           description: The activity's new subject (absent when this update did not touch it).
+        meeting_notes:
+          type: boolean
+          description: Internal meeting notes changed; the text is available only through the meeting's content access gate.
         body:
           type: boolean
           description: >-
@@ -3757,12 +3739,12 @@ components:
       x-entity-type: user
       x-version: 1
       description: >-
-        Payload for user_greeting_name.changed — the name a member's colleagues
+        Payload for user_greeting_name.changed. The name a member's colleagues
         greet them by changed (identity/greetingname.go). The member saved it
         themselves, or their first sign-in through a login provider filled an
         empty one from the provider's given name. A subscriber that drafts a
-        greeting to this member reads it, because the first word of the display
-        name is not always the name somebody is greeted by.
+        greeting to this member reads it, because the display name does not
+        always say the name somebody is greeted by.
       required:
         - greeting_name
       properties:
@@ -3770,7 +3752,7 @@ components:
           type: [string, 'null']
           description: >-
             The greeting name now in force, trimmed. Null when it was cleared,
-            and greetings fall back to the first word of the display name.
+            and greetings fall back to the given name of the display name.
       additionalProperties: false
 
     PublicEventLinkedinAccountChanged:

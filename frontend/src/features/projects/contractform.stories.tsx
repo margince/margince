@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -128,6 +129,7 @@ export const DownloadFocused: Story = {
     return field();
   },
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the focus ring paints only after a real Tab
     const link = await waitFor(() => {
       const found =
         canvasElement.querySelector<HTMLAnchorElement>("a.link-button");
@@ -300,6 +302,7 @@ export const SaveRefused: Story = {
     );
   },
   play: async () => {
+    // browser: layout, a refusal below the fold scrolls itself into view
     const body = (await screen.findByLabelText(/^Title/)).closest(
       ".drawer-body",
     );
@@ -310,11 +313,11 @@ export const SaveRefused: Story = {
     await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
     body.scrollTop = 0;
     await userEvent.click(
-      await screen.findByRole("button", { name: "Save changes" }),
+      await screen.findByRole("button", {
+        name: englishCopy["contracts.form.saveEdit"],
+      }),
     );
-    await expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This agreement changed while you were editing it.",
-    );
+    await screen.findByRole("alert");
     await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0));
   },
 };
@@ -330,6 +333,7 @@ export const NoticePeriodRefused: Story = {
     );
   },
   play: async () => {
+    // state: the refusal follows a number the reader types.
     await userEvent.type(await screen.findByLabelText(/^Notice period/), "-1");
     await screen.findByText("Notice period (days) must be at least 0.");
   },

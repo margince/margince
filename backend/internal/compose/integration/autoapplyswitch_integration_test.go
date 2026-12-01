@@ -131,7 +131,7 @@ func TestTheSwitchOffWaitsForAnApplyAlreadyInFlight(t *testing.T) {
 		}
 		return n > 0
 	}
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		mode, err := approvals.AutoApplyModeTx(ctx, tx, e.Rep1, deals.CloseDateCorrectionKind)
 		if err != nil || mode != approvals.ModeAuto {
 			t.Fatalf("in-flight read = %q, %v; want auto", mode, err)
@@ -159,7 +159,7 @@ func TestTheSwitchOffWaitsForAnApplyAlreadyInFlight(t *testing.T) {
 		t.Fatalf("in-flight transaction: %v", err)
 	}
 	<-done
-	err = database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		mode, err := approvals.AutoApplyModeTx(ctx, tx, e.Rep1, deals.CloseDateCorrectionKind)
 		if mode != approvals.ModeManual {
 			t.Errorf("after the switch-off returned, mode = %q, want manual", mode)
@@ -198,7 +198,7 @@ func TestTheSwitchRouteTakesAnAdminAndRefusesEveryoneElse(t *testing.T) {
 	if rec := putSwitch(e.As(e.Rep1, nil, RepPerms), h); rec.Code != http.StatusForbidden {
 		t.Errorf("a rep switching it off got %d, want 403", rec.Code)
 	}
-	agent := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.WS), principal.Principal{
+	agent := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:test", UserID: e.AdminUser, OnBehalfOf: e.AdminUser,
 		PassportID: ids.NewV7(),
 		Permissions: principal.Permissions{

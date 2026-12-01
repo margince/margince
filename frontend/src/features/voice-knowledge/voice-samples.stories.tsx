@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -125,15 +126,20 @@ export const ReadOnly: Story = { render: story(false) };
 export const RemoveDropsBand: Story = {
   render: story(true),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu by presses, and fades in
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for Q3 proposal for Nordwind Logistics",
       }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(page.getByRole("button", { name: "Remove sample" }));
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: englishCopy["settings.voice.removeSource"],
+      }),
+    );
     const dialog = within(await page.findByRole("dialog"));
-    const drop = dialog.getByText(
+    const drop = await dialog.findByText(
       "Removing this lowers the voice from good to thin.",
     );
     await waitFor(() => expect(drop).toBeVisible());

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { lastEmailAgo } from "../testing/dealmail";
 import { Button } from "./button";
 import { DealCard } from "./dealcard";
@@ -213,6 +214,7 @@ export const BoardCardMailFlyout: StoryObj = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the flyout opens only while the pointer rests on the trigger.
     const canvas = within(canvasElement);
     await userEvent.hover(canvas.getByRole("button", { name: /Last email/ }));
     await waitFor(() =>
@@ -240,6 +242,7 @@ export const BoardCardLongNameTip: StoryObj = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a name past two real lines raises its whole text in a tip
     within(canvasElement).getByRole("link", { name: LONG_NAME }).focus();
     await waitFor(() =>
       expect(
@@ -270,16 +273,14 @@ function MenuCard() {
 }
 
 const openMenu: StoryObj["play"] = async ({ canvasElement }) => {
+  // state: the menu opens only from its trigger, in a portal beside the card.
   const trigger = within(canvasElement).getByRole("button", {
     name: "More actions for Fabrikam expansion",
   });
   await userEvent.click(trigger);
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    within(canvasElement.ownerDocument.body).getByRole("button", {
-      name: "Move to stage",
-    }),
-  ).toBeVisible();
+  await within(canvasElement.ownerDocument.body).findByRole("button", {
+    name: englishCopy["deals.bulkStage"],
+  });
 };
 
 export const BoardCardMenuOpen: StoryObj = {

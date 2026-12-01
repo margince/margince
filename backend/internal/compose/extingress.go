@@ -23,8 +23,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"github.com/margince/margince/backend/internal/compose/extingress"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -133,9 +131,7 @@ func (r *callRuntime) refusedRecord(ctx context.Context, class extension.RecordR
 // unit retry a deliberate drop on every poll, forever, so it is a success here
 // with a disposition that says what happened.
 func (r *callRuntime) landRecord(ctx context.Context, sink *capture.Sink, rec extension.Record, declared extension.IngressSource, on extension.UserID) (extension.Result, error) {
-	ctx = capture.WithMemberGuard(ctx, extingress.MemberGuard(r.unit, func(ctx context.Context, tx pgx.Tx, unit string, member ids.UUID) (bool, error) {
-		return memberConsentedTx(ctx, tx, r.deps.composed, unit, member)
-	}))
+	ctx = capture.WithMemberGuard(ctx, extingress.MemberGuard(r.unit, r.consentHeldTx))
 	chosen, err := extingress.ChosenRef(rec.ChosenSubject)
 	if err != nil {
 		return extension.Result{}, r.ingressRefusal(ctx, err)
@@ -208,10 +204,6 @@ func (r *callRuntime) ingressAuthority(ctx context.Context, on extension.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("%w: the member id is not a canonical UUID", extension.ErrInvalid)
 	}
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return nil, errExtensionRuntimeUnwired
-	}
 	consented, err := extensionMemberConsented(ctx, r.deps, r.unit, member)
 	if err != nil {
 		return nil, r.ingressRefusal(ctx, err)
@@ -222,7 +214,7 @@ func (r *callRuntime) ingressAuthority(ctx context.Context, on extension.UserID)
 		// unit to act for them.
 		return nil, fmt.Errorf("%w: that member has deposited no credential with this unit", extension.ErrForbidden)
 	}
-	acting, err := liveMemberPrincipal(ctx, r.deps.pool, ws, member)
+	acting, err := liveMemberPrincipal(ctx, r.deps.pool, member)
 	if err != nil {
 		return nil, r.ingressRefusal(ctx, err)
 	}

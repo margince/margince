@@ -136,7 +136,7 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			}
 			return err
 		}
-		if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id)); err != nil {
+		if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
 			return err
 		}
 		out.Released, out.Sent = sent, true
@@ -330,30 +330,31 @@ func (s *Store) claimForFire(ctx context.Context, tx pgx.Tx, id ids.UUID) (claim
 	return c, true, nil
 }
 
-// releaseInTx records that this message reached the delivery machinery.
+// releaseInTx records that a waiting message reached the delivery machinery.
+// The fire releases a 'scheduled' row and a resume releases a 'held' one. One
+// function writes both, so the release audit row is the same either way.
 //
-// 'released', not 'sent': the provider has not been called yet, and the
-// dispatcher can still park or fail this delivery.
-func (s *Store) releaseInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, activityID ids.UUID) error {
+// 'released', not 'sent': the provider has not been called yet. held_reason is
+// cleared with the move, which the row's shape CHECK requires.
+func (s *Store) releaseInTx(ctx context.Context, tx pgx.Tx, id, activityID ids.UUID, from string) error {
 	var deliveryID ids.UUID
 	if err := tx.QueryRow(ctx, `
 		SELECT id FROM comms_outbound WHERE activity_id = $1`, activityID).Scan(&deliveryID); err != nil {
 		return fmt.Errorf("scheduled send: finding the delivery it staged: %w", err)
 	}
-	// Guarded on 'scheduled' as a CAS even though claimForFire holds this
-	// row's FOR UPDATE lock: the lock is what makes the read-then-write safe,
-	// and this is what makes a broken caller — one that reached here without
-	// claiming — fail loudly instead of overwriting a cancelled message.
+	// A CAS on the claimed status, so a caller that never claimed the row
+	// fails instead of overwriting a cancelled message.
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send
-		   SET status = 'released', activity_id = $1, delivery_id = $2,
+		   SET status = 'released', held_reason = NULL,
+		       activity_id = $1, delivery_id = $2,
 		       version = version + 1, updated_at = now()
-		 WHERE id = $3 AND status = 'scheduled'`, activityID, deliveryID, id)
+		 WHERE id = $3 AND status = $4`, activityID, deliveryID, id, from)
 	if err != nil {
 		return fmt.Errorf("scheduled send: recording the release: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("scheduled send: %s was no longer pending when its send committed", id)
+		return fmt.Errorf("scheduled send: %s was no longer %s when its send committed: %w", id, from, apperrors.ErrConflict)
 	}
 	_, err = storekit.Audit(ctx, tx, "release", "scheduled_send", id, nil, map[string]any{
 		"activity_id": activityID,

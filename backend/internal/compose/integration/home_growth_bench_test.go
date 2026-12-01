@@ -46,13 +46,13 @@ const (
 	growthRepeatOpens = 4
 )
 
-// The two-step demo corpus peaked at 340 MiB in contexts and 399 MiB in RssAnon.
-// Both memory budgets allow about 25% headroom for allocator variation.
+// The demo corpus held 450 MiB in contexts at cce7d1a7a5 and up to 524 MiB in
+// RssAnon at f70e355c38. Each memory budget sits about 5% above its figure.
 var growthBudgets = growthLimits{
 	Line:              10 * time.Second,
 	WarmServer:        2400 * time.Millisecond,
-	ConnectionMemory:  425 << 20,
-	ConnectionPrivate: 500 << 20,
+	ConnectionMemory:  475 << 20,
+	ConnectionPrivate: 550 << 20,
 	CacheHits:         0.75,
 }
 

@@ -168,7 +168,7 @@ func TestEveryToolsViewIsAServedDocument(t *testing.T) {
 		published[r.URI] = r
 	}
 	named := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.UI == nil {
 			continue
 		}
@@ -267,7 +267,7 @@ func TestNoServedViewAsksItsHostForAPermission(t *testing.T) {
 // shape a half-finished or half-removed App leaves behind.
 func TestEveryServedViewIsNamedByATool(t *testing.T) {
 	named := map[string]string{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.UI != nil {
 			named[spec.UI.ResourceURI] = spec.Name
 		}
@@ -294,7 +294,7 @@ func TestEveryServedViewIsNamedByATool(t *testing.T) {
 // refuses that — this sweep is what proves the refusal covers the real surface
 // rather than only the specs a unit test invented.
 func TestNoCapabilityLivesOnlyInsideAView(t *testing.T) {
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.UI == nil {
 			continue
 		}

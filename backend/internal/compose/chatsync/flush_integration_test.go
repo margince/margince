@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // postTexts are the texts the bot posted, oldest first.
@@ -80,7 +79,7 @@ func setupFlush(t *testing.T) *flushEnv {
 		}
 	})
 	e := &flushEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), deal: ids.NewV7(), shared: ids.NewV7(), private: ids.NewV7()}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@chat.test', 'Rita Rep')`, e.rep)
 	pipeline, stage := ids.NewV7(), ids.NewV7()
 	e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, 'Chat')`, pipeline)
@@ -109,7 +108,7 @@ func setupFlush(t *testing.T) *flushEnv {
 	chats := httpChats{client: dispact.New(srv.Client(), srv.URL, "gwapp_test"), connection: connection}
 	e.store = chatlinks.NewStore(db, chats, noFlush{}, Viewers(identity.RbacObjects{}))
 	e.sync = New(e.pool, db, e.store)
-	e.flusher = NewFlusher(e.pool, chats, e.store, "https://crm.test", slog.Default())
+	e.flusher = NewFlusher(e.pool, identity.RbacObjects{}, chats, e.store, "https://crm.test", slog.Default())
 	return e
 }
 
@@ -130,7 +129,7 @@ func (e *flushEnv) handle(t *testing.T, eventType, entity string, id ids.UUID, p
 
 func (e *flushEnv) flush(t *testing.T) {
 	t.Helper()
-	if err := e.flusher.Flush(principal.WithWorkspaceID(context.Background(), e.ws), e.link); err != nil {
+	if err := e.flusher.Flush(context.Background(), e.link); err != nil {
 		t.Fatalf("flush: %v", err)
 	}
 }
@@ -168,13 +167,22 @@ func TestAFlushPostsTheCardAndOnePostWithOnlyWhatTheWorkspaceMayRead(t *testing.
 func TestANoteNarrowedAfterPostingIsRewrittenOutOfItsPost(t *testing.T) {
 	t.Parallel()
 	e := setupFlush(t)
+	e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
 	e.handle(t, "activity.captured", "activity", e.shared, `{"kind":"note"}`)
 	e.handle(t, "deal.stage_changed", "deal", e.deal, `{"to_stage_name":"Proposal"}`)
 	e.flush(t)
 
 	e.exec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, e.shared)
 	e.handle(t, "activity.updated", "activity", e.shared, `{"changed_fields":{"audience":"participants"}}`)
+	review, err := e.store.DeliveryReview(e.member(), "deal", e.deal)
+	if err != nil || review.Copies.UnverifiedWithdrawals != 1 || review.Copies.ConfirmedRedactions != 0 {
+		t.Fatalf("withdrawal was confirmed before provider response: %+v %v", review.Copies, err)
+	}
 	e.flush(t)
+	review, err = e.store.DeliveryReview(e.member(), "deal", e.deal)
+	if err != nil || review.Copies.UnverifiedWithdrawals != 0 || review.Copies.ConfirmedRedactions != 1 {
+		t.Fatalf("provider rewrite lost its evidence: %+v %v", review.Copies, err)
+	}
 
 	rewritten, ok := e.chat.Updated(dispacttest.TS(2))
 	if !ok {
@@ -185,6 +193,13 @@ func TestANoteNarrowedAfterPostingIsRewrittenOutOfItsPost(t *testing.T) {
 	}
 	if n := len(postTexts(e.chat)); n != 2 {
 		t.Fatalf("the withdrawal posted anew: %d posts", n)
+	}
+	if err := e.store.Unlink(e.member(), "deal", e.deal); err != nil {
+		t.Fatal(err)
+	}
+	state, err := e.store.GetState(e.member(), "deal", e.deal)
+	if err != nil || state.LastSync == nil || state.LastSync.ConfirmedRedactions != 1 || state.LastSync.LastPosted == nil {
+		t.Fatalf("unlink lost delivery evidence: %+v %v", state.LastSync, err)
 	}
 }
 

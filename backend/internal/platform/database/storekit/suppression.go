@@ -13,11 +13,13 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -57,7 +59,7 @@ func EscapeLikeSQL(expr string) string {
 // policy and core 0255 dropped erasure_suppression.workspace_id outright,
 // so the list is installation-wide by construction. What makes that the
 // right scope is ADR-0061 — one installation serves one company,
-// and the server refuses to start holding more than one live workspace.
+// and an installation holds one company for good.
 // Naming the guarantee matters here more than most places: this is an
 // erasure gate, and the expensive mistake is a later reader assuming
 // something narrower already scoped it.
@@ -65,7 +67,7 @@ func EscapeLikeSQL(expr string) string {
 // A row the subject lifted no longer refuses the address.
 func EmailSuppressed(ctx context.Context, tx pgx.Tx, email string) (bool, error) {
 	suppressed, err := SuppressedEmails(ctx, tx, []string{email})
-	return suppressed[strings.ToLower(strings.TrimSpace(email))], err
+	return suppressed[correspondence.Fold(email)], err
 }
 
 // SuppressedEmails batches durable erasure checks before a participant list is admitted.
@@ -91,7 +93,7 @@ func SuppressedEmails(ctx context.Context, tx pgx.Tx, emails []string) (map[stri
 	for _, email := range emails {
 		for _, form := range EmailSuppressionForms(ctx, email) {
 			if held[form] {
-				result[strings.ToLower(strings.TrimSpace(email))] = true
+				result[correspondence.Fold(email)] = true
 			}
 		}
 	}
@@ -184,6 +186,27 @@ func RefuseErasedEmails(ctx context.Context, tx pgx.Tx, field string, emails []s
 // the bot id for the same reason (0152).
 func ChannelIdentityHash(ctx context.Context, provider, channelUserID string) string {
 	return SuppressionHash(ctx, channelIdentityValue(provider, channelUserID))
+}
+
+// ChannelSuppressionAccount is the account string every writer and reader of the
+// channel suppression list keys an identity by. An identity seen through no
+// connected account is its bare id. Entries written before scopes existed, and
+// every Telegram entry, stay valid. A scoped identity is the scope and the id
+// behind a control character and a length prefix. No provider id holds that
+// character, so no pair can spell another pair or a bare id.
+func ChannelSuppressionAccount(scope, channelUserID string) string {
+	if scope == "" {
+		return channelUserID
+	}
+	return "\x1f" + strconv.Itoa(len(scope)) + "\x1f" + scope + channelUserID
+}
+
+// ChannelRawSubjectKey is how a raw_capture row names one channel identity in
+// channel_subjects. Every network that stores a raw row writes it for the
+// identities of the message. An erasure or access request reads it, so none of
+// them parses a provider's payload to find its subject.
+func ChannelRawSubjectKey(provider, scope, channelUserID string) string {
+	return provider + ":" + ChannelSuppressionAccount(scope, channelUserID)
 }
 
 // ChannelIdentityForms is SuppressionForms for a channel account.

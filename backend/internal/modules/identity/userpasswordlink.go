@@ -9,7 +9,8 @@ package identity
 // would otherwise be created active and permanently unable to sign in.
 //
 // The token is the same one the invite mints — same table, same
-// seven-day TTL, redeemed by the same ResetPassword path. Only its delivery differs: the admin receives it once,
+// `password_reset` purpose, same seven-day TTL, redeemed by the same
+// ResetPassword path. Only its delivery differs: the admin receives it once,
 // over the response body, and hands it to the member out of band.
 //
 // A link can be minted for a member who ALREADY has a password, which makes
@@ -94,11 +95,12 @@ func (s *Service) issueSetPasswordToken(
 	if !principal.SeatType(actor.SeatType).CanMutate() {
 		return "", time.Time{}, apperrors.ErrSeatTierInsufficient
 	}
-	// The value is no longer needed — auth_token carries no tenant since
-	// ADR-0091 §8 phase D — but the CHECK is: this refuses a caller that is not
-	// workspace-bound, before it mints an account-takeover credential. Dropping
-	// it with the column would turn a guard into a coincidence.
-	if _, ok := workspaceFrom(ctx); !ok {
+	// auth_token carries no tenant, but the check stays: this refuses a caller
+	// while the installation has no live company, before it mints an
+	// account-takeover credential.
+	if _, live, err := s.liveCompany(ctx); err != nil {
+		return "", time.Time{}, err
+	} else if !live {
 		return "", time.Time{}, apperrors.ErrNotFound
 	}
 	raw, tokenHash, err := mintSessionToken()
@@ -129,8 +131,8 @@ func (s *Service) issueSetPasswordToken(
 			return err
 		}
 		if err := tx.QueryRow(ctx,
-			`INSERT INTO auth_token (user_id, token_hash, expires_at, mail_queued_at)
-			 VALUES ($1, $2, now() + $3::interval, CASE WHEN $4 THEN now() END)
+			`INSERT INTO auth_token (user_id, purpose, token_hash, expires_at, mail_queued_at)
+			 VALUES ($1, 'password_reset', $2, now() + $3::interval, CASE WHEN $4 THEN now() END)
 			 RETURNING expires_at`,
 			userID, tokenHash, inviteTokenTTL.String(), mailed).Scan(&expiresAt); err != nil {
 			return err
@@ -200,7 +202,7 @@ func supersedeSetPasswordTokens(
 	}
 	if _, err := tx.Exec(ctx,
 		`SELECT id FROM auth_token
-		 WHERE user_id = $1 AND used_at IS NULL
+		 WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL
 		 FOR UPDATE`, userID); err != nil {
 		return 0, err
 	}
@@ -220,7 +222,7 @@ func supersedeSetPasswordTokens(
 	}
 	tag, err := tx.Exec(ctx,
 		`UPDATE auth_token SET used_at = now()
-		 WHERE user_id = $1 AND used_at IS NULL`, userID)
+		 WHERE user_id = $1 AND purpose = 'password_reset' AND used_at IS NULL`, userID)
 	if err != nil {
 		return 0, err
 	}

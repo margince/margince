@@ -88,7 +88,7 @@ func newLinkReconcileWorker(pool *pgxpool.Pool, store *contacts.Store, cfg Captu
 // Work enqueues one pass per workspace, so a failure in one leaves the rest
 // swept.
 func (w *linkReconcileWorker) Work(ctx context.Context, _ *river.Job[LinkReconcileArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.reconcileLinksForWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.reconcileLinksForWorkspace))
 }
 
 // adoptStrandedPerTick bounds the stranded-mail adoption, on this job's usual
@@ -97,7 +97,6 @@ func (w *linkReconcileWorker) Work(ctx context.Context, _ *river.Job[LinkReconci
 const adoptStrandedPerTick = 200
 
 func (w *linkReconcileWorker) reconcileLinksForWorkspace(ctx context.Context, workspace ids.UUID) error {
-	ctx = principal.WithWorkspaceID(ctx, workspace)
 	sweepCtx := w.systemContext(ctx, workspace)
 	leadsFiled, leadErr := w.repairLeadFilings(sweepCtx)
 	if leadErr == nil && leadsFiled > 0 {
@@ -194,7 +193,7 @@ func (w *linkReconcileWorker) repairLeadFilings(ctx context.Context) (int, error
 		Filer:     ActivityLeadFiler{Tasks: &tasks},
 	}
 	var out datatask.BatchOut
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		out, err = repair.BatchTx(ctx, tx, datatask.BatchIn{Limit: linkReconcileContactsPerTick})
 		return err
@@ -264,7 +263,7 @@ const liftFiledMeetingHoldsPerTick = 200
 // predicate guards the invariant for the price of one probe.
 func (w *linkReconcileWorker) liftFiledMeetingHolds(ctx context.Context, lifted *sweepTally) error {
 	var held []ids.ActivityID
-	if err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		where := filedMeetingHeldClause("a", arg)
@@ -294,7 +293,7 @@ func (w *linkReconcileWorker) liftFiledMeetingHolds(ctx context.Context, lifted 
 	for _, id := range held {
 		// One transaction per meeting, like the repair above: a row another
 		// writer holds a lock on costs that row and not the whole drain.
-		if err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 			return activities.RecomputeAudienceTx(ctx, tx, id)
 		}); err != nil {
 			return fmt.Errorf("re-deriving the audience of %s: %w", id, err)
@@ -348,7 +347,7 @@ func (w *linkReconcileWorker) attachDomainBacklogs(sweepCtx context.Context, ws 
 	return failed
 }
 
-// systemContext binds the workspace and the maintenance principal the pass runs
+// systemContext binds the maintenance principal the pass runs
 // under.
 //
 // The mail half creates nothing — it attaches messages the workspace already
@@ -358,7 +357,6 @@ func (w *linkReconcileWorker) attachDomainBacklogs(sweepCtx context.Context, ws 
 // over contacts they cannot see. A sweep with no human behind it is the honest
 // actor for both.
 func (w *linkReconcileWorker) systemContext(ctx context.Context, ws ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	// The correlation id is not decoration: storekit.EmitEvent REFUSES to
 	// publish without one, so a pass that omitted it repaired nothing at all —
 	// every contact failed on its own event, the whole sweep retried three

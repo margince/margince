@@ -10,6 +10,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/riverqueue/river"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/integration/importjobtest"
@@ -169,12 +171,16 @@ func TestAStaleClaimedRunIsRequeuedAsANewAttempt(t *testing.T) {
 // heartbeat, the stale rule never resumes it, and its own job finishes it.
 func TestASnoozedRunIsNeverStaleHoweverOldItsHeartbeat(t *testing.T) {
 	t.Parallel()
-	e := setupImportApp(t)
+	e := setupSlicedImportApp(t)
 	commit := compose.ImportCommitArgs{}.Kind()
-	run := testedLeadRun(t, e, leadFile(501))
+	run := testedLeadRun(t, e, leadFile(slicedFileRows))
 	approveQueued(t, e, run.ID)
-	if worked := importjobtest.WorkQueued(t, e, commit); len(worked) != 1 {
+	worked := importjobtest.WorkQueued(t, e, commit)
+	if len(worked) != 1 {
 		t.Fatalf("the first slice worked %d jobs, want one", len(worked))
+	}
+	if worked[0].EventKind != river.EventKindJobSnoozed {
+		t.Fatalf("the first slice ended %s, want it snoozed with rows left", worked[0].EventKind)
 	}
 	snoozed := readLease(t, e, run.ID)
 	if _, err := e.Owner.Exec(t.Context(),
@@ -187,8 +193,8 @@ func TestASnoozedRunIsNeverStaleHoweverOldItsHeartbeat(t *testing.T) {
 		t.Fatalf("the sweep moved the snoozed run to %+v, want it as the slice left it, %+v", got, snoozed)
 	}
 	importjobtest.Drain(t, e)
-	if polled := readRun(t, e, run.ID); polled.Status != "complete" || storedLeads(t, e) != 501 {
-		t.Fatalf("the snoozed job ended the run %q with %d leads, want complete with 501", polled.Status, storedLeads(t, e))
+	if polled := readRun(t, e, run.ID); polled.Status != "complete" || storedLeads(t, e) != slicedFileRows {
+		t.Fatalf("the snoozed job ended the run %q with %d leads, want complete with %d", polled.Status, storedLeads(t, e), slicedFileRows)
 	}
 }
 

@@ -28,15 +28,6 @@ import (
 // when the test ran.
 var lookupObservedAt = time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)
 
-func technicalUndoCompany(t *testing.T, e *integration.Env, name string) ids.CompanyID {
-	t.Helper()
-	company, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: name, Source: "manual"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return ids.From[ids.CompanyKind](ids.UUID(company.Id))
-}
-
 // applyUndoLookup runs one DNS lookup through the real writer and answers its
 // audit row.
 func applyUndoLookup(t *testing.T, e *integration.Env, company ids.CompanyID, observations ...contacts.TechnicalObservation) ids.UUID {
@@ -59,7 +50,7 @@ func undoObservation(field, key, value string) contacts.TechnicalObservation {
 func technicalUndoFacts(t *testing.T, e *integration.Env, company ids.CompanyID) []map[string]any {
 	t.Helper()
 	var facts []map[string]any
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(e.Admin(), `SELECT to_jsonb(f) FROM company_fact f WHERE company_id = $1 ORDER BY field, value_key`, company)
 		if err != nil {
 			return err
@@ -77,7 +68,7 @@ func technicalUndoFacts(t *testing.T, e *integration.Env, company ids.CompanyID)
 // event committed with it.
 func reversalWriteShape(t *testing.T, e *integration.Env, auditID ids.UUID) (reversals, events int) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
 			SELECT count(DISTINCT a.id), count(o.id)
 			  FROM audit_log a
@@ -121,7 +112,7 @@ func sameFacts(t *testing.T, a, b []map[string]any) bool {
 func TestTechnicalUndoPutsBackTheReplacedFactsOnceWithTheirSource(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	company := technicalUndoCompany(t, e, "Lookup Undo GmbH")
+	company := mergeTestCompany(t, e, "Lookup Undo GmbH")
 	applyUndoLookup(t, e, company, undoObservation("mail_provider", "old", "Old mail"), undoObservation("hosting_provider", "host", "Old host"))
 	before := technicalUndoFacts(t, e, company)
 	receipt := applyUndoLookup(t, e, company, undoObservation("mail_provider", "new", "New mail"))
@@ -157,7 +148,7 @@ func TestTechnicalUndoPutsBackTheReplacedFactsOnceWithTheirSource(t *testing.T) 
 func TestTwoUndosOfOneLookupPutItBackOnce(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	company := technicalUndoCompany(t, e, "Concurrent Undo GmbH")
+	company := mergeTestCompany(t, e, "Concurrent Undo GmbH")
 	applyUndoLookup(t, e, company, undoObservation("mail_provider", "old", "Old mail"))
 	receipt := applyUndoLookup(t, e, company, undoObservation("mail_provider", "new", "New mail"))
 	version := currentVersion(t, e, "company", company.UUID)
@@ -220,7 +211,7 @@ func TestTechnicalUndoRefusesAfterALaterCompanyOrFactWrite(t *testing.T) {
 	for name, later := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := integration.Setup(t)
-			company := technicalUndoCompany(t, e, "Later Write GmbH")
+			company := mergeTestCompany(t, e, "Later Write GmbH")
 			applyUndoLookup(t, e, company, undoObservation("mail_provider", "old", "Old mail"), undoObservation("hosting_provider", "host", "Old host"))
 			receipt := applyUndoLookup(t, e, company, undoObservation("mail_provider", "new", "New mail"))
 			later(t, e, company)
@@ -248,12 +239,12 @@ func TestTechnicalUndoRefusesAfterALaterCompanyOrFactWrite(t *testing.T) {
 func TestASameValueRefreshIsAnObservationAndNotAChange(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	company := technicalUndoCompany(t, e, "Refresh GmbH")
+	company := mergeTestCompany(t, e, "Refresh GmbH")
 	applyUndoLookup(t, e, company, undoObservation("mail_provider", "mail", "Mail"))
 	refresh := applyUndoLookup(t, e, company, undoObservation("mail_provider", "mail", "Mail"))
 	var changes float64
 	var snapshot, events int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
 			SELECT (a.evidence->'technical'->>'changes')::float,
 			       (a.evidence->'technical' ? 'restore')::int,
@@ -274,7 +265,7 @@ func TestASameValueRefreshIsAnObservationAndNotAChange(t *testing.T) {
 func TestTechnicalUndoRefusesAnArchivedOrMergedCompany(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	archived := technicalUndoCompany(t, e, "Archived Lookup GmbH")
+	archived := mergeTestCompany(t, e, "Archived Lookup GmbH")
 	receipt := applyUndoLookup(t, e, archived, undoObservation("mail_provider", "mail", "Mail"))
 	if _, err := e.Contacts.ArchiveCompany(e.Admin(), archived, nil); err != nil {
 		t.Fatal(err)
@@ -283,8 +274,8 @@ func TestTechnicalUndoRefusesAnArchivedOrMergedCompany(t *testing.T) {
 		t.Fatalf("an archived company's lookup answered %s, want %s", reason, ReasonRecordArchived)
 	}
 
-	merged := technicalUndoCompany(t, e, "Merged Lookup GmbH")
-	survivor := technicalUndoCompany(t, e, "Survivor GmbH")
+	merged := mergeTestCompany(t, e, "Merged Lookup GmbH")
+	survivor := mergeTestCompany(t, e, "Survivor GmbH")
 	mergedReceipt := applyUndoLookup(t, e, merged, undoObservation("mail_provider", "mail", "Mail"))
 	survivorReceipt := applyUndoLookup(t, e, survivor, undoObservation("hosting_provider", "host", "Host"))
 	if _, err := e.Contacts.MergeCompany(e.Admin(), merged, survivor, nil); err != nil {
@@ -308,7 +299,7 @@ func TestTechnicalUndoRefusesAnArchivedOrMergedCompany(t *testing.T) {
 func TestTechnicalUndoOfAHiddenCompanyIsNotFound(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	company := technicalUndoCompany(t, e, "Hidden Lookup GmbH")
+	company := mergeTestCompany(t, e, "Hidden Lookup GmbH")
 	applyUndoLookup(t, e, company, undoObservation("mail_provider", "old", "Old mail"))
 	receipt := applyUndoLookup(t, e, company, undoObservation("mail_provider", "new", "New mail"))
 	held := technicalUndoFacts(t, e, company)
@@ -334,9 +325,9 @@ func TestTechnicalUndoOfAHiddenCompanyIsNotFound(t *testing.T) {
 func TestALegacyLookupReceiptSaysItHasNoSnapshot(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	company := technicalUndoCompany(t, e, "Legacy Lookup GmbH")
+	company := mergeTestCompany(t, e, "Legacy Lookup GmbH")
 	var answer Undoability
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		answer, err = restoreSeamFor(e).evaluator.Evaluate(e.Admin(), tx, AuditRow{
 			ID: ids.NewV7(), EntityType: "company", EntityID: company.UUID, Action: string(auditverb.Update),
@@ -368,13 +359,13 @@ func TestTechnicalUndoRefusesALaterWriteThatBeganBeforeTheLookup(t *testing.T) {
 	for name, write := range cases {
 		t.Run(name, func(t *testing.T) {
 			e := integration.Setup(t)
-			company := technicalUndoCompany(t, e, "Early Writer GmbH")
+			company := mergeTestCompany(t, e, "Early Writer GmbH")
 			applyUndoLookup(t, e, company, undoObservation("mail_provider", "old", "Old mail"))
 			began, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 			go func() {
-				done <- database.WithWorkspaceSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {
+				done <- database.WithSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {
 					// The first statement fixes the transaction's start time.
-					if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+					if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 						_, err := tx.Exec(ctx, `SELECT 1`)
 						return err
 					}); err != nil {
@@ -415,8 +406,8 @@ func TestTechnicalUndoRefusesALaterWriteThatBeganBeforeTheLookup(t *testing.T) {
 func TestAMergeRefusesTheUndoOfALookupOnEitherCompany(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	survivor := technicalUndoCompany(t, e, "Merge Survivor GmbH")
-	retired := technicalUndoCompany(t, e, "Merge Retired GmbH")
+	survivor := mergeTestCompany(t, e, "Merge Survivor GmbH")
+	retired := mergeTestCompany(t, e, "Merge Retired GmbH")
 	survivorLookup := applyUndoLookup(t, e, survivor, undoObservation("hosting_provider", "host", "Host"))
 	retiredLookup := applyUndoLookup(t, e, retired, undoObservation("hosting_provider", "host", "Host"))
 	if _, err := e.Contacts.MergeCompany(e.Admin(), retired, survivor, nil); err != nil {

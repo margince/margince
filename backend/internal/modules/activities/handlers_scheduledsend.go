@@ -108,7 +108,7 @@ func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request
 		writeStoreErr(w, r, &InvalidScheduleError{Field: FieldScheduledAt, Reason: "is required when rescheduling"})
 		return
 	}
-	row, err := h.store.RescheduleScheduledSend(r.Context(), ids.UUID(id), *schedule, *version, h.timer)
+	row, err := h.store.RescheduleScheduledSend(r.Context(), ids.UUID(id), *schedule, *version, h.timer, h.consent, h.delivery)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
@@ -208,6 +208,12 @@ func scheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		reason := crmcontracts.ScheduledSendHeldReason(row.HeldReason)
 		out.HeldReason = &reason
 	}
+	if row.DeliveryStatus != "" {
+		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
+		out.DeliveryStatus = &state
+	}
+	out.DeliveryOutcome = ptrOrNil(row.DeliveryOutcome)
+	out.SentAt = row.SentAt
 	return out
 }
 

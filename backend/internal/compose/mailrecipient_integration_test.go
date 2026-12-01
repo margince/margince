@@ -45,6 +45,21 @@ func reviewHour(week time.Time) time.Time {
 	return week.AddDate(0, 0, 7).Add(9*time.Hour + 30*time.Minute)
 }
 
+// recipientPreviewCases runs each variant in English and one variant in de
+// and vi: mailcopy holds every language's copy, so one shows it is honoured.
+// -email-previews renders the whole grid for the gallery.
+func recipientPreviewCases(variants []string, inEveryLanguage string) [][2]string {
+	var cases [][2]string
+	for _, language := range []string{"en", "de", "vi"} {
+		for _, variant := range variants {
+			if language == "en" || variant == inEveryLanguage || *emailPreviewDirectory != "" {
+				cases = append(cases, [2]string{language, variant})
+			}
+		}
+	}
+	return cases
+}
+
 func exportRecipientMail(t *testing.T, name, subject, text, markup string) {
 	t.Helper()
 	if subject == "" || text == "" || !strings.Contains(markup, "<html lang=") {
@@ -135,67 +150,66 @@ func seedRecipientOutcomes(t *testing.T, e *mailEnv, week time.Time) {
 
 func TestProductionRoutineRecipientPreviews(t *testing.T) {
 	t.Parallel()
-	for _, language := range []string{"en", "de", "vi"} {
-		for _, edition := range []string{"personal", "team", "combined", "weekly-morning"} {
-			t.Run(language+"/"+edition, func(t *testing.T) {
-				e := setupWeeklyMail(t)
-				labelRecipientTeam(t, e.Env)
-				e.worker.engine = newWeeklyEngine(e.Pool)
-				week := previewWeek(t)
-				now := reviewHour(week)
-				e.worker.now = func() time.Time { return now }
-				seedRecipientOutcomes(t, e, week)
-				if _, err := e.worker.users.SaveMyLocale(e.repCtx, language); err != nil {
-					t.Fatal(err)
-				}
-				scope, combine := edition, false
-				if edition == "weekly-morning" {
-					scope, combine = identity.RoutineCombined, true
-				}
-				settings, err := e.worker.users.SaveMyDelivery(e.repCtx, identity.Delivery{Scope: &scope, TeamID: &e.Team1, CombineRoutine: &combine})
+	for _, pair := range recipientPreviewCases([]string{"personal", "team", "combined", "weekly-morning"}, "weekly-morning") {
+		language, edition := pair[0], pair[1]
+		t.Run(language+"/"+edition, func(t *testing.T) {
+			e := setupWeeklyMail(t)
+			labelRecipientTeam(t, e.Env)
+			e.worker.engine = newWeeklyEngine(e.Pool)
+			week := previewWeek(t)
+			now := reviewHour(week)
+			e.worker.now = func() time.Time { return now }
+			seedRecipientOutcomes(t, e, week)
+			if _, err := e.worker.users.SaveMyLocale(e.repCtx, language); err != nil {
+				t.Fatal(err)
+			}
+			scope, combine := edition, false
+			if edition == "weekly-morning" {
+				scope, combine = identity.RoutineCombined, true
+			}
+			settings, err := e.worker.users.SaveMyDelivery(e.repCtx, identity.Delivery{Scope: &scope, TeamID: &e.Team1, CombineRoutine: &combine})
+			if err != nil {
+				t.Fatal(err)
+			}
+			review, _, err := e.worker.engine.AssembleFor(e.repCtx, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !weekly.MailUseful(review) {
+				t.Fatal("real recorded customer work did not qualify for a report")
+			}
+			if scope != identity.RoutinePersonal {
+				roster, _, err := e.worker.users.DeliveryTeam(e.repCtx, settings)
 				if err != nil {
 					t.Fatal(err)
 				}
-				review, _, err := e.worker.engine.AssembleFor(e.repCtx, now)
+				name, err := e.worker.users.DeliveryTeamName(e.repCtx, settings)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if !weekly.MailUseful(review) {
-					t.Fatal("real recorded customer work did not qualify for a report")
+				members := make([]weekly.TeamMember, 0, len(roster))
+				for _, member := range roster {
+					members = append(members, weekly.TeamMember{UserID: member.UserID, DisplayName: member.DisplayName})
 				}
-				if scope != identity.RoutinePersonal {
-					roster, _, err := e.worker.users.DeliveryTeam(e.repCtx, settings)
-					if err != nil {
-						t.Fatal(err)
-					}
-					name, err := e.worker.users.DeliveryTeamName(e.repCtx, settings)
-					if err != nil {
-						t.Fatal(err)
-					}
-					members := make([]weekly.TeamMember, 0, len(roster))
-					for _, member := range roster {
-						members = append(members, weekly.TeamMember{UserID: member.UserID, DisplayName: member.DisplayName})
-					}
-					if _, _, err := e.worker.engine.AssembleTeamFor(e.repCtx, e.Team1, name, members, now); err != nil {
-						t.Fatal(err)
-					}
+				if _, _, err := e.worker.engine.AssembleTeamFor(e.repCtx, e.Team1, name, members, now); err != nil {
+					t.Fatal(err)
 				}
-				e.worker.mailWeekly(e.repCtx, review.ID, now)
-				if e.relay.count() != 1 {
-					t.Fatalf("production weekly submitted %d messages", e.relay.count())
-				}
-				if !strings.Contains(e.relay.markup[0], `lang="`+language+`"`) {
-					t.Fatal("saved recipient language was not honored")
-				}
-				if strings.Count(e.relay.markup[0], "<h1 ") != 1 {
-					t.Fatal("combined edition has multiple primary headings")
-				}
-				if strings.Count(e.relay.markup[0], mailcopy.For(language).ManagePreferencesLabel) != 1 {
-					t.Fatal("preferences footer was repeated or misplaced")
-				}
-				exportRecipientMail(t, "weekly-"+edition+"-"+language, e.relay.subjects[0], e.relay.bodies[0], e.relay.markup[0])
-			})
-		}
+			}
+			e.worker.mailWeekly(e.repCtx, review.ID, now)
+			if e.relay.count() != 1 {
+				t.Fatalf("production weekly submitted %d messages", e.relay.count())
+			}
+			if !strings.Contains(e.relay.markup[0], `lang="`+language+`"`) {
+				t.Fatal("saved recipient language was not honored")
+			}
+			if strings.Count(e.relay.markup[0], "<h1 ") != 1 {
+				t.Fatal("combined edition has multiple primary headings")
+			}
+			if strings.Count(e.relay.markup[0], mailcopy.For(language).ManagePreferencesLabel) != 1 {
+				t.Fatal("preferences footer was repeated or misplaced")
+			}
+			exportRecipientMail(t, "weekly-"+edition+"-"+language, e.relay.subjects[0], e.relay.bodies[0], e.relay.markup[0])
+		})
 	}
 }
 
@@ -329,36 +343,35 @@ func TestProductionHelpAndPartialWeekPreviews(t *testing.T) {
 
 func TestProductionMorningRecipientPreviews(t *testing.T) {
 	t.Parallel()
-	for _, language := range []string{"en", "de", "vi"} {
-		for _, scope := range []string{identity.RoutinePersonal, identity.RoutineTeam, identity.RoutineCombined} {
-			t.Run(language+"/"+scope, func(t *testing.T) {
-				relay := &countingMailer{}
-				b := setupBriefJob(t).withMailer(relay)
-				labelRecipientTeam(t, b.Env)
-				now := reviewHour(previewWeek(t))
-				seedWorkFor(t, b.Env, now, b.Rep1, b.Rep2)
-				b.now = now
-				ctx := b.As(b.Rep1, []ids.UUID{b.Team1}, integration.AdminPerms)
-				if _, err := b.worker.users.SaveMyLocale(ctx, language); err != nil {
-					t.Fatal(err)
-				}
-				if _, err := b.worker.users.SaveMyDelivery(ctx, identity.Delivery{Scope: &scope, TeamID: &b.Team1}); err != nil {
-					t.Fatal(err)
-				}
-				run, err := b.worker.engine.SnapshotRun(ctx, now)
-				if err != nil {
-					t.Fatal(err)
-				}
-				b.worker.mailMorning(ctx, run, now)
-				if relay.count() != 1 {
-					t.Fatalf("production morning sent %d messages", relay.count())
-				}
-				if !strings.Contains(relay.markup[0], `lang="`+language+`"`) {
-					t.Fatal("morning ignored saved language")
-				}
-				exportRecipientMail(t, "morning-"+scope+"-"+language, relay.subjects[0], relay.bodies[0], relay.markup[0])
-			})
-		}
+	for _, pair := range recipientPreviewCases([]string{identity.RoutinePersonal, identity.RoutineTeam, identity.RoutineCombined}, identity.RoutineCombined) {
+		language, scope := pair[0], pair[1]
+		t.Run(language+"/"+scope, func(t *testing.T) {
+			relay := &countingMailer{}
+			b := setupBriefJob(t).withMailer(relay)
+			labelRecipientTeam(t, b.Env)
+			now := reviewHour(previewWeek(t))
+			seedWorkFor(t, b.Env, now, b.Rep1, b.Rep2)
+			b.now = now
+			ctx := b.As(b.Rep1, []ids.UUID{b.Team1}, integration.AdminPerms)
+			if _, err := b.worker.users.SaveMyLocale(ctx, language); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := b.worker.users.SaveMyDelivery(ctx, identity.Delivery{Scope: &scope, TeamID: &b.Team1}); err != nil {
+				t.Fatal(err)
+			}
+			run, err := b.worker.engine.SnapshotRun(ctx, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			b.worker.mailMorning(ctx, run, now)
+			if relay.count() != 1 {
+				t.Fatalf("production morning sent %d messages", relay.count())
+			}
+			if !strings.Contains(relay.markup[0], `lang="`+language+`"`) {
+				t.Fatal("morning ignored saved language")
+			}
+			exportRecipientMail(t, "morning-"+scope+"-"+language, relay.subjects[0], relay.bodies[0], relay.markup[0])
+		})
 	}
 }
 

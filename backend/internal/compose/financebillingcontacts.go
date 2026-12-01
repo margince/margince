@@ -17,6 +17,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,12 +32,16 @@ type financeBillingContacts struct{ contacts *contacts.Store }
 
 func (f financeBillingContacts) BillingContactsFor(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID,
-) ([]crmcontracts.BillingContact, error) {
+) ([]crmcontracts.BillingContact, crmcontracts.HiddenRecords, error) {
 	rows, err := f.contacts.BillingContactsFor(ctx, tx, companyID)
 	if err != nil {
-		return nil, err
+		return nil, crmcontracts.HiddenRecords{}, err
 	}
-	return company360.BillingContactPayload(rows), nil
+	hidden, err := f.contacts.HiddenBillingContactsFor(ctx, tx, companyID)
+	if err != nil {
+		return nil, crmcontracts.HiddenRecords{}, err
+	}
+	return company360.BillingContactPayload(rows), hidden.Wire(), nil
 }
 
 // newFinanceHandlers builds the invoicing transport over the two edges it cannot
@@ -44,5 +49,6 @@ func (f financeBillingContacts) BillingContactsFor(
 // The company page's billing section reads the same contacts, so the two panels agree.
 func newFinanceHandlers(pool *pgxpool.Pool) finance.Handlers {
 	return finance.NewHandlers(InstallationDB(pool), FinanceRates()).
-		WithBillingContacts(financeBillingContacts{contacts: contacts.NewStore(InstallationDB(pool))})
+		WithBillingContacts(financeBillingContacts{contacts: contacts.NewStore(InstallationDB(pool))}).
+		WithPaymentAge(identity.PaymentAgeForFinance)
 }

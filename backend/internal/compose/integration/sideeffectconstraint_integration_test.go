@@ -42,7 +42,7 @@ func TestARefusedAuditRowNamesItsOwnTable(t *testing.T) {
 	// audit row's other CHECK — the same table, the same class of defect, the
 	// same 23514 — and leaves that gate looking at a tree it can still vouch for.
 	ctx := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(context.Background(), e.WS),
+		principal.WithActor(context.Background(),
 			principal.Principal{Type: principal.PrincipalType("neither_human_nor_machine"), ID: "system"}), ids.NewV7())
 
 	// Written through the REAL writer, which is the point: an audit row is
@@ -52,7 +52,7 @@ func TestARefusedAuditRowNamesItsOwnTable(t *testing.T) {
 	// it: the failed statement aborts the transaction, so a callback that
 	// swallowed the error would meet a commit that cannot succeed and this test
 	// would read the rollback instead of the constraint.
-	refusal := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	refusal := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		_, err := storekit.AuditEvent(ctx, tx, "update", "company", ids.NewV7(), nil)
 		return err
 	})

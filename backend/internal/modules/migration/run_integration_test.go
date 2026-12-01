@@ -44,7 +44,7 @@ func testWorkspaceCtx(t *testing.T, grants map[string]principal.ObjectGrant) (co
 
 	ws := ids.NewV7()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	user := ids.New[ids.UserKind]()
@@ -61,7 +61,7 @@ func testWorkspaceCtx(t *testing.T, grants map[string]principal.ObjectGrant) (co
 	// of its own, so it runs last and sees a package that has genuinely stopped.
 	testdb.AssertPoolsQuiesced(t)
 
-	opCtx := principal.WithWorkspaceID(context.Background(), ws)
+	opCtx := context.Background()
 	opCtx = principal.WithCorrelationID(opCtx, ids.NewV7())
 	opCtx = principal.WithActor(opCtx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user.UUID,
@@ -88,7 +88,7 @@ func TestRunStoreLifecycleWithAuditAndResume(t *testing.T) {
 	ctx, db := testWorkspaceCtx(t, adminImportRunGrant())
 	s := NewRunStore(db)
 
-	run, err := s.Create(ctx, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal-test", Source: "import_api"})
+	run, err := s.Create(ctx, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal-test"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestIdentityMapIsIdempotentAndRefusesAnUnknownRun(t *testing.T) {
 	t.Parallel()
 	ctxA, dbA := testWorkspaceCtx(t, adminImportRunGrant())
 	s := NewRunStore(dbA)
-	run, err := s.Create(ctxA, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal-a", Source: "import_api"})
+	run, err := s.Create(ctxA, CreateRunInput{Connector: connectorSalesforce, SourceRef: "portal-a"})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}

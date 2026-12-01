@@ -155,24 +155,8 @@ func phoneLaneKeys(phones []ContactPhoneInput) ([]string, error) {
 	return slices.Compact(keys), nil
 }
 
-// lockPhoneLane makes the phone tier's probe and the contact_phone row the
-// create goes on to write one indivisible step per number.
-//
-// The other two lanes are backstopped by a unique index — an address by
-// uq_contact_email_dedupe, a channel account by
-// uq_contact_channel_identity — so a create that reads a lane too early is
-// still refused by the key itself. The phone lane has no such index and
-// must not have one: a household line and a switchboard belong to several
-// real contacts. Nothing structural is left, and at READ COMMITTED two
-// creates carrying the same number would both read an empty lane, both
-// fall to no-match, and both commit — two live records on one number
-// with no dedupe_candidate row, and nothing writes one afterwards: every
-// row on that queue comes from the path that detected the collision.
-//
-// The keys are taken in a FIXED order (phoneLaneKeys sorts them): two
-// creates naming the same two numbers in opposite orders would deadlock,
-// and Postgres would resolve that by killing one of them — a create lost
-// to an ordering nobody chose.
+// Phones can belong to several contacts, so no unique index can settle their
+// create race. Lock the normalized numbers in fixed order to prevent deadlocks.
 func lockPhoneLane(ctx context.Context, tx pgx.Tx, keys []string) error {
 	for _, key := range keys {
 		if err := storekit.LockWriteIdentity(ctx, tx, "contact_phone", key); err != nil {

@@ -23,7 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // The verdict arrives after the contact: a sender judged transactional today
@@ -40,7 +39,7 @@ func TestANoiseVerdictRetractsTheContactItsSenderAlreadyHad(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindTransactional}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -72,7 +71,7 @@ func TestANoiseVerdictLeavesACorrespondedSendersContact(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindTransactional}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 	if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusNoise {
@@ -102,7 +101,7 @@ func TestAPersonalVerdictRetractsTheContactEvenWhenTheOwnerWroteToThem(t *testin
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindPersonal}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -134,7 +133,7 @@ func TestAKeepOutRetractsOnlyTheDecidersOwnContact(t *testing.T) {
 
 	// No scripted verdict: the owner's decision answers before any model.
 	engine := NewCounterpartyVerdictEngine(e.Pool, &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN}, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 	if got := dispositionStatus(t, e, dispositionID); got != capture.PendingStatusNoise {
@@ -235,7 +234,7 @@ func TestTheReconcileSweepRetractsContactsANoiseVerdictAlreadyCovered(t *testing
 func seedSettledRowFor(t *testing.T, e *integration.Env, email, status, kind string, owner ids.UUID) {
 	t.Helper()
 	activityID := seedCapturedMail(t, e, email, "already judged")
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_pending_counterparty
 			  (email, domain, activity_id, owner_id, status, kind, resolved_at)
@@ -254,7 +253,7 @@ func seedSettledRowFor(t *testing.T, e *integration.Env, email, status, kind str
 func seedMachineMadeContact(t *testing.T, e *integration.Env, email string, owner ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO contact (id, owner_id, full_name, source, captured_by, visibility)
 			VALUES ($1, $2, $3, 'capture_counterparty_verdict',
@@ -280,7 +279,7 @@ func seedMachineMadeContact(t *testing.T, e *integration.Env, email string, owne
 func seedCaptureOnlyContact(t *testing.T, e *integration.Env, email string, owner ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO contact (id, owner_id, full_name, source, captured_by, visibility)
 			VALUES ($1, $2, $3, 'gmail', 'connector:gmail', 'owner')`, id, owner, email); err != nil {
@@ -301,7 +300,7 @@ func seedCaptureOnlyContact(t *testing.T, e *integration.Env, email string, owne
 // SenderOverrideStore.Set writes, without the HTTP principal it requires.
 func seedSenderOverride(t *testing.T, e *integration.Env, user ids.UUID, address, decision string) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_sender_override (user_id, address, decision)
 			VALUES ($1, $2, $3)`, user, address, decision)
@@ -322,7 +321,7 @@ func seedSettledNoiseRow(t *testing.T, e *integration.Env, email, kind string) {
 func seedSettledRow(t *testing.T, e *integration.Env, email, status, kind string) {
 	t.Helper()
 	activityID := seedCapturedMail(t, e, email, "already judged")
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_pending_counterparty
 			  (email, domain, activity_id, owner_id, status, kind, resolved_at)
@@ -340,7 +339,7 @@ func seedSettledRow(t *testing.T, e *integration.Env, email, status, kind string
 // ThreadHoldsItsCounterparty true of it afterwards.
 func seedSettledPersonalThread(t *testing.T, e *integration.Env, threadKey string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_thread_verdict (thread_key, user_id, kind, status, resolved_at)
 			VALUES ($1, $2, 'personal', 'held', now())`, threadKey, e.Rep1)

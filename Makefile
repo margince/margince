@@ -36,10 +36,11 @@ ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-en
   test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard \
   test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict \
   test-review-coverage test-home-budget-compare test-repeat-changed-tests \
-  test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
+  test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity \
   make-target-parity test-make-target-parity contract-breaking-check \
   test-contract-frontend-drift migration-versions test-migration-versions \
-  test-lanes env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
+  style-baseline-shrinks test-style-baseline-shrinks \
+  test-lanes test-census-changed-packages env-reads gofmt go-file-length fe-file-length test-fe-file-length test-test-budget rls-store-path \
   comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-phase-timer test-check-lane-end test-slow-statements \
   check-extension-modules go-work-sum \
   no-jurisdiction test-no-jurisdiction \
@@ -47,7 +48,7 @@ ROOT_SCRIPT_GATES := check-craft-doc test-dev-isolation test-dev-dsn test-dev-en
   test-dev-postgres-container test-e2e-llm-check test-gate-slot \
   test-closing-declaration test-docs-describing test-craft-review test-build-revision \
   test-backend-notices embedded-binary-licenses third-party-files test-third-party-files \
-  test-strict-lint-packages
+  test-strict-lint-packages test-ci-change-base
 
 # The release scripts' own tests, which `check-release` fans out. Only the
 # release workflows run these scripts, so `make check` leaves them out; the
@@ -94,7 +95,7 @@ MINIO_PORT ?= 29000
 
 .PHONY: gate-timings preflight
 .PHONY: repeat-changed-tests test-repeat-changed-tests
-.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict test-review-coverage test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate
+.PHONY: help help-all install dev-fresh prod prod-stop check check-config check-all check-backend check-root-gates check-release check-lane-craft check-lane-gates check-lane-backend check-lane-fe check-q check-go check-gates check-fe test-gate-slot dev dev-stop dev-sweep dev-snapshot dev-restore dev-logs infra-up seed-dev seed-analytics verify-boot frontend-check frontend-e2e bench-mobile bench-mobile-check bench-home home-budget test-home-budget-compare e2e-company e2e-brief e2e-llm e2e-llm-guards e2e-llm-report fe-install fe-typecheck fe-typecheck-composed fe-lint fe-compiler-lint fe-build fe-preview fe-format fe-test fe-test-ext fe-ds-gates fe-drift fe-unit fe-census fe-unit-merge fe-clock-drift backend-clock-drift fe-edge-padding fe-quality fe-bundle fe-storybook ds-purity font-lock icon-lint ds-spacing ds-spacing-roles space-tokens native-controls ext-imports action-rows storybook fe-uat fe-plays craft-static craft-review test-craft-review craft-residue craft-prose check-craft-doc test-craft-pin test-golangci-guard test-scheduled-report test-clock-drift-host test-renovate-liveness test-pace-workflow test-ci-verdict test-ci-integration-proven test-merge-verdict test-review-coverage test-laneorder test-shardqueue test-lane-binaries test-integration-artifacts test-merge-go-coverage secret-scan test-secret-scan test-sbom-sign release-sign test-sbom-census embedded-binary-licenses test-embedded-binary-licenses test-dev-dsn test-dev-env-local test-testdb-redis test-lane-timeout-report test-dev-isolation test-dev-cleanup test-disk-headroom test-dev-ready test-composed-units test-compose-recreate-guard test-api-entrypoint check-image-pins check-early-pipe-readers check-host-ports ci-doc-parity make-target-parity test-make-target-parity check-ext-migrations check-extension-modules go-work-sum contract-breaking-check messaging-rules-drift policy-refresh contract-frontend-drift test-contract-frontend-drift migration-versions test-migration-versions style-baseline-shrinks test-style-baseline-shrinks test-lanes env-reads gofmt lint-modules go-file-length fe-file-length test-fe-file-length test-budget test-input-census test-input-census-judge test-strict-lint-packages test-test-budget comment-budget test-comment-budget comment-density test-keep-unchanged-mtimes test-check-lane-end test-slow-statements test-phase-timer comment-stats comment-stats-pin slop-trend rls-store-path no-jurisdiction test-no-jurisdiction pkg-freeze test-pkg-freeze test-release-tag-version test-release-dist-version test-release-license-stamped test-release-policy-sources-fresh test-release-version-file test-build-revision test-release-tag-on-main test-release-tag-go-proxy test-release-notes test-release-bundle test-release-compose test-release-version-stamped test-closing-declaration test-ci-change-base test-release-patch-base test-release-changelog docs-describing test-docs-describing test-dev-postgres-container test-e2e-llm-check hooks sbom sbom-normalize sbom-supplement sbom-parity sbom-census sbom-validate sbom-sign release-sign sbom-check sbom-gate e2e-secondary
 # Bare `make` lists every command instead of running the first target.
 .DEFAULT_GOAL := help
 
@@ -159,9 +160,9 @@ install: fe-install tools hooks
 ## is what it does when somebody runs it directly (`make check-go`).
 ##
 ## CHECK_TREE_GATES=off leaves out every gate that reads the tree the same way
-## whatever CHECK_LEGS holds: the contract types, the root script gates, drift
-## and composition reproducibility. CI splits CHECK_LEGS over two runners, and
-## one of them running these is enough.
+## whatever CHECK_LEGS holds: the contract types, the root script gates, the
+## `go build ./...`, drift and composition reproducibility. CI splits CHECK_LEGS
+## over several runners, and one of them running these is enough.
 CHECK_TREE_GATES ?= on
 check-backend:
 	@bash scripts/gate-slot.sh acquire $@
@@ -828,9 +829,10 @@ fe-bundle:
 	$(MAKE) fe-build
 	$(MAKE) fe-storybook
 
-## fe-storybook — build the Storybook catalog (stories must compile + register).
+## fe-storybook — build the Storybook catalog in test mode: stories must compile and
+## register; source maps, docgen and tree-shaking are off. `pnpm build-storybook` stays full.
 fe-storybook:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build-storybook
+	cd frontend && pnpm install --frozen-lockfile && pnpm build-storybook --test
 
 ## fe-install — install the frontend deps (pnpm, frozen lockfile). The FE half
 ## of `make install`; also what `fe-uat` / `dev` assume has run.
@@ -894,7 +896,7 @@ fe-typecheck-composed: composition
 	cd frontend && pnpm exec tsc -p tsconfig.composed-tests.json
 	@bash scripts/phase-timer.sh stop
 
-## frontend-e2e — the screen-acceptance harness (AC-<screen>-N + axe WCAG AA
+## frontend-e2e — the screen acceptance (mocked API) harness (AC-<screen>-N + axe WCAG AA
 ## + PERF-1's held-read claim) against the built app over the seed mock.
 ## Set BASE_URL to point the same suite at a live backend.
 ##
@@ -910,6 +912,15 @@ fe-typecheck-composed: composition
 ## E2E_ARGS reaches `playwright test`; CI passes `--shard=i/n` there.
 frontend-e2e:
 	cd frontend && pnpm install --frozen-lockfile && pnpm e2e $(E2E_ARGS)
+
+## e2e-secondary — the `@smoke` end-to-end tests in WebKit and Firefox, on
+## Playwright's own engine builds. The daily `fe-secondary-browsers` job in
+## scheduled.yml runs it; pull requests stay on Chromium. Needs the engines
+## installed once: `cd frontend && pnpm exec playwright install webkit firefox`.
+## MARGINCE_E2E_SECONDARY=1 swaps the config's projects, so `pnpm e2e` never
+## collects a second engine.
+e2e-secondary:
+	cd frontend && pnpm install --frozen-lockfile && MARGINCE_E2E_SECONDARY=1 pnpm e2e $(E2E_ARGS)
 
 ## bench-mobile — MOBILE-AC-2: record open p95 under the 300ms PERCEIVED budget
 ## on a throttled Fast-3G profile at 390px (MOBILE-PARAM-2). Run by hand and by
@@ -1084,20 +1095,32 @@ e2e-brief:
 storybook:
 	cd frontend && pnpm install && pnpm storybook
 
-## fe-uat — change-scoped Storybook render+capture UAT for frontend-only diffs:
+## fe-uat — the story render gate: change-scoped Storybook render and capture for frontend-only diffs:
 ## renders THIS branch's changed component's stories in headless Chromium and
 ## screenshots them on parallel pages (FE_UAT_WORKERS, default half the cores,
 ## max 4) — no live stack, no DB. Fails on an unclean render, on a
 ## changed story the build didn't register, or on a changed component with no
 ## story. Artifact: .tmp/fe-uat/manifest.json. Deliberately NOT in `make check`
-## — it is the fe-only UAT lane a coordinator runs instead of the full stack.
+## — it is the render gate for frontend-only changes a coordinator runs instead of the full stack.
 ## FE_UAT_BASE_REF chooses the PR base (origin/main by default).
 ## Optional: ARGS="--allow-missing"; ARGS="--all-stories" renders every story
-## the build registers instead of the diff's (scheduled.yml runs it daily).
+## the build registers instead of the diff's; ARGS="--all-stories --shard i/n"
+## renders only the i-th of n slices (scheduled.yml runs a matrix of them daily).
 fe-uat:
 	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
+
+## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
+## reaches, each with its play. It builds only what a story reads (the MCP App
+## documents); fe-quality and fe-bundle hold the type check and the SPA bundle.
+## A missing story fails, as in fe-uat: a fan-out that lost a story file would
+## show only as one. Shared Storybook configuration does not widen the run to
+## every story: the daily job renders those. Needs
+## `make fe-install` and Playwright's Chromium first.
+fe-plays:
+	cd frontend && node scripts/build-mcp-apps.mjs && \
+		node scripts/fe-uat.mjs --diff-only $(ARGS)
 
 ## test-craft-pin — prove the pinned craftsmanship gate is actually pinned: four
 ## real digests, a resolver that yields the gate and nothing else, and a cached
@@ -1434,6 +1457,11 @@ test-lane-binaries:
 test-integration-artifacts:
 	@./scripts/test-integration-artifacts.sh
 
+## test-merge-go-coverage — prove the Sonar job's merge holds every shard's and
+## unit leg's coverage pods, and refuses a set that is missing one.
+test-merge-go-coverage:
+	@./scripts/test-merge-go-coverage.sh
+
 ## check-image-pins — every `uses:` in .github/workflows/, every container
 ## `image:` (workflow service containers + docker-compose.dev.yml) AND every
 ## Dockerfile base `FROM` is pinned to an immutable ref (supply-chain: a
@@ -1533,6 +1561,17 @@ migration-versions:
 test-migration-versions:
 	@./scripts/test-migration-versions.sh
 
+## style-baseline-shrinks — langcopytest/stylebaseline.txt only shrinks: a waiver
+## line its copy at the merge base with CHECK_BASE_REF lacks fails, a swap
+## included. A file that base has never held is its first cut and passes.
+style-baseline-shrinks:
+	@STYLE_BASELINE_REQUIRE_BASE="$(if $(filter file,$(origin CHECK_BASE_REF)),$(STYLE_BASELINE_REQUIRE_BASE),1)" ./scripts/check-style-baseline-shrinks.sh "$(CHECK_BASE_REF)"
+
+## test-style-baseline-shrinks — the gate's own test, in throwaway repositories:
+## an added, swapped or recreated line fails; a removal, a comment and a first cut pass.
+test-style-baseline-shrinks:
+	@./scripts/test-style-baseline-shrinks.sh
+
 ## test-keep-unchanged-mtimes — keep-unchanged-mtimes.sh's own test: a file
 ## rewritten with its own bytes keeps its mtime, and a changed or hand-edited
 ## one does not, so Go's test cache never replays a stale result.
@@ -1574,6 +1613,10 @@ test-lanes:
 ## it read every file and when its comment stripper read none of them — an awk
 ## program that failed to load printed exactly the same line as a clean tree.
 	@bash ./scripts/check-test-lanes.test.sh
+
+.PHONY: test-census-changed-packages
+test-census-changed-packages:
+	@bash scripts/census-changed-packages.test.sh
 
 ## env-reads — OPS-CFG-2: configuration is read once at the composition root,
 ## never by a package below it (ratcheted via scripts/env-read-waivers.txt;
@@ -1712,11 +1755,11 @@ slop-trend: test-craft-pin
 test-comment-budget:
 	@./scripts/test-check-comment-budget.sh
 
-## rls-store-path — DB-free floor under the row-scope runtime proof: no
-## internal/modules statement may address the superuser pool directly, where
-## the database applies no per-workspace filter of its own; per-workspace work
-## runs inside WithWorkspaceTx, which is what bounds it.
-## A genuinely cross-workspace query carries a `// rls-exempt: <reason>` line.
+## rls-store-path — DB-free floor under the write shape: no internal/modules or
+## internal/compose statement may address a pool directly, because it would commit
+## outside the transaction that holds the audit and outbox rows. That work runs
+## inside database.WithTx, which is what bounds it.
+## A statement that must run on the pool carries a `// pool-exempt: <reason>` line.
 rls-store-path:
 	@./scripts/check-rls-store-path.sh
 
@@ -1754,6 +1797,12 @@ test-release-version-stamped:
 ## for and report the defect as absent.
 test-closing-declaration:
 	@./scripts/check-closing-declaration.test.sh
+
+## test-ci-change-base — prove scripts/ci-change-base.sh prints the base each CI
+## event is judged against, fetches it when the clone lacks it, and ends a run
+## with no base the way its caller asked.
+test-ci-change-base:
+	@bash scripts/ci-change-base.test.sh
 
 ## docs-describing — list the explanation and handbook pages whose describes
 ## line names code this branch changes. Each one goes in the pull request body
@@ -1935,8 +1984,8 @@ hooks:
 # comments — bump tag and digest together. Override SYFT/GRANT/COSIGN to use
 # host binaries (e.g. `make sbom SYFT=syft GRANT=grant`).
 SBOM_DIR     := sboms
-SYFT_IMAGE   ?= anchore/syft@sha256:0356562f495d432056237fbea5cbc2d4839c9c75cd500784a66de2e7cc95ca7c # v1.54.0
-GRANT_IMAGE  ?= anchore/grant@sha256:2f273ee261204d24a4d7e8799c2bcc210374c652000e7c415da2bb5173ec99d3 # v0.7.0
+SYFT_IMAGE   ?= anchore/syft@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a # v1.57.2
+GRANT_IMAGE  ?= anchore/grant@sha256:b1496c1b94608176e6c515108dbc54851b8e6cda5cf7f97b4a4f2a4792e93714 # v0.8.0
 COSIGN_IMAGE ?= gcr.io/projectsigstore/cosign@sha256:c77247c92f4dfea851c70555738226498393e34e2f9ca83cb959e51c230e4ad7 # v2.4.3
 # Per-format validators (sbom-validate). No single tool covers all three, so:
 # cyclonedx-cli is the first-party CycloneDX validator and bundles its own spec
@@ -2026,27 +2075,22 @@ sbom-supplement:
 	  jq --slurpfile m sbom-schemas/license-supplement.json -f sbom-schemas/spdx30-licenses.jq "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
 	@python3 scripts/third_party_files.py supplement $(SBOM_DIR) third-party-files.txt
 
-## sbom-normalize — reconcile syft's three writers so all three SBOMs describe one
-## tree, the invariant the publisher's release gate enforces. syft scans the export
-## at /src/$(SBOM_SRC), and its writers then disagree: CycloneDX names every file
-## with that absolute scan-root prefix while SPDX names are repo-relative, and the
-## SPDX writers additionally emit a pseudo-entry per directory (lone zero SHA1) plus
-## one empty-name scan-root entry that CycloneDX omits. Strip the prefix and drop the
-## pseudo-entries so all three enumerate the same repo-relative regular files. Done on
-## the syft output before any signature, so the signed bytes are the normalized bytes.
-## Both filters are idempotent, so re-running (or a future syft that already emits
-## relative names / no directories) is a no-op. The zero SHA1 is syft's directory
-## placeholder; a real file always carries a non-zero SHA-256/512 alongside it. That
-## placeholder is the only signal syft gives — v1.54 labels every SPDX element,
-## directories included, software_fileKind == "file", so the kind field cannot single
-## a directory out; the empty name / lone zero SHA1 pair is what distinguishes them.
+## sbom-normalize — keep the three SBOMs' file names relative to the repository.
+## CycloneDX uses the scan-root prefix or a virtual root slash; SPDX uses relative
+## names. Strip those prefixes before copied-file licences are matched or signed.
+## Module-cache links use the versioned archive: cache placeholders cannot be fetched.
+## SPDX directory entries carry only a zero SHA1. Regular files have a nonzero hash,
+## so removing empty names and entries with no real hash keeps the file sets equal.
+## Remove references to those entries with them; unknown references still reach validation.
 sbom-normalize:
 	@test -f $(SBOM_DIR)/margince.cdx.json || { echo "FAIL: no SBOM found — run 'make sbom' first"; exit 1; }
 	@set -e; prefix="/src/$(SBOM_SRC)/"; zero=0000000000000000000000000000000000000000; \
-	  cdx=$(SBOM_DIR)/margince.cdx.json; s22=$(SBOM_DIR)/margince.spdx221.json; s30=$(SBOM_DIR)/margince.spdx300.json; \
-	  jq --arg p "$$prefix" '.components |= map(if .type == "file" and (.name | startswith($$p)) then .name |= sub("^" + $$p; "") else . end)' "$$cdx" > "$$cdx.tmp" && mv "$$cdx.tmp" "$$cdx"; \
-	  jq --arg z "$$zero" '.files |= map(select((.fileName | length) > 0 and (.checksums | any(.checksumValue != $$z))))' "$$s22" > "$$s22.tmp" && mv "$$s22.tmp" "$$s22"; \
-	  jq --arg z "$$zero" '."@graph" |= map(select((.type != "software_File") or (((.name // "") | length) > 0 and ((.verifiedUsing // []) | any(.hashValue != $$z)))))' "$$s30" > "$$s30.tmp" && mv "$$s30.tmp" "$$s30"
+	  for format in cdx spdx221 spdx300; do \
+	    file="$(SBOM_DIR)/margince.$$format.json"; \
+	    jq --arg format "$$format" --arg scan_root "$$prefix" --arg zero "$$zero" \
+	      -f sbom-schemas/normalize.jq "$$file" > "$$file.tmp"; \
+	    mv "$$file.tmp" "$$file"; \
+	  done
 
 ## sbom-parity — the dist gate's own comparison, run locally: the three SBOMs must
 ## enumerate the identical set of repo-relative files. Fails the build on any diff, so

@@ -107,6 +107,8 @@ func TestMovingAnUndecidedMessageClosesItsReview(t *testing.T) {
 	if status := c.Call(t, "GET", "/v1/scheduled-sends/"+held, nil, nil, &current); status != http.StatusOK {
 		t.Fatalf("reading the held message → %d", status)
 	}
+	// The move asks the send check, so the refusal that held it is lifted first.
+	c.grantMarketingByConfirmLink(t)
 	when := time.Now().Add(72 * time.Hour).UTC().Format(time.RFC3339)
 	var problem map[string]any
 	if status := c.Call(t, "PATCH", "/v1/scheduled-sends/"+held,

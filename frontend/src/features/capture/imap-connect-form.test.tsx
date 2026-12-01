@@ -11,7 +11,9 @@ import {
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
+import { de } from "../../i18n/de";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { ImapConnectForm } from "./imap-connect-form";
 
@@ -19,14 +21,14 @@ import { ImapConnectForm } from "./imap-connect-form";
 // one credential provider, done through the typed client — never a raw
 // fetch — and never claiming a connection the server hasn't confirmed.
 
-function render(ui: ReactNode) {
+function render(ui: ReactNode, locale: Locale = "en") {
   return rtlRender(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial={locale}>{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -43,6 +45,29 @@ afterEach(() => {
 });
 
 describe("ImapConnectForm", () => {
+  // Read in German, the language the notice ships in. It asks for nothing: an
+  // acknowledgement would be a consent record nobody gave.
+  it("says in German what connecting does before it asks for a password", () => {
+    installFetchStub({});
+    render(
+      <ImapConnectForm open onClose={() => {}} onConnected={() => {}} />,
+      "de",
+    );
+
+    expect(
+      screen.getByText(/^Margince liest dieses Postfach/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Ein neues Postfach wird standardmäßig zurückgehalten/),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    expect(
+      screen.getByRole("checkbox", {
+        name: new RegExp(`^${de["connectors.imapSend"]}`),
+      }),
+    ).not.toBeChecked();
+  });
+
   it("posts the imap block through the typed client, not a raw fetch", async () => {
     const user = userEvent.setup();
     const calls: { url: string; body: unknown }[] = [];
@@ -270,7 +295,7 @@ describe("ImapConnectForm", () => {
     await user.type(host, "https://imap.example.com/path");
     await user.click(screen.getByRole("button", { name: "Connect" }));
     expect(
-      screen.getByText("Enter the server name only, such as imap.example.com."),
+      screen.getByText(englishCopy["connectors.imapHostName"]),
     ).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });

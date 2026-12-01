@@ -192,7 +192,7 @@ func TestLosingTheBindRaceStillRaisesTheIdentityReview(t *testing.T) {
 
 	var res EnsureChannelCounterpartyResult
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		return e.store.adoptEmailRoutedIncumbent(ctx, tx,
+		return e.store.adoptAddressRoutedIncumbent(ctx, tx,
 			e.corroboratedInput(t, ci, "Shared", email),
 			// What DedupeContact returns when the channel lane missed and the
 			// address routed: a collision on the email lane, and no conflict,

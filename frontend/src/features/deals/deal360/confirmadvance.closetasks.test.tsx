@@ -18,7 +18,9 @@ import type { components } from "../../../api/schema";
 import { BulkUndoProvider } from "../../../components/bulkchange";
 import { pickOption } from "../../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../../design-system/toast";
-import { LocaleProvider } from "../../../i18n";
+import { type Locale, LocaleProvider } from "../../../i18n";
+import { en as englishCopy } from "../../../i18n/en";
+import { systemTask } from "../../../testing/systemtext.fixture";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 
 // Closing a deal with open tasks asks what happens to them. Complete all runs
@@ -104,7 +106,7 @@ const LOST_TO_A_RIVAL = {
 async function giveReason(user: ReturnType<typeof userEvent.setup>) {
   await pickOption(
     user,
-    screen.getByRole("combobox", { name: "Why was it lost?" }),
+    screen.getByRole("combobox", { name: englishCopy["deals.lostReasonCode"] }),
     "Chose a competitor",
   );
 }
@@ -147,13 +149,13 @@ function stubServer(server: Server = {}) {
   return sent;
 }
 
-function renderClose(onConfirm: () => Promise<unknown>) {
+function renderClose(onConfirm: () => Promise<unknown>, locale: Locale = "en") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={locale}>
         <ToastProvider>
           <BulkUndoProvider>
             <ConfirmAdvanceModal
@@ -175,7 +177,9 @@ async function answer(
 ) {
   const dialog = within(screen.getByRole("dialog"));
   await giveReason(user);
-  await user.click(dialog.getByRole("radio", { name: new RegExp(choice) }));
+  const radio = dialog.getByRole("radio", { name: new RegExp(choice) });
+  await user.click(radio);
+  expect(radio).toBeChecked();
   await user.click(dialog.getByRole("button", { name: "Confirm" }));
 }
 
@@ -328,12 +332,14 @@ it("holds Confirm while the deal's tasks are still loading", async () => {
   const confirm = screen.getByRole("button", { name: "Confirm" });
   expect(confirm).toBeDisabled();
   expect(
-    screen.getByText("Loading the deal’s open tasks…"),
+    screen.getByText(englishCopy["deals.closeTasks.loading"]),
   ).toBeInTheDocument();
 
   answerRead(json({ data: OPEN_TASKS, page: { has_more: false } }));
   await screen.findByRole("list");
-  expect(screen.queryByText("Loading the deal’s open tasks…")).toBeNull();
+  expect(
+    screen.queryByText(englishCopy["deals.closeTasks.loading"]),
+  ).toBeNull();
 });
 
 it("lets the deal close after a failed read and keeps every task", async () => {
@@ -347,7 +353,7 @@ it("lets the deal close after a failed read and keeps every task", async () => {
   const user = userEvent.setup();
   const onConfirm = vi.fn(async () => ({ id: "deal-1", version: 4 }));
   renderClose(onConfirm);
-  await screen.findByText("Closing keeps every task on this deal open.");
+  await screen.findByText(englishCopy["deals.closeTasks.readFailed"]);
   expect(screen.getByRole("alert")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).toBeNull();
 
@@ -376,7 +382,9 @@ it("says so when Complete all could complete none of the tasks", async () => {
   await answer(user, "Complete all");
 
   const note = await screen.findByText(/No task could be completed\./);
-  expect(note.textContent).not.toBe("No task could be completed.");
+  expect(note.textContent).not.toBe(
+    englishCopy["deals.closeTasks.noneCompleted"],
+  );
   expect(sent.map((call) => call.path)).toEqual(["/v1/bulk/preview"]);
 });
 
@@ -443,4 +451,15 @@ it("prints a task's chosen clock and names its zone when it is not the reader's"
   expect(within(question).getByRole("listitem")).toHaveTextContent(
     /Call the buyerDue .*\(Asia\/Tokyo\)/,
   );
+});
+
+it("reads a task the product filed in the reader's language", async () => {
+  stubServer({
+    activities: () => json({ data: [systemTask], page: { has_more: false } }),
+  });
+  renderClose(async () => ({ id: "deal-1", version: 4 }), "vi");
+
+  expect(
+    await screen.findByText(systemTask.system_display?.subject ?? ""),
+  ).toBeVisible();
 });

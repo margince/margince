@@ -251,6 +251,7 @@ func setupTelegram(t *testing.T) *telegramEnv {
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
 		compose.WithKeyvault(vault),
+		compose.WithChatLinks(inserter, true, nil),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Telegram Admin")
 
@@ -289,7 +290,7 @@ func (c *telegramEnv) adminCtx(t *testing.T) context.Context {
 	if err != nil {
 		t.Fatalf("parsing the admin id: %v", err)
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), c.workspaceID(t))
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + c.admin, UserID: user,
 		SeatType: principal.SeatFull,
@@ -311,7 +312,7 @@ func (c *telegramEnv) adminCtx(t *testing.T) context.Context {
 // happens to belong to the caller.
 func (c *telegramEnv) strangerRepCtx(t *testing.T, objects map[string]principal.ObjectGrant) context.Context {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), c.workspaceID(t))
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:stranger", UserID: ids.NewV7(),
 		SeatType: principal.SeatFull,
@@ -433,7 +434,7 @@ func (c *telegramEnv) arrive(t *testing.T, sub <-chan *river.Event, u telegramUp
 func (c *telegramEnv) pollNow(t *testing.T, sub <-chan *river.Event, wantOffset int64) {
 	t.Helper()
 	if err := c.inserter.Enqueue(context.Background(), compose.TelegramPollArgs{
-		Workspace: c.workspaceID(t), ConnectionID: c.conn.ID.String(),
+		ConnectionID: c.conn.ID.String(),
 	}, nil); err != nil {
 		t.Fatalf("enqueueing a poll: %v", err)
 	}

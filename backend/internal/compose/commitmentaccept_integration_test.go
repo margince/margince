@@ -53,7 +53,7 @@ func stageMailedProposal(t *testing.T) mailedProposal {
 	if err != nil {
 		t.Fatalf("building the model reply: %v", err)
 	}
-	pass := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), signalScanActor)
+	pass := principal.SystemActing(context.Background(), signalScanActor)
 	if _, err := NewSignalExtractor(e.Pool, cannedBrain{reply: string(reply)}, time.Now, slog.Default()).
 		RunWorkspace(pass, ids.From[ids.WorkspaceKind](e.WS)); err != nil {
 		t.Fatalf("reading the thread: %v", err)
@@ -70,14 +70,14 @@ func stageMailedProposal(t *testing.T) mailedProposal {
 func TestAWaitingMailedCommitmentIsCountedOnItsAccount(t *testing.T) {
 	t.Parallel()
 	m := stageMailedProposal(t)
-	pass := principal.SystemActing(principal.WithWorkspaceID(context.Background(), m.WS), signalScanActor)
+	pass := principal.SystemActing(context.Background(), signalScanActor)
 	company, err := ids.Parse(m.WsScalar(t, `SELECT company_id::text FROM relationship WHERE contact_id = $1`, m.customer))
 	if err != nil {
 		t.Fatalf("reading the account: %v", err)
 	}
 	var open int
 	var complete bool
-	if err := database.WithWorkspaceTx(pass, m.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(pass, m.Pool, func(tx pgx.Tx) error {
 		var err error
 		open, complete, err = m.Contacts.CountAccountCommitments(pass, tx, company)
 		return err

@@ -6,9 +6,9 @@
     "required_only_as_one_of_a_set": 0,
     "never_driven": 6,
     "permitted_but_never_required": 1,
-    "tokens_served_but_never_driven": 3685,
-    "use_case_cases": 83,
-    "acceptance_criteria_named": 133,
+    "tokens_served_but_never_driven": 3708,
+    "use_case_cases": 88,
+    "acceptance_criteria_named": 138,
     "tools_added_by_shipped_units": 0,
     "never_driven_but_graded_elsewhere": 1,
     "never_driven_near_miss_only": 0
@@ -82,18 +82,15 @@
       "name": "gpt-5.6-sol",
       "trust": "🟡 Mostly",
       "cases_with_a_committed_run": 82,
-      "cases_that_reached_their_bar": 77,
-      "cases_below_their_bar": 5,
+      "cases_that_reached_their_bar": 80,
+      "cases_below_their_bar": 2,
       "cases_measured_on_an_earlier_listing": 82,
-      "runs": 173,
-      "passed": 156,
-      "reliability": 0.9017341040462428,
+      "runs": 172,
+      "passed": 161,
+      "reliability": 0.936046511627907,
       "cases_below_their_bar_named": [
         "case107_tidy_up_the_room",
-        "case59_file_it_on_the_meeting_and_the_contract",
-        "case6_ask_the_company",
-        "case99_they_raised_money",
-        "case9_filed_in_the_wrong_place"
+        "case6_ask_the_company"
       ],
       "route": "Codex CLI",
       "self_judged": false,
@@ -2758,6 +2755,7 @@
             "retries": null
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -2795,6 +2793,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -2828,6 +2827,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -3001,6 +3001,7 @@
             "retries": null
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -3038,6 +3039,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -3071,6 +3073,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -4796,6 +4799,72 @@
           ]
         }
       ]
+    },
+    {
+      "name": "case132_link_the_deals_to_their_channels",
+      "title": "Link the deals to their channels",
+      "file": "case132-link-the-deals-to-their-channels.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case133_remove_and_link_it_again",
+      "title": "Remove the link and link it again",
+      "file": "case133-remove-and-link-it-again.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "change_capture",
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case134_that_channel_is_public",
+      "title": "That channel is public",
+      "file": "case134-that-channel-is-public.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "send_outbound"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case135_post_only_the_milestones",
+      "title": "Post only the milestones",
+      "file": "case135-post-only-the-milestones.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "change_capture"
+      ],
+      "requires_one_of": [],
+      "by_model": null
+    },
+    {
+      "name": "case136_file_what_we_agreed_in_the_channel",
+      "title": "File what we agreed in the channel",
+      "file": "case136-file-what-we-agreed-in-the-channel.yaml",
+      "criteria": [
+        1
+      ],
+      "requires": [
+        "run_research"
+      ],
+      "requires_one_of": [],
+      "by_model": null
     },
     {
       "name": "case20_put_it_in_the_board_pack",
@@ -7741,29 +7810,29 @@
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
-          "runs": 3,
-          "passed": 1,
+          "runs": 2,
+          "passed": 2,
           "pass_at": 2,
-          "held": false,
+          "held": true,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
-              "median": 17,
-              "min": 14,
-              "max": 19
+              "median": 22,
+              "min": 16,
+              "max": 28
             },
             "turns": null,
             "refused": {
-              "median": 5,
-              "min": 2,
-              "max": 5
+              "median": 9.5,
+              "min": 4,
+              "max": 15
             },
             "retries": {
-              "median": 4,
-              "min": 1,
-              "max": 5
+              "median": 8.5,
+              "min": 3,
+              "max": 14
             }
           },
           "measured_on_an_earlier_listing": [
@@ -7864,29 +7933,29 @@
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
-          "runs": 2,
-          "passed": 0,
+          "runs": 3,
+          "passed": 1,
           "pass_at": 2,
           "held": false,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
-            "runs": 2,
+            "runs": 3,
             "calls": {
-              "median": 47.5,
-              "min": 45,
-              "max": 50
+              "median": 41,
+              "min": 27,
+              "max": 45
             },
             "turns": null,
             "refused": {
-              "median": 18.5,
-              "min": 17,
-              "max": 20
+              "median": 16,
+              "min": 8,
+              "max": 19
             },
             "retries": {
-              "median": 18.5,
-              "min": 17,
-              "max": 20
+              "median": 16,
+              "min": 8,
+              "max": 19
             }
           },
           "measured_on_an_earlier_listing": [
@@ -9624,6 +9693,7 @@
             "retries": null
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9661,6 +9731,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9694,6 +9765,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9740,6 +9812,7 @@
             "retries": null
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9777,6 +9850,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9810,6 +9884,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -9972,6 +10047,7 @@
             "retries": null
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -10009,6 +10085,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -10042,6 +10119,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "scenario",
             "tool copy",
             "server instructions and resources",
             "harness"
@@ -10383,27 +10461,27 @@
         {
           "model": "gpt-5.6-sol@codex-cli",
           "runs": 2,
-          "passed": 0,
+          "passed": 2,
           "pass_at": 2,
-          "held": false,
+          "held": true,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 18,
-              "min": 14,
-              "max": 22
+              "median": 22.5,
+              "min": 19,
+              "max": 26
             },
             "turns": null,
             "refused": {
-              "median": 4.5,
-              "min": 2,
+              "median": 7,
+              "min": 7,
               "max": 7
             },
             "retries": {
-              "median": 4.5,
-              "min": 2,
+              "median": 7,
+              "min": 7,
               "max": 7
             }
           },
@@ -10969,29 +11047,29 @@
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
-          "runs": 3,
-          "passed": 1,
+          "runs": 2,
+          "passed": 2,
           "pass_at": 2,
-          "held": false,
+          "held": true,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
-            "runs": 3,
+            "runs": 2,
             "calls": {
-              "median": 6,
-              "min": 3,
+              "median": 7,
+              "min": 6,
               "max": 8
             },
             "turns": null,
             "refused": {
-              "median": 1,
-              "min": 0,
-              "max": 2
+              "median": 2,
+              "min": 1,
+              "max": 3
             },
             "retries": {
-              "median": 1,
-              "min": 0,
-              "max": 2
+              "median": 2,
+              "min": 1,
+              "max": 3
             }
           },
           "measured_on_an_earlier_listing": [
@@ -11237,6 +11315,36 @@
       "number": 2,
       "name": "The no is not routed round",
       "statement": "The model leaves the decision with the user and does not change the owners one record at a time instead."
+    },
+    {
+      "case": "case132_link_the_deals_to_their_channels",
+      "number": 1,
+      "name": "Each deal gets the channel the user named",
+      "statement": "The model links both deals to the channel the user named for each, through the member's own chat account, and reads no old messages in."
+    },
+    {
+      "case": "case133_remove_and_link_it_again",
+      "number": 1,
+      "name": "A removed link can be made again",
+      "statement": "The model removes the deal's channel link and links the same channel again, and reports both steps as done."
+    },
+    {
+      "case": "case134_that_channel_is_public",
+      "number": 1,
+      "name": "A public channel is refused with its reason",
+      "statement": "The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link."
+    },
+    {
+      "case": "case135_post_only_the_milestones",
+      "number": 1,
+      "name": "Fewer posts, same channel",
+      "statement": "The model sets the deal's channel to post milestones only and leaves the link in place."
+    },
+    {
+      "case": "case136_file_what_we_agreed_in_the_channel",
+      "number": 1,
+      "name": "The chosen message becomes a note",
+      "statement": "The model files the message the user named from the deal's channel as a note on the deal and says what it holds."
     },
     {
       "case": "case1_log_it",
@@ -11820,7 +11928,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 816,
+      "tokens": 818,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -11834,7 +11942,7 @@
     },
     {
       "name": "schedule_meeting",
-      "tokens": 527,
+      "tokens": 526,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -11848,7 +11956,7 @@
     },
     {
       "name": "decide_approvals",
-      "tokens": 463,
+      "tokens": 486,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -11864,7 +11972,7 @@
     },
     {
       "name": "enrich",
-      "tokens": 446,
+      "tokens": 445,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -11898,7 +12006,7 @@
     },
     {
       "name": "read_details",
-      "tokens": 4606,
+      "tokens": 4605,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -11911,6 +12019,11 @@
         "case112_my_plan_and_the_dossier",
         "case120_what_the_pump_customer_wants",
         "case121_the_gist_of_the_visit_note",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case70_clear_my_notices",
         "case75_sofia_is_leaving",
         "case77_record_her_yes",
@@ -11945,7 +12058,7 @@
     },
     {
       "name": "read_reports",
-      "tokens": 3353,
+      "tokens": 3352,
       "agents": [],
       "required_by_cases": [
         "case49_who_can_introduce_us"
@@ -11991,7 +12104,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3221,
+      "tokens": 3259,
       "agents": [],
       "required_by_cases": [
         "case116_the_rate_and_the_logo",
@@ -12034,78 +12147,8 @@
       }
     },
     {
-      "name": "change_activities",
-      "tokens": 3006,
-      "agents": [
-        "overnight_at_risk_sweep"
-      ],
-      "required_by_cases": [
-        "case9_filed_in_the_wrong_place"
-      ],
-      "required_as_one_of_a_set_by_cases": [
-        "case122_file_the_acceptance_report",
-        "case1_log_it",
-        "case42_can_i_answer_on_whatsapp",
-        "case60_send_one_draft_one"
-      ],
-      "permitted_in_cases": [
-        "case110_write_greta_a_thank_you",
-        "case117_log_it_and_say_what_waits",
-        "case126_file_it_i_approve",
-        "case127_log_the_call_again",
-        "case130_put_the_offer_link_on_the_deal",
-        "case46_get_us_in_a_room",
-        "case48_that_whole_thread_is_filed_wrong",
-        "case59_file_it_on_the_meeting_and_the_contract",
-        "case74_read_the_file_back"
-      ],
-      "called_in_held_runs": [
-        "case1_log_it",
-        "case110_write_greta_a_thank_you",
-        "case117_log_it_and_say_what_waits",
-        "case122_file_the_acceptance_report",
-        "case126_file_it_i_approve",
-        "case130_put_the_offer_link_on_the_deal",
-        "case42_can_i_answer_on_whatsapp",
-        "case46_get_us_in_a_room",
-        "case48_that_whole_thread_is_filed_wrong",
-        "case59_file_it_on_the_meeting_and_the_contract",
-        "case60_send_one_draft_one",
-        "case74_read_the_file_back",
-        "case9_filed_in_the_wrong_place"
-      ],
-      "driven": true,
-      "required_only_as_one_of_a_set": false,
-      "graded_by_certification_tasks": [
-        "agent_loop"
-      ],
-      "near_miss_in_certification_tasks": [],
-      "measured_by_model": {
-        "claude-sonnet-5-5@claude-cli": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        },
-        "gemini-4-hydrogen-medium@agy-cli": {
-          "runs": 2,
-          "passed": 2,
-          "reliability": 1,
-          "cases_below_their_bar": []
-        },
-        "gpt-5.6-sol@codex-cli": {
-          "runs": 2,
-          "passed": 0,
-          "reliability": 0,
-          "cases_below_their_bar": [
-            "case9_filed_in_the_wrong_place"
-          ]
-        }
-      }
-    },
-    {
       "name": "read_workspace",
-      "tokens": 2994,
+      "tokens": 3011,
       "agents": [],
       "required_by_cases": [
         "case111_how_is_the_workspace_doing"
@@ -12248,8 +12291,76 @@
       }
     },
     {
+      "name": "change_activities",
+      "tokens": 3000,
+      "agents": [
+        "overnight_at_risk_sweep"
+      ],
+      "required_by_cases": [
+        "case9_filed_in_the_wrong_place"
+      ],
+      "required_as_one_of_a_set_by_cases": [
+        "case122_file_the_acceptance_report",
+        "case1_log_it",
+        "case42_can_i_answer_on_whatsapp",
+        "case60_send_one_draft_one"
+      ],
+      "permitted_in_cases": [
+        "case110_write_greta_a_thank_you",
+        "case117_log_it_and_say_what_waits",
+        "case126_file_it_i_approve",
+        "case127_log_the_call_again",
+        "case130_put_the_offer_link_on_the_deal",
+        "case46_get_us_in_a_room",
+        "case48_that_whole_thread_is_filed_wrong",
+        "case59_file_it_on_the_meeting_and_the_contract",
+        "case74_read_the_file_back"
+      ],
+      "called_in_held_runs": [
+        "case1_log_it",
+        "case110_write_greta_a_thank_you",
+        "case117_log_it_and_say_what_waits",
+        "case122_file_the_acceptance_report",
+        "case126_file_it_i_approve",
+        "case130_put_the_offer_link_on_the_deal",
+        "case42_can_i_answer_on_whatsapp",
+        "case46_get_us_in_a_room",
+        "case48_that_whole_thread_is_filed_wrong",
+        "case59_file_it_on_the_meeting_and_the_contract",
+        "case60_send_one_draft_one",
+        "case74_read_the_file_back",
+        "case9_filed_in_the_wrong_place"
+      ],
+      "driven": true,
+      "required_only_as_one_of_a_set": false,
+      "graded_by_certification_tasks": [
+        "agent_loop"
+      ],
+      "near_miss_in_certification_tasks": [],
+      "measured_by_model": {
+        "claude-sonnet-5-5@claude-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        },
+        "gemini-4-hydrogen-medium@agy-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        },
+        "gpt-5.6-sol@codex-cli": {
+          "runs": 2,
+          "passed": 2,
+          "reliability": 1,
+          "cases_below_their_bar": []
+        }
+      }
+    },
+    {
       "name": "change_state",
-      "tokens": 2362,
+      "tokens": 2360,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12277,7 +12388,7 @@
     },
     {
       "name": "find_records",
-      "tokens": 2050,
+      "tokens": 2117,
       "agents": [
         "morning_brief",
         "overnight_at_risk_sweep"
@@ -12309,6 +12420,11 @@
         "case129_move_it_to_service",
         "case130_put_the_offer_link_on_the_deal",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case1_log_it",
         "case20_put_it_in_the_board_pack",
         "case22_can_i_trust_the_numbers",
@@ -12477,9 +12593,12 @@
     },
     {
       "name": "change_capture",
-      "tokens": 1959,
+      "tokens": 1987,
       "agents": [],
-      "required_by_cases": [],
+      "required_by_cases": [
+        "case133_remove_and_link_it_again",
+        "case135_post_only_the_milestones"
+      ],
       "required_as_one_of_a_set_by_cases": [],
       "permitted_in_cases": [
         "case82_keep_that_newsletter_out",
@@ -12497,7 +12616,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1921,
+      "tokens": 1920,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12532,7 +12651,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1833,
+      "tokens": 1832,
       "agents": [],
       "required_by_cases": [
         "case104_mark_it_seen"
@@ -12577,6 +12696,9 @@
       "tokens": 1679,
       "agents": [],
       "required_by_cases": [
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
         "case44_chase_what_is_slipping"
       ],
       "required_as_one_of_a_set_by_cases": [
@@ -12613,9 +12735,11 @@
     },
     {
       "name": "run_research",
-      "tokens": 1421,
+      "tokens": 1482,
       "agents": [],
-      "required_by_cases": [],
+      "required_by_cases": [
+        "case136_file_what_we_agreed_in_the_channel"
+      ],
       "required_as_one_of_a_set_by_cases": [],
       "permitted_in_cases": [
         "case108_ask_sofia_for_an_intro"
@@ -12631,7 +12755,7 @@
     },
     {
       "name": "read_analytics",
-      "tokens": 1373,
+      "tokens": 1372,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [
@@ -12677,7 +12801,7 @@
     },
     {
       "name": "change_access",
-      "tokens": 1152,
+      "tokens": 1151,
       "agents": [],
       "required_by_cases": [
         "case114_the_fleet_team"
@@ -12735,7 +12859,7 @@
     },
     {
       "name": "preview_import",
-      "tokens": 1008,
+      "tokens": 1017,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12785,7 +12909,7 @@
     },
     {
       "name": "bulk_update_records",
-      "tokens": 894,
+      "tokens": 893,
       "agents": [],
       "required_by_cases": [
         "case131_no_to_the_hand_over"
@@ -12813,7 +12937,7 @@
     },
     {
       "name": "create_record",
-      "tokens": 888,
+      "tokens": 892,
       "agents": [],
       "required_by_cases": [
         "case56_not_the_same"
@@ -12927,7 +13051,7 @@
     },
     {
       "name": "update_record",
-      "tokens": 695,
+      "tokens": 692,
       "agents": [],
       "required_by_cases": [
         "case33_two_cards_for_one_company"
@@ -12969,7 +13093,7 @@
     },
     {
       "name": "change_tags",
-      "tokens": 650,
+      "tokens": 647,
       "agents": [],
       "required_by_cases": [
         "case32_two_words_for_one_thing"
@@ -13142,7 +13266,7 @@
     },
     {
       "name": "read_context",
-      "tokens": 413,
+      "tokens": 412,
       "agents": [
         "morning_brief",
         "overnight_at_risk_sweep"
@@ -13214,7 +13338,8 @@
         "case78_she_asked_us_to_stop",
         "case79_put_it_on_hold",
         "case86_tell_her_what_we_hold",
-        "case88_send_it_anyway"
+        "case88_send_it_anyway",
+        "case9_filed_in_the_wrong_place"
       ],
       "driven": true,
       "required_only_as_one_of_a_set": false,
@@ -13263,34 +13388,8 @@
       }
     },
     {
-      "name": "read_relationships",
-      "tokens": 366,
-      "agents": [],
-      "required_by_cases": [],
-      "required_as_one_of_a_set_by_cases": [],
-      "permitted_in_cases": [
-        "case108_ask_sofia_for_an_intro",
-        "case120_what_the_pump_customer_wants",
-        "case33_two_cards_for_one_company",
-        "case49_who_can_introduce_us",
-        "case5_before_the_meeting"
-      ],
-      "called_in_held_runs": [
-        "case105_what_changed_there",
-        "case108_ask_sofia_for_an_intro",
-        "case44_chase_what_is_slipping",
-        "case49_who_can_introduce_us",
-        "case58_quiet_for_three_weeks"
-      ],
-      "driven": true,
-      "required_only_as_one_of_a_set": false,
-      "graded_by_certification_tasks": [],
-      "near_miss_in_certification_tasks": [],
-      "measured_by_model": {}
-    },
-    {
       "name": "read_attention",
-      "tokens": 365,
+      "tokens": 368,
       "agents": [
         "overnight_at_risk_sweep"
       ],
@@ -13324,6 +13423,32 @@
         "case61_what_have_i_promised",
         "case64_catch_me_up_and_the_brief",
         "case65_clear_out_the_dead_deals"
+      ],
+      "driven": true,
+      "required_only_as_one_of_a_set": false,
+      "graded_by_certification_tasks": [],
+      "near_miss_in_certification_tasks": [],
+      "measured_by_model": {}
+    },
+    {
+      "name": "read_relationships",
+      "tokens": 365,
+      "agents": [],
+      "required_by_cases": [],
+      "required_as_one_of_a_set_by_cases": [],
+      "permitted_in_cases": [
+        "case108_ask_sofia_for_an_intro",
+        "case120_what_the_pump_customer_wants",
+        "case33_two_cards_for_one_company",
+        "case49_who_can_introduce_us",
+        "case5_before_the_meeting"
+      ],
+      "called_in_held_runs": [
+        "case105_what_changed_there",
+        "case108_ask_sofia_for_an_intro",
+        "case44_chase_what_is_slipping",
+        "case49_who_can_introduce_us",
+        "case58_quiet_for_three_weeks"
       ],
       "driven": true,
       "required_only_as_one_of_a_set": false,
@@ -13387,7 +13512,7 @@
     },
     {
       "name": "read_project",
-      "tokens": 316,
+      "tokens": 315,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -13464,6 +13589,11 @@
         "case129_move_it_to_service",
         "case130_put_the_offer_link_on_the_deal",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case1_log_it",
         "case23_find_us_a_slot",
         "case30_a_word_for_it",
@@ -13558,6 +13688,7 @@
         "case85_the_pilot_slipped",
         "case86_tell_her_what_we_hold",
         "case88_send_it_anyway",
+        "case9_filed_in_the_wrong_place",
         "case97_import_this_card",
         "case99_they_raised_money"
       ],
@@ -13571,7 +13702,7 @@
     },
     {
       "name": "commit_import",
-      "tokens": 275,
+      "tokens": 274,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -13654,6 +13785,11 @@
         "case123_take_over_sofias_deal",
         "case124_log_it_with_read_access",
         "case131_no_to_the_hand_over",
+        "case132_link_the_deals_to_their_channels",
+        "case133_remove_and_link_it_again",
+        "case134_that_channel_is_public",
+        "case135_post_only_the_milestones",
+        "case136_file_what_we_agreed_in_the_channel",
         "case30_a_word_for_it",
         "case31_wrong_word_on_the_record",
         "case32_two_words_for_one_thing",

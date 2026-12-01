@@ -44,6 +44,9 @@ type commsStager struct {
 	// that may see both modules: comms owns the delivery row, consent owns the
 	// decision, and neither may import the other.
 	authority *consent.Gate
+	// actors rebuilds the authority a scheduled message fires under, so the
+	// schedule-time check decides as the fire will.
+	actors storedActor
 }
 
 var (
@@ -51,6 +54,9 @@ var (
 	_ activities.ChannelDeliveryStager = commsStager{}
 	_ activities.HoldRefusalRecorder   = commsStager{}
 	_ activities.UnheldRefusalRecorder = commsStager{}
+	_ activities.SchedulePreflight     = commsStager{}
+	_ activities.UnrecordedRefusal     = commsStager{}
+	_ activities.LiveInstructionLookup = commsStager{}
 )
 
 // DeliveryMachinery is the ONE delivery path in both the shapes a message can be
@@ -73,14 +79,11 @@ func NewDeliveryStager(pool *pgxpool.Pool, runner *jobs.Runner) DeliveryMachiner
 		store:     comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))),
 		runner:    runner,
 		authority: consentGateFor(pool),
+		actors:    storedActor{authority: IdentityService(pool)},
 	}
 }
 
 func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.DeliveryRequest) error {
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return errors.New("comms: staging a delivery outside workspace context")
-	}
 	id, err := s.store.StageTx(ctx, tx, comms.StageInput{
 		ActivityID:      in.ActivityID,
 		Provider:        in.Provider,
@@ -101,8 +104,12 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 		ThreadKey:       in.ThreadKey,
 		AnswersActivity: in.AnswersActivity,
 		ListUnsubscribe: in.ListUnsubscribe,
+		Repeat:          in.Repeat,
 	})
 	if err != nil {
+		return err
+	}
+	if err := capture.AuditSharedReplyTx(ctx, tx, in.ConnectionID, in.ActivityID, id); err != nil {
 		return err
 	}
 	if in.SplitFromThread != "" {
@@ -177,8 +184,54 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 		}
 	}
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
-		Workspace: ws, DeliveryID: id.String(),
+		DeliveryID: id.String(),
 	}, sendInsertOpts())
+}
+
+// PreflightSend asks the engine what staging would decide about this message,
+// and records nothing. Preview and staging run the same decideOne over the same
+// request, so the fire does not refuse a schedule accepted here unless the
+// record changed.
+func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {
+	if s.authority == nil {
+		return errors.New("compose: no authorization authority is wired on this send path")
+	}
+	set, err := s.authority.PreviewTx(ctx, tx, req)
+	if err != nil {
+		return err
+	}
+	refusal := refuseAtStaging(set)
+	if refusal == nil {
+		return nil
+	}
+	return &pendingReviewError{set: set, cause: refusal}
+}
+
+// HasLiveInstruction reports whether a recorded exception stands over a
+// scheduled message. The fire spends it, and checks it still matches.
+func (s commsStager) HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error) {
+	if s.authority == nil {
+		return false, errors.New("compose: no authorization authority is wired on this send path")
+	}
+	return s.authority.HasLiveInstruction(ctx, intent)
+}
+
+// FireAuthority is ctx acting as the scheduled message's fire will act: the
+// seat, or the agent and passport, with the grants they hold now. It is the
+// rebuild the fire runs, so the check at scheduling and the fire decide alike.
+func (s commsStager) FireAuthority(ctx context.Context, who activities.Scheduler) (context.Context, error) {
+	scheduler := schedulerOf{UserID: who.UserID, Kind: string(principal.PrincipalHuman)}
+	if who.Agent {
+		scheduler = schedulerOf{
+			UserID: who.UserID, Kind: string(principal.PrincipalAgent),
+			AgentActorID: who.AgentActorID, AgentPassport: who.Passport, AgentOnBehalfOf: who.OnBehalfOf,
+		}
+	}
+	rebuilt, err := s.actors.rebuild(ctx, scheduler.storedActor())
+	if err != nil {
+		return nil, err
+	}
+	return principal.WithActor(ctx, rebuilt), nil
 }
 
 // pendingReviewError is a refusal travelling out of the transaction it stopped,
@@ -219,6 +272,16 @@ func (s commsStager) RecordPendingReview(ctx context.Context, err error, intentI
 	return s.authority.Refused(ctx, review, pending.set, pending.cause, actionsForRefusal(ctx, review))
 }
 
+// RefuseWithoutReview is the refusal of a schedule or a replacement: the
+// recipients that stopped it, with no review, audit row or footer hold written.
+func (s commsStager) RefuseWithoutReview(err error) error {
+	var pending *pendingReviewError
+	if !errors.As(err, &pending) {
+		return err
+	}
+	return consent.RefusedUnrecorded(pending.set, pending.cause)
+}
+
 // RecordReviewForHoldTx opens RecordPendingReview's review on the hold's
 // transaction, or replaces a stale approval's; a failure rolls the hold back.
 func (s commsStager) RecordReviewForHoldTx(ctx context.Context, tx pgx.Tx, refusal error, intentID ids.UUID) error {
@@ -253,10 +316,6 @@ func (s commsStager) RecordUnheldRefusalTx(ctx context.Context, tx pgx.Tx, refus
 // (comms/sendseam.go) — a second job kind would be a second path to keep in step
 // with the first, and the channel is the one that would fall behind.
 func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activities.ChannelDeliveryRequest) error {
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return errors.New("comms: staging a channel delivery outside workspace context")
-	}
 	id, err := s.store.StageChannelTx(ctx, tx, comms.StageChannelInput{
 		ActivityID:     in.ActivityID,
 		Provider:       in.Provider,
@@ -285,7 +344,7 @@ func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activitie
 		return &pendingReviewError{set: set, cause: err}
 	}
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
-		Workspace: ws, DeliveryID: id.String(),
+		DeliveryID: id.String(),
 	}, sendInsertOpts())
 }
 

@@ -21,22 +21,16 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { intentKeys } from "../../api/idempotencykey";
 import type { components } from "../../api/schema";
-import { CitedLaws, FindingWithLaw } from "../../components/citedlaw";
-import { lawsOf } from "../../components/citedprovisions";
 import { Button, Checkbox, Field, Textarea } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Select } from "../../design-system/select";
-import { footerFindingsText } from "../../format/footerfindings";
-import { sendingCompanyScope } from "../../format/sendingcompany";
-import { sendPermissionReasonKey } from "../../format/sendpermissionreason";
-import { useLocale, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { communicationContextLabel } from "../../lib/compose-context";
 import { throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { ScheduleFields } from "./composeschedule";
 import { DirectSendWhen, useSendAnywayWhen } from "./directsendwhen";
-import { refusalCountryText } from "./refusalcountry";
+import { ReviewRefusals } from "./reviewrefusals";
 import { sendReviewOf } from "./sendreview";
 import { WordingCorrectionModal } from "./wordingcorrectionmodal";
 
@@ -44,7 +38,6 @@ import { WordingCorrectionModal } from "./wordingcorrectionmodal";
 // serves for it. Taken from the generated contract rather than restated, so a
 // field the server renames cannot go on being read here.
 type CommunicationReview = components["schemas"]["CommunicationReview"];
-type RefusedRecipient = CommunicationReview["refusals"][number];
 
 // DirectSendCommand is what the server is told. The whole of it travels as a
 // variable rather than closed over render state: a mutation reading the reason
@@ -149,7 +142,6 @@ export function DirectSendModal({
   laterZone?: string;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
   const viewerZone = useViewerZone();
   const when = useSendAnywayWhen(laterZone ?? viewerZone);
   const [review, setReview] = useState(initialReview);
@@ -286,35 +278,7 @@ export function DirectSendModal({
           </Button>
         </>
       )}
-      {review.refusals.map((refusal) => (
-        <div
-          key={`${refusal.address}-${refusal.subject_id ?? ""}-${refusal.category ?? ""}`}
-        >
-          <p>{refusal.address}</p>
-          {refusalCountryText(refusal, t, locale) && (
-            <p className="t-caption">
-              {refusalCountryText(refusal, t, locale)}
-            </p>
-          )}
-          <ConfirmationFooter refusal={refusal} />
-          <p className="t-caption">
-            <ReasonWithLaw refusal={refusal} />
-          </p>
-          <p className="t-caption">
-            {communicationContextLabel(
-              refusal.requested_category ?? refusal.category,
-              t,
-            ) ?? t("consent.exceptionOtherPurpose")}
-          </p>
-          <p className="t-caption">
-            {sendingCompanyScope(
-              refusal.sending_entity_id,
-              refusal.sending_entity_name,
-              t,
-            )}
-          </p>
-        </div>
-      ))}
+      <ReviewRefusals review={review} />
       <Field label={t("directSend.reasonCodeLabel")}>
         {(control) => (
           <Select
@@ -359,33 +323,6 @@ export function DirectSendModal({
   );
 }
 
-function ConfirmationFooter({
-  refusal,
-}: Readonly<{ refusal: CommunicationReview["refusals"][number] }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  return (
-    <>
-      {refusal.footer_preview?.length ? (
-        <div>
-          <p>{t("sendPermission.footer.preview")}</p>
-          {refusal.footer_preview.map((text) => (
-            <p key={text} className="t-caption">
-              {text}
-            </p>
-          ))}
-        </div>
-      ) : null}
-      {refusal.footer_findings?.length ? (
-        <p>
-          {footerFindingsText(refusal.footer_findings, t, locale)}{" "}
-          <CitedLaws provisions={refusal.footer_findings.flatMap(lawsOf)} />
-        </p>
-      ) : null}
-    </>
-  );
-}
-
 function confirmationError(
   changed: boolean,
   refreshFailed: boolean,
@@ -411,14 +348,4 @@ function confirmationMissing(
   if (!acknowledged) return t("directSend.needsAcknowledgement");
   if (!explanation) return t("directSend.needsReason");
   return undefined;
-}
-
-// Why the engine refused this recipient, with the laws it rests on where a pack
-// binding the message cites one.
-function ReasonWithLaw({ refusal }: Readonly<{ refusal: RefusedRecipient }>) {
-  const t = useT();
-  const sentence = t(
-    sendPermissionReasonKey(refusal.reason_code, {}, refusal.category),
-  );
-  return <FindingWithLaw sentence={sentence} provisions={lawsOf(refusal)} />;
 }

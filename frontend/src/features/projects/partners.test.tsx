@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { toggleOptions } from "../../design-system/select-testing";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { openFilterValues } from "../../testing/listquery.testkit";
 import { openView, openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -22,7 +23,7 @@ import { phoneRowOf, stubWindowWidth } from "../../testing/phonerow.testkit";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { PartnersScreen, PartnerTab } from "./partners";
 
-// The Partner tab on a company and the #/partners list. The tab reads a 404
+// The Partner tab on a company and the #/partners list. The tab reads a 204
 // from GET /companies/{id}/partner as "not a partner yet" and shows the set-up
 // form, never an error. The list reads GET /partners with kind, stage and cert
 // filters, and a row click opens that company.
@@ -105,7 +106,7 @@ const STAGES = [
   stage("scouting", "Scouting", 5),
   stage("research", "Research", 10, false),
   stage("contract_signed", "Signed up", 70),
-  stage("active", "Live", 100),
+  { ...stage("active", "Live", 100), meaning: "active" },
 ];
 
 const partner = {
@@ -127,13 +128,36 @@ const partner = {
 };
 
 describe("PartnerTab — not yet a partner", () => {
+  it("names the initial candidate stage and refuses Active until activation", async () => {
+    stubFetch(async (url) =>
+      url.includes("/partner")
+        ? new Response(null, { status: 204 })
+        : jsonResponse({ data: [], page: { has_more: false } }),
+    );
+    const user = userEvent.setup();
+    render(<PartnerTab companyId="o-1" />);
+    const picker = await screen.findByRole("combobox", {
+      name: englishCopy["partner.stage"],
+    });
+    await waitFor(() => expect(picker.textContent).toContain("Scouting"));
+    await user.click(picker);
+    expect(
+      screen
+        .getByRole("option", { name: "Live" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(
+      screen.getByText(englishCopy["partner.stageNeedsActivation"]),
+    ).toBeTruthy();
+  });
+
   it("shows the setup form and PUTs the chosen kinds with no If-Match", async () => {
     const user = userEvent.setup();
     let putBody: unknown = null;
     let putHeader: string | null = null;
     stubFetch(async (url, method, request) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
-        return jsonResponse({ title: "Not found", detail: "no partner" }, 404);
+        return new Response(null, { status: 204 });
       }
       if (url.includes("/companies/o-1/partner") && method === "PUT") {
         putHeader = request.headers.get("If-Match");
@@ -146,7 +170,7 @@ describe("PartnerTab — not yet a partner", () => {
     render(<PartnerTab companyId="o-1" />);
 
     await waitFor(() =>
-      expect(screen.getByText("Not a partner yet")).toBeTruthy(),
+      expect(screen.getByText(englishCopy["partner.none"])).toBeTruthy(),
     );
     const create = screen.getByRole("button", { name: "Create" });
     await user.click(create);
@@ -163,14 +187,14 @@ describe("PartnerTab — not yet a partner", () => {
     expect(putBody).toMatchObject({
       partner_kinds: ["consulting", "referral"],
     });
-    expect(putBody).not.toHaveProperty("relationship_stage");
+    expect(putBody).toHaveProperty("relationship_stage", "scouting");
     expect(putHeader).toBeNull();
   });
 
   it("says what the margin tier pays and gives an example segment", async () => {
     stubFetch(async (url, method) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
-        return jsonResponse({ title: "Not found", detail: "no partner" }, 404);
+        return new Response(null, { status: 204 });
       }
       throw new Error(`unexpected request ${method} ${url}`);
     });
@@ -182,7 +206,7 @@ describe("PartnerTab — not yet a partner", () => {
       /share the partner earns on each won deal they sourced/,
     );
     expect(
-      screen.getByLabelText("Served segments"),
+      screen.getByLabelText(englishCopy["partner.servedSegments"]),
     ).toHaveAccessibleDescription(/for example mid-size manufacturers/);
   });
 });
@@ -197,7 +221,7 @@ describe("PartnerTab — a company editor without the partner grant", () => {
     let putBody: Record<string, unknown> | null = null;
     stubFetch(async (url, method, request) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
-        return jsonResponse({ title: "Not found", detail: "no partner" }, 404);
+        return new Response(null, { status: 204 });
       }
       if (url.includes("/companies/o-1/partner") && method === "PUT") {
         putBody = JSON.parse(await request.text());
@@ -252,7 +276,7 @@ describe("PartnerTab — a seat without the company grant", () => {
   it("offers no set-up form, and says why", async () => {
     stubFetch(async (url, method) => {
       if (url.includes("/companies/o-1/partner") && method === "GET") {
-        return jsonResponse({ title: "Not found", detail: "no partner" }, 404);
+        return new Response(null, { status: 204 });
       }
       throw new Error(`unexpected request ${method} ${url}`);
     }, PARTNER_ONLY);
@@ -304,9 +328,13 @@ describe("PartnerTab — existing partner", () => {
     expect(screen.getByText("Live")).toBeTruthy();
     await user.click(screen.getByTestId("edit-partner"));
 
-    expect(screen.getByRole("dialog", { name: "Edit partner" })).toBeTruthy();
+    expect(
+      screen.getByRole("dialog", { name: englishCopy["partner.edit"] }),
+    ).toBeTruthy();
     expect(screen.queryByLabelText("Next step")).toBeNull();
-    const segments = await screen.findByLabelText("Served segments");
+    const segments = await screen.findByLabelText(
+      englishCopy["partner.servedSegments"],
+    );
     await user.clear(segments);
     await user.type(segments, "fintech");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -406,7 +434,9 @@ describe("PartnerTab — existing partner", () => {
     expect(
       later.compareDocumentPosition(undated) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByText("Already done")).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["bulk.reason.no_change_done"]),
+    ).toBeNull();
     const asked = new URL(urls.find((u) => u.includes("/activities")) ?? "");
     expect(asked.searchParams.get("entity_type")).toBe("company");
     expect(asked.searchParams.get("entity_id")).toBe("o-1");
@@ -479,7 +509,9 @@ describe("PartnerTab — existing partner", () => {
     render(<PartnerTab companyId="o-1" />);
 
     await user.click(await screen.findByTestId("edit-partner"));
-    await user.click(await screen.findByLabelText("Relationship stage"));
+    await user.click(
+      await screen.findByLabelText(englishCopy["partner.stage"]),
+    );
     const listbox = await screen.findByRole("listbox");
     expect(
       within(listbox)
@@ -504,8 +536,10 @@ describe("PartnerTab — the margin tier", () => {
 
     render(<PartnerTab companyId="o-1" />);
 
-    expect(await screen.findByText("Active collaboration (20%)")).toBeTruthy();
-    expect(screen.queryByLabelText("Masked value")).toBeNull();
+    expect(
+      await screen.findByText(englishCopy["partner.marginTier.tier2"]),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
   });
 
   it("reads a withheld tier as withheld, never as a partner with no tier", async () => {
@@ -518,7 +552,7 @@ describe("PartnerTab — the margin tier", () => {
     render(<PartnerTab companyId="o-1" />);
 
     expect(await screen.findByText("Margin tier")).toBeTruthy();
-    expect(screen.getByLabelText("Masked value")).toBeTruthy();
+    expect(screen.getByLabelText(englishCopy["rbac.masked"])).toBeTruthy();
   });
 
   it("omits the row for a partner who agreed no tier", async () => {
@@ -528,7 +562,7 @@ describe("PartnerTab — the margin tier", () => {
 
     await screen.findByText("Renew certification");
     expect(screen.queryByText("Margin tier")).toBeNull();
-    expect(screen.queryByLabelText("Masked value")).toBeNull();
+    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
   });
 });
 
@@ -578,7 +612,9 @@ describe("PartnersScreen", () => {
     expect(screen.queryByPlaceholderText("Search")).toBeNull();
     const panel = await openView(user);
     expect(
-      within(panel).queryByRole("button", { name: "Show archived" }),
+      within(panel).queryByRole("button", {
+        name: englishCopy["list.showArchived"],
+      }),
     ).toBeNull();
     const menu = await openViewStep(user, "Filters");
     for (const name of [
@@ -589,7 +625,9 @@ describe("PartnersScreen", () => {
       expect(within(menu).getByRole("button", { name })).toBeTruthy();
     }
     expect(
-      within(menu).getByRole("button", { name: "Certification status" }),
+      within(menu).getByRole("button", {
+        name: englishCopy["partner.certStatus"],
+      }),
     ).toBeTruthy();
   });
 
@@ -614,7 +652,9 @@ describe("PartnersScreen", () => {
       await screen.findByRole("columnheader", { name: "Margin tier" }),
     ).toBeTruthy();
     await waitFor(() => expect(screen.getByText("o-2")).toBeTruthy());
-    expect(screen.getAllByLabelText("Masked value")).toHaveLength(1);
+    expect(screen.getAllByLabelText(englishCopy["rbac.masked"])).toHaveLength(
+      1,
+    );
   });
 
   it("says how to add a partner when there is none", async () => {
@@ -672,6 +712,22 @@ describe("PartnersScreen — a row on a phone", () => {
     listPartners([{ ...partner, partner_kinds: [] }]);
     expect((await phoneRowOf("o-1")).caption).toEqual(["Certified"]);
   });
+
+  it("ends a candidate's line in its stage and says the certification is applied for", async () => {
+    stubWindowWidth(390);
+    listPartners([
+      {
+        ...partner,
+        company_id: "o-2",
+        partner_kinds: [],
+        cert_status: "applied",
+        stage_label: "Research",
+      },
+    ]);
+    const row = await phoneRowOf("o-2");
+    expect(row.end).toEqual(["Research"]);
+    expect(row.caption).toEqual(["Applied"]);
+  });
 });
 
 describe("PartnerTab — activation", () => {
@@ -706,4 +762,39 @@ describe("PartnerTab — activation", () => {
     render(<PartnerTab companyId="o-1" />);
     expect(await screen.findByText(/through this lead/)).toBeTruthy();
   });
+});
+
+it("ends only the partner program with its displayed version", async () => {
+  let ended = false;
+  const writes: { path: string; version: string | null }[] = [];
+  stubFetch(async (url, method, request) => {
+    if (url.includes("/companies/o-1/partner")) {
+      if (method === "DELETE") {
+        writes.push({
+          path: new URL(url).pathname,
+          version: request.headers.get("If-Match"),
+        });
+        ended = true;
+        return new Response(null, { status: 204 });
+      }
+      return ended
+        ? new Response(null, { status: 204 })
+        : jsonResponse(partner);
+    }
+    return jsonResponse({ data: [], page: { has_more: false } });
+  });
+  const user = userEvent.setup();
+  render(<PartnerTab companyId="o-1" />);
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["partner.endProgram"],
+    }),
+  );
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: englishCopy["partner.endProgram"],
+    }),
+  );
+  await screen.findByText(englishCopy["partner.none"]);
+  expect(writes).toEqual([{ path: "/v1/companies/o-1/partner", version: "3" }]);
 });

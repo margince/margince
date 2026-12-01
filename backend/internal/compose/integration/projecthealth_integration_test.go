@@ -59,7 +59,7 @@ func currentHealth(t *testing.T, e *Env, id ids.ProjectID) *crmcontracts.Project
 	t.Helper()
 	var current *crmcontracts.ProjectHealthAssessment
 	admin := e.Admin()
-	if err := database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		current, err = e.Projects.CurrentHealthTx(admin, tx, id)
 		return err
@@ -99,7 +99,7 @@ func TestTheHealthJobMarksAQuietProjectAtRiskAndTellsTheOwner(t *testing.T) {
 	if current.Note == nil || !strings.Contains(*current.Note, "30 days") {
 		t.Fatalf("the reading's reason = %v, want the quiet rule's sentence", current.Note)
 	}
-	if by := e.WsScalar(t, `SELECT captured_by FROM project_health_assessment WHERE id = $1`, current.Id); by != "agent:project-health" {
+	if by := e.WsScalar(t, `SELECT captured_by FROM project_health_assessment WHERE id = $1`, current.Id); by != "system:project-health" {
 		t.Fatalf("captured_by = %q, want the job's agent principal", by)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'project_health_assessment' AND entity_id = $1`, current.Id); n != 1 {
@@ -289,7 +289,7 @@ func TestAUsersReadingRacingTheJobIsKept(t *testing.T) {
 	var holder int32
 	go func() {
 		defer close(written)
-		writer <- database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+		writer <- database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 			if _, err := e.Projects.RecordHealthTx(admin, tx, projects.RecordHealthInput{
 				ProjectID: erp, State: crmcontracts.ProjectHealthStateOnTrack,
 			}); err != nil {

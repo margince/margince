@@ -52,10 +52,10 @@ func TestABulkArchiveTakesTheOwnersContactsAndCompanies(t *testing.T) {
 		seed  func(owner ids.UUID) ids.UUID
 	}{
 		{crmcontracts.BulkRecordTypeContact, "contact", func(owner ids.UUID) ids.UUID {
-			return e.SeedContact(t, "Contact "+ids.NewV7().String()[:8], &owner)
+			return e.SeedContact(t, "Contact "+ids.NewV7().String()[24:], &owner)
 		}},
 		{crmcontracts.BulkRecordTypeCompany, "company", func(owner ids.UUID) ids.UUID {
-			return e.SeedCompany(t, "Company "+ids.NewV7().String()[:8], &owner)
+			return e.SeedCompany(t, "Company "+ids.NewV7().String()[24:], &owner)
 		}},
 	} {
 		t.Run(string(tc.kind), func(t *testing.T) {

@@ -60,7 +60,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"closed_win_rate": {
 		En: "Of the deals won or lost with a close date in the period you picked, the share that was won, credited to the deal's current owner. Example: 6 deals won and 4 lost in March give a win rate of 60%.",
 		De: "Von allen Deals, die im gewählten Zeitraum gewonnen oder verloren wurden, der Anteil der gewonnenen, gutgeschrieben der Person, die den Deal jetzt verantwortet. Beispiel: 6 gewonnene und 4 verlorene Deals im März ergeben eine Gewinnquote von 60 %.",
-		Vi: "Trong các deal đã thắng hoặc thua có ngày đóng trong khoảng thời gian bạn chọn, phần deal đã thắng, tính cho người đang phụ trách deal. Ví dụ: tháng 3 có 6 deal thắng và 4 deal thua thì tỷ lệ thắng là 60%.",
+		Vi: "Trong các deal đã chốt hoặc thua có ngày chốt trong khoảng thời gian bạn chọn, phần deal đã chốt, tính cho người đang phụ trách deal. Ví dụ: tháng 3 có 6 deal đã chốt và 4 deal thua thì tỷ lệ thắng là 60%.",
 	},
 	"open_pipeline": {
 		En: "The total value of all deals open right now, credited to the deal's current owner; the period you pick does not change it, only the expected close filter does. Example: three open deals of €5,000 each give €15,000, whichever period is chosen.",
@@ -135,7 +135,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"partner_activity": {
 		En: "The number of active partners right now, out of all partners not archived: a partner is active when it is certified and an activity was logged on its company within the past 90 days, credited to the owner of the partner's company. Example: 12 partners, of which 8 are certified and had an activity in the last 90 days, show 8 of 12.",
 		De: "Die Zahl der aktiven Partnerunternehmen gerade jetzt, von allen nicht archivierten: aktiv ist ein Partnerunternehmen, wenn es zertifiziert ist und in den letzten 90 Tagen eine Aktivität beim Unternehmen erfasst wurde, gutgeschrieben der Person, die das Unternehmen verantwortet. Beispiel: Von 12 Partnerunternehmen sind 8 zertifiziert und hatten in den letzten 90 Tagen eine Aktivität, also zeigt die Zahl 8 von 12.",
-		Vi: "Số đối tác đang hoạt động ngay lúc này, trên tổng số đối tác chưa lưu trữ: đối tác đang hoạt động khi đã được chứng nhận và công ty của đối tác có hoạt động được ghi nhận trong 90 ngày qua, tính cho người phụ trách công ty của đối tác. Ví dụ: có 12 đối tác, 8 đối tác đã chứng nhận và có hoạt động trong 90 ngày qua, nên hiển thị 8 trên 12.",
+		Vi: "Số đối tác đang hoạt động ngay lúc này, trên tổng số đối tác chưa chuyển vào kho lưu trữ: đối tác đang hoạt động khi đã được chứng nhận và công ty của đối tác có hoạt động được ghi nhận trong 90 ngày qua, tính cho người phụ trách công ty của đối tác. Ví dụ: có 12 đối tác, 8 đối tác đã chứng nhận và có hoạt động trong 90 ngày qua, nên hiển thị 8 trên 12.",
 	},
 	"stage_conversion": {
 		En: "Of the deals that entered a stage during the period you picked, the share that next moved to a later stage or was won, out of those that have left the stage since. Deals still in the stage are shown apart and never count as lost. Example: 10 deals entered Demo in May, 4 moved on, 1 was won, 3 were lost and 2 are still in Demo, so Demo shows 5 of 8.",
@@ -145,7 +145,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"lead_cohort_outcomes": {
 		En: "Of the leads that arrived during the period you picked, the share since qualified or handed on and accepted, out of those that reached an outcome; leads still open are shown apart and never count as lost. Example: 20 leads arrived in May, 3 were handed on and accepted, 4 qualified, 5 disqualified and 8 are still open, so May shows 7 of 12.",
 		De: "Von den Leads, die im gewählten Zeitraum eingegangen sind, der Anteil derer, die seitdem qualifiziert oder übergeben und angenommen wurden, gemessen an denen mit einem Ergebnis; noch offene Leads stehen getrennt und zählen nie als verloren. Beispiel: Im Mai gehen 20 Leads ein, 3 werden übergeben und angenommen, 4 qualifiziert, 5 disqualifiziert und 8 sind noch offen, also zeigt der Mai 7 von 12.",
-		Vi: "Trong các lead đến trong khoảng thời gian bạn chọn, phần lead sau đó đủ điều kiện hoặc được bàn giao và chấp nhận, trên số lead đã có kết quả; lead vẫn đang mở được hiển thị riêng và không bao giờ bị tính là thua. Ví dụ: tháng 5 có 20 lead đến, 3 lead được bàn giao và chấp nhận, 4 lead đủ điều kiện, 5 lead bị loại và 8 lead vẫn đang mở, nên tháng 5 hiển thị 7 trên 12.",
+		Vi: "Trong các lead đến trong khoảng thời gian bạn chọn, phần lead sau đó đủ điều kiện hoặc được bàn giao và chấp nhận, trên số lead đã có kết quả; lead vẫn đang mở được hiển thị riêng và không bao giờ bị tính là thất bại. Ví dụ: tháng 5 có 20 lead đến, 3 lead được bàn giao và chấp nhận, 4 lead đủ điều kiện, 5 lead bị loại và 8 lead vẫn đang mở, nên tháng 5 hiển thị 7 trên 12.",
 	},
 	"account_progression": {
 		En: "Of the companies that own the leads that arrived during the period you picked, how many each reached: handoff accepted, qualified, disqualified or still open. A company counts once, under the furthest outcome any of its leads reached. Example: 3 leads from one company arrived in May, one was qualified and two are open, so the company shows once, as qualified.",
@@ -174,7 +174,7 @@ var Definitions = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	},
 	"introductions_made": {
 		En: "Introductions of a colleague to a contact, credited to the colleague who made them. An asked introduction counts on the day it was completed. One recorded afterwards counts on the day it was recorded, not on the date it names, so it cannot fill a past period. Permission to mention a name does not count. Example: on 4 June you record an introduction you made in May, so June shows 1 for you.",
-		De: "Vorstellungen einer Kollegin oder eines Kollegen bei einem Kontakt, gutgeschrieben der Person, die vorgestellt hat. Eine angefragte Vorstellung zählt am Tag, an dem sie abgeschlossen wurde. Eine nachträglich erfasste zählt am Tag der Erfassung, nicht an dem Datum, das sie nennt, und füllt so keinen vergangenen Zeitraum auf. Die Erlaubnis, einen Namen zu nennen, zählt nicht. Beispiel: Du erfasst am 4. Juni eine Vorstellung aus dem Mai, also zeigt der Juni 1 für dich.",
+		De: "Vorstellungen durch ein Teammitglied bei einem Kontakt, gutgeschrieben der Person, die vorgestellt hat. Eine angefragte Vorstellung zählt am Tag, an dem sie abgeschlossen wurde. Eine nachträglich erfasste zählt am Tag der Erfassung, nicht an dem Datum, das sie nennt, und füllt so keinen vergangenen Zeitraum auf. Die Erlaubnis, einen Namen zu nennen, zählt nicht. Beispiel: Du erfasst am 4. Juni eine Vorstellung aus dem Mai, also zeigt der Juni 1 für dich.",
 		Vi: "Các lần giới thiệu một đồng nghiệp với một liên hệ, tính cho người đã giới thiệu. Lời giới thiệu được yêu cầu tính vào ngày hoàn tất. Lời giới thiệu được ghi lại sau đó tính vào ngày ghi, không phải ngày được nêu, nên không thể bù cho kỳ đã qua. Việc cho phép nhắc tên không được tính. Ví dụ: ngày 04.06 bạn ghi lại một lời giới thiệu từ tháng 5, nên tháng 6 hiển thị 1 cho bạn.",
 	},
 	"meetings_booked_for_colleagues": {
@@ -291,9 +291,9 @@ var Attribution = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 		Vi: "Kết quả tính cho người phụ trách mỗi lead tại lúc lead đến; một công ty được tính cho người phụ trách lead đi xa nhất, trong kỳ lead đó đến.",
 	},
 	"source_quality": {
-		En: "Credit goes to the owner the lead had when it arrived, so a reassigned lead stays with them; each lead counts under the origin it has now, in the period it arrived, so editing its origin moves it to the new one.",
-		De: "Gutgeschrieben wird der Person, der der Lead bei seinem Eingang gehörte, sodass ein neu zugewiesener Lead dort bleibt; jeder Lead zählt unter seiner aktuellen Herkunft, in dem Zeitraum seines Eingangs, eine geänderte Herkunft verschiebt ihn also dorthin.",
-		Vi: "Kết quả tính cho người phụ trách lead tại lúc lead đến, nên lead được giao lại vẫn tính cho họ; mỗi lead được tính theo nguồn hiện tại, trong kỳ lead đến, nên khi sửa nguồn thì lead chuyển sang nguồn mới.",
+		En: "Credit goes to the owner the lead had when it arrived, so a reassigned lead stays with them; each lead counts under the origin it had when it arrived, in the period it arrived, so editing its origin later does not move it.",
+		De: "Gutgeschrieben wird der Person, der der Lead bei seinem Eingang gehörte, sodass ein neu zugewiesener Lead dort bleibt; jeder Lead zählt unter der Herkunft, die er bei seinem Eingang hatte, in dem Zeitraum seines Eingangs, eine spätere Änderung der Herkunft verschiebt ihn also nicht.",
+		Vi: "Kết quả tính cho người phụ trách lead tại lúc lead đến, nên lead được giao lại vẫn tính cho họ; mỗi lead được tính theo nguồn lúc lead đến, trong kỳ lead đến, nên sửa nguồn sau đó không làm lead chuyển sang nguồn khác.",
 	},
 	"bookings_mix": {
 		En: "Credit goes to the deal's current owner and pipeline, so a reassigned deal moves with it; each allocation keeps the product's classification from when it was written, so a later catalog change does not rewrite a closed deal.",
@@ -371,7 +371,7 @@ var Incomplete = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"leads_created": {
 		En: "Only leads you may see are counted; merged duplicates and leads archived without being qualified or disqualified do not count, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Leads, die du sehen darfst; zusammengeführte Duplikate und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, zählen nicht, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các lead bạn được phép xem; lead trùng đã gộp và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các lead bạn được phép xem; lead trùng đã gộp và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"lead_status_moves": {
 		En: "Only leads you may see are counted, and with a pipeline chosen there is no figure.",
@@ -381,17 +381,17 @@ var Incomplete = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"leads_promoted": {
 		En: "Only leads you may see are counted; merged duplicates and leads archived without being qualified or disqualified do not count, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Leads, die du sehen darfst; zusammengeführte Duplikate und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, zählen nicht, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các lead bạn được phép xem; lead trùng đã gộp và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các lead bạn được phép xem; lead trùng đã gộp và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"lead_first_response": {
 		En: "Leads not answered yet, imported leads, merged duplicates and leads archived without being qualified or disqualified are left out; no figure is shown with fewer than 5 answered leads, or with a pipeline chosen.",
 		De: "Noch nicht beantwortete und importierte Leads, zusammengeführte Duplikate und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, bleiben außen vor; bei weniger als 5 beantworteten Leads oder mit einer gewählten Pipeline wird keine Zahl angezeigt.",
-		Vi: "Lead chưa được phản hồi, lead nhập từ hệ thống khác, lead trùng đã gộp và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính; không hiển thị số liệu khi có ít hơn 5 lead đã được phản hồi hoặc khi chọn một pipeline.",
+		Vi: "Lead chưa được phản hồi, lead nhập từ hệ thống khác, lead trùng đã gộp và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính; không hiển thị số liệu khi có ít hơn 5 lead đã được phản hồi hoặc khi chọn một pipeline.",
 	},
 	"leads_awaiting_response": {
 		En: "Only leads you may see are counted; a lead counts only once an email from it came in, imported leads, merged duplicates and archived leads are left out, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Leads, die du sehen darfst; ein Lead zählt erst, wenn eine E-Mail von ihm eingegangen ist, importierte Leads, zusammengeführte Duplikate und archivierte Leads bleiben außen vor, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các lead bạn được phép xem; lead chỉ được tính khi đã có email từ lead gửi đến, lead nhập từ hệ thống khác, lead trùng đã gộp và lead đã lưu trữ không được tính, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các lead bạn được phép xem; lead chỉ được tính khi đã có email từ lead gửi đến, lead nhập từ hệ thống khác, lead trùng đã gộp và lead trong kho lưu trữ không được tính, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"partner_pipeline": {
 		En: "Only deals you may see are counted; a deal with no amount or exchange rate adds nothing and marks the figure as partial, and partners you cannot see share one group without a name.",
@@ -421,17 +421,17 @@ var Incomplete = map[crmcontracts.ReportingMetricID]langcopy.Phrase{
 	"lead_cohort_outcomes": {
 		En: "Only leads you may see are counted; imported leads, merged duplicates and leads archived without being qualified or disqualified are left out, there is no rate with fewer than 5 leads with an outcome, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Leads, die du sehen darfst; importierte Leads, zusammengeführte Duplikate und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, bleiben außen vor, bei weniger als 5 Leads mit einem Ergebnis gibt es keine Quote, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính, không có tỷ lệ khi có ít hơn 5 lead đã có kết quả, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính, không có tỷ lệ khi có ít hơn 5 lead đã có kết quả, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"account_progression": {
 		En: "Only companies and leads you may see are counted; imported leads, merged duplicates, leads without a company and leads archived without being qualified or disqualified are left out, there is no rate with fewer than 5 companies with an outcome, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Unternehmen und Leads, die du sehen darfst; importierte Leads, zusammengeführte Duplikate, Leads ohne Unternehmen und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, bleiben außen vor, bei weniger als 5 Unternehmen mit einem Ergebnis gibt es keine Quote, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các công ty và lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp, lead không có công ty và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính, không có tỷ lệ khi có ít hơn 5 công ty đã có kết quả, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các công ty và lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp, lead không có công ty và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính, không có tỷ lệ khi có ít hơn 5 công ty đã có kết quả, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"source_quality": {
 		En: "Only leads you may see are counted; imported leads, merged duplicates and leads archived without being qualified or disqualified are left out, a lead with no origin counts under No origin, there is no rate with fewer than 5 leads from an origin, and with a pipeline chosen there is no figure.",
 		De: "Gezählt werden nur Leads, die du sehen darfst; importierte Leads, zusammengeführte Duplikate und Leads, die ohne Qualifizierung oder Disqualifizierung archiviert wurden, bleiben außen vor, ein Lead ohne Herkunft zählt unter Keine Herkunft, bei weniger als 5 Leads einer Herkunft gibt es keine Quote, und mit einer gewählten Pipeline gibt es keine Zahl.",
-		Vi: "Chỉ tính các lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp và lead đã lưu trữ mà không đủ điều kiện hay bị loại không được tính, lead không có nguồn được tính vào Chưa có nguồn gốc, không có tỷ lệ khi một nguồn có ít hơn 5 lead, và khi chọn một pipeline thì không có số liệu.",
+		Vi: "Chỉ tính các lead bạn được phép xem; lead nhập từ hệ thống khác, lead trùng đã gộp và lead trong kho lưu trữ mà không đủ điều kiện hay bị loại không được tính, lead không có nguồn được tính vào Chưa có nguồn gốc, không có tỷ lệ khi một nguồn có ít hơn 5 lead, và khi chọn một pipeline thì không có số liệu.",
 	},
 	"bookings_mix": {
 		En: "Only deals you may see are counted; a won deal with no accepted offer and no products set by hand counts whole as unallocated, an allocation in another currency than the deal's has no value, and a deal whose amount is unknown adds nothing.",

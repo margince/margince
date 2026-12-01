@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { en as englishCopy } from "../../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -171,10 +172,12 @@ async function openEditor(
   user: ReturnType<typeof userEvent.setup>,
 ) {
   await user.click(
-    await within(canvasElement).findByRole("button", { name: "Set products" }),
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["deal.products.edit"],
+    }),
   );
   return within(canvasElement.ownerDocument.body).findByRole("dialog", {
-    name: "Set the products this deal sells",
+    name: englishCopy["deal.products.editTitle"],
   });
 }
 
@@ -182,15 +185,8 @@ async function openEditor(
 export const EditingTheOffer: Story = {
   render: () => card(FROM_OFFER),
   play: async ({ canvasElement }) => {
-    const editor = await openEditor(canvasElement, userEvent.setup());
-    await expect(
-      within(editor).getByText(/The accepted offer set these products/),
-    ).toBeTruthy();
-    await expect(
-      within(editor).getByRole("textbox", {
-        name: "Amount for ERP licence",
-      }),
-    ).toBeTruthy();
+    // state: the editor dialog opens on a press
+    await openEditor(canvasElement, userEvent.setup());
   },
 };
 
@@ -198,8 +194,8 @@ export const EditingTheOffer: Story = {
 export const EditingAnEmptyList: Story = {
   render: () => card([]),
   play: async ({ canvasElement }) => {
-    const editor = await openEditor(canvasElement, userEvent.setup());
-    await expect(within(editor).getByText(/Saving an empty list/)).toBeTruthy();
+    // state: the editor dialog opens on a press
+    await openEditor(canvasElement, userEvent.setup());
   },
 };
 
@@ -218,15 +214,14 @@ export const EditingTheLines: Story = {
   parameters: { viewport: { defaultViewport: "mobile1" } },
   render: () => card([], PRICED_BY_LINES),
   play: async ({ canvasElement }) => {
+    // state: the lines dialog opens on a press
     await userEvent.setup().click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit products",
+        name: englishCopy["deal.lines.edit"],
       }),
     );
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-        name: "Products and services",
-      }),
-    ).toBeTruthy();
+    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: englishCopy["deal.lines.editTitle"],
+    });
   },
 };

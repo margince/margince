@@ -18,12 +18,14 @@ import {
   withWhom,
 } from "./participants";
 import {
+  activityRecordedByAgent,
   provenanceOf,
   withAgentOrigin,
   withControllerSend,
   withCreator,
 } from "./provenanceof";
 import { TIMELINE_KIND_LABEL, type TimelineEntry } from "./timelineentry";
+import { MeetingNotesText } from "./timelinetext";
 import { isTranscriptActivity, TranscriptReadCard } from "./transcriptread";
 import { TranscriptSummary } from "./transcriptsummary";
 
@@ -163,6 +165,9 @@ export function activityTimeline(
     nameOf?: NameOf;
     t: ReturnType<typeof useT>;
     locale: Locale;
+    // What the installation calls a channel or capture source, from its
+    // channel directory (useProviderLabel). Absent leaves every row unnamed.
+    channelName?: (key: string) => string;
   }>,
 ): TimelineEntry[] {
   return (activities ?? []).map((activity) => {
@@ -209,11 +214,15 @@ export function activityTimeline(
       audience: activity.audience,
       withheld: activity.content_state === "withheld",
       threadKey: activity.thread_key,
+      channel: who?.channelName
+        ? channelOf(activity, who.channelName, who.t)
+        : undefined,
       bulkAttested: activity.bulk_mail_attested,
       copies: activity.copies,
       automaticKind: activity.automatic_kind,
       aiAssisted: activity.ai_assisted,
       chatEpisode: activity.chat_episode,
+      chatUpdatedAt: activity.updated_at,
       atIso: activity.occurred_at,
       atPrecision: activity.occurred_precision,
       provenance: withControllerSend(
@@ -226,7 +235,7 @@ export function activityTimeline(
               activity.source,
               activity.imported_from,
             ),
-            activity.recorded_by_agent,
+            activityRecordedByAgent(activity),
           ),
           activity.created_by,
         ),
@@ -247,12 +256,37 @@ function transcriptSlots(
   activity: Activity,
 ): Pick<TimelineEntry, "detail" | "lead"> {
   if (!isTranscriptActivity(activity)) {
-    return {};
+    return activity.kind === "meeting" &&
+      activity.meeting_notes &&
+      activity.meeting_notes !== activity.body
+      ? { detail: <MeetingNotesText notes={activity.meeting_notes} /> }
+      : {};
   }
   return {
     detail: <TranscriptReadCard activityId={activity.id} />,
     lead: <TranscriptSummary activityId={activity.id} />,
   };
+}
+
+// The channel a message came by. A unit's message is named by the unit's
+// capture source, which carries the unit's own name. Its channel id is only
+// an internal key. Core's own channels are named by their provider. A mail is
+// a mail whichever mailbox it came through.
+function channelOf(
+  activity: Activity,
+  channelName: (key: string) => string,
+  t: ReturnType<typeof useT>,
+): string | undefined {
+  if (activity.kind === "email") {
+    return t("compose.transportEmail");
+  }
+  if (activity.kind !== "message") {
+    return undefined;
+  }
+  const key = activity.source?.startsWith("ext:")
+    ? activity.source
+    : activity.channel_provider;
+  return key ? channelName(key) : undefined;
 }
 
 function commitmentReviewCount(activity: Activity): number {

@@ -26,8 +26,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // assertPurposeClass reads back the gate a seeded purpose answers to.
@@ -262,20 +262,21 @@ func TestFirstBootStillFailsLoudlyOnAnUnreadableSecret(t *testing.T) {
 	}
 }
 
-func TestSecondActiveWorkspaceTurnsTheSurfaceUnavailable(t *testing.T) {
+func TestAnInstallationWithNoCompanyTurnsTheSurfaceUnavailable(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 
-	// A second active workspace violates the single-company
-	// invariant. A server binding AFTER that point (fresh process, no
-	// cached singleton) must answer 503 on every request — an operator
-	// condition, never an auth failure.
+	// An installation with no company cannot serve. A server binding after that
+	// point (fresh process, no cached proof) must answer 503 on every request,
+	// an operator condition and never an auth failure.
 	if _, err := e.Owner.Exec(context.Background(),
-		`INSERT INTO workspace (id) VALUES ($1)`,
-		ids.NewV7()); err != nil {
+		`DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatal(err)
 	}
+	// The row went away behind the pool's back, and a fresh process has no proof
+	// cached on the fixture's shared pool.
+	database.ForgetInstallationProofs()
 	fresh := httptest.NewServer(compose.New(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil))
 	t.Cleanup(fresh.Close)
 
@@ -285,6 +286,6 @@ func TestSecondActiveWorkspaceTurnsTheSurfaceUnavailable(t *testing.T) {
 	}
 	t.Cleanup(func() { apptest.CloseBody(t, resp) })
 	if resp.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("multi-workspace surface answered %d, want 503 (availability, not auth)", resp.StatusCode)
+		t.Fatalf("a surface with no company answered %d, want 503 (availability, not auth)", resp.StatusCode)
 	}
 }

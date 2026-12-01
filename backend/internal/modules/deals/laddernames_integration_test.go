@@ -108,7 +108,7 @@ var errSeedRolledBack = errors.New("the seeded ladder was read")
 func TestASeededLadderBesideAnOpenStageNamedWonNumbersTheClosingStage(t *testing.T) {
 	t.Parallel()
 	e := setupConfigEnv(t)
-	ctx := principal.SystemActing(principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()), "system:test")
+	ctx := principal.SystemActing(principal.WithCorrelationID(context.Background(), ids.NewV7()), "system:test")
 	var names []string
 	err := e.store.Tx(ctx, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `UPDATE pipeline SET is_default = false WHERE is_default`); err != nil {

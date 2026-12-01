@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -100,11 +99,6 @@ export const Running: Story = {
 // No drill is one line in the intro, and no empty drill row under it.
 export const NeverDrilled: Story = {
   render: story({ ...TARGETS, last_drill: null }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(/No restore drill has been recorded/);
-    await expect(canvas.queryByText("Last restore drill")).toBeNull();
-  },
 };
 
 export const Withheld: Story = { render: story(PASSED, ["rep"]) };

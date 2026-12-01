@@ -28,7 +28,7 @@ func listsApp(t *testing.T, on bool) (*apptest.AppEnv, *apptest.MCPClient) {
 			compose.WithMCPConnector(), compose.WithMCPResource(origin + "/mcp"), compose.WithListsEnabled(on),
 		}
 	})
-	apptest.BootstrapWorkspaceSession(t, e, "Lists", "lists-"+ids.NewV7().String()[:8]+"@fable.test", "Admin")
+	apptest.BootstrapWorkspaceSession(t, e, "Lists", "lists-"+ids.NewV7().String()[24:]+"@fable.test", "Admin")
 	return e, apptest.NewMCPClient(e, apptest.MCPBearerToken(t, e, "list agent", "read", "write"))
 }
 
@@ -198,7 +198,7 @@ func assertAnswersItsSchema(t *testing.T, e *apptest.AppEnv, tool string, got ap
 // switch rather than an unknown list id.
 func seedShortlistBehindTheSwitch(t *testing.T, e *apptest.AppEnv) string {
 	t.Helper()
-	ctx := principal.SystemActing(principal.WithWorkspaceID(t.Context(), apptest.InstallationWorkspaceUUID(t.Context(), t, e.Pool)), "system:lists-off-test")
+	ctx := principal.SystemActing(t.Context(), "system:lists-off-test")
 	list, err := compose.NewCollectionsStore(e.Pool).CreateList(ctx, collections.CreateListInput{
 		Name: "Hidden picks", EntityType: "contact", Sharing: "workspace",
 	})

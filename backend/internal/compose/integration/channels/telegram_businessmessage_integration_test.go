@@ -185,8 +185,15 @@ func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing
 		t.Error("the customer message left no outbox event")
 	}
 
+	// A later poll may already have acknowledged both messages.
+	if _, _, err := c.api.GetUpdates(context.Background(), telegramBotToken, out.updateID+1, 0, nil); err != nil {
+		t.Fatalf("acknowledging the delivered messages: %v", err)
+	}
+
 	// Telegram sends both again after a lost cursor.
 	c.rewindPollCursor(t, 0)
+	c.api.hold(in.body(t))
+	c.api.hold(out.body(t))
 	c.pollNow(t, sub, out.updateID+1)
 	if n := c.activitiesOnBot(t); n != 2 {
 		t.Errorf("%d activities after a redelivery, want 2", n)
@@ -399,46 +406,53 @@ func TestABatchAppliesALinkChangeBeforeAdmittingTheMessagesAfterIt(t *testing.T)
 		return businessMessage{updateID: id, messageID: id, chatID: 990061, fromID: 990061, connection: connection, text: "hi"}
 	}
 	cases := []struct {
-		name   string
-		status string
-		batch  func(t *testing.T) []json.RawMessage
-		last   int64
-		stored bool
+		name                string
+		status, wantStatus  string
+		batch               func(t *testing.T) []json.RawMessage
+		last, messageUpdate int64
+		stored              bool
 	}{
-		{"a message after a disable", "connected", func(t *testing.T) []json.RawMessage {
+		{"a message after a disable", "connected", "disconnected", func(t *testing.T) []json.RawMessage {
 			return []json.RawMessage{change(7801, false).body(t), message(7802).body(t)}
-		}, 7802, false},
-		{"a message before an enable", "disconnected", func(t *testing.T) []json.RawMessage {
+		}, 7802, 7802, false},
+		{"a message before an enable", "disconnected", "pending_approval", func(t *testing.T) []json.RawMessage {
 			return []json.RawMessage{message(7811).body(t), change(7812, true).body(t)}
-		}, 7812, false},
-		{"a message after an enable", "disconnected", func(t *testing.T) []json.RawMessage {
+		}, 7812, 7811, false},
+		{"a message after an enable waits for approval", "disconnected", "pending_approval", func(t *testing.T) []json.RawMessage {
 			return []json.RawMessage{change(7821, true).body(t), message(7822).body(t)}
-		}, 7822, true},
+		}, 7822, 7822, false},
+		{"a message on an unchanged approved link", "connected", "connected", func(t *testing.T) []json.RawMessage {
+			return []json.RawMessage{message(7831).body(t)}
+		}, 7831, 7831, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := setupTelegramConnected(t)
 			runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+			ingested, cancel := runner.SubscribeCompleted()
+			t.Cleanup(cancel)
 			startTelegramWorker(t, runner)
 			c.link(t, account, connection, tc.status)
-
 			for _, update := range tc.batch(t) {
 				c.api.hold(update)
 			}
 			c.pollNow(t, sub, tc.last+1)
-
+			row, found := c.businessRow(t, "880061")
+			if !found || row.status != tc.wantStatus || (tc.wantStatus == "pending_approval" && row.approved) {
+				t.Fatalf("link status=%q approved=%v, want %q with fresh approval when pending", row.status, row.approved, tc.wantStatus)
+			}
 			if !tc.stored {
 				if n := c.ingestJobs(t); n != 0 {
 					t.Fatalf("%d ingest jobs, want none", n)
 				}
-				if n := c.rawCaptures(t, tc.last); n != 0 {
+				if n := c.rawCaptures(t, tc.messageUpdate); n != 0 {
 					t.Errorf("%d raw captures of the refused message, want none", n)
 				}
 				return
 			}
-			awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
-			if _, ok := c.filed(t, message(tc.last).sourceID(account)); !ok {
-				t.Error("the message after an enable was not filed")
+			awaitJobKind(t, ingested, compose.TelegramIngestArgs{}.Kind())
+			if _, ok := c.filed(t, message(tc.messageUpdate).sourceID(account)); !ok {
+				t.Error("the message on the approved link was not filed")
 			}
 		})
 	}

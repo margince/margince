@@ -113,6 +113,7 @@ const memberStaffingMetadataReadVerdict = "retiring a member must find live depe
 // records why asking was never the point.
 
 var lifecycleCompanyReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/attachmentownerkeys.go:KeyAttachmentOwnersTx":     "system-only owner repair asks only whether the company exists; no record column leaves the statement, and missing owners follow the attachment key cascade rule",
 	"internal/platform/database/storekit/capturefacts.go:OwnCompanyDomainsChanged": "a writer of company domains asks whether the companies it wrote are the own company, to say a capture fact moved. Only a boolean leaves the query, and no company column reaches a caller",
 	"internal/modules/contacts/employerchange.go:employerChangeSQL":                "capture's employer-change check, run inside the capture, triage or signature transaction under that machine principal. It reads the contact's owner, name and current employment and the two company names to stage a question only the contact's owner may open (a payload-owned approval kind). Nothing is returned to a caller, and accepting the question re-asks every grant as the owner",
 	"internal/modules/assignments/memberwork.go:memberAssignmentParents":           memberStaffingMetadataReadVerdict,
@@ -203,6 +204,7 @@ var calleeGatedCompanyReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/linkedinreach.go:readReachAccounts":                "the accounts a member's network reaches, behind that same gated MyLinkedInReach",
 	"internal/modules/contacts/partnerlist.go:partnerListWhere":                   "the partner accounts list, behind ListPartners which asks the object gate at its entry",
 	"internal/modules/contacts/mergeface.go:readCompanyFaces":                     "the label and detail line a merge card shows for each side of a pair. Its only caller is DescribeForMerge, which asks auth.Require(entityType, read) — the object name arrives as a PARAMETER, which is why no static reader can see the gate from here — and then narrows the ids through auth.VisibleSubset, so a company the caller cannot see is absent before this runs",
+	"internal/compose/quietfilters/quietfilters.go:CompanyDaysSinceActivityAt":    "the company_days_since_activity filter's subselect. Extend declares the company read grant and the company row scope (scopeVia) on that one filter name, so a seat without the grant is not offered it and one outside the company's row scope loses the deal from the answer. Only an age in days leaves the subselect",
 	"internal/compose/company360/graphreads.go:readRelatedCompanies":              "the related-accounts band of the relationship graph, behind the assembly's own gated section reader",
 	"internal/compose/company360/suggestionreads.go:readCompanyHeading":           "the account name and lifecycle stage rendered into advice text. Its one caller, UndismissedAdvice, asks auth.ReadGranted(ctx, \"company\") before opening the transaction and answers no advice without it — the object half this census was written to find, added in the same change as this entry",
 	"internal/compose/companyrollupread.go:companyReadablePredicate":              "the rollup's readability predicate. CompanyHierarchyRollup asks auth.Require for company, deal and activity in a LOOP over datasource.EntityType constants, so the object arrives as `string(object)` and no static reader can resolve it — the gate is three lines above the transaction this runs in",
@@ -243,20 +245,12 @@ var notTheCompanyTable = gatekit.Waive(map[string]string{
 	"internal/shared/kernel/systemtext/agentcopy.go": "the `Remove fact %s from company %s` copy-table entry and its confirm twin — the one-line summary an agent command shows a human in the approval queue. The file holds no SQL at all; every read behind these commands goes through the record seam contacts owns",
 })
 
-// deferredCompanyReads: a DISCLOSING read that is still ungated, each naming
-// the issue that will close it.
-var deferredCompanyReads = gatekit.Waive(map[string]string{
-	"internal/modules/deals/offer_render.go:resolveRenderBuyerBlock": "the buyer block of a rendered offer — the account's display name and legal name, on the document a buyer signs. Gated on offer:read and offer:update and never on company. Deferred rather than fixed because the answer is a product ruling and not a patch: an offer with its buyer block withheld is not a smaller document, it is a wrong one, and refusing the render would stop a seat sending an offer they are otherwise entitled to send. Whether offer:update implies seeing the buyer's name is the question. #5586",
-	"internal/modules/deals/offer_issuer.go:sendSnapshots":           "the same two columns, snapshotted onto the offer at SEND time so the document cannot change under a buyer afterwards. Same gate, same open question, and the pair must be answered together — snapshotting what the render may not show would put the two surfaces into disagreement about one offer. #5586",
-})
-
 var companyVerdicts = []namedVerdict{
 	{"predicate", predicateCompanyReads},
 	{"lifecycle", lifecycleCompanyReads},
 	{"callee-gated", calleeGatedCompanyReads},
 	{"not-the-table", notTheCompanyTable},
 	{"ruled", ruledCompanyReads},
-	{"deferred", deferredCompanyReads},
 }
 
 // sweepCompanyVerdicts fails a verdict no read matched any more. The
@@ -268,7 +262,6 @@ func sweepCompanyVerdicts(t *testing.T) {
 	calleeGatedCompanyReads.AssertAllMatched(t)
 	notTheCompanyTable.AssertAllMatched(t)
 	ruledCompanyReads.AssertAllMatched(t)
-	deferredCompanyReads.AssertAllMatched(t)
 }
 
 // wantMinimumGatedCompanySites is the floor below the count of sites that

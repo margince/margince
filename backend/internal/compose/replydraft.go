@@ -14,7 +14,6 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -150,7 +149,7 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		return activities.DraftResult{}, err
 	}
 	addressee := d.recipientFor(ctx, ids.From[ids.ActivityKind](anchor))
-	topic, body := stringValue(activity.Subject), stringValue(activity.Body)
+	topic, body := stringValue(activity.Subject), stringValue(activities.MeetingRecordBody(activity))
 	threaded := activity.Kind == crmcontracts.ActivityKindEmail && draftcore.FromThem(activity)
 	state := d.conversationState(ctx, activity)
 	envelope := d.envelope.Resolve(ctx, written, state)
@@ -161,12 +160,13 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		Body:  body,
 		// The SAME language the model was told, so a model failure changes who
 		// wrote the draft and not what language it is in.
-		Language:  envelope.Lang(),
-		Band:      state.Band,
-		Threaded:  threaded,
-		Recipient: recipient,
-		LastName:  surname,
-		Formal:    envelope.Formal(),
+		Language:   envelope.Lang(),
+		Band:       state.Band,
+		Threaded:   threaded,
+		Recipient:  recipient,
+		LastName:   surname,
+		Formal:     envelope.Formal(),
+		Salutation: envelope.Salutation,
 	})
 	data := replyActivityData{
 		// Already bounded: NewEnvelope caps the two identity fields, which are
@@ -184,7 +184,10 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		RewriteOf:         textcut.Runes(steering.RewriteOf, replyActivityMaxRunes),
 	}
 
-	voice := d.loadVoice(ctx)
+	voice, err := d.loadVoice(ctx)
+	if err != nil {
+		return activities.DraftResult{}, err
+	}
 	draft, voiceVersion, draftRef, err := d.completeVoiced(ai.WithFloor(ctx), anchor, data, voice)
 	if err != nil {
 		// Drafting is an assistive read, not the authority to send. Preserve
@@ -276,14 +279,11 @@ func (d replyDrafter) recipientFor(ctx context.Context, anchor ids.ActivityID) a
 // reading that assumes least about them.
 func (d replyDrafter) conversationState(ctx context.Context, activity crmcontracts.Activity) convstate.State {
 	zone := d.envelope.Zone(ctx)
-	occurred := activity.OccurredAt
-	if occurredday.IsDay(activity.OccurredPrecision) {
-		occurred = occurredday.Begins(occurred, zone)
-	}
+	occurred := activitywhen.MomentOf(activity)
 	if draftcore.FromThem(activity) {
-		return convstate.Classify(d.envelope.Now(), occurred, time.Time{}, zone)
+		return convstate.Classify(d.envelope.Now(), occurred, occurredday.Moment{}, zone)
 	}
-	return convstate.Classify(d.envelope.Now(), time.Time{}, occurred, zone)
+	return convstate.Classify(d.envelope.Now(), occurredday.Moment{}, occurred, zone)
 }
 
 // threadFlag spells the thread state for the flat payload. A named value rather
@@ -356,9 +356,10 @@ func (d replyDrafter) languageInputs(ctx context.Context, anchor ids.UUID, steer
 		// The contact the mail is delivered to, so a CC or an internal sender
 		// never lends the draft its register.
 		Greeting:     delivery.GreetingRegister,
+		Salutation:   delivery.Salutation,
 		Addressee:    thread.addresseeEvidence(delivery.ContactID),
 		Stored:       activityLanguage(activity),
-		Body:         textlang.MessageOpening(stringValue(activity.Body), draftcore.LanguageEvidenceRunes),
+		Body:         textlang.MessageOpening(stringValue(activities.MeetingRecordBody(activity)), draftcore.LanguageEvidenceRunes),
 		Subject:      stringValue(activity.Subject),
 		Thread:       draftcore.LanguageEvidence(thread.evidence, delivery.ContactID),
 		Rewrite:      steering.RewriteOf,

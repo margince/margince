@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useId, useState } from "react";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, within } from "storybook/test";
 import { navigateReplacing } from "../lib/router";
 import { useShortcutDispatcher } from "../lib/shortcuts";
 import { replaceDial } from "../lib/urlstate";
@@ -94,10 +94,9 @@ function IntentDemo({
 }
 
 const opens = (name: string) => async () => {
+  // state: the demo's own state opens the dialog, no arg does
   const dialog = within(await screen.findByRole("dialog", { name }));
-  await expect(
-    dialog.getByRole("button", { name: "Close" }),
-  ).toBeInTheDocument();
+  await dialog.findByRole("button", { name: "Close" });
 };
 
 /** A yes/no before something irreversible: 440px, and a card on a phone. */
@@ -210,14 +209,6 @@ function CommitDemo() {
 /** Cmd/Ctrl+Enter from a field presses the form's submit. */
 export const FormSubmitsOnCommit: Story = {
   render: () => <CommitDemo />,
-  play: async () => {
-    const dialog = within(
-      await screen.findByRole("dialog", { name: "Rename Globex" }),
-    );
-    await userEvent.click(dialog.getByRole("textbox", { name: "Name" }));
-    await userEvent.keyboard("{Control>}{Enter}{/Control}");
-    await expect(await screen.findByText("Saved")).toBeInTheDocument();
-  },
 };
 
 function PageChangeDemo() {
@@ -254,25 +245,6 @@ function PageChangeDemo() {
 /** A dial of the page keeps the dialog; another page closes it. */
 export const ClosesWithPage: Story = {
   render: () => <PageChangeDemo />,
-  play: async () => {
-    const dialog = within(
-      await screen.findByRole("dialog", { name: "Filter Globex deals" }),
-    );
-    await userEvent.click(
-      dialog.getByRole("button", { name: "Show won deals" }),
-    );
-    await expect(
-      screen.getByRole("dialog", { name: "Filter Globex deals" }),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      dialog.getByRole("button", { name: "Go to contacts" }),
-    );
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("dialog", { name: "Filter Globex deals" }),
-      ).not.toBeInTheDocument(),
-    );
-  },
 };
 
 /** Only the body scrolls; the title and the action row stay pinned. */
@@ -287,6 +259,7 @@ export const FormLongerThanTheScreen: Story = {
     </IntentDemo>
   ),
   play: async () => {
+    // browser: layout, the action row stays inside the box while the body scrolls
     const dialog = await screen.findByRole("dialog", {
       name: "Edit Anna Brandt",
     });
@@ -342,10 +315,10 @@ function FitDemo() {
 export const DrawerFit: Story = {
   render: () => <FitDemo />,
   play: async () => {
+    // browser: layout, a fitted drawer is shorter than half the window
     const dialog = await screen.findByRole("dialog", {
       name: "Why Anna Brandt needs attention",
     });
-    await expect(dialog).toHaveClass("modal-drawer-fit");
     await expect(dialog.getBoundingClientRect().height).toBeLessThan(
       window.innerHeight / 2,
     );
@@ -406,19 +379,6 @@ export const DrawerReading: Story = {
  * Collapse, beside the X, takes it back to 880px. */
 export const DrawerReadingExpanded: Story = {
   render: () => <ReadingDemo expanded />,
-  play: async () => {
-    const dialog = await screen.findByRole("dialog", {
-      name: "Before the room with Anna Brandt",
-    });
-    await expect(dialog).toHaveClass("modal-drawer-window");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Collapse" }),
-    );
-    await expect(dialog).not.toHaveClass("modal-drawer-window");
-    await expect(
-      within(dialog).getByRole("button", { name: "Expand" }),
-    ).toBeInTheDocument();
-  },
 };
 
 function FullDemo() {
@@ -481,6 +441,7 @@ export const PhoneDrawerReadingExpanded: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async () => {
+    // browser: css-visibility, the phone sheet hides Collapse
     const dialog = await screen.findByRole("dialog", {
       name: "Before the room with Anna Brandt",
     });

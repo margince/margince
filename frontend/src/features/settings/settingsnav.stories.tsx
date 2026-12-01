@@ -157,6 +157,7 @@ export const Phone: Story = {
   tags: ["uat-phone"],
   render: phone(ADMIN),
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, the sheet hands focus to the current page link
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {

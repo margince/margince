@@ -77,7 +77,7 @@ type weeklyGenerateWorker struct {
 }
 
 func (w *weeklyGenerateWorker) Work(ctx context.Context, _ *river.Job[WeeklyReviewGenerateArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.measureOneWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.measureOneWorkspace))
 }
 
 func (w *weeklyGenerateWorker) measureOneWorkspace(ctx context.Context, workspace ids.UUID) error {
@@ -85,7 +85,7 @@ func (w *weeklyGenerateWorker) measureOneWorkspace(ctx context.Context, workspac
 	if clock == nil {
 		clock = time.Now
 	}
-	return w.measureWorkspace(principal.WithWorkspaceID(ctx, workspace), workspace, clock().UTC())
+	return w.measureWorkspace(ctx, workspace, clock().UTC())
 }
 
 // measureWorkspace writes a review for every rep whose local Monday has
@@ -167,7 +167,7 @@ func (w *weeklyGenerateWorker) measureWorkspace(
 func (w *weeklyGenerateWorker) measureFor(
 	ctx context.Context, wsID, userID ids.UUID, now time.Time,
 ) (mailableReview, error) {
-	repPrincipal, err := authz.MemberPrincipal(ctx, w.users, wsID, userID)
+	repPrincipal, err := authz.MemberPrincipal(ctx, w.users, userID)
 	if err != nil {
 		return mailableReview{}, fmt.Errorf("resolving the rep's authority: %w", err)
 	}
@@ -288,7 +288,7 @@ func (w *weeklyGenerateWorker) repsDueTheirReview(
 	ctx context.Context, wsID ids.UUID, now time.Time,
 ) ([]ids.UUID, error) {
 	var due []ids.UUID
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		// The engine's own week arithmetic, not a second copy: this decides who
 		// is due and the store then dates what it writes. Two spellings would
 		// let the pair disagree about which week. This job is a combined surface:

@@ -62,7 +62,7 @@ func setupContractVis(t *testing.T) *contractVisEnv {
 		sql  string
 		args []any
 	}{
-		{`INSERT INTO workspace (id) VALUES ($1)`, []any{e.ws}},
+		{`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, []any{e.ws}},
 		{
 			`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`,
 			[]any{e.user, "rep-" + e.user.String() + "@vis.test"},
@@ -116,7 +116,7 @@ func (e *contractVisEnv) seedDealAndContract(t *testing.T) ids.UUID {
 // asHolding is a rep whose row scope is their own records, holding exactly the
 // object grants named. The point of the fixture is what it does NOT hold.
 func (e *contractVisEnv) asHolding(objects map[string]principal.ObjectGrant) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,

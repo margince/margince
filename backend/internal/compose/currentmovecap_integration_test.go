@@ -25,20 +25,20 @@ func TestEveryDealKeepsItsNextFollowUpBeyondTheFeedScanCap(t *testing.T) {
 	store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at })
 	meetingAt, status, duration, subject := at.Add(-72*time.Hour), "held", 3600, "Scope review"
 	host := ids.From[ids.UserKind](e.Rep1)
-	for index := range activities.AwaitingReplyScanCap + 2 {
-		currentDeal := deal
-		if index == activities.AwaitingReplyScanCap+1 {
-			currentDeal = otherDeal
-		}
+	logMeeting := func(onDeal ids.UUID) ids.UUID {
 		contact := e.SeedContact(t, "Demo attendee", &e.Rep1)
-		if _, _, err := store.LogActivity(e.Admin(), activities.LogActivityInput{
+		row, _, err := store.LogActivity(e.Admin(), activities.LogActivityInput{
 			Kind: "meeting", Subject: &subject, OccurredAt: &meetingAt, MeetingStatus: &status,
 			DurationSeconds: &duration, HostUserID: &host, Source: "manual",
-			Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: currentDeal}, {EntityType: "contact", EntityID: contact}},
-		}); err != nil {
+			Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: onDeal}, {EntityType: "contact", EntityID: contact}},
+		})
+		if err != nil {
 			t.Fatal(err)
 		}
+		return ids.UUID(row.Id)
 	}
+	e.CloneActivity(t, ids.From[ids.ActivityKind](logMeeting(deal)), activities.AwaitingReplyScanCap, nil)
+	logMeeting(otherDeal)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	cards, slow := newDealStatusService(e.Pool, func() time.Time { return at }), integration.SlowStatement(t, 5*time.Second)
 	moves, err := cards.CurrentMoves(reader, []ids.UUID{deal, otherDeal})

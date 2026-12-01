@@ -19,6 +19,7 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
+	"github.com/margince/margince/backend/internal/compose/chatedge"
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -152,12 +153,11 @@ type JobRunnerConfig struct {
 	// SECOND field of that pass's conjunction — a registry alone does not wire
 	// it.
 	GraphWatch GraphWatchConfig
-	// ChannelVault is the custodian of a channel connection's sealed bot token.
-	// Nil means this role registers no Telegram poller at all: a poll cannot
-	// authenticate without the token, so a dispatcher wired without a vault
-	// could only fail every job it enqueued. Declared by omission, the posture
-	// GmailRegistry already takes.
-	ChannelVault keyvault.Vault
+	// ChannelVault is the custodian of a channel connection's sealed tokens. Nil
+	// registers no Telegram poller, because a poll cannot authenticate without
+	// its token, and a WhatsApp media download drops its file for want of one.
+	ChannelVault   keyvault.Vault
+	MessagingGraph GraphConfig
 	// AIKeyVault holds the sealed vendor keys the price sweep lists models with.
 	// Nil lists with the environment's keys only; the sweep still registers.
 	AIKeyVault keyvault.Vault
@@ -166,6 +166,7 @@ type JobRunnerConfig struct {
 	// acceptance suites substitute a fake, because a poller left on the real
 	// client would reach api.telegram.org from a test run.
 	ChannelAPI telegram.API
+	ChatMedia  chatedge.MediaClients // the clients that download a chat message's files; nil fields take the real hosts
 	// CaptureConfig is the deployment's capture suppression-list config
 	// (CAP-PARAM-5/6). The Telegram ingest worker needs it to build the
 	// IDENTICAL guarded Sink every other capture path shares
@@ -312,6 +313,11 @@ type JobRunnerConfig struct {
 	// ImportTestReadBudget caps one test run's read, counted from its claim.
 	// Zero leaves the job's own timeout, which production runs under.
 	ImportTestReadBudget time.Duration
+	// ImportSliceRows ends a commit or undo slice after that many rows, and
+	// ImportFlushRows writes an import's progress as often. Zero is the
+	// constant of each, which production runs under.
+	ImportSliceRows int
+	ImportFlushRows int
 	// Embedder is the retrieval embed lane (ModelPath.Embedder) both embed
 	// passes re-embed under. The REINDEX workers register even when it is nil.
 	// A human's confirm enqueues a reindex, so a waiting row should fail
@@ -371,6 +377,7 @@ func NewJobRunner(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*j
 		PeriodicJobs:    periodic,
 		SoftStopTimeout: cfg.DrainWindow,
 		TestOnly:        cfg.TestOnly,
+		BindWorkspace:   installationBinding(pool),
 	}, log)
 }
 
@@ -434,65 +441,12 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 		addListEvaluateJobs(reg, pool, cfg, log),
 		addFinanceJobs(reg, pool, cfg, log),
 		addAIPriceSyncJobs(reg, pool, cfg, log),
-		registerTelegramPoll(reg, pool, cfg, log),
+		append(registerTelegramPoll(reg, pool, cfg, log), registerZaloTokenRenew(reg, pool, cfg, log)...),
 		registerChatLinkFlush(reg, pool, cfg, log),
 		// The composed extension jobs, if any. Empty on every vanilla process:
 		// the ext_ kinds and their ticks do not exist there at all.
 		addExtensionJobs(reg, cfg.Extensions, pool, schedulesOf(cfg), log),
 		placedSchedules(cfg),
 	)
-
 	return reg, periodic
-}
-
-// placedSchedules names every schedule this file places, whether or not this boot
-// places it. Each carries its own gate: cadence, configuration, absent-dependency cost.
-func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
-	return slices.Concat(
-		periodicFor(cfg, AssuranceSweepArgs{}),
-		periodicFor(cfg, CloseDateSweepArgs{}),
-		periodicFor(cfg, MeetingProfileRetractSweepArgs{}),
-		periodicFor(cfg, TranscriptAudienceSweepArgs{}),
-		periodicFor(cfg, PromiseKeptSweepArgs{}),
-		periodicFor(cfg, FollowUpReconcileArgs{}),
-		periodicFor(cfg, ForecastSnapshotSweepArgs{}),
-		periodicFor(cfg, InitiativeEnrolmentSweepArgs{}),
-		periodicFor(cfg, ReportScheduleSweepArgs{}),
-		periodicFor(cfg, RiskVerdictSweepArgs{}),
-		periodicFor(cfg, TimeScanArgs{}),
-		periodicFor(cfg, VoiceBuildRetryArgs{}),
-		periodicFor(cfg, AIBudgetResumeArgs{}),
-		periodicFor(cfg, IdempotencyRetentionArgs{}),
-		periodicFor(cfg, StoredObjectReapArgs{}),
-		periodicFor(cfg, SuppressionJournalArgs{}),
-		periodicFor(cfg, AgentTaskRetentionArgs{}),
-		periodicFor(cfg, AIActivityReconcileArgs{}),
-		periodicFor(cfg, AIActivityRetentionArgs{}),
-		periodicFor(cfg, MailDraftRetentionArgs{}),
-		periodicFor(cfg, RequestProofExpiryArgs{}),
-		periodicFor(cfg, WaitingHorizonRefreshArgs{}),
-		periodicFor(cfg, EvidenceAuthorshipArgs{}),
-		periodicFor(cfg, ApprovalExpiryArgs{}),
-		periodicFor(cfg, PastActivityClockRefoldArgs{}),
-		periodicFor(cfg, ApprovalNoticeReconcileArgs{}),
-		periodicFor(cfg, IntroExpiryArgs{}),
-		periodicFor(cfg, ApprovalAutoApplyArgs{}),
-		periodicFor(cfg, CaptureAutoEnrichSweepArgs{}),
-		periodicFor(cfg, CaptureClassifyArgs{}),
-		periodicFor(cfg, OwedVerdictArgs{}),
-		periodicFor(cfg, CaptureEnrichArgs{}),
-		periodicFor(cfg, CounterpartyVerdictArgs{}),
-		periodicFor(cfg, ConfidentialityVerdictArgs{}),
-		periodicFor(cfg, CaptureTraceSweepArgs{}),
-		periodicFor(cfg, CapturedDealRefileSweepArgs{}),
-		periodicFor(cfg, CompanyNamePromotionArgs{}),
-		periodicFor(cfg, CaptureBackfillReconcileArgs{}),
-		periodicFor(cfg, BriefGenerateArgs{}),
-		periodicFor(cfg, NotificationDigestArgs{}),
-		periodicFor(cfg, WeeklyReviewGenerateArgs{}),
-		periodicFor(cfg, GmailSyncArgs{}),
-		periodicFor(cfg, GmailWatchArgs{}),
-		periodicFor(cfg, GraphWatchArgs{}),
-		periodicFor(cfg, AuthzDisagreementArgs{}),
-	)
 }

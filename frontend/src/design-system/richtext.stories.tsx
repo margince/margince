@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { RichText } from "./richtext";
 
 const meta: Meta<typeof RichText> = {
@@ -88,6 +89,7 @@ export const MarkOnAtCaret: Story = {
     <Demo initial={"<p>The <b>deadline</b> is <em>Friday</em>.</p>"} />
   ),
   play: async ({ canvasElement }) => {
+    // browser: editable, the real caret in bold words presses Bold and not Italic
     const canvas = within(canvasElement);
     const bold = await canvas.findByText("deadline");
     const box = canvas.getByRole("textbox", { name: "Message" });
@@ -118,6 +120,7 @@ export const EditingLink: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: editable, a real caret in a link opens its address
     // The editor writes its value in an effect, after the first paint.
     const link = await within(canvasElement).findByRole("link", {
       name: "our page",
@@ -129,9 +132,9 @@ export const EditingLink: Story = {
       within(canvasElement).getByRole("button", { name: "Link" }),
     );
     const dialog = within(await within(document.body).findByRole("dialog"));
-    await expect(dialog.getByLabelText("Web or email address")).toHaveValue(
-      "https://example.com",
-    );
+    await expect(
+      dialog.getByLabelText(englishCopy["richtext.linkAddress"]),
+    ).toHaveValue("https://example.com");
     await expect(
       dialog.getByRole("button", { name: "Remove link" }),
     ).toBeEnabled();

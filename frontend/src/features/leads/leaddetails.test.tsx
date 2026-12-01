@@ -88,6 +88,45 @@ async function showEmptyFields(user: UserEvent) {
   );
 }
 
+describe("a lead's edit dialogs", () => {
+  it("opens the owner list with the lead's own owner marked", async () => {
+    stubFetch(async (url) =>
+      url.includes("/users")
+        ? jsonResponse({
+            data: [{ id: "u-2", display_name: "Dana Fischer" }],
+            page: { next_cursor: null, has_more: false },
+          })
+        : jsonResponse({ ...lead, owner_id: "u-2" }),
+    );
+    render(<LeadScreen id="l-1" />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Edit Ownership" }));
+
+    expect(
+      await screen.findByRole("option", { name: "Dana Fischer" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("opens About on the job title the lead holds", async () => {
+    serve({ ...linked, title: "Head of fleet" });
+    render(<LeadScreen id="l-1" />);
+    const about = await editSection(userEvent.setup(), "About");
+    expect(
+      within(about).getByRole("textbox", { name: "Job title" }),
+    ).toHaveValue("Head of fleet");
+  });
+
+  it("opens Email and phone on the address the lead holds", async () => {
+    serve({ ...lead, phone: "+49301234567" });
+    render(<LeadScreen id="l-1" />);
+    const reach = await editSection(userEvent.setup(), "Email and phone");
+    expect(within(reach).getByRole("textbox", { name: "Email" })).toHaveValue(
+      "jonas@nordwind.example",
+    );
+  });
+});
+
 describe("a lead's company facts", () => {
   it("shows the linked company's industry, country and size, named for that company", async () => {
     serve(linked);
@@ -95,13 +134,13 @@ describe("a lead's company facts", () => {
     const group = await screen.findByRole("region", {
       name: "From Nordwind Holding SE",
     });
-    expect(within(group).getByText("Logistics and Transport")).toBeTruthy();
+    expect(
+      within(group).getByText(en["industry.logisticsTransport"]),
+    ).toBeTruthy();
     expect(within(group).getByText("Germany")).toBeTruthy();
     expect(within(group).getByText("51–200 employees")).toBeTruthy();
     expect(
-      within(group).getByText(
-        "These come from the company record. Change them on the company.",
-      ),
+      within(group).getByText(en["lead.details.companyDecides"]),
     ).toBeTruthy();
     const about = await editSection(userEvent.setup(), "About");
     expect(
@@ -403,6 +442,7 @@ describe("the details' Edit", () => {
         en["lead.product"],
       ],
       [en["record.reach.label"]]: [
+        en["create.salutation"],
         en["create.email"],
         en["create.phone"],
         en["create.linkedinUrl"],

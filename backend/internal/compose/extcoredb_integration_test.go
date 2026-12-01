@@ -81,7 +81,7 @@ func setupCore(t *testing.T) coreEnv {
 	})
 
 	e := coreEnv{owner: owner, ws: ids.NewV7(), subject: ids.NewV7(), user: ids.NewV7()}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatalf("seeding the workspace: %v", err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -117,7 +117,7 @@ func setupCore(t *testing.T) coreEnv {
 // acting, and a correlation id — the three a core write resolves from the
 // context rather than inventing.
 func (e coreEnv) invocation() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,
@@ -147,7 +147,7 @@ func (e coreEnv) runtime(t *testing.T) (*callRuntime, context.Context, context.C
 func (e coreEnv) aNote(subject ids.UUID) crm.CreateActivityRequest {
 	body := "filed by the unit"
 	return crm.CreateActivityRequest{
-		Kind: crm.CreateActivityRequestKindNote, Body: &body, Source: "extension:" + coreUnit,
+		Kind: crm.CreateActivityRequestKindNote, Body: &body, Source: "api",
 	}.LinkTo(crm.CreateActivityRequestLinksEntityTypeContact, subject.String())
 }
 

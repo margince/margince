@@ -27,6 +27,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -52,6 +53,7 @@ const (
 // site's check. Editing what decides right from wrong moves that site's stamp,
 // and its records read stale.
 func TestEverySiteCheckIsStamped(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the census: %v", err)
@@ -193,9 +195,38 @@ type sourceIndex struct {
 	overlay map[string]string
 }
 
+// parsedSources keeps each unedited source file parsed once for every walk in
+// the run. A walk only reads the trees, and token.FileSet is safe to share.
+var parsedSources = struct {
+	sync.Mutex
+	fset  *token.FileSet
+	files map[string]*ast.File
+}{fset: token.NewFileSet(), files: map[string]*ast.File{}}
+
 func newSourceIndex(t *testing.T) *sourceIndex {
 	t.Helper()
-	return &sourceIndex{fset: token.NewFileSet(), pkgs: map[string]*sourcePackage{}}
+	return &sourceIndex{fset: parsedSources.fset, pkgs: map[string]*sourcePackage{}}
+}
+
+// parse serves path's tree from parsedSources unless an overlay edits it.
+func (x *sourceIndex) parse(path string) (*ast.File, error) {
+	if text, edited := x.overlay[path]; edited {
+		return parser.ParseFile(x.fset, path, text, parser.SkipObjectResolution)
+	}
+	parsedSources.Lock()
+	file, seen := parsedSources.files[path]
+	parsedSources.Unlock()
+	if seen {
+		return file, nil
+	}
+	file, err := parser.ParseFile(x.fset, path, nil, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	parsedSources.Lock()
+	parsedSources.files[path] = file
+	parsedSources.Unlock()
+	return file, nil
 }
 
 // load parses a module package once; a path outside the module answers nil.
@@ -223,11 +254,7 @@ func (x *sourceIndex) load(t *testing.T, path string) *sourcePackage {
 		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		var text any
-		if over, ok := x.overlay[filepath.Join(dir, name)]; ok {
-			text = over
-		}
-		file, err := parser.ParseFile(x.fset, filepath.Join(dir, name), text, parser.SkipObjectResolution)
+		file, err := x.parse(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatalf("parsing %s: %v", name, err)
 		}
@@ -734,7 +761,7 @@ func importPath(file *ast.File, name string) string {
 func TestAChangedSiteCheckMovesOnlyTheGraderThird(t *testing.T) {
 	sc := testScenario("basic", wideBands)
 	stamp := func() string {
-		stamps, err := ScenarioStamps(wsContext(t), []Scenario{sc}, testCensus(t))
+		stamps, err := ScenarioStamps(t.Context(), []Scenario{sc}, testCensus(t))
 		if err != nil {
 			t.Fatalf("stamping: %v", err)
 		}

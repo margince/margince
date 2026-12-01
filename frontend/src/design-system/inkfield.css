@@ -24,12 +24,13 @@
  * what tells it apart (WCAG 1.4.1). Not zero-specificity: it has to beat the
  * resting `text-decoration: none` the link classes declare in atoms.css. */
 :is(
-  .docked-head,
-  .docked-bar,
-  .toast,
-  .capturechip-link,
-  .rail .navtip,
-  .client-bar
-) :is(.entity-link, .link-button) {
+    .docked-head,
+    .docked-bar,
+    .toast,
+    .capturechip-link,
+    .rail .navtip,
+    .client-bar
+  )
+  :is(.entity-link, .link-button) {
   text-decoration: underline;
 }

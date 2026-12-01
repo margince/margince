@@ -1,6 +1,11 @@
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { ownerRequestHooks } from "./ownerrequestapi";
+import {
+  ownerRequestKey,
+  type RequestRoute,
+  useOwnerRequest,
+  useOwnerRequestActions,
+} from "./ownerrequestapi";
 
 export type EditAccessRequest = components["schemas"]["EditAccessRequest"];
 
@@ -9,22 +14,31 @@ export type EditAccessRecordType = EditAccessRequest["record_type"];
 
 const PATH = "/records/{record_type}/{id}/edit-access-request";
 
-const requests = ownerRequestHooks<EditAccessRecordType, EditAccessRequest>(
-  "edit-access-request",
-  {
-    read: ({ recordType, id }) =>
-      api.GET(PATH, { params: { path: { record_type: recordType, id } } }),
-    send: ({ recordType, id }) =>
-      api.POST(PATH, { params: { path: { record_type: recordType, id } } }),
-    withdraw: ({ recordType, id }) =>
-      api.DELETE(PATH, { params: { path: { record_type: recordType, id } } }),
-  },
-);
+const REQUEST_NAME = "edit-access-request";
+const route: RequestRoute<EditAccessRecordType, EditAccessRequest> = {
+  read: ({ recordType, id }) =>
+    api.GET(PATH, { params: { path: { record_type: recordType, id } } }),
+  send: ({ recordType, id }) =>
+    api.POST(PATH, { params: { path: { record_type: recordType, id } } }),
+  withdraw: ({ recordType, id }) =>
+    api.DELETE(PATH, { params: { path: { record_type: recordType, id } } }),
+};
 
-export const editAccessRequestKey = requests.key;
+export const editAccessRequestKey = (
+  recordType: EditAccessRecordType,
+  id: string,
+) => ownerRequestKey(REQUEST_NAME, recordType, id);
 
 /** The viewer's own open request for edit access, or null. */
-export const useEditAccessRequest = requests.useRequest;
+export function useEditAccessRequest(
+  recordType: EditAccessRecordType,
+  id: string,
+  enabled: boolean,
+) {
+  return useOwnerRequest(REQUEST_NAME, route, recordType, id, enabled);
+}
 
 /** Ask the record's owner for edit access, or take that request back. */
-export const useEditAccessRequestActions = requests.useActions;
+export function useEditAccessRequestActions() {
+  return useOwnerRequestActions(REQUEST_NAME, route);
+}

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StatStrip } from "../../design-system/statstrip";
 import { StoryProviders } from "../../testing/story-utils";
@@ -146,9 +146,13 @@ export const LandingFromTheCall: Story = {
 export const SufficiencyReceipt: Story = {
   ...SufficiencyRead,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Evidence" }),
+    // state: the receipt is a popover that opens only on a press
+    const evidence = await within(canvasElement).findByRole("button", {
+      name: "Evidence",
+    });
+    await userEvent.click(evidence);
+    await waitFor(() =>
+      expect(evidence).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };

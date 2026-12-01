@@ -29,7 +29,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // TestCallMeterWritesTraceAndOptInPayload proves the two-row invariant: a
@@ -38,7 +37,7 @@ import (
 func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	corr := ids.NewV7()
@@ -73,7 +72,7 @@ func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 	if n := e.WsCount(t, `SELECT count(*) FROM ai_call_payload`); n != 1 {
 		t.Fatalf("ai_call_payload rows = %d, want 1", n)
 	}
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var provider, modelID, storedCorr string
 		var tokensIn, tokensOut int64
 		if err := tx.QueryRow(context.Background(),
@@ -127,7 +126,7 @@ func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 func TestCallMeterKeepsNoPayloadForANoPayloadTask(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	if !ai.NoPayload(ai.TaskEmbeddings) {
 		t.Fatal("the embed workload is no longer no_payload; pick a task that is")
 	}
@@ -159,7 +158,7 @@ func TestCallMeterKeepsNoPayloadForANoPayloadTask(t *testing.T) {
 func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	logical := ids.NewV7()
@@ -190,7 +189,7 @@ func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) 
 		t.Fatalf("ai_call_payload rows = %d, want 1 (terminal attempt only)", n)
 	}
 
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		rows, qerr := tx.Query(context.Background(),
 			`SELECT attempt, is_terminal, attempt_reason, tier FROM ai_call WHERE logical_call_id = $1 ORDER BY attempt`, logical)
 		if qerr != nil {
@@ -237,7 +236,7 @@ func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) 
 func TestEnsureConfigIsIdempotentAndFKsFromAICall(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	snap := ai.ConfigSnapshot{

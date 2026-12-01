@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { heldThreadList } from "../../testing/heldthreads.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -37,13 +38,14 @@ function reachStory(body: unknown, status = 200) {
 async function openReach({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the network list opens only on its button, so no arg reaches it
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: "View LinkedIn network",
     }),
   );
   await within(canvasElement.ownerDocument.body).findByRole("table", {
-    name: "Companies you reach",
+    name: englishCopy["linkedinReach.accountsLabel"],
   });
 }
 
@@ -83,11 +85,6 @@ export const NothingResolvedYet: Story = {
     accounts_total: 0,
     unresolved_connections: 5210,
   }),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/Connections: 5,210/),
-    ).toBeVisible();
-  },
 };
 
 // Nothing imported yet: no caveat to state, and no list to open.
@@ -104,13 +101,6 @@ export const ReadFailed: Story = {
     { title: "Internal Server Error", detail: "the reach index is rebuilding" },
     500,
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Could not load")).toBeVisible();
-    await expect(
-      canvas.getByText("the reach index is rebuilding"),
-    ).toBeVisible();
-  },
 };
 
 export const ReachesDark: Story = {

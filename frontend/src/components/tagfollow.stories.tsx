@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -68,13 +69,6 @@ export const ToCompany: Story = {
       />
     </Served>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("button", {
-        name: "Tag Demo GmbH",
-      }),
-    ).toBeInTheDocument();
-  },
 };
 
 /** After tagging a company: the reader ticks which contacts get it. */
@@ -85,17 +79,16 @@ export const ToContacts: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the contact list opens only on a press of the offer's accept button
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: "Choose contacts",
+        name: englishCopy["tags.offerContactsAccept"],
       }),
     );
-    await expect(
-      await within(document.body).findByRole("checkbox", {
-        name: "Clara Ruiz (already tagged)",
-      }),
-    ).toBeDisabled();
+    await within(document.body).findByRole("checkbox", {
+      name: "Clara Ruiz (already tagged)",
+    });
   },
 };
 

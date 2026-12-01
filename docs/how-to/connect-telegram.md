@@ -101,8 +101,8 @@ entry itself when another write takes the unique index first.
 | **Disconnected** | `disconnected` | Archived, and not in the list. |
 
 Margince does not poll either stopped status again. The scan for due rows picks only `connected` rows,
-and that ends the retry loop. Rotating the token leaves the status as it is, and only connect writes
-`connected`. So a stopped binding comes back only by disconnect and connect again. The audit log records
+and that ends the retry loop. A checked new token writes `connected` and resumes polling.
+For a other reader, stop that reader before replacing the token. The audit log records
 the reason in `poll_stopped_because`, because the row itself has no column for it.
 
 ## Rotate the token
@@ -207,6 +207,73 @@ a log or an audit row.
 | You may not change this | `permission_denied` (403) | Every role can read; only admin and ops can bind. |
 | No such connection | `not_found` (404) | This keeps it secret whether the row exists: an archived binding reads the same. Open the card again. |
 | (no warning box) | `conflict` (409) | This binary has no code for that provider, or some unique index other than the rule on live rows refused the write. Margince has code only for `telegram`. This is the last answer, and adds no second rule for bindings. |
+
+## Telegram Business accounts
+
+A company can also link a Telegram Business account to the bot. The owner of the account picks the bot in the
+Telegram app, and the bot then sees the private chats of that account. The steps for an admin on the screen are in
+the handbook page. This section is for the operator.
+
+- Customers write to the account, not to the bot. Messages in both directions file in the history of the customer,
+  including the replies the owner types in the Telegram app.
+- The poller asks Telegram for the business updates that `AllowedUpdates` lists
+  (`backend/internal/modules/capture/telegram/subject.go`). No webhook and no extra credential is needed.
+- The link of the owner comes in as a `business_connection` update. It makes a `channel_connection` row with
+  `provider = telegram_business` and the status `pending_approval`. Nothing the account says is stored until an
+  admin approves the row.
+- `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account.
+  The first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts
+  `held`. A `409` means the owner switched the link off in Telegram.
+- `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
+  `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
+  `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
+- A thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
+  team answers in Telegram. The staging check of an agent refuses it in the same way.
+- The account sends one kind of message into a thread: a question to a confirmed
+  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
+  `connector.AllowChannelSend` allows that and nothing else.
+- An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
+  every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
+  comes in after it is not filed.
+- `DELETE /v1/channel-connections/telegram-business/{id}` archives the link. It holds no credential, so nothing is
+  destroyed, and what it filed stays.
+- A message from an erased customer is accepted and stores nothing.
+- The limits of the bot hold here too: one reader per bot, private chats only, and no history from before the link.
+
+### What the tests prove, and what needs a live account
+
+The tests use the real routes, the real poller, the real ingest job and the real filing path. Only the Bot API is
+a fake. They cover these cases:
+
+- approval and the reader team, and changes to who reads;
+- one thread on one contact, and a reply that comes in before the customer message;
+- a refused reply, edits, and deletes;
+- links that are off, and a link switched off between the poll and the filing;
+- two accounts that use the same chat and message ids;
+- a job that fails in the middle of its work, and then runs again in several workers at once.
+
+These need a live Telegram Business account and a bot before you trust them:
+
+- The bot shows in the Telegram Business settings of the account, and Business Mode is on for it in BotFather.
+- The real shape of each business update, because the tests use the one the Bot API documents.
+- Telegram sends the replies the owner types in the Telegram app to the bot.
+- What Telegram does when an owner links the bot twice, or removes it while updates wait.
+
+## Prepare a Business account
+
+Before the account owner links the bot, enable its Business Mode in BotFather. Telegram calls the current bot
+capability **Secretary Mode** in its [bot features](https://core.telegram.org/bots/features#business-bots).
+Follow the current [connected business bot rules](https://core.telegram.org/api/bots/connected-business-bots)
+instead of using the rules for another Telegram Business feature.
+
+The account owner chooses the chats the bot may see in Telegram. Grant reply permission if colleague author
+questions must work. Margince does not grant itself that permission. An admin checks the selection,
+approves the company account and chooses its reader team. Messages before approval are not kept or queued.
+No Bot API history endpoint can recover them.
+
+Every provider-reported business connection change returns the account to approval. The card warns when Telegram reports that the bot cannot reply to colleagues. Switching to another bot removes the old bot's
+business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
+file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 
 ## Limits
 

@@ -1,3 +1,4 @@
+import { en } from "../../i18n/en";
 /** @vitest-environment happy-dom */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -157,6 +158,20 @@ it("submits a real invitation only after the visitor confirms their details and 
   inBookingMonth();
   const user = userEvent.setup();
   const calls = serve();
+  const fetchBooking = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      const response = await fetchBooking(input, init);
+      return url.includes("/profile")
+        ? Response.json({
+            ...(await response.json()),
+            privacy_information: "https://example.test/privacy",
+          })
+        : response;
+    },
+  );
   window.history.replaceState(null, "", "#/book/ada-lovelace");
   const entries = window.history.length;
   mount("ada-lovelace");
@@ -180,7 +195,10 @@ it("submits a real invitation only after the visitor confirms their details and 
     ...bookingSlots[0],
     delivery: "calendar",
     booker: { name: "Nina Weber", email: "nina@brandt.example" },
-    consent: PUBLIC_BOOKING_CONSENT,
+    consent: {
+      ...PUBLIC_BOOKING_CONSENT,
+      wording: `${en["book.consentWording"]}\n${en["book.privacyInformation"]}: https://example.test/privacy`,
+    },
   });
   expect(posted?.key).toBeTruthy();
 });
@@ -214,13 +232,11 @@ it("keeps a pending provider operation distinct from a confirmed invitation", as
   expect(
     await screen.findByRole("heading", { level: 1, name: "Project discovery" }),
   ).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toBe(
-    "Creating your invitation…",
-  );
-  expect(screen.queryByText("Calendar invitation created")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe(en["scheduling.pending"]);
+  expect(screen.queryByText(en["scheduling.confirmed"])).toBeNull();
   expect(
     screen
-      .getByRole("button", { name: "Cancel meeting" })
+      .getByRole("button", { name: en["scheduling.cancel"] })
       .hasAttribute("disabled"),
   ).toBe(false);
 });
@@ -249,7 +265,7 @@ it("recovers the existing meeting from a used personal proposal", async () => {
   );
   mount("proposal-personal-link");
   await user.click(
-    await screen.findByRole("button", { name: "View your meeting" }),
+    await screen.findByRole("button", { name: en["scheduling.openMeeting"] }),
   );
   expect(window.location.hash).toContain("manage-recovered-link");
 });
@@ -272,7 +288,7 @@ it("shows guest slots in the city selected from the timezone dropdown", async ()
 // does not advertise itself on it, in any state a guest can reach (#10087).
 function expectNoPromotion() {
   expect(screen.queryByText("Powered by")).toBeNull();
-  expect(screen.queryByAltText("Powered by Margince")).toBeNull();
+  expect(screen.queryByAltText(en["buyer.poweredByMargince"])).toBeNull();
 }
 it("shows the host's page without a Margince footer and names the booking in the tab", async () => {
   inBookingMonth();
@@ -289,7 +305,7 @@ it("shows the guest's confirmed meeting without a Margince footer", async () => 
     await screen.findByRole("heading", { level: 1, name: "Project discovery" }),
   ).toBeTruthy();
   expectNoPromotion();
-  expect(document.title).toBe("Your meeting");
+  expect(document.title).toBe(en["book.meetingTitle"]);
 });
 it("shows a missing booking page without a Margince footer or the host's name", async () => {
   vi.stubGlobal(
@@ -303,7 +319,7 @@ it("shows a missing booking page without a Margince footer or the host's name", 
     ),
   );
   mount("retired-page");
-  await waitFor(() => expect(document.title).toBe("Book a meeting"));
+  await waitFor(() => expect(document.title).toBe(en["scheduling.new"]));
   await screen.findByRole("alert");
   expectNoPromotion();
 });

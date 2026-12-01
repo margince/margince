@@ -135,7 +135,7 @@ func (s *EffectClaimStore) StageOnce(ctx context.Context, handler, occurrence, f
 	}
 	var id ids.ApprovalID
 	err := storekit.RetryLockCycles(ctx, func() error {
-		return database.WithWorkspaceSnapshot(ctx, s.db.Pool(), func(bound context.Context) error {
+		return database.WithSnapshot(ctx, s.db.Pool(), func(bound context.Context) error {
 			claimed, err := s.Claim(bound, handler, occurrence, fingerprint)
 			if err != nil {
 				return err
@@ -202,16 +202,10 @@ func applyCreate(ctx context.Context, ex Executors, eff workflow.Effect, action 
 	if action.Kind == workflow.ActionCreateTask {
 		entity = datasource.EntityActivity
 	}
-	// A record table holds source to the fixed channels. An activity keeps the
-	// engine's own word, which its readers select on.
-	source := systemSource
-	if entity != datasource.EntityActivity {
-		source = provenance.RecordSourceAutomation
-	}
 	created, createErr := ex.Provider.Create(systemtext.WithMessage(ctx, action.SystemText), datasource.CreateInput{
 		EntityType: entity,
 		Fields:     action.Args,
-		Source:     source,
+		Source:     provenance.RecordSourceAutomation,
 	})
 	if createErr == nil && created.ID != ids.Nil {
 		action.Created = &created

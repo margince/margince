@@ -27,7 +27,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -80,7 +79,7 @@ func TestTheClassifyPassLabelsPastAMessageTheModelsDecline(t *testing.T) {
 
 	brain := &withholdingWhere{inner: &scriptedClassifyBrain{}}
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("one declined message failed the whole pass: %v", err)
 	}
 
@@ -135,7 +134,7 @@ func TestTheClassifyPassAsksADeclinedMessageOnceAcrossPasses(t *testing.T) {
 	}
 	brain := &withholdingWhere{inner: &scriptedClassifyBrain{}}
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	for pass := 1; pass <= 2; pass++ {
 		if err := classifier.RunWorkspace(ctx, 0); err != nil {
 			t.Fatalf("pass %d: %v", pass, err)
@@ -339,14 +338,14 @@ func TestAPassWithNoProviderBoundDeclinesNothing(t *testing.T) {
 	brain := &standInBrain{}
 	runOwedWorker(t, e, brain)
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("a pass with no provider bound failed rather than waiting: %v", err)
 	}
 	if brain.calls != 2 {
 		t.Errorf("the stand-in was asked %d times, want once per pass — nothing it answers is worth a re-ask", brain.calls)
 	}
 	var owedDeclined, labelDeclined bool
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT (SELECT owed_verdict_declined_at IS NOT NULL FROM activity WHERE id = $1),
 			       (SELECT capture_label_declined_at IS NOT NULL FROM activity WHERE id = $2)`,
@@ -388,7 +387,7 @@ func seedAnsweredRequest(t *testing.T, e *integration.Env, subject string) ids.U
 	t.Helper()
 	request := ids.NewV7()
 	thread := "thread-" + request.String()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, direction, subject, body, occurred_at, thread_key,
 			  counterparty_email, owed_verdict, owed_verdict_at, source, captured_by)
@@ -412,7 +411,7 @@ func seedAnsweredRequest(t *testing.T, e *integration.Env, subject string) ids.U
 // settlementOf reads the verdict the settlement pass recorded, or empty strings.
 func settlementOf(t *testing.T, e *integration.Env, request ids.UUID) (verdict, decidedBy string) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT coalesce(max(verdict), ''), coalesce(max(decided_by), '')
 			  FROM activity_request_settlement WHERE request_activity_id = $1`, request).Scan(&verdict, &decidedBy)

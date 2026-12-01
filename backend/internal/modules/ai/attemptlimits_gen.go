@@ -8,10 +8,13 @@ package ai
 import "time"
 
 var certifiedAttemptTimeouts = map[Task]certifiedLimit{
-	// records/chat_task_reading/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 3.516s
+	// records/chat_task_reading/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 9.324s
 	"chat_task_reading": {limit: 30 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
+		{provider: "openai_compatible", model: "google/gemma-4-26b-a4b-it"},
+		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 	}},
 	// records/cold_start/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 59.19s
 	"cold_start": {limit: 89 * time.Second, measured: []boundModel{
@@ -33,23 +36,19 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 	"deal_health": {limit: 108 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
-		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "gemini", model: "gemini-3.5-flash"},
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
-		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
 		{provider: "openai_compatible", model: "mistralai/ministral-14b-2512"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
-		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/draft_reply/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 14.653s
-	"draft_reply": {limit: 30 * time.Second, measured: []boundModel{
+	// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 20.762s
+	"draft_reply": {limit: 32 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
-		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "gemini", model: "gemini-3.1-pro-preview"},
 		{provider: "gemini", model: "gemini-3.5-flash"},
 		{provider: "gemini", model: "gemini-3.5-flash-lite"},
@@ -57,7 +56,6 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
-		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 	}},
 	// records/growth_fit/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 3m43.062s
 	"growth_fit": {limit: 300 * time.Second, measured: []boundModel{
@@ -76,8 +74,9 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/nl_search/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 19.151s
-	"nl_search": {limit: 30 * time.Second, measured: []boundModel{
+	// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 20.941s
+	"nl_search": {limit: 32 * time.Second, measured: []boundModel{
+		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "gemini", model: "gemini-3.5-flash"},
@@ -88,7 +87,6 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
-		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
 	// records/offer_draft/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m20.239s
@@ -104,7 +102,6 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
-		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
 	// records/propose_roles/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 2m0.039s
@@ -145,12 +142,14 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/rewrite/gemini_gemini-3.8-flash_cloud_frontier.json: p95 5.799s
+	// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 8.85s
 	"rewrite": {limit: 30 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.5-flash-lite"},
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
+		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 	}},
 }

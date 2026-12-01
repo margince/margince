@@ -39,10 +39,7 @@ type meetingDeliveryWorker struct {
 }
 
 func (w *meetingDeliveryWorker) Work(ctx context.Context, _ *river.Job[MeetingDeliveryArgs]) error {
-	pass, err := installationJobCtx(ctx, IdentityService(w.pool))
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	pass := ctx
 	pass = principal.SystemActing(pass, "meeting_delivery")
 	store := activities.NewStore(InstallationDB(w.pool)).WithClock(time.Now).WithMeetingVault(w.vault).WithPublicBaseURL(w.origin.PublicBaseURL).WithRuntimeEnvironment(w.origin.Environment).
 		WithWorkingHours(workingHoursResolver(w.pool)).WithSchedulingCalendar(newSchedulingCalendar(w.pool, w.registry)).

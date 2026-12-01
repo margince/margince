@@ -53,7 +53,7 @@ func (c *telegramEnv) adminStoreCtx(t *testing.T) context.Context {
 	if err != nil {
 		t.Fatalf("parsing the admin id: %v", err)
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), c.workspaceID(t))
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + c.admin, UserID: user,
 		SeatType: principal.SeatFull, Permissions: integration.AdminPerms,
@@ -90,7 +90,7 @@ func TestAC_TG_6_IdentityPhoneDisagreementIsAConflictNotAMerge(t *testing.T) {
 	admin := c.adminStoreCtx(t)
 	var routed ids.ContactID
 	var conflict *contacts.LaneConflict
-	if err := database.WithWorkspaceTx(admin, c.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(admin, c.Pool, func(tx pgx.Tx) error {
 		res, err := contacts.DedupeContact(admin, tx, contacts.ContactCandidate{
 			FullName:          "Phone Half",
 			Phones:            []string{phone},
@@ -287,7 +287,7 @@ func channelRecordFor(u telegramUpdate) connector.NormalizedRecord {
 // captures and the contact that activity names, workspace-wide.
 func (c *telegramEnv) channelConnectorCtx(t *testing.T) context.Context {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), c.workspaceID(t))
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:telegram",
 		Permissions: principal.Permissions{
@@ -461,9 +461,9 @@ func TestErasedSubjectsNextMessageIsAcceptedAndPersistsNothing(t *testing.T) {
 // anybody: is this provider account an erased subject's?
 func (c *telegramEnv) accountSuppressed(t *testing.T, account string) bool {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), c.workspaceID(t))
+	ctx := context.Background()
 	var answer bool
-	if err := database.WithWorkspaceTx(ctx, c.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, c.Pool, func(tx pgx.Tx) error {
 		var err error
 		answer, err = storekit.ChannelIdentitySuppressed(ctx, tx, "telegram", account)
 		return err

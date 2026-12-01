@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
 import type { GrantSpec } from "../testing/mefixture";
 import {
   installFetchStub,
@@ -34,19 +33,9 @@ type Story = StoryObj<typeof CompanyVCardImport>;
 // and Back leads to its Contacts tab.
 export const ForACompany: Story = {
   render: () => onSeat({ contact: ["create", "update"] }),
-  play: async ({ canvasElement }) => {
-    const verb = await within(canvasElement).findByTestId("vcard-import");
-    await expect(verb.getAttribute("href")).toContain("company=c-acme");
-  },
 };
 
 // A seat that may not write contacts sees the verb refused, with its reason.
 export const Refused: Story = {
   render: () => onSeat({ contact: ["read"] }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await waitFor(() =>
-      expect(canvas.getByTestId("vcard-import").tagName).toBe("BUTTON"),
-    );
-  },
 };

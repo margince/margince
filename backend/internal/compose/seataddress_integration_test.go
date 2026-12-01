@@ -27,7 +27,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -45,7 +44,7 @@ func seatAddressesNow(t *testing.T, e *integration.Env) (storekit.SeatAddresses,
 	t.Helper()
 	var seats storekit.SeatAddresses
 	var history map[string][]string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		if seats, err = storekit.WorkspaceSeatAddresses(context.Background(), tx); err != nil {
 			return err
@@ -198,7 +197,7 @@ func TestAnInvitationsChangedEmailMovesTheInternalAddress(t *testing.T) {
 func answeringSeats(t *testing.T, e *integration.Env) map[string][]string {
 	t.Helper()
 	var seats map[string][]string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		seats, err = storekit.UnambiguousMailSeatIdentities(context.Background(), tx)
 		return err
@@ -211,7 +210,7 @@ func answeringSeats(t *testing.T, e *integration.Env) map[string][]string {
 func memberUpdatedAt(t *testing.T, e *integration.Env, member ids.UserID) time.Time {
 	t.Helper()
 	var at time.Time
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT updated_at FROM app_user WHERE id = $1`, member).Scan(&at)
 	}); err != nil {
 		t.Fatal(err)
@@ -570,7 +569,7 @@ func TestAnAliasClaimSettlesARowRetiringToUnsure(t *testing.T) {
 	}
 	retired, retireDone := make(chan error, 1), make(chan struct{})
 	go func() {
-		retired <- capture.NewPendingStore(InstallationDB(e.Pool)).Retire(principal.WithWorkspaceID(ctx, e.WS),
+		retired <- capture.NewPendingStore(InstallationDB(e.Pool)).Retire(ctx,
 			capture.PendingCounterparty{ID: row, Email: alias, Claim: lease}, "never cleared the floor", capture.VerdictMeasurement{})
 		close(retireDone)
 	}()

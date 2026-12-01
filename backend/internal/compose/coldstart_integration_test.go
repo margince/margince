@@ -53,6 +53,9 @@ const acmePage = fixturePage(`Acme GmbH — Onboard your team in minutes, not we
 func TestColdStartStagesOnlyEvidencedFields(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	// The effect writes under the approver's live grants, and the harness
+	// seeds seats with no role.
+	e.GrantRole(t, e.Rep2, "admin")
 	fake := ai.NewFakeClient().Script(`{"fields":[
 		{"field":"value_proposition","value":"Fast onboarding","evidence_snippet":"Onboard your team in minutes, not weeks","confidence":0.9},
 		{"field":"icp","value":"RevOps at SaaS scale-ups","evidence_snippet":"Built for RevOps leaders at scaling SaaS companies","confidence":0.7},
@@ -78,7 +81,7 @@ func TestColdStartStagesOnlyEvidencedFields(t *testing.T) {
 	// the approval.requested and the coldstart lifecycle event.
 	var kind, status string
 	var eventCount int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(),
 			`SELECT kind, status FROM approval WHERE id = $1`, ids.From[ids.ApprovalKind](ids.UUID(proposal.ProposalId))).Scan(&kind, &status); err != nil {
 			return err
@@ -101,7 +104,7 @@ func TestColdStartStagesOnlyEvidencedFields(t *testing.T) {
 		t.Fatalf("accepting the proposal: %v", err)
 	}
 	var accepted int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM event_outbox WHERE envelope->>'type' = 'coldstart.accepted'`).Scan(&accepted)
 	})
@@ -236,7 +239,7 @@ func TestColdStartPreviewReturnsEvidencedFieldsAndStagesNothing(t *testing.T) {
 	// a human who abandons the form leaves no approval behind for someone else
 	// to find in the inbox.
 	var approvalRows, events int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM approval`).Scan(&approvalRows); err != nil {
 			return err
 		}
@@ -307,6 +310,9 @@ func TestColdStartRefusesWhenNothingSurvivesTheGate(t *testing.T) {
 func TestColdStartAcceptWritesProfileOntoCompany(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	// The effect writes under the approver's live grants, and the harness
+	// seeds seats with no role.
+	e.GrantRole(t, e.Rep2, "admin")
 	extraction := `{"fields":[
 		{"field":"legal_name","value":"Acme GmbH","evidence_snippet":"Acme GmbH","confidence":0.95},
 		{"field":"industry","value":"Software","evidence_snippet":"scaling SaaS companies","confidence":0.6},
@@ -335,11 +341,15 @@ func TestColdStartAcceptWritesProfileOntoCompany(t *testing.T) {
 	}
 
 	assertAcceptFilledOnlyEmptyColumns(admin, t, e, companyID)
+	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'company' AND entity_id = $1
+		AND actor_type = 'agent' AND actor_id = 'agent:coldstart' AND on_behalf_of = $2`, companyID, e.Rep2); n != 1 {
+		t.Errorf("%d company writes by agent:coldstart for the decider, want 1", n)
+	}
 
 	// The approval is consumed; deciding again is refused and applies
 	// nothing twice.
 	var consumed bool
-	err = database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT consumed_at IS NOT NULL FROM approval WHERE id = $1`, ids.From[ids.ApprovalKind](ids.UUID(proposal.ProposalId))).Scan(&consumed)
 	})
@@ -359,8 +369,22 @@ func TestColdStartAcceptWritesProfileOntoCompany(t *testing.T) {
 	if _, err := svc.Decide(e.As(e.Rep2, nil, integration.AdminPerms), ids.From[ids.ApprovalKind](ids.UUID(proposal2.ProposalId)), false, nil); err != nil {
 		t.Fatalf("reject: %v", err)
 	}
+	var approvalXact, auditXact, eventXact string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT p.xmin::text, a.xmin::text, o.xmin::text
+		  FROM approval p
+		  JOIN audit_log a ON a.entity_type = 'approval' AND a.entity_id = p.id AND a.action = 'reject'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE p.id = $1 AND o.envelope->>'type' = 'coldstart.rejected' AND o.envelope #>> '{entity,id}' = p.id::text`,
+		ids.UUID(proposal2.ProposalId)).Scan(&approvalXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the rejection with its audit row: %v", err)
+	}
+	if auditXact != approvalXact || eventXact != approvalXact {
+		t.Errorf("the approval, audit and event were written by transactions %s, %s and %s; they must be one",
+			approvalXact, auditXact, eventXact)
+	}
 	var companies int
-	err = database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT count(*) FROM company`).Scan(&companies)
 	})
 	if err != nil || companies != 1 {
@@ -374,7 +398,7 @@ func TestColdStartAcceptWritesProfileOntoCompany(t *testing.T) {
 func seedAcmeCompanyWithHumanIndustry(admin context.Context, t *testing.T, e *integration.Env) ids.UUID {
 	t.Helper()
 	companyID := ids.NewV7()
-	err := database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO company (id, display_name, industry, source, captured_by)
 			VALUES ($1, 'Acme', 'Handcrafted Industry', 'manual', 'human:owner')`, companyID); err != nil {
@@ -399,7 +423,7 @@ func assertAcceptFilledOnlyEmptyColumns(admin context.Context, t *testing.T, e *
 	t.Helper()
 	var legalName, industry, capturedBy string
 	var profileRows, companies int
-	err := database.WithWorkspaceTx(admin, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(),
 			`SELECT coalesce(legal_name, ''), industry FROM company WHERE id = $1`, companyID).Scan(&legalName, &industry); err != nil {
 			return err

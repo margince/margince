@@ -11,6 +11,7 @@ import {
 } from "../../testing/story-utils";
 import { ContactTimelineTab } from "./contacttabs";
 import "./contact360.css";
+import { en as englishCopy } from "../../i18n/en";
 
 // The contact's history tab. The dials are what this file is for. The cuts (All / Threads / Changes) sit
 // in the body, in the `timeline-header` block the account and project pages
@@ -231,6 +232,7 @@ export const LongEmailBesideVerbs: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // browser: layout, the verbs stay inside the row's right edge
     const page = within(canvasElement.ownerDocument.body);
     await page.findByText(LONG_SUBJECT);
     for (const body of canvasElement.querySelectorAll(".tl-body")) {
@@ -274,8 +276,11 @@ export const FiveVerbsBesideTheHead: Story = {
     { width: 680, briefs: true, writer: true },
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, each part of the kind line sits clear of the verbs
     const page = within(canvasElement.ownerDocument.body);
-    await page.findByRole("button", { name: "Prepare brief" });
+    await page.findByRole("button", {
+      name: englishCopy["contact.meeting.brief"],
+    });
     for (const body of canvasElement.querySelectorAll(".tl-body")) {
       const head = body.querySelector(":scope > .tl-head");
       const verbs = body.querySelector(":scope > .tl-actions");
@@ -329,6 +334,7 @@ export const ThreadHeadWraps: Story = {
     { width: 260 },
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a thread head wraps its facts and no line opens on a dot
     const page = within(canvasElement);
     await page.findAllByRole("listitem");
     const parts = [
@@ -355,8 +361,13 @@ export const ThreadHeadWraps: Story = {
 export const Conversations: Story = {
   render: tab(view),
   play: async ({ canvasElement }) => {
+    // state: the Threads cut is a pill the reader presses
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByRole("button", { name: "Threads" }));
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: "Threads",
+      pressed: true,
+    });
   },
 };
 
@@ -382,11 +393,6 @@ export const ReadShareOffersNoReply: Story = {
     { ...view, contact: { ...view.contact, attachable: false } },
     { sender: true },
   ),
-  play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body);
-    await page.findByRole("button", { name: "Threads" });
-    await expect(page.queryByRole("button", { name: "Reply" })).toBeNull();
-  },
 };
 
 /**

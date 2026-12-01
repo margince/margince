@@ -167,7 +167,7 @@ func TestQuickCaptureWithoutAnEmployerIsStillAContact(t *testing.T) {
 func TestQuickCaptureLeavesNoContactWhenTheEmployerIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,

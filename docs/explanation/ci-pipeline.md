@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh -->
+<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache -->
 # CI pipeline
 
 The merge gate as GitHub Actions. The workflow is
@@ -19,14 +19,18 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
-`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
+`repeat-changed-tests` and `story-plays`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
-`scheduled.yml` also renders every story on `main` once a day (`make fe-uat ARGS=--all-stories`). On a branch,
-`make fe-uat` renders only the stories the diff reaches, so a story that fails on `main` stays hidden until
-some change reaches it.
+`scheduled.yml` also runs the story render gate on every story of `main` once a day. The run is too long
+for one runner, so it is split into shards, each on a runner of its own.
+`make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
+rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
+stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
+On a pull request whose base is not `develop`, the `story-plays` job renders those stories and runs
+each `play` (`make fe-plays`).
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -58,7 +62,9 @@ A `merge_group` run builds `main` + everything ahead of it in the queue + the en
   `true`), so no job can be skipped there, with one exception below.
 - **One integration lane per tree.** A group of one entry on the same `main` has the tree of the pull
   request's last run. [`scripts/ci-integration-proven.sh`](../../scripts/ci-integration-proven.sh) finds
-  that run's `proven-integration-<tree>` artifact. Then `ci` admits the skipped lane.
+  that run's `proven-integration-<tree>` artifact. Then `ci` admits the skipped lane. The same check
+  runs on "Re-run all jobs" of a pull request, where the proof is an earlier attempt of that run. It
+  holds while that attempt's shard coverage is kept six hours more, so SonarCloud can still merge it.
 - **The tree that lands.** Each group's head is the tree that reaches `main`. With `HEADGREEN` it is
   the only one that must pass, so a commit inside a group can land without a green run of its own.
 
@@ -122,42 +128,31 @@ Note the `== 'true'` on each output. paths-filter writes the **string** `true`/`
 of GitHub treats values as true or false in its own way. There the string `"false"` is not empty, so it
 counts as true. Without the check, every scope would read as true on every event.
 
-`backend` and `backend_db` are the same set, apart from the files that Go gates read without running.
+`backend` is every path, and `backend_db` is the part that can change what a database-backed lane proves.
 They are split because one flag was driving two things that have nothing to do with each other. One is
 to run the Go unit gates. The other is to boot the sharded Postgres databases.
 
-- `AGENTS.md`, `CLAUDE.md`, `frontend/AGENTS.md`, `frontend/CLAUDE.md` and `docs/**` are each read by a Go
-  gate (`backend/gates/rulebookdelegation_test.go`, `backend/gates/rulebookdirection_test.go` and
-  `backend/gates/rulebooktally_test.go`). So an edit to any of them has to run a unit lane.
-- No integration test reads them, so they must not run the database lanes. The integration shards move
-  in step with the `integration` fan-in, which checks for `success` from them. Skipping one alone would
-  report a PR that only changes docs as a broken integration lane.
+- Many Go gates walk every tracked file (`gitcontent`, `docsprose`, the vocabulary and public-reference
+  gates). So an edit to any file can change a gate's verdict, and has to run a unit lane.
+- An edit outside `backend_db` must not run the database lanes. The integration shards move in step with
+  the `integration` fan-in, which checks for `success` from them. Skipping one alone would report a PR
+  that only changes docs as a broken integration lane.
 
 | Scope | Paths | Gates |
 |---|---|---|
-| `backend_db` | `backend/**`, `docker-compose.dev.yml`, `go.mod`, `go.work`, `go.work.sum`, `Makefile`, `scripts/**`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `.github/workflows/ci.yml`, `.github/workflows/_lane-*.yml` (the caller plus every lane it calls, matched by a glob so a new lane is covered the day it lands), `.github/actions/**`, `sonar-project.properties`, `frontend/src/mcp-apps/forbidden.json` | the integration shards and the `integration` fan-in: every lane that opens a database |
-| `backend` | `backend_db` (by YAML anchor, so the two cannot drift) plus every file a Go gate reads without running (listed below) | Go build and gate, the staged `crm-hello` walk, craftsmanship, unit coverage, vuln |
-| `backend_lint` | `backend_db` plus `tools/**`, a module `lint-modules` lints. golangci reads no frontend or docs file | `backend-lint` |
-| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, plus `.github/actions/install-playwright-chromium/**` (it decides whether the UAT part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**` | frontend lane, UAT |
-| `e2e` | `backend/**`, `frontend/**`, `docker-compose.dev.yml`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `scripts/**`, `Makefile` | full stack live-boot |
+| `backend_db` | `backend/**`, `docker-compose.dev.yml`, `go.mod`, `go.work`, `go.work.sum`, `Makefile`, `scripts/**`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `.github/workflows/ci.yml`, `.github/workflows/_lane-*.yml` (the caller plus every lane it calls, matched by a glob so a new lane is covered the day it lands), `.github/actions/**`, `sonar-project.properties`, `frontend/src/mcp-apps/forbidden.json`, and what integration tests read outside `backend/`: `config/presets/**` and `docs/reference/mcp-tool-roles/**` | the integration shards and the `integration` fan-in: every lane that opens a database |
+| `backend` | `**`, every path | Go build and gate, the staged `crm-hello` walk, craftsmanship, unit coverage, vuln |
+| `backend_lint` | `backend_db` plus `tools/**`, a module `lint-modules` lints, and the image the job runs in, `.github/ci-image/**`. golangci reads no frontend or docs file | `backend-lint` |
+| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, the `**/go.sum` files and `go.work.sum` that key the job's Go module cache, `backend/go.mod` that names its Go version, plus `.github/actions/install-playwright-chromium/**` (it decides whether the `uat` part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**`. Last, each file outside `frontend/` that the lane reads, which `backend/gates/frontendlanereads_test.go` finds in the lane's own tests, scripts, recipes, workflows and actions. That census fails on a read it cannot place, and does not see a path built only from runtime data, a bare directory word, or a path outside `frontend/` that git does not track. The files: `backend/Makefile`, `.github/workflows/ci.yml`, `.github/workflows/_lane-frontend.yml`, `.github/actions/frontend-cache-key/**`, `.github/actions/go-module-cache/**`, `.github/actions/upload-artifact-retried/**`, `docs/reference/ui-copy-style*.md`, `docs/reference/mcp-info.json`, `docs/handbook/**`, `backend/gates/marketingquestion_test.go`, `backend/gates/testdata/servertrim.json`, `backend/gates/testdata/sourcecensus.json`, `backend/internal/shared/kernel/*/testdata/*`, `backend/internal/shared/ports/connector/testdata/capture-only-threads.json`, `backend/internal/compose/approvalpreviewcoverage.go`, `backend/internal/compose/approvalpreviewevidence.go`, `backend/internal/compose/lifecyclereview/latest.go`, `backend/internal/compose/contact360/testdata/**`, `backend/internal/modules/activities/testdata/replysubjects.txt`, `backend/internal/modules/ai/callsentinels.go`, `backend/internal/modules/ai/callstore.go`, `backend/internal/modules/automation/catalog_actions.go`, `backend/internal/modules/identity/testdata/passwordrule.json`, `backend/internal/modules/identity/testdata/redirecturi.json` | frontend lane, `uat` |
+| `e2e` | `backend/**`, `frontend/**`, `docker-compose.dev.yml`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `scripts/**`, `Makefile`, the workspace `go.mod`, `go.work`, `go.work.sum`, and the job itself, `.github/workflows/ci.yml` | full stack live-boot |
 | `images` | `Dockerfile`, `.dockerignore`, `docker-bake.hcl` | `images (build only)` |
-| `release` | `Makefile`, `scripts/release*`, `scripts/lib-git-fixture.sh`, `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`, `.github/workflows/_release-*.yml` | `release-scripts` (`make check-release`). The release workflows run it too, before a job calls a release script. `backend/gates/releaselane_test.go` derives this scope from the tree |
+| `release` | `Makefile`, `scripts/release*`, `scripts/lib-git-fixture.sh`, `scripts/lib-dist-version.sh`, `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`, `.github/workflows/_release-*.yml` | `release-scripts` (`make check-release`). The release workflows run it too, before a job calls a release script. `backend/gates/releaselane_test.go` derives this scope from the tree |
 | `deps` | `go.work`, `go.work.sum`, `**/go.mod`, `**/go.sum`, `**/package.json`, `**/pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.syft.yaml`, `.grant.yaml`, `sbom-schemas/**`, `Makefile`, `scripts/sbom-census.sh`, `scripts/test-sbom-census.sh`, `scripts/install-sbom-python.sh`, `scripts/test-install-sbom-python.sh`, `scripts/sbom-license-parity.sh`, `scripts/test-sbom-license-parity.sh`, `third-party-files.txt`, `scripts/third_party_files.py`, `scripts/third-party-files.sh`, `scripts/test-third-party-files.sh`, `embedded-binaries.txt`, `scripts/embedded-binary-licenses.sh`, `scripts/test-embedded-binary-licenses.sh`, `.github/workflows/**`, `.github/actions/**` | the license gate |
 
-What the `backend` scope adds on top of `backend_db`:
-
-- The agent rule files `AGENTS.md` and `CLAUDE.md`, and `docs/**`.
-- The tree the gates read but do not build, `frontend/**`. Many gates under
-  `backend/gates/` read files under `frontend/`. So a pull request that only changes the frontend must
-  still run the lane that holds them.
-- The rest of what the suite opens: `.github/**`, `.coderabbit.yaml`, `.env.example`, `.tool-versions`,
-  `config/**`, `e2e/**`, `tools/**`, `user-guide/**`, `Dockerfile*`, `package.json`, `pnpm-lock.yaml`
-  and `renovate.json`. It also opens the root pages `README.md`, `CLA.md`,
-  `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `LICENSING.md`, `MAINTAINERS.md`, `SECURITY.md` and `SUPPORT.md`.
-
-That list is worked out from the tree, not kept by hand. `backend/gates/gatelanetrigger_test.go` checks every path literal
-in the suite against the tree, and fails on one this scope does not cover. These paths sit in `backend`
-and not in `backend_db`, because a Go gate needs no Postgres shard.
+Both are worked out from the tree, not kept by hand. `backend/gates/gatelanetrigger_test.go` holds every
+tracked file inside `backend`. It also finds what integration tests read outside `backend/`, and fails on
+a file `backend_db` does not claim. `backend/gates/laneinputscope_test.go` follows the scripts a lane runs,
+and the helpers they `source`, into that lane's scope.
 
 In the `frontend` scope, `pnpm-workspace.yaml` and the root `package.json` decide *which* dependency the
 SPA builds on, and which one `openapi-typescript` parses the contract with. `overrides` lives in the
@@ -177,8 +172,8 @@ What follows from this:
   - `make ci-doc-parity` holds the table above to the filters in `ci.yml`, and it runs in
     `deterministic-gates`. So an edit to this file alone still runs the gate that can tell it is stale.
   - A prose PR that touches nothing under `docs/` (the root `README.md`, say) still matches `backend`,
-    because the root Markdown files are in that scope. With the queue on, the prose entry is also gated
-    against the full tree it merges into.
+    because every path is in that scope. With the queue on, the prose entry is also gated against the
+    full tree it merges into.
 - A **PR that only changes a Dockerfile** (the root `Dockerfile`, `.dockerignore`, `docker-bake.hcl`)
   matches the `images` scope. It runs the **`images (build only)`** job: a `docker buildx bake` of the
   default group (the three roles) that pushes nothing.
@@ -190,19 +185,20 @@ What follows from this:
     every merge saved. And the compile that catches nearly all of that class already runs in
     `deterministic-gates`. What is left with no cover is a source change that builds and then fails to
     package, which the release still finds.
-- A **PR that only changes the backend** skips the frontend + UAT lanes; a **PR that only changes the
-  frontend** skips the integration lane. `frontend/src/mcp-apps/forbidden.json` is the exception. It is
+- A **PR that only changes the backend** skips the frontend and `uat` lanes when none of its paths is in
+  the `frontend` scope. Some backend paths are, such as `backend/go.mod`, the `go.sum` files and the
+  contract. A **PR that only changes the frontend** skips the integration lane. `frontend/src/mcp-apps/forbidden.json` is the exception. It is
   written under `frontend/`, but copied into a Go package under a test that checks the bytes are equal.
   So it counts as backend too.
 - A **CI PR still runs the full backend lane**, integration shards too, when it touches `ci.yml`, a
   `_lane-*.yml`, the `Makefile`, or `scripts/**`. Those change what a gate *does*, so the gates run again
   to prove they still pass under the new version.
   - The release workflows and `sbom.yml` sit outside `backend_db`, because none runs a backend gate, so they
-    boot no Postgres shard. They still match `backend` (through `.github/**`) and `deps` (through
+    boot no Postgres shard. They still match `backend` (every path) and `deps` (through
     `.github/workflows/**`). So the Go gates and the license gate run on them.
   - None of them proves itself on a schedule. The next user to start one finds a change that made it fail.
     So start `sbom.yml` from the branch of a PR that touches it. A release workflow publishes, so read its diff.
-- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images` and `sonarcloud`, plus the
+- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images`, `sonarcloud` and `story-plays`, plus the
   test-input census. The `full_lane` output of `changes` is false only there. The `develop` into `main`
   pull request runs them under the usual path filters: [land-through-develop.md](../how-to/land-through-develop.md).
 - **A draft PR runs nothing** until marked ready (`draft == false` guards every job). That is because the
@@ -223,10 +219,9 @@ ci-image  (every non-draft change, beside `changes`; the jobs marked * need it)
 changes ──┬─> deterministic-gates *
           ├─> backend-lint *
           ├─> craftsmanship
-          ├─> integration  →  _lane-integration.yml ────────────────┐
-          │                     integration-build ┐ (binaries)      │
-          │                     integration-shards (×8) ─────┐      │
-          │                     integration-unit-coverage ───┴> fan-in
+          ├─> integration (after deterministic-gates and backend-lint)
+          │                     integration-build                   │
+          │                        └─> integration-shards (×8)──> fan-in
           ├─> vuln                                              │   │
           ├─> license gate  (`deps` scope)                      │   │
           ├─> frontend  →  _lane-frontend.yml                  │   │
@@ -240,11 +235,12 @@ changes ──┬─> deterministic-gates *
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
+  story-plays    (`frontend` scope, non-draft pull request, independent, advisory)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
          backend-lint, craftsmanship, craft-residue, secret-scan, integration,
          frontend, uat, license-gate, images, release-scripts (thirteen; vuln,
-         live-boot, home-budget, repeat-changed-tests advisory)
+         live-boot, home-budget, repeat-changed-tests, story-plays advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -277,7 +273,7 @@ aggregate is the single required build check. Two callers would mean two copies 
 byte for byte, or the two events gate in different ways. That is two lists kept by hand, guarding the
 check everything depends on.
 
-The Playwright `uat` lane runs **beside** `frontend`, not behind it. It builds the SPA itself and shares
+The Playwright `uat` lane, the screen tests on a fake API, runs **beside** `frontend`, not behind it. It builds the SPA itself and shares
 no artifact with the lane. So starting it only once biome, vitest and tsc were green would buy nothing but
 waiting. It would sit 9 minutes in the queue behind a unit job of 17 minutes. Running it behind `fe-quality` would
 save its runner minutes only on a change that `fe-quality` refuses. That is about one frontend run in
@@ -285,21 +281,19 @@ save its runner minutes only on a change that `fe-quality` refuses. That is abou
 
 The `uat` lane is **sharded** too: three matrix runners each run a third of the Playwright tests
 (`--shard`). As one job it took longer than every other lane and set the time of the `ci` result. The `ci`
-aggregate reads one result for the three, so one red shard fails it.
-
-The integration lane on a real Postgres runs **beside** `deterministic-gates` for the same reason. It is
-the longest lane in the pipeline. Running the two slowest jobs one after the other would set the clock
-time of a PR. And `deterministic-gates` itself still catches a broken build.
+aggregate reads one result for the three, so one red shard fails it. Each test prints its own time
+in the step's log, because `frontend/playwright.config.ts` sets the `list` reporter for every run.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
 - The `integration` fan-in puts them together again, into the single result the `ci` aggregate reads.
 
-The lane **compiles once**: a part picked per test reaches nearly every package. The `integration build`
-job links each package's test binary with the shards' flags, and each shard runs its part from them in
-the package directory. The shards start beside the build: stack and template come up while it compiles,
-then they wait for `test-binaries-integration-<attempt>`. A failed build uploads `…-<attempt>-failed`,
-and the shards stop ([`lib-lanebinaries.sh`](../../scripts/lib-lanebinaries.sh)).
+Integration starts once `deterministic-gates` and `backend-lint` pass. The `integration build`
+job links each package's test binary with the shards' flags and builds `cmd/migrate`. The shards
+start after the build passes, open its artifact and run their tests in the package directory.
+They use the packed migration command to build their templates and set up and clean test databases.
+A failed build skips the shards and the fan-in reports the build failure. Other checks keep running
+so the verdict can report every failure.
 
 The shards **share one queue**, so they end close together. Runner speed differs by up to 1.9 times,
 and with a fixed split the fast shards waited for the slow ones. Parts of about 120 seconds of test time
@@ -344,7 +338,7 @@ These jobs are not in `needs`:
 
 - `changes`: the classifier gives no verdict.
 - `fe-quality`, `fe-unit`, `fe-bundle`: taken in by the `frontend` fan-in.
-- `integration-build`, `integration-shards`, `integration-unit-coverage`: the `integration` fan-in checks them.
+- `integration-build`, `integration-shards`: the `integration` fan-in checks them.
 - `sonarcloud`: not blocking, by decision. Listing it here would make it required in a hidden way.
 - `vuln`, `live-boot`, `home-budget`: advisory. They are the plain next ones to add, since each runs on every change
   that counts, and a red one does not stop a merge. `home-budget` waits for runs that show its fixed budgets hold.
@@ -354,6 +348,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
+- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
+  merge queue too.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
@@ -361,28 +357,29 @@ it red. That is what a blocking Playwright lane needs.
 
 ## The shared Go build cache
 
-Every Go job loads [`.github/actions/go-build-cache`](../../.github/actions/go-build-cache/action.yml)
-before it compiles.
+Every Go job that compiles the backend loads
+[`.github/actions/go-build-cache`](../../.github/actions/go-build-cache/action.yml) first. `vuln` compiles
+nothing, and the integration shards run the binaries their build job compiled.
 
 `actions/setup-go` cannot do this job. Its cache key is a hash of `go.sum` only, so the entry is written once
 and never refreshed. Every later run logs `Cache hit occurred on the primary key … not saving cache`, and
 loads that first snapshot forever.
 
-- On this repo, that blob is **about 25 MB**, while a warm Go build cache is **about 550 MB**. So the
-  module cache was loaded, and the build cache was not.
-- Every Go job of a backend run compiled the module from the start: the shards, the merge gate, the
-  coverage pass, `live-boot` and `govulncheck`.
-- setup-go still owns the module cache; this action owns the build cache beside it.
+- The entry holds the build cache the first job to miss had at its end. That can be a few MB,
+  or a whole compile that this action then restores a second time.
+- So setup-go caches nothing, and
+  [`.github/actions/go-module-cache`](../../.github/actions/go-module-cache/action.yml) loads the
+  module cache beside this action's build cache.
 
 Three kinds exist. A build tag and coverage code change the package builds, and only the
 dependency builds under them are shared:
 
 | Kind | Written by | Read by |
 |---|---|---|
-| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `integration unit coverage`, `live-boot`, `vuln`, and the [CI image](ci-image.md) jobs when they run on the runner |
+| `plain` | `cache-warm.yml` job `plain`, its `runner` part | `live-boot`, and the [CI image](ci-image.md) jobs when they run on the runner |
 | `plain-in-image` | `cache-warm.yml` job `plain`, its `image` part | `deterministic-gates` |
 | `lint`, `lint-in-image` | `lint-cache.yml`, after each push to `main` or `develop`: it compiles, and runs no test | `backend-lint` |
-| `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build`, and every shard for the tools it runs with `go run` |
+| `integration` | `cache-warm.yml` job `integration`, on `main` only | `integration build` |
 
 ### The writer lives in `cache-warm.yml`, on `main` and `develop`
 
@@ -397,7 +394,7 @@ Three limits shaped that, and each rules out a choice that looks less hard:
   then the default branch. A `merge_group` ref is removed later, so an entry saved there reaches no PR
   lane. So the write runs on `main` and `develop`, the branches pull requests merge into.
 - **The writer cannot run on each push.** Seeding a kind is a side effect of compiling. The `plain` job
-  runs a full `make check-backend`, and the `integration` job builds the test binaries and runs a shard from them against a live Postgres. At
+  runs a full `make check-backend`, and the `integration` job builds the test binaries. At
   about 80 merges a day, that pair would run about 80 times and mostly cancel itself. Paced to one run
   in three hours, pushes start at most 8 a day.
 - **A stale entry is not a wrong entry.** Go's build cache is keyed by content, and the key falls back
@@ -493,9 +490,10 @@ What each job of `ci.yml` checks: [ci-jobs.md](../reference/ci-jobs.md). `determ
   into `extensions/`, then runs the composed build, the tests of `cmd/` and every unit's own tests. Its
   coverage profile goes to `sonarcloud`, because the shard profiles cannot reach a unit's module.
 - **`INTEGRATION_JOBS=8`** and **`LANE_TEST_PARALLEL=1`**: 8 packages at once, one test each. More tests at once measured slower on a 4-core runner, and 16 jobs ran out of memory. A local run keeps 3 tests at once.
-- **`integration unit coverage`** exists because the shards run only the integration packages, and
-  SonarCloud would see the rest at a false 0% for new code. It skips `backend/gates`, which has no code
-  of its own: the tests of the code it reaches cover nearly all of it.
+- **`deterministic-gates (unit)` and `deterministic-gates (solo)` measure coverage** when the integration
+  lane runs, since the shards run only the integration packages. Go caches no run with `-shuffle`, so
+  this costs one pass over the tests, where a separate job ran every package again. A local run
+  measures nothing, so its test cache still works.
 - **A fan-in turns red, not skipped**, when a job in its lane fails. The aggregate reads a skip as "this
   part was out of scope". The `frontend` fan-in checks its jobs before the merge half. So a red shard
   ends the job, and does not hand the merge a partial set of blob reports.
@@ -551,9 +549,10 @@ exceptions above. `make check-backend` runs it too, so a laptop `make check` get
 
 ## Coverage → SonarCloud
 
-The `sonarcloud` job runs **last** and runs no suite again. It fetches the coverage that `integration`,
-`deterministic-gates (unit)` and `frontend` already made. Those are `coverage.out` (from each shard and
-unit pod), `coverage-extensions.out`, and two lcov reports: the core frontend and the unit screens
+The `sonarcloud` job runs **last** and runs no suite again. It fetches the coverage that the integration
+shards, `deterministic-gates (unit)`, `deterministic-gates (solo)` and `frontend` already made. It merges
+the pods of the shards and of those two jobs into `coverage.out` (`scripts/merge-go-coverage.sh`). Next
+to it come `coverage-extensions.out` and two lcov reports: the core frontend and the unit screens
 (`frontend/coverage-ext`). It then runs only the scanner, with no second stack and no second test run.
 
 Those pod files are uploaded through
@@ -561,8 +560,8 @@ Those pod files are uploaded through
 Every workflow in this repository uses it in place of `actions/upload-artifact`
 (`backend/gates/artifactuploadretry_test.go` holds it).
 
-- Without it, one short failure from the artifact service of GitHub costs a whole lane. The fan-in
-  cannot merge a pod that a shard is missing, so `ci` reports its failure. Then the check at push time
+- Without it, one short failure from the artifact service of GitHub costs a whole lane. The merge
+  cannot use a pod that a shard is missing, so `ci` reports its failure. Then the check at push time
   files a red `main` issue against a tree whose tests all passed.
 - The wrapper tries twice. The second attempt does not let a failure pass, so a missing pod still fails,
   and does not reach the scanner as a false 0%.
@@ -611,7 +610,7 @@ Wiring details:
 
 - `permissions: contents: read` at the workflow root (the least rights). Only `ci-image` may push, and only the [CI image](ci-image.md).
 - `persist-credentials: false` on the checkout of each job that runs code a PR wrote (the `integration`
-  shards, the unit coverage pass and fan-in, `live-boot`, `frontend`, `uat`). So a PR with bad code running
+  shards and fan-in, `live-boot`, `frontend`, `uat`). So a PR with bad code running
   `make test-integration` / `make frontend-e2e` cannot read the stored `GITHUB_TOKEN`.
   - The gate jobs scoped to the diff (`deterministic-gates`, `craftsmanship`, `craft-residue`) keep the
     token, because they diff against `origin/main` and need it to fetch.

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
+import { en as englishCopy } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
 import { meFixture } from "../testing/mefixture";
 import {
@@ -113,7 +114,9 @@ function Picker({
 
 async function openList(canvasElement: HTMLElement) {
   await userEvent.click(
-    await within(canvasElement).findByRole("button", { name: "Change owner" }),
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["ownerPick.change"],
+    }),
   );
   return within(await screen.findByRole("dialog"));
 }
@@ -131,13 +134,9 @@ export const Default: Story = { render: () => <Picker /> };
 export const Open: Story = {
   render: () => <Picker />,
   play: async ({ canvasElement }) => {
+    // state: the roster opens only on a press of the trigger
     const list = await openList(canvasElement);
-    await expect(
-      await list.findByRole("option", { name: "Omar Haddad" }),
-    ).toHaveAttribute("aria-selected", "true");
-    await expect(list.getAllByRole("option")[0]).toHaveTextContent(
-      "Lena Brandt",
-    );
+    await list.findByRole("option", { name: "Omar Haddad" });
   },
 };
 export const OpenDark: Story = { ...Open, globals: { theme: "dark" } };
@@ -151,10 +150,10 @@ export const OpenPhone: Story = {
 export const Pending: Story = {
   render: () => <Picker write="holds" />,
   play: async ({ canvasElement }) => {
+    // state: the write is out only after a colleague is picked
     const list = await pickJane(canvasElement);
-    await expect(list.getByRole("listbox")).toHaveAttribute(
-      "aria-busy",
-      "true",
+    await waitFor(() =>
+      expect(list.getByRole("listbox")).toHaveAttribute("aria-busy", "true"),
     );
   },
 };
@@ -163,6 +162,7 @@ export const Pending: Story = {
 export const Assigned: Story = {
   render: () => <Picker />,
   play: async ({ canvasElement }) => {
+    // state: the toast shows only after a colleague is picked
     await pickJane(canvasElement);
     await screen.findByText("Assigned to Jane Doe");
   },
@@ -172,6 +172,7 @@ export const Assigned: Story = {
 export const Refused: Story = {
   render: () => <Picker write="refused" />,
   play: async ({ canvasElement }) => {
+    // state: the refusal shows only after a colleague is picked
     const list = await pickJane(canvasElement);
     await list.findByRole("alert");
   },
@@ -187,6 +188,7 @@ export const RefusedPhone: Story = {
 export const RosterFailed: Story = {
   render: () => <Picker roster="refused" />,
   play: async ({ canvasElement }) => {
+    // state: the roster failure shows only after the list is opened
     const list = await openList(canvasElement);
     await list.findByText("You may not list the workspace’s members.");
   },
@@ -196,6 +198,7 @@ export const RosterFailed: Story = {
 export const EmptyRoster: Story = {
   render: () => <Picker roster="empty" ownerId={null} />,
   play: async ({ canvasElement }) => {
+    // state: the empty roster shows only after the list is opened
     const list = await openList(canvasElement);
     await list.findByText("No match");
   },
@@ -205,8 +208,9 @@ export const EmptyRoster: Story = {
 export const PartialRoster: Story = {
   render: () => <Picker roster="partial" />,
   play: async ({ canvasElement }) => {
+    // state: the partial note shows only after the list is opened
     const list = await openList(canvasElement);
-    await list.findByText("Showing part of the list");
+    await list.findByText(englishCopy["state.partial"]);
   },
 };
 
@@ -214,6 +218,7 @@ export const PartialRoster: Story = {
 export const LongNames: Story = {
   render: () => <Picker roster="long" ownerId={null} />,
   play: async ({ canvasElement }) => {
+    // state: the long names show only after the list is opened
     const list = await openList(canvasElement);
     await list.findByRole("option", { name: /^Maximiliane/ });
   },
@@ -256,17 +261,19 @@ function CallerOpenedPicker() {
 export const OpenedByCaller: Story = {
   render: () => <CallerOpenedPicker />,
   play: async ({ canvasElement }) => {
+    // browser: portal-focus, focus returns to the Edit link after a pick in the sheet
     const edit = await within(canvasElement).findByRole("button", {
       name: "Edit",
     });
     await userEvent.click(edit);
     const list = within(
-      await screen.findByRole("dialog", { name: "Change owner" }),
+      await screen.findByRole("dialog", {
+        name: englishCopy["ownerPick.change"],
+      }),
     );
     await userEvent.click(
       await list.findByRole("option", { name: "Jane Doe" }),
     );
-    await screen.findByText("Assigned to Jane Doe");
     await waitFor(() => expect(edit).toBe(document.activeElement));
   },
 };

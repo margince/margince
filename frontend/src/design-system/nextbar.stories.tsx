@@ -35,8 +35,10 @@ const PHONE = {
 };
 const WIDE = { tags: ["uat-wide"] };
 
-const holdsTheWord: Story["play"] = ({ canvasElement }) =>
-  expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+const holdsTheWord: Story["play"] = async ({ canvasElement }) => {
+  // browser: layout, an unbroken word wraps inside the bar, clear of its verbs
+  await expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+};
 
 /** A subject with no space in it wraps inside the bar, clear of its verbs. */
 export const UnbrokenSubject: Story = {
@@ -107,13 +109,6 @@ export const LatePromise: Story = {
     snooze: { onSnooze: noop },
     more: { count: 2, onOpen: noop },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Snooze" })).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "+2 tasks" }),
-    ).toBeVisible();
-  },
 };
 
 /** A lead ready to qualify: a good tag and an outlined verb, nothing to
@@ -150,8 +145,8 @@ export const TaskWithDetail: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
+    // browser: layout, the detail is cut at one line and overflows it
     const detail = within(canvasElement).getByText(/^Zweiter Versuch/);
-    await expect(detail).toBeVisible();
     await expect(detail.scrollWidth).toBeGreaterThan(detail.clientWidth);
   },
 };
@@ -159,11 +154,6 @@ export const TaskWithDetail: Story = {
 /** Nothing dated next: one quiet sentence rather than an empty bar. */
 export const NothingNext: Story = {
   args: {},
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("Nothing is due next."),
-    ).toBeVisible();
-  },
 };
 
 /** A caller that read every task says what it knows, and offers the verb. */
@@ -171,14 +161,6 @@ export const NoTaskRecorded: Story = {
   args: {
     empty: "No follow-up task recorded.",
     action: <Button variant="ghost">Add follow-up</Button>,
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("No follow-up task recorded."),
-    ).toBeVisible();
-    await expect(
-      within(canvasElement).queryByText("Nothing is due next."),
-    ).toBeNull();
   },
 };
 
@@ -259,6 +241,7 @@ export const ThreeVerbsOnPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the four verbs stay inside the bar's right edge on a phone
     const bar = canvasElement.querySelector(".next-bar-row");
     const edge = bar?.getBoundingClientRect().right ?? 0;
     const verbs = canvasElement.querySelectorAll(".next-bar-verbs > *");

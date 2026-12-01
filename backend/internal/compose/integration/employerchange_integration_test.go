@@ -75,9 +75,11 @@ func setupEmployerChange(t *testing.T) employerChangeFixture {
 	if err := f.store.ResolveContactEmployer(f.ctx, f.contact, contacts.EmployerChoice{CompanyID: &f.oldco, Source: "manual"}); err != nil {
 		t.Fatalf("employing Ann at Oldco: %v", err)
 	}
-	if err := OwnerConn(t).QueryRow(context.Background(),
-		`SELECT created_at FROM relationship WHERE contact_id = $1`, f.contact).Scan(&f.employedAt); err != nil {
-		t.Fatal(err)
+	f.employedAt = time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC)
+	if _, err := OwnerConn(t).Exec(context.Background(), `UPDATE relationship SET created_at = $2::timestamptz,
+		first_observed_at = CASE WHEN first_observed_at IS NOT NULL THEN $2::timestamptz END WHERE contact_id = $1`,
+		f.contact, f.employedAt); err != nil {
+		t.Fatalf("dating Ann's Oldco employment: %v", err)
 	}
 	return f
 }
@@ -94,7 +96,7 @@ func (f employerChangeFixture) company(t *testing.T, name, domain string) ids.Co
 }
 
 // mailFromNewco captures one message Ann sent from her Newco address, seconds
-// after her Oldco employment was recorded.
+// after her Oldco employment was recorded at midnight UTC.
 func (f employerChangeFixture) mailFromNewco(t *testing.T, seconds int) {
 	t.Helper()
 	activity := ids.New[ids.ActivityKind]()
@@ -141,6 +143,7 @@ func TestASecondMailJoinsTheOpenQuestion(t *testing.T) {
 func TestAcceptingMovesTheEmployerAndKeepsTheHistory(t *testing.T) {
 	t.Parallel()
 	f := setupEmployerChange(t)
+	f.e.WsExec(t, `UPDATE setting SET value = '"America/New_York"'::jsonb WHERE key = 'installation.timezone'`)
 	f.mailFromNewco(t, 30)
 	if _, err := compose.NewApprovalsServiceWithEffects(f.e.Pool).Decide(f.ctx, f.question(t), true, nil); err != nil {
 		t.Fatalf("accepting: %v", err)
@@ -152,7 +155,8 @@ func TestAcceptingMovesTheEmployerAndKeepsTheHistory(t *testing.T) {
 		 WHERE contact_id = $1 AND company_id = $2 AND archived_at IS NULL`, f.contact, f.oldco).Scan(&oldStatus, &endedOn, &oldPrimary); err != nil {
 		t.Fatalf("reading the Oldco employment: %v", err)
 	}
-	if want := f.employedAt.Add(30 * time.Second).UTC().Format(time.DateOnly); oldStatus != "former" || endedOn != want || oldPrimary {
+	// Half a minute past midnight UTC is still the evening before in New York.
+	if want := "2026-03-09"; oldStatus != "former" || endedOn != want || oldPrimary {
 		t.Errorf("Oldco employment is %s, ended %q, primary %v; want former, ended %s, not primary", oldStatus, endedOn, oldPrimary, want)
 	}
 	if n := f.e.WsCount(t, `SELECT count(*) FROM relationship r WHERE r.contact_id = $1 AND r.company_id = $2 AND `+

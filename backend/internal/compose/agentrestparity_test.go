@@ -105,7 +105,7 @@ func TestEveryToolOnARouteOfItsOwnShapeHasABothDoorsTest(t *testing.T) {
 	}
 
 	ownShape := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if !keepsItsOwnShape(spec.OpenAPIOp, byID) {
 			continue
 		}

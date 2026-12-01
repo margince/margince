@@ -67,7 +67,7 @@ func TestNotClauseKeepsARowWhoseDetailIsNull(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	var kept, matched int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM (SELECT NULL::text AS status_detail) r WHERE `+providerwait.NotClause).Scan(&kept); err != nil {
 			return err
@@ -150,7 +150,7 @@ func TestVoiceBuildsSplitTheBudgetWaitFromTheProviderWait(t *testing.T) {
 			worker := newVoiceBuildWorker(env.e.Pool, brainFunc(func(context.Context, model.Request) (model.Response, error) {
 				return model.Response{}, c.cause
 			}), slog.New(slog.DiscardHandler))
-			if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+			if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 				t.Fatal(err)
 			}
 			budget, provider := deferredLine(t, env.e, "voice_build")

@@ -112,7 +112,7 @@ func seedAttributionProject(t *testing.T, e *Env, key string) ids.UUID {
 
 // mailboxContext is the connector principal a mail sync captures under.
 func mailboxContext(e *Env, scope principal.RowScope) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: ids.NewV7(), SeatType: principal.SeatFull,
 		Permissions: principal.Permissions{
@@ -283,7 +283,7 @@ func TestAMailboxWithoutAuthorityOverTheActivityFilesNothing(t *testing.T) {
 	mailbox := mailboxContext(e, principal.RowScopeOwn)
 
 	var landed bool
-	err := database.WithWorkspaceTx(mailbox, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(mailbox, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		landed, err = activities.FileOnProjectTx(mailbox, tx, ids.From[ids.ActivityKind](activity), project, nil)
 		return err

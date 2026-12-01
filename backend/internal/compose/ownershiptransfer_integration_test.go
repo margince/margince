@@ -268,7 +268,7 @@ func TestAHandedOverContactTakesOnlyTheWorkThatIsItsAlone(t *testing.T) {
 func TestTheReceiverIsHeldUntilTheHandoverCommits(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	err := database.WithWorkspaceTx(giver(e), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(giver(e), e.Pool, func(tx pgx.Tx) error {
 		if err := auth.EnsureHandOverRecipient(giver(e), tx, e.Rep3); err != nil {
 			return err
 		}

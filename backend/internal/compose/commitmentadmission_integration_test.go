@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestCommitmentAdmissionUsesCurrentEvidenceBeforeWriting(t *testing.T) {
@@ -74,12 +73,12 @@ func TestCommitmentAdmissionUsesCurrentEvidenceBeforeWriting(t *testing.T) {
 			c := Commitment{
 				Meaning: openCommitmentMeaning(test.due, body), AsOf: asOf, ReadMessages: []ids.UUID{sourceID}, Extractor: signalScanActor, SourceActivityID: sourceID, Summary: "Send the pricing", Quote: body, Seat: &e.Rep1, DueDate: test.due, Confidence: 0.95, Locator: commitmentLocator(sourceID, claimKindOurs, e.Rep1.String(), body), Body: body,
 			}
-			ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+			ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 			dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
 			var taskID ids.UUID
 			for range 2 {
 				var outcome CommitmentOutcome
-				err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+				err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 					var err error
 					var produced ids.UUID
 					outcome, produced, err = dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
@@ -124,7 +123,7 @@ func TestCommitmentAdmissionUsesCurrentEvidenceBeforeWriting(t *testing.T) {
 					}
 				}
 				c.AsOf = asOf.AddDate(2, 0, 0)
-				if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+				if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 					outcome, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 					if err == nil && outcome != CommitmentRemembered {
 						t.Fatalf("human work re-evaluated as %q", outcome)
@@ -148,9 +147,9 @@ func TestCapturedMailWithoutASentDateDoesNotCreateFreshWork(t *testing.T) {
 	raw := threadMail(address, "undated@counterparty.test", "Sun, 18 Oct 2026 10:00:00 +0000", "")
 	raw = []byte(strings.ReplaceAll(string(raw), "Date: Sun, 18 Oct 2026 10:00:00 +0000\r\n", ""))
 	captureThreadMail(t, e, e.Rep1, raw)
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 	dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var source ids.UUID
 		if err := tx.QueryRow(ctx, `SELECT activity_id FROM activity_identity WHERE identity_kind = 'mail' AND identity_key = $1`, "undated@counterparty.test").Scan(&source); err != nil {
 			return err
@@ -190,9 +189,9 @@ func TestHistoricalPromiseRemainsSearchableWithoutBecomingCurrentWork(t *testing
 		Meaning: openCommitmentMeaning("2024-10-20", quote), AsOf: at.AddDate(2, 0, 0), Extractor: signalScanActor, SourceActivityID: sourceID, Summary: "Send pricing", Quote: quote, PromisedTo: &contactID, Seat: &e.Rep1, DueDate: "2024-10-20", Confidence: 0.95, Locator: commitmentLocator(sourceID, claimKindOurs, e.Rep1.String(), quote),
 	}
 	dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 	for range 2 {
-		if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			outcome, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 			if err == nil && outcome != CommitmentOutcome(activities.CommitmentHistorical) {
 				t.Errorf("historical promise = %q", outcome)
@@ -202,7 +201,7 @@ func TestHistoricalPromiseRemainsSearchableWithoutBecomingCurrentWork(t *testing
 			t.Fatal(err)
 		}
 	}
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		history, err := e.Contacts.ClaimsForContact(e.Admin(), tx, contactID, nil, 20)
 		if err != nil {
 			return err
@@ -239,14 +238,14 @@ func TestProviderArrivalContradictionRemainsReviewable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 	dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
 	c := Commitment{
 		Meaning: openCommitmentMeaning("", ""),
 		AsOf:    asOf, SourceActivityID: source.ID, ReadMessages: []ids.UUID{source.ID}, Extractor: signalScanActor,
 		Locator: commitmentLocator(source.ID, claimKindOurs, e.Rep1.String(), "Send pricing"), Seat: &e.Rep1, Summary: "Send pricing", Confidence: 0.95,
 	}
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		outcome, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 		if err == nil && outcome != CommitmentOutcome(activities.CommitmentTimeContradicted) {
 			t.Errorf("outcome = %q", outcome)
@@ -304,7 +303,7 @@ func TestAdmissionDoesNotDemoteWatchedOrProposedCommitments(t *testing.T) {
 				c.Seat, c.PromisedTo = &e.Rep1, &contactID
 			}
 			dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
-			ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+			ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 			for pass := range 2 {
 				if pass == 1 {
 					c.AsOf = at.AddDate(0, 0, 40)
@@ -313,7 +312,7 @@ func TestAdmissionDoesNotDemoteWatchedOrProposedCommitments(t *testing.T) {
 						want = CommitmentRetained
 					}
 				}
-				if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+				if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 					dispatch := dispatcher.DispatchTx
 					if scenario.legacy && pass == 0 {
 						dispatch = dispatcher.routeCommitment
@@ -334,7 +333,7 @@ func TestAdmissionDoesNotDemoteWatchedOrProposedCommitments(t *testing.T) {
 			if read.CommitmentAdmissions == nil || len(*read.CommitmentAdmissions) != 1 || !(*read.CommitmentAdmissions)[0].CurrentWork {
 				t.Fatalf("admitted commitment was demoted: %#v", read.CommitmentAdmissions)
 			}
-			if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 				open, err := e.Contacts.ClaimsForContact(e.Admin(), tx, contactID, nil, 20)
 				if err == nil && (len(open) != 1 || string(open[0].Status) != "open") {
 					t.Fatalf("retained commitments = %#v", open)
@@ -360,9 +359,9 @@ func TestCapturedSourceDateSurvivesOriginalRetention(t *testing.T) {
 				raw = []byte(strings.ReplaceAll(string(raw), "Date: Sun, 18 Oct 2026 10:00:00 +0000\r\n", ""))
 			}
 			captureThreadMail(t, e, e.Rep1, raw)
-			ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+			ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 			dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
-			if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 				var source ids.UUID
 				if err := tx.QueryRow(ctx, `SELECT activity_id FROM activity_identity WHERE identity_kind = 'mail' AND identity_key = $1`, "retained-date@buyer.test").Scan(&source); err != nil {
 					return err

@@ -58,7 +58,7 @@ func TestEveryCredentialModelIsBornWithAReader(t *testing.T) {
 	owner, pool := setupCaptureDB(t)
 	ctx := context.Background()
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	member := ids.NewV7()
@@ -89,8 +89,8 @@ func TestEveryCredentialModelIsBornWithAReader(t *testing.T) {
 		}
 		id := captureCensusMessage(ctx, t, sink, ws, fixture)
 		var reachable bool
-		if err := database.WithWorkspaceTx(
-			principal.WithWorkspaceID(ctx, ws), pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(
+			ctx, pool, func(tx pgx.Tx) error {
 				var err error
 				reachable, err = auth.ActivityHasAReaderTx(ctx, tx, id)
 				return err
@@ -125,7 +125,7 @@ func registerCensusTransport(t *testing.T, owner *pgx.Conn, provider, model stri
 func lowerTheFloor(ctx context.Context, t *testing.T, pool *pgxpool.Pool, ws, member ids.UUID) {
 	t.Helper()
 	off := false
-	writer := principal.WithWorkspaceID(ctx, ws)
+	writer := ctx
 	writer = principal.WithCorrelationID(writer, ids.NewV7())
 	writer = principal.WithActor(writer, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + member.String(), UserID: member,

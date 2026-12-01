@@ -36,7 +36,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/migrations"
 )
 
@@ -207,13 +206,10 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 			return fmt.Errorf("migrate up: writing the reconcile count: %w", err)
 		}
 	}
-	// No REQUEST ceiling — River's own migrator and the index below are DDL, and
-	// this is the role that runs it — but the MIGRATION ceiling still applies.
-	// WithoutRequestCeilings lifts statement_timeout to 0, which is right for
-	// escaping the 30s a request gets and wrong as a final answer: River's migrator
-	// takes the same kind of lock on the same tables as the files above, so leaving
-	// this pool unbounded would bound the half of the deploy that happens to run
-	// through conn and not the half that runs through here.
+	// No request ceiling: River's migrator and the index drop are DDL, and this
+	// role runs them. The migration ceiling still applies. River's migrator
+	// takes the same locks as the files above, so an unbounded pool would leave
+	// this half of the deploy without a bound.
 	riverPool, err := database.NewPool(ctx, riverMigrationDSN(dsn, ceiling))
 	if err != nil {
 		return fmt.Errorf("migrate: opening river pool: %w", err)
@@ -223,8 +219,8 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	if err != nil {
 		return err
 	}
-	if _, err := riverPool.Exec(ctx, riverWorkspaceArgIndex); err != nil {
-		return fmt.Errorf("migrate: creating the river workspace-arg index: %w", err)
+	if _, err := riverPool.Exec(ctx, dropRiverWorkspaceArgIndex); err != nil {
+		return fmt.Errorf("migrate: dropping the retired river workspace-arg index: %w", err)
 	}
 	if _, err := fmt.Fprintf(stdout, upSummaryFormat, report.Applied, riverApplied); err != nil {
 		return fmt.Errorf("migrate up: writing the confirmation: %w", err)
@@ -246,27 +242,12 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 // migration read as "behind" instead of passing on the core lane alone.
 const upSummaryFormat = "applied %d core+custom+extension + %d river migration(s); schema is at head\n"
 
-// riverWorkspaceArgIndex indexes River's per-job workspace argument. Jobs
-// fan out per workspace and both job-health statements already scan the
-// table, so the fan-out multiplies the rows they read.
+// dropRiverWorkspaceArgIndex removes the index an earlier release built over
+// the job args' workspace key. Nothing reads that key now.
 //
-// It lives here rather than in a migration file for two reasons that both
-// come from river_job not being ours: the table does not exist while the
-// core lane runs (River's own migrator creates it, on the pool opened
-// above), and dbmigrate.Up wraps every migration in a transaction unless the
-// file asks otherwise with dbmigrate.NoTransactionMarker.
-//
-// Deliberately NOT CONCURRENTLY. This runs outside dbmigrate's
-// per-migration transaction but alongside boot, and a plain CREATE INDEX
-// on a fresh river_job is trivial. If that table ever grows large enough
-// for the write lock to matter, the answer is a concurrent build HERE and
-// not a migration: river_job does not exist while the core lane runs, which
-// is the first reason above, and this step already runs outside any
-// transaction. dbmigrate.NoTransactionMarker is for a migration that needs
-// the same freedom on a table the core lane can see.
-const riverWorkspaceArgIndex = `
-CREATE INDEX IF NOT EXISTS river_job_workspace_arg
-    ON river_job ((args ->> 'workspace_id'))`
+// It lives here and not in a migration file. river_job does not exist while
+// the core lane runs, and dbmigrate wraps every migration in a transaction.
+const dropRiverWorkspaceArgIndex = `DROP INDEX IF EXISTS river_job_workspace_arg`
 
 // reportExtensionNamespaces names the extension lanes BEFORE they are
 // applied, and says so explicitly when there are none.
@@ -418,13 +399,11 @@ func resetPassword(ctx context.Context, conn *pgx.Conn, email string, stdin io.R
 	//craft:ignore swallowed-errors error-path safety net only — the Commit below is checked, after which this rollback is a designed no-op
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// More than one active workspace is the same operator-led-migration
-	// refusal every process role gives.
-	wsID, err := singletonWorkspace(ctx, tx)
-	if err != nil {
+	// No company is the same refusal every process role gives.
+	if err := singletonWorkspace(ctx, tx); err != nil {
 		return err
 	}
-	if err := identity.OperatorResetPassword(ctx, tx, wsID, email, newPassword); err != nil {
+	if err := identity.OperatorResetPassword(ctx, tx, email, newPassword); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -436,33 +415,15 @@ func resetPassword(ctx context.Context, conn *pgx.Conn, email string, stdin io.R
 	return nil
 }
 
-// singletonWorkspace resolves the one active company — the same
-// 0/1/>1 state machine every process role applies (A107/ADR-0061).
-func singletonWorkspace(ctx context.Context, tx pgx.Tx) (ids.WorkspaceID, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM workspace WHERE archived_at IS NULL LIMIT 2`)
-	if err != nil {
-		return ids.WorkspaceID{}, err
+// singletonWorkspace refuses unless the installation has a company, the same
+// answer every process role applies.
+// The lookup is database.InstallationWorkspaceTx; only the CLI wording is here.
+func singletonWorkspace(ctx context.Context, tx pgx.Tx) error {
+	_, err := database.InstallationWorkspaceTx(ctx, tx)
+	if errors.Is(err, database.ErrNotBootstrapped) {
+		return errors.New("migrate reset-password: no active company — bootstrap the installation first")
 	}
-	defer rows.Close()
-	var found []ids.WorkspaceID
-	for rows.Next() {
-		var id ids.WorkspaceID
-		if err := rows.Scan(&id); err != nil {
-			return ids.WorkspaceID{}, err
-		}
-		found = append(found, id)
-	}
-	if err := rows.Err(); err != nil {
-		return ids.WorkspaceID{}, err
-	}
-	switch len(found) {
-	case 0:
-		return ids.WorkspaceID{}, errors.New("migrate reset-password: no active company — bootstrap the installation first")
-	case 1:
-		return found[0], nil
-	default:
-		return ids.WorkspaceID{}, errors.New("migrate reset-password: more than one active workspace — resolve the single-company invariant first")
-	}
+	return err
 }
 
 // readPassword takes the new password from stdin — hidden (no echo, no

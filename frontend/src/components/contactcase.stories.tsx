@@ -7,6 +7,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Modal } from "../design-system/atoms";
 import { DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { en as englishCopy } from "../i18n/en";
 import {
   ANA,
   contactCase,
@@ -98,13 +99,6 @@ export const ThreeMembers: Story = {
  */
 export const DismissedPair: Story = {
   render: () => review(() => jsonResponse(contactCase())),
-  play: async () => {
-    const body = within(document.body);
-    const undo = await body.findByRole("button", {
-      name: "Undo: Mira Kovac and Mira Kovacs",
-    });
-    await waitFor(() => expect(undo).toBeVisible());
-  },
 };
 
 /** The shared merge reviews setting lets an owner of one member merge the colleagues' copies. */
@@ -141,6 +135,7 @@ export const TooLarge: Story = { render: () => review(tooLarge) };
 export const TooLargePairMerge: Story = {
   render: () => review(tooLarge),
   play: async () => {
+    // state: the survivor choice opens only on a press of the pair's merge
     const body = within(document.body);
     await userEvent.click(
       await body.findByRole("button", {
@@ -185,14 +180,15 @@ export const Stale: Story = {
         ),
     }),
   play: async () => {
+    // state: the stale notice comes back only after a preview is asked for
     const body = within(document.body);
     await tickBen(body);
     await userEvent.click(
-      await body.findByRole("button", { name: "Preview merge" }),
+      await body.findByRole("button", {
+        name: englishCopy["contactCase.previewVerb"],
+      }),
     );
-    const notice = await body.findByText(
-      "The duplicates changed while you reviewed them. Check the selection again.",
-    );
+    const notice = await body.findByText(englishCopy["contactCase.stale"]);
     await waitFor(() => expect(notice).toBeVisible());
   },
 };
@@ -204,11 +200,14 @@ export const Preview: Story = {
       [`POST ${CASE_PATH}/preview`]: () => jsonResponse(previewOutcome()),
     }),
   play: async () => {
+    // state: the preview outcome appears only after members are ticked and previewed
     const body = within(document.body);
     await tickBen(body);
     await userEvent.click(body.getByRole("checkbox", { name: /M\. Kovac/ }));
     await userEvent.click(
-      await body.findByRole("button", { name: "Preview merge" }),
+      await body.findByRole("button", {
+        name: englishCopy["contactCase.previewVerb"],
+      }),
     );
     const reader = await body.findByText("Cleo Reader, can view");
     await waitFor(() => expect(reader).toBeVisible());

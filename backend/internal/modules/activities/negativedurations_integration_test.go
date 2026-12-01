@@ -54,11 +54,11 @@ func storedDuration(t *testing.T, e *sendEnv, call ids.UUID) *int64 {
 // answers how many rows it changed.
 func clearDurations(t *testing.T, e *sendEnv) int {
 	t.Helper()
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.ws), "system:negative-counts")
+	system := principal.SystemActing(context.Background(), "system:negative-counts")
 	in, changed := datatask.BatchIn{Limit: 1}, 0
 	for {
 		var out datatask.BatchOut
-		if err := database.WithWorkspaceTx(system, e.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
 			var err error
 			out, err = ClearNegativeDurationsTx(system, tx, in)
 			return err

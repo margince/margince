@@ -6,6 +6,7 @@
 package contacts
 
 import (
+	"context"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -56,9 +57,11 @@ func TestArchivingACompanyOrContactRemovesOnlyItsShortlistMemberships(t *testing
 	if _, err := e.store.ArchiveContact(archiver, contactID, nil); err != nil {
 		t.Fatalf("archiving the contact: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "contact", contactID.UUID, "contact.archived", "archive")
 	if _, err := e.store.ArchiveCompany(archiver, companyID, nil); err != nil {
 		t.Fatalf("archiving the company: %v", err)
 	}
+	assertRecordWriteReadsBack(t, e.store, "company", companyID.UUID, "company.archived", "archive")
 
 	count := func(query string, args ...any) int {
 		t.Helper()
@@ -83,5 +86,31 @@ func TestArchivingACompanyOrContactRemovesOnlyItsShortlistMemberships(t *testing
 	}
 	if n := count(`SELECT count(*) FROM list_member WHERE entity_type = 'company' AND entity_id = $1`, bystander.UUID); n != 1 {
 		t.Errorf("another company's membership count is %d, want it untouched at 1", n)
+	}
+}
+
+// assertRecordWriteReadsBack reads the newest eventType on the record and the
+// audit row its trace names. The record's row in table must share their transaction.
+func assertRecordWriteReadsBack(t *testing.T, store *Store, table string, id ids.UUID, eventType, action string) {
+	t.Helper()
+	ctx := context.Background()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT r.xmin::text, a.xmin::text, o.xmin::text, a.action
+			  FROM `+pgx.Identifier{table}.Sanitize()+` r
+			  JOIN audit_log a ON a.entity_type = $3 AND a.entity_id = r.id
+			  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+			 WHERE r.id = $1 AND o.envelope->>'type' = $2 AND o.envelope #>> '{entity,id}' = r.id::text
+			 ORDER BY o.seq DESC LIMIT 1`, id, eventType, table).Scan(&rowXact, &auditXact, &eventXact, &auditAction)
+	}); err != nil {
+		t.Fatalf("reading back the %s event on %s %s with its audit row: %v", eventType, table, id, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
 	}
 }

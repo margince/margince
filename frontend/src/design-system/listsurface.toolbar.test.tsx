@@ -11,12 +11,14 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { precedes } from "../testing/domorder";
 import {
   openView,
   openViewStep,
   viewButton,
 } from "../testing/listview.testkit";
+import { Button } from "./atoms";
 import { Heading } from "./heading";
 import {
   CountLine,
@@ -138,7 +140,9 @@ it("reads every dial's value on its row, in the order the panel holds them", asy
     "Filters, Status, changed",
     "Sort, Created, descending, changed",
   ]);
-  const archived = within(panel).getByRole("button", { name: "Show archived" });
+  const archived = within(panel).getByRole("button", {
+    name: englishCopy["list.showArchived"],
+  });
   const save = within(panel).getByRole("button", { name: "Save view" });
   expect(precedes(archived, save)).toBe(true);
 });
@@ -166,7 +170,9 @@ it("presses Show archived on and off from its row", async () => {
   const user = userEvent.setup();
   render(<Surface />);
   const panel = await openView(user);
-  const archived = within(panel).getByRole("button", { name: "Show archived" });
+  const archived = within(panel).getByRole("button", {
+    name: englishCopy["list.showArchived"],
+  });
   expect(archived).toHaveAttribute("aria-pressed", "false");
   expect(archived).toHaveTextContent("Off");
 
@@ -190,11 +196,15 @@ it("steps into an attribute and back out to its row", async () => {
     name: "Status, back to all filters",
   });
   expect(back).toHaveFocus();
-  expect(screen.queryByPlaceholderText("Search attributes")).toBeNull();
+  expect(
+    screen.queryByPlaceholderText(englishCopy["table.filterSearch"]),
+  ).toBeNull();
 
   await user.click(back);
   expect(screen.getByRole("button", { name: "Status" })).toHaveFocus();
-  expect(screen.getByPlaceholderText("Search attributes")).toBeInTheDocument();
+  expect(
+    screen.getByPlaceholderText(englishCopy["table.filterSearch"]),
+  ).toBeInTheDocument();
 });
 
 // The step replaced the row the reader pressed, so Back hands focus to it.
@@ -378,12 +388,10 @@ it("keeps the count line, blank, while a count is pending", () => {
 });
 
 it("says nothing for a settled list with no rows and no order", () => {
-  render(<CountLine unit="leads" first={1} last={0} total={0} />);
+  render(<CountLine first={1} last={0} total={0} />);
   expect(document.body).toHaveTextContent(/^$/);
   cleanup();
-  render(
-    <CountLine unit="leads" first={1} last={0} total={0} sortedBy="Name" />,
-  );
+  render(<CountLine first={1} last={0} total={0} sortedBy="Name" />);
   expect(document.body).toHaveTextContent("Sorted by Name");
 });
 
@@ -392,7 +400,6 @@ it("names what the counted rows belong to, before the order", () => {
     <ListSurface
       count={
         <CountLine
-          unit="deals"
           first={1}
           last={2}
           total={2}
@@ -405,7 +412,7 @@ it("names what the counted rows belong to, before the order", () => {
     </ListSurface>,
   );
   expect(
-    screen.getByText("1 to 2 of 2 deals in Sales, sorted by Value"),
+    screen.getByText("1-2 of 2 in Sales, sorted by Value"),
   ).toBeInTheDocument();
 });
 
@@ -474,9 +481,12 @@ it.each([
     const panel = within(await openView(user));
     const step = panel.getByRole("group", { name: row.split(",")[0] });
     await user.click(
-      within(step).getByRole(press === "Delete filter" ? "button" : "radio", {
-        name: press,
-      }),
+      within(step).getByRole(
+        press === englishCopy["table.deleteFilter"] ? "button" : "radio",
+        {
+          name: press,
+        },
+      ),
     );
 
     expect(writes).toEqual([[key, ""]]);
@@ -513,7 +523,9 @@ it("puts a value step's search above its options and its any option", async () =
   ).toBe(true);
   // A filter that does not apply has nothing to delete.
   expect(
-    within(step).queryByRole("button", { name: "Delete filter" }),
+    within(step).queryByRole("button", {
+      name: englishCopy["table.deleteFilter"],
+    }),
   ).toBeNull();
 });
 
@@ -574,7 +586,9 @@ it("hands focus to the next chip after a delete, and to View once none is left",
       .find((group) => group.classList.contains("open"));
     if (menu === undefined) throw new Error(`no open ${filter} menu`);
     await user.click(
-      within(menu).getByRole("button", { name: "Delete filter" }),
+      within(menu).getByRole("button", {
+        name: englishCopy["table.deleteFilter"],
+      }),
     );
   };
 
@@ -601,7 +615,9 @@ it("draws a bare list's Show archived as a pressed button", async () => {
   render(<Bare />);
 
   expect(screen.queryByRole("checkbox")).toBeNull();
-  const archived = screen.getByRole("button", { name: "Show archived" });
+  const archived = screen.getByRole("button", {
+    name: englishCopy["list.showArchived"],
+  });
   expect(archived).toHaveAttribute("aria-pressed", "false");
   await user.click(archived);
   expect(archived).toHaveAttribute("aria-pressed", "true");
@@ -627,17 +643,23 @@ it("keeps the panel open while the list turns bare under it", async () => {
 
   const panel = await openView(user);
   await user.click(
-    within(panel).getByRole("button", { name: "Show archived" }),
+    within(panel).getByRole("button", {
+      name: englishCopy["list.showArchived"],
+    }),
   );
   expect(screen.getByRole("dialog")).toBe(panel);
   expect(
-    within(panel).getByRole("button", { name: "Show archived" }),
+    within(panel).getByRole("button", {
+      name: englishCopy["list.showArchived"],
+    }),
   ).toHaveAttribute("aria-pressed", "false");
 
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("searchbox")).toBeNull();
-  expect(screen.getByRole("button", { name: "Show archived" })).toHaveFocus();
+  expect(
+    screen.getByRole("button", { name: englishCopy["list.showArchived"] }),
+  ).toHaveFocus();
 });
 
 // A failed read the dials depend on is said on the toolbar, outside the
@@ -660,4 +682,44 @@ it("stands a notice on its own line under the search, outside View", () => {
   expect(
     precedes(screen.getByRole("searchbox", { name: "Search" }), notice),
   ).toBe(true);
+});
+
+it("keeps a refused head verb in the head and the reason under it", () => {
+  const { container } = render(
+    <ListSurface
+      title="Unternehmen"
+      refusal={{ id: "refusal", text: "Du hast einen Leseplatz." }}
+      action={<Button reasonId="refusal">Neues Unternehmen</Button>}
+    >
+      <p>Zeilen</p>
+    </ListSurface>,
+  );
+  const create = screen.getByRole("button", { name: /Neues Unternehmen/ });
+  const head = container.querySelector(".lt-head");
+
+  expect(create).toBeDisabled();
+  expect(create).toHaveAccessibleDescription(/Leseplatz/);
+  expect(head?.contains(create)).toBe(true);
+  expect(head?.textContent).not.toMatch(/Leseplatz/);
+});
+
+it("draws a tab that opens another page as a link that never lights", () => {
+  const name = "VIP in Berlin, opens in Filters and views";
+  render(
+    <ListSurface
+      title="Contacts"
+      views={[
+        { label: "All" },
+        { id: "v-vip", label: "VIP in Berlin", link: { href: "#/v", name } },
+      ]}
+      activeView={0}
+      onViewChange={() => undefined}
+    >
+      <p>Rows</p>
+    </ListSurface>,
+  );
+  const link = screen.getByRole("link", { name });
+
+  expect(link).toHaveClass("lt-vtab");
+  expect(link).not.toHaveAttribute("aria-pressed");
 });

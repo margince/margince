@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
-
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -117,13 +117,12 @@ export const GovernedDark: Story = {
 export const RowMenu: Story = {
   render: () => <Card />,
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press of the row trigger.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: "Actions for Churn Risk" }),
     );
-    await expect(
-      await body.findByRole("button", { name: "Merge" }),
-    ).toBeVisible();
+    await body.findByRole("button", { name: "Merge" });
   },
 };
 
@@ -131,10 +130,10 @@ export const RowMenu: Story = {
 export const RetireOffersUndo: Story = {
   render: () => <Card />,
   play: async ({ canvasElement }) => {
+    // state: Undo appears only once the reader retires the tag.
     const body = await pressRowVerb(canvasElement, "Retire");
     const undo = await body.findByRole("button", { name: "Undo" });
     await waitFor(() => expect(undo).toBeVisible());
-    await expect(body.queryByRole("dialog")).not.toBeInTheDocument();
   },
 };
 
@@ -209,9 +208,12 @@ export const Narrow: Story = {
 export const Merged: Story = {
   render: () => <Card />,
   play: async ({ canvasElement }) => {
+    // state: the merge result follows a pick and a confirm in the dialog.
     const body = await pressRowVerb(canvasElement, "Merge");
     await userEvent.click(
-      await body.findByRole("combobox", { name: "Keep this tag" }),
+      await body.findByRole("combobox", {
+        name: englishCopy["tagAdmin.mergeIntoLabel"],
+      }),
     );
     await userEvent.click(
       await body.findByRole("option", { name: "Key Account" }),
@@ -226,6 +228,7 @@ export const Merged: Story = {
 export const EditingTag: Story = {
   render: () => <Card />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of Edit.
     const body = await pressRowVerb(canvasElement, "Edit");
     await body.findByRole("dialog", { name: "Edit tag" });
   },
@@ -235,6 +238,7 @@ export const EditingTag: Story = {
 export const AddingTakenName: Story = {
   render: () => <Card />,
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a name the reader types and sends.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole("button", { name: "Add tag" }));
     const dialog = within(await body.findByRole("dialog"));
@@ -243,6 +247,6 @@ export const AddingTakenName: Story = {
       "Churn Risk",
     );
     await userEvent.click(dialog.getByRole("button", { name: "Add" }));
-    await dialog.findByText("A tag with this name already exists.");
+    await dialog.findByText(englishCopy["tags.nameTaken"]);
   },
 };

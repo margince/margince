@@ -115,7 +115,9 @@ export const ReadOnly: Story = {
 export const CreateDrawer: Story = {
   render: cardStory([contactForm]),
   play: async () => {
+    // state: the create drawer opens only on a press of its button.
     await userEvent.click(await screen.findByTestId("new-web-form"));
+    await screen.findByRole("dialog");
   },
 };
 

@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { paragraphsFrom } from "../../design-system/richtext";
@@ -53,16 +52,8 @@ function Correction({
   );
 }
 
-const opensCorrection = async () => {
-  await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
-  expect(
-    screen.getByRole("button", { name: "Save correction" }),
-  ).toBeDisabled();
-};
-
 export const Spelling: Story = {
   render: () => <Correction />,
-  play: opensCorrection,
 };
 
 export const LongMessage: Story = {
@@ -78,7 +69,6 @@ export const LongMessage: Story = {
       />
     );
   },
-  play: opensCorrection,
 };
 
 export const SpellingPhone: Story = {

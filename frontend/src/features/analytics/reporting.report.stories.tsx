@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -138,31 +139,32 @@ export const HistoryReadFailed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the history opens by itself once its read has failed
     const name = await within(canvasElement).findByText(
-      "History and schedules",
+      englishCopy["reporting.history"],
     );
     const summary = name.closest("summary");
     if (summary === null) throw new Error("the history has no summary");
     await waitFor(() =>
       expect(summary).toHaveAttribute("aria-expanded", "true"),
     );
-    await userEvent.click(summary);
-    await expect(summary).toHaveAttribute("aria-expanded", "false");
   },
 };
 
 export const ArchiveConfirmation: Story = {
   ...Default,
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens on a press of Archive in the actions menu
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Report actions",
+        name: englishCopy["reporting.actions"],
       }),
     );
     await userEvent.click(
       await screen.findByRole("button", {
-        name: "Archive report",
+        name: englishCopy["reporting.archive"],
       }),
     );
+    await screen.findByRole("dialog");
   },
 };

@@ -174,7 +174,7 @@ func TestRouteStatesRefusesAContactTheCallerCannotSee(t *testing.T) {
 func TestRouteStatesNeedsAContactBehindIt(t *testing.T) {
 	t.Parallel()
 	e := setupIntro(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:none",
 		Permissions: principal.Permissions{

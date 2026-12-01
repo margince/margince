@@ -62,7 +62,7 @@ var managerWords = struct {
 	Offer:         langcopy.Phrase{En: "Bring in your manager: %s.", De: "Holen Sie Ihre Führungskraft dazu: %s.", Vi: "Hãy mời quản lý của bạn tham gia: %s."},
 	BigDeal:       langcopy.Phrase{En: "its value is above the team's median", De: "der Wert liegt über dem Median des Teams", Vi: "giá trị cao hơn mức trung vị của nhóm"},
 	SingleContact: langcopy.Phrase{En: "only one contact is engaged", De: "nur ein Kontakt ist eingebunden", Vi: "chỉ có một liên hệ đang tham gia"},
-	Stuck:         langcopy.Phrase{En: "it is stuck in its stage", De: "er steckt in seiner Phase fest", Vi: "giao dịch đang bị kẹt ở giai đoạn hiện tại"},
+	Stuck:         langcopy.Phrase{En: "it is stuck in its stage", De: "er steckt in seiner Phase fest", Vi: "deal đang bị kẹt ở giai đoạn hiện tại"},
 }
 
 type managerReason struct {

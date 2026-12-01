@@ -83,10 +83,17 @@ func answeringHuman(stamp string, sender *ids.UUID) string {
 // was sent to. A task a user reopened after the rule closed it stays theirs.
 func answeredTaskSQL(task, sent, human string) string {
 	return task + `.kind='task' AND NOT ` + task + `.is_done AND ` + task + `.archived_at IS NULL
- AND ` + task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
- AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
-   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)
+ AND ` + mailAnswersTaskSQL(task, sent, human) + `
  AND NOT ` + reopenedAfterAnswerSQL(task)
+}
+
+// mailAnswersTaskSQL is the part of the reply rule that holds whether or not
+// the task is still open. The human holds the task and it predates the mail's
+// day. It is linked to a contact the mail was sent to.
+func mailAnswersTaskSQL(task, sent, human string) string {
+	return task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
+ AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
+   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)`
 }
 
 // reopenedAfterAnswerSQL holds whichever mail closed the task: once a user
@@ -112,14 +119,14 @@ func tasksAnsweredByTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, hum
 	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
-// answerableTaskSQL is the task side the booking and chat doors share. It is
-// an open task a user made, held by holder and made before the evidence row.
-// It is linked to a record that onRecord admits over link alias t. A task a
-// user reopened after an automatic answer stays theirs.
-func answerableTaskSQL(args *schedulingArgs, evidence, holder, onRecord string) string {
-	return `task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.created_at < ` + evidence + `.created_at
+// answerableTaskSQL is the task side the meeting and chat doors share. It is
+// an open task a user made, held by holder and made before the instant
+// madeBefore names. It is linked to a record that onRecord admits over link
+// alias t. A task a user reopened after an automatic answer stays theirs.
+func answerableTaskSQL(args *schedulingArgs, madeBefore, holder, onRecord string) string {
+	return `task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.created_at < ` + madeBefore + `
  AND task.assignee_id=` + holder + `
- AND NOT (task.source=` + args.add(systemSource) + ` AND ` + systemCapturedSQL("task", args.add(systemCapturedBy), args.add(systemCapturedByPattern)) + `)
+ AND NOT (` + systemWorkSQL("task", args.add(systemTaskSources)) + ` AND ` + systemCapturedSQL("task", args.add(systemCapturedBy), args.add(systemCapturedByPattern)) + `)
  AND EXISTS (SELECT 1 FROM activity_link t WHERE t.activity_id=task.id AND (` + onRecord + `))
  AND NOT ` + reopenedAfterAnswerSQL("task")
 }
@@ -149,6 +156,8 @@ type TaskEvidence string
 const (
 	EvidenceMail    TaskEvidence = "mail"
 	EvidenceBooking TaskEvidence = "booking"
+	// EvidenceMeeting is any other meeting with the task's contact.
+	EvidenceMeeting TaskEvidence = "meeting"
 	EvidenceChat    TaskEvidence = "chat"
 )
 
@@ -211,7 +220,7 @@ func (s *Store) RecentTaskCompletions(ctx context.Context, since time.Time, limi
 		evidence := `coalesce(trail.evidence->>` + answered + `, trail.evidence->>` + moved + `)::uuid`
 		query := `SELECT a.id, trail.id, ` + evidence + `,
     coalesce(a.subject,''), coalesce(c.full_name, lead_name.full_name, ''), trail.occurred_at, a.version, sent.occurred_at,
-    CASE sent.kind WHEN 'meeting' THEN ` + args.add(EvidenceBooking) + ` WHEN 'message' THEN ` + args.add(EvidenceChat) + ` ELSE ` + args.add(EvidenceMail) + ` END,
+    CASE sent.kind WHEN 'meeting' THEN CASE WHEN sent.captured_by=` + args.add(publicBookingActor) + ` THEN ` + args.add(EvidenceBooking) + ` ELSE ` + args.add(EvidenceMeeting) + ` END WHEN 'message' THEN ` + args.add(EvidenceChat) + ` ELSE ` + args.add(EvidenceMail) + ` END,
     trail.evidence ? ` + moved + `, coalesce((trail.evidence->>` + args.add(taskAnswerLine) + `)::int, -1), ` + storekit.TaskDueSQL("a") + `
     FROM audit_log trail JOIN activity a ON a.id=trail.entity_id
  JOIN activity sent ON sent.id=` + evidence + `

@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -83,14 +84,22 @@ function readings(over: Partial<Readings> = {}): Readings {
 }
 
 // The section's own two reads, plus the session probe every screen makes. The
-// assurance read answers 404 — "nothing has looked yet" is that endpoint's
+// assurance read answers 204. "Nothing has looked yet" is that endpoint's
 // answer rather than its failure, and it is the ordinary state of a story.
 function routes(data: Readings): RouteMap {
   return {
     ...reportingStoryRoutes(forecastEvaluation),
     "GET /me": meRoute({ report_definition: ["read"] }),
     "GET /forecast": () => jsonResponse(data),
-    "GET /forecast/assurance": () => jsonResponse({}, 404),
+    "GET /users/names": (_body, url) =>
+      jsonResponse({
+        data: url.searchParams
+          .getAll("id")
+          .map((id) => ({ id, display_name: "Alex Quinn" })),
+      }),
+    "GET /forecast/calls": () =>
+      jsonResponse({ calls: data.current_call ? [data.current_call] : [] }),
+    "GET /forecast/assurance": () => new Response(null, { status: 204 }),
     "GET /forecast/assurance/preview": () =>
       jsonResponse({
         started: false,
@@ -183,11 +192,15 @@ export const RecordingACall: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the call editor opens only on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Update forecast",
+        name: englishCopy["forecast.updateCall"],
       }),
     );
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["forecast.saveCall"],
+    });
   },
 };
 
@@ -256,6 +269,12 @@ function recipient(
     } satisfies components["schemas"]["SharedForecastView"];
     installFetchStub({
       "GET /forecast/shared/fixture": () => jsonResponse(view),
+      "GET /users/names": (_body, url) =>
+        jsonResponse({
+          data: url.searchParams
+            .getAll("id")
+            .map((id) => ({ id, display_name: "Alex Quinn" })),
+        }),
     });
     return (
       <StoryProviders>
@@ -268,6 +287,24 @@ export const LiveRecipient: Story = { render: recipient("live") };
 export const SnapshotRecipient: Story = { render: recipient("snapshot") };
 export const SnapshotRecipientBeforeTheLandingWasKept: Story = {
   render: recipient("snapshot", false),
+};
+
+export const CallHistory: Story = {
+  ...EveryDealPriced,
+  play: async ({ canvasElement }) => {
+    // state: the history opens only on a press, and fetches then
+    const summary = await within(canvasElement).findByText(
+      englishCopy["forecast.callHistory"],
+    );
+    await userEvent.click(summary);
+    await waitFor(() =>
+      expect(summary.closest("details")).toHaveAttribute("open"),
+    );
+  },
+};
+export const NoCallHistory: Story = {
+  ...NobodyHasCalled,
+  play: CallHistory.play,
 };
 export const TeamRecipient: Story = {
   render: recipient("live", true, { label: "Sales DACH" }),

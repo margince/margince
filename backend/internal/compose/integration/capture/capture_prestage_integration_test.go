@@ -40,7 +40,7 @@ type lockWatchingBlob struct {
 
 func (b *lockWatchingBlob) Put(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {
 	var held int
-	err := database.WithWorkspaceTx(b.e.Admin(), b.e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(b.e.Admin(), b.e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT count(*) FROM pg_locks
 			 WHERE locktype = 'advisory' AND granted
@@ -142,7 +142,7 @@ func TestFilesStoredForACaptureItsAuthorityRefusesAreDeleted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, err := registry.RunBackfillStep(principal.WithWorkspaceID(context.Background(), e.WS), run.ID); err == nil {
+	if _, _, _, err := registry.RunBackfillStep(context.Background(), run.ID); err == nil {
 		t.Fatal("the page captured under a role that may not capture")
 	}
 	if n := countRows(t, e, `SELECT count(*) FROM activity WHERE source_id = '`+second+`'`); n != 0 {

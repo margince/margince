@@ -3,8 +3,8 @@
 
 package compose
 
-// The one notice that leaves the product: a decision waiting on a colleague
-// who asked for that class by mail.
+// Immediate notice emails for approvals and accepted website submissions.
+// The recipient chooses whether each class reaches them by mail.
 //
 // Its own file rather than a rung in approvalnotify.go, for the reason the two
 // digests have one: writing the notice is idempotent — the table's dedupe key
@@ -31,13 +31,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/platform/mailer"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -68,15 +71,11 @@ type NotificationMailConfig struct {
 // because River persists args verbatim in a table with no workspace column and
 // no row-level security — a job names a row and the worker reads it.
 type SendNotificationEmailArgs struct {
-	Workspace ids.UUID `json:"workspace_id"`
-	NoticeID  string   `json:"notice_id"`
+	NoticeID string `json:"notice_id"`
 }
 
 // Kind is the stable job identifier River persists in river_job.
 func (SendNotificationEmailArgs) Kind() string { return "notification_email" }
-
-// WorkspaceID binds this message to its tenant (jobs.WorkspaceScoped).
-func (a SendNotificationEmailArgs) WorkspaceID() ids.UUID { return a.Workspace }
 
 // notificationMailJobAttempts is the ladder one notice's mail rides, and the
 // enqueue site owns it because api/jobs.yaml declares this kind caller-owned.
@@ -163,10 +162,7 @@ func (w *notificationMailWorker) Work(ctx context.Context, job *river.Job[SendNo
 	if err != nil {
 		return jobs.FaultContext(ctx, fmt.Errorf("notification_email: notice id: %w", err))
 	}
-	wsCtx, err := workspaceJobCtx(ctx, job.Args)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	wsCtx := ctx
 	if w.mail.Mailer == nil {
 		// No relay on THIS role, and the job ends here: nothing is claimed, so
 		// the row keeps its unspent attempt, but River does not offer a
@@ -226,7 +222,7 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 
-	seatCtx, live, scopeErr := seatContext(ctx, IdentityService(w.pool), noticeWorkspace(ctx), attempt.Recipient.UUID)
+	seatCtx, live, scopeErr := seatContext(ctx, IdentityService(w.pool), attempt.Recipient.UUID)
 	if scopeErr != nil {
 		w.recordMailFailure(ctx, attempt.Notice.ID, "recipient authority could not be read")
 		return nil
@@ -243,6 +239,39 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 		return nil
 	}
 	words := recipientMailCopy(seatCtx, w.pool)
+	if attempt.Notice.Kind == notices.KindWebsiteLead {
+		current, err := websiteNoticeStillOwned(seatCtx, w.db, attempt.Notice.Target, attempt.Recipient.UUID)
+		if err != nil {
+			w.recordMailFailure(ctx, attempt.Notice.ID, "website lead could not be read")
+			return nil
+		}
+		if !current {
+			return nil
+		}
+		if attempt.WebsiteActivityID == nil {
+			w.recordMailFailure(ctx, attempt.Notice.ID, "website notice has no accepted post")
+			return nil
+		}
+		if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
+			if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) {
+				w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
+			}
+			return nil
+		}
+		notice := attempt.Notice.InLanguage(textlang.Lang(words.Language))
+		var body emailview.Content
+		body.Heading(mailcopy.OneLine(notice.Subject))
+		body.Paragraph(mailcopy.Snippet(notice.Body, 600))
+		body.Action(words.WebsiteLeadOpen, mailcopy.Destination(w.mail.PublicBaseURL, noticeMailFragment(notice)))
+		message := body.Message(mailcopy.OneLine(notice.Subject), string(words.Language), mailcopy.Snippet(notice.Body, 160))
+		message.AppendContent(routineFooterContent(w.mail.PublicBaseURL, words))
+		bounded, cancel := context.WithTimeout(ctx, notificationMailBudget)
+		defer cancel()
+		if err := mailer.SendProduct(bounded, w.mail.Mailer, address, mailcopy.OneLine(notice.Subject), message); err != nil {
+			return w.answerRelayFailure(ctx, claimed, []approvalMailItem{{attempt: attempt}}, err, lastRung)
+		}
+		return nil
+	}
 	sent := []approvalMailItem{{attempt: attempt, facts: facts}}
 	if attempt.ApprovalID != nil {
 		sent = append(sent, w.approvalBurst(ctx, seatCtx, attempt)...)
@@ -357,6 +386,9 @@ func notificationMessage(notice notices.Notice, facts approvalMailFacts, base st
 
 // noticeMailFragment is where the message's button answers the notice.
 func noticeMailFragment(notice notices.Notice) string {
+	if notice.Kind == notices.KindWebsiteLead {
+		return mailcopy.RecordFragment(notice.Target.Type, notice.Target.ID.String())
+	}
 	if notice.Kind == notices.KindMeetingTeamRequest {
 		return mailcopy.MeetingSettingsFragment
 	}
@@ -390,14 +422,6 @@ func writeNoticeSection(body *emailview.Content, notice notices.Notice, facts ap
 	if facts.Deadline != "" {
 		body.Note(mailcopy.OneLine(facts.Deadline), emailview.Info)
 	}
-}
-
-func noticeWorkspace(ctx context.Context) ids.UUID {
-	workspace, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return ids.Nil
-	}
-	return workspace
 }
 
 func approvalMailAction(attempt notices.EmailAttempt, base string, words mailcopy.Copy) emailview.Content {

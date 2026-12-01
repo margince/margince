@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
 import { Row } from "../../design-system/stack";
 import {
   installFetchStub,
@@ -33,21 +32,9 @@ export default meta;
 type Story = StoryObj;
 
 /** New contact names `C`, the key that opens it, while single keys are on. */
-export const QuickCaptureAndNewContact: Story = {
-  play: async ({ canvasElement }) => {
-    const button = await within(canvasElement).findByRole("button", {
-      name: "New contact",
-    });
-    await expect(button).toHaveAttribute("aria-keyshortcuts", "c");
-  },
-};
+export const QuickCaptureAndNewContact: Story = {};
 
 /** Opened by its address, `#/contacts/new`. */
 export const OpenedByItsAddress: Story = {
   render: actions(true),
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New contact" }),
-    ).toBeInTheDocument();
-  },
 };

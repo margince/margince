@@ -82,7 +82,7 @@ type verdictCandidate struct {
 	prior    json.RawMessage
 }
 
-// RunWorkspace reads the due deals of the workspace bound in ctx. A spent
+// RunWorkspace reads the due deals of the installation's workspace. A spent
 // model budget ends the pass cleanly: the deals still differ the next night.
 func (p dealVerdictPass) RunWorkspace(ctx context.Context) error {
 	if p.brain == nil {
@@ -91,7 +91,7 @@ func (p dealVerdictPass) RunWorkspace(ctx context.Context) error {
 	now := p.now()
 	var due []verdictCandidate
 	night := verdictNight{at: now, lang: identity.BaseLanguageForPrompt(ctx, p.pool)}
-	err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		var err error
 		if night.today, err = installationToday(ctx, tx, now); err != nil {
 			return err

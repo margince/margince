@@ -13,7 +13,10 @@ import {
   preloadEntries,
 } from "./scripts/vite-entry-chunks.ts";
 import { buildRevision, serveMcpApps } from "./scripts/vite-inline-views.ts";
-import { thirdPartyNotices } from "./scripts/vite-licenses.ts";
+import {
+  SPA_CORE_PACKAGES,
+  thirdPartyNotices,
+} from "./scripts/vite-licenses.ts";
 import { precompress } from "./scripts/vite-precompress.ts";
 import { pwa } from "./scripts/vite-pwa.ts";
 import { screenChunks } from "./scripts/vite-screen-chunks.ts";
@@ -185,7 +188,7 @@ export default defineConfig({
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.
     svgr({ svgrOptions: { dimensions: false } }),
     serveMcpApps(),
-    thirdPartyNotices(),
+    thirdPartyNotices({ named: SPA_CORE_PACKAGES }),
     pwa({ release }),
     screenChunks(join(frontendRoot, "src", "App.screencode.ts")),
     precompress(),
@@ -390,26 +393,18 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    // The DESKTOP viewport, stated rather than inherited.
-    //
-    // A list header folds its verbs into one overflow menu at or under
-    // NARROW_MAX_WIDTH (1100, lib/viewport.ts). It asks matchMedia. jsdom ships
-    // no matchMedia, so vitest.setup.ts installed a stub that answers
-    // `matches: false` to everything. That reads as "not narrow", and every suite
-    // that checks a primary action on a list header rested on it. happy-dom
-    // ships a real matchMedia over a 1024-wide window. There the same suites saw
-    // the narrow arrangement, with the button inside the overflow menu.
-    //
-    // 1280 is a desktop, which is the arrangement those suites are about. A
-    // suite testing the folded one sets its own width; what must not happen
-    // again is the width being decided by which environment is installed.
+    // The DESKTOP viewport, stated rather than inherited from happy-dom (1024).
+    // A list header folds its verbs into one menu at or under NARROW_MAX_WIDTH
+    // (1100, lib/viewport.ts), asked through matchMedia. At 1280 that query
+    // answers false, so a suite sees the primary action on the header. A suite
+    // testing the folded header sets its own width.
     environmentOptions: { happyDOM: { width: 1280, height: 900 } },
     // Worker threads rather than child processes. Every test file still gets
-    // its own module graph and its own jsdom (isolation is unchanged — the
-    // suite has module-level state that a shared graph breaks, measured at 28
-    // failures with `isolate: false`); what a thread saves is the process spawn
-    // and the IPC per file, across six hundred files. Measured on the whole
-    // suite: 123s to 108s, same verdict on every test.
+    // its own module graph and its own test environment. The suite has
+    // module-level state that a shared graph breaks (28 failures with
+    // `isolate: false`). A
+    // thread saves the process spawn and the IPC per file: 123s to 108s on the
+    // whole suite, same verdict on every test.
     pool: "threads",
     // Derived in vitest.budget.ts, which carries the measurement and the
     // arithmetic. The short version: a test of N sequential waits may spend N
@@ -425,7 +420,8 @@ export default defineConfig({
       sequencer: CostSequencer,
       ...shuffledTests(process.env.TEST_SHUFFLE_SEED),
     },
-    // Rebinds jsdom's Web Storage over the Node ≥23 global stub — see the file.
+    // Installs Web Storage where Node ≥23's global hides the DOM's, among the
+    // suite-wide hooks; see the file.
     setupFiles: ["./vitest.setup.ts"],
     // Playwright owns e2e/ — vitest must not collect its specs
     exclude: testExclude,

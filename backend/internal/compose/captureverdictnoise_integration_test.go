@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -49,7 +48,7 @@ func TestANoiseVerdictHidesEveryMessageThatSenderWrote(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -62,7 +61,7 @@ func TestANoiseVerdictHidesEveryMessageThatSenderWrote(t *testing.T) {
 	for _, id := range []ids.UUID{first, second, third} {
 		backdateArchive(t, e, id)
 	}
-	if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 		t.Fatalf("redaction sweep: %v", err)
 	}
 	if n := countIn(t, e, `
@@ -96,10 +95,10 @@ func TestAForgedSenderCannotReachTheWorkspacesOwnCorrespondence(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
-	if err := engine.HideNoiseStragglersWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if err := engine.HideNoiseStragglersWorkspace(context.Background()); err != nil {
 		t.Fatalf("straggler sweep: %v", err)
 	}
 
@@ -114,7 +113,7 @@ func TestAForgedSenderCannotReachTheWorkspacesOwnCorrespondence(t *testing.T) {
 	// assertions below would hold whatever the scope rule did.
 	backdateArchive(t, e, forged)
 	backdateArchive(t, e, ownSent)
-	if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 		t.Fatalf("redaction sweep: %v", err)
 	}
 	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, forged); n != 1 {
@@ -130,7 +129,7 @@ func TestAForgedSenderCannotReachTheWorkspacesOwnCorrespondence(t *testing.T) {
 func seedOutboundMail(t *testing.T, e *integration.Env, to, subject string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, counterparty_email, counterparty_outbound_attested)
 			VALUES ($1, 'email', $2, 'our own words', 'outbound',
@@ -158,7 +157,7 @@ func TestRedactionCollectsMailWhoseOriginalOutlivedItsText(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -169,7 +168,7 @@ func TestRedactionCollectsMailWhoseOriginalOutlivedItsText(t *testing.T) {
 	}
 
 	backdateArchive(t, e, activityID)
-	if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+	if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 		t.Fatalf("redaction sweep: %v", err)
 	}
 	if n := rawCaptureRows(t, e, activityID); n != 0 {
@@ -196,7 +195,7 @@ func TestANoiseVerdictWithoutBulkCorroborationHidesButNeverDestroys(t *testing.T
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -209,7 +208,7 @@ func TestANoiseVerdictWithoutBulkCorroborationHidesButNeverDestroys(t *testing.T
 	// turns an uncorroborated verdict into permission to destroy.
 	backdateArchive(t, e, activityID)
 	for range 2 {
-		if err := engine.RedactNoiseWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), capture.NoiseUndoWindow, 0); err != nil {
+		if err := engine.RedactNoiseWorkspace(context.Background(), capture.NoiseUndoWindow, 0); err != nil {
 			t.Fatalf("redaction sweep: %v", err)
 		}
 	}
@@ -225,7 +224,7 @@ func TestANoiseVerdictWithoutBulkCorroborationHidesButNeverDestroys(t *testing.T
 // original — the state a non-atomic redaction would commit.
 func stripActivityContent(t *testing.T, e *integration.Env, id ids.UUID) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET subject = NULL, body = NULL, raw = NULL WHERE id = $1`, id)
 		return err
@@ -248,7 +247,7 @@ func TestANoiseVerdictCannotReachMailSentLongAfterIt(t *testing.T) {
 
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -256,7 +255,7 @@ func TestANoiseVerdictCannotReachMailSentLongAfterIt(t *testing.T) {
 	// about anything — and then the real owner writes.
 	backdateResolution(t, e, dispositionID, 30*24*time.Hour)
 	genuine := seedCapturedMail(t, e, "cfo@bigcorp.example", "re: our contract renewal")
-	if err := engine.HideNoiseStragglersWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if err := engine.HideNoiseStragglersWorkspace(context.Background()); err != nil {
 		t.Fatalf("straggler sweep: %v", err)
 	}
 
@@ -275,7 +274,7 @@ func TestANoiseVerdictCannotReachMailSentLongAfterIt(t *testing.T) {
 	stampOccurredAt(t, e, dated, 90*24*time.Hour)
 	sync := seedPendingDisposition(t, e, "cfo@bigcorp.example", "bigcorp.example", dated)
 	resolveAsNoise(t, e, sync)
-	if err := engine.HideNoiseStragglersWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if err := engine.HideNoiseStragglersWorkspace(context.Background()); err != nil {
 		t.Fatalf("straggler sweep: %v", err)
 	}
 	if n := countIn(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND archived_at IS NOT NULL`, dated); n != 1 {
@@ -292,7 +291,7 @@ func TestANoiseVerdictCannotReachMailSentLongAfterIt(t *testing.T) {
 // instead of sleeping out a seven-day wait.
 func backdateResolution(t *testing.T, e *integration.Env, id ids.UUID, by time.Duration) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty
 			   SET resolved_at = now() - $2::interval WHERE id = $1`, id, by.String())
@@ -307,7 +306,7 @@ func backdateResolution(t *testing.T, e *integration.Env, id ids.UUID, by time.D
 // a sender chooses, as opposed to when capture actually saw it.
 func stampOccurredAt(t *testing.T, e *integration.Env, id ids.UUID, ahead time.Duration) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET occurred_at = now() + $2::interval WHERE id = $1`, id, ahead.String())
 		return err
@@ -321,7 +320,7 @@ func stampOccurredAt(t *testing.T, e *integration.Env, id ids.UUID, ahead time.D
 // where the verdict itself is not what is under test.
 func resolveAsNoise(t *testing.T, e *integration.Env, id ids.UUID) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty
 			   SET status = 'noise', resolved_at = now(), next_attempt_at = NULL,
@@ -360,7 +359,7 @@ func TestABlastIsHiddenThoughItCopiesAContact(t *testing.T) {
 	dispositionID := seedPendingDisposition(t, e, "bulk@flood.example", "flood.example", blast)
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -384,7 +383,7 @@ func TestTheSendersOwnRecordStillCallsTheSweepOff(t *testing.T) {
 	dispositionID := seedPendingDisposition(t, e, "bulk@flood.example", "flood.example", mail)
 	brain := &scriptedVerdictBrain{ownerDSN: testdb.For(t).OwnerDSN, verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -398,7 +397,7 @@ func TestTheSendersOwnRecordStillCallsTheSweepOff(t *testing.T) {
 func seedContact(t *testing.T, e *integration.Env, email string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO contact (id, full_name, source, captured_by)
 			VALUES ($1, 'Someone', 'manual', 'human:x')`, id); err != nil {
@@ -419,7 +418,7 @@ func seedContact(t *testing.T, e *integration.Env, email string) ids.UUID {
 // on the message in. Both, because it is the PAIR the sweep now reads.
 func fileUnderAs(t *testing.T, e *integration.Env, activity, contact ids.UUID, role string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO activity_link (activity_id, entity_type, contact_id)
 			VALUES ($1, 'contact', $2)`, activity, contact); err != nil {
@@ -478,7 +477,7 @@ func TestAnOwnerDecidingDuringTheModelCallIsNotOverruled(t *testing.T) {
 		seedSenderOverride(t, e, e.Rep1, "dana.olsen@partner.example", capture.OverrideBusiness)
 	}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -530,7 +529,7 @@ func TestAnOwnerDecidingDuringTheModelCallIsNotOverruled(t *testing.T) {
 func TestASenderDecisionAndItsReaderSerializeOnOneKey(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 
 	held := make(chan struct{})
 	release := make(chan struct{})
@@ -538,7 +537,7 @@ func TestASenderDecisionAndItsReaderSerializeOnOneKey(t *testing.T) {
 
 	// One transaction takes the decision's lock and holds it open.
 	go func() {
-		done <- database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		done <- database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			if _, err := capture.OverrideForTx(ctx, tx, e.Rep1, "dana.olsen@partner.example"); err != nil {
 				return err
 			}
@@ -553,7 +552,7 @@ func TestASenderDecisionAndItsReaderSerializeOnOneKey(t *testing.T) {
 	// blocking lock does without waiting for the answer, so the assertion is
 	// "the key is held", not "this call was slow".
 	var free bool
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))`,
 			"capture_sender_override_write", e.Rep1.String()+":dana.olsen@partner.example").Scan(&free)
 	}); err != nil {
@@ -572,7 +571,7 @@ func TestASenderDecisionAndItsReaderSerializeOnOneKey(t *testing.T) {
 
 	// And it is released on commit, so this serializes writers rather than
 	// wedging them.
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))`,
 			"capture_sender_override_write", e.Rep1.String()+":dana.olsen@partner.example").Scan(&free)
 	}); err != nil {

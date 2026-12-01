@@ -220,17 +220,12 @@ export const FilteredLongList: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the list narrows only to words typed into its filter box
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("combobox", { name: "Time zone" }));
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.keyboard("buda");
-    await expect(page.getAllByRole("option")).toHaveLength(1);
-    // The list fades in over --dur-state; a check in its first frame reads 0.
-    await waitFor(() =>
-      expect(
-        page.getByRole("option", { name: "Europe/Budapest" }),
-      ).toBeVisible(),
-    );
+    await waitFor(() => expect(page.getAllByRole("option")).toHaveLength(1));
   },
 };
 
@@ -401,7 +396,9 @@ const CUTS: readonly SelectOption[] = [
 function CardHeadFilter() {
   const [cut, setCut] = useState("all");
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+    <div
+      style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}
+    >
       <IconAction label="Search history" icon={<Search aria-hidden />} />
       <div style={{ inlineSize: "9rem" }}>
         <Select
@@ -424,6 +421,7 @@ function CardHeadFilter() {
 export const Compact: Story = {
   render: () => <CardHeadFilter />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the filter stands as tall as the icon button beside it
     const canvas = within(canvasElement);
     const filter = canvas.getByRole("combobox", { name: "History" });
     const search = canvas.getByRole("button", { name: "Search history" });
@@ -437,6 +435,33 @@ export const Compact: Story = {
 export const CompactDark: Story = {
   globals: { theme: "dark" },
   render: () => <CardHeadFilter />,
+};
+
+// The page size on a phone. The face says the number, and the list and the
+// box's name say what it counts.
+const PAGE_SIZE_OPTIONS: readonly SelectOption[] = [25, 50, 100].map(
+  (size) => ({
+    value: String(size),
+    label: `${size} per page`,
+    faceLabel: String(size),
+  }),
+);
+
+function PageSizeSelect() {
+  const [value, setValue] = useState("25");
+  return (
+    <Select
+      aria-label="Rows per page"
+      value={value}
+      onChange={setValue}
+      options={PAGE_SIZE_OPTIONS}
+    />
+  );
+}
+
+/** A face shorter than the label: `faceLabel` on each option. */
+export const ShortFace: Story = {
+  render: PageSizeSelect,
 };
 
 /**

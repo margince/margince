@@ -5,11 +5,6 @@
 
 package compose
 
-// A registered count or breakdown meets the report engine. The kind's read
-// right admits it. A field mask excludes rows and says so. The group floor
-// withholds the smallest groups and the total. A multi-select custom field
-// splits a core population without counting a record twice.
-
 import (
 	"context"
 	"encoding/json"
@@ -23,11 +18,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/analyticsquery"
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/reportfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -302,5 +300,89 @@ func TestOneReportThatCannotRunLeavesTheOthersOnTheDirectory(t *testing.T) {
 	}
 	if strings.Contains(rec.Body.String(), "ext_brokendemo_gone") {
 		t.Errorf("the answer names the failing table: %s", rec.Body.String())
+	}
+}
+
+// registerVisitKind declares the visit kind a deal's record field may name, in
+// the process-wide registry that field's options are checked against.
+func registerVisitKind(t *testing.T) {
+	recordkinds.Register("reportdemo", []extension.RecordKindDeclaration{{
+		Kind: "visit", DisplayName: "Visit", Table: reportDemoTable,
+		Fields:     []extension.RecordKindField{{Name: "code", Label: "Code"}, {Name: "site", Label: "Site"}, {Name: "tier", Label: "Tier"}},
+		NaturalKey: []string{"code"},
+	}})
+	t.Cleanup(recordkinds.Reset)
+}
+
+type joinedVisitReport struct {
+	reportfixture.Fixture
+	report registeredReport
+}
+
+func prepareJoinedVisitReport(t *testing.T) joinedVisitReport {
+	t.Helper()
+	f := reportfixture.Prepare(t, registerVisitKind)
+	return joinedVisitReport{Fixture: f, report: registeredReport{name: "ext:reportdemo:joined", unit: "reportdemo", kind: extReportBreakdown, population: "pipeline-current", by: *f.Field.ColumnName + ".site"}}
+}
+
+func (f joinedVisitReport) run(ctx context.Context, t *testing.T, floor analyticsquery.Floor) extensionReportAnswer {
+	t.Helper()
+	answer, ok, err := newReportEngine(f.E.Pool).runRegistered(ctx, f.report, floor)
+	if err != nil || !ok {
+		t.Fatalf("joined report: offered=%v err=%v", ok, err)
+	}
+	return answer
+}
+
+//testdb:serial registers into a process-wide record-kind registry
+func TestAJoinedReportKeepsBothRowScopesAndOneDealPerRow(t *testing.T) {
+	f := prepareJoinedVisitReport(t)
+	for _, c := range []struct {
+		scope        principal.RowScope
+		north, south int
+	}{{principal.RowScopeOwn, 6, 0}, {principal.RowScopeTeam, 7, 2}, {principal.RowScopeAll, 8, 2}} {
+		answer := f.run(f.Reader(c.scope), t, analyticsquery.Floor(1))
+		counts := map[string]int{}
+		for _, g := range answer.Groups {
+			counts[fmt.Sprint(g.Key)] = g.Count
+		}
+		if counts["north"] != c.north || counts["south"] != c.south || counts["archived"] != 0 {
+			t.Fatalf("scope %s counts=%v", c.scope, counts)
+		}
+	}
+}
+
+//testdb:serial registers into a process-wide record-kind registry
+func TestAJoinedReportNeedsBothOptInsAndTheKindsReadRight(t *testing.T) {
+	f := prepareJoinedVisitReport(t)
+	denied := f.E.As(f.E.Rep1, nil, principal.Permissions{Objects: map[string]principal.ObjectGrant{"deal": {Read: true}}, RowScope: principal.RowScopeAll})
+	if _, _, err := newReportEngine(f.E.Pool).runRegistered(denied, f.report, analyticsquery.Floor(1)); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("missing kind read: %v", err)
+	}
+	no := false
+	if _, err := f.Catalog.Update(f.E.As(f.E.Rep1, nil, integration.CustomFieldAdminPerms), ids.UUID(f.Field.Id), customfields.FieldPatch{Reportable: &no}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := newReportEngine(f.E.Pool).runRegistered(f.E.Admin(), f.report, analyticsquery.Floor(1)); err != nil || ok {
+		t.Fatalf("unreportable picker: offered=%v err=%v", ok, err)
+	}
+}
+
+//testdb:serial registers into a process-wide record-kind registry
+func TestAJoinedReportKeepsTheFloorAndExtensionFieldMasks(t *testing.T) {
+	f := prepareJoinedVisitReport(t)
+	answer := f.run(f.Reader(principal.RowScopeAll), t, analyticsquery.DefaultFloor)
+	if !answer.Withheld || answer.Total != nil {
+		t.Fatal("a small joined group disclosed its total")
+	}
+	masked := f.E.As(f.E.Rep1, nil, principal.Permissions{Objects: map[string]principal.ObjectGrant{"deal": {Read: true}, reportDemoObject: {Read: true}, "installation_settings": {Read: true}}, RowScope: principal.RowScopeOwn, FieldMasks: []principal.FieldMask{{Object: reportDemoObject, Field: "site", Condition: principal.MaskAlways}}})
+	answer = f.run(masked, t, analyticsquery.Floor(1))
+	for _, g := range answer.Groups {
+		if g.Key != nil {
+			t.Fatalf("masked kind value escaped: %+v", g)
+		}
+	}
+	if answer.ExcludedByPermission == nil || *answer.ExcludedByPermission != 6 {
+		t.Fatalf("masked joined rows=%v, want 6", answer.ExcludedByPermission)
 	}
 }

@@ -47,7 +47,7 @@ func declareIdentity(t *testing.T, e *integration.SearchEnv, user ids.UUID, kind
 
 // seatContext is one human seat, which is all declaring your own address takes.
 func seatContext(e *integration.SearchEnv, user ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -227,7 +227,7 @@ func TestTheAuditTrailNamesNoDeclaredAddress(t *testing.T) {
 	}
 
 	var images int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT count(*) FROM audit_log
 			 WHERE coalesce(before::text, '') || coalesce(after::text, '') LIKE '%' || $1 || '%'`,
@@ -397,7 +397,7 @@ func TestAClaimSettlesNoColleaguesOpenQuestion(t *testing.T) {
 	env.sync(t, email(ownerAlias, "Lars Private", captureOwner, "pend2@private.example", ""))
 	// Re-own the pending row to a colleague, which is the state two connected
 	// mailboxes reach when both hear from the same sender.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE capture_pending_counterparty SET owner_id = $1 WHERE email = $2`, e.Rep3, ownerAlias)
 		return err
@@ -430,7 +430,7 @@ func TestTheSeatsLoginAddressIsNeverACounterparty(t *testing.T) {
 
 	// The seat's login address, which the harness sets and no fixture declares.
 	var login string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT email FROM app_user WHERE id = $1`, e.Rep1).Scan(&login)
 	}); err != nil {

@@ -44,6 +44,8 @@ import (
 // record (datasource.RecordType) never names an activity, while a thing
 // hung OFF an object (datasource.EntityType) can.
 var enumBindings = map[string]struct{ pkgDir, typeName string }{
+	"contact.salutation":     {"internal/contracts", "Salutation"},
+	"lead.salutation":        {"internal/contracts", "Salutation"},
 	"activity.capture_label": {"internal/contracts", "ActivityCaptureLabel"},
 	// Which check the ingress grammar refused a record on. The core writes the
 	// class and the column holds the vocabulary, so a class Go learned and the
@@ -73,8 +75,16 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"tag.color": {"internal/contracts", "TagColor"},
 	// A chat link's level and state are served as they are stored, so the
 	// contract's enums and the CHECKs are one vocabulary.
-	"chat_link.verbosity": {"internal/contracts", "ChannelVerbosity"},
-	"chat_link.status":    {"internal/contracts", "ChannelLinkStatus"},
+	"chat_link.message_detail":      {"internal/contracts", "ChannelMessageDetail"},
+	"chat_service.provider":         {"internal/contracts", "MessengerProvider"},
+	"chat_link.provider":            {"internal/contracts", "MessengerProvider"},
+	"chat_member_grant.provider":    {"internal/contracts", "MessengerProvider"},
+	"chat_member_grant.status":      {"internal/modules/chatlinks", "MemberGrantStatus"},
+	"chat_member_room.record_type":  {"internal/contracts", "ChannelLinkRecordType"},
+	"chat_send_attempt.record_type": {"internal/contracts", "ChannelLinkRecordType"},
+	"chat_send_attempt.state":       {"internal/contracts", "MessengerAttemptState"},
+	"chat_link.verbosity":           {"internal/contracts", "ChannelVerbosity"},
+	"chat_link.status":              {"internal/contracts", "ChannelLinkStatus"},
 	// Where a saved draft was opened. The wire enum is what the composer sends,
 	// so a value the contract admits and the CHECK refuses would be a save that
 	// fails with a constraint error instead of a validation answer.
@@ -84,7 +94,9 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"mail_draft.communication_context": {"internal/contracts", "CommunicationContext"},
 	// How to read an activity's time. A precision the contract admits and the
 	// CHECK refuses would be a 500 on a valid create.
-	"activity.occurred_precision": {"internal/contracts", "OccurredPrecision"},
+	"activity.occurred_precision":           {"internal/contracts", "OccurredPrecision"},
+	"graph_contact_edge.last_precision":     {"internal/contracts", "OccurredPrecision"},
+	"graph_interaction_edge.last_precision": {"internal/contracts", "OccurredPrecision"},
 
 	// What an approval names as its target, and what acquisition evidence cites.
 	// An approval's CHECK also admits a unit's own table, which extensionArm sets
@@ -110,7 +122,7 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"record_link.from_type":                {"internal/contracts", "LinkedRecordType"},
 	"record_link.to_type":                  {"internal/contracts", "LinkedRecordType"},
 
-	"attachment.entity_type":       {"internal/shared/ports/datasource", "EntityType"},
+	"attachment.entity_type":       {"internal/contracts", "AttachmentEntityType"},
 	"embedding.entity_type":        {"internal/shared/ports/datasource", "EntityType"},
 	"field_provenance.object_type": {"internal/shared/ports/datasource", "EntityType"},
 	// NOT EntityType, and this is the one binding where the difference is the
@@ -193,7 +205,6 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"ai_feedback.verdict":                          {"internal/contracts", "AIFeedbackInputVerdict"},
 	"analytics_share.kind":                         {"internal/contracts", "ForecastShareKind"},
 	"analytics_share.scope_kind":                   {"internal/contracts", "ForecastCallScopeKind"},
-	"app_user.locale":                              {"internal/contracts", "SaveMyLocaleRequestLocale"},
 	"app_user.morning_brief_delivery":              {"internal/contracts", "BriefDeliveryMorningBriefDelivery"},
 	"app_user.routine_mail_scope":                  {"internal/contracts", "BriefDeliveryRoutineMailScope"},
 	"app_user.seat_type":                           {"internal/shared/kernel/principal", "SeatType"},
@@ -244,6 +255,7 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"company.source":                               {"internal/shared/kernel/provenance", "RecordSource"},
 	"contact.source":                               {"internal/shared/kernel/provenance", "RecordSource"},
 	"deal.source":                                  {"internal/shared/kernel/provenance", "RecordSource"},
+	"activity.source":                              {"internal/shared/kernel/provenance", "RecordSource"},
 	"lead.source":                                  {"internal/shared/kernel/provenance", "RecordSource"},
 	"offer.source":                                 {"internal/shared/kernel/provenance", "RecordSource"},
 	"project.source":                               {"internal/shared/kernel/provenance", "RecordSource"},

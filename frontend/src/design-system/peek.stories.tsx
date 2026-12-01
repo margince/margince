@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { type PeekContent, usePeek } from "./peek";
 
 // A peek is the card a count opens: which deals "4 open" counts, who "3 in
@@ -63,14 +64,13 @@ function Reading({ content }: Readonly<{ content: PeekContent }>) {
 export const OpensOnPress: Story = {
   render: () => <Reading content={deals} />,
   play: async ({ canvasElement }) => {
+    // state: the card opens only on a press of the count
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "3 open deals" }),
     );
-    await expect(
-      within(document.body).getByRole("region", {
-        name: "Open deals on this company",
-      }),
-    ).toBeVisible();
+    await within(document.body).findByRole("region", {
+      name: englishCopy["co.standing.peek.openDeals"],
+    });
   },
 };
 

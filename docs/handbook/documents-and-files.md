@@ -218,7 +218,7 @@ Also called: delete an attachment, remove a document.
 ### How do I edit or delete a document I uploaded?
 To change or remove an uploaded document in Margince, open the **⋯** menu on its tile or row in **Documents**. This works on a contact, a company and a deal. Choose **Edit** or **Delete**. The menu is missing when you may not edit the record. It is also missing on a file that came with an email or chat message, because that file belongs to its message.
 - **Edit**: opens a small dialog for **Title**, **Category** and **State** (**Draft**, **Current**, **Final** or **Superseded**). Only the fields you change are saved. On a company's library, a **Superseded** document leaves the list until you choose **Show superseded**. On a contact or a deal it stays in the list and is marked as superseded.
-- **Delete**: asks first and names the file. The file leaves every Documents list that showed it. A saved link to it then opens a page that says "This file was deleted or you no longer have access."
+- **Delete**: asks first and names the file. The file leaves every Documents list that showed it. A saved link to it then opens a page that says "This file was deleted or is no longer accessible."
 Also called: rename a document, change a document's category, mark a document superseded, remove a wrong upload.
 
 ## Document sets — asking your documents questions
@@ -310,10 +310,17 @@ to how text is indexed. Then it says "Reindexing this set", and that no data was
 lost. A question asked while that runs gets the answer that the set is not ready,
 and is not answered from part of the set.
 
-### Removing things from a document set
+### Changing or removing a document set
 
-**Archive set**, in the set's **…** (**Actions**) menu: "Archive {name}? The set and its
-documents are no longer searchable. Nothing is deleted."
+**Edit set**, in the set's **…** (**Actions**) menu, changes its **Name**, **Description** and
+**What this set covers**. Click **Save**. A set that ships with Margince can be edited too.
+
+**Archive set**, in the same menu: "Archive {name}? The set and its documents are no longer
+searchable. Nothing is deleted, and Show archived sets brings it back."
+
+To bring an archived set back, turn on **Show archived sets** in the **Document sets** head. Only
+a role that may archive sets sees it. The archived set shows the **Archived** badge. Choose
+**Restore set** in its **…** menu. Its documents are searchable again. A set that was the one **Ask your documents** opens on stays an ordinary set.
 
 **Delete**, in a document's **…** (**Actions**) menu: "Delete {name}? The file, its extracted
 text and its search index are permanently deleted."

@@ -55,7 +55,7 @@ func setupLinks(t *testing.T) *linkEnv {
 		owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), other: ids.NewV7(),
 		deal: ids.NewV7(), renewal: ids.NewV7(), company: ids.NewV7(), theirs: ids.NewV7(),
 	}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	for _, u := range []ids.UUID{e.rep, e.other} {
 		e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`, u, "rep-"+u.String()+"@links.test")
 	}
@@ -103,7 +103,7 @@ func (e *linkEnv) seat(user ids.UUID, all bool, grants map[string]principal.Obje
 	if all {
 		rowScope = principal.RowScopeAll
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		Permissions: principal.Permissions{RoleKeys: []string{"rep"}, Objects: grants, RowScope: rowScope},

@@ -78,7 +78,11 @@ func seedSeat(ctx context.Context, t *testing.T, db *database.DB, email, status 
 func TestAColleaguesCopiedMailIsOurMailToTheCustomer(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	colleague := seedSeat(ctx, t, db, "sam@acme.com", "invited")
 
@@ -119,7 +123,11 @@ func TestAColleaguesCopiedMailIsOurMailToTheCustomer(t *testing.T) {
 func TestAColleaguesLoginInEitherSpellingIsTheSender(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com", "bücher.example")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	colleague := seedSeat(ctx, t, db, "sam@bücher.example", "invited")
 	copied := colleagueCopy("colleague-idna", "Sam@xn--bcher-kva.example")
@@ -139,7 +147,11 @@ func TestAColleaguesLoginInEitherSpellingIsTheSender(t *testing.T) {
 func TestOnlyALiveSeatsAddressIsAColleague(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	gone := seedSeat(ctx, t, db, "gone@acme.com", "deactivated")
 	if err := db.Tx(ctx, func(tx pgx.Tx) error {
@@ -167,7 +179,11 @@ func TestOnlyALiveSeatsAddressIsAColleague(t *testing.T) {
 func TestAColleaguesCoAuthorIsNotTheCustomer(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	seedSeat(ctx, t, db, "sam@acme.com", "invited")
 	rec := colleagueCopy("co-authored-1", "sam@acme.com")
@@ -188,7 +204,11 @@ func TestAColleaguesCoAuthorIsNotTheCustomer(t *testing.T) {
 func TestAColleaguesMailToAListIsStillOurs(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	seedSeat(ctx, t, db, "sam@acme.com", "invited")
 	rec := colleagueCopy("list-1", "sam@acme.com")
@@ -213,7 +233,11 @@ func TestAColleaguesMailToAListIsStillOurs(t *testing.T) {
 func TestAnUnauthenticatedColleagueIsNotTrusted(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	seedSeat(ctx, t, db, "sam@acme.com", "invited")
 
@@ -243,7 +267,11 @@ func TestAnUnauthenticatedColleagueIsNotTrusted(t *testing.T) {
 func TestAColleaguesInvitationIsCreditedToTheColleague(t *testing.T) {
 	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
-	ws, _ := principal.WorkspaceID(ctx)
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatalf("the installation has no workspace: %v", err)
+	}
+	ws := company.UUID
 	seat := seedSeat(ctx, t, db, "rep@acme.com", "active")
 	colleague := seedSeat(ctx, t, db, "sam@acme.com", "invited")
 	rec := colleagueCopy("invite-1", "sam@acme.com")

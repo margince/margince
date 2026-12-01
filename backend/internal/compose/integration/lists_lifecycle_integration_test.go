@@ -44,7 +44,7 @@ func TestAListsSettingsChangeOnlyWhereTheyCanHold(t *testing.T) {
 	e.DescribeCompany(t)
 	mustCall(t, e, "POST", "/v1/teams", AnyMap{"name": "List Desk"}, http.StatusCreated, &team)
 	mustCall(t, e, "POST", "/v1/users", AnyMap{
-		"email": "steward-" + ids.NewV7().String()[:8] + "@lists.test", "display_name": "Steward", "role": "rep",
+		"email": "steward-" + ids.NewV7().String()[24:] + "@lists.test", "display_name": "Steward", "role": "rep",
 	}, http.StatusCreated, &colleague)
 
 	var teamed listSettingsWire

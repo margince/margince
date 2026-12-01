@@ -1,6 +1,11 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/mail frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go -->
+<!-- describes: frontend/src/features/mail frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go backend/internal/compose/bounceresend backend/internal/platform/mailresend backend/internal/modules/comms/resend.go frontend/src/features/worklist/worklist.acknowledge.tsx -->
 # Writing and sending mail
+
+### How does a draft address a contact?
+A draft in **Formal** uses the contact's saved **Salutation**. In English, **Mr** gives “Dear Mr Smith,” and **Ms** gives “Dear Ms Smith,”. In German, the same choices give “Sehr geehrter Herr Smith,” and “Sehr geehrte Frau Smith,”.
+
+**No gendered salutation** and **Not set** keep a greeting with the full name. A draft in **Familiar** uses the first name. Margince never chooses this field from a name or an email signature.
 
 ### How do I send an email to a contact?
 To send an email to a contact in Margince, open the contact's page and choose **Email** in its header. Fill in the composer and press **Send**.
@@ -50,22 +55,18 @@ The composer in Margince does not send until four things are filled in, and name
 - "Enter a message before sending.": the **Body** is empty.
 - "Select the reason for contact.": you picked no **Reason for contact**. A reply to their own message needs none.
 
-A channel reply, such as Telegram, has no subject, so Margince checks only the body and the reason.
-Also called: validation error, why is Send not working.
+A channel reply, such as Telegram, has no subject, so Margince checks only the body and the reason. Also called: validation error, why is Send not working.
 
 ### Can I use an email template?
 Margince has no email templates, snippets or canned replies in the composer. To start from something ready, press **Draft email**, which drafts in your own writing voice. Margince also keeps what you type as a draft, so you can come back to it. Only you can open your draft. If you leave and an admin hands over your work, your drafts go to the colleague who takes over. Margince adds your **Email signature** for you.
 
-Offer templates are a different thing: they shape an offer, not an email. See [Offers and the rate card](offers-and-products.md).
-Also called: canned response, saved reply, mail template, snippet.
+Offer templates are a different thing: they shape an offer, not an email. See [Offers and the rate card](offers-and-products.md). Also called: canned response, saved reply, mail template, snippet.
 
 ## The composer
 
-You reach the Margince composer from a contact, a company, a deal, a lead, or
-the reply action on any message.
+You reach the Margince composer from a contact, a company, a deal, a lead, or the reply action on any message.
 
-The composer opens as a window at the bottom of the page, so the page stays in view
-behind it. It stays open when you go to another page. Fold it to its title bar
+The composer opens as a window at the bottom of the page, so the page stays in view behind it. It stays open when you go to another page. Fold it to its title bar
 with **Minimize**, make it larger with **Expand**, or drag its top or left
 side. Drag its title bar to slide it left or right. On a phone it fills the
 screen.
@@ -95,13 +96,12 @@ To attach a file to an email in Margince, press **Attach** beside the text forma
 2. Pick a file under **Attach from this record**, or use **Upload file** ("Drop a file here, or choose one"). Press a file again to take it off.
 3. The file shows under the text; take it out with its **Remove** button.
 
-**Attach from this record** shows the 25 newest files filed on the record. **Upload
-file** first files the upload on the record, then attaches it, so the history
-keeps every file you sent. A file the record already holds is not filed a second
-time: the upload attaches the one that is there.
+**Attach from this record** shows the 25 newest files filed on the record. **Upload file** first
+files the upload on the record, then attaches it, so the history keeps every file you sent. A file
+the record already holds is not filed a second time: the upload attaches the one that is there.
 
-One message carries at most 10 files. With 10 attached, **Upload file** is off,
-and the composer asks you to send the rest in a second message. A reply does not offer back the files that came in
+One message carries at most 10 files. With 10 attached, **Upload file** is off, and the composer
+asks you to send the rest in a second message. A reply does not offer back the files that came in
 with the message you answer.
 Also called: add an attachment, send a document, attach a PDF.
 
@@ -140,7 +140,7 @@ A saved draft also keeps the deal and project you chose. Margince checks that yo
 
 ### The rewrites
 
-The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
+The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
 
 If you added a link or a format, or the message is too long, the rewrites are greyed out and the line says why.
 
@@ -249,45 +249,45 @@ To schedule an email in Margince, open the arrow beside **Send** (**Other ways t
 You see "Email scheduled. It has not been sent yet." with a link to **Scheduled messages**. The dialog says what happens next:
 
 > The email is sent at the selected time, and the consent and mailbox checks run
-> again then. Until then it can be moved or canceled from Scheduled messages.
+> again then. Until then it can be moved or deleted from Scheduled messages.
+
+Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
 Also called: send later, delayed send, timed email.
 
-### How do I cancel or reschedule a scheduled email?
-To cancel or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Withdraw** on the message.
-1. Press the clock, **Scheduled messages**. Its number counts waiting and held messages, and it changes colour when one is held.
-2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day, type a time and press **Move message**. A toast offers **Undo**. Reschedule changes only the time.
-3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Schedule send** to replace it. The old message is withdrawn once the new one is accepted. A reply stays in its thread. A message sent for a marketing purpose has no **Edit**; withdraw it and write it again.
-4. To cancel it, press **Withdraw**, then **Withdraw message** in "Withdraw this message?".
-Also called: unschedule, delete a scheduled email, change send time.
+### How do I delete or reschedule a scheduled email?
+To delete or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Delete** on the message.
+1. Press the clock, **Scheduled messages**. Its number counts waiting messages and those that need attention, and it changes colour when one needs attention.
+2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
+3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
+4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
+Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
 The **Scheduled messages** page lists the messages you set for later. Only you can see them.
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
 The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
-Waiting messages sit on a timeline, one block for each day. A line above them
-counts down to the next one. **All**, **Held** and **Today** narrow the list.
-Held messages come first, under **Held for your action**. Messages already sent
-or withdrawn wait behind **Sent or withdrawn**.
+Three tabs split the page. The number on each tab is the number of rows under it.
+- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
+- **Needs attention** holds held messages and failed deliveries, with the reason.
+- **History** holds sent and deleted messages, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 
-**Reschedule** changes the time only. Margince checked the text itself, so to
-change the text, press **Edit**. A message without **Edit** has to be withdrawn
-and written again. **Withdraw** warns
-that the message will not be sent, nothing reaches the timeline, and sending it
-later means writing it again.
+**Reschedule** changes the time only. Margince checked the text itself, so to change the text, press **Edit**. A message without **Edit** has to be deleted and written again. **Delete** warns that the message will not be sent, nothing reaches the timeline, and sending it later means writing it again.
 
 ### Held
 
-A scheduled message is **Held** when a check refused it, or when a recipient answered first. The
+A scheduled message is **Held** (under **Needs attention**) when a check refused it, or when a recipient answered first. The
 reason says which, and what to do:
 
 - **A recipient withdrew their consent** after you set the send.
 - **A recipient stopped marketing** after you scheduled a marketing message. It is held at once.
 - **New mail came in from a recipient** after you scheduled a deal follow-up or a quote. Read it first.
 - **Your seat or mailbox changed**, so it cannot be sent as you.
-- **Its send time passed** while the system was not running, and it is now too late to send. Reschedule or withdraw it.
+- **Its send time passed** while the system was not running, and it is now too late to send. Reschedule or delete it.
 - **The send job ran out of attempts.** Reschedule it to try again.
 - **A check blocked it when it was due.** Nothing was sent. This includes a "Send anyway" approval that no longer matches the message because the recipients, the wording or the checks changed. Open the review and approve the message again.
+
+Rescheduling a held message only runs the same check again. The problem the row names still needs fixing, or the message is held again.
 
 When a check blocked a held message and you may still send it, the row offers **Send with a recorded exception**. The dialog asks when to send. **Send now** sends it at once. **At a later time** records your decision now and keeps the message waiting for the date and time you pick. The checks run again then, and your decision is used once.
 
@@ -336,7 +336,7 @@ Also called: double opt-in, consent request, GDPR confirmation.
 Mail from the contact does not create an Article 14 task. If a duty is still owed, open **Privacy notice owed** on your Worklist (**Home**, then **Show Worklist**) and press **Send privacy notice**.
 1. Open the **Privacy notice owed** item.
 2. Press **Send privacy notice**, or **Ask them to confirm their details**, which tells them too.
-3. If they already know, or the law lets you skip it, press **End the duty…** and record why.
+3. If they already know, or the law lets you skip it, press **Close without sending…** and record why.
 
 Before it goes, Margince shows you the notice and lets you pick its language, as it does for the confirmation request. The notice goes to the contact's own recorded address. If it comes back, the duty is owed again.
 Also called: GDPR Art. 14 notice, disclosure duty, information obligation.
@@ -352,8 +352,20 @@ If the details come from the contact, the review ends. Data from someone else ma
 ### Why does Margince say "this installation cannot send mail"?
 "Not sent: this installation cannot send mail" means your installation has no server set up to send its own mail. So the privacy notice or confirmation link was not sent, and the duty stays open.
 
-This mail never goes through your connected mailbox. It carries a private link to the contact's own record, which must not sit in your sent mail. Ask your administrator to set up the installation's own mail. Until then, tell the contact another way and press **End the duty…**.
+This mail never goes through your connected mailbox. It carries a private link to the contact's own record, which must not sit in your sent mail. Ask your administrator to set up the installation's own mail. Until then, tell the contact another way and press **Close without sending…**.
 Also called: privacy notice not sent, cannot send notice.
+
+### What do I do when an email comes back?
+An email that did not arrive shows on your Worklist under its subject. The row names the address that refused it and the reason. Open the contact to fix the address yourself, or press **Send again** on the row.
+
+1. Press **Send again** on the returned email's row.
+2. Type the corrected address and press **Save**.
+3. Margince replaces the address that refused the email on the contact, and sends the same email to the new one.
+
+The email is the one you wrote, with the same subject, text, files and copies. It is filed under the same records and sent for the same reason, so the consent check asks the same question about the new address. If the contact has since withdrawn consent or asked you to stop, the email is refused and the row says why. The contact keeps the address it had before.
+
+An email can be sent again once. If the corrected address also refuses it, the row offers **Open** only: fix the address on the contact. **Send again** is not offered for emails sent before Margince kept the text you wrote, nor for emails that someone else or an agent sent. Only a colleague can press it, never an agent.
+Also called: resend an email, fix a wrong address, email did not arrive.
 
 ### Which mailbox does Margince send from?
 Mail you write in Margince goes out from your own connected mailbox, so the contact sees your address.

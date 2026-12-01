@@ -27,10 +27,10 @@ func seedHandoff(s sweepSeed) string {
 		s.t.Fatal(err)
 	}
 	var workspace ids.UUID
-	if err := s.e.Owner.QueryRow(s.t.Context(), `SELECT id FROM workspace`).Scan(&workspace); err != nil {
+	if err := s.e.Owner.QueryRow(s.t.Context(), `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&workspace); err != nil {
 		s.t.Fatal(err)
 	}
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(s.t.Context(), workspace), ids.NewV7())
+	ctx := principal.WithCorrelationID(s.t.Context(), ids.NewV7())
 	db := database.BindTo(s.e.Pool, ids.From[ids.WorkspaceKind](workspace))
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
 		members, err := identity.MemberPrincipalsTx(ctx, tx, identity.RbacObjects{}, []ids.UUID{actor})

@@ -134,9 +134,9 @@ func decodeJSONObject(raw json.RawMessage) (map[string]any, error) {
 
 func (s *Service) stageOrJoinPendingInTx(ctx context.Context, tx pgx.Tx, in StageInput) (ids.ApprovalID, error) {
 	var id ids.ApprovalID
-	wsID, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return ids.ApprovalID{}, errors.New("crmapprovals: no workspace bound to context")
+	wsID, err := storekit.Workspace(ctx, tx)
+	if err != nil {
+		return ids.ApprovalID{}, fmt.Errorf("crmapprovals: staging needs a live company: %w", err)
 	}
 	stager, ok := principal.Actor(ctx)
 	if !ok {
@@ -165,7 +165,7 @@ func (s *Service) stageOrJoinPendingInTx(ctx context.Context, tx pgx.Tx, in Stag
 	// member's proposal is invisible to them and undecidable by them, for a
 	// kind whose own gate says a row belongs to one contact.
 	joinArgs := []any{in.Kind, nullUUID(in.TargetID), in.DiffHash}
-	err := tx.QueryRow(ctx, `SELECT id FROM approval
+	err = tx.QueryRow(ctx, `SELECT id FROM approval
 			WHERE kind = $1 AND target_entity_id IS NOT DISTINCT FROM $2 AND diff_hash = $3
 			  AND status = 'pending' AND expires_at > now()`+
 		subjectScope(in, stager, &joinArgs)+`
@@ -296,6 +296,9 @@ func (s *Service) supersedePendingInTx(ctx context.Context, tx pgx.Tx, in StageI
 		  WHERE id = ANY($1)`,
 		superseded); err != nil {
 		return fmt.Errorf("supersede pending approvals: %w", err)
+	}
+	if err := clearExpiredCards(ctx, tx, superseded); err != nil {
+		return err
 	}
 	for _, old := range superseded {
 		if _, err := storekit.AuditWithEvidence(ctx, tx, "update", entityApproval, old,
@@ -432,13 +435,13 @@ func (s *Service) insertProposalInTx(ctx context.Context, tx pgx.Tx, in StageInp
 	auditID, err := storekit.AuditWithEvidence(ctx, tx, "create", entityApproval, id.UUID,
 		nil,
 		map[string]any{approvalKeyStatus: StatusPending},
-		map[string]any{approvalKeyKind: in.Kind, "summary": in.Summary, "diff_hash": in.DiffHash})
+		createdEvidence(in))
 	if err != nil {
 		return ids.ApprovalID{}, err
 	}
 	requested := crmcontracts.PublicEventApprovalRequested{
 		Kind:             in.Kind,
-		Summary:          in.Summary,
+		Summary:          requestedSummary(in),
 		TargetEntityType: in.TargetType,
 		TargetEntityId:   optionalTargetID(in.TargetID),
 		ExpiresAt:        expiresAt,

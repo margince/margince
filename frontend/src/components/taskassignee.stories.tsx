@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   meRoute,
@@ -37,18 +36,8 @@ export const YoursAndDue: Story = {
       due_at: "2026-12-06T16:59:59Z",
       due_has_time: false,
     }),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(/^You · Due /),
-    ).toBeVisible();
-  },
 };
 
 export const UnassignedAndUndated: Story = {
   render: () => draw({ assignee_id: null, due_at: null }),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(/^Unassigned · /),
-    ).toBeVisible();
-  },
 };

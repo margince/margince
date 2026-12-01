@@ -18,9 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/webhooks"
-	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 const (
@@ -120,7 +118,7 @@ func newPushEnv(t *testing.T) *pushEnv {
 	e.receiver = &Receiver{
 		Bots:  fakeEventBots{bot: capture.LiveBot{ConnectionID: e.conn, TeamID: pushTeam}, secret: pushSecret},
 		Links: e.links, Replays: e.replays, Marks: e.marks, Now: func() time.Time { return e.now }, Log: slog.Default(),
-		Pull: func(_ context.Context, _, connection ids.UUID) error {
+		Pull: func(_ context.Context, connection ids.UUID) error {
 			if e.failPulls > 0 {
 				e.failPulls--
 				return errors.New("queue down")
@@ -147,7 +145,7 @@ func notice(kind, team, slug string) string {
 }
 
 func (e *pushEnv) receive(d chatlinks.Delivery) (crmcontracts.DispactChannelEventReceipt, error) {
-	return e.receiver.Receive(principal.WithWorkspaceID(context.Background(), ids.NewV7()), d)
+	return e.receiver.Receive(context.Background(), d)
 }
 
 func statusOf(r crmcontracts.DispactChannelEventReceipt) string {
@@ -334,17 +332,13 @@ type pullArgs struct{ conn ids.UUID }
 
 func (pullArgs) Kind() string { return "chat_pull" }
 
-func (pullArgs) WorkspaceID() ids.UUID { return ids.Nil }
-
 func (a pullArgs) Connection() ids.UUID { return a.conn }
-
-func bindAny(ctx context.Context, _ jobs.WorkspaceScoped) (context.Context, error) { return ctx, nil }
 
 func TestANoticeDuringAPullRunsItOnceMore(t *testing.T) {
 	conn := ids.NewV7()
 	marks := fakeMarks{}
 	worker := &PullWorker[pullArgs]{
-		Bind: bindAny, Marks: marks,
+		Marks:  marks,
 		Puller: &Puller{Chats: closedChats{}, Now: func() time.Time { return pushNow }},
 	}
 	job := &river.Job[pullArgs]{Args: pullArgs{conn: conn}}
@@ -385,7 +379,7 @@ func TestANoticeWhoseActionFailedIsTakenOnRetry(t *testing.T) {
 
 func TestANoticeOfUnknownShapeIsRefusedBeforeItCounts(t *testing.T) {
 	for name, body := range map[string]string{
-		"an unknown type":   notice("message.deleted", pushTeam, "deal-acme"),
+		"an unknown type":   notice("message.unknown", pushTeam, "deal-acme"),
 		"no type":           `{"workspace_id":"team-ours","channel_slug":"deal-acme"}`,
 		"no channel":        notice("message.created", pushTeam, ""),
 		"a check, no value": `{"type":"url_verification"}`,
@@ -402,7 +396,7 @@ func TestANoticeOfUnknownShapeIsRefusedBeforeItCounts(t *testing.T) {
 
 func TestAPullWhoseMarksCannotBeReadRunsOnceMore(t *testing.T) {
 	worker := &PullWorker[pullArgs]{
-		Bind: bindAny, Marks: brokenMarks{},
+		Marks:  brokenMarks{},
 		Puller: &Puller{Chats: closedChats{}, Now: func() time.Time { return pushNow }},
 	}
 	var snooze *river.JobSnoozeError
@@ -417,7 +411,7 @@ func TestANoticeInTheMillisecondThePullStartedRunsItOnceMore(t *testing.T) {
 	// The store keeps milliseconds, so a notice 300µs after the start reads back as pushNow.
 	marks := fakeMarks{noticeKey(conn): time.UnixMilli(start.Add(300 * time.Microsecond).UnixMilli())}
 	worker := &PullWorker[pullArgs]{
-		Bind: bindAny, Marks: marks,
+		Marks:  marks,
 		Puller: &Puller{Chats: closedChats{}, Now: func() time.Time { return start }},
 	}
 	var snooze *river.JobSnoozeError

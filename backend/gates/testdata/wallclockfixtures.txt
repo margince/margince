@@ -130,12 +130,12 @@ internal/compose/integration/contract_lifecycle_integration_test.go 1
 internal/compose/integration/controllerpayloadsweep_integration_test.go 2
 internal/compose/integration/customfields/customfields_vocab_http_integration_test.go 1
 internal/compose/integration/customfields_vocab_integration_test.go 1
-internal/compose/integration/daily_approvals_bench_test.go 1
+internal/compose/integration/daily_approvals_test.go 1
 internal/compose/integration/daily_backlog_bench_test.go 3
 internal/compose/integration/daily_bench_test.go 1
-internal/compose/integration/daily_flows_bench_test.go 4
-internal/compose/integration/daily_seats_bench_test.go 1
-internal/compose/integration/daily_seed_bench_test.go 2
+internal/compose/integration/daily_flows_test.go 4
+internal/compose/integration/daily_seats_test.go 1
+internal/compose/integration/daily_seed_test.go 2
 internal/compose/integration/daily_systemhealth_bench_test.go 1
 internal/compose/integration/dealfigures_integration_test.go 2
 internal/compose/integration/dealstatus_facts_integration_test.go 1
@@ -157,7 +157,7 @@ internal/compose/integration/fxrate_integration_test.go 1
 internal/compose/integration/grants_integration_test.go 3
 internal/compose/integration/growthfit_e2e_integration_test.go 1
 internal/compose/integration/home_budget_bench_test.go 2
-internal/compose/integration/home_budget_seed_bench_test.go 2
+internal/compose/integration/home_budget_seed_test.go 2
 internal/compose/integration/home_growth_seed_bench_test.go 1
 internal/compose/integration/idempotency_integration_test.go 2
 internal/compose/integration/installation_integration_test.go 1
@@ -318,6 +318,7 @@ internal/compose/weekly/weeklyscorecard_integration_test.go 1
 internal/compose/weeklymetricscoverage_integration_test.go 1
 internal/compose/weeklyplancapacity_integration_test.go 1
 internal/compose/worklistageout_integration_test.go 1
+internal/compose/zaloedge/zalo_renew_integration_test.go 1
 internal/modules/activities/activityread_test.go 2
 internal/modules/activities/answertouchequivalence_integration_test.go 2
 internal/modules/activities/awaitingreply_integration_test.go 1
@@ -460,3 +461,4 @@ migrations/mailboxhistorynotice_integration_test.go 2
 migrations/sentfromformeraddressnotice_integration_test.go 2
 pkg/extension/messaging/messaging_test.go 1
 tools/check-generators-twice/twice_test.go 3
+internal/compose/recordsources/sourcejournalcost_integration_test.go 1

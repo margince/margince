@@ -137,9 +137,6 @@ func TestASiteReadOverManyRecordsIsOneLineWithoutOneSite(t *testing.T) {
 	var entries []entry
 	for i, site := range []string{"https://a.example/about", "https://b.example/about", "https://c.example/logo.png"} {
 		after := `{"industry": "Software"}`
-		if i == 2 {
-			after = `{"industry": "Software", "logo": "` + site + `"}`
-		}
 		entries = append(entries, companyRow(`{"industry": null}`, after,
 			`{"source": "site_read", "source_url": "`+site+`"}`, now.Add(-time.Duration(i)*time.Second)))
 	}
@@ -398,5 +395,31 @@ func TestACreatedActivityIsNamedByItsKind(t *testing.T) {
 		if d, ok := describe(row); !ok || d.summary.Key != want {
 			t.Errorf("%s: summary = %q (described %v), want %q", kind, d.summary.Key, ok, want)
 		}
+	}
+}
+
+// A change that is one action reads as that action, never as its field names.
+func TestAPlainChangeReadsAsOneAction(t *testing.T) {
+	for name, tc := range map[string]struct{ before, after, want string }{
+		"a calendar guest sync": {
+			`{"guests_added": null, "guest_links_added": null}`, `{"guests_added": 2, "guest_links_added": 1}`,
+			"magic.action.guests_synced_from_calendar",
+		},
+		"a task marked done":  {`{"is_done": false}`, `{"is_done": true}`, "magic.action.task_done"},
+		"a task reopened":     {`{"is_done": true}`, `{"is_done": false}`, "magic.action.task_reopened"},
+		"guests and a title":  {`{"guests_added": null, "subject": "A"}`, `{"guests_added": 1, "subject": "B"}`, "magic.action.fields_changed"},
+		"done and a due date": {`{"is_done": false, "due_at": null}`, `{"is_done": true, "due_at": "2026-12-01"}`, "magic.action.fields_changed"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			row := auditRow("system:calendar", tc.before, tc.after, `{}`, clocktest.Now(t))
+			row.EntityType = typeActivity
+			line, _, ok := lineOf(unmasked(t), row)
+			if !ok {
+				t.Fatal("the change was not shown")
+			}
+			if line.Summary.Key != tc.want {
+				t.Errorf("summary %q, want %q", line.Summary.Key, tc.want)
+			}
+		})
 	}
 }

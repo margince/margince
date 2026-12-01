@@ -47,8 +47,9 @@ func TestActivityContentSourceFollowsTheOrdinaryPageLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(page.sql, "(SELECT a.id FROM activity a WHERE ") ||
-		!strings.Contains(page.sql, " LIMIT 51) bounded JOIN activity a ON a.id = bounded.id CROSS JOIN LATERAL (SELECT (") ||
+	if !strings.Contains(page.sql, "FROM activity a CROSS JOIN LATERAL (SELECT (") ||
+		!strings.Contains(page.sql, "a.id = ANY (ARRAY(SELECT a.id FROM activity a WHERE ") ||
+		!strings.Contains(page.sql, " LIMIT 51))") ||
 		strings.Contains(page.sql, "a.*") ||
 		strings.Count(page.sql, "AS available OFFSET 0) content_decision") != 1 {
 		t.Fatal("ordinary page did not bound its rows before deciding content")

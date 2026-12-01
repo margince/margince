@@ -19,7 +19,6 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // TestDeactivatingAHumanEndsTheConnectionsTheyConsentedTo is the sibling of the
@@ -30,7 +29,7 @@ import (
 func TestDeactivatingAHumanEndsTheConnectionsTheyConsentedTo(t *testing.T) {
 	t.Parallel()
 	e := setupRevocationEnv(t, "deactivate-ends-connection")
-	ctx := principal.WithWorkspaceID(context.Background(), e.admin.WorkspaceID.UUID)
+	ctx := context.Background()
 	fixture := e.connectOAuthFor(t, e.member)
 	passportID := e.mintUnderGrantFor(t, fixture.grantID, e.member)
 

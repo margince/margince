@@ -52,7 +52,7 @@ var toolRoleFixtures = map[string]func(p *recordPool) map[string]any{
 		return map[string]any{"record_type": "company", "source_id": p.take("company"), "target_id": p.take("company")}
 	},
 	"preview_import": func(*recordPool) map[string]any {
-		return map[string]any{"object": "company", "csv": "display_name\nRole Sweep Import\n"}
+		return map[string]any{"object": "contact", "csv": "full_name,email\nRole Sweep Import,role-sweep@import.test\n"}
 	},
 	"draft_email": func(p *recordPool) map[string]any {
 		return map[string]any{"links": []any{map[string]any{"entity_type": "contact", "entity_id": p.take("contact")}}}
@@ -191,6 +191,8 @@ var routeVerbFixtures = map[string]func(p *recordPool) map[string]any{
 	"dismiss_deal_suggestion": byID("deal_suggestion"),
 	"get_deal_suggestion":     byID("deal_suggestion"),
 	"accept_tag_suggestion":   byID("tag_suggestion"),
+	"accept_link_suggestion":  byID("link_suggestion"),
+	"reject_link_suggestion":  byID("link_suggestion"),
 	"dismiss_tag_suggestion":  byID("tag_suggestion"),
 	"get_tag_suggestion":      byID("tag_suggestion"),
 	"acknowledge_approval_failure": func(p *recordPool) map[string]any {

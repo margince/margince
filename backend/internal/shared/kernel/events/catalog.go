@@ -24,6 +24,7 @@ var catalog = map[string]struct {
 	stream  string
 	version int
 }{
+	"identifier.spelling_changed":       {identityStreamEntity, 1},
 	"sdr_handoff.created":               {leadStreamEntity, 1},
 	"sdr_handoff.updated":               {leadStreamEntity, 1},
 	"record_assignment.created":         {identityStreamEntity, 1},
@@ -32,6 +33,9 @@ var catalog = map[string]struct {
 	"communication_instruction.updated": {activityStreamEntity, 1},
 	"scheduled_send.updated":            {activityStreamEntity, 1},
 	"internal_mail_history.created":     {captureStreamEntity, 1},
+	"chat_service.selected":             {captureStreamEntity, 1},
+	"chat_member_grant.disconnected":    {captureStreamEntity, 1},
+	"chat_link.status_changed":          {captureStreamEntity, 1},
 	"capture_settings.updated":          {captureStreamEntity, 1},
 	"shared_mailbox.changed":            {captureStreamEntity, 1},
 	"contact.created":                   {contactStreamEntity, 1},
@@ -39,6 +43,7 @@ var catalog = map[string]struct {
 	"contact.archived":                  {contactStreamEntity, 1},
 	"contact.merged":                    {contactStreamEntity, 1},
 	"contact.restored":                  {contactStreamEntity, 1},
+	"consent_purpose.changed":           {identityStreamEntity, 1},
 	"consent.changed":                   {contactStreamEntity, 1},
 	// Somebody recorded that we may not write to a subject. Its own type rather
 	// than a consent.changed, because a suppression is not the absence of
@@ -116,7 +121,6 @@ var catalog = map[string]struct {
 	"company.archived": {companyStreamEntity, 1},
 	"company.merged":   {companyStreamEntity, 1},
 	"company.restored": {companyStreamEntity, 1},
-	"company.erased":   {companyStreamEntity, 1},
 
 	"deal.created":       {dealStreamEntity, 1},
 	"pipeline.created":   {dealStreamEntity, 1},
@@ -131,7 +135,6 @@ var catalog = map[string]struct {
 	"deal.archived":      {dealStreamEntity, 1},
 	"deal.restored":      {dealStreamEntity, 1},
 	"deal.merged":        {dealStreamEntity, 1},
-	"deal.erased":        {dealStreamEntity, 1},
 	// The project rides the deal family stream: it is the body of work the
 	// deals hang off, and a consumer interested in one is interested in both.
 	"project.created":         {dealStreamEntity, 1},

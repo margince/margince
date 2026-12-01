@@ -118,6 +118,7 @@ export const Default: Story = { render: () => <Dialog /> };
 export const FilingAgainstADeal: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the deal is picked by choosing the radio and typing, which no arg does
     await searchForADeal(canvasElement, "graz");
     await within(canvasElement.ownerDocument.body).findByRole("button", {
       name: /Pallet Handling Programme/,
@@ -142,7 +143,9 @@ export const ReadOnlySeat: Story = { render: () => <Dialog seat="read" /> };
 export const DealSearchUnavailable: Story = {
   render: () => <Dialog dealsFail />,
   play: async ({ canvasElement }) => {
+    // state: the failed search shows only after a deal is searched for
     await searchForADeal(canvasElement, "graz");
+    await within(canvasElement.ownerDocument.body).findByText("Server error");
   },
 };
 
@@ -151,6 +154,7 @@ export const DealSearchUnavailable: Story = {
 export const AddingALink: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the pasted address and fetched title exist only after typing
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", { name: en["docs.add.sourceLink"] }),

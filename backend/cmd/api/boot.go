@@ -345,7 +345,7 @@ func sharedRedisClient(cfg apiConfig, logger *slog.Logger) (*redis.Client, func(
 // in rdb. A role whose rdb is nil gets the fail-closed meter New builds.
 func newVolumeMeter(rdb *redis.Client, pool *pgxpool.Pool) *agentvolume.Meter {
 	return agentvolume.New(rdb, agentvolume.Limits{}, agentvolume.DefaultWindow).
-		WithPolicySource(compose.NewAgentAllowanceSource(pool))
+		WithPolicySource(compose.NewAgentAllowanceSource(pool)).WithCompany(compose.AgentVolumeCompany(pool))
 }
 
 func agentVolumeOptions(volumeMeter *agentvolume.Meter) []compose.Option {
@@ -475,7 +475,7 @@ func workerHandoffOptions(
 		// move and its job are one transaction, so the 202 means work is queued.
 		compose.WithImportJobs(sendInserter),
 		// After WithChannelSurface, so a Dispact bot connects beside Telegram.
-		compose.WithChatLinks(sendInserter, gates.privateChat, chatSummaryLane(modelPath)),
+		compose.WithChatLinks(sendInserter, gates.privateChat, chatSummaryLane(modelPath)), compose.WithWhatsAppEdge(sendInserter), compose.WithZaloOAEdge(sendInserter),
 	}
 
 	enqueueOpts, err := jobEnqueueOptions(pool, logger, modelPath, gates)

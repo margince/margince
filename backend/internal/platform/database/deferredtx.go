@@ -53,19 +53,35 @@ func newDeferredTx(tx pgx.Tx) *deferredTx { return &deferredTx{Tx: tx} }
 
 // deferredOf answers tx as a deferredTx when it is one.
 func deferredOf(tx pgx.Tx) (*deferredTx, bool) {
-	d, ok := tx.(*deferredTx)
-	return d, ok
+	for {
+		if deferred, ok := tx.(*deferredTx); ok {
+			return deferred, true
+		}
+		if wrapped, ok := tx.(interface{ Unwrap() pgx.Tx }); ok {
+			tx = wrapped.Unwrap()
+			continue
+		}
+		return nil, false
+	}
 }
 
 // underlying is the driver's transaction behind tx, the key its memo has.
 //
 //nolint:ireturn // pgx.Tx is the driver's transaction interface.
 func underlying(tx pgx.Tx) pgx.Tx {
-	if d, ok := deferredOf(tx); ok {
-		return d.Tx
+	for {
+		if wrapped, ok := tx.(interface{ Unwrap() pgx.Tx }); ok {
+			tx = wrapped.Unwrap()
+			continue
+		}
+		return tx
 	}
-	return tx
 }
+
+// Unwrap answers the transaction behind the deferred statements.
+//
+//nolint:ireturn // pgx.Tx is the driver's transaction interface.
+func (d *deferredTx) Unwrap() pgx.Tx { return d.Tx }
 
 // open starts a scope whose opening statements ride on the next exchange.
 func (d *deferredTx) open(statements ...deferredStatement) *deferredScope {
@@ -231,16 +247,22 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	}
 	if !d.rides(nil) {
 		if err := d.flush(ctx); err != nil {
-			return failedBatch{err: err}
+			return pgx.FailedBatchResults(b, err)
 		}
 		return d.Tx.SendBatch(ctx, b)
 	}
-	batch := &pgx.Batch{}
-	taken := d.take(batch)
+	batch := *b
+	batch.QueuedQueries = nil
+	taken := d.take(&batch)
 	batch.QueuedQueries = append(batch.QueuedQueries, b.QueuedQueries...)
-	br := d.Tx.SendBatch(ctx, batch)
+	br := d.Tx.SendBatch(ctx, &batch)
+	// An existing transaction refuses Batch.BeginTx before sending any statements.
+	if br.Tx() != nil {
+		d.pending = taken
+		return br
+	}
 	if err := readTaken(br, taken); err != nil {
-		return failedBatch{err: errors.Join(err, br.Close())}
+		return pgx.FailedBatchResults(b, errors.Join(err, br.Close()))
 	}
 	return br
 }
@@ -317,15 +339,3 @@ func (r *deferredRow) Scan(dest ...any) error {
 	r.rows.Close()
 	return r.rows.Err()
 }
-
-// failedBatch answers a batch whose deferred statements failed.
-type failedBatch struct{ err error }
-
-func (f failedBatch) Exec() (pgconn.CommandTag, error) { return pgconn.CommandTag{}, f.err }
-
-//nolint:ireturn // pgx.Rows is the driver's interface.
-func (f failedBatch) Query() (pgx.Rows, error) { return nil, f.err }
-
-//nolint:ireturn // pgx.Row is the driver's interface.
-func (f failedBatch) QueryRow() pgx.Row { return &deferredRow{err: f.err} }
-func (f failedBatch) Close() error      { return f.err }

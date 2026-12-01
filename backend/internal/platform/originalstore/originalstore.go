@@ -13,15 +13,16 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // InlineLimit bounds the bytes any inline original read can retain.
@@ -45,13 +46,25 @@ type Service struct {
 	db     *database.DB
 	blob   blobstore.Store
 	ledger *storedobjects.Ledger
+	// storedKey holds the installation's stored-key id once read; it never changes.
+	storedKey atomic.Pointer[ids.UUID]
 }
 
 type contextKey struct{}
 
 // Bind scopes original access for both request and background transactions.
 func Bind(ctx context.Context, db *database.DB, blob blobstore.Store) context.Context {
-	return context.WithValue(ctx, contextKey{}, &Service{db: db, blob: blob, ledger: storedobjects.NewLedger(db)})
+	s := &Service{db: db, blob: blob, ledger: storedobjects.NewLedger(db)}
+	// Read the id here, before any caller holds a connection, so a later read
+	// inside an open transaction needs no second one. A failure, or an
+	// installation with no company yet, leaves the cache empty and the first use
+	// reads again and reports it.
+	if db != nil {
+		if id, err := s.readStoredKeyOnHandle(ctx); err == nil {
+			s.storedKey.Store(&id)
+		}
+	}
+	return context.WithValue(ctx, contextKey{}, s)
 }
 
 // Objects is the object store Bind put on ctx. A background reader restores a
@@ -74,34 +87,64 @@ func serviceOf(ctx context.Context) (*Service, error) {
 	return s, nil
 }
 
-func (s *Service) workspaceContext(ctx context.Context) (context.Context, error) {
-	known, present := principal.WorkspaceID(ctx)
-	if s.db != nil {
-		bound, err := s.db.Workspace(ctx)
-		if err != nil {
-			return nil, err
-		}
-		if present && known != bound.UUID {
-			return nil, errors.New("original store workspace differs from the database")
-		}
-		known, present = bound.UUID, true
+// requireInstallation refuses an original access while no company is live.
+func (s *Service) requireInstallation(ctx context.Context) error {
+	if s.db == nil {
+		return errors.New("original store requires a database")
 	}
-	if !present || known.IsZero() {
-		return nil, errors.New("original store requires a workspace")
+	if _, err := s.db.Workspace(ctx); err != nil {
+		return err
 	}
-	return principal.WithWorkspaceID(ctx, known), nil
+	return nil
 }
 
-func prefix(ctx context.Context) (string, error) {
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok || ws.IsZero() {
-		return "", errors.New("original store requires a workspace")
+// prefix is where every original of this installation is stored. It names the
+// installation's stored-key id, the one every object already stored was
+// written under, and never the id the request happens to carry.
+func (s *Service) prefix(ctx context.Context, tx pgx.Tx) (string, error) {
+	ws, err := s.storedKeyWorkspace(ctx, tx)
+	if err != nil {
+		return "", err
 	}
 	return blobstore.WorkspaceKey(ids.From[ids.WorkspaceKind](ws), "raw-original", ""), nil
 }
 
-func validate(ctx context.Context, ref Reference) error {
-	root, err := prefix(ctx)
+// storedKeyWorkspace reads the id from installation_state once per handle.
+func (s *Service) storedKeyWorkspace(ctx context.Context, tx pgx.Tx) (ids.UUID, error) {
+	if s.db == nil {
+		return ids.UUID{}, errors.New("original store requires a database")
+	}
+	if cached := s.storedKey.Load(); cached != nil {
+		return *cached, nil
+	}
+	var id ids.UUID
+	var err error
+	if tx != nil {
+		id, err = storekit.StoredKeyWorkspaceTx(ctx, tx)
+	} else {
+		id, err = s.readStoredKeyOnHandle(ctx)
+	}
+	if err != nil {
+		return ids.UUID{}, fmt.Errorf("original store: reading the installation's stored-key id: %w", err)
+	}
+	s.storedKey.Store(&id)
+	return id, nil
+}
+
+// readStoredKeyOnHandle reads the id in a transaction of its own, for a caller
+// that holds none.
+func (s *Service) readStoredKeyOnHandle(ctx context.Context) (ids.UUID, error) {
+	var id ids.UUID
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		id, err = storekit.StoredKeyWorkspaceTx(ctx, tx)
+		return err
+	})
+	return id, err
+}
+
+func (s *Service) validate(ctx context.Context, ref Reference) error {
+	root, err := s.prefix(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -149,11 +192,10 @@ func PrepareTx(ctx context.Context, tx pgx.Tx, payload []byte) ([]byte, *Referen
 	if err != nil {
 		return nil, nil, err
 	}
-	ctx, err = s.workspaceContext(ctx)
-	if err != nil {
+	if err := s.requireInstallation(ctx); err != nil {
 		return nil, nil, err
 	}
-	root, err := prefix(ctx)
+	root, err := s.prefix(ctx, tx)
 	if err != nil {
 		return nil, nil, err
 	}

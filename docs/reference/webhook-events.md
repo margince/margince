@@ -67,7 +67,6 @@ Every delivery with the standard body is this envelope, with the event's own fie
 | [`comms.delivery_bounced`](#commsdelivery_bounced) | activity | 1 |
 | [`company.archived`](#companyarchived) | company | 1 |
 | [`company.created`](#companycreated) | company | 1 |
-| [`company.erased`](#companyerased) | company | 1 |
 | [`company.merged`](#companymerged) | company | 1 |
 | [`company.restored`](#companyrestored) | company | 1 |
 | [`company.updated`](#companyupdated) | company | 1 |
@@ -89,7 +88,6 @@ Every delivery with the standard body is this envelope, with the event's own fie
 | [`conversation_claim.changed`](#conversation_claimchanged) | contact | 1 |
 | [`deal.archived`](#dealarchived) | deal | 1 |
 | [`deal.created`](#dealcreated) | deal | 1 |
-| [`deal.erased`](#dealerased) | deal | 1 |
 | [`deal.merged`](#dealmerged) | deal | 1 |
 | [`deal.owner_changed`](#dealowner_changed) | deal | 1 |
 | [`deal.restored`](#dealrestored) | deal | 1 |
@@ -504,14 +502,6 @@ Payload for company.created, a union across five emit sites. They are a direct c
 | `data.source` | string | no | Where this company originated (e.g. human, site_read). |
 | `data.source_url` | string | no | The source page this company was read from (site-read confirmation only). |
 
-### `company.erased`
-
-Record: `company` · version 1
-
-Payload for company.erased: a company was erased for good, not archived. The event's entity is the erased company. Carries no data, so no name or other personal field travels with it.
-
-`data` is an empty object.
-
 ### `company.merged`
 
 Record: `company` · version 1
@@ -742,14 +732,6 @@ Payload for deal.created, a deal was opened.
 | `data.import_run_id` | string (uuid) | no | The import run that wrote the event. Present when `imported` is true. |
 | `data.imported` | boolean | no | True when a data import wrote the event. An outside system can tell a deal brought in from another system from one a rep worked in Margince. Absent otherwise. |
 | `data.name` | string | yes | The deal's name at creation. |
-
-### `deal.erased`
-
-Record: `deal` · version 1
-
-Payload for deal.erased: a deal was erased for good, not archived. The event's entity is the erased deal. Carries no data, so no name or other personal field travels with it.
-
-`data` is an empty object.
 
 ### `deal.merged`
 
@@ -1483,13 +1465,14 @@ Payload for offer.superseded, a sent offer was regenerated into a fresh draft re
 
 Record: `offer` · version 1
 
-Payload for offer.updated: a draft offer was edited, its header or its line items. Names what changed and carries no values, so a subscriber reads the offer for them.
+Payload for offer.updated: an offer was edited or its stored source was normalized. Names the changed fields. Source normalization also carries the stored source and may occur after the offer left draft status.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
 | `data.changed_fields` | array of string | yes | The offer fields the edit moved, by their column names. A line edit names line_items, beside any total it moved. |
 | `data.deal_id` | string (uuid) | yes | The deal this offer belongs to. |
-| `data.offer_id` | string (uuid) | yes | The edited draft offer. |
+| `data.offer_id` | string (uuid) | yes | The edited offer. |
+| `data.source` | string | no | The stored source channel when this edit changed it, including a trigger's normalization. |
 
 ### `onboarding.state_changed`
 
@@ -1874,11 +1857,11 @@ Payload for user_display_name.changed, a member changed the name their colleague
 
 Record: `user` · version 1
 
-Payload for user_greeting_name.changed, the name a member's colleagues greet them by changed (identity/greetingname.go). The member saved it themselves, or their first sign-in through a login provider filled an empty one from the provider's given name. A subscriber that drafts a greeting to this member reads it, because the first word of the display name is not always the name somebody is greeted by.
+Payload for user_greeting_name.changed. The name a member's colleagues greet them by changed (identity/greetingname.go). The member saved it themselves, or their first sign-in through a login provider filled an empty one from the provider's given name. A subscriber that drafts a greeting to this member reads it, because the display name does not always say the name somebody is greeted by.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
-| `data.greeting_name` | string | yes | The greeting name now in force, trimmed. Null when it was cleared, and greetings fall back to the first word of the display name. |
+| `data.greeting_name` | string | yes | The greeting name now in force, trimmed. Null when it was cleared, and greetings fall back to the given name of the display name. |
 
 ### `user_locale.changed`
 

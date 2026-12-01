@@ -18,6 +18,33 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// assertPreferenceChangeReadsBack reads the reader's newest preference event and
+// the audit row its trace names. The stored preference must share their transaction.
+func (e *stagingEnv) assertPreferenceChangeReadsBack(t *testing.T, reader ids.UUID, kind string, muted bool) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, action, eventKind string
+	var storedMuted bool
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT p.xmin::text, p.muted, a.xmin::text, a.action, o.xmin::text, o.envelope #>> '{payload,kind}'
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN approval_preference p ON p.user_id = a.entity_id AND p.kind = a.after->>'approval_kind'
+		 WHERE o.envelope->>'type' = 'approval.preference_changed' AND o.envelope #>> '{entity,id}' = $1::text
+		   AND a.entity_type = 'user'
+		 ORDER BY o.seq DESC LIMIT 1`, reader).Scan(
+		&rowXact, &storedMuted, &auditXact, &action, &eventXact, &eventKind); err != nil {
+		t.Fatalf("reading back the preference change of %s with its audit row: %v", reader, err)
+	}
+	if eventKind != kind || storedMuted != muted || action != "update" {
+		t.Errorf("the change reads kind %q muted %v under audit %q, want %q muted %v under update",
+			eventKind, storedMuted, action, kind, muted)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the preference, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
+}
+
 func TestAPersonalMutePreservesAnotherReadersQueueAndTheSharedProposal(t *testing.T) {
 	t.Parallel()
 	e := setupStaging(t)
@@ -43,6 +70,7 @@ func TestAPersonalMutePreservesAnotherReadersQueueAndTheSharedProposal(t *testin
 	if _, err := e.svc.SetApprovalPreference(ctx, countedKind, true); err != nil {
 		t.Fatal(err)
 	}
+	e.assertPreferenceChangeReadsBack(t, e.rep, countedKind, true)
 	rows, _, err := e.svc.List(ctx, ListInput{Kind: new(countedKind)})
 	if err != nil || len(rows) != 0 {
 		t.Fatalf("muted reader: %d rows, %v", len(rows), err)
@@ -175,7 +203,7 @@ func TestASoleDecidersMutedProposalRemainsReachableAndExpiresNormally(t *testing
 	e := setupStaging(t)
 	target := newDealSeeder(t, e).deal(t)
 	reader := seatFor(e.ws, e.rep, tableDeal, objectActivity, tableContact)
-	worker := principal.WithActor(principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()), principal.Principal{Type: principal.PrincipalSystem, ID: "system:follow-up", OnBehalfOf: e.rep})
+	worker := principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()), principal.Principal{Type: principal.PrincipalSystem, ID: "system:follow-up", OnBehalfOf: e.rep})
 	id, err := e.svc.Stage(worker, StageInput{Kind: kindDealFollowUp, ProposedChange: []byte(`{"subject":"Call the buyer"}`), DiffHash: "personal-follow-up", TargetType: tableDeal, TargetID: target})
 	if err != nil {
 		t.Fatal(err)

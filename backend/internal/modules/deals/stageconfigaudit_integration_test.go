@@ -55,7 +55,7 @@ func setupConfigEnv(t *testing.T) *configEnv {
 	})
 
 	e := &configEnv{owner: owner, ws: ids.NewV7(), admin: ids.NewV7()}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -82,7 +82,7 @@ func setupConfigEnv(t *testing.T) *configEnv {
 // as is the pipeline administrator: the config surface gates on
 // pipeline.create/read/update and nothing else.
 func (e *configEnv) as() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.admin.String(), UserID: e.admin,

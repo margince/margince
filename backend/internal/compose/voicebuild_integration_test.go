@@ -5,10 +5,7 @@
 
 package compose
 
-// The voice build over a real Postgres: a queued build is claimed, derived,
-// evaluated and lands as a real active version with a real evaluation; a
-// corpus edit between queue and claim fails the build honestly; a budget
-// stop parks the row deferred and the sweep re-offers it when due.
+// The real queue, database and stores prove the complete build lifecycle.
 
 import (
 	"context"
@@ -56,13 +53,7 @@ var voiceDraftPerms = principal.Permissions{
 	RowScope: principal.RowScopeAll,
 }
 
-// sampleSpanOpen returns how one sample's span begins in THIS call's prompt, up
-// to its id value.
-//
-// A marker-shaped pattern is not the boundary. Writing samples are the user's
-// prose and reach the prompt byte for byte. A sample containing
-// `<untrusted-<nonce> id="…"` would be read as a span the builder never
-// opened. The marker the system prompt declares is the only one that counts.
+// Samples are quoted in the prompt; compare their opening prefix so later copy stays free.
 func sampleSpanOpen(system string) (string, bool) {
 	marker, ok := promptfence.MarkerIn(system)
 	if !ok {
@@ -159,13 +150,13 @@ type voiceBuildEnv struct {
 	profile ai.VoiceProfile
 }
 
-// seedVoiceBuild creates an owner profile with a buildable corpus of
-// sourceCount register-alternating pieces and one queued build. Two sources
-// stay just over the build floor (no held-out reserve possible); six give
-// the evaluator room to reserve real held-out prompts.
+// A build needs both a text corpus and the owner’s current profile.
 func seedVoiceBuild(t *testing.T, quote string, sourceCount int) (*voiceBuildEnv, ai.VoiceBuild) {
 	t.Helper()
 	e := integration.Setup(t)
+	// The build works as an agent for Rep1 under Rep1's live grants, and the
+	// harness seeds seats with no role.
+	e.GrantRole(t, e.Rep1, "rep")
 	store := ai.NewVoiceStore(e.DB())
 	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, voiceBuildPerms)
 	profile, err := store.CreateProfile(owner, ai.CreateVoiceProfileInput{})
@@ -198,16 +189,34 @@ func seedVoiceBuild(t *testing.T, quote string, sourceCount int) (*voiceBuildEnv
 	return &voiceBuildEnv{e: e, store: store, owner: owner, profile: profile}, build
 }
 
+// workerCtx is the build's bookkeeping: the system keeping the row for Rep1.
 func (v *voiceBuildEnv) workerCtx(t *testing.T) context.Context {
 	t.Helper()
-	ctx, err := voiceBuildWorkerCtx(context.Background(), VoiceBuildArgs{
-		Workspace: v.e.WS, ProfileID: v.profile.ID.String(),
-		BuildID: ids.NewV7().String(), RequestedBy: v.e.Rep1.String(),
+	books, _ := v.principals(t)
+	return books
+}
+
+// workCtx is the build's work: the agent acting for Rep1 under Rep1's grants.
+func (v *voiceBuildEnv) workCtx(t *testing.T) context.Context {
+	t.Helper()
+	_, work := v.principals(t)
+	if work == nil {
+		t.Fatal("Rep1 cannot act, so the build has no work principal")
+	}
+	return work
+}
+
+func (v *voiceBuildEnv) principals(t *testing.T) (books, work context.Context) {
+	t.Helper()
+	worker := newVoiceBuildWorker(v.e.Pool, nil, slog.New(slog.DiscardHandler))
+	books, work, err := voiceBuildWorkerCtx(context.Background(), worker.users, VoiceBuildArgs{
+		ProfileID: v.profile.ID.String(),
+		BuildID:   ids.NewV7().String(), RequestedBy: v.e.Rep1.String(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ctx
+	return books, work
 }
 
 func TestVoiceBuildRunsToAnActiveVersion(t *testing.T) {
@@ -221,7 +230,7 @@ func TestVoiceBuildRunsToAnActiveVersion(t *testing.T) {
 	if err != nil || !claimed {
 		t.Fatalf("claim: %v claimed=%v", err, claimed)
 	}
-	if err := worker.run(ctx, build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool))); err != nil {
+	if err := worker.run(ctx, env.workCtx(t), build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool))); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 
@@ -327,7 +336,7 @@ func TestVoiceBuildDefersOnBudgetAndTheSweepFindsItWhenDue(t *testing.T) {
 	if err != nil || !claimed {
 		t.Fatalf("claim: %v claimed=%v", err, claimed)
 	}
-	runErr := worker.run(ctx, build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool)))
+	runErr := worker.run(ctx, env.workCtx(t), build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool)))
 	if !errors.Is(runErr, ai.ErrBudgetDeferred) {
 		t.Fatalf("run under budget exhaustion = %v, want the sentinel", runErr)
 	}
@@ -362,7 +371,7 @@ func TestVoiceBuildDefersOnBudgetAndTheSweepFindsItWhenDue(t *testing.T) {
 	if err != nil || !claimed {
 		t.Fatalf("re-claim: %v claimed=%v", err, claimed)
 	}
-	if err := healthy.run(ctx, build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, healthy.pool))); err != nil {
+	if err := healthy.run(ctx, env.workCtx(t), build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, healthy.pool))); err != nil {
 		t.Fatalf("resumed run: %v", err)
 	}
 	finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -374,10 +383,7 @@ func TestVoiceBuildDefersOnBudgetAndTheSweepFindsItWhenDue(t *testing.T) {
 	}
 }
 
-// The terminal failure write mints its own detached deadline AT write time:
-// a work context the model calls already spent must still record the
-// outcome, or the build sits "running" until reclaim and retries forever
-// while the UI polls a row that never concludes.
+// The terminal write needs a fresh deadline after its work context ends.
 func TestVoiceBuildRecordsFailureEvenWhenTheWorkContextIsSpent(t *testing.T) {
 	t.Parallel()
 	env, build := seedVoiceBuild(t, "Spent-context quote.", 6)
@@ -414,7 +420,7 @@ func voiceStarterLanguage(t *testing.T, language, explanation string) {
 	env, build := seedVoiceBuild(t, quote, 2)
 	integration.SetBaseLanguage(env.e.Admin(), t, env.e.Pool, language)
 	worker := newVoiceBuildWorker(env.e.Pool, &scriptedBuildBrain{judgeScore: 0.9, quote: quote}, slog.New(slog.DiscardHandler))
-	if err := worker.Work(t.Context(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatal(err)
 	}
 	finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -452,8 +458,8 @@ func voiceBuildJob(env *voiceBuildEnv, build ai.VoiceBuild) *river.Job[VoiceBuil
 	return &river.Job[VoiceBuildArgs]{
 		JobRow: &rivertype.JobRow{},
 		Args: VoiceBuildArgs{
-			Workspace: env.e.WS, ProfileID: env.profile.ID.String(),
-			BuildID: build.ID.String(), RequestedBy: env.e.Rep1.String(),
+			ProfileID: env.profile.ID.String(),
+			BuildID:   build.ID.String(), RequestedBy: env.e.Rep1.String(),
 		},
 	}
 }
@@ -464,7 +470,7 @@ func TestVoiceBuildWorkEndToEnd(t *testing.T) {
 	env, build := seedVoiceBuild(t, quote, 6)
 	worker := newVoiceBuildWorker(env.e.Pool, &scriptedBuildBrain{judgeScore: 0.9, quote: quote}, slog.New(slog.DiscardHandler))
 
-	if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatalf("Work: %v", err)
 	}
 	finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -481,7 +487,7 @@ func TestVoiceBuildWorkEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatalf("redelivered Work on a terminal build: %v", err)
 	}
 	after, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -513,7 +519,7 @@ func TestVoiceBuildWorkSkipsAnotherSessionOwner(t *testing.T) {
 		t.Fatalf("rival claim: %v claimed=%v", err, claimed)
 	}
 	worker := newVoiceBuildWorker(env.e.Pool, &scriptedBuildBrain{judgeScore: 0.9, quote: "Contended quote."}, slog.New(slog.DiscardHandler))
-	err = worker.Work(context.Background(), voiceBuildJob(env, build))
+	err = worker.Work(boundBackground(t), voiceBuildJob(env, build))
 	if err != nil {
 		t.Fatalf("a live rival claim should skip the duplicate: %v", err)
 	}
@@ -533,7 +539,7 @@ func TestVoiceBuildWorkWithoutABrainFailsClosed(t *testing.T) {
 			env, build := seedVoiceBuild(t, "Brainless quote.", 6)
 			integration.SetBaseLanguage(env.e.Admin(), t, env.e.Pool, tc.language)
 			worker := newVoiceBuildWorker(env.e.Pool, nil, slog.New(slog.DiscardHandler))
-			if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+			if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 				t.Fatalf("Work: %v", err)
 			}
 			integration.SetBaseLanguage(env.e.Admin(), t, env.e.Pool, "en")
@@ -561,7 +567,7 @@ func TestVoiceDraftReadsAndLearningSignals(t *testing.T) {
 	if err != nil || !claimed {
 		t.Fatalf("claim: %v claimed=%v", err, claimed)
 	}
-	if err := worker.run(ctx, build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool))); err != nil {
+	if err := worker.run(ctx, env.workCtx(t), build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool))); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 
@@ -626,7 +632,7 @@ func (b *voicedDraftBrain) Complete(ctx context.Context, req model.Request) (mod
 func seedReplyActivity(t *testing.T, env *voiceBuildEnv) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(env.owner, env.e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(env.owner, env.e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, source_system, source_id, source, captured_by)
 			VALUES ($1, 'email', 'the plan', 'Can you confirm the plan?', 'gmail', $2, 'gmail:'||$2, 'connector:gmail')`,
@@ -643,7 +649,7 @@ func builtVoiceEnv(t *testing.T, quote string) *voiceBuildEnv {
 	t.Helper()
 	env, build := seedVoiceBuild(t, quote, 6)
 	worker := newVoiceBuildWorker(env.e.Pool, &scriptedBuildBrain{judgeScore: 0.9, quote: quote}, slog.New(slog.DiscardHandler))
-	if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatalf("build Work: %v", err)
 	}
 	return env
@@ -713,7 +719,7 @@ func TestVoiceBuildWorkRecordsAnInvalidModelAnswerAsFailed(t *testing.T) {
 		return model.Response{Text: "not the requested JSON object"}, nil
 	}), slog.New(slog.DiscardHandler))
 
-	if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatalf("Work must own the failure on the row, not error the job: %v", err)
 	}
 	finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -732,15 +738,7 @@ func (f brainFunc) Complete(ctx context.Context, req model.Request) (model.Respo
 	return f(ctx, req)
 }
 
-// What a build tells its owner when the PROVIDER refuses, rather than when the
-// model answers badly. The two are different failures with different remedies,
-// and the scripted brain above cannot tell them apart: it returns well-formed
-// answers by construction, so every test that uses it passes through a space no
-// real provider occupies.
-//
-// Each case here is a refusal a real provider actually sent, reported from the
-// running product: a Gemini spending cap, an OpenRouter shared-pool throttle,
-// and a 429 whose cause nothing recognizes.
+// Provider refusals need a recovery action distinct from malformed model output.
 func TestVoiceBuildTellsTheOwnerWhichProviderFailureItWas(t *testing.T) {
 	t.Parallel()
 	refusals := []struct {
@@ -769,7 +767,7 @@ func TestVoiceBuildTellsTheOwnerWhichProviderFailureItWas(t *testing.T) {
 				return model.Response{}, refusal.err
 			}), slog.New(slog.DiscardHandler))
 
-			if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+			if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 				t.Fatalf("Work owns the failure on the row: %v", err)
 			}
 			finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -803,10 +801,7 @@ func TestVoiceBuildTellsTheOwnerWhichProviderFailureItWas(t *testing.T) {
 	}
 }
 
-// The build a reader waits on has to REACH a terminal state, whatever the model
-// does. A worker that returned early, hung, or left the row running would look
-// exactly like a slow build on the screen — and the screen polls, so nobody
-// finds out until they give up.
+// A claimed build must finish even when the model returns no usable draft.
 func TestVoiceBuildAlwaysReachesATerminalState(t *testing.T) {
 	t.Parallel()
 	answers := map[string]string{
@@ -822,7 +817,7 @@ func TestVoiceBuildAlwaysReachesATerminalState(t *testing.T) {
 				return model.Response{Text: answer}, nil
 			}), slog.New(slog.DiscardHandler))
 
-			if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+			if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 				t.Fatalf("Work owns the failure on the row: %v", err)
 			}
 			finished, err := env.store.GetBuild(env.owner, env.profile.ID, build.ID)
@@ -842,16 +837,7 @@ func TestVoiceBuildAlwaysReachesATerminalState(t *testing.T) {
 	}
 }
 
-// An installation with no vendor bound runs the whole voice build on the
-// offline stand-in, whose one answer no validator can accept. The row it
-// leaves is the only thing its operator sees, and it used to say the model
-// "returned something we could not read as a profile … try again" — advice
-// that cannot work, because every retry buys the same stand-in. A first user
-// spent an hour on it.
-//
-// Driven through the REAL offline routing rather than a scripted brain: what
-// carries the cause is the provider name the --ai-fake config installs, so a
-// double that merely returns an error would prove nothing about production.
+// An unconfigured provider must name its missing setup before requesting a draft.
 func TestVoiceBuildOnAnUnconfiguredInstallationNamesTheSetting(t *testing.T) {
 	t.Parallel()
 	env, build := seedVoiceBuild(t, "A quote the stand-in will never cite.", 6)
@@ -866,7 +852,7 @@ func TestVoiceBuildOnAnUnconfiguredInstallationNamesTheSetting(t *testing.T) {
 	if err != nil || !claimed {
 		t.Fatalf("claim: %v claimed=%v", err, claimed)
 	}
-	runErr := worker.run(ctx, build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool)))
+	runErr := worker.run(ctx, env.workCtx(t), build.ID, input, voiceCopyFor(identity.BaseLanguageForPrompt(ctx, worker.pool)))
 	if runErr == nil {
 		t.Fatal("the stand-in cannot produce a profile, so the run must fail")
 	}
@@ -915,7 +901,7 @@ func TestAVoiceBuildThatStopsRunningEndsItsWorker(t *testing.T) {
 		return scripted.Complete(ctx, req)
 	}), slog.New(slog.DiscardHandler))
 
-	if err := worker.Work(context.Background(), voiceBuildJob(env, build)); err != nil {
+	if err := worker.Work(boundBackground(t), voiceBuildJob(env, build)); err != nil {
 		t.Fatalf("Work on a build that stopped running: %v", err)
 	}
 	callsAtStop := calls

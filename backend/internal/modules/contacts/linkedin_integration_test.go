@@ -20,6 +20,7 @@ package contacts
 //   - nothing ever becomes a contact.
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -177,6 +178,8 @@ func TestImportingConnectionsCreatesNoContacts(t *testing.T) {
 	}
 	count(&before)
 	e.importExport(t)
+	e.assertLinkedInWriteReadsBack(t, "linkedin_network.imported", "import",
+		`SELECT xmin::text FROM linkedin_connection WHERE owner_user_id = $1 ORDER BY synced_at DESC, id DESC LIMIT 1`)
 	if _, err := e.store.MatchLinkedInConnections(e.as(), e.rep); err != nil {
 		t.Fatalf("matching: %v", err)
 	}
@@ -355,6 +358,8 @@ func TestAMemberOwnsAndCanCorrectTheirLinkedInProfile(t *testing.T) {
 	if saved.ConnectedAt == nil {
 		t.Error("the authorization was not recorded")
 	}
+	e.assertLinkedInWriteReadsBack(t, "linkedin_account.changed", "update",
+		`SELECT xmin::text FROM linkedin_account WHERE user_id = $1`)
 	connectedAt := *saved.ConnectedAt
 
 	// A correction from the settings tab. It edits the URL and must NOT
@@ -550,5 +555,34 @@ func TestCollapsingADuplicateKeepsWhatEachCopyKnew(t *testing.T) {
 	if status == nil || *status != "rejected" {
 		t.Errorf("the survivor is %v, want rejected — somebody looked and said no, "+
 			"and losing that re-asks a question they already answered", status)
+	}
+}
+
+// assertLinkedInWriteReadsBack reads the newest eventType on the rep and the
+// audit row its trace names. The row rowQuery finds must share their transaction.
+func (e *dedupeEnv) assertLinkedInWriteReadsBack(t *testing.T, eventType, action, rowQuery string) {
+	t.Helper()
+	ctx := context.Background()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+			SELECT a.xmin::text, o.xmin::text, a.action
+			  FROM event_outbox o
+			  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+			 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = a.entity_id::text
+			   AND a.entity_type = 'user' AND a.entity_id = $2
+			 ORDER BY o.seq DESC LIMIT 1`, eventType, e.rep).Scan(&auditXact, &eventXact, &auditAction); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, rowQuery, e.rep).Scan(&rowXact)
+	}); err != nil {
+		t.Fatalf("reading back the %s event on the rep with its audit row: %v", eventType, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
 	}
 }

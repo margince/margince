@@ -284,11 +284,22 @@ func assertBookingProofAndProvenance(t *testing.T, e *apptest.AppEnv) {
 	// The meeting's provenance is the public surface, never "manual".
 	var activitySource string
 	if err := e.Owner.QueryRow(context.Background(),
-		`SELECT source FROM activity WHERE kind = 'meeting' LIMIT 1`).Scan(&activitySource); err != nil {
+		`SELECT source || '/' || coalesce(source_system, '') FROM activity WHERE kind = 'meeting' LIMIT 1`).Scan(&activitySource); err != nil {
 		t.Fatal(err)
 	}
-	if activitySource != "public_booking" {
+	if activitySource != "webform/public_booking" {
 		t.Fatalf("public booking captured as source=%q — a stranger's submission must not read as hand-entered", activitySource)
+	}
+
+	// The host is on the meeting as a user, which a Gemini notes mail's match requires.
+	var hostRows int
+	if err := e.Owner.QueryRow(context.Background(), `
+		SELECT count(*) FROM activity_participant p JOIN activity a ON a.id = p.activity_id
+		 WHERE a.kind = 'meeting' AND p.role = 'organizer' AND p.user_id IS NOT NULL`).Scan(&hostRows); err != nil {
+		t.Fatal(err)
+	}
+	if hostRows == 0 {
+		t.Fatal("a public booking names no host as an organizer participant with a user id")
 	}
 }
 

@@ -51,12 +51,12 @@ func seedSurroundedContacts(t *testing.T, e *integration.Env, n int) []surrounde
 	if err != nil {
 		t.Fatalf("seeding a list: %v", err)
 	}
-	employer := e.SeedCompany(t, "Undo Employer "+ids.NewV7().String()[:8], nil)
+	employer := e.SeedCompany(t, "Undo Employer "+ids.NewV7().String()[24:], nil)
 	out := make([]surroundedContact, 0, n)
 	for i := range n {
 		email := fmt.Sprintf("undo-%d-%s@fable.test", i, ids.NewV7().String())
 		created, err := e.Contacts.CreateContact(ctx, contacts.CreateContactInput{
-			FullName: fmt.Sprintf("Undo Contact %d %s", i, ids.NewV7().String()[:8]),
+			FullName: fmt.Sprintf("Undo Contact %d %s", i, ids.NewV7().String()[24:]),
 			Emails:   []contacts.ContactEmailInput{{Email: email, EmailType: "work", IsPrimary: true}},
 		})
 		if err != nil {

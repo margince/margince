@@ -8,10 +8,13 @@ import { isoOrBlank } from "../../design-system/dateinput";
 import { Popover } from "../../design-system/popover";
 import { clockOrBlank } from "../../design-system/timeinput";
 import { localDateTimeValue } from "../../format/calendarday";
-import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { scheduleFields, schedulePresets } from "./composeschedule";
+import {
+  momentLabel,
+  scheduleFields,
+  schedulePresets,
+} from "./composeschedule";
 import { MomentFields, messageZone, useMomentChoice } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
 
@@ -72,10 +75,21 @@ export function RescheduleMenu({
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          const [shownDay, shownTime] = (
-            send.scheduled_intent?.wall_clock ??
-            localDateTimeValue(send.scheduled_at, choiceZone)
-          ).split("T");
+          // An overdue message starts empty: its own time is in the past and
+          // the button refuses it, so the sender chooses a new one.
+          const overdue =
+            new Date(send.scheduled_at).getTime() <= now.getTime();
+          // The stored wall clock is read in its own zone only. Read in a
+          // fallback zone, an unchanged prefill would move the message.
+          const ownWall =
+            send.scheduled_intent?.timezone === choiceZone
+              ? send.scheduled_intent.wall_clock
+              : undefined;
+          const [shownDay, shownTime] = overdue
+            ? []
+            : (
+                ownWall ?? localDateTimeValue(send.scheduled_at, choiceZone)
+              ).split("T");
           choice.setDay(isoOrBlank(shownDay));
           choice.setTime(clockOrBlank(shownTime));
         }
@@ -108,7 +122,7 @@ export function RescheduleMenu({
           >
             <span>{t(preset.key)}</span>
             <span className="t-caption">
-              {formatDateTime(preset.at.toISOString(), locale, readerZone)}
+              {momentLabel(preset.at, locale, choiceZone)}
             </span>
           </Button>
         ))}
@@ -119,6 +133,17 @@ export function RescheduleMenu({
           dayLabel={t("sched.moveToDay", { subject: send.subject })}
           timeLabel={t("sched.moveToTime", { subject: send.subject })}
         />
+        {choice.ready && choice.fields.scheduled_at && (
+          <p className="t-caption" role="status">
+            {t("sched.willSend", {
+              when: momentLabel(
+                new Date(choice.fields.scheduled_at),
+                locale,
+                choiceZone,
+              ),
+            })}
+          </p>
+        )}
         <Button
           variant="primary"
           disabled={!choice.ready}

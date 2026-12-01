@@ -42,7 +42,7 @@ func TestABootSetLegalReviewIsNotSeeded(t *testing.T) {
 	e := integration.Setup(t)
 	ctx := apiBootCtx(e.Admin(), t, "MARGINCE_DEALS_LEGAL_REVIEW_ENABLED=true")
 	off := false
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return seedLegalReview(ctx, tx, deployconfig.Seeds{LegalReview: &off})
 	}); err != nil {
 		t.Fatalf("seeding legal review off under a boot value: %v", err)

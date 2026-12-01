@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -50,9 +50,10 @@ export const Available: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: folders load only after a press of Choose folders; no arg loads them.
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button"));
-    await expect(canvas.findByRole("group")).resolves.toBeVisible();
+    await canvas.findByRole("group");
   },
 };
 export const MissingFolder: Story = {

@@ -11,6 +11,7 @@ import type { components } from "../api/schema";
 import { LocaleProvider, translatePlural } from "../i18n";
 import { en, type MessageKey } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
+import { steppedClock } from "../testing/steppedclock";
 import { AgentRail } from "./agentrail";
 import {
   restingReadings,
@@ -120,27 +121,24 @@ describe("restingReadings", () => {
   // ABSENT, never a zero standing in for an all-clear.
   it("says nothing needs you when every read came back with nothing", () => {
     expect(restingReadings(QUIET, WORDS).map(said)).toEqual([
-      "Nothing needs attention",
+      en["agent.line.allClear"],
     ]);
   });
 
   it("does not count an unanswered approvals read as a clean queue", () => {
     const answered = restingReadings({ ...QUIET, waiting: 0 }, WORDS);
-    expect(answered.map(said)).toEqual(["Nothing needs attention"]);
+    expect(answered.map(said)).toEqual([en["agent.line.allClear"]]);
   });
 
   it("claims no all-clear when the connections read failed, and keeps saying so beside other news", () => {
     const unknown = { ...QUIET, sourcesUnknown: true };
     expect(restingReadings(unknown, WORDS).map(said)).toEqual([
-      "Could not check your connected sources",
+      en["agent.line.sourcesUnknown"],
     ]);
     // Other news does not push the failed check out of the rotation.
     expect(
       restingReadings({ ...unknown, waiting: 2 }, WORDS).map(said),
-    ).toEqual([
-      "Could not check your connected sources",
-      "2 approvals waiting",
-    ]);
+    ).toEqual([en["agent.line.sourcesUnknown"], "2 approvals waiting"]);
   });
 
   // The fix for the pinned line: a day that settled three runs says three
@@ -309,6 +307,7 @@ describe("the rail's resting line", () => {
   }
 
   it("says a summary that has just landed", async () => {
+    steppedClock();
     stubRail([summary(2 * MINUTE)]);
     const { container } = mountRail();
     await waitFor(() => expect(shown(container)).toBe(SUMMARY_LINE));

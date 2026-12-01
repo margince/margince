@@ -3,15 +3,17 @@
 -- Postgres.
 --
 -- What it deletes: every base table in `public` except the preserved set below.
--- What it keeps: the installation itself — its workspace, its contacts, its roles
+-- What it keeps: the installation itself — its company, its contacts, its roles
 -- and sessions, its configuration and its append-only ledgers — so the stack is
 -- usable the moment this finishes. `make seed-dev` runs straight afterwards with
 -- no restart, because the admin it logs in as is still there.
 --
--- IT NO LONGER DELETES THE WORKSPACE. It used to, and the recovery then depended
+-- IT NO LONGER DELETES THE COMPANY. It used to, and the recovery then depended
 -- on the API re-bootstrapping the company from margince.yaml at its NEXT
--- boot — so a reset against a running stack left seed-dev with no workspace to
--- seed into and nothing saying why.
+-- boot — so a reset against a running stack left seed-dev with no company to
+-- seed into and nothing saying why. The company is a row of installation_state,
+-- a table the reset empties like any other, so the rows that name the company
+-- are copied aside first and written back last.
 --
 -- THE PRESERVED SET IS THE WHOLE DEFINITION, and it is the same one the
 -- in-product data reset uses: internal/compose/datasweep.go's
@@ -28,6 +30,10 @@
 BEGIN;
 
 SET LOCAL session_replication_role = replica;
+
+CREATE TEMP TABLE kept_installation_state ON COMMIT DROP AS
+  SELECT key, value FROM installation_state
+   WHERE key IN ('installation_company', 'stored_key_workspace', 'installation_trial', 'archived_predecessor');
 
 DO $$
 DECLARE
@@ -46,6 +52,7 @@ DECLARE
     'activity_review_template',
     'auth_token',
     'channel_provider',
+    'language',
     'communication_instruction',
     'currency_minor_digits',
     'data_task_run',
@@ -77,8 +84,7 @@ DECLARE
     'tax_rate',
     'team',
     'team_membership',
-    'vault_secret',
-    'workspace'
+    'vault_secret'
   ];
 BEGIN
   -- The corpus is asserted before anything is deleted. A derivation that
@@ -110,6 +116,10 @@ BEGIN
   LOOP
     EXECUTE format('DELETE FROM %I', t);
   END LOOP;
+
+  INSERT INTO installation_state (key, value)
+  SELECT key, value FROM kept_installation_state
+  ON CONFLICT (key) DO NOTHING;
 
   -- activity_retention_evidence is preserved above in the sense datasweep.go's
   -- own comment gives that word: "not a target", never "kept". In the

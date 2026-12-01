@@ -11,7 +11,7 @@ package compose
 // the other.
 //
 // Idempotency is the hold's own predicate: only a row still `scheduled` is
-// held, so a redelivered stop holds nothing twice and raises no second card. events.Dedupe sits in front
+// held, so a redelivered stop holds nothing twice and raises no second card. The subscriber's dedupe sits in front
 // of that as a cache, never as the guarantee. The fire path still asks the
 // engine again when a message comes due, so a missed event is caught there.
 
@@ -58,11 +58,11 @@ func (s *ScheduledSendStop) HandleEvent(ctx context.Context, env events.Envelope
 	if err != nil || !stop {
 		return err
 	}
-	ws, err := s.identity.InstallationWorkspace(ctx)
+	_, err = s.identity.InstallationWorkspace(ctx)
 	if err != nil {
 		return err
 	}
-	wsCtx := principal.WithCausationEvent(principal.WithWorkspaceID(ctx, ws.UUID), env.EventID)
+	wsCtx := principal.WithCausationEvent(ctx, env.EventID)
 	pending, err := s.store.PendingMarketingToContact(onStopTrace(sendWorkerScope(wsCtx), env), ids.From[ids.ContactKind](env.Entity.ID), purpose)
 	if err != nil {
 		return fmt.Errorf("scheduled send stop: %w", err)

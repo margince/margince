@@ -95,7 +95,7 @@ func addNotificationDigestJobs(
 
 // Work fans the pass out over every live workspace (jobs.FleetWide).
 func (w *notificationDigestWorker) Work(ctx context.Context, _ *river.Job[NotificationDigestArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.digestOneWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.digestOneWorkspace))
 }
 
 func (w *notificationDigestWorker) digestOneWorkspace(ctx context.Context, workspace ids.UUID) error {
@@ -103,7 +103,7 @@ func (w *notificationDigestWorker) digestOneWorkspace(ctx context.Context, works
 	if clock == nil {
 		clock = time.Now
 	}
-	return w.digestWorkspace(principal.WithWorkspaceID(ctx, workspace), workspace, clock().UTC())
+	return w.digestWorkspace(ctx, workspace, clock().UTC())
 }
 
 // digestWorkspace sends this workspace's mornings, and reports what it could
@@ -180,7 +180,7 @@ func (w *notificationDigestWorker) morningFor(
 	ctx context.Context, now time.Time,
 ) (digestPass, error) {
 	var pass digestPass
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		// Candidate routing includes notices up to this tick; each recipient gets their own cutoff.
 		pass.window, err = notificationWindow(ctx, tx, occurredday.Combined, ids.UUID{}, now)
@@ -207,7 +207,7 @@ func (w *notificationDigestWorker) morningFor(
 func (w *notificationDigestWorker) digestFor(
 	ctx context.Context, wsID ids.UUID, seat ids.UserID, address string, window notices.Window,
 ) error {
-	seatCtx, live, err := seatContext(ctx, w.users, wsID, seat.UUID)
+	seatCtx, live, err := seatContext(ctx, w.users, seat.UUID)
 	if err != nil || !live {
 		return err
 	}
@@ -230,7 +230,7 @@ func (w *notificationDigestWorker) digestFor(
 	if err != nil {
 		return err
 	}
-	if err := database.WithWorkspaceTx(seatCtx, w.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(seatCtx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		window, err = notificationWindow(seatCtx, tx, occurredday.Personal, seat.UUID, personal.Open)
 		return err
@@ -280,7 +280,7 @@ func (w *notificationDigestWorker) deliver(
 	// THE RECIPIENT'S OWN AUTHORITY, bound before a single word of content is
 	// read. Everything below this line runs as the colleague the message is
 	// addressed to.
-	seatCtx, live, err := seatContext(sysCtx, w.users, wsID, seat.UUID)
+	seatCtx, live, err := seatContext(sysCtx, w.users, seat.UUID)
 	if err != nil {
 		w.log.WarnContext(sysCtx, "the morning digest was not sent: the recipient's authority did not resolve",
 			"user", seat, "cause", err)

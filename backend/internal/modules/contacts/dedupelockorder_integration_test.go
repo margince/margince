@@ -34,9 +34,16 @@ type heldCreate struct {
 
 // holdCreate runs Store.CreateContactTx for one address and holds the
 // transaction open, with every lane lock the create took, until release.
-func (e *dedupeEnv) holdCreate(t *testing.T, name, email string) *heldCreate {
+func (e *dedupeEnv) holdCreate(t *testing.T, name, email string, phones ...string) *heldCreate {
 	t.Helper()
 	ctx := e.as()
+	input := CreateContactInput{FullName: name, Source: "manual"}
+	if email != "" {
+		input.Emails = []ContactEmailInput{{Email: email, EmailType: "work", IsPrimary: true}}
+	}
+	for _, phone := range phones {
+		input.Phones = append(input.Phones, ContactPhoneInput{Phone: phone, PhoneType: "work", IsPrimary: true})
+	}
 	h := &heldCreate{release: make(chan struct{}), done: make(chan error, 1)}
 	ready := make(chan int, 1)
 	go func() {
@@ -45,10 +52,7 @@ func (e *dedupeEnv) holdCreate(t *testing.T, name, email string) *heldCreate {
 			if err := tx.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
 				return err
 			}
-			if _, err := e.store.CreateContactTx(ctx, tx, CreateContactInput{
-				FullName: name, Source: "manual",
-				Emails: []ContactEmailInput{{Email: email, EmailType: "work", IsPrimary: true}},
-			}, CustomColumns{}); err != nil {
+			if _, err := e.store.CreateContactTx(ctx, tx, input, CustomColumns{}); err != nil {
 				return err
 			}
 			ready <- pid

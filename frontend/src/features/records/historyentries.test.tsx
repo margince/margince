@@ -11,7 +11,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider, translate } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { RecordHistory } from "./historyentries";
 
 function jsonResponse(body: unknown, status = 200) {
@@ -21,13 +22,13 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function render(ui: ReactNode) {
+function render(ui: ReactNode, locale: Locale = "en") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial={locale}>{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -343,9 +344,7 @@ describe("putting one change back", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(
-        "This archives the record. You can bring it back from its history.",
-      ),
+      within(dialog).getByText(englishCopy["history.undo.confirmCreateBody"]),
     ).toBeTruthy();
     expect(restoreCalls(fetchMock)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: /^undo$/i }));
@@ -368,4 +367,42 @@ describe("putting one change back", () => {
     expect(await screen.findByText("Value")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^undo$/i })).toBeNull();
   });
+});
+
+describe("a change made through an agent client", () => {
+  const viaClient = {
+    id: "h3",
+    actor_type: "agent",
+    actor_id: "agent:p1",
+    passport_id: "0199a000-0000-7000-8000-000000000001",
+    on_behalf_of_name: "Ada Authority",
+    agent_client: "Claude",
+    action: "archive",
+    occurred_at: "2026-07-15T10:00:00Z",
+    summary: "Ada Authority, via Claude, archived the record",
+  };
+
+  it.each([
+    ["en", 1],
+    ["de", 0],
+    ["vi", 0],
+  ] as const)(
+    "names the contact and the client in %s, and draws the server's sentence only where it is the same",
+    async (locale, serverSentences) => {
+      vi.stubGlobal("fetch", servingOnePage([viaClient]));
+      render(<RecordHistory kind="deal" id="d1" currency="EUR" />, locale);
+      const subject = translate(locale, "history.subject.viaClient", {
+        name: viaClient.on_behalf_of_name,
+        client: viaClient.agent_client,
+      });
+      expect(
+        await screen.findByText(
+          translate(locale, "history.verb.archive", { subject }),
+        ),
+      ).toBeTruthy();
+      expect(screen.queryAllByText(viaClient.summary)).toHaveLength(
+        serverSentences,
+      );
+    },
+  );
 });

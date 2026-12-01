@@ -24,7 +24,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // quietLaneNow is the fixed read instant; every exchange is dated from it.
@@ -78,8 +77,8 @@ func insertQuietExchange(t *testing.T, owner *pgx.Conn, sender, copied, contact 
 // foldQuietExchanges folds mails into the projection through its real writer.
 func foldQuietExchanges(t *testing.T, e *integration.Env, folded []ids.UUID) {
 	t.Helper()
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	wsCtx := context.Background()
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(wsCtx, tx, folded)
 	}); err != nil {
 		t.Fatalf("folding the exchange into the projection: %v", err)
@@ -93,13 +92,13 @@ func quietLaneFor(t *testing.T, e *integration.Env, reader ids.UUID, scope atten
 
 func quietLaneAt(t *testing.T, e *integration.Env, now time.Time, reader ids.UUID, scope attention.TaskScope, owner ids.UUID) []attention.QuietRelationship {
 	t.Helper()
-	rows, _ := quietLaneWithBound(t, e, now, reader, scope, owner)
+	rows, _ := quietLaneWithBound(t, e, now, reader, scope, owner, laneScanCaps{})
 	return rows
 }
 
-func quietLaneWithBound(t *testing.T, e *integration.Env, now time.Time, reader ids.UUID, scope attention.TaskScope, owner ids.UUID) ([]attention.QuietRelationship, bool) {
+func quietLaneWithBound(t *testing.T, e *integration.Env, now time.Time, reader ids.UUID, scope attention.TaskScope, owner ids.UUID, caps laneScanCaps) ([]attention.QuietRelationship, bool) {
 	t.Helper()
-	lane := attentionDecay{pool: e.Pool, store: contacts.NewStore(e.DB()), now: func() time.Time { return now }}
+	lane := attentionDecay{pool: e.Pool, store: contacts.NewStore(e.DB()), now: func() time.Time { return now }, caps: caps}
 	rows, more, err := lane.Lapsed(e.As(reader, nil, integration.AdminPerms), scope, owner)
 	if err != nil {
 		t.Fatalf("reading the quiet lane: %v", err)
@@ -245,7 +244,7 @@ func TestAValidQuietContactBehindAFullPageOfRejectedCandidatesIsReached(t *testi
 	valid := e.SeedContact(t, "Truly quiet", &e.Rep1)
 	seedQuietExchange(t, e, e.Rep1, ids.UUID{}, valid, 60)
 
-	rows, more := quietLaneWithBound(t, e, quietLaneNow, e.Rep1, attention.TasksMine, ids.UUID{})
+	rows, more := quietLaneWithBound(t, e, quietLaneNow, e.Rep1, attention.TasksMine, ids.UUID{}, laneScanCaps{})
 	if len(rows) != 1 || rows[0].ContactID != valid {
 		t.Fatalf("the lane = %+v, want the 41st candidate that is really quiet", rows)
 	}
@@ -257,8 +256,9 @@ func TestAValidQuietContactBehindAFullPageOfRejectedCandidatesIsReached(t *testi
 func TestAQuietScanThatSpendsItsBudgetSaysSoWithNoSurvivors(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	seedRejectedCandidates(t, e, e.Rep1, decayCandidateCap*decayCandidatePages)
-	rows, more := quietLaneWithBound(t, e, quietLaneNow, e.Rep1, attention.TasksMine, ids.UUID{})
+	caps := laneScanCaps{decayCandidates: 4, decayPages: 3}
+	seedRejectedCandidates(t, e, e.Rep1, caps.decayCandidates*caps.decayPages)
+	rows, more := quietLaneWithBound(t, e, quietLaneNow, e.Rep1, attention.TasksMine, ids.UUID{}, caps)
 	if len(rows) != 0 || !more {
 		t.Fatalf("the lane = %d rows, more = %v; want none and a lane marked as possibly more", len(rows), more)
 	}
@@ -372,8 +372,8 @@ func TestAFutureMeetingIsNotATouch(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	wsCtx := context.Background()
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return search.RecomputeEdgesForActivities(wsCtx, tx, []ids.UUID{meeting})
 	}); err != nil {
 		t.Fatal(err)

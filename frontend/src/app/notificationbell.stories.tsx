@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { OpenSourceProvider } from "../lib/opensource";
 import {
   installFetchStub,
@@ -80,10 +81,14 @@ function story(notices: Notice[]) {
 }
 
 const openIt = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  // state: the centre opens only by a press on the bell
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", { name: /notifications/i }),
   );
+  await within(document.body).findByRole("heading", {
+    name: englishCopy["notifications.centre"],
+  });
 };
 
 const meta: Meta<typeof NotificationBell> = {
@@ -187,10 +192,13 @@ export const NothingEverRaisedPhone: Story = {
   tags: ["uat-phone"],
   render: story([]),
   play: async (context) => {
+    // browser: layout, the empty sentence stands on the heading's inset with no box
     await openIt(context);
     const body = within(document.body);
     const empty = await body.findByText(/Nothing has come in yet/);
-    const heading = body.getByRole("heading", { name: "Notifications" });
+    const heading = body.getByRole("heading", {
+      name: englishCopy["notifications.bell"],
+    });
     await expect(getComputedStyle(empty).borderTopWidth).toBe("0px");
     await expect(empty.getBoundingClientRect().left).toBe(
       heading.getBoundingClientRect().left,

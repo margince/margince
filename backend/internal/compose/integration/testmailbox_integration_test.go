@@ -41,7 +41,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -134,7 +133,7 @@ func setupTestMailboxEnv(t *testing.T) *preflightEnv {
 	var ws, user string
 	if err := apptest.InWorkspace(e, t, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
-			`SELECT (SELECT id FROM workspace ORDER BY created_at LIMIT 1), id FROM app_user WHERE email = $1`, "sender@fable.test").Scan(&ws, &user)
+			`SELECT (SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'), id FROM app_user WHERE email = $1`, "sender@fable.test").Scan(&ws, &user)
 	}); err != nil {
 		t.Fatalf("resolving the acting human: %v", err)
 	}
@@ -283,7 +282,7 @@ func TestTestMailboxFullLoop(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing the connection id: %v", err)
 	}
-	syncCtx := principal.WithWorkspaceID(context.Background(), p.workspaceID(t))
+	syncCtx := context.Background()
 	if err := p.captureRegistry().SyncOnce(syncCtx, connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}

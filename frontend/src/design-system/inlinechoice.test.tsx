@@ -118,6 +118,24 @@ describe("a choice edited in a dialog", () => {
     expect(chooser).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("says a stale save is out of date, as the field's error", async () => {
+    const user = userEvent.setup();
+    renderChoice({
+      onSave: vi.fn(async () => {
+        throw new ProblemError({
+          code: "version_skew",
+          detail: "Somebody else changed this record.",
+        });
+      }),
+    });
+    const chooser = await openChooser(user);
+    await pickOption(user, chooser, "Customer");
+    await user.click(screen.getByRole("button", { name: en["record.save"] }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(en["common.versionSkew"]);
+    expect(alert).toHaveClass("field-error");
+  });
+
   it("tells the caller when the editor opens and closes", async () => {
     const user = userEvent.setup();
     const onEditingChange = vi.fn();

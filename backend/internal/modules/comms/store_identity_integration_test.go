@@ -68,7 +68,7 @@ func TestStageTxStampsUserIDFromTheAuthenticatedPrincipalNeverFromInput(t *testi
 func TestStageTxFailsClosedWithoutAnAuthenticatedActor(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
-	noActor := principal.WithWorkspaceID(context.Background(), e.ws)
+	noActor := context.Background()
 	in := e.baseInput(e.activity, "msg-no-actor@example.com")
 	err := e.store.db.Tx(noActor, func(tx pgx.Tx) error {
 		_, err := e.store.StageTx(noActor, tx, in)
@@ -99,7 +99,7 @@ func TestStageTxFailsClosedWithoutAnAuthenticatedActor(t *testing.T) {
 func TestStageTxRefusesASystemPrincipalWithNoAppUserIdentity(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
-	systemCtx := principal.WithWorkspaceID(context.Background(), e.ws)
+	systemCtx := context.Background()
 	systemCtx = principal.WithActor(systemCtx, principal.Principal{Type: principal.PrincipalSystem})
 	err := e.store.db.Tx(systemCtx, func(tx pgx.Tx) error {
 		_, err := e.store.StageTx(systemCtx, tx, e.baseInput(e.activity, "msg-system@example.com"))

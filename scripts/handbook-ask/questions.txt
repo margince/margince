@@ -262,3 +262,16 @@ where are the transcripts from my google meet calls
 where do I turn on the tool support check for AI apps
 where is the leads page, it disappeared
 why can't I move a deal to another company
+
+# business messaging
+how do I connect WhatsApp Business and keep using its app
+how do I connect a Zalo Official Account
+where do I find the WhatsApp webhook verification token again
+how do I know my business messages are being captured
+how do I replace expired Zalo credentials
+how do I retry failed WhatsApp messages
+how do I transfer a company chat account to another reader team
+can I answer a WhatsApp Business customer from Margince
+can Margince recover chats missed during an outage
+what happens when I change my Telegram bot
+why does a Zalo forward wait for an author

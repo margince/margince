@@ -17,7 +17,7 @@ import (
 var nothingSlipsSummary = langcopy.Phrase{
 	En: "None of your open deals is slipping, so nothing was swept tonight.",
 	De: "Keiner Ihrer offenen Deals gerät ins Stocken, daher wurde heute Nacht nichts geprüft.",
-	Vi: "Không có giao dịch đang mở nào của bạn bị chậm lại, nên đêm nay không có gì cần rà soát.",
+	Vi: "Không có deal đang mở nào của bạn bị chậm lại, nên đêm nay không có gì cần rà soát.",
 }
 
 // closeWhenNothingSlips ends a run without a model call when its goal judges

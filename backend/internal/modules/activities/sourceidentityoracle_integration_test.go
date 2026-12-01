@@ -34,7 +34,7 @@ func importedEmail(sourceID, messageID string) LogActivityInput {
 	id := sourceID
 	return LogActivityInput{
 		Kind:         string(crmcontracts.ActivityKindEmail),
-		Source:       "hubspot_import:145347700",
+		Source:       "import",
 		SourceSystem: &system,
 		SourceID:     &id,
 		Direction:    &direction,
@@ -133,7 +133,7 @@ func TestOneSeatsOwnImportAndCaptureAreOneMessage(t *testing.T) {
 // seatCtx is one colleague acting, with authority to log and read activities.
 func seatCtx(e *factsEnv, userID ids.UUID) context.Context {
 	return principal.WithActor(
-		principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()),
+		principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{
 			Type: principal.PrincipalHuman, ID: "human:" + userID.String(), UserID: userID,
 			Permissions: principal.Permissions{

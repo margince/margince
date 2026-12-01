@@ -32,7 +32,7 @@ func TestDealMovementReadUsesBaseLanguageAndPreservesItsSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	var changed time.Time
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `SELECT changed_at FROM deal_stage_history WHERE deal_id = $1`, deal.Id).Scan(&changed)
 	}); err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestDealMovementReadUsesBaseLanguageAndPreservesItsSource(t *testing.T) {
 	seatInRoom(t, owner, e.WS, prior, attendee)
 	seatUserInRoom(t, owner, prior, e.AdminUser)
 	service := meetingBriefServiceAt(e, changed.Add(time.Hour))
-	for _, tc := range []struct{ language, prefix string }{{"en", "Since then the deal"}, {"de", "Seitdem ist der Deal"}, {"vi", "Kể từ đó, giao dịch"}} {
+	for _, tc := range []struct{ language, prefix string }{{"en", "Since then the deal"}, {"de", "Seitdem ist der Deal"}, {"vi", "Kể từ đó, deal"}} {
 		SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)
 		stageName := stageNameIn(t, stage, tc.language)
 		brief, err := service.Get(e.Admin(), meeting)
@@ -71,7 +71,7 @@ func TestDealMovementReadUsesBaseLanguageAndPreservesItsSource(t *testing.T) {
 		if !found {
 			t.Fatalf("%s service omitted localized movement: %+v", tc.language, brief.Sections)
 		}
-		if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			moves, _, err := meetingbrief.ReadDealMovesForTest(e.Admin(), tx, ids.UUID(deal.Id), changed.Add(-time.Hour), changed.Add(time.Hour), tc.language)
 			if err != nil {
 				return err

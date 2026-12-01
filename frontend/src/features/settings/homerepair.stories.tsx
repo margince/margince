@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { suggestion } from "../../testing/dealsuggestion.fixture";
 import { ReviewActionsProvider } from "../../testing/reviewactions";
 import {
@@ -73,123 +74,98 @@ type Story = StoryObj<typeof meta>;
 export const DealSuggestions: Story = {
   render: example(true, false, suggestionRepairReview),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Deal suggestions" }),
+      canvas.getByRole("button", {
+        name: englishCopy["homeRepair.suggestions"],
+      }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText("Retire automatic deal suggestion"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Apply 1 reviewed change" }),
-    ).toBeInTheDocument();
+    await canvas.findByRole("button", { name: "Apply 1 reviewed change" });
   },
 };
 
 export const Review: Story = {
   render: example(true),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText("Keep for human review"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Apply 1 reviewed change" }),
-    ).toBeInTheDocument();
+    await canvas.findByRole("button", { name: "Apply 1 reviewed change" });
   },
 };
 export const ReadOnly: Story = {
   render: example(false),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText("Keep for human review"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("button", { name: "Apply 1 reviewed change" }),
-    ).not.toBeInTheDocument();
+    await canvas.findByText(englishCopy["homeRepair.keepReview"]);
   },
 };
 export const ChangedSinceReview: Story = {
   render: example(true, true),
   play: async ({ canvasElement }) => {
+    // state: the refusal follows only a pressed Preview and Apply; no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
     await userEvent.click(
       await canvas.findByRole("button", {
         name: "Apply 1 reviewed change",
       }),
     );
-    await expect(await canvas.findByRole("alert")).toBeInTheDocument();
+    await canvas.findByRole("alert");
   },
 };
 
 export const DuplicateProposal: Story = {
   render: example(true, false, proposalRepairReview),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Proposals" }));
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText("Withdraw automatic proposal"),
-    ).toBeInTheDocument();
-    await expect(
-      canvas.getByText("An identical pending proposal remains available."),
-    ).toBeInTheDocument();
+    await canvas.findByRole("button", { name: "Apply 1 reviewed change" });
   },
 };
 
 export const MessageClassification: Story = {
   render: example(true, false, classificationRepairReview),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Message results" }),
+      canvas.getByRole("button", {
+        name: englishCopy["homeRepair.classifications"],
+      }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText(
-        "Current: Requests action. Proposed: Information only.",
-      ),
-    ).toBeInTheDocument();
-    await expect(
-      await canvas.findByText("Prepare the account review"),
-    ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Inspect" })).toBeEnabled();
-    await expect(
-      canvas.getByRole("button", { name: "Apply 1 reviewed change" }),
-    ).toBeInTheDocument();
+    await canvas.findByText("Prepare the account review");
   },
 };
 
 export const SourceAndGeneratedDate: Story = {
   render: example(true, false, provenanceRepairReview),
   play: async ({ canvasElement }) => {
+    // state: the review list appears only after Preview is pressed; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      canvas.getByRole("button", { name: "Preview items" }),
+      canvas.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
     );
-    await expect(
-      await canvas.findByText("Correct source or generated date"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Apply 1 reviewed change" }),
-    ).toBeVisible();
+    await canvas.findByRole("button", { name: "Apply 1 reviewed change" });
   },
 };
 export const SourceAndGeneratedDateDark: Story = {

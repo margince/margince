@@ -37,7 +37,7 @@ func searchReader(objects ...string) context.Context {
 	for _, object := range objects {
 		grants[object] = principal.ObjectGrant{Read: true}
 	}
-	return principal.WithActor(principal.WithWorkspaceID(context.Background(), ids.NewV7()), principal.Principal{
+	return principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:search",
 		Permissions: principal.Permissions{Objects: grants, RowScope: principal.RowScopeAll},
 		Scopes:      principal.NewScopeSet(principal.ScopeRead),
@@ -100,6 +100,20 @@ func TestAGroupedPageNeverReadsBackMoreThanAPage(t *testing.T) {
 		if engine.asked != nil {
 			t.Errorf("%s reached the engine", tc.args)
 		}
+	}
+}
+
+// A room is found through its deal. So naming deal_room without the deal grant
+// is refused as any ungranted type is. It is never answered with an empty page.
+func TestARoomSearchWithoutTheDealGrantIsRefused(t *testing.T) {
+	engine := &rankingProbe{}
+	_, err := searchRecordsOver(nil, engine).Handle(searchReader("deal_room"),
+		json.RawMessage(`{"q":"Harbour","record_type":"deal_room"}`))
+	if !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a room search without deal read → %v, want a permission refusal", err)
+	}
+	if engine.asked != nil {
+		t.Error("the engine ran for a room search without deal read")
 	}
 }
 

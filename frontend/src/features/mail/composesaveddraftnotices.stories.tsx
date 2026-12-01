@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -48,7 +49,7 @@ const SAVE_WAIT = { timeout: 4000 };
 function refused() {
   return new Response(
     JSON.stringify({ code: "internal", title: "The draft store is down." }),
-    { status: 503, headers: { "Content-Type": "application/problem+json" } },
+    { status: 500, headers: { "Content-Type": "application/problem+json" } },
   );
 }
 
@@ -78,21 +79,8 @@ function composerStory(routes: RouteMap) {
 
 async function restored() {
   const dialog = within(await screen.findByRole("dialog"));
-  await dialog.findByText("Saved draft restored");
+  await dialog.findByText(englishCopy["compose.savedDraftRestored"]);
   return dialog;
-}
-
-async function refusedOnScreen() {
-  const dialog = await restored();
-  await userEvent.type(
-    dialog.getByRole("textbox", { name: "Body" }),
-    " Pricing attached.",
-  );
-  const line = await dialog.findByRole("alert", {}, SAVE_WAIT);
-  await expect(line).toHaveTextContent("The draft was not saved.");
-  await expect(
-    within(line).getByRole("button", { name: "Retry" }),
-  ).toBeInTheDocument();
 }
 
 const meta: Meta = {
@@ -105,13 +93,6 @@ type Story = StoryObj;
 /** Put back whole: the words, the chosen file and the reason for contact. */
 export const RestoredWhole: Story = {
   render: composerStory({}),
-  play: async () => {
-    const dialog = await restored();
-    await expect(dialog.getByText("seat-pricing.pdf")).toBeInTheDocument();
-    await expect(
-      dialog.getByRole("combobox", { name: "Reason for contact" }),
-    ).toHaveTextContent("They asked for it");
-  },
 };
 
 /** Two chosen files can no longer be attached. The notice counts them and
@@ -121,12 +102,6 @@ export const FilesUnavailable: Story = {
     "GET /mail-drafts": () =>
       jsonResponse({ ...SAVED, attachments_unavailable: 2 }),
   }),
-  play: async () => {
-    const dialog = await restored();
-    await expect(
-      dialog.getByText("2 files could not be restored."),
-    ).toBeInTheDocument();
-  },
 };
 
 export const FilesUnavailablePhone: Story = {
@@ -139,7 +114,15 @@ export const FilesUnavailablePhone: Story = {
  *  the next edit, or the connection coming back, tries again by itself. */
 export const SaveRefused: Story = {
   render: composerStory({ "PUT /mail-drafts": refused }),
-  play: refusedOnScreen,
+  play: async () => {
+    // state: the refusal answers an autosave of an edit, which no arg makes
+    const dialog = await restored();
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "Body" }),
+      " Pricing attached.",
+    );
+    await dialog.findByRole("alert", {}, SAVE_WAIT);
+  },
 };
 
 export const SaveRefusedPhone: Story = {

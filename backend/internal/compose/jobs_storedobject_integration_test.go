@@ -51,7 +51,7 @@ func orphanedObjectOfKind(
 	if err := blob.Put(ctx, key, strings.NewReader("bytes nobody claimed"), 20, "application/octet-stream"); err != nil {
 		t.Fatalf("storing the orphan's bytes: %v", err)
 	}
-	if err := database.WithWorkspaceTx(e.As(e.Rep1, nil, integration.AdminPerms), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.As(e.Rep1, nil, integration.AdminPerms), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			INSERT INTO stored_object_intent (storage_key, kind, recorded_at)
 			VALUES ($1, $2, now() - $3::interval)`,
@@ -66,7 +66,7 @@ func orphanedObjectOfKind(
 func provisionalKeys(t *testing.T, e *integration.Env) []string {
 	t.Helper()
 	var keys []string
-	if err := database.WithWorkspaceTx(e.As(e.Rep1, nil, integration.AdminPerms), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.As(e.Rep1, nil, integration.AdminPerms), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `SELECT storage_key FROM stored_object_intent WHERE reaped_at IS NULL ORDER BY storage_key`)
 		if err != nil {
 			return err
@@ -94,7 +94,7 @@ func TestTheReapDestroysAnOrphansBytesAndRetiresItsKey(t *testing.T) {
 	orphanedObject(t, e, blob, key)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -115,7 +115,7 @@ func TestAnObjectTheStoreWillNotDeleteStaysInTheLedger(t *testing.T) {
 	orphanedObject(t, e, blob, key)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v — one key that will not delete must not stop the pass", err)
 	}
 
@@ -185,7 +185,7 @@ func TestTheSweepCollectsAnOrphanOfEveryDeclaredKind(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -226,7 +226,7 @@ func TestAKeyStillInsideItsGracePeriodSurvivesAPass(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -267,7 +267,7 @@ func TestAReferencedObjectOfEveryKindSurvivesTheSweep(t *testing.T) {
 	}
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 
@@ -327,8 +327,8 @@ func referenceKeyFromItsOwner(t *testing.T, e *integration.Env, kind storedobjec
 			ids.NewV7(), e.SeedWonDealLinkedTo(t), key)
 	case storedobjects.KindImport:
 		e.WsExec(t, `
-			INSERT INTO import_run (connector, status, mapping, source_ref, source, captured_by)
-			VALUES ('csv', 'validating', '{}'::jsonb, $1, 'upload', 'human:test')`, key)
+			INSERT INTO import_run (connector, status, mapping, source_ref, captured_by)
+			VALUES ('csv', 'validating', '{}'::jsonb, $1, 'human:test')`, key)
 	case storedobjects.KindRawOriginal:
 		e.WsExec(t, `INSERT INTO raw_capture (source_system, source_id, payload, payload_object)
 			VALUES ('telegram', 'referenced-original', '{}'::jsonb,
@@ -358,7 +358,7 @@ func TestEveryReferenceCheckRefusesASeatAndAnswersNothingForNoKeys(t *testing.T)
 		t.Fatal("no owners are registered, so this test asserts nothing about any of them")
 	}
 	seat := e.As(e.Rep1, nil, integration.AdminPerms)
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS),
+	system := principal.SystemActing(context.Background(),
 		"stored_object_reap_worker")
 
 	for kind, check := range owners {
@@ -420,7 +420,7 @@ func TestEachWriterDeclaresItsOwnKind(t *testing.T) {
 			// what the key ends in is that module's business, and the kind beside it
 			// is what the sweep reads.
 			var kind string
-			if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 				return tx.QueryRow(context.Background(), `
 					SELECT kind FROM stored_object_intent WHERE storage_key LIKE $1 || '%'`,
 					base).Scan(&kind)
@@ -459,7 +459,7 @@ func TestAReferenceCheckThatCannotReachTheDatabaseSaysSoWithoutTheStatement(t *t
 	// Nothing about the ledger is mocked: the failure is the real one a lost database
 	// produces.
 	stopped, cancel := context.WithCancel(principal.SystemActing(
-		principal.WithWorkspaceID(context.Background(), e.WS), "stored_object_reap_worker"))
+		context.Background(), "stored_object_reap_worker"))
 	cancel()
 
 	for kind, check := range owners {
@@ -500,7 +500,7 @@ func TestALogoOnlyASentOfferNamesSurvivesTheSweep(t *testing.T) {
 		ids.NewV7(), e.SeedWonDealLinkedTo(t), printed)
 
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 	if blob.deleted[printed] {

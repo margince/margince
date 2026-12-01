@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -68,7 +69,9 @@ function panelStory(
 
 async function dropTheExport(canvasElement: HTMLElement) {
   await userEvent.upload(
-    await within(canvasElement).findByLabelText("Import Connections.csv"),
+    await within(canvasElement).findByLabelText(
+      englishCopy["linkedinImport.choose"],
+    ),
     new File(["First Name,Last Name\n"], "Connections.csv", {
       type: "text/csv",
     }),
@@ -109,6 +112,7 @@ export const ImportedPhone: Story = {
 export const EditingTheProfile: Story = {
   render: panelStory(IMPORTED, REACHED),
   play: async ({ canvasElement }) => {
+    // state: the field opens only on Edit, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByRole("button", { name: "Edit" }));
     await body.findByRole("textbox", { name: /LinkedIn profile URL/ });
@@ -129,6 +133,7 @@ export const ImportSummary: Story = {
       }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
     await within(canvasElement).findByTestId("linkedin-import-result");
   },
@@ -140,8 +145,11 @@ export const Importing: Story = {
     "POST /me/linkedin-connections": () => new Promise<Response>(() => {}),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
-    await within(canvasElement).findByText("Reading export…");
+    await within(canvasElement).findByText(
+      englishCopy["linkedinImport.working"],
+    );
   },
 };
 
@@ -156,9 +164,10 @@ export const ImportFailed: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a dropped file, so no arg reaches it
     await dropTheExport(canvasElement);
     await within(canvasElement).findByText(
-      "The export was not imported. Retry.",
+      englishCopy["linkedinImport.importFailed"],
     );
   },
 };

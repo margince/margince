@@ -207,7 +207,7 @@ func newChannelFixture(t *testing.T, api *fakeTelegram) *channelFixture {
 	// address and collide on app_user's unique email.
 	mailLabel := "capture-channel-" + wsUUID.String()
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, wsUUID); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, wsUUID); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -246,7 +246,6 @@ func (f *channelFixture) withoutVault(t *testing.T) {
 // adminChannelContext binds the principal the HTTP middleware would: a human on
 // a full seat holding the admin grants for channel_connection.
 func adminChannelContext(ctx context.Context, ws, user ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type:     principal.PrincipalHuman,
 		ID:       "human:" + user.String(),

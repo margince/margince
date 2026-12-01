@@ -176,17 +176,23 @@ func TestAWorkerWithNoObjectStoreFailsTheValidation(t *testing.T) {
 }
 
 // testRunnerApp is an app and a running worker over one object store, so a
-// test run is worked as the worker role works it.
+// test run is worked as the worker role works it. The worker writes progress
+// at the end of each of the engine's pages.
 func testRunnerApp(t *testing.T) (*apptest.AppEnv, *jobs.Runner) {
 	t.Helper()
 	store := blobstore.NewMemory()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(store))
 	e.BootstrapWorkspace(t)
 	runner, _, _ := jobtest.StartTestJobRunner(t, e.Pool, compose.JobRunnerConfig{
-		Blobstore: store, ImportUploadCap: compose.DefaultUploadLimits().CSVImport,
+		Blobstore: store, ImportUploadCap: compose.DefaultUploadLimits().CSVImport, ImportFlushRows: 1,
 	})
 	return e, runner
 }
+
+// pagedFileRows spans three of the engine's 200-row pages, so a test run of it
+// writes progress partway through each pass. It is fewer rows than a production
+// flush waits for, so only the worker's own cadence shows them.
+const pagedFileRows = 600
 
 // awaitMidPart polls the run from its own connection until its progress shows
 // a part read partway, and answers what it read. The runner offers no
@@ -218,7 +224,7 @@ func awaitMidPart(t *testing.T, e *apptest.AppEnv, id string) testRunState {
 func TestTestRunProgressIsReadableWhileItRuns(t *testing.T) {
 	t.Parallel()
 	e, runner := testRunnerApp(t)
-	const rows = 12_000
+	const rows = pagedFileRows
 	queued := queueLeadTest(t, e, leadFile(rows))
 
 	mid := awaitMidPart(t, e, queued.ID)
@@ -238,7 +244,7 @@ func TestTestRunProgressIsReadableWhileItRuns(t *testing.T) {
 func TestAStoppedTestRunRestartsFromZero(t *testing.T) {
 	t.Parallel()
 	e, runner := testRunnerApp(t)
-	const rows = 12_000
+	const rows = pagedFileRows
 	queued := queueLeadTest(t, e, leadFile(rows))
 	attempt, _ := runLease(t, e, queued.ID)
 

@@ -32,7 +32,7 @@ export function ForecastRuleFields({
   draft,
   canManage,
   refused,
-  describe,
+  describe: describedBy,
   thresholdRef,
   onChange,
 }: Readonly<{
@@ -71,7 +71,7 @@ export function ForecastRuleFields({
           {(control) => (
             <Select
               {...control}
-              aria-describedby={describe(control)}
+              aria-describedby={describedBy(control)}
               value={draft.forecast_forward_measure}
               disabled={!canManage || forwardMeasure.disabled}
               options={FORWARD_MEASURES.map((measure) => ({
@@ -110,7 +110,7 @@ export function ForecastRuleFields({
           {(control) => (
             <TextInput
               {...control}
-              aria-describedby={describe(control)}
+              aria-describedby={describedBy(control)}
               ref={thresholdRef}
               type="number"
               inputMode="numeric"

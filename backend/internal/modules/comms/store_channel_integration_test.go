@@ -44,7 +44,7 @@ func (e *storeEnv) telegramActivity(t *testing.T) ids.ActivityID {
 func (e *storeEnv) stageChannel(t *testing.T, in StageChannelInput) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		var err error
 		id, err = e.store.StageChannelTx(e.ctx, tx, in)
 		return err
@@ -119,7 +119,7 @@ func TestStagingAChannelDeliveryWithNoRecipientIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
 	activity := e.telegramActivity(t)
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		_, err := e.store.StageChannelTx(e.ctx, tx, StageChannelInput{
 			ActivityID:     activity,
 			Provider:       "telegram",
@@ -143,7 +143,7 @@ func TestStagingAChannelDeliveryWithNoBodyIsRefused(t *testing.T) {
 	e := setupStore(t)
 	for _, body := range []string{"", "  \n "} {
 		activity := e.telegramActivity(t)
-		err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+		err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 			_, err := e.store.StageChannelTx(e.ctx, tx, StageChannelInput{
 				ActivityID:     activity,
 				Provider:       "telegram",

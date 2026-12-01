@@ -115,7 +115,7 @@ func TestErasureEmptiesTheAutomationRunThatComposedTheDraft(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	subject, _ := erasureSubject(t, e)
-	handler := "erasure_probe_" + ids.NewV7().String()[:8]
+	handler := "erasure_probe_" + ids.NewV7().String()[24:]
 	e.WsExec(t, `
 		INSERT INTO workflow_run (handler, idempotency_key, trigger_event, planned, applied, status)
 		VALUES ($1, $2, $3, $4, $5, 'requires_approval')`,

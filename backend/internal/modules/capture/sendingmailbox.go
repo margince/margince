@@ -6,6 +6,7 @@ package capture
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -21,6 +22,8 @@ type SendingMailbox struct {
 	Provider       string
 	AccountLabel   *string
 	ProviderScopes []string
+	// Shared marks a team's mailbox the seat may reply as, never a default.
+	Shared bool
 }
 
 // SendingMailboxes lists userID's live connections of providers: the one they
@@ -31,7 +34,7 @@ func (r *Registry) SendingMailboxes(ctx context.Context, userID ids.UserID, prov
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT id, provider, account_label, provider_scopes FROM capture_connection
-			 WHERE user_id = $1 AND provider = ANY($2) AND status IN ('connected','error') AND archived_at IS NULL
+			 WHERE user_id = $1 AND provider = ANY($2) AND status IN ('connected','error')
 			 ORDER BY default_sender DESC, created_at, id`, userID, providers)
 		if err != nil {
 			return err
@@ -56,7 +59,7 @@ func (r *Registry) arrivalMailboxes(ctx context.Context, userID ids.UserID, acti
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT c.id FROM capture_connection c
-			 WHERE c.user_id = $2 AND c.status IN ('connected','error') AND c.archived_at IS NULL
+			 WHERE c.user_id = $2 AND c.status IN ('connected','error')
 			   AND `+storekit.DeliveredBySQL("c", "$1::uuid")+`
 			 ORDER BY c.created_at, c.id`, activity, userID)
 		if err != nil {
@@ -82,6 +85,20 @@ func (r *Registry) ChooseSendingMailbox(
 	ctx context.Context, userID ids.UserID, from ids.UUID, anchor ids.ActivityID, providers []string,
 	canSend func(SendingMailbox) (bool, error),
 ) (SendingMailbox, error) {
+	// A shared mailbox is reached only when the sender names it. It is never
+	// the default or the mailbox an anchor arrived in. A rep who never asked to
+	// write as the team address never does.
+	shared, replyable, err := r.ReplyableSharedMailbox(ctx, userID, from)
+	if err != nil {
+		return SendingMailbox{}, err
+	}
+	if replyable && slices.Contains(providers, shared.Provider) {
+		can, err := canSend(shared)
+		if err != nil || !can {
+			return SendingMailbox{}, err
+		}
+		return shared, nil
+	}
 	all, err := r.SendingMailboxes(ctx, userID, providers)
 	if err != nil {
 		return SendingMailbox{}, err
@@ -158,7 +175,7 @@ func setDefaultSenderTx(ctx context.Context, tx pgx.Tx, user ids.UUID, match con
 		return err
 	}
 	tag, err := tx.Exec(ctx, `UPDATE capture_connection SET default_sender = true
-		 WHERE `+match.where+` AND status IN ('connected','error') AND archived_at IS NULL`, match.args...)
+		 WHERE `+match.where+` AND status IN ('connected','error')`, match.args...)
 	if err != nil {
 		return err
 	}

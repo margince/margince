@@ -73,7 +73,7 @@ func TestANewMessagesOriginalNamesItsStoredFileInsteadOfCarryingIt(t *testing.T)
 	t.Parallel()
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 	file := largePDF()
 	raw := mimeWithFile(file)
 	rec := withFiles(mailRecord("msg-slim-"+tag), connector.Part{
@@ -121,7 +121,7 @@ func TestANewMessagesOriginalNamesItsStoredFileInsteadOfCarryingIt(t *testing.T)
 func TestAnOriginalNothingCanComeOutOfIsStoredWhole(t *testing.T) {
 	t.Parallel()
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 	rec := withFiles(mailRecord("msg-whole-"+tag), onePDF())
 	if _, err := sink.Upsert(ctx, rec); err != nil {
 		t.Fatalf("capture: %v", err)
@@ -160,7 +160,7 @@ func TestAFileRecordedBeforeKeepsItsBytesInTheOriginal(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seeding the earlier attachment row: %v", err)
 	}
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 	file := largePDF()
 	rec := withFiles(mailRecord(sourceID), connector.Part{
 		Ordinal: 1, Filename: "contract.pdf", ContentType: "application/pdf", Body: file,

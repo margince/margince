@@ -27,7 +27,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -52,7 +51,7 @@ func seedEnrichContact(t *testing.T, e *integration.Env, email, body string) ids
 	t.Helper()
 	contact := ids.NewV7()
 	activity := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO contact (id, full_name, source, captured_by)
@@ -103,13 +102,13 @@ func TestSignatureEnrichPass(t *testing.T) {
 		{"field": "linkedin", "value": "linkedin.com/in/bob", "evidence_snippet": "linkedin.com/in/bob", "confidence": 0.9},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
 	var title *string
 	var phones, evidence, linkedinRows int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx, `SELECT title FROM contact WHERE id = $1`, contact).Scan(&title); err != nil {
 			return err
@@ -144,7 +143,7 @@ func TestSignatureEnrichPass(t *testing.T) {
 		// select them again — and asking would show the model the identical
 		// window and get the identical answer, nightly, forever.
 		before := brain.calls
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 		if brain.calls != before {
@@ -154,7 +153,7 @@ func TestSignatureEnrichPass(t *testing.T) {
 
 	t.Run("newer mail reopens the contact", func(t *testing.T) {
 		newer := ids.NewV7()
-		err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			ctx := context.Background()
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO activity (id, kind, subject, body, direction, occurred_at, source_system, source_id, source, captured_by)
@@ -176,7 +175,7 @@ func TestSignatureEnrichPass(t *testing.T) {
 			t.Fatal(err)
 		}
 		before := brain.calls
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 		if brain.calls == before {
@@ -187,7 +186,7 @@ func TestSignatureEnrichPass(t *testing.T) {
 	t.Run("an occupied title is never touched", func(t *testing.T) {
 		occupied := seedEnrichContact(t, e, "carol@acme.example",
 			"Cheers,\nCarol\nVP Sales\n+49 30 7654321")
-		err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			_, err := tx.Exec(context.Background(),
 				`UPDATE contact SET title = 'Handwritten Title' WHERE id = $1`, occupied)
 			return err
@@ -198,11 +197,11 @@ func TestSignatureEnrichPass(t *testing.T) {
 		// She is still a candidate — the company_name her signature may state is
 		// unanswered — so the pass reads her mail and the model returns the
 		// same title it returns for everyone. The human's answer survives it.
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 		var title string
-		err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			return tx.QueryRow(context.Background(),
 				`SELECT title FROM contact WHERE id = $1`, occupied).Scan(&title)
 		})
@@ -245,7 +244,7 @@ func TestSignatureEnrichAbsorbsModelFailures(t *testing.T) {
 	t.Run("garbage output fails the candidate, not the pass", func(t *testing.T) {
 		brain := &faultyEnrichBrain{garbage: true}
 		enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("a per-candidate model failure must not fail the pass: %v", err)
 		}
 		if brain.calls == 0 {
@@ -260,7 +259,7 @@ func TestSignatureEnrichAbsorbsModelFailures(t *testing.T) {
 	t.Run("a budget stop ends the pass cleanly", func(t *testing.T) {
 		brain := &faultyEnrichBrain{err: ai.ErrBudgetDeferred}
 		enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("a budget stop must not be an error: %v", err)
 		}
 		if brain.calls != 1 {
@@ -272,7 +271,7 @@ func TestSignatureEnrichAbsorbsModelFailures(t *testing.T) {
 		down := &ai.ProviderDownError{Provider: "acme", Health: model.HealthDown, RetryAfter: time.Now().Add(time.Hour)}
 		brain := &faultyEnrichBrain{err: down}
 		enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-		if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+		if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 			t.Fatalf("an outage must not be an error: %v", err)
 		}
 		if brain.calls != 1 {
@@ -285,7 +284,7 @@ func TestSignatureEnrichAbsorbsModelFailures(t *testing.T) {
 func enrichEvidenceCount(t *testing.T, e *integration.Env, email string) int {
 	t.Helper()
 	var n int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT count(*) FROM contact_profile_field f
 			JOIN contact_email pe ON pe.contact_id = f.contact_id
@@ -331,13 +330,13 @@ func TestASignatureDoesNotOverwriteACorrectedField(t *testing.T) {
 		{"field": "title", "value": "CTO", "evidence_snippet": "CTO", "confidence": 0.9},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
 	var titleRows int
 	var title *string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		c := context.Background()
 		if err := tx.QueryRow(c, `SELECT title FROM contact WHERE id = $1`, contact).Scan(&title); err != nil {
 			return err
@@ -390,7 +389,7 @@ func TestAFullPassAsksForAContinuation(t *testing.T) {
 			enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
 			enricher.limit = 2
 
-			filled, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS))
+			filled, err := enricher.RunWorkspace(context.Background())
 			if err != nil {
 				t.Fatalf("Run: %v", err)
 			}
@@ -416,7 +415,7 @@ func TestABudgetStopAsksForNoContinuation(t *testing.T) {
 	enricher := NewCaptureEnricher(e.Pool, &budgetStoppedBrain{}, slog.New(slog.DiscardHandler))
 	enricher.limit = 2
 
-	filled, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS))
+	filled, err := enricher.RunWorkspace(context.Background())
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -454,7 +453,7 @@ func TestAPassThatMovedNobodyAsksForNoContinuation(t *testing.T) {
 	enricher := NewCaptureEnricher(e.Pool, &unparseableBrain{}, slog.New(slog.DiscardHandler))
 	enricher.limit = 2
 
-	filled, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS))
+	filled, err := enricher.RunWorkspace(context.Background())
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -515,7 +514,7 @@ func TestAPassStandsDownWhileAnotherHoldsTheInstallation(t *testing.T) {
 		{"field": "title", "value": "CTO", "evidence_snippet": "CTO", "confidence": 0.9},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	filled, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS))
+	filled, err := enricher.RunWorkspace(context.Background())
 	if err != nil {
 		t.Fatalf("the second pass returned an error, and standing down is not one: %v", err)
 	}
@@ -542,7 +541,7 @@ func TestThePassRunsWhenNobodyHoldsTheInstallation(t *testing.T) {
 		{"field": "title", "value": "CTO", "evidence_snippet": "CTO", "confidence": 0.9},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if brain.calls != 1 {
@@ -563,7 +562,7 @@ func TestThePassReleasesWhatItHeld(t *testing.T) {
 		{"field": "title", "value": "CTO", "evidence_snippet": "CTO", "confidence": 0.9},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	if _, err := enricher.RunWorkspace(ctx); err != nil {
 		t.Fatalf("the first pass: %v", err)
 	}
@@ -598,7 +597,7 @@ func seedForeignSignature(t *testing.T, e *integration.Env) ids.UUID {
 	t.Helper()
 	contact := ids.NewV7()
 	activity := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO contact (id, full_name, source, captured_by)
@@ -657,13 +656,13 @@ func TestASignatureIsNotReadOffAMessageTheContactDidNotSend(t *testing.T) {
 		{"field": "address", "value": "Somestreet 7", "evidence_snippet": "Somestreet 7", "confidence": 1},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
 	var fields int
 	var title *string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx,
 			`SELECT count(*) FROM contact_profile_field WHERE contact_id = $1`, contact).Scan(&fields); err != nil {
@@ -693,7 +692,7 @@ func TestABackfilledSenderRowIsReadByItsAddressNotItsContactID(t *testing.T) {
 	// address from activity.counterparty_email, so a historical row can name the
 	// recipient while carrying the sender's address. A predicate that trusted
 	// contact_id would admit exactly the mail this test refuses.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE activity_participant SET contact_id = $1
 			 WHERE role = 'from' AND address = 'marcus@other.test'`, contact)
@@ -706,12 +705,12 @@ func TestABackfilledSenderRowIsReadByItsAddressNotItsContactID(t *testing.T) {
 		{"field": "title", "value": "PARTNER MANAGER DACH", "evidence_snippet": "PARTNER MANAGER DACH", "confidence": 1},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
 	var fields int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM contact_profile_field WHERE contact_id = $1`, contact).Scan(&fields)
 	}); err != nil {
@@ -735,12 +734,12 @@ func TestAForeignSignatureUnderTheirOwnIsNotReadAsTheirs(t *testing.T) {
 		{"field": "title", "value": "HEAD OF NOTHING", "evidence_snippet": "HEAD OF NOTHING", "confidence": 1},
 	}}
 	enricher := NewCaptureEnricher(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
 	var fields int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM contact_profile_field WHERE contact_id = $1`, contact).Scan(&fields)
 	}); err != nil {
@@ -763,13 +762,13 @@ func TestFieldsWrittenOffAnotherSendersSignatureAreTakenBack(t *testing.T) {
 	// through the real applier, so the row carries the source and source_ref
 	// production writes and the retraction has to match.
 	var activity ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT activity_id FROM activity_link WHERE contact_id = $1`, contact).Scan(&activity)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	applyAsTheOlderPassDid(t, e, contact, activity)
 
 	enricher := NewCaptureEnricher(e.Pool, &signatureScriptBrain{}, slog.New(slog.DiscardHandler))
@@ -779,7 +778,7 @@ func TestFieldsWrittenOffAnotherSendersSignatureAreTakenBack(t *testing.T) {
 
 	var fields int
 	var title *string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		c := context.Background()
 		if err := tx.QueryRow(c,
 			`SELECT count(*) FROM contact_profile_field WHERE contact_id = $1`, contact).Scan(&fields); err != nil {
@@ -800,7 +799,7 @@ func TestFieldsWrittenOffAnotherSendersSignatureAreTakenBack(t *testing.T) {
 	// same record as writing it, and a repair that left no trace would make a
 	// title move on its own between two readings of the history.
 	var audits, events int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		c := context.Background()
 		if err := tx.QueryRow(c, `
 			SELECT count(*) FROM audit_log
@@ -828,19 +827,19 @@ func TestARetractionLeavesATitleSomebodyChangedAfterwards(t *testing.T) {
 	contact := seedForeignSignature(t, e)
 
 	var activity ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT activity_id FROM activity_link WHERE contact_id = $1`, contact).Scan(&activity)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	applyAsTheOlderPassDid(t, e, contact, activity)
 
 	// A human sees the wrong title and types the right one. UpdateContact writes
 	// the COLUMN and leaves the sidecar row alone, so the row still says the
 	// machine's value while the page shows theirs.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE contact SET title = 'Geschäftsführerin' WHERE id = $1`, contact)
 		return err
@@ -855,7 +854,7 @@ func TestARetractionLeavesATitleSomebodyChangedAfterwards(t *testing.T) {
 
 	var title *string
 	var fields int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		c := context.Background()
 		if err := tx.QueryRow(c, `SELECT title FROM contact WHERE id = $1`, contact).Scan(&title); err != nil {
 			return err
@@ -884,7 +883,7 @@ func TestTheRetractionMatchesOnlyCanonicalActivityRefs(t *testing.T) {
 	contact := seedForeignSignature(t, e)
 
 	var activity ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT activity_id FROM activity_link WHERE contact_id = $1`, contact).Scan(&activity)
 	}); err != nil {
@@ -893,7 +892,7 @@ func TestTheRetractionMatchesOnlyCanonicalActivityRefs(t *testing.T) {
 	applyAsTheOlderPassDid(t, e, contact, activity)
 	// Two rows the same pass wrote in name only: one names the same message in
 	// a spelling the writer never produces, one is not a uuid at all.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO field_provenance (object_type, object_id, field_name, value, evidence_snippet, evidence_ref, source, captured_by)
 			VALUES ('contact', $1, 'role', 'Partner', 'Partner', 'activity:' || upper($2::text), 'capture_enrich', 'agent:enrich'),
@@ -912,7 +911,7 @@ func TestTheRetractionMatchesOnlyCanonicalActivityRefs(t *testing.T) {
 		t.Errorf("removed %d fields, want 1 — only the canonical ref names a message", removed)
 	}
 	var left []string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(),
 			`SELECT field FROM contact_profile_field WHERE contact_id = $1 ORDER BY field`, contact)
 		if err != nil {

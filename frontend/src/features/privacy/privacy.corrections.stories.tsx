@@ -84,9 +84,12 @@ async function openCorrections({
 }: {
   canvasElement: HTMLElement;
 }) {
+  // state: the lane opens only on a press of its switch in the Requests panel.
+  const canvas = within(canvasElement);
   await userEvent.click(
-    await within(canvasElement).findByRole("button", { name: /^Corrections/ }),
+    await canvas.findByRole("button", { name: /^Corrections/ }),
   );
+  await canvas.findByRole("button", { name: /^Corrections/, pressed: true });
 }
 
 const meta = {
@@ -114,6 +117,7 @@ export const WaitingToBeDecided: Story = {
 export const DecidingOne: Story = {
   render: panel([MISSPELT_NAME, ASKED_TO_BE_REMOVED]),
   play: async (context) => {
+    // state: the decision dialog opens only on a press of Decide.
     await openCorrections(context);
     const canvas = within(context.canvasElement);
     // Every waiting row carries the verb, so the press names WHICH one: the
@@ -124,6 +128,7 @@ export const DecidingOne: Story = {
     });
     if (!decide) throw new Error("no waiting request offers a decision");
     await userEvent.click(decide);
+    await screen.findByRole("dialog");
   },
 };
 
@@ -206,6 +211,7 @@ export const DecisionRefused: Story = {
       ),
   }),
   play: async (context) => {
+    // state: the refusal answers a decision the reader presses in the dialog.
     await openCorrections(context);
     const canvas = within(context.canvasElement);
     await userEvent.click(

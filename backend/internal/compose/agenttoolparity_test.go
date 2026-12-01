@@ -129,7 +129,7 @@ func idArgByRecordType(t *testing.T) map[string]map[string]string {
 	t.Helper()
 
 	schemas := map[string]json.RawMessage{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		schemas[spec.Name] = spec.InputSchema
 	}
 
@@ -325,7 +325,7 @@ func TestAGenericIDNamesAGenericVerb(t *testing.T) {
 
 	genericIDs := map[string]bool{"record_id": true, "id": true}
 	checked := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		var schema struct {
 			Required   []string `json:"required"`
 			Properties map[string]struct {

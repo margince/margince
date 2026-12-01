@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestNonActionRereadPreservesExistingWorkAndRenewal(t *testing.T) {
@@ -38,14 +37,14 @@ func assertNonActionRereadPreservesAdmission(t *testing.T, f renewalPrivacyFixtu
 	if before.CommitmentAdmissions == nil {
 		t.Fatal("fixture has no current admission")
 	}
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), f.e.WS), "human:"+f.e.Rep1.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+f.e.Rep1.String(), ids.NewV7())
 	dispatcher := NewCommitmentDispatcher(f.e.Pool, approvals.NewService(f.e.DB()))
 	for _, state := range []string{"completed", "unclear", "request"} {
 		c := f.commitment
 		c.Meaning = &commitmentMeaning{State: state, DeadlinePrecision: "none"}
 		c.AdmissionSourceID, c.RenewedAt, c.RenewalEvidence = nil, nil, nil
 		c.AsOf, c.Summary, c.DueDate = c.AsOf.Add(time.Hour), "Later interpretation", ""
-		if err := database.WithWorkspaceTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, f.e.Pool, func(tx pgx.Tx) error {
 			outcome, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 			if err == nil && outcome != CommitmentRemembered {
 				t.Errorf("%s reread = %s", state, outcome)

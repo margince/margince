@@ -63,3 +63,13 @@ func TestABusinessConnectionNamesNoSubject(t *testing.T) {
 		t.Errorf("subjects = %v, %v, want none: the link names no customer to store", subjects, err)
 	}
 }
+
+func TestBusinessConnectionReadsCurrentAndLegacyReplyPermissions(t *testing.T) {
+	for _, fields := range []string{`,"can_reply":false`, `,"can_reply":true,"rights":{"can_reply":false}`} {
+		body := `{"business_connection":{"id":"bc","user":{"id":4001},"is_enabled":true` + fields + `}}`
+		connection, business, err := ParseBusinessConnection([]byte(body))
+		if err != nil || !business || connection.CanReply == nil || *connection.CanReply {
+			t.Fatalf("reply permission = %+v, business=%v error=%v", connection, business, err)
+		}
+	}
+}

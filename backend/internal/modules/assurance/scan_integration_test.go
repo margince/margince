@@ -58,7 +58,7 @@ func setupScan(t *testing.T) *scanEnv {
 	})
 	typed := ids.New[ids.WorkspaceKind]()
 	e := &scanEnv{owner: owner, ws: typed.UUID, wsTyped: typed, rep: ids.NewV7()}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -77,7 +77,7 @@ func setupScan(t *testing.T) *scanEnv {
 }
 
 func (e *scanEnv) as() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
@@ -94,6 +94,37 @@ func (e *scanEnv) as() context.Context {
 			RowScope: principal.RowScopeAll,
 		},
 	})
+}
+
+// assertAssuranceWriteReadsBack reads the newest eventType on subject and the
+// audit row its trace names. The auditEntity row it names must share their transaction.
+func (e *scanEnv) assertAssuranceWriteReadsBack(t *testing.T, eventType string, subject ids.UUID, auditEntity string) {
+	t.Helper()
+	ctx := context.Background()
+	var eventXact, auditXact, action, entityType string
+	var entityID ids.UUID
+	if err := e.owner.QueryRow(ctx, `
+		SELECT o.xmin::text, a.xmin::text, a.action, a.entity_type, a.entity_id
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2::text
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, subject).Scan(
+		&eventXact, &auditXact, &action, &entityType, &entityID); err != nil {
+		t.Fatalf("reading back the %s event on %s with its audit row: %v", eventType, subject, err)
+	}
+	if action != "create" || entityType != auditEntity {
+		t.Fatalf("the %s event names an audit row of %s on %s, want create on %s",
+			eventType, action, entityType, auditEntity)
+	}
+	var rowXact string
+	if err := e.owner.QueryRow(ctx, `SELECT xmin::text FROM `+pgx.Identifier{auditEntity}.Sanitize()+
+		` WHERE id = $1`, entityID).Scan(&rowXact); err != nil {
+		t.Fatalf("reading the %s row the %s audit names: %v", auditEntity, eventType, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
 }
 
 // A finding on two nights is ONE exception seen twice.
@@ -246,6 +277,7 @@ func TestARunWithUnreadableInputsStillExists(t *testing.T) {
 	if status != StatusIncomplete {
 		t.Errorf("the stored run says %q", status)
 	}
+	e.assertAssuranceWriteReadsBack(t, "forecast.assurance_created", got.RunID, "assurance_run")
 }
 
 // checkedCoverage is a night on which every source was read.
@@ -352,6 +384,7 @@ func TestADeferredFindingSurvivesItsConditionClearing(t *testing.T) {
 	}, time.Now().UTC()); err != nil {
 		t.Fatalf("deferring the finding: %v", err)
 	}
+	e.assertAssuranceWriteReadsBack(t, "forecast.exception_resolved", e.rep, "assurance_resolution")
 
 	// Tonight the condition goes away on its own.
 	future := time.Now().UTC().AddDate(0, 0, 20)
@@ -657,7 +690,7 @@ func (e *scanEnv) statusOf(t *testing.T, dealID string) string {
 // readOnly is the same rep without the forecast UPDATE grant: they may look at
 // the queue and may not change what is in it.
 func (e *scanEnv) readOnly() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,

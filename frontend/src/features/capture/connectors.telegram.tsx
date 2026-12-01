@@ -22,6 +22,7 @@ import {
 } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { BOT_COPY, type BotProvider } from "./botcopy";
+import { channelConnectionsNotConfigured } from "./channelconfiguration";
 import { BotConnectForm } from "./telegram-connect-form";
 
 // The workspace's messaging bots: one per provider for the whole company, read
@@ -50,9 +51,7 @@ export function useChannelConnections() {
     queryFn: async (): Promise<ChannelConnectionsResult> => {
       const { data, error, response } = await api.GET("/channel-connections");
       if (
-        response.status === 503 &&
-        (problemCode(error) === "channel_connections_not_configured" ||
-          problemCode(error) === "channel_credentials_not_configured")
+        channelConnectionsNotConfigured(response.status, problemCode(error))
       ) {
         return { notConfigured: true, data: [] };
       }
@@ -136,7 +135,13 @@ function BotConnectionRow({
 // form instance, keyed to whichever row opened it.
 export function WorkspaceBotPanel({
   provider,
-}: Readonly<{ provider: BotProvider }>) {
+  onlyWhenConnected = false,
+}: Readonly<{
+  provider: BotProvider;
+  /** Draws nothing until a bot of this provider exists, so a panel that is
+   *  otherwise out of place still lets an admin inspect and remove one. */
+  onlyWhenConnected?: boolean;
+}>) {
   const t = useT();
   const copy = BOT_COPY[provider];
   const Mark = BOT_MARK[provider];
@@ -183,6 +188,7 @@ export function WorkspaceBotPanel({
     setConnectOpen(false);
     setEditingConnection(null);
   };
+  if (onlyWhenConnected && connections.length === 0) return null;
   return (
     <Panel
       title={t(copy.title)}

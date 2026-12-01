@@ -4,9 +4,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { useCan, useCanMutate } from "../../lib/capability";
 import { contact360Query } from "../../lib/contact.queries";
-import { unwrap } from "../../lib/problem";
+import { problemStatus, unwrap } from "../../lib/problem";
+import type { ComposeAccess } from "./composeaccess";
 
 /** The record a meeting face to face is noted on: the one the mail is about. */
 export type MeetingSubject = Readonly<{
@@ -20,13 +20,15 @@ export type MeetingSubject = Readonly<{
  * follow-up, so it is written first. It is written once per composition, so a
  * second press after a refused send does not note it twice.
  */
-export function useMeeting(open: boolean, subject: MeetingSubject | null) {
+export function useMeeting(
+  open: boolean,
+  subject: MeetingSubject | null,
+  access: ComposeAccess,
+) {
   const queries = useQueryClient();
-  const mayMutate = useCanMutate();
-  const mayWriteContact = useCan("contact", "update");
-  const mayWriteLead = useCan("lead", "update");
   const [on, setOn] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [refusal, setRefusal] = useState<unknown>(null);
   const [recorded, setRecorded] = useState("");
   // A closed composer forgets the meeting, so the next message starts unpicked.
   const [wasOpen, setWasOpen] = useState(open);
@@ -35,18 +37,17 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
     if (!open) {
       setOn(false);
       setFailed(false);
+      setRefusal(null);
       setRecorded("");
     }
   }
-  const canRecord =
-    subject !== null &&
-    mayMutate &&
-    (subject.kind === "contact" ? mayWriteContact : mayWriteLead);
+  const canRecord = subject !== null && access.mayWrite;
   const record = async () => {
     if (!subject || !on) return;
     const key = `${subject.kind}:${subject.id}`;
     if (recorded === key) return;
     setFailed(false);
+    setRefusal(null);
     const path = { params: { path: { id: subject.id } } };
     const body = {
       kind: "in_person" as const,
@@ -68,7 +69,15 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
             }),
       );
     } catch (error) {
-      setFailed(true);
+      // A 403 will not pass on a second press, so it says the server's own
+      // reason instead of "try again". The row is read again in case it says
+      // the member lost the right to change it.
+      if (problemStatus(error) === 403) {
+        setRefusal(error);
+        access.refresh();
+      } else {
+        setFailed(true);
+      }
       throw error;
     }
     setRecorded(key);
@@ -79,10 +88,14 @@ export function useMeeting(open: boolean, subject: MeetingSubject | null) {
     }
   };
   return {
+    access,
     canRecord,
-    on: on && canRecord,
+    // A failed re-read of the row is no answer, so a pick made while the row
+    // allowed it stands. The row's explicit "no" or the server's 403 ends it.
+    on: on && subject !== null && !access.readOnly,
     setOn,
     failed,
+    refusal,
     record,
   };
 }

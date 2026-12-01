@@ -41,12 +41,19 @@ type Routing struct {
 	fence    webforms.HandlingFence
 	provider datasource.SystemOfRecordProvider
 	members  *identity.Service
+	arrival  func(context.Context, ids.UUID, ids.UUID, datasource.EntityRef) error
 }
 
 // NewRouting reads records through provider, resolves a member's grants through
 // members, and holds each form under fence.
 func NewRouting(db *database.DB, fence webforms.HandlingFence, provider datasource.SystemOfRecordProvider, members *identity.Service) Routing {
 	return Routing{db: db, fence: fence, provider: provider, members: members}
+}
+
+// WithArrival tells an active record owner after the handling plan assigns it.
+func (r Routing) WithArrival(arrival func(context.Context, ids.UUID, ids.UUID, datasource.EntityRef) error) Routing {
+	r.arrival = arrival
+	return r
 }
 
 var _ automation.InquiryRouting = Routing{}
@@ -108,7 +115,11 @@ func (r Routing) validatePolicy(ctx context.Context, policy crmcontracts.Website
 // Choose picks the recipient of an inquiry and the reason, and writes the lead
 // routing it decides.
 func (r Routing) Choose(ctx, admit context.Context, policy crmcontracts.WebsiteInquiryPolicy, target datasource.EntityRef, source ids.UUID) (ids.UUID, string, error) {
-	return r.pickRecipient(ctx, admit, policy, target, source, true)
+	recipient, reason, err := r.pickRecipient(ctx, admit, policy, target, source, true)
+	if err == nil && r.arrival != nil {
+		err = r.arrival(ctx, ids.UUID(policy.FormId), source, target)
+	}
+	return recipient, reason, err
 }
 
 // Preview picks the recipient as Choose does and writes nothing.
@@ -240,11 +251,7 @@ func (r Routing) recipient(ctx context.Context, id ids.UUID, target datasource.E
 }
 
 func (r Routing) human(ctx context.Context, id ids.UUID) (context.Context, error) {
-	workspace, err := r.db.Workspace(ctx)
-	if err != nil {
-		return nil, err
-	}
-	member, err := authz.MemberPrincipal(ctx, r.members, workspace.UUID, id)
+	member, err := authz.MemberPrincipal(ctx, r.members, id)
 	if err != nil {
 		return nil, err
 	}

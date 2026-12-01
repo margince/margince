@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -73,10 +74,13 @@ export const ReaderEmpty: Story = {
 
 export const RetiredAllocation: Story = {
   play: async () => {
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: "Retired targets",
-      }),
+    // state: the retired list shows only once its segment is pressed
+    const segment = await screen.findByRole("button", {
+      name: englishCopy["reporting.retiredTargets"],
+    });
+    await userEvent.click(segment);
+    await waitFor(() =>
+      expect(segment).toHaveAttribute("aria-pressed", "true"),
     );
   },
   render: () => {
@@ -99,5 +103,27 @@ export const RetiredAllocation: Story = {
         <ReportingTargets />
       </StoryProviders>
     );
+  },
+};
+
+export const SetColleagueTarget: Story = {
+  render: () => {
+    installFetchStub({
+      ...reportingStoryRoutes(),
+      "GET /analytics/targets": () => jsonResponse({ data: [] }),
+    });
+    answerGoalRosters(goalRoster, nextGoalRoster);
+    return (
+      <StoryProviders>
+        <ReportingTargets />
+      </StoryProviders>
+    );
+  },
+  play: async () => {
+    // state: the target dialog opens only on a press of Set target
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Set target" }),
+    );
+    await screen.findByRole("dialog");
   },
 };

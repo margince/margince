@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
+import { screen } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -56,10 +57,9 @@ type Story = StoryObj<typeof meta>;
 export const NoLists: Story = {
   render: () => retire([]),
   play: async () => {
+    // state: the empty answer arrives from the stubbed read after the dialog mounts.
     await screen.findByRole("dialog", { name: /Loyalty band/ });
-    await expect(
-      await screen.findByText("No Live List filters on this field."),
-    ).toBeInTheDocument();
+    await screen.findByText(englishCopy["cf.retire.noLists"]);
   },
 };
 
@@ -74,9 +74,8 @@ export const FieldInUse: Story = {
       2,
     ),
   play: async () => {
-    await expect(
-      await screen.findByText("Gold band customers"),
-    ).toBeInTheDocument();
-    await expect(screen.getByText("Renewals this quarter")).toBeInTheDocument();
+    // state: the lists load from the stubbed read after the dialog mounts.
+    await screen.findByText("Gold band customers");
+    await screen.findByText("Renewals this quarter");
   },
 };

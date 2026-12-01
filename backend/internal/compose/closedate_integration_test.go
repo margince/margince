@@ -102,9 +102,9 @@ func setupCloseDate(t *testing.T) *closeDateEnv {
 // run.
 func (e *closeDateEnv) sweep() error { return e.corrector.SweepWorkspace(e.sweepCtx()) }
 
-// sweepCtx is the nightly sweep's actor on the workspace.
+// sweepCtx is the nightly sweep's actor.
 func (e *closeDateEnv) sweepCtx() context.Context {
-	return principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), closeDateSweepActor)
+	return principal.SystemActing(context.Background(), closeDateSweepActor)
 }
 
 // seedSweepDeal plants one deal through the owner connection — exactly

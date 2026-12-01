@@ -29,10 +29,7 @@ type routeBodyField struct {
 // door forwards, as the contract declares them.
 func routeBodyFields(t *testing.T) []routeBodyField {
 	t.Helper()
-	doc, err := openapi3.NewLoader().LoadFromFile(contractFile)
-	if err != nil {
-		t.Fatal(err)
-	}
+	doc := loadContract(t)
 	var fields []routeBodyField
 	for path, item := range doc.Paths.Map() {
 		for method, op := range item.Operations() {

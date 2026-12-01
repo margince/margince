@@ -64,11 +64,11 @@ func (w *graphEdgeReconcileWorker) Work(ctx context.Context, job *river.Job[Grap
 	if job.Args.Pending {
 		return jobs.FaultContext(ctx, runPendingPass(ctx, w.pool, w.drainWorkspace))
 	}
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.reconcileWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.reconcileWorkspace))
 }
 
 func (w *graphEdgeReconcileWorker) reconcileWorkspace(ctx context.Context, ws ids.UUID) error {
-	wsCtx := principal.WithWorkspaceID(ctx, ws)
+	wsCtx := ctx
 	wsCtx = principal.WithActor(wsCtx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:graph_edge_reconcile",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
@@ -77,7 +77,7 @@ func (w *graphEdgeReconcileWorker) reconcileWorkspace(ctx context.Context, ws id
 	// and a reader that arrived between those two statements would see an
 	// empty graph. Inside a transaction they see the old one until the new one
 	// commits.
-	return database.WithWorkspaceTx(wsCtx, w.pool, func(tx pgx.Tx) error {
+	return database.WithTx(wsCtx, w.pool, func(tx pgx.Tx) error {
 		return search.RebuildEdges(wsCtx, tx)
 	})
 }
@@ -85,7 +85,7 @@ func (w *graphEdgeReconcileWorker) reconcileWorkspace(ctx context.Context, ws id
 func (w *graphEdgeReconcileWorker) drainWorkspace(ctx context.Context) (bool, error) {
 	ctx = principal.SystemActing(ctx, "system:graph_edge_reconcile")
 	more := false
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		more, err = search.DrainPendingGraphTx(ctx, tx, 100)
 		return err

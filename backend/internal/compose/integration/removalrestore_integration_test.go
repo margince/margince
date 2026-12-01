@@ -43,20 +43,6 @@ func withGrant(p principal.Permissions, object string, grant principal.ObjectGra
 	return p
 }
 
-// otherTenant asks through a store bound to its own workspace, as a tenant would.
-func (f restoreFixture) otherTenant(t *testing.T) (context.Context, *collections.Store) {
-	t.Helper()
-	ws, user := ids.NewV7(), ids.NewV7()
-	if _, err := OwnerConn(t).Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-		t.Fatalf("seeding the second workspace: %v", err)
-	}
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), ws), ids.NewV7())
-	ctx = principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, Permissions: AdminPerms,
-	})
-	return ctx, collections.NewStore(f.e.DBFor(ws))
-}
-
 func (f restoreFixture) tag(t *testing.T, name string) ids.TagID {
 	t.Helper()
 	tag, err := f.store.NewTag(f.e.Admin(), name, "")
@@ -169,11 +155,6 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), otherTag, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("restoring a removal through another tag → %v, want ErrNotFound", err)
 	}
-	tenant, store := f.otherTenant(t)
-	if _, err := store.RestoreTagRemoval(tenant, tag, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring from another workspace → %v, want ErrNotFound", err)
-	}
-
 	archived := f.taggedByRep(t, tag, "Archived Since")
 	byRep := f.removeTag(f.rep, t, tag, archived)
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(archived), nil); err != nil {
@@ -234,6 +215,33 @@ func (f restoreFixture) removeMember(ctx context.Context, t *testing.T, list ids
 	return removal
 }
 
+// assertListWriteReadsBack reads the newest eventType on subject and the audit
+// row on the list its trace names. The row rowQuery finds must share their transaction.
+func (f restoreFixture) assertListWriteReadsBack(t *testing.T, list ids.ListID, eventType string, subject ids.UUID, action, rowQuery string, rowArgs ...any) {
+	t.Helper()
+	ctx := context.Background()
+	var auditXact, eventXact, auditAction, rowXact string
+	if err := f.e.Pool.QueryRow(ctx, `
+		SELECT a.xmin::text, o.xmin::text, a.action
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2
+		   AND a.entity_type = 'list' AND a.entity_id = $3
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, subject.String(), list).Scan(&auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on list %s with its audit row: %v", eventType, list, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if err := f.e.Pool.QueryRow(ctx, rowQuery, rowArgs...).Scan(&rowXact); err != nil {
+		t.Fatalf("reading the row the %s write changed: %v", eventType, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func (f restoreFixture) memberProvenance(t *testing.T, list ids.ListID, contact ids.UUID) string {
 	t.Helper()
 	return f.e.WsScalar(t, `SELECT concat_ws('|', id, added_by, created_at, note) FROM list_member
@@ -245,8 +253,12 @@ func TestARemovedMemberComesBackAsItWasAdded(t *testing.T) {
 	f := newRestoreFixture(t)
 	list, contact := f.shortlistByRep(t, "Fair Leads")
 	added := f.memberProvenance(t, list, contact)
+	f.assertListWriteReadsBack(t, list, "list.created", list.UUID, "create",
+		`SELECT xmin::text FROM list WHERE id = $1`, list)
 
 	removal := f.removeMember(f.e.Admin(), t, list, contact)
+	f.assertListWriteReadsBack(t, list, "list.member_removed", contact, "update",
+		`SELECT xmin::text FROM list_member_event WHERE list_id = $1 AND entity_id = $2 AND action = 'removed'`, list, contact)
 	restored, err := f.store.RestoreMemberRemoval(f.e.Admin(), list, removal)
 	if err != nil {
 		t.Fatalf("restoring the removal: %v", err)
@@ -325,11 +337,6 @@ func TestAMemberRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.RestoreMemberRemoval(f.e.Admin(), otherList, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("restoring a removal through another list → %v, want ErrNotFound", err)
 	}
-	tenant, store := f.otherTenant(t)
-	if _, err := store.RestoreMemberRemoval(tenant, list, byAdmin); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring from another workspace → %v, want ErrNotFound", err)
-	}
-
 	gone, member := f.shortlistByRep(t, "Member Archived Since")
 	byRep := f.removeMember(f.rep, t, gone, member)
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(member), nil); err != nil {

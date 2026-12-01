@@ -89,7 +89,7 @@ func (e *reviewEnv) asReviewer(grant principal.ObjectGrant) context.Context {
 }
 
 func humanWith(ws, user ids.UUID, objects map[string]principal.ObjectGrant) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -256,7 +256,7 @@ func TestOnlyAnotherSeatHoldingTheReviewGrantAnswers(t *testing.T) {
 		t.Fatalf("an update-only seat answered %v, want 403", err)
 	}
 
-	connector := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.ws), principal.Principal{
+	connector := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:test", UserID: e.reviewer,
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{legalReviewEntity: decide}},
 	})

@@ -13,6 +13,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider, translate } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
 import { NameDialog, nameRefusal } from "./namedialog";
 
@@ -114,7 +115,7 @@ it("asks before Escape drops a changed name", async () => {
   await user.type(screen.getByRole("textbox", { name: "Name" }), " Mitte");
   await user.keyboard("{Escape}");
   expect(
-    screen.getByRole("dialog", { name: "Discard unsaved changes?" }),
+    screen.getByRole("dialog", { name: englishCopy["unsaved.title"] }),
   ).toBeInTheDocument();
   expect(onClose).not.toHaveBeenCalled();
 });
@@ -241,6 +242,81 @@ it("prints both when the label differs from the title", () => {
   render(<Titled title="Rename deal" label="Deal name" />);
   expect(screen.getByText("Rename deal")).toBeVisible();
   expect(screen.getByText("Deal name")).not.toHaveClass("sr-only");
+});
+
+function Open({
+  onSave = () => undefined,
+  onClose = () => undefined,
+  ...more
+}: Readonly<Partial<React.ComponentProps<typeof NameDialog>>>) {
+  return (
+    <LocaleProvider initial="en">
+      <NameDialog
+        open
+        onClose={onClose}
+        onSave={onSave}
+        title="Rename reason"
+        label="Reason"
+        confirmLabel="Save name"
+        {...more}
+      />
+    </LocaleProvider>
+  );
+}
+
+it("opens on the current name, and saving it unchanged closes without a write", async () => {
+  const onSave = vi.fn();
+  const onClose = vi.fn();
+  const user = userEvent.setup({ delay: null });
+  render(<Open initial="Bad timing" onSave={onSave} onClose={onClose} />);
+
+  expect(screen.getByRole("textbox", { name: /Reason/ })).toHaveValue(
+    "Bad timing",
+  );
+  await user.click(screen.getByRole("button", { name: "Save name" }));
+
+  expect(onSave).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalled();
+});
+
+it("shows the refused write under the form", async () => {
+  render(<Open problem="Only an administrator can change this list." />);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Only an administrator can change this list.",
+  );
+});
+
+it("puts a refused name on the field once it is sent, and takes it off when the name changes", async () => {
+  const user = userEvent.setup({ delay: null });
+  render(<Open nameProblem="A reason with this name already exists." />);
+  const field = screen.getByLabelText("Reason");
+
+  await user.type(field, "Bad timing{Enter}");
+  expect(field).toHaveAttribute("aria-invalid", "true");
+  expect(field).toHaveAccessibleDescription(
+    "A reason with this name already exists.",
+  );
+
+  await user.type(field, "s");
+  expect(field).not.toHaveAttribute("aria-invalid", "true");
+});
+
+it("states the character limit on the field, beside a refusal for a name that was too long", async () => {
+  const user = userEvent.setup({ delay: null });
+  render(
+    <Open
+      initial="Went quiet"
+      maxLength={120}
+      nameProblem="Reason: at most 120 characters."
+    />,
+  );
+  const field = screen.getByLabelText("Reason");
+  expect(field).toHaveAttribute("data-character-limit", "120");
+
+  await user.type(field, " after the demo{Enter}");
+
+  expect(field).toHaveAccessibleDescription("Reason: at most 120 characters.");
 });
 
 describe("nameRefusal", () => {

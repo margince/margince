@@ -88,6 +88,9 @@ var scopeSpellingTable = map[string]scopeSpelling{
 	"EnsureActivityContentVisibleLive": {table: "activity"},
 	"ActivityContentSubset":            {table: "activity"},
 
+	// A child record seen when its deal is: the clause renders the deal scope.
+	"DealChildScopeClause": {table: "deal"},
+
 	"SignalScopeClause":       {table: "signal"},
 	"EnsureSignalVisible":     {table: "signal"},
 	"EnsureSignalVisibleLive": {table: "signal"},
@@ -439,7 +442,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:SignatureFieldSourcesTx":             "pages signature fields for the repair data task as the system actor; the ids go only to RetractSignatureFieldsByIDTx, ratified in writesWithoutARowProbe",
 	"internal/modules/contacts:SubjectsWithProviderFills":           "names the contacts one provider's purchases wrote to, so the revert can take them one transaction at a time; the ids go to that revert and none is served",
 	"internal/modules/contacts:addressVariantContacts":              "the dedupe ladder searches the whole workspace by design; the id becomes a review row, or a possible-duplicate answer that asks the caller's visibility before naming the contact",
-	"internal/modules/contacts:adoptEmailRoutedIncumbent":           "binds a messaging account to the contact the address already found; adopting leaves the contact's visibility as it was and returns the id only to the ensure",
+	"internal/modules/contacts:adoptAddressRoutedIncumbent":         "binds a messaging account to the contact the address already found; adopting leaves the contact's visibility as it was and returns the id only to the ensure",
 	"internal/modules/contacts:companyByDomain":                     "the provider fill resolves an employer by its unique domain; the company id becomes an employment edge inside the fill and is not returned to a reader",
 	"internal/modules/contacts:companyIsLive":                       "locks a company and reads merged_into_id IS NULL as a flag, to learn whether it is still live before an attach; it answers a yes or no, never an id",
 	"internal/modules/contacts:declinedTriageBind":                  "re-reads the company a triage row already names after a guarded bind declined; the id only tells a replay from a lost race and is never served",

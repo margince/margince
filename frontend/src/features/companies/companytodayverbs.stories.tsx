@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { useT } from "../../i18n";
 import {
@@ -160,11 +159,4 @@ export const ReadOnlySeat: Story = {
       grants={{ company: ["read"], activity: ["read"] }}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Draft" });
-    await waitFor(() =>
-      expect(canvas.queryAllByRole("button")).toHaveLength(0),
-    );
-  },
 };

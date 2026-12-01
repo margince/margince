@@ -77,12 +77,6 @@ func setupReembedFleet(t *testing.T) *reembedFleetEnv {
 func TestEmbedReindexRebuildsTheCorpusInOnePassAndHandsTheMarkerBack(t *testing.T) {
 	t.Parallel()
 	re := setupReembedFleet(t)
-	// A second live workspace and an archived one still exist, deliberately:
-	// the pass must not grow work with them, which a fan-out did by
-	// construction. Nothing below counts jobs per tenant.
-	SeedExtraWorkspace(t, re.Owner, "reindex-second", false)
-	SeedExtraWorkspace(t, re.Owner, "reindex-archived", true)
-
 	leadID := re.SeedID(t, `INSERT INTO lead (id, full_name, source, captured_by) VALUES ($1, 'One Pass Lead', 'manual', 'human:x')`)
 
 	runner, completed, failed := jobtest.StartTestJobRunner(t, re.Pool, compose.JobRunnerConfig{
@@ -173,7 +167,7 @@ func TestEmbedReindexWithNoLiveWorkspaceHandsTheMarkerBack(t *testing.T) {
 	t.Parallel()
 	re := setupReembedFleet(t)
 	if _, err := re.Owner.Exec(context.Background(),
-		`UPDATE workspace SET archived_at = now() WHERE id = $1`, re.WS); err != nil {
+		`DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("archiving the only workspace: %v", err)
 	}
 

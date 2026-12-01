@@ -27,7 +27,7 @@ func seedDoorTag(t *testing.T, e *apptest.AppEnv) string {
 	var tag struct {
 		ID string `json:"id"`
 	}
-	if status := e.Call(t, "POST", "/v1/tags", AnyMap{"name": "Door tag " + ids.NewV7().String()[:8]}, nil, &tag); status != http.StatusCreated {
+	if status := e.Call(t, "POST", "/v1/tags", AnyMap{"name": "Door tag " + ids.NewV7().String()[24:]}, nil, &tag); status != http.StatusCreated {
 		t.Fatalf("seeding a tag → %d", status)
 	}
 	return tag.ID

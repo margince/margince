@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -22,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -89,12 +87,8 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 	if err != nil {
 		return crmcontracts.TaskExplanation{}, err
 	}
-	in, err := s.assemble(ctx, taskID)
-	if err != nil {
-		return crmcontracts.TaskExplanation{}, err
-	}
 	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
-	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	in, fingerprint, err := s.read(ctx, taskID, lang)
 	if err != nil {
 		return crmcontracts.TaskExplanation{}, err
 	}
@@ -112,11 +106,26 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 		GeneratedAt: s.now().UTC(), GeneratedBy: by, Sentences: sentences,
 	}
 	if !laneFailed && !withheld {
-		if err := s.save(ctx, reader, taskID, written); err != nil {
+		standing := func(ctx context.Context) (string, error) {
+			_, current, err := s.read(ctx, taskID, lang)
+			return current, err
+		}
+		if err := s.save(ctx, reader, taskID, written, standing); err != nil {
 			return crmcontracts.TaskExplanation{}, err
 		}
 	}
 	return s.wire(ctx, taskID, written)
+}
+
+// read assembles what the explanation is written from and what that
+// fingerprints as. The save runs it again, so both derive it the same way.
+func (s *Service) read(ctx context.Context, taskID ids.ActivityID, lang string) (Input, string, error) {
+	in, err := s.assemble(ctx, taskID)
+	if err != nil {
+		return Input{}, "", err
+	}
+	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	return in, fingerprint, err
 }
 
 // assemble reads the task, its source and its contact, each through the
@@ -228,19 +237,19 @@ func (s *Service) cached(ctx context.Context, reader ids.UserID, taskID ids.Acti
 	return out, true, nil
 }
 
-func (s *Service) save(ctx context.Context, reader ids.UserID, taskID ids.ActivityID, written stored) error {
+func (s *Service) save(
+	ctx context.Context, reader ids.UserID, taskID ids.ActivityID, written stored, standing generatedsummary.Standing,
+) error {
 	payload, err := json.Marshal(written)
 	if err != nil {
 		return fmt.Errorf("encode the task explanation: %w", err)
 	}
-	return database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
-		return generatedsummary.SaveTaskExplanationTx(ctx, tx, reader, taskID, generatedsummary.Entry{
-			Fingerprint: written.Fingerprint,
-			GeneratedAt: written.GeneratedAt,
-			GeneratedBy: string(written.GeneratedBy),
-			Payload:     payload,
-		})
-	})
+	return generatedsummary.SaveTaskExplanation(ctx, s.pool, reader, taskID, generatedsummary.Entry{
+		Fingerprint: written.Fingerprint,
+		GeneratedAt: written.GeneratedAt,
+		GeneratedBy: string(written.GeneratedBy),
+		Payload:     payload,
+	}, standing)
 }
 
 // actingUser is the human the explanation is cached for. It is written from

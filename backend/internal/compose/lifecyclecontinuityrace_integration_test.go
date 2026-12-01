@@ -27,6 +27,7 @@ func TestAnUncommittedEngagementChangePreventsEndingTheAccount(t *testing.T) {
 	for _, kind := range []string{"contract", "project", "new_contract", "new_project"} {
 		t.Run(kind, func(t *testing.T) {
 			e := integration.Setup(t)
+			e.GrantRole(t, e.Rep1, "admin")
 			company := seedAccountAtStage(t, e, "customer")
 			signal := seedOpenContractEnded(t, e, company)
 			change := prepareContinuityChange(t, e, company, kind)
@@ -43,7 +44,7 @@ func TestAnUncommittedEngagementChangePreventsEndingTheAccount(t *testing.T) {
 			}()
 			ready, written := make(chan int32, 1), make(chan error, 1)
 			go func() {
-				err := database.WithWorkspaceSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {
+				err := database.WithSnapshot(e.Admin(), e.Pool, func(ctx context.Context) error {
 					if err := change(ctx); err != nil {
 						return err
 					}

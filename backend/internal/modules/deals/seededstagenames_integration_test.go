@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -103,8 +104,71 @@ func TestTheRepairTranslatesOnlyTheStagesTheProductSeeded(t *testing.T) {
 	}
 }
 
+func TestOldSeededLostStageCopyChangesWithoutReplacingAnAdminTranslation(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	newLostStage := func() ids.StageID {
+		t.Helper()
+		pipeline, err := e.store.CreatePipeline(e.system(), CreatePipelineInput{Name: "Sales " + ids.NewV7().String()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, stage := range *pipeline.Stages {
+			if stage.Name == defaultLostStageName {
+				return ids.From[ids.StageKind](ids.UUID(stage.Id))
+			}
+		}
+		t.Fatal("pipeline has no seeded closing stage")
+		return ids.StageID{}
+	}
+	seeded, admin, restored := newLostStage(), newLostStage(), newLostStage()
+	old := formerSeededLostTranslations()
+	if _, err := e.store.UpdateStage(e.as(), admin, UpdateStageInput{NameTranslations: old}); err != nil {
+		t.Fatal(err)
+	}
+	var pipelineID ids.PipelineID
+	if err := e.owner.QueryRow(context.Background(), `UPDATE stage SET archived_at = now() WHERE id = @id RETURNING pipeline_id`,
+		pgx.NamedArgs{"id": restored.UUID}).Scan(&pipelineID); err != nil {
+		t.Fatal(err)
+	}
+	ctx := e.system()
+	if err := e.store.Tx(ctx, func(tx pgx.Tx) error {
+		return ensureClosingPair(ctx, tx, pipelineID)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.owner.QueryRow(context.Background(), `SELECT id FROM stage WHERE pipeline_id = @pipeline AND semantic = 'lost' AND archived_at IS NULL`,
+		pgx.NamedArgs{"pipeline": pipelineID}).Scan(&restored); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE stage SET name_translations = @old WHERE id IN (@seeded, @restored)`,
+		pgx.NamedArgs{"old": old, "seeded": seeded, "restored": restored}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		ctx := e.system()
+		if err := e.store.Tx(ctx, func(tx pgx.Tx) error {
+			_, err := renameSeededLostStages(ctx, tx, datatask.BatchIn{Limit: 50})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, id := range []ids.StageID{seeded, restored} {
+		if got := e.stageTranslations(t, id); got["vi"] != "Thua" {
+			t.Fatalf("the seeded lost stage reads %v", got)
+		}
+	}
+	if got := e.stageTranslations(t, admin); !maps.Equal(got, old) {
+		t.Fatalf("the admin's translation changed to %v", got)
+	}
+	if announced := e.repairEvents(t, seeded); announced != 1 {
+		t.Fatalf("expected one audited stage update, got %d", announced)
+	}
+}
+
 func (e *configEnv) system() context.Context {
-	return principal.SystemActing(principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.ws), ids.NewV7()), "system:test")
+	return principal.SystemActing(principal.WithCorrelationID(context.Background(), ids.NewV7()), "system:test")
 }
 
 func (e *configEnv) renameStage(t *testing.T, id ids.StageID, name string) map[string]string {

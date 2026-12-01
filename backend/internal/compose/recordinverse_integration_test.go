@@ -33,7 +33,7 @@ import (
 
 // machineCtx is a background job's principal: the system, under a job name.
 func machineCtx(e *integration.Env) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: "system:test-import"})
 }
@@ -62,7 +62,7 @@ func isArchived(t *testing.T, e *integration.Env, entityType string, id ids.UUID
 	t.Helper()
 	archived, err := func() (bool, error) {
 		var out bool
-		err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			var err error
 			out, err = recordIsArchived(context.Background(), tx, entityType, id)
 			return err

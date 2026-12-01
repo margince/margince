@@ -138,3 +138,41 @@ func assertCoreFeatureDoors(t *testing.T, e *apptest.AppEnv, disabled []string) 
 		}
 	}
 }
+
+// A switched-off record type withdraws only the filters that read it. The
+// report itself keeps running.
+func TestSwitchingContactsOffWithdrawsOnlyTheSingleContactFilter(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupAppWithOriginOptions(t, func(origin string) []compose.Option {
+		return []compose.Option{compose.WithMCPConnector(), compose.WithMCPResource(origin + "/mcp"), compose.WithDisabledCoreFeatures([]string{"contacts"})}
+	})
+	apptest.BootstrapWorkspaceSession(t, e, "Contacts off", "contactsoff@fable.test", "Admin")
+	mustCall(t, e, http.MethodPost, "/v1/reports/deals-by-stage", AnyMap{}, http.StatusOK, nil)
+	var schema struct {
+		Entities []struct {
+			Name    string `json:"name"`
+			Filters []struct {
+				Name string `json:"name"`
+			} `json:"filters"`
+		} `json:"entities"`
+	}
+	mustCall(t, e, http.MethodGet, "/v1/analytics/schema", nil, http.StatusOK, &schema)
+	seen := false
+	for _, entity := range schema.Entities {
+		if entity.Name != "deals-by-stage" {
+			continue
+		}
+		seen = true
+		names := map[string]bool{}
+		for _, f := range entity.Filters {
+			names[f.Name] = true
+		}
+		if names["single_contact"] || !names["days_since_activity"] {
+			t.Errorf("with contacts off the filters are %v, want days_since_activity and no single_contact", names)
+		}
+	}
+	if !seen {
+		t.Fatal("deals-by-stage left the vocabulary with contacts off")
+	}
+	mustCall(t, e, http.MethodPost, "/v1/reports/deals-by-stage", AnyMap{"filters": AnyMap{"single_contact": true}}, http.StatusForbidden, nil)
+}

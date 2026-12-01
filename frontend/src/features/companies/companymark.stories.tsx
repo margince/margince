@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { CompanyMark } from "./companymark";
 
@@ -79,11 +80,14 @@ export const BothMarksPhone: Story = {
 export const WideLogoMenuOpen: Story = {
   ...BothMarks,
   play: async ({ canvasElement }) => {
+    // state: the menu opens from the Edit pill, which no prop presses
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Edit wide logo" }),
+      within(canvasElement).getByRole("button", {
+        name: englishCopy["settings.companyMarkEditWide"],
+      }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Remove wide logo",
+      name: englishCopy["settings.companyMarkRemoveWide"],
     });
   },
 };
@@ -107,6 +111,7 @@ export const SquareIconUploading: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the upload goes in flight from choosing a file, which no prop does
     const region = await within(canvasElement).findByRole("region", {
       name: "Square icon",
     });
@@ -117,6 +122,9 @@ export const SquareIconUploading: Story = {
     await userEvent.upload(
       tile,
       new File(["png"], "icon.png", { type: "image/png" }),
+    );
+    await waitFor(() =>
+      expect(region.querySelector("[aria-busy=true]")).not.toBeNull(),
     );
   },
 };
@@ -195,8 +203,11 @@ export const TheServerRefusesTheWideLogo: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
-    await within(canvasElement).findByText("Wide logo not uploaded");
+    await within(canvasElement).findByText(
+      englishCopy["settings.companyMarkUploadFailedWide"],
+    );
   },
 };
 
@@ -211,8 +222,11 @@ export const TheServerRefusesTheSquareIcon: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Square icon");
-    await within(canvasElement).findByText("Square icon not uploaded");
+    await within(canvasElement).findByText(
+      englishCopy["settings.companyMarkUploadFailedIcon"],
+    );
   },
 };
 
@@ -227,10 +241,15 @@ export const TheServerRefusesBothImages: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Square icon");
     await refuseUpload(canvasElement, "Wide logo");
-    await within(canvasElement).findByText("Wide logo not uploaded");
-    await within(canvasElement).findByText("Square icon not uploaded");
+    await within(canvasElement).findByText(
+      englishCopy["settings.companyMarkUploadFailedWide"],
+    );
+    await within(canvasElement).findByText(
+      englishCopy["settings.companyMarkUploadFailedIcon"],
+    );
   },
 };
 
@@ -252,9 +271,10 @@ export const TheServerRefusesAnSvgWithLiveText: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
-      "This SVG holds its words as text, which cannot be drawn. Convert the text to outlines in your design tool, or upload a PNG.",
+      englishCopy["settings.companyMarkSvgText"],
     );
   },
 };
@@ -276,9 +296,10 @@ export const TheServerRefusesAnSvgItCannotDraw: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from choosing a file, which no prop does
     await refuseUpload(canvasElement, "Wide logo");
     await within(canvasElement).findByText(
-      "This SVG has parts that cannot be drawn here, or draws nothing. Export the logo as a PNG from your design tool.",
+      englishCopy["settings.companyMarkSvgNotDrawable"],
     );
   },
 };

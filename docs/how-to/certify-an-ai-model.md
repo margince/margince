@@ -43,7 +43,7 @@ See also [ai-runtime.md](../explanation/ai-runtime.md), [connect-a-cloud-model-p
 
    An exported `MARGINCE_AICERT_JUDGE_MODEL` replaces the default, and `JUDGE=` replaces both. For
    example, use `openai_compatible:anthropic/claude-sonnet-4.6` with `JUDGE_UPSTREAM='{}'` (a Claude
-   model, paid for each call), or `gemini:gemini-3.5-flash`.
+   model, paid for each call). For Claude candidates, use `gemini:gemini-3.8-flash`.
 
    The run **never takes the judge from the routing**. It refuses the judge model as a candidate, and a
    Claude candidate under a `claude_cli` judge, before the first paid call. Other pairs of one family

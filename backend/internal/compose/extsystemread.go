@@ -3,8 +3,9 @@
 
 package compose
 
-// The core's half of the published system reads. They run as the invocation's
-// system actor, so no grant narrows them. systemRead is what makes that safe:
+// The core's half of the published system reads that take no actAs. They run as
+// the invocation's system actor, so no grant narrows them; extsystemseatdeals.go
+// holds their seat-bound forms. systemRead is what makes that safe:
 // they answer only on a job tick or a bus delivery, where no caller receives the
 // answer. CanRead then answers under one colleague's own grants and masks, and
 // so may also answer a signed-in human about themselves.
@@ -115,7 +116,7 @@ func (r *callRuntime) traceSystemRead(ctx context.Context, read extension.System
 		// already accounts for.
 		return nil
 	}
-	err := database.WithWorkspaceTx(ctx, r.deps.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, r.deps.pool, func(tx pgx.Tx) error {
 		return logSystemRead(ctx, tx, map[string]any{
 			"extension": r.unit, traceReadKey: string(read), traceTypeKey: recordType, traceRecordKey: recordID,
 		})
@@ -198,7 +199,7 @@ func readDealSummary(ctx context.Context, pool *pgxpool.Pool, id ids.UUID) (exte
 		mergedInto string
 		archivedAt *time.Time
 	)
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT d.name, s.name, d.status, d.amount_minor, d.currency, d.expected_close_date,
 			       d.owner_id, d.archived_at, COALESCE(d.merged_into_id::text, '')
@@ -238,7 +239,7 @@ const dealResponsibleQuery = `
 
 func readDealResponsible(ctx context.Context, pool *pgxpool.Pool, id ids.UUID) ([]extension.Responsible, error) {
 	var out []extension.Responsible
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		survivor, err := deals.FollowMergeTx(ctx, tx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return extension.ErrNotFound
@@ -279,11 +280,8 @@ func (a systemAuthority) CanRead(ctx context.Context, user extension.UserID, rec
 	if err != nil {
 		return false, err
 	}
-	known := dealFieldNames()
-	for _, field := range fields {
-		if !slices.Contains(known, field) {
-			return false, fmt.Errorf("%w: a deal has no field %q", extension.ErrInvalid, field)
-		}
+	if err := knownDealFields(fields); err != nil {
+		return false, err
 	}
 	if err := a.rt.traceSystemRead(ctx, extension.SystemReadAuthority, record.Type, record.ID); err != nil {
 		return false, err
@@ -358,7 +356,7 @@ func dealShownTo(ctx context.Context, pool *pgxpool.Pool, colleague, deal ids.UU
 	// The existing-row probe, so a colleague who may read every deal is not
 	// shown one no row holds.
 	var visible bool
-	err = database.WithWorkspaceTx(ownCtx, pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ownCtx, pool, func(tx pgx.Tx) error {
 		visible, err = auth.VisibleToExisting(ownCtx, tx, fieldmask.Deal, deal)
 		return err
 	})
@@ -374,7 +372,7 @@ func dealWritableBy(ctx context.Context, pool *pgxpool.Pool, colleague, deal ids
 		return false, err
 	}
 	var writable bool
-	err = database.WithWorkspaceTx(ownCtx, pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ownCtx, pool, func(tx pgx.Tx) error {
 		writable, err = auth.WritableLiveBy(ownCtx, tx, fieldmask.Deal, deal)
 		return err
 	})
@@ -419,17 +417,9 @@ func (d systemDirectory) Emails(ctx context.Context, users []extension.UserID) (
 	if err != nil {
 		return nil, err
 	}
-	if len(users) > extension.MaxResponsible {
-		return nil, fmt.Errorf("%w: %d users in one call, and the most is %d",
-			extension.ErrInvalid, len(users), extension.MaxResponsible)
-	}
-	wanted := make([]ids.UUID, 0, len(users))
-	for _, user := range users {
-		id, err := unitID(string(user), "user")
-		if err != nil {
-			return nil, err
-		}
-		wanted = append(wanted, id)
+	wanted, err := colleagueIDs(users)
+	if err != nil {
+		return nil, err
 	}
 	if len(wanted) == 0 {
 		return map[extension.UserID]string{}, nil
@@ -450,7 +440,7 @@ func readColleagueEmails(ctx context.Context, pool *pgxpool.Pool, users []ids.UU
 	if len(users) == 0 {
 		return out, nil
 	}
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id, email FROM app_user WHERE id = ANY($1) AND NOT is_agent AND `+workforce.LiveMemberSQL(""), users)
 		if err != nil {
 			return err

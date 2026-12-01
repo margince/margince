@@ -137,8 +137,8 @@ func (e *reconcileEnv) grantOwner(t *testing.T, userID ids.UUID, document string
 // reconcile runs the reconciler over this env's workspace under exactly the
 // scope the follow_up_workspace worker binds.
 func (e *reconcileEnv) reconcile() error {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
-	ctx = principal.SystemActing(ctx, "agent:overnight")
+	ctx := context.Background()
+	ctx = principal.SystemActing(ctx, "system:overnight")
 	return e.reconciler.ReconcileWorkspace(ctx)
 }
 
@@ -264,7 +264,7 @@ func (e *reconcileEnv) stageLegacyFollowUp(t *testing.T, dealID, evidence ids.UU
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = onBehalfOf(principal.SystemActing(ctx, overnightAgent), e.Rep1)
 	id, err := e.svc.Stage(ctx, approvals.StageInput{
 		Kind: deals.FollowUpReconcileKind, ProposedChange: canonical, DiffHash: hash,
@@ -276,16 +276,15 @@ func (e *reconcileEnv) stageLegacyFollowUp(t *testing.T, dealID, evidence ids.UU
 	return id, proposal
 }
 
-// dealTasks reports the follow-up tasks the confirm effect created on the
-// deal, and the provenance of the first — used to prove exactly-once and
-// the agent:overnight attribution.
+// dealTasks reports the follow-up tasks on the deal and the provenance of the
+// newest. It proves the task is filed once, and who it is attributed to.
 func (e *reconcileEnv) dealTasks(t *testing.T, dealID ids.UUID) (count int, capturedBy, sourceSystem string, due *time.Time) {
 	t.Helper()
 	ctx := context.Background()
 	if err := e.owner.QueryRow(ctx, `
 		SELECT count(*) FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = $1
-		WHERE a.kind = 'task' AND a.source = 'overnight-reconcile'`, dealID).Scan(&count); err != nil {
+		WHERE a.kind = 'task' AND a.source_system = 'overnight-reconcile'`, dealID).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count == 0 {
@@ -294,7 +293,7 @@ func (e *reconcileEnv) dealTasks(t *testing.T, dealID ids.UUID) (count int, capt
 	if err := e.owner.QueryRow(ctx, `
 		SELECT a.captured_by, a.source_system, a.due_at FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = $1
-		WHERE a.kind = 'task' AND a.source = 'overnight-reconcile'
+		WHERE a.kind = 'task' AND a.source_system = 'overnight-reconcile'
 		ORDER BY a.occurred_at DESC LIMIT 1`, dealID).Scan(&capturedBy, &sourceSystem, &due); err != nil {
 		t.Fatal(err)
 	}
@@ -327,8 +326,8 @@ func TestFollowUpReconcileFilesTheTaskOnTheOwnersList(t *testing.T) {
 	if count != 1 {
 		t.Fatalf("follow-up tasks = %d, want 1", count)
 	}
-	if capturedBy != "agent:overnight" || sourceSystem != "overnight-reconcile" {
-		t.Errorf("task captured by %q from %q, want agent:overnight from overnight-reconcile", capturedBy, sourceSystem)
+	if capturedBy != "system:overnight" || sourceSystem != "overnight-reconcile" {
+		t.Errorf("task captured by %q from %q, want system:overnight from overnight-reconcile", capturedBy, sourceSystem)
 	}
 	wantDue := today().AddDate(0, 0, 3).Format(time.DateOnly)
 	if due == nil || due.UTC().Format(time.DateOnly) != wantDue {
@@ -594,9 +593,9 @@ func TestTheSlippingLaneReadsABookedMeetingAsANextStep(t *testing.T) {
 	bare := e.SeedDeal(t, "Has nothing planned", e.pipeline, e.open, &e.Rep1)
 	e.seedInteraction(t, bare, "call", "Discovery call", 3)
 
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx,
-		principal.Principal{Type: principal.PrincipalSystem, ID: "agent:overnight"})
+		principal.Principal{Type: principal.PrincipalSystem, ID: "system:overnight"})
 	stepless, err := dealsWithNoOpenNextStep(
 		ctx, e.Pool, []ids.UUID{booked, bare}, time.Now().UTC())
 	if err != nil {
@@ -653,6 +652,10 @@ func TestFollowUpConfirmCreatesTheTaskExactlyOnce(t *testing.T) {
 	}
 	if sourceSystem != "overnight-reconcile" {
 		t.Errorf("source_system = %q, want overnight-reconcile", sourceSystem)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'activity'
+		AND actor_type = 'agent' AND actor_id = 'agent:overnight' AND on_behalf_of = $1`, e.Rep1); n != 1 {
+		t.Errorf("%d tasks written by agent:overnight for the decider, want 1", n)
 	}
 	if due == nil || due.Format(time.DateOnly) != proposal.DueDate {
 		t.Errorf("task due = %v, want the proposed %s", due, proposal.DueDate)

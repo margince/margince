@@ -69,8 +69,8 @@ func TestUndoingABulkArchiveOfCompaniesBringsBackTheirDomainsTagsAndLists(t *tes
 	var items []crmcontracts.BulkItem
 	for i := range 2 {
 		created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
-			DisplayName: fmt.Sprintf("Undo Company %d %s", i, ids.NewV7().String()[:8]),
-			Domains:     []contacts.CompanyDomainInput{{Domain: fmt.Sprintf("undo-%d-%s.test", i, ids.NewV7().String()[:8]), IsPrimary: true}},
+			DisplayName: fmt.Sprintf("Undo Company %d %s", i, ids.NewV7().String()[24:]),
+			Domains:     []contacts.CompanyDomainInput{{Domain: fmt.Sprintf("undo-%d-%s.test", i, ids.NewV7().String()[24:]), IsPrimary: true}},
 		})
 		if err != nil {
 			t.Fatalf("seeding company %d: %v", i, err)
@@ -110,9 +110,9 @@ func TestAnUndoLeavesACompanyWhoseDomainAnotherCompanyHoldsNow(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	engine := bulkEngineFor(e)
-	domain := "taken-" + ids.NewV7().String()[:8] + ".test"
+	domain := "taken-" + ids.NewV7().String()[24:] + ".test"
 	created, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
-		DisplayName: "Domain Holder " + ids.NewV7().String()[:8],
+		DisplayName: "Domain Holder " + ids.NewV7().String()[24:],
 		Domains:     []contacts.CompanyDomainInput{{Domain: domain, IsPrimary: true}},
 	})
 	if err != nil {

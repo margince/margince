@@ -173,7 +173,12 @@ describe("BlockedDomainsCard", () => {
   it("reads as nothing-refused rather than as a table that failed to draw", async () => {
     mount(OPS, { [LIST]: () => jsonResponse({ data: [], total: 0 }) });
 
-    expect(await screen.findByText(en["blockedDomains.none"])).toBeVisible();
+    const none = await screen.findByText(en["blockedDomains.none"]);
+    expect(none).toBeVisible();
+    // The card's own sentence stays above the empty line.
+    expect(none.closest(".panel-body")).toHaveTextContent(
+      en["blockedDomains.sub"],
+    );
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -224,7 +229,7 @@ describe("BlockedDomainsCard", () => {
     expect(sent[0]).toEqual({
       domain: "mail.expensify.example",
       admission: "suppressed",
-      reason: "Supplier, not a customer",
+      reason: en["blockedDomains.reasonPlaceholder"],
     });
     // The server normalizes the domain and the write REPLACES any decision
     // already on it, so what landed is named: without it a sub-domain silently

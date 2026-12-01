@@ -151,13 +151,13 @@ func presetReports(ctx context.Context, dir string, corpus []aicert.Scenario, ce
 	if err != nil {
 		return nil, err
 	}
+	readiness, err := aicert.ReadPresetReadiness(ctx, corpus, census, records)
+	if err != nil {
+		return nil, err
+	}
 	var reports []presetReport
 	for file, routing := range presets {
-		rungs, err := aicert.PresetRungs(ctx, routing, corpus, census, records)
-		if err != nil {
-			return nil, fmt.Errorf("preset %s: %w", file, err)
-		}
-		reports = append(reports, presetReport{File: file, Rungs: rungs})
+		reports = append(reports, presetReport{File: file, Rungs: aicert.PresetRungs(routing, readiness)})
 	}
 	return reports, nil
 }

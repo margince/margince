@@ -126,7 +126,7 @@ func (p *CapturePurger) plan(ctx context.Context, exclusionID, seat ids.UUID, pr
 	}
 	var subject capture.PurgeSubject
 	var policy privacy.FloorPolicy
-	if err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		floor, resolved, err := purgeFloorTx(ctx, tx)
 		if err != nil {
 			return err
@@ -199,7 +199,7 @@ func (p *CapturePurger) cascade(ctx context.Context, seat ids.UUID, rule capture
 // mail explains them, capture made them for this seat, and nobody worked on
 // them since. A contact somebody typed in is not this mailbox's to erase.
 func (p *CapturePurger) purgeableContacts(ctx context.Context, seat ids.UUID, rule capture.Exclusion) (minted []ids.UUID, err error) {
-	err = database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		minted, err = purgeableContactsTx(ctx, tx, seat, rule)
 		return err
 	})
@@ -264,7 +264,13 @@ func (p *CapturePurger) carryOut(
 	// destroyed and a colleague's shared ones still claimed, which the next run
 	// finishes; the other order would release a claim and then fail to destroy,
 	// leaving mail the owner believes is gone with nobody's name on it.
-	if _, err := p.retention.PurgeActivities(ctx, subject.SoleImports, reason); err != nil {
+	var err error
+	if subject.StillPurgeable != nil {
+		_, err = p.retention.PurgeActivitiesIf(ctx, subject.SoleImports, reason, subject.StillPurgeable)
+	} else {
+		_, err = p.retention.PurgeActivities(ctx, subject.SoleImports, reason)
+	}
+	if err != nil {
 		return anonymised, err
 	}
 	// Every claim on a DESTROYED message goes with it. PurgeActivities empties
@@ -276,7 +282,7 @@ func (p *CapturePurger) carryOut(
 	// was told is gone, that nothing would ever collect.
 	if reason == privacy.PurgeWorkspaceRule {
 		for _, id := range subject.SoleImports {
-			if err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+			if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 				return capture.ReleaseEveryImportTx(ctx, tx, id)
 			}); err != nil {
 				return anonymised, err
@@ -284,7 +290,7 @@ func (p *CapturePurger) carryOut(
 		}
 	}
 	for _, id := range subject.SharedImports {
-		if err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 			if err := capture.ReleaseImportTx(ctx, tx, id, seat); err != nil {
 				return err
 			}
@@ -316,6 +322,12 @@ func (p *CapturePurger) carryOut(
 	return anonymised, nil
 }
 
+// DestroyExpiredForwards runs the executor over the forwards past their window.
+func (p *CapturePurger) DestroyExpiredForwards(ctx context.Context, s capture.PurgeSubject) error {
+	_, err := p.carryOut(ctx, s, nil, nil, ids.Nil, privacy.PurgeForwardExpired)
+	return err
+}
+
 // personalSweepBatch bounds one pass, matching noiseSweepBatch: the backlog is a
 // query, so what a pass does not reach this tick it reaches the next.
 const personalSweepBatch = 500
@@ -340,7 +352,7 @@ const personalSweepActor = "system:capture-personal-purge"
 func (p *CapturePurger) SweepPersonalMail(ctx context.Context, windows capture.PersonalPurgeWindows) (int, error) {
 	ctx = principal.SystemActing(ctx, personalSweepActor)
 	var seats []ids.UUID
-	if err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		var err error
 		seats, err = capture.SeatsWithPersonalMailDueTx(ctx, tx, windows, personalSweepBatch)
 		return err
@@ -386,7 +398,7 @@ func (p *CapturePurger) SweepPersonalMail(ctx context.Context, windows capture.P
 func (p *CapturePurger) purgeableRule(ctx context.Context, id, user ids.UUID) (capture.Exclusion, bool, error) {
 	var rule capture.Exclusion
 	var scope string
-	err := database.WithWorkspaceTx(ctx, p.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT id, kind, value, scope FROM capture_exclusion
 			 WHERE id = $1 AND (scope = $3 OR (scope = $4 AND user_id = $2))`,

@@ -23,7 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // acmeTeamSite is a two-page site whose /team page names two contacts: Anna
@@ -94,8 +93,8 @@ func stageSiteLeadFrom(
 	t.Helper()
 	svc := NewApprovalsServiceWithEffects(e.Pool)
 	var id ids.ApprovalID
-	ctx := withClaimedRequester(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), readID)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	ctx := withClaimedRequester(context.Background(), "human:"+e.Rep1.String(), readID)
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		in, err := siteLeadStageInput(approvalSummaryCopyIn(ctx, tx), readID, company, seedURL, contact, bundleID)
 		if err != nil {
 			return err
@@ -141,7 +140,7 @@ func TestASiteLeadStagedBeforeTheLaneShutStaysPendingWhenAccepted(t *testing.T) 
 		t.Fatalf("accepting a site lead while the lane is shut = %v, want a conflict", err)
 	}
 	var status string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT status FROM approval WHERE id = $1`, id).Scan(&status)
 	}); err != nil {
 		t.Fatal(err)
@@ -177,7 +176,7 @@ func TestABundleApprovalLeavesASiteLeadPendingWhileTheLaneIsShut(t *testing.T) {
 		t.Fatalf("bundle members = %+v, want the site lead refused", members)
 	}
 	var status string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT status FROM approval WHERE id = $1`, id).Scan(&status)
 	}); err != nil {
 		t.Fatal(err)

@@ -96,6 +96,9 @@ func (s *Store) mergeCompanyTx(
 	if err != nil {
 		return crmcontracts.Company{}, err
 	}
+	if err := refuseLiveIntoEndedPartner(ctx, tx, sourceID.UUID, targetID.UUID); err != nil {
+		return crmcontracts.Company{}, err
+	}
 	if err := companyMergeAllowed(ctx, tx, sourceID, targetID); err != nil {
 		return crmcontracts.Company{}, err
 	}
@@ -105,6 +108,11 @@ func (s *Store) mergeCompanyTx(
 	employersBefore, err := primaryEmployersOf(ctx, tx, sourceID)
 	if err != nil {
 		return crmcontracts.Company{}, err
+	}
+	if s.companyReferenceCarrier != nil {
+		if err := s.companyReferenceCarrier(ctx, tx, sourceID.UUID, targetID.UUID); err != nil {
+			return crmcontracts.Company{}, err
+		}
 	}
 	targetIsPartner, err := relinkCompanyAssociations(ctx, tx, s.extensions.Reach(), sourceID, targetID)
 	if err != nil {

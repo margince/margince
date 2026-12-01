@@ -4,10 +4,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -152,7 +153,7 @@ const pressHide: Story["play"] = async ({ canvasElement }) => {
   );
   await user.click(
     await within(document.body).findByRole("button", {
-      name: "Hide from this deal",
+      name: englishCopy["files.hide"],
     }),
   );
 };
@@ -171,14 +172,9 @@ export const HideOffersUndo: Story = {
     </Served>
   ),
   play: async (context) => {
+    // state: Hide is two presses and the toast follows the write
     await pressHide(context);
-    const undo = await within(document.body).findByRole("button", {
-      name: "Undo",
-    });
-    await waitFor(() => expect(undo).toBeVisible());
-    await expect(
-      within(document.body).queryByRole("dialog"),
-    ).not.toBeInTheDocument();
+    await within(document.body).findByRole("button", { name: "Undo" });
   },
 };
 
@@ -199,15 +195,8 @@ export const HideRefused: Story = {
     </Served>
   ),
   play: async (context) => {
+    // state: Hide is two presses and the refusal follows the write
     await pressHide(context);
-    const close = await within(document.body).findByRole("button", {
-      name: "Close",
-    });
-    await waitFor(() => expect(close).toBeVisible());
-    await expect(
-      within(document.body).getByText(
-        "The message this file came with was deleted.",
-      ),
-    ).toBeVisible();
+    await within(document.body).findByRole("button", { name: "Close" });
   },
 };

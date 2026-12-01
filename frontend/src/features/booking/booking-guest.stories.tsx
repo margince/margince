@@ -6,6 +6,10 @@ import { jsonResponse, type RouteMap } from "../../testing/story-utils";
 import { bookingFrame } from "./book.storykit";
 import { BookingGuestScreen } from "./booking-guest";
 import { GuestDetailsForm } from "./booking-guest-parts";
+import {
+  BookingPrivacyInformation,
+  BookingPrivacyWarning,
+} from "./booking-privacy";
 
 import "./book.css";
 
@@ -63,6 +67,7 @@ export const PickedTime: Story = {
       jsonResponse({ ...bookingProfile, video_app: "google_meet" }),
   }),
   play: async ({ canvasElement }) => {
+    // state: a time is picked by a press, and the details form takes its place
     const page = within(canvasElement.ownerDocument.body);
     if (!timesThisMonth())
       await userEvent.click(
@@ -73,6 +78,7 @@ export const PickedTime: Story = {
     });
     if (!first) throw new Error("the month offers no time");
     await userEvent.click(first);
+    await page.findByRole("button", { name: /Change time/ });
   },
 };
 export const PickedTimeDark: Story = {
@@ -159,6 +165,7 @@ export const PreviewSetupPhone: Story = {
 export const PersonalDetails: Story = {
   render: bookingFrame(() => (
     <GuestDetailsForm
+      privacyInformation="https://example.test/privacy"
       selected={{
         start: "2026-10-05T09:00:00Z",
         end: "2026-10-05T09:30:00Z",
@@ -184,4 +191,14 @@ export const PreviewLongName: Story = {
     "GET /availability": () =>
       jsonResponse({ slots: openTimes(), truncated: false }),
   }),
+};
+
+export const PrivacyInformation: Story = {
+  render: bookingFrame(() => (
+    <BookingPrivacyInformation address="https://example.test/privacy" />
+  )),
+};
+
+export const PrivacyMissing: Story = {
+  render: bookingFrame(() => <BookingPrivacyWarning />),
 };

@@ -52,7 +52,7 @@ var preservedResetTables = map[string]bool{
 	"consent_text_version": true,
 	"tax_rate":             true,
 	// identity and auth; an AI tool's connection stays with its passports (passport_grant_fkey is RESTRICT)
-	objectWorkspace: true, "app_user": true, "role": true, "role_assignment": true,
+	"app_user": true, "role": true, "role_assignment": true,
 	"team": true, "team_membership": true,
 	"session": true, "passport": true, "auth_token": true, "oauth_client": true, "oauth_grant": true, "oauth_refresh_token": true,
 	// append-only ledgers
@@ -67,7 +67,7 @@ var preservedResetTables = map[string]bool{
 	// non-tenant-scoped DELETE would hit the activity_kind_fkey and
 	// activity_channel_provider_fkey constraints and abort the whole sweep
 	// transaction outright.
-	"activity_kind": true, "channel_provider": true,
+	"activity_kind": true, "channel_provider": true, "language": true, //nolint:goconst // a table name, not the column of the same spelling
 	// The lead origins and disqualification reasons are installation
 	// configuration, like `setting`. The migration seeds the built-ins and an
 	// administrator shapes the rest; neither is a record of a customer.
@@ -248,7 +248,7 @@ func clearWorkspaceOutbox(ctx context.Context, tx pgx.Tx) error {
 // fails later has already dropped this workspace's staged events, and they are
 // never delivered.
 func (h dataResetHandlers) clearOutbox(ctx context.Context) error {
-	return database.WithWorkspaceTx(ctx, h.pool, func(tx pgx.Tx) error {
+	return database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		return clearWorkspaceOutbox(ctx, tx)
 	})
 }
@@ -369,6 +369,7 @@ func credentialHandleColumns(ctx context.Context, tx pgx.Tx) ([]handleColumn, er
 // pool (the ONE sanctioned ALTER TABLE chokepoint). DROP COLUMN CASCADE also
 // removes each column's generated cf_<slug>_check constraint.
 func dropResetCustomFieldColumns(ctx context.Context, schemaPool *pgxpool.Pool) error {
+	// pool-exempt: a catalog read as the schema owner, for the DDL below; no audit row describes either.
 	rows, err := schemaPool.Query(ctx, `
 		SELECT quote_ident(table_name), quote_ident(column_name)
 		FROM information_schema.columns
@@ -391,6 +392,7 @@ func dropResetCustomFieldColumns(ctx context.Context, schemaPool *pgxpool.Pool) 
 		return err
 	}
 	for _, c := range cols {
+		// pool-exempt: DDL as the schema owner; a column drop is not a row write and no audit row describes it.
 		if _, err := schemaPool.Exec(ctx, `ALTER TABLE `+c.table+` DROP COLUMN `+c.name+` CASCADE`); err != nil {
 			return err
 		}

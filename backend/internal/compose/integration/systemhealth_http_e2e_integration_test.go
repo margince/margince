@@ -323,7 +323,7 @@ func TestMissingRestoreEvidenceLeavesHealthIncomplete(t *testing.T) {
 	}
 }
 
-func TestHistoryExcludesAnotherWorkspacesRetainedRuns(t *testing.T) {
+func TestHistoryReadsEveryRetainedRunWhateverWorkspaceIdItsArgsCarry(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
@@ -334,8 +334,8 @@ func TestHistoryExcludesAnotherWorkspacesRetainedRuns(t *testing.T) {
 	if status := e.Call(t, "GET", "/v1/admin/job-health/history", nil, nil, &report); status != http.StatusOK {
 		t.Fatalf("history: %d", status)
 	}
-	if len(report.Runs) != 1 || len(report.Groups) != 1 || report.Groups[0].Count != 1 || !report.Groups[0].FleetWide {
-		t.Fatalf("history crossed its scope: %+v", report)
+	if len(report.Runs) != 2 || len(report.Groups) != 1 || report.Groups[0].Count != 2 || !report.Groups[0].FleetWide {
+		t.Fatalf("history dropped a run whose args name another workspace id: %+v", report)
 	}
 }
 
@@ -412,7 +412,7 @@ func TestSystemHealthBreaksDownTheChangesHomeCannotPlace(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	ctx := principal.WithWorkspaceID(t.Context(), apptest.InstallationWorkspaceUUID(t.Context(), t, e.Pool))
+	ctx := t.Context()
 	ctx = principal.SystemActing(ctx, "catalog-sync")
 	store := deals.NewStore(e.DB(), installseam.Deals())
 	product, err := store.CreateProduct(ctx, deals.CreateProductInput{Name: "Support", UnitPriceMinor: 100, Currency: "EUR"})

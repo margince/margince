@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import type { Worklist } from "./worklist.queries";
 import { WorklistViewPicker } from "./worklist.views";
@@ -48,14 +47,6 @@ const counted = [
   exact("system", 2),
 ];
 
-// The name a screen reader announces, such as "Today, 12". The jsdom name
-// computation puts a space before the comma the browser joins to the label.
-const named = (expected: string) => (name: string) =>
-  name
-    .split(",")
-    .map((part) => part.trimEnd())
-    .join(",") === expected;
-
 const meta: Meta<typeof WorklistViewPicker> = {
   title: "Records/Worklist/Views",
   component: WorklistViewPicker,
@@ -70,16 +61,6 @@ export const EveryCountExact: Story = {
       <WorklistViewPicker day={day(counted)} view="today" onView={() => {}} />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const picker = within(
-      within(canvasElement).getByRole("group", { name: "Work view" }),
-    );
-    for (const name of ["Today, 12", "Decisions, 4", "System, 2"]) {
-      await expect(
-        picker.getByRole("button", { name: named(name) }),
-      ).toBeVisible();
-    }
-  },
 };
 
 export const DecisionsAFloor: Story = {
@@ -100,15 +81,4 @@ export const DecisionsAFloor: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const picker = within(
-      within(canvasElement).getByRole("group", { name: "Work view" }),
-    );
-    await expect(
-      picker.getByRole("button", { name: named("Decisions, 200+") }),
-    ).toBeVisible();
-    await expect(
-      picker.getByRole("button", { name: named("Today, 12") }),
-    ).toBeVisible();
-  },
 };

@@ -36,7 +36,7 @@ const beforeBaseline = CommitmentOutcome(activities.CommitmentBeforeBaseline)
 func connectProvider(t *testing.T, e *integration.Env, seat ids.UUID, provider string) {
 	t.Helper()
 	address := seatAddress(t, e, seat)
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_connection (user_id, provider, status, credential_ref, account_label)
 			VALUES ($1, $2, 'connected', 'vault:test', $3)
@@ -72,7 +72,7 @@ func setBaseline(t *testing.T, e *integration.Env, seat ids.UUID, provider, day,
 	t.Helper()
 	registry := capture.NewRegistry(e.DB(), capture.NewSink(e.DB()), backfillAuthority{}, keyvault.NewMemory())
 	registry.Register(plainSyncConnector{name: provider})
-	ctx := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.WS), principal.Principal{
+	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat,
 	})
 	var date *time.Time
@@ -95,14 +95,14 @@ func mailSource(t *testing.T, e *integration.Env, messageID string) ids.UUID {
 
 func dispatchFor(t *testing.T, e *integration.Env, source, seat ids.UUID) CommitmentOutcome {
 	t.Helper()
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+seat.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+seat.String(), ids.NewV7())
 	c := Commitment{
 		Meaning: openCommitmentMeaning("", ""), AsOf: baselineAsOf, SourceActivityID: source, ReadMessages: []ids.UUID{source},
 		Extractor: signalScanActor, Locator: commitmentLocator(source, claimKindOurs, seat.String(), "Send pricing"),
 		Seat: &seat, Summary: "Send pricing", Confidence: 0.95,
 	}
 	var outcome CommitmentOutcome
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		outcome, _, err = NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB())).DispatchTx(ctx, tx, c, ids.NewV7())
 		return err

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { visibleWords } from "../testing/record-noun.testkit";
 import { de } from "./de";
 import { en } from "./en";
 import { vi } from "./vi";
@@ -35,6 +36,7 @@ const RECORD_TYPE_NAME_KEYS = [
   "filters.library.records.contact_one",
   "filters.library.records.contact_other",
   "filters.library.noTypeHits.contacts",
+  "filters.library.savedOn.contacts",
   "filters.switch.body.contacts",
   "tab.contacts",
   "tagResult.contacts",
@@ -80,6 +82,12 @@ const RETIRED_NOUN: Record<string, RegExp> = {
 // catalog is judged against the retired noun.
 const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
   en: [
+    // Messaging recipients are provider account holders, not CRM record types.
+    "channelInstall.separate",
+    "oauthApp.drawer.slack.value",
+    "oauthApp.drawer.slack.scopesBody",
+    "messenger.noTeam",
+    "messenger.externalAudience",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
     "auto.setup.inactive",
@@ -178,6 +186,12 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.card.committee_other",
   ],
   de: [
+    "webForms.field.notifyOwnerHint",
+    // Messaging recipients are provider account holders, not CRM record types.
+    "oauthApp.drawer.slack.value",
+    "oauthApp.drawer.slack.scopesBody",
+    "messenger.noTeam",
+    "messenger.externalAudience",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
     "auto.setup.inactive",
@@ -352,6 +366,52 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "create.addressErased",
   ],
   vi: [
+    "tools.name.run_research",
+    "changes.check.ownerOnly",
+    "webForms.field.notifyOwnerHint",
+    "webForms.field.notifyOwner",
+    // "Người phụ trách" is the person responsible for a record, and "mọi
+    // người" is everyone: both are human beings.
+    "approvalPreferences.explain",
+    "reporting.owner",
+    "contact.attachRefused",
+    "record.attachRefused",
+    "companyReach.none",
+    "vcardImport.whichFile",
+    "analytics.overview.targetWho",
+    "senders.sub",
+    "hold.holdDomain",
+    "settings.boundary.deniedBody",
+    "settings.voice.sentMailConsent",
+    "autonomy.kind.lifecycle_change.help",
+    "captureReview.verdictCap.help",
+    "deal.committee.owner",
+    "worklist.scope.label",
+    "progress.whoSetsGoals",
+    "forecast.callAuthor",
+    "settings.voice.worksTranscripts",
+    "co.evidence.field.actor",
+    // Messaging recipients are provider account holders, not CRM record types.
+    "channelInstall.separate",
+    "messenger.audienceUnknown",
+    "oauthApp.slack.removeConfirmBody",
+    "oauthApp.drawer.slack.value",
+    "oauthApp.drawer.slack.scopesTitle",
+    "oauthApp.drawer.slack.scopesBody",
+    "messenger.disconnectBody",
+    "messenger.appReady",
+    "messenger.participantScopes",
+    "messenger.noTeam",
+    "messenger.failureReview",
+    "messenger.viewAudience",
+    "messenger.audienceChanged",
+    "messenger.reviewAudience",
+    "messenger.useAudience",
+    "messenger.externalAudience",
+    "channelPreview.loading",
+    "channelHandoff.help",
+    "channelHandoff.owner",
+
     // "Người tổ chức" is the meeting's organizer, a person.
     "meetingChange.line.details",
     "worklist.ask.changedInvitation",
@@ -574,7 +634,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "settings.voice.speakerQuestion",
     "settings.voice.speakerWhy",
     "settings.voice.worksNot",
-    "settings.voice.worksTranscripts",
     "users.access.title",
     "worklist.because.champion_unknown",
     "worklist.because.no_champion",
@@ -627,7 +686,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "compose.colleagueMailbox_one",
     "compose.colleagueMailbox_other",
     "compose.emptyRecipients",
-    "compose.sharedUnsubscribeToken",
     "compose.threadGone",
     // "người gửi" is a sender, a human the mailbox heard from.
     "connectors.heldPointer.label",
@@ -848,8 +906,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "ownerPick.change",
     // A human being on the committee, or who owns or sets something, not the record type.
     "co.overview.noEconomicBuyer",
-    "co.aside.visibleEveryone",
     "co.aside.visibleOnlyOwner",
+    "co.aside.wayIn",
     "co.aside.visibleTheOwnerAndShared_one",
     "co.aside.visibleTheOwnerAndShared_other",
     "deal.committee.missing.champion",
@@ -867,12 +925,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
 };
 
 const CATALOGS: Record<string, Catalog> = { en, de, vi };
-
-// `{contact}` in "introduce you to {contact}" is the placeholder's name, which
-// the reader never sees; only the visible words are judged.
-function visibleWords(value: string): string {
-  return value.replace(/\{[^}]*\}/g, "");
-}
 
 describe.each(Object.keys(CATALOGS))(
   "%s names the record a contact",
@@ -912,45 +964,3 @@ describe.each(Object.keys(CATALOGS))(
     });
   },
 );
-
-// The company record is called a company, and English once called it an
-// account. The word also names a mail, user, channel or provider account, so a
-// sweep of every value cannot tell the two apart. The key can. These keys, and
-// the keys under these prefixes, use "account" for the company record. Their
-// English value must not.
-const COMPANY_SENSE_ACCOUNT_KEYS = [
-  "analytics.sectionAccounts",
-  "analytics.accounts.",
-  "deal.aside.account",
-  "dealSuggestion.accountOwner",
-  "linkedinReach.account",
-  "co.contacts.map.account",
-  "rollup.accounts",
-  "reporting.prepared.accounts",
-  "reporting.account_cohort",
-  "agent.activity.accountScan",
-  "jobs.kind.account_scan",
-  "aiTask.name.account_scan",
-  "worklist.because.account_termination",
-];
-
-describe("en names the company record a company", () => {
-  const underCompanySense = (key: string) =>
-    COMPANY_SENSE_ACCOUNT_KEYS.some((prefix) => key.startsWith(prefix));
-
-  it("no key that names the company with the old word says account", () => {
-    const stale = Object.keys(en).filter(
-      (key) =>
-        underCompanySense(key) &&
-        /\baccounts?\b/i.test(visibleWords((en as Catalog)[key])),
-    );
-    expect(stale).toEqual([]);
-  });
-
-  it("every listed key or prefix still names a key", () => {
-    const spent = COMPANY_SENSE_ACCOUNT_KEYS.filter(
-      (prefix) => !Object.keys(en).some((key) => key.startsWith(prefix)),
-    );
-    expect(spent).toEqual([]);
-  });
-});

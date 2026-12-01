@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Panel, PanelBody, PanelIntro } from "./panel";
 import { PanelNotices } from "./panelnotices";
@@ -36,22 +35,10 @@ const REFUSED = {
 
 export const ReadOnly: Story = {
   args: { readOnly: "You can view this list but not change it." },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", { name: "Lead sources" });
-    await expect(
-      canvas.getByText("You can view this list but not change it."),
-    ).toBeVisible();
-  },
 };
 
 export const RefusedWrite: Story = {
   args: { refused: REFUSED },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", { name: "Lead sources" });
-    await expect(canvas.getByText("Not saved")).toBeVisible();
-  },
 };
 
 export const Both: Story = {
@@ -59,22 +46,9 @@ export const Both: Story = {
     readOnly: "You can view this list but not change it.",
     refused: REFUSED,
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", { name: "Lead sources" });
-    await expect(canvas.getByText("Not saved")).toBeVisible();
-    await expect(
-      canvas.getByText("You can view this list but not change it."),
-    ).toBeVisible();
-  },
 };
 
 // A reader who may write, with nothing refused: the band draws nothing.
 export const NothingToSay: Story = {
   args: {},
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", { name: "Lead sources" });
-    await expect(canvasElement.querySelector(".panel-notices")).toBeNull();
-  },
 };

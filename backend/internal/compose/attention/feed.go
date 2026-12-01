@@ -4,6 +4,7 @@
 package attention
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"time"
@@ -244,6 +245,8 @@ type Service struct {
 	// queue takes a census, because a batch row that says "10" over a pile of
 	// a hundred and fifty is a wrong number rather than a bounded one.
 	decisionDepth int
+	// censusDepth is decisionDepth for the ranked queue; zero keeps batchScanDepth.
+	censusDepth int
 	// skipReceipts leaves the receipt lane unread. The ranked queue sets it:
 	// a receipt is never one of its rows (handled.go), so reading it is waste.
 	skipReceipts bool
@@ -288,8 +291,14 @@ func NewService(
 // set on it would follow one reader's page onto another's.
 func (s *Service) countingDecisions() *Service {
 	deeper := *s
-	deeper.decisionDepth = batchScanDepth
+	deeper.decisionDepth = cmp.Or(s.censusDepth, batchScanDepth)
 	return &deeper
+}
+
+// WithDecisionCensus lowers the ranked queue's census depth, so a test pages
+// past it by staging a few decisions rather than batchScanDepth of them.
+func WithDecisionCensus(depth int) Option {
+	return func(s *Service) { s.censusDepth = depth }
 }
 
 // assembleDay is Assemble, plus everything else the night knows: its finding

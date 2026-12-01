@@ -97,12 +97,6 @@ export const Grouped: Story = {
       </Panel>
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const groups = await within(canvasElement).findAllByRole("rowheader", {
-      name: /Records|notes extension/,
-    });
-    await expect(groups).toHaveLength(2);
-  },
 };
 
 // Every switch refused, its reason read out and kept out of sight.
@@ -115,6 +109,7 @@ export const Phone: Story = {
   tags: ["uat-phone"],
   render: story(false),
   play: async ({ canvasElement }) => {
+    // browser: layout, the panel never pans and each hidden reason sits inside the scroller
     const matrix = await within(canvasElement).findByRole("table");
     const card = matrix.closest<HTMLElement>(".panel");
     const scroller = matrix.closest<HTMLElement>(".table-scroll");

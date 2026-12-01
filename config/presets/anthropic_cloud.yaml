@@ -2,10 +2,10 @@
 # Model setup: Anthropic Claude
 # config/presets/anthropic_cloud.yaml — the chat tiers on Claude, embeddings on Gemini.
 #
-# NOT YET MEASURED: no certification record exists for this setup, so no task is
-# graded on it and none of its answers is known to be good enough. Certify it
-# with the command below; its grades then appear in docs/reference/ai-certification.md
-# under this file's name. Until then, do not bind this preset to a workspace whose
+# WHAT THIS PRESET IS NOT CERTIFIED FOR: it binds a model to every task, and the
+# certification records do not grade every one of those bindings as certified.
+# Which tasks, and how badly, is in docs/reference/ai-certification.md under
+# this file's name. Read it before binding this preset to a workspace whose
 # confidentiality decisions matter.
 #
 # It pairs the tiers the way gemini_cloud.yaml does: the small, cheap model leads
@@ -13,7 +13,7 @@
 # So a record of one setup reads against the other tier by tier.
 #
 #     make e2e-ai ROUTING=config/presets/anthropic_cloud.yaml \
-#       JUDGE=gemini:gemini-3.1-flash-lite
+#       JUDGE=gemini:gemini-3.8-flash
 #
 # The judge is a Gemini model on purpose: the default judge (Claude, through
 # `claude -p`) refuses a Claude candidate, and the run never takes a judge from
@@ -37,8 +37,8 @@ seeds:
     # No thinking_level: that field is Gemini's. The Anthropic adapter picks its
     # own effort per request, and a tier cannot set one.
     #
-    # The same three tasks gemini_cloud.yaml walks premium first, so the two
-    # setups are compared on the same ladders.
+    # The scheduled agents, search planning and the voice profile walk premium
+    # first, as they do on gemini_cloud.yaml.
     task_ladders:
       agent_loop: [premium, cheap_cloud]
       nl_search: [premium, cheap_cloud]

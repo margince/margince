@@ -86,7 +86,7 @@ func setupEdgeAnchor(t *testing.T) *edgeAnchorEnv {
 		theirPartner: ids.New[ids.CompanyKind](), theirProject: ids.New[ids.ProjectKind](),
 		theirHiddenContact: ids.New[ids.ContactKind](),
 	}
-	if _, err := conn.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := conn.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	// No team_membership for either: the reps are on no shared team, so `own`
@@ -154,7 +154,7 @@ func setupEdgeAnchor(t *testing.T) *edgeAnchorEnv {
 // only thing that ever differs between an admission and a refusal below is who
 // owns the anchor row.
 func (e *edgeAnchorEnv) as(user ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,

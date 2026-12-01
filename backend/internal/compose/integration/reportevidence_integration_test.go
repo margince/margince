@@ -72,7 +72,7 @@ func seedEvidenceFixture(t *testing.T, e *SearchEnv) evidenceFixture {
 func (e *SearchEnv) evidenceReader() context.Context {
 	grants := searchReadGrants()
 	grants["forecast"] = principal.ObjectGrant{Read: true}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
@@ -95,7 +95,7 @@ func saveActivitiesGroupedBy(ctx context.Context, t *testing.T, e *SearchEnv, gr
 		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "activities"}},
 	}
 	var runID ids.UUID
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		answer, err := compose.RunAnalyticsQuery(ctx, tx, q, analyticsquery.DefaultFloor)
 		if err != nil {
 			return err
@@ -400,7 +400,7 @@ func TestTheWholeRunKeepsTheNarrowingItsGroupingBrought(t *testing.T) {
 	for _, object := range []string{"project", "forecast"} {
 		grants[object] = principal.ObjectGrant{Read: true}
 	}
-	ctx := principal.WithActor(principal.WithWorkspaceID(context.Background(), e.WS), principal.Principal{
+	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
 		Permissions: principal.Permissions{Objects: grants, RowScope: principal.RowScopeOwn},
 	})
@@ -409,7 +409,7 @@ func TestTheWholeRunKeepsTheNarrowingItsGroupingBrought(t *testing.T) {
 		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "projects"}},
 	}
 	var runID ids.UUID
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		answer, err := compose.RunAnalyticsQuery(ctx, tx, q, analyticsquery.DefaultFloor)
 		if err != nil {
 			return err

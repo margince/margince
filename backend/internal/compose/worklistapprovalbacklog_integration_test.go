@@ -20,9 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// decisionCensusForTest is attention's batchScanDepth, the approvals the ranked
-// queue reads before the tail takes over.
-const decisionCensusForTest = 200
+// decisionCensusForTest lowers batchScanDepth, the approvals ranked before the tail.
+const decisionCensusForTest = 10
 
 // stageCloseDates has seat stage one close-date correction on each of count new
 // deals it owns, through the approvals writer, and answers their ids. The
@@ -65,7 +64,7 @@ func walkDecisions(
 ) (map[string]int, crmcontracts.Worklist) {
 	t.Helper()
 	now := time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC)
-	feed := newAttentionService(e.Pool, svc, func() time.Time { return now })
+	feed := newAttentionServiceCapped(e.Pool, svc, func() time.Time { return now }, laneScanCaps{decisionCensus: decisionCensusForTest})
 	served := map[string]int{}
 	var first crmcontracts.Worklist
 	cursor := ""
@@ -126,6 +125,11 @@ func TestTheDecisionsViewPagesThroughEveryApprovalPastTheCensus(t *testing.T) {
 			for id := range check.want {
 				if served[id] == 0 {
 					t.Errorf("approval %s was never served", id)
+				}
+			}
+			if len(check.want) > decisionCensusForTest {
+				if ranked := len(frozenTop(t, e, *first.NextCursor)); ranked > decisionCensusForTest {
+					t.Errorf("the census ranked %d approvals, past its depth of %d", ranked, decisionCensusForTest)
 				}
 			}
 			if !check.exact {

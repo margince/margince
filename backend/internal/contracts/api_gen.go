@@ -2230,6 +2230,30 @@ func (e AnalyticsFilterOp) Valid() bool {
 	}
 }
 
+// Defines values for AnalyticsFilterFieldShape.
+const (
+	AnalyticsFilterFieldShapeBoolean AnalyticsFilterFieldShape = "boolean"
+	AnalyticsFilterFieldShapeId      AnalyticsFilterFieldShape = "id"
+	AnalyticsFilterFieldShapeNumber  AnalyticsFilterFieldShape = "number"
+	AnalyticsFilterFieldShapeText    AnalyticsFilterFieldShape = "text"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsFilterFieldShape enum.
+func (e AnalyticsFilterFieldShape) Valid() bool {
+	switch e {
+	case AnalyticsFilterFieldShapeBoolean:
+		return true
+	case AnalyticsFilterFieldShapeId:
+		return true
+	case AnalyticsFilterFieldShapeNumber:
+		return true
+	case AnalyticsFilterFieldShapeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalyticsMeasureFn.
 const (
 	AnalyticsMeasureFnAnalyticsAvg           AnalyticsMeasureFn = "avg"
@@ -3278,6 +3302,7 @@ const (
 	AttentionItemActionsReopen       AttentionItemActions = "reopen"
 	AttentionItemActionsReply        AttentionItemActions = "reply"
 	AttentionItemActionsRetry        AttentionItemActions = "retry"
+	AttentionItemActionsSendAgain    AttentionItemActions = "send_again"
 	AttentionItemActionsSetAside     AttentionItemActions = "set_aside"
 	AttentionItemActionsSnooze       AttentionItemActions = "snooze"
 	AttentionItemActionsTake         AttentionItemActions = "take"
@@ -3314,6 +3339,8 @@ func (e AttentionItemActions) Valid() bool {
 	case AttentionItemActionsReply:
 		return true
 	case AttentionItemActionsRetry:
+		return true
+	case AttentionItemActionsSendAgain:
 		return true
 	case AttentionItemActionsSetAside:
 		return true
@@ -5084,6 +5111,7 @@ func (e CaptureProviderAvailabilityReason) Valid() bool {
 const (
 	CaptureSenderDecisionDecisionBusiness CaptureSenderDecisionDecision = "business"
 	CaptureSenderDecisionDecisionKeepOut  CaptureSenderDecisionDecision = "keep_out"
+	CaptureSenderDecisionDecisionPersonal CaptureSenderDecisionDecision = "personal"
 )
 
 // Valid indicates whether the value is a known member of the CaptureSenderDecisionDecision enum.
@@ -5092,6 +5120,8 @@ func (e CaptureSenderDecisionDecision) Valid() bool {
 	case CaptureSenderDecisionDecisionBusiness:
 		return true
 	case CaptureSenderDecisionDecisionKeepOut:
+		return true
+	case CaptureSenderDecisionDecisionPersonal:
 		return true
 	default:
 		return false
@@ -5311,6 +5341,8 @@ func (e ChangeContractStatusRequestStatus) Valid() bool {
 // Defines values for ChannelConnectionProvider.
 const (
 	ChannelConnectionProviderDispact          ChannelConnectionProvider = "dispact"
+	ChannelConnectionProviderSlack            ChannelConnectionProvider = "slack"
+	ChannelConnectionProviderTeams            ChannelConnectionProvider = "teams"
 	ChannelConnectionProviderTelegram         ChannelConnectionProvider = "telegram"
 	ChannelConnectionProviderTelegramBusiness ChannelConnectionProvider = "telegram_business"
 	ChannelConnectionProviderWhatsapp         ChannelConnectionProvider = "whatsapp"
@@ -5321,6 +5353,10 @@ const (
 func (e ChannelConnectionProvider) Valid() bool {
 	switch e {
 	case ChannelConnectionProviderDispact:
+		return true
+	case ChannelConnectionProviderSlack:
+		return true
+	case ChannelConnectionProviderTeams:
 		return true
 	case ChannelConnectionProviderTelegram:
 		return true
@@ -5362,25 +5398,11 @@ func (e ChannelConnectionStatus) Valid() bool {
 	}
 }
 
-// Defines values for ChannelLinkProvider.
-const (
-	ChannelLinkProviderDispact ChannelLinkProvider = "dispact"
-)
-
-// Valid indicates whether the value is a known member of the ChannelLinkProvider enum.
-func (e ChannelLinkProvider) Valid() bool {
-	switch e {
-	case ChannelLinkProviderDispact:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ChannelLinkStatus.
 const (
-	ChannelLinkStatusActive      ChannelLinkStatus = "active"
-	ChannelLinkStatusChannelGone ChannelLinkStatus = "channel_gone"
+	ChannelLinkStatusActive              ChannelLinkStatus = "active"
+	ChannelLinkStatusChannelGone         ChannelLinkStatus = "channel_gone"
+	ChannelLinkStatusIdentityNeedsReview ChannelLinkStatus = "identity_needs_review"
 )
 
 // Valid indicates whether the value is a known member of the ChannelLinkStatus enum.
@@ -5390,6 +5412,8 @@ func (e ChannelLinkStatus) Valid() bool {
 		return true
 	case ChannelLinkStatusChannelGone:
 		return true
+	case ChannelLinkStatusIdentityNeedsReview:
+		return true
 	default:
 		return false
 	}
@@ -5397,6 +5421,7 @@ func (e ChannelLinkStatus) Valid() bool {
 
 // Defines values for ChannelLinkRecordType.
 const (
+	ChannelLinkRecordTypeCompany ChannelLinkRecordType = "company"
 	ChannelLinkRecordTypeDeal    ChannelLinkRecordType = "deal"
 	ChannelLinkRecordTypeProject ChannelLinkRecordType = "project"
 )
@@ -5404,6 +5429,8 @@ const (
 // Valid indicates whether the value is a known member of the ChannelLinkRecordType enum.
 func (e ChannelLinkRecordType) Valid() bool {
 	switch e {
+	case ChannelLinkRecordTypeCompany:
+		return true
 	case ChannelLinkRecordTypeDeal:
 		return true
 	case ChannelLinkRecordTypeProject:
@@ -5437,6 +5464,24 @@ func (e ChannelLinkStateState) Valid() bool {
 	}
 }
 
+// Defines values for ChannelMessageDetail.
+const (
+	ChannelMessageDetailBrief ChannelMessageDetail = "brief"
+	ChannelMessageDetailFull  ChannelMessageDetail = "full"
+)
+
+// Valid indicates whether the value is a known member of the ChannelMessageDetail enum.
+func (e ChannelMessageDetail) Valid() bool {
+	switch e {
+	case ChannelMessageDetailBrief:
+		return true
+	case ChannelMessageDetailFull:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChannelProviderEntryCredentialModel.
 const (
 	ChannelProviderEntryCredentialModelPerMember    ChannelProviderEntryCredentialModel = "per_member"
@@ -5449,6 +5494,102 @@ func (e ChannelProviderEntryCredentialModel) Valid() bool {
 	case ChannelProviderEntryCredentialModelPerMember:
 		return true
 	case ChannelProviderEntryCredentialModelWorkspaceBot:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelSyncHealthDeliveryError.
+const (
+	ChannelSyncHealthDeliveryErrorAccessLost            ChannelSyncHealthDeliveryError = "access_lost"
+	ChannelSyncHealthDeliveryErrorAudienceChanged       ChannelSyncHealthDeliveryError = "audience_changed"
+	ChannelSyncHealthDeliveryErrorDeliveryUnknown       ChannelSyncHealthDeliveryError = "delivery_unknown"
+	ChannelSyncHealthDeliveryErrorModelUnavailable      ChannelSyncHealthDeliveryError = "model_unavailable"
+	ChannelSyncHealthDeliveryErrorPostingReviewRequired ChannelSyncHealthDeliveryError = "posting_review_required"
+	ChannelSyncHealthDeliveryErrorRateLimited           ChannelSyncHealthDeliveryError = "rate_limited"
+	ChannelSyncHealthDeliveryErrorSourceChanged         ChannelSyncHealthDeliveryError = "source_changed"
+	ChannelSyncHealthDeliveryErrorSourceIncomplete      ChannelSyncHealthDeliveryError = "source_incomplete"
+	ChannelSyncHealthDeliveryErrorSourceTooLong         ChannelSyncHealthDeliveryError = "source_too_long"
+	ChannelSyncHealthDeliveryErrorSourceUnavailable     ChannelSyncHealthDeliveryError = "source_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ChannelSyncHealthDeliveryError enum.
+func (e ChannelSyncHealthDeliveryError) Valid() bool {
+	switch e {
+	case ChannelSyncHealthDeliveryErrorAccessLost:
+		return true
+	case ChannelSyncHealthDeliveryErrorAudienceChanged:
+		return true
+	case ChannelSyncHealthDeliveryErrorDeliveryUnknown:
+		return true
+	case ChannelSyncHealthDeliveryErrorModelUnavailable:
+		return true
+	case ChannelSyncHealthDeliveryErrorPostingReviewRequired:
+		return true
+	case ChannelSyncHealthDeliveryErrorRateLimited:
+		return true
+	case ChannelSyncHealthDeliveryErrorSourceChanged:
+		return true
+	case ChannelSyncHealthDeliveryErrorSourceIncomplete:
+		return true
+	case ChannelSyncHealthDeliveryErrorSourceTooLong:
+		return true
+	case ChannelSyncHealthDeliveryErrorSourceUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelSyncHealthLastError.
+const (
+	ChannelSyncHealthLastErrorAccessLost        ChannelSyncHealthLastError = "access_lost"
+	ChannelSyncHealthLastErrorHistoryProfile    ChannelSyncHealthLastError = "history_profile"
+	ChannelSyncHealthLastErrorModelUnavailable  ChannelSyncHealthLastError = "model_unavailable"
+	ChannelSyncHealthLastErrorRateLimited       ChannelSyncHealthLastError = "rate_limited"
+	ChannelSyncHealthLastErrorSourceChanged     ChannelSyncHealthLastError = "source_changed"
+	ChannelSyncHealthLastErrorSourceIncomplete  ChannelSyncHealthLastError = "source_incomplete"
+	ChannelSyncHealthLastErrorSourceTooLong     ChannelSyncHealthLastError = "source_too_long"
+	ChannelSyncHealthLastErrorSourceUnavailable ChannelSyncHealthLastError = "source_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ChannelSyncHealthLastError enum.
+func (e ChannelSyncHealthLastError) Valid() bool {
+	switch e {
+	case ChannelSyncHealthLastErrorAccessLost:
+		return true
+	case ChannelSyncHealthLastErrorHistoryProfile:
+		return true
+	case ChannelSyncHealthLastErrorModelUnavailable:
+		return true
+	case ChannelSyncHealthLastErrorRateLimited:
+		return true
+	case ChannelSyncHealthLastErrorSourceChanged:
+		return true
+	case ChannelSyncHealthLastErrorSourceIncomplete:
+		return true
+	case ChannelSyncHealthLastErrorSourceTooLong:
+		return true
+	case ChannelSyncHealthLastErrorSourceUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelUncertainDeliveryState.
+const (
+	ChannelUncertainDeliveryStateSending ChannelUncertainDeliveryState = "sending"
+	ChannelUncertainDeliveryStateUnknown ChannelUncertainDeliveryState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ChannelUncertainDeliveryState enum.
+func (e ChannelUncertainDeliveryState) Valid() bool {
+	switch e {
+	case ChannelUncertainDeliveryStateSending:
+		return true
+	case ChannelUncertainDeliveryStateUnknown:
 		return true
 	default:
 		return false
@@ -5473,6 +5614,51 @@ func (e ChannelVerbosity) Valid() bool {
 	case ChannelVerbosityMilestones:
 		return true
 	case ChannelVerbositySilent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatNetwork.
+const (
+	ChatNetworkTelegram ChatNetwork = "telegram"
+	ChatNetworkWhatsapp ChatNetwork = "whatsapp"
+	ChatNetworkZalo     ChatNetwork = "zalo"
+)
+
+// Valid indicates whether the value is a known member of the ChatNetwork enum.
+func (e ChatNetwork) Valid() bool {
+	switch e {
+	case ChatNetworkTelegram:
+		return true
+	case ChatNetworkWhatsapp:
+		return true
+	case ChatNetworkZalo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatSourceAccessUnavailableReason.
+const (
+	ChatSourceAccessUnavailableReasonAccessLost     ChatSourceAccessUnavailableReason = "access_lost"
+	ChatSourceAccessUnavailableReasonConnectAccount ChatSourceAccessUnavailableReason = "connect_account"
+	ChatSourceAccessUnavailableReasonMissingSource  ChatSourceAccessUnavailableReason = "missing_source"
+	ChatSourceAccessUnavailableReasonSourceChanged  ChatSourceAccessUnavailableReason = "source_changed"
+)
+
+// Valid indicates whether the value is a known member of the ChatSourceAccessUnavailableReason enum.
+func (e ChatSourceAccessUnavailableReason) Valid() bool {
+	switch e {
+	case ChatSourceAccessUnavailableReasonAccessLost:
+		return true
+	case ChatSourceAccessUnavailableReasonConnectAccount:
+		return true
+	case ChatSourceAccessUnavailableReasonMissingSource:
+		return true
+	case ChatSourceAccessUnavailableReasonSourceChanged:
 		return true
 	default:
 		return false
@@ -5752,21 +5938,6 @@ func (e CommunicationEvidenceSubjectEntityType) Valid() bool {
 	}
 }
 
-// Defines values for CommunicationReviewKind.
-const (
-	CommunicationReviewKindSingle CommunicationReviewKind = "single"
-)
-
-// Valid indicates whether the value is a known member of the CommunicationReviewKind enum.
-func (e CommunicationReviewKind) Valid() bool {
-	switch e {
-	case CommunicationReviewKindSingle:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for CommunicationReviewState.
 const (
 	CommunicationReviewStateCancelled    CommunicationReviewState = "cancelled"
@@ -6016,6 +6187,7 @@ const (
 	Company360SectionsOmittedDeals            Company360SectionsOmitted = "deals"
 	Company360SectionsOmittedHealth           Company360SectionsOmitted = "health"
 	Company360SectionsOmittedLastTouch        Company360SectionsOmitted = "last_touch"
+	Company360SectionsOmittedLeads            Company360SectionsOmitted = "leads"
 	Company360SectionsOmittedListMemberships  Company360SectionsOmitted = "list_memberships"
 	Company360SectionsOmittedMoments          Company360SectionsOmitted = "moments"
 	Company360SectionsOmittedNextMeeting      Company360SectionsOmitted = "next_meeting"
@@ -6045,6 +6217,8 @@ func (e Company360SectionsOmitted) Valid() bool {
 	case Company360SectionsOmittedHealth:
 		return true
 	case Company360SectionsOmittedLastTouch:
+		return true
+	case Company360SectionsOmittedLeads:
 		return true
 	case Company360SectionsOmittedListMemberships:
 		return true
@@ -8032,9 +8206,11 @@ func (e ConnectorAppSource) Valid() bool {
 // Defines values for ConnectorAppRedirectUriPurpose.
 const (
 	ConnectorAppRedirectUriPurposeCalendarConnect  ConnectorAppRedirectUriPurpose = "calendar_connect"
+	ConnectorAppRedirectUriPurposeChannelConnect   ConnectorAppRedirectUriPurpose = "channel_connect"
 	ConnectorAppRedirectUriPurposeDocumentsConnect ConnectorAppRedirectUriPurpose = "documents_connect"
 	ConnectorAppRedirectUriPurposeExtensionConnect ConnectorAppRedirectUriPurpose = "extension_connect"
 	ConnectorAppRedirectUriPurposeMailboxConnect   ConnectorAppRedirectUriPurpose = "mailbox_connect"
+	ConnectorAppRedirectUriPurposeMessengerConnect ConnectorAppRedirectUriPurpose = "messenger_connect"
 	ConnectorAppRedirectUriPurposeSignIn           ConnectorAppRedirectUriPurpose = "sign_in"
 )
 
@@ -8043,11 +8219,15 @@ func (e ConnectorAppRedirectUriPurpose) Valid() bool {
 	switch e {
 	case ConnectorAppRedirectUriPurposeCalendarConnect:
 		return true
+	case ConnectorAppRedirectUriPurposeChannelConnect:
+		return true
 	case ConnectorAppRedirectUriPurposeDocumentsConnect:
 		return true
 	case ConnectorAppRedirectUriPurposeExtensionConnect:
 		return true
 	case ConnectorAppRedirectUriPurposeMailboxConnect:
+		return true
+	case ConnectorAppRedirectUriPurposeMessengerConnect:
 		return true
 	case ConnectorAppRedirectUriPurposeSignIn:
 		return true
@@ -12692,6 +12872,7 @@ func (e DispactAppManifestSlug) Valid() bool {
 const (
 	DispactChannelEventTypeChannelArchived DispactChannelEventType = "channel.archived"
 	DispactChannelEventTypeMessageCreated  DispactChannelEventType = "message.created"
+	DispactChannelEventTypeMessageDeleted  DispactChannelEventType = "message.deleted"
 	DispactChannelEventTypeMessageUpdated  DispactChannelEventType = "message.updated"
 	DispactChannelEventTypeThreadReplied   DispactChannelEventType = "thread.replied"
 	DispactChannelEventTypeUrlVerification DispactChannelEventType = "url_verification"
@@ -12703,6 +12884,8 @@ func (e DispactChannelEventType) Valid() bool {
 	case DispactChannelEventTypeChannelArchived:
 		return true
 	case DispactChannelEventTypeMessageCreated:
+		return true
+	case DispactChannelEventTypeMessageDeleted:
 		return true
 	case DispactChannelEventTypeMessageUpdated:
 		return true
@@ -14581,6 +14764,57 @@ func (e GmailSignatureImportState) Valid() bool {
 	}
 }
 
+// Defines values for GoogleDirectoryStatusLastReason.
+const (
+	GoogleDirectoryStatusLastReasonBadAnswer         GoogleDirectoryStatusLastReason = "bad_answer"
+	GoogleDirectoryStatusLastReasonDelegationRefused GoogleDirectoryStatusLastReason = "delegation_refused"
+	GoogleDirectoryStatusLastReasonKeyInvalid        GoogleDirectoryStatusLastReason = "key_invalid"
+	GoogleDirectoryStatusLastReasonMemberNotFound    GoogleDirectoryStatusLastReason = "member_not_found"
+	GoogleDirectoryStatusLastReasonPermissionDenied  GoogleDirectoryStatusLastReason = "permission_denied"
+	GoogleDirectoryStatusLastReasonTimeout           GoogleDirectoryStatusLastReason = "timeout"
+	GoogleDirectoryStatusLastReasonUnavailable       GoogleDirectoryStatusLastReason = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the GoogleDirectoryStatusLastReason enum.
+func (e GoogleDirectoryStatusLastReason) Valid() bool {
+	switch e {
+	case GoogleDirectoryStatusLastReasonBadAnswer:
+		return true
+	case GoogleDirectoryStatusLastReasonDelegationRefused:
+		return true
+	case GoogleDirectoryStatusLastReasonKeyInvalid:
+		return true
+	case GoogleDirectoryStatusLastReasonMemberNotFound:
+		return true
+	case GoogleDirectoryStatusLastReasonPermissionDenied:
+		return true
+	case GoogleDirectoryStatusLastReasonTimeout:
+		return true
+	case GoogleDirectoryStatusLastReasonUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GoogleDirectoryStatusLastResult.
+const (
+	GoogleDirectoryStatusLastResultFailed GoogleDirectoryStatusLastResult = "failed"
+	GoogleDirectoryStatusLastResultOk     GoogleDirectoryStatusLastResult = "ok"
+)
+
+// Valid indicates whether the value is a known member of the GoogleDirectoryStatusLastResult enum.
+func (e GoogleDirectoryStatusLastResult) Valid() bool {
+	switch e {
+	case GoogleDirectoryStatusLastResultFailed:
+		return true
+	case GoogleDirectoryStatusLastResultOk:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GrowthFitBand.
 const (
 	GrowthFitBandModerate GrowthFitBand = "moderate"
@@ -15350,6 +15584,8 @@ const (
 	ImportObjectContact  ImportObject = "contact"
 	ImportObjectDeal     ImportObject = "deal"
 	ImportObjectLead     ImportObject = "lead"
+	ImportObjectProduct  ImportObject = "product"
+	ImportObjectProject  ImportObject = "project"
 )
 
 // Valid indicates whether the value is a known member of the ImportObject enum.
@@ -15364,6 +15600,10 @@ func (e ImportObject) Valid() bool {
 	case ImportObjectDeal:
 		return true
 	case ImportObjectLead:
+		return true
+	case ImportObjectProduct:
+		return true
+	case ImportObjectProject:
 		return true
 	default:
 		return false
@@ -15506,6 +15746,7 @@ const (
 	ImportReasonCodeCurrencyUnset                 ImportReasonCode = "currency_unset"
 	ImportReasonCodeDealAlreadyClosed             ImportReasonCode = "deal_already_closed"
 	ImportReasonCodeDealCompanyHasContracts       ImportReasonCode = "deal_company_has_contracts"
+	ImportReasonCodeDealFieldNotForPipeline       ImportReasonCode = "deal_field_not_for_pipeline"
 	ImportReasonCodeDealLegalGate                 ImportReasonCode = "deal_legal_gate"
 	ImportReasonCodeDealNotFound                  ImportReasonCode = "deal_not_found"
 	ImportReasonCodeDealNotFoundDropped           ImportReasonCode = "deal_not_found_dropped"
@@ -15568,6 +15809,7 @@ const (
 	ImportReasonCodeNotAnAmount                   ImportReasonCode = "not_an_amount"
 	ImportReasonCodeNotAnEmail                    ImportReasonCode = "not_an_email"
 	ImportReasonCodeNotYesNo                      ImportReasonCode = "not_yes_no"
+	ImportReasonCodeNotYourRecord                 ImportReasonCode = "not_your_record"
 	ImportReasonCodeNoteRepeated                  ImportReasonCode = "note_repeated"
 	ImportReasonCodeOccurredAtFuture              ImportReasonCode = "occurred_at_future"
 	ImportReasonCodeOccurredAtUnnamed             ImportReasonCode = "occurred_at_unnamed"
@@ -15580,6 +15822,15 @@ const (
 	ImportReasonCodePipelineNoOpenStage           ImportReasonCode = "pipeline_no_open_stage"
 	ImportReasonCodePipelineUnknown               ImportReasonCode = "pipeline_unknown"
 	ImportReasonCodePipelineUnnamed               ImportReasonCode = "pipeline_unnamed"
+	ImportReasonCodeProductSkuHeld                ImportReasonCode = "product_sku_held"
+	ImportReasonCodeProductUnnamed                ImportReasonCode = "product_unnamed"
+	ImportReasonCodeProjectCompanyFixed           ImportReasonCode = "project_company_fixed"
+	ImportReasonCodeProjectCompanyMissing         ImportReasonCode = "project_company_missing"
+	ImportReasonCodeProjectDatesInverted          ImportReasonCode = "project_dates_inverted"
+	ImportReasonCodeProjectDealRefused            ImportReasonCode = "project_deal_refused"
+	ImportReasonCodeProjectPhaseClosed            ImportReasonCode = "project_phase_closed"
+	ImportReasonCodeProjectPhaseUnknown           ImportReasonCode = "project_phase_unknown"
+	ImportReasonCodeProjectUnnamed                ImportReasonCode = "project_unnamed"
 	ImportReasonCodeRecordArchived                ImportReasonCode = "record_archived"
 	ImportReasonCodeRefTakenByAnotherCompany      ImportReasonCode = "ref_taken_by_another_company"
 	ImportReasonCodeRefTakenByAnotherRecord       ImportReasonCode = "ref_taken_by_another_record"
@@ -15697,6 +15948,8 @@ func (e ImportReasonCode) Valid() bool {
 	case ImportReasonCodeDealAlreadyClosed:
 		return true
 	case ImportReasonCodeDealCompanyHasContracts:
+		return true
+	case ImportReasonCodeDealFieldNotForPipeline:
 		return true
 	case ImportReasonCodeDealLegalGate:
 		return true
@@ -15822,6 +16075,8 @@ func (e ImportReasonCode) Valid() bool {
 		return true
 	case ImportReasonCodeNotYesNo:
 		return true
+	case ImportReasonCodeNotYourRecord:
+		return true
 	case ImportReasonCodeNoteRepeated:
 		return true
 	case ImportReasonCodeOccurredAtFuture:
@@ -15845,6 +16100,24 @@ func (e ImportReasonCode) Valid() bool {
 	case ImportReasonCodePipelineUnknown:
 		return true
 	case ImportReasonCodePipelineUnnamed:
+		return true
+	case ImportReasonCodeProductSkuHeld:
+		return true
+	case ImportReasonCodeProductUnnamed:
+		return true
+	case ImportReasonCodeProjectCompanyFixed:
+		return true
+	case ImportReasonCodeProjectCompanyMissing:
+		return true
+	case ImportReasonCodeProjectDatesInverted:
+		return true
+	case ImportReasonCodeProjectDealRefused:
+		return true
+	case ImportReasonCodeProjectPhaseClosed:
+		return true
+	case ImportReasonCodeProjectPhaseUnknown:
+		return true
+	case ImportReasonCodeProjectUnnamed:
 		return true
 	case ImportReasonCodeRecordArchived:
 		return true
@@ -16264,6 +16537,27 @@ func (e InstallationSettingsForecastForwardMeasure) Valid() bool {
 	case InstallationSettingsForecastForwardMeasureSettingsForwardMeasureManagerCall:
 		return true
 	case InstallationSettingsForecastForwardMeasureSettingsForwardMeasureWeighted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationSettingsMemberLanguages.
+const (
+	InstallationSettingsMemberLanguagesDe InstallationSettingsMemberLanguages = "de"
+	InstallationSettingsMemberLanguagesEn InstallationSettingsMemberLanguages = "en"
+	InstallationSettingsMemberLanguagesVi InstallationSettingsMemberLanguages = "vi"
+)
+
+// Valid indicates whether the value is a known member of the InstallationSettingsMemberLanguages enum.
+func (e InstallationSettingsMemberLanguages) Valid() bool {
+	switch e {
+	case InstallationSettingsMemberLanguagesDe:
+		return true
+	case InstallationSettingsMemberLanguagesEn:
+		return true
+	case InstallationSettingsMemberLanguagesVi:
 		return true
 	default:
 		return false
@@ -16792,6 +17086,48 @@ func (e KnowledgeEmbedState) Valid() bool {
 	case KnowledgeEmbedStateIndexing:
 		return true
 	case KnowledgeEmbedStateNoEmbeddingModel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabelTranslationLanguage.
+const (
+	LabelTranslationLanguageDe LabelTranslationLanguage = "de"
+	LabelTranslationLanguageEn LabelTranslationLanguage = "en"
+	LabelTranslationLanguageVi LabelTranslationLanguage = "vi"
+)
+
+// Valid indicates whether the value is a known member of the LabelTranslationLanguage enum.
+func (e LabelTranslationLanguage) Valid() bool {
+	switch e {
+	case LabelTranslationLanguageDe:
+		return true
+	case LabelTranslationLanguageEn:
+		return true
+	case LabelTranslationLanguageVi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LabelTranslationRequestLanguage.
+const (
+	LabelTranslationRequestLanguageDe LabelTranslationRequestLanguage = "de"
+	LabelTranslationRequestLanguageEn LabelTranslationRequestLanguage = "en"
+	LabelTranslationRequestLanguageVi LabelTranslationRequestLanguage = "vi"
+)
+
+// Valid indicates whether the value is a known member of the LabelTranslationRequestLanguage enum.
+func (e LabelTranslationRequestLanguage) Valid() bool {
+	switch e {
+	case LabelTranslationRequestLanguageDe:
+		return true
+	case LabelTranslationRequestLanguageEn:
+		return true
+	case LabelTranslationRequestLanguageVi:
 		return true
 	default:
 		return false
@@ -17452,6 +17788,24 @@ func (e LinkChannelRequestMode) Valid() bool {
 	case LinkChannelRequestModeCreate:
 		return true
 	case LinkChannelRequestModeExisting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkFilerHook.
+const (
+	LinkFilerHookDeal    LinkFilerHook = "deal"
+	LinkFilerHookParties LinkFilerHook = "parties"
+)
+
+// Valid indicates whether the value is a known member of the LinkFilerHook enum.
+func (e LinkFilerHook) Valid() bool {
+	switch e {
+	case LinkFilerHookDeal:
+		return true
+	case LinkFilerHookParties:
 		return true
 	default:
 		return false
@@ -18127,6 +18481,24 @@ func (e MailDraftEditorStateLanguage) Valid() bool {
 	}
 }
 
+// Defines values for MailHistoryNarrowingPosture.
+const (
+	MailHistoryNarrowingPostureClassified MailHistoryNarrowingPosture = "classified"
+	MailHistoryNarrowingPostureHeld       MailHistoryNarrowingPosture = "held"
+)
+
+// Valid indicates whether the value is a known member of the MailHistoryNarrowingPosture enum.
+func (e MailHistoryNarrowingPosture) Valid() bool {
+	switch e {
+	case MailHistoryNarrowingPostureClassified:
+		return true
+	case MailHistoryNarrowingPostureHeld:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailLanguage.
 const (
 	MailLanguageDe MailLanguage = "de"
@@ -18574,6 +18946,48 @@ func (e MeetingResponse) Valid() bool {
 	}
 }
 
+// Defines values for MemberMergeConfirmationSide.
+const (
+	MemberMergeConfirmationSideSource   MemberMergeConfirmationSide = "source"
+	MemberMergeConfirmationSideSurvivor MemberMergeConfirmationSide = "survivor"
+)
+
+// Valid indicates whether the value is a known member of the MemberMergeConfirmationSide enum.
+func (e MemberMergeConfirmationSide) Valid() bool {
+	switch e {
+	case MemberMergeConfirmationSideSource:
+		return true
+	case MemberMergeConfirmationSideSurvivor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberMergeConfirmationState.
+const (
+	MemberMergeConfirmationStateConfirmed    MemberMergeConfirmationState = "confirmed"
+	MemberMergeConfirmationStateNotNeeded    MemberMergeConfirmationState = "not_needed"
+	MemberMergeConfirmationStateNotRequested MemberMergeConfirmationState = "not_requested"
+	MemberMergeConfirmationStateRequested    MemberMergeConfirmationState = "requested"
+)
+
+// Valid indicates whether the value is a known member of the MemberMergeConfirmationState enum.
+func (e MemberMergeConfirmationState) Valid() bool {
+	switch e {
+	case MemberMergeConfirmationStateConfirmed:
+		return true
+	case MemberMergeConfirmationStateNotNeeded:
+		return true
+	case MemberMergeConfirmationStateNotRequested:
+		return true
+	case MemberMergeConfirmationStateRequested:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberRetirementBlocker.
 const (
 	MemberRetirementBlockerAnalyticsShares        MemberRetirementBlocker = "analytics_shares"
@@ -18582,6 +18996,7 @@ const (
 	MemberRetirementBlockerBookingPages           MemberRetirementBlocker = "booking_pages"
 	MemberRetirementBlockerChooseReceiver         MemberRetirementBlocker = "choose_receiver"
 	MemberRetirementBlockerChooseSurvivor         MemberRetirementBlocker = "choose_survivor"
+	MemberRetirementBlockerConfirmationMissing    MemberRetirementBlocker = "confirmation_missing"
 	MemberRetirementBlockerDataRequests           MemberRetirementBlocker = "data_requests"
 	MemberRetirementBlockerDeactivateFirst        MemberRetirementBlocker = "deactivate_first"
 	MemberRetirementBlockerDealRooms              MemberRetirementBlocker = "deal_rooms"
@@ -18599,9 +19014,9 @@ const (
 	MemberRetirementBlockerSavedViews             MemberRetirementBlocker = "saved_views"
 	MemberRetirementBlockerScheduledMail          MemberRetirementBlocker = "scheduled_mail"
 	MemberRetirementBlockerSelfSurvivor           MemberRetirementBlocker = "self_survivor"
-	MemberRetirementBlockerSourceUsed             MemberRetirementBlocker = "source_used"
 	MemberRetirementBlockerStateChanged           MemberRetirementBlocker = "state_changed"
 	MemberRetirementBlockerStewardedLists         MemberRetirementBlocker = "stewarded_lists"
+	MemberRetirementBlockerSuspendedSide          MemberRetirementBlocker = "suspended_side"
 	MemberRetirementBlockerVoiceProfiles          MemberRetirementBlocker = "voice_profiles"
 	MemberRetirementBlockerWebForms               MemberRetirementBlocker = "web_forms"
 	MemberRetirementBlockerWebhooks               MemberRetirementBlocker = "webhooks"
@@ -18623,6 +19038,8 @@ func (e MemberRetirementBlocker) Valid() bool {
 	case MemberRetirementBlockerChooseReceiver:
 		return true
 	case MemberRetirementBlockerChooseSurvivor:
+		return true
+	case MemberRetirementBlockerConfirmationMissing:
 		return true
 	case MemberRetirementBlockerDataRequests:
 		return true
@@ -18658,11 +19075,11 @@ func (e MemberRetirementBlocker) Valid() bool {
 		return true
 	case MemberRetirementBlockerSelfSurvivor:
 		return true
-	case MemberRetirementBlockerSourceUsed:
-		return true
 	case MemberRetirementBlockerStateChanged:
 		return true
 	case MemberRetirementBlockerStewardedLists:
+		return true
+	case MemberRetirementBlockerSuspendedSide:
 		return true
 	case MemberRetirementBlockerVoiceProfiles:
 		return true
@@ -18687,6 +19104,7 @@ const (
 	MemberRetirementConsequenceOriginalAttribution      MemberRetirementConsequence = "original_attribution"
 	MemberRetirementConsequencePrivateAlertsArchived    MemberRetirementConsequence = "private_alerts_archived"
 	MemberRetirementConsequencePrivateAudiencesRetained MemberRetirementConsequence = "private_audiences_retained"
+	MemberRetirementConsequenceSignInDropped            MemberRetirementConsequence = "sign_in_dropped"
 	MemberRetirementConsequenceSourceSignedOut          MemberRetirementConsequence = "source_signed_out"
 	MemberRetirementConsequenceSurvivorAccess           MemberRetirementConsequence = "survivor_access"
 	MemberRetirementConsequenceSurvivorInactive         MemberRetirementConsequence = "survivor_inactive"
@@ -18707,11 +19125,223 @@ func (e MemberRetirementConsequence) Valid() bool {
 		return true
 	case MemberRetirementConsequencePrivateAudiencesRetained:
 		return true
+	case MemberRetirementConsequenceSignInDropped:
+		return true
 	case MemberRetirementConsequenceSourceSignedOut:
 		return true
 	case MemberRetirementConsequenceSurvivorAccess:
 		return true
 	case MemberRetirementConsequenceSurvivorInactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberUnavailableActionAction.
+const (
+	MemberUnavailableActionActionMerge MemberUnavailableActionAction = "merge"
+)
+
+// Valid indicates whether the value is a known member of the MemberUnavailableActionAction enum.
+func (e MemberUnavailableActionAction) Valid() bool {
+	switch e {
+	case MemberUnavailableActionActionMerge:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberUnavailableActionReason.
+const (
+	MemberUnavailableActionReasonAgentSeat MemberUnavailableActionReason = "agent_seat"
+	MemberUnavailableActionReasonSelf      MemberUnavailableActionReason = "self"
+	MemberUnavailableActionReasonSoleAdmin MemberUnavailableActionReason = "sole_admin"
+)
+
+// Valid indicates whether the value is a known member of the MemberUnavailableActionReason enum.
+func (e MemberUnavailableActionReason) Valid() bool {
+	switch e {
+	case MemberUnavailableActionReasonAgentSeat:
+		return true
+	case MemberUnavailableActionReasonSelf:
+		return true
+	case MemberUnavailableActionReasonSoleAdmin:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerAttemptState.
+const (
+	MessengerAttemptStateAccepted MessengerAttemptState = "accepted"
+	MessengerAttemptStateFailed   MessengerAttemptState = "failed"
+	MessengerAttemptStatePending  MessengerAttemptState = "pending"
+	MessengerAttemptStateUnknown  MessengerAttemptState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MessengerAttemptState enum.
+func (e MessengerAttemptState) Valid() bool {
+	switch e {
+	case MessengerAttemptStateAccepted:
+		return true
+	case MessengerAttemptStateFailed:
+		return true
+	case MessengerAttemptStatePending:
+		return true
+	case MessengerAttemptStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerConversationAccess.
+const (
+	MessengerConversationAccessParticipants MessengerConversationAccess = "participants"
+	MessengerConversationAccessPrivate      MessengerConversationAccess = "private"
+	MessengerConversationAccessTeam         MessengerConversationAccess = "team"
+	MessengerConversationAccessUnknown      MessengerConversationAccess = "unknown"
+	MessengerConversationAccessWorkspace    MessengerConversationAccess = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the MessengerConversationAccess enum.
+func (e MessengerConversationAccess) Valid() bool {
+	switch e {
+	case MessengerConversationAccessParticipants:
+		return true
+	case MessengerConversationAccessPrivate:
+		return true
+	case MessengerConversationAccessTeam:
+		return true
+	case MessengerConversationAccessUnknown:
+		return true
+	case MessengerConversationAccessWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerConversationKind.
+const (
+	MessengerConversationKindChannel MessengerConversationKind = "channel"
+	MessengerConversationKindDirect  MessengerConversationKind = "direct"
+	MessengerConversationKindGroup   MessengerConversationKind = "group"
+)
+
+// Valid indicates whether the value is a known member of the MessengerConversationKind enum.
+func (e MessengerConversationKind) Valid() bool {
+	switch e {
+	case MessengerConversationKindChannel:
+		return true
+	case MessengerConversationKindDirect:
+		return true
+	case MessengerConversationKindGroup:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerIdentityState.
+const (
+	MessengerIdentityStateConnected    MessengerIdentityState = "connected"
+	MessengerIdentityStateNeedsConsent MessengerIdentityState = "needs_consent"
+	MessengerIdentityStateUnavailable  MessengerIdentityState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the MessengerIdentityState enum.
+func (e MessengerIdentityState) Valid() bool {
+	switch e {
+	case MessengerIdentityStateConnected:
+		return true
+	case MessengerIdentityStateNeedsConsent:
+		return true
+	case MessengerIdentityStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerPageCursorDirection.
+const (
+	MessengerPageCursorDirectionNewer MessengerPageCursorDirection = "newer"
+	MessengerPageCursorDirectionOlder MessengerPageCursorDirection = "older"
+)
+
+// Valid indicates whether the value is a known member of the MessengerPageCursorDirection enum.
+func (e MessengerPageCursorDirection) Valid() bool {
+	switch e {
+	case MessengerPageCursorDirectionNewer:
+		return true
+	case MessengerPageCursorDirectionOlder:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerProvider.
+const (
+	MessengerProviderDispact MessengerProvider = "dispact"
+	MessengerProviderSlack   MessengerProvider = "slack"
+	MessengerProviderTeams   MessengerProvider = "teams"
+)
+
+// Valid indicates whether the value is a known member of the MessengerProvider enum.
+func (e MessengerProvider) Valid() bool {
+	switch e {
+	case MessengerProviderDispact:
+		return true
+	case MessengerProviderSlack:
+		return true
+	case MessengerProviderTeams:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerTeamMemberKind.
+const (
+	MessengerTeamMemberKindTeam MessengerTeamMemberKind = "team"
+	MessengerTeamMemberKindUser MessengerTeamMemberKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the MessengerTeamMemberKind enum.
+func (e MessengerTeamMemberKind) Valid() bool {
+	switch e {
+	case MessengerTeamMemberKindTeam:
+		return true
+	case MessengerTeamMemberKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MessengerTeamMemberState.
+const (
+	MessengerTeamMemberStateInactive   MessengerTeamMemberState = "inactive"
+	MessengerTeamMemberStateMatched    MessengerTeamMemberState = "matched"
+	MessengerTeamMemberStateSelf       MessengerTeamMemberState = "self"
+	MessengerTeamMemberStateUnresolved MessengerTeamMemberState = "unresolved"
+)
+
+// Valid indicates whether the value is a known member of the MessengerTeamMemberState enum.
+func (e MessengerTeamMemberState) Valid() bool {
+	switch e {
+	case MessengerTeamMemberStateInactive:
+		return true
+	case MessengerTeamMemberStateMatched:
+		return true
+	case MessengerTeamMemberStateSelf:
+		return true
+	case MessengerTeamMemberStateUnresolved:
 		return true
 	default:
 		return false
@@ -19171,6 +19801,7 @@ const (
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
 	NotificationClassSystem          NotificationClass = "system"
+	NotificationClassWebsiteLead     NotificationClass = "website_lead"
 )
 
 // Valid indicates whether the value is a known member of the NotificationClass enum.
@@ -19189,6 +19820,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassProjectHealth:
 		return true
 	case NotificationClassSystem:
+		return true
+	case NotificationClassWebsiteLead:
 		return true
 	default:
 		return false
@@ -21616,6 +22249,24 @@ func (e ReopenCondition) Valid() bool {
 	}
 }
 
+// Defines values for ReplyableSharedMailboxProvider.
+const (
+	ReplyableSharedMailboxProviderGmail ReplyableSharedMailboxProvider = "gmail"
+	ReplyableSharedMailboxProviderGraph ReplyableSharedMailboxProvider = "graph"
+)
+
+// Valid indicates whether the value is a known member of the ReplyableSharedMailboxProvider enum.
+func (e ReplyableSharedMailboxProvider) Valid() bool {
+	switch e {
+	case ReplyableSharedMailboxProviderGmail:
+		return true
+	case ReplyableSharedMailboxProviderGraph:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReportBlockKind.
 const (
 	ReportBlockKindBar            ReportBlockKind = "bar"
@@ -22807,6 +23458,24 @@ func (e RetentionScope) Valid() bool {
 	}
 }
 
+// Defines values for ReviewChannelDeliveryRequestAction.
+const (
+	ReviewChannelDeliveryRequestActionRestartCard ReviewChannelDeliveryRequestAction = "restart_card"
+	ReviewChannelDeliveryRequestActionSkipUnknown ReviewChannelDeliveryRequestAction = "skip_unknown"
+)
+
+// Valid indicates whether the value is a known member of the ReviewChannelDeliveryRequestAction enum.
+func (e ReviewChannelDeliveryRequestAction) Valid() bool {
+	switch e {
+	case ReviewChannelDeliveryRequestActionRestartCard:
+		return true
+	case ReviewChannelDeliveryRequestActionSkipUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReviewQuestionType.
 const (
 	ReviewQuestionTypeMultiselect ReviewQuestionType = "multiselect"
@@ -23551,6 +24220,27 @@ func (e SalesProgressSummaryRequestScopeKind) Valid() bool {
 	}
 }
 
+// Defines values for Salutation.
+const (
+	SalutationMr   Salutation = "mr"
+	SalutationMs   Salutation = "ms"
+	SalutationNone Salutation = "none"
+)
+
+// Valid indicates whether the value is a known member of the Salutation enum.
+func (e Salutation) Valid() bool {
+	switch e {
+	case SalutationMr:
+		return true
+	case SalutationMs:
+		return true
+	case SalutationNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SaveContactResearchClaimField.
 const (
 	SaveContactResearchClaimFieldAddress     SaveContactResearchClaimField = "address"
@@ -23626,27 +24316,6 @@ func (e SaveMyTimezoneRequestSource) Valid() bool {
 	}
 }
 
-// Defines values for SavedViewSharedScope.
-const (
-	SavedViewSharedScopePrivate   SavedViewSharedScope = "private"
-	SavedViewSharedScopeTeam      SavedViewSharedScope = "team"
-	SavedViewSharedScopeWorkspace SavedViewSharedScope = "workspace"
-)
-
-// Valid indicates whether the value is a known member of the SavedViewSharedScope enum.
-func (e SavedViewSharedScope) Valid() bool {
-	switch e {
-	case SavedViewSharedScopePrivate:
-		return true
-	case SavedViewSharedScopeTeam:
-		return true
-	case SavedViewSharedScopeWorkspace:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ScheduledAgentName.
 const (
 	ScheduledAgentNameMorningBrief         ScheduledAgentName = "morning_brief"
@@ -23659,6 +24328,27 @@ func (e ScheduledAgentName) Valid() bool {
 	case ScheduledAgentNameMorningBrief:
 		return true
 	case ScheduledAgentNameOvernightAtRiskSweep:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScheduledSendDeliveryStatus.
+const (
+	ScheduledSendDeliveryStatusInProgress ScheduledSendDeliveryStatus = "in_progress"
+	ScheduledSendDeliveryStatusParked     ScheduledSendDeliveryStatus = "parked"
+	ScheduledSendDeliveryStatusSent       ScheduledSendDeliveryStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the ScheduledSendDeliveryStatus enum.
+func (e ScheduledSendDeliveryStatus) Valid() bool {
+	switch e {
+	case ScheduledSendDeliveryStatusInProgress:
+		return true
+	case ScheduledSendDeliveryStatusParked:
+		return true
+	case ScheduledSendDeliveryStatusSent:
 		return true
 	default:
 		return false
@@ -25255,6 +25945,42 @@ func (e SiteReadStartedStatus) Valid() bool {
 	case SiteReadStartedStatusQueued:
 		return true
 	case SiteReadStartedStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SlackHistoryProfileDistribution.
+const (
+	SlackHistoryProfileDistributionInternal       SlackHistoryProfileDistribution = "internal"
+	SlackHistoryProfileDistributionMarketplace    SlackHistoryProfileDistribution = "marketplace"
+	SlackHistoryProfileDistributionNonMarketplace SlackHistoryProfileDistribution = "non_marketplace"
+)
+
+// Valid indicates whether the value is a known member of the SlackHistoryProfileDistribution enum.
+func (e SlackHistoryProfileDistribution) Valid() bool {
+	switch e {
+	case SlackHistoryProfileDistributionInternal:
+		return true
+	case SlackHistoryProfileDistributionMarketplace:
+		return true
+	case SlackHistoryProfileDistributionNonMarketplace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SlackHistoryProfileSource.
+const (
+	SlackHistoryProfileSourceAdminDeclared SlackHistoryProfileSource = "admin_declared"
+)
+
+// Valid indicates whether the value is a known member of the SlackHistoryProfileSource enum.
+func (e SlackHistoryProfileSource) Valid() bool {
+	switch e {
+	case SlackHistoryProfileSourceAdminDeclared:
 		return true
 	default:
 		return false
@@ -28672,6 +29398,42 @@ func (e WeeklyReviewOutlookPeriodKind) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppConnectionMailVisibility.
+const (
+	WhatsAppConnectionMailVisibilityHeld   WhatsAppConnectionMailVisibility = "held"
+	WhatsAppConnectionMailVisibilityShared WhatsAppConnectionMailVisibility = "shared"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppConnectionMailVisibility enum.
+func (e WhatsAppConnectionMailVisibility) Valid() bool {
+	switch e {
+	case WhatsAppConnectionMailVisibilityHeld:
+		return true
+	case WhatsAppConnectionMailVisibilityShared:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WhatsAppConnectionStatus.
+const (
+	WhatsAppConnectionStatusConnected    WhatsAppConnectionStatus = "connected"
+	WhatsAppConnectionStatusDisconnected WhatsAppConnectionStatus = "disconnected"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppConnectionStatus enum.
+func (e WhatsAppConnectionStatus) Valid() bool {
+	switch e {
+	case WhatsAppConnectionStatusConnected:
+		return true
+	case WhatsAppConnectionStatusDisconnected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkArea.
 const (
 	WorkAreaAdminSettings     WorkArea = "admin_settings"
@@ -29027,6 +29789,7 @@ const (
 	WorklistItemActionsReopen       WorklistItemActions = "reopen"
 	WorklistItemActionsReply        WorklistItemActions = "reply"
 	WorklistItemActionsRetry        WorklistItemActions = "retry"
+	WorklistItemActionsSendAgain    WorklistItemActions = "send_again"
 	WorklistItemActionsSetAside     WorklistItemActions = "set_aside"
 	WorklistItemActionsSnooze       WorklistItemActions = "snooze"
 	WorklistItemActionsTake         WorklistItemActions = "take"
@@ -29063,6 +29826,8 @@ func (e WorklistItemActions) Valid() bool {
 	case WorklistItemActionsReply:
 		return true
 	case WorklistItemActionsRetry:
+		return true
+	case WorklistItemActionsSendAgain:
 		return true
 	case WorklistItemActionsSetAside:
 		return true
@@ -29863,6 +30628,45 @@ func (e WrittenBy) Valid() bool {
 	case WrittenByDeterministic:
 		return true
 	case WrittenByModel:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ZaloOAConnectionMailVisibility.
+const (
+	ZaloOAConnectionMailVisibilityHeld   ZaloOAConnectionMailVisibility = "held"
+	ZaloOAConnectionMailVisibilityShared ZaloOAConnectionMailVisibility = "shared"
+)
+
+// Valid indicates whether the value is a known member of the ZaloOAConnectionMailVisibility enum.
+func (e ZaloOAConnectionMailVisibility) Valid() bool {
+	switch e {
+	case ZaloOAConnectionMailVisibilityHeld:
+		return true
+	case ZaloOAConnectionMailVisibilityShared:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ZaloOAConnectionStatus.
+const (
+	ZaloOAConnectionStatusConnected      ZaloOAConnectionStatus = "connected"
+	ZaloOAConnectionStatusDisconnected   ZaloOAConnectionStatus = "disconnected"
+	ZaloOAConnectionStatusReauthRequired ZaloOAConnectionStatus = "reauth_required"
+)
+
+// Valid indicates whether the value is a known member of the ZaloOAConnectionStatus enum.
+func (e ZaloOAConnectionStatus) Valid() bool {
+	switch e {
+	case ZaloOAConnectionStatusConnected:
+		return true
+	case ZaloOAConnectionStatusDisconnected:
+		return true
+	case ZaloOAConnectionStatusReauthRequired:
 		return true
 	default:
 		return false
@@ -31234,6 +32038,27 @@ func (e CatchUpOnRecordParamsRecordType) Valid() bool {
 	}
 }
 
+// Defines values for ConnectSlackChannelsJSONBodyDistribution.
+const (
+	ConnectSlackChannelsJSONBodyDistributionInternal       ConnectSlackChannelsJSONBodyDistribution = "internal"
+	ConnectSlackChannelsJSONBodyDistributionMarketplace    ConnectSlackChannelsJSONBodyDistribution = "marketplace"
+	ConnectSlackChannelsJSONBodyDistributionNonMarketplace ConnectSlackChannelsJSONBodyDistribution = "non_marketplace"
+)
+
+// Valid indicates whether the value is a known member of the ConnectSlackChannelsJSONBodyDistribution enum.
+func (e ConnectSlackChannelsJSONBodyDistribution) Valid() bool {
+	switch e {
+	case ConnectSlackChannelsJSONBodyDistributionInternal:
+		return true
+	case ConnectSlackChannelsJSONBodyDistributionMarketplace:
+		return true
+	case ConnectSlackChannelsJSONBodyDistributionNonMarketplace:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListCompaniesParamsCapturedByKind.
 const (
 	ListCompaniesParamsCapturedByKindAgent     ListCompaniesParamsCapturedByKind = "agent"
@@ -31642,6 +32467,30 @@ func (e ResolveConfirmSubmissionJSONBodyResolution) Valid() bool {
 	case ResolveConfirmSubmissionJSONBodyResolutionAccepted:
 		return true
 	case ResolveConfirmSubmissionJSONBodyResolutionRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListContactsParamsSalutation.
+const (
+	ListContactsParamsSalutationMr    ListContactsParamsSalutation = "mr"
+	ListContactsParamsSalutationMs    ListContactsParamsSalutation = "ms"
+	ListContactsParamsSalutationNone  ListContactsParamsSalutation = "none"
+	ListContactsParamsSalutationUnset ListContactsParamsSalutation = "unset"
+)
+
+// Valid indicates whether the value is a known member of the ListContactsParamsSalutation enum.
+func (e ListContactsParamsSalutation) Valid() bool {
+	switch e {
+	case ListContactsParamsSalutationMr:
+		return true
+	case ListContactsParamsSalutationMs:
+		return true
+	case ListContactsParamsSalutationNone:
+		return true
+	case ListContactsParamsSalutationUnset:
 		return true
 	default:
 		return false
@@ -32404,6 +33253,30 @@ func (e DownloadImportProblemsParamsLang) Valid() bool {
 	case DownloadImportProblemsParamsLangEn:
 		return true
 	case DownloadImportProblemsParamsLangVi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListLeadsParamsSalutation.
+const (
+	ListLeadsParamsSalutationMr    ListLeadsParamsSalutation = "mr"
+	ListLeadsParamsSalutationMs    ListLeadsParamsSalutation = "ms"
+	ListLeadsParamsSalutationNone  ListLeadsParamsSalutation = "none"
+	ListLeadsParamsSalutationUnset ListLeadsParamsSalutation = "unset"
+)
+
+// Valid indicates whether the value is a known member of the ListLeadsParamsSalutation enum.
+func (e ListLeadsParamsSalutation) Valid() bool {
+	switch e {
+	case ListLeadsParamsSalutationMr:
+		return true
+	case ListLeadsParamsSalutationMs:
+		return true
+	case ListLeadsParamsSalutationNone:
+		return true
+	case ListLeadsParamsSalutationUnset:
 		return true
 	default:
 		return false
@@ -33556,14 +34429,14 @@ func (e GetHiddenBacklogRowsParamsRule) Valid() bool {
 	}
 }
 
-// AIFeedbackInput A human's verdict on one derived claim.
+// AIFeedbackInput A human's result on one derived claim.
 type AIFeedbackInput struct {
 	ClaimKind AIFeedbackInputClaimKind `json:"claim_kind"`
 
-	// ClaimPath What the claim is ABOUT, not what it says — `profile_field:title`, `moment:replied_after_gap`. Hashed server-side into the stable claim key, so the same logical claim maps to the same verdict across every re-derivation.
+	// ClaimPath What the claim is ABOUT, not what it says — `profile_field:title`, `moment:replied_after_gap`. Hashed server-side into the stable claim key, so the same logical claim maps to the same result across every re-derivation.
 	ClaimPath string `json:"claim_path"`
 
-	// CorrectedValue The human's value. Required for `corrected` and refused for the other two — a corrected verdict with no value is an answer that was lost on the way in.
+	// CorrectedValue The human's value. Required for `corrected` and refused for the other two — a corrected result with no value is an answer that was lost on the way in.
 	CorrectedValue *string `json:"corrected_value,omitempty"`
 
 	// Note Why, in the human's words. Optional and never shown to a model.
@@ -33574,13 +34447,13 @@ type AIFeedbackInput struct {
 	SubjectType AIFeedbackInputSubjectType `json:"subject_type"`
 
 	// ValueCapturedAt The `captured_at` of the value the client rendered. Send back whatever the read handed you (`ContactProfileField.captured_at`), beside `value_shown`.
-	// It RANKS two submissions about the same claim rather than deciding what either is about. Both stamps are the server's own, so a page that rendered the newer value carries the later one — and a correction typed against a value that has since moved is refused with 409 rather than replacing the verdict a colleague recorded about the value that stands.
+	// It RANKS two submissions about the same claim rather than deciding what either is about. Both stamps are the server's own, so a page that rendered the newer value carries the later one — and a correction typed against a value that has since moved is refused with 409 rather than replacing the result a colleague recorded about the value that stands.
 	// Optional, and omitting it is not an error: a submission that carries no stamp is not ranked against anything and simply lands.
 	ValueCapturedAt *time.Time `json:"value_captured_at,omitempty"`
 
 	// ValueShown The value the client RENDERED — the sentence the human actually had in front of them when they decided. Send back whatever the read handed you (`ContactProfileField.value`).
-	// This is what the verdict is ABOUT, and the reader compares it against the value it is asked to apply the verdict to. A record whose value has moved on since the page was drawn keeps the verdict on file and does not apply it, which is the point: a correction to one sentence must not be applied to a different one.
-	// Optional. Omitting it falls back to comparing WHEN the verdict was recorded against when the value last changed — a proxy, and the answer every verdict recorded before this field existed still gets.
+	// This is what the result is ABOUT, and the reader compares it against the value it is asked to apply the result to. A record whose value has moved on since the page was drawn keeps the result on file and does not apply it, which is the point: a correction to one sentence must not be applied to a different one.
+	// Optional. Omitting it falls back to comparing WHEN the result was recorded against when the value last changed — a proxy, and the answer every result recorded before this field existed still gets.
 	ValueShown *string                `json:"value_shown,omitempty"`
 	Verdict    AIFeedbackInputVerdict `json:"verdict"`
 }
@@ -33606,7 +34479,7 @@ type AcceptDealSuggestionRequest struct {
 	ExistingDealId *openapi_types.UUID `json:"existing_deal_id,omitempty"`
 
 	// Name Without one the deal is named after the company.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitempty" singleline:"true"`
 
 	// NoAmount Open the deal with no amount, dropping the one the suggestion proposed. Refused together with amount_minor or currency.
 	NoAmount *bool               `json:"no_amount,omitempty"`
@@ -33857,7 +34730,7 @@ type ActingIdentity struct {
 // what the DB CHECK would reject, rather than 500-ing at write time).
 // `channel_provider` is the same kind of constraint in both directions: non-null exactly
 // when `kind=message` (ADR-0107).
-// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+// **Custom fields**: the values of your company's activity custom fields arrive as extra
 // top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 // `withheld`.
 type Activity struct {
@@ -33874,10 +34747,10 @@ type Activity struct {
 	// AttendeeResponses Meeting only: the answers the colleagues and the linked contacts you see gave the invitation, for those a calendar stated one for. A guest in `guests` carries their own `response`. Filled and withheld like `guests`.
 	AttendeeResponses *[]MeetingAttendeeResponse `json:"attendee_responses,omitempty"`
 
-	// Audience Who may read this activity's CONTENT once the row is discoverable at all. `workspace` — everyone who can discover it (the default); `participants` — the humans on it (the capturing mailbox owner, anyone stamped as a participant by seat); `selected` — the participants plus the users and teams named through PATCH /activities/{id}/audience. Set only through that endpoint, by a human with write authority over the activity. The colleague who sent a mail that only another member's mailbox captured may read that one copy, when their login address is at one of the workspace's own domains.
+	// Audience Who may read this activity's CONTENT once the row is discoverable at all. `workspace` — everyone who can discover it (the default); `participants` — the humans on it (the capturing mailbox owner, anyone stamped as a participant by seat); `selected` — the participants plus the users and teams named through PATCH /activities/{id}/audience. Set only through that endpoint, by a human with write authority over the activity. The colleague who sent a mail that only another member's mailbox captured may read that one copy, when their login address is at one of your company's own domains.
 	Audience *ActivityAudience `json:"audience,omitempty"`
 
-	// AudienceReason Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the workspace turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of the workspace; no verdict opens it, the mailbox owner sharing the thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content — the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`.
+	// AudienceReason Why `audience` is what it is, for a captured message whose audience the system derived rather than a human set: `posture` (a mailbox asked for it), `workspace_floor` (the company turned mail sharing off), `no_record` (the message is filed under no record), `no_counterparty` (the message named nobody a record could be filed under), `pending_verdict` (nothing has judged the message yet), `verdict` (a classifier held the thread), `counterparty` (the importing seat holds mail with one of its parties), `explicitly_confidential` (the subject marks it confidential), `members_only` (every party is a member of your company; no result opens it, the mailbox owner sharing the thread does), `manual` (a human said so). A classifier's own kind, such as `legal`, may stand in for `verdict`. Null on a row nothing derived. WITHHELD with the content — the reason describes what the message is about, so a colleague who may not read a held message does not learn why it is held either; it is absent whenever `content_state` is `withheld`.
 	AudienceReason *string `json:"audience_reason,omitempty"`
 
 	// Author Who wrote this where it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a message captured from a mailbox or typed here has no author but the one `captured_by` already names.
@@ -33907,7 +34780,7 @@ type Activity struct {
 	// CanShareInternal Whether this caller may replace selected individual readers of this internal operational message. Absent for ordinary or withheld activities.
 	CanShareInternal *bool `json:"can_share_internal,omitempty"`
 
-	// CaptureLabel What this message turned out to be, from the batched capture classification. Null means unclassified, which is a backlog state and not a verdict of "ordinary". Other means neither a commitment nor a meeting; it says nothing about importance.
+	// CaptureLabel What this message turned out to be, from the batched capture classification. Null means unclassified, which is a backlog state and not a result of "ordinary". Other means neither a commitment nor a meeting; it says nothing about importance.
 	CaptureLabel *ActivityCaptureLabel `json:"capture_label,omitempty"`
 
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
@@ -33924,7 +34797,7 @@ type Activity struct {
 	// ColleagueIds The colleagues recorded as taking part: the one who logged a call or meeting, the ones named as attending, and the seats capture stamped on a captured one, never a blind copy. Filled wherever one activity is answered whole (its read, its update); a list leaves it out. Withheld with the content, so it is absent whenever `content_state` is `withheld`.
 	ColleagueIds *[]openapi_types.UUID `json:"colleague_ids,omitempty"`
 
-	// CommitmentAdmissions Decisions about promises read from this source, included on list and detail reads when its content is visible.
+	// CommitmentAdmissions Decisions about commitments read from this source, included on list and detail reads when its content is visible.
 	CommitmentAdmissions *[]CommitmentAdmission `json:"commitment_admissions,omitempty"`
 
 	// ContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled — id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps — and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
@@ -34001,8 +34874,14 @@ type Activity struct {
 	// Links Every record this activity is filed under that the caller may read; a link to a record they cannot read is left out. One activity may link to several, a contact and a deal say. Every read that returns an activity answers the same links: the list, one activity, and a contact's 360.
 	Links *[]ActivityLink `json:"links,omitempty"`
 
+	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
+	MailboxImported *bool `json:"mailbox_imported,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
+
+	// MeetingNotes Internal meeting notes, separate from the calendar description and from any transcript. Earlier rep-authored calendar notes are resolved here from their audit proof. Earlier rep-authored calendar notes are resolved here from their audit proof. Visible only with the meeting content. An empty string clears earlier notes.
+	MeetingNotes *string `json:"meeting_notes,omitempty"`
 
 	// MeetingNotesConnection A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
 	MeetingNotesConnection *ActivityMeetingNotesConnection `json:"meeting_notes_connection,omitempty"`
@@ -34034,10 +34913,10 @@ type Activity struct {
 	// RemindIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	RemindIntent *IntentTime `json:"remind_intent,omitempty"`
 
-	// ReplyChannel Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a promise made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
+	// ReplyChannel Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
 	ReplyChannel *ActivityReplyChannel `json:"reply_channel,omitempty"`
 
-	// Source Where the row came from. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do.
+	// Source The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it.
 	Source string `json:"source"`
 
 	// SourceActivityId The conversation or note this task follows from, whether added by a human or read from a conversation. Opening the source requires current source access. A task cannot grant access to its source or disclose content from a withheld source. On a transcript created with `records_meeting_id`, the meeting it records.
@@ -34053,6 +34932,9 @@ type Activity struct {
 
 	// TaskType Task only, absent on every other kind. The type a human, an agent or the AI gave the task when it was made. A task made before types existed, or by a product rule that sets none, reads the type of its rule: an answer owed to a request is `reply`, a lead to qualify is `review`, a mail to file is `decide`. A task with neither reads `reach_out` when a human or an agent made it, else `do`. `offers_email` is false for every type but `reply` and `reach_out`.
 	TaskType *TaskType `json:"task_type,omitempty"`
+
+	// ThreadAudienceYours Whether the thread audience write acts on this row for the caller.
+	ThreadAudienceYours *bool `json:"thread_audience_yours,omitempty"`
 
 	// ThreadKey The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread — a note, a task, a message whose provider offered none.
 	ThreadKey *string   `json:"thread_key,omitempty"`
@@ -34081,7 +34963,7 @@ type ActivityAutomaticKind string
 // ActivityCallOutcome How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact.
 type ActivityCallOutcome string
 
-// ActivityCaptureLabel What this message turned out to be, from the batched capture classification. Null means unclassified, which is a backlog state and not a verdict of "ordinary". Other means neither a commitment nor a meeting; it says nothing about importance.
+// ActivityCaptureLabel What this message turned out to be, from the batched capture classification. Null means unclassified, which is a backlog state and not a result of "ordinary". Other means neither a commitment nor a meeting; it says nothing about importance.
 type ActivityCaptureLabel string
 
 // ActivityContentState Whether this response carries the activity's content. `withheld` means the caller may discover the row (a linked record is theirs to read) but is not in its audience: only the safe markers are filled — id, kind, channel_provider, occurred_at, direction, audience, links, is_done/due_at for a task, call_outcome for a call, provenance and timestamps — and subject, body, thread_key, capture_label, source_id and raw are null. An `available` row is complete.
@@ -34114,7 +34996,7 @@ type ActivityMeetingStatus string
 // a message owed our answer is `none`, as for mail.
 type ActivityMessageMove string
 
-// ActivityReplyChannel Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a promise made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
+// ActivityReplyChannel Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
 type ActivityReplyChannel string
 
 // ActivityAudience Who may read an activity's content — see Activity.audience.
@@ -34129,12 +35011,12 @@ type ActivityAuthor struct {
 	// IsReader The author is the signed-in caller.
 	IsReader bool `json:"is_reader"`
 
-	// Kind `colleague` is a seat in this workspace, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
+	// Kind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 	Kind   ActivityAuthorKind  `json:"kind"`
 	UserId *openapi_types.UUID `json:"user_id,omitempty"`
 }
 
-// ActivityAuthorKind `colleague` is a seat in this workspace, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
+// ActivityAuthorKind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 type ActivityAuthorKind string
 
 // ActivityDealDecline defines model for ActivityDealDecline.
@@ -34151,7 +35033,7 @@ type ActivityDealDecline struct {
 	// ProjectUnfiled The project link that came from a declined deal came off the message.
 	ProjectUnfiled bool `json:"project_unfiled"`
 
-	// QuestionsClosed The open deal questions of the conversation this call marked done.
+	// QuestionsClosed The messages of the conversation whose open deal question this call closed.
 	QuestionsClosed int `json:"questions_closed" minimum:"0"`
 
 	// Unlinked Always false. A declined deal link stays on the message, marked `unrelated`; `marked_unrelated` says so.
@@ -34246,7 +35128,10 @@ type ActivityLink struct {
 	DealRelevance *ActivityLinkDealRelevance `json:"deal_relevance,omitempty"`
 	EntityId      openapi_types.UUID         `json:"entity_id"`
 	EntityType    ActivityLinkEntityType     `json:"entity_type"`
-	Id            *openapi_types.UUID        `json:"id,omitempty"`
+
+	// FiledBy On a deal link only, and only when no human or agent chose it: who filed the activity on the deal, read from the latest filing of it there. The actor is `core` for the installation's own rule, or the name of the extension whose hook filed it. Marking the link `unrelated` takes the filing back, and no automatic pass files the activity there again.
+	FiledBy *LinkFiler          `json:"filed_by,omitempty"`
+	Id      *openapi_types.UUID `json:"id,omitempty"`
 
 	// RelevanceSource Who set `deal_relevance`. The classifier never changes a mark a human set.
 	RelevanceSource *ActivityLinkRelevanceSource `json:"relevance_source,omitempty"`
@@ -34527,7 +35412,7 @@ type AddDealRoomDocumentRequest struct {
 	Source   string `json:"source"`
 
 	// Title The buyer-facing name. Defaults to the attachment's filename.
-	Title *string `json:"title,omitempty"`
+	Title *string `json:"title,omitempty" singleline:"true"`
 }
 
 // Address Structured postal address.
@@ -34631,7 +35516,7 @@ type AgentAllowanceSettings struct {
 	// AgentCallsPerWindow How many calls of any kind one passport or connection may make per window, a tool call or an API request, reads included. Default 1000.
 	AgentCallsPerWindow int `json:"agent_calls_per_window" maximum:"20000" minimum:"50"`
 
-	// AgentEgressPerWindow How many calls that send something out of the workspace one passport or connection may make per window. Default 20.
+	// AgentEgressPerWindow How many calls that send something out of your company one passport or connection may make per window. Default 20.
 	AgentEgressPerWindow int `json:"agent_egress_per_window" maximum:"200" minimum:"1"`
 
 	// AgentWindowHours How long the window in force lasts, in hours. Default 24. Every passport's window
@@ -34736,7 +35621,7 @@ type AgentClientSecret struct {
 	Scopes string `json:"scopes"`
 }
 
-// AgentCommitment One open promise: a task, or a promise read from a conversation, with when it is due.
+// AgentCommitment One open commitment: a task, or a commitment read from a conversation, with when it is due.
 type AgentCommitment struct {
 	About        []AgentCommitmentSubject `json:"about"`
 	AssigneeId   *openapi_types.UUID      `json:"assignee_id,omitempty"`
@@ -35026,7 +35911,7 @@ type AgentTool struct {
 	// Description What the tool is for, as an MCP client is told it: the outcome it produces, its limits, when a neighbouring tool is the better call, and what to keep from its result — followed by this server's own governance clause, which is absent for a tool that runs immediately and needs only the read scope.
 	Description string `json:"description"`
 
-	// Egress True if the tool reaches outside the workspace.
+	// Egress True if the tool reaches outside your company.
 	Egress bool `json:"egress"`
 
 	// Name The tool name (tools/list identity).
@@ -35756,9 +36641,12 @@ type AiFlowStep struct {
 	// Switched Calls this step answered with another model than the one bound, by the provider's own report; out of `answered`.
 	Switched int64 `json:"switched"`
 
-	// SwitchedTo The model the provider named most often on those calls; absent when switched is 0.
+	// SwitchedTo The model the provider named most often on those calls; absent when switched is 0. `switched_to_certification` grades it for this task with the step's own binding settings, and is absent on a decision step, when no record measured it, and for a reader without `ai_routing` read.
 	SwitchedTo *string `json:"switched_to,omitempty"`
-	Tier       string  `json:"tier"`
+
+	// SwitchedToCertification What the certification records say about this model for this task, read by the same rule as the feature's `certification` grade, so the lead candidate and the feature never disagree. Absent on a candidate that grade calls not_measured.
+	SwitchedToCertification *AiRouteCertification `json:"switched_to_certification,omitempty"`
+	Tier                    string                `json:"tier"`
 }
 
 // AiHealth defines model for AiHealth.
@@ -36260,10 +37148,10 @@ type AiRouteCandidate struct {
 
 // AiRouteCertification What the certification records say about this model for this task, read by the same rule as the feature's `certification` grade, so the lead candidate and the feature never disagree. Absent on a candidate that grade calls not_measured.
 type AiRouteCertification struct {
-	// Current Every record behind the verdict still describes the prompts this build sends.
+	// Current Every record behind the result still describes the prompts this build sends.
 	Current bool `json:"current"`
 
-	// Verdict The worst verdict across the task's sites and across the records of this model.
+	// Verdict The worst result across the task's sites and across the records of this model.
 	Verdict string `json:"verdict"`
 }
 
@@ -36298,10 +37186,8 @@ type AiRouting struct {
 	// the map, so an entry it leaves out is removed.
 	Providers *map[string]AiProviderSettings `json:"providers,omitempty"`
 
-	// TaskLadders A task name to the order its rungs are walked in under this binding, for a task this
-	// binding walks otherwise than the task contract does. The order must name exactly the
-	// task's own rungs; anything else is refused with a 422. A task left out keeps its
-	// contract order.
+	// TaskLadders A task name to the rungs walked under this binding, in order. Name at least one
+	// of the task's own rungs, without repeats. A task left out keeps its contract ladder.
 	TaskLadders *map[string][]string `json:"task_ladders,omitempty"`
 
 	// Tiers Tier name to the model bound on it. Empty means no models are bound.
@@ -36497,6 +37383,24 @@ type AiTaskSettings struct {
 	Thinking *string `json:"thinking,omitempty"`
 }
 
+// AiTeamRules defines model for AiTeamRules.
+type AiTeamRules struct {
+	Text string `json:"text"`
+
+	// UpdatedAt When the text was last saved. Left out while none was saved.
+	UpdatedAt *time.Time `json:"updated_at,omitempty"`
+
+	// UpdatedBy Who saved it last. Left out while none was saved.
+	UpdatedBy *string `json:"updated_by,omitempty"`
+}
+
+// AiTeamRulesChange defines model for AiTeamRulesChange.
+type AiTeamRulesChange struct {
+	// ExpectedUpdatedAt The updated_at the editor read. Left out when the editor read no saved version.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+	Text              string     `json:"text"`
+}
+
 // AiTierBinding One tier's binding. A key this schema does not declare is refused with a 422 naming its
 // path, on every routing write.
 type AiTierBinding struct {
@@ -36556,7 +37460,7 @@ type AiTierBinding struct {
 // never stored or returned, and is accepted on any binding.
 type AiTierBindingThinkingLevel string
 
-// AiUsage AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from the workspace's ai_model_rate price sheet as of each call's day (ADR-0067, price-on-read) — omitted, never a fabricated 0, when a task line's window carries no priced call, and accompanied by unpriced_calls when it is a partial total.
+// AiUsage AI usage + budget (AIRT-WIRE-1): the AIRT-PARAM-33 meter aggregated per day × task × tier, plus the budget band. Token-denominated; cost_est_minor is computed on read from your company's ai_model_rate price sheet as of each call's day (ADR-0067, price-on-read) — omitted, never a fabricated 0, when a task line's window carries no priced call, and accompanied by unpriced_calls when it is a partial total.
 type AiUsage struct {
 	Budget struct {
 		// Band < 80% / 80–100% soft-degrade / ≥ 100% non-interactive queued (AIRT-PARAM-9..11).
@@ -36638,6 +37542,7 @@ type AnalyticsAnswer struct {
 	RateDate *time.Time `json:"rate_date,omitempty"`
 
 	// Rows One object per group, marked `_withheld` when the floor kept it back. A row holding a sum over a converted amount that adds only the deals that convert also carries `_coverage` (ReportRowCoverage), naming those sums in its `aggregates` and counting the deals it leaves out: no value, no exchange rate, and the currencies without one. A sum that no deal converts into is null, and its `_coverage` says why. A withheld row carries no `_coverage`. A withheld row carries null for every column INCLUDING its group keys: keeping the keys turned a grouping by identity into a paginated dump of every record's identity with only the measures blanked. The row itself stays so the answer's row count is not a signal of its own.
+	// A number past ±(2^53−1) is null, and `_out_of_range` lists the columns it was withheld from: a JSON reader parses every number as a float64, which would turn that total into another number. The rest of the row is answered.
 	Rows []map[string]interface{} `json:"rows"`
 
 	// RunId Where this answer was saved, present only when the query asked for it. A report block cites this id plus a cell's coordinates instead of carrying the number.
@@ -36732,6 +37637,10 @@ type AnalyticsEntity struct {
 	// only such a field: its label and choices are published to every reader of the population.
 	CustomFields *[]AnalyticsCustomField `json:"custom_fields,omitempty"`
 
+	// Filters The fields a question may narrow by and cannot group by or aggregate, such as a count of
+	// days since the last activity. Fields that can also be grouped or measured are not repeated here.
+	Filters *[]AnalyticsFilterField `json:"filters,omitempty"`
+
 	// GroupBy The fields this population can be grouped by.
 	GroupBy []string `json:"group_by"`
 
@@ -36792,6 +37701,18 @@ type AnalyticsFilter struct {
 
 // AnalyticsFilterOp defines model for AnalyticsFilter.Op.
 type AnalyticsFilterOp string
+
+// AnalyticsFilterField defines model for AnalyticsFilterField.
+type AnalyticsFilterField struct {
+	// Name The field as a filter names it.
+	Name string `json:"name"`
+
+	// Shape What a filter value is: send a number unquoted, true or false for a boolean, and text for the rest.
+	Shape AnalyticsFilterFieldShape `json:"shape"`
+}
+
+// AnalyticsFilterFieldShape What a filter value is: send a number unquoted, true or false for a boolean, and text for the rest.
+type AnalyticsFilterFieldShape string
 
 // AnalyticsIdLabels Display names for the ids in the grouped columns that name a company or a project, keyed by column and then id, read under this caller's own grants. An id this caller may not name is absent, and so is a column with nothing named; the id still stands on the row. A withheld row carries no id, so nothing here names it.
 type AnalyticsIdLabels map[string]map[string]string
@@ -36889,7 +37810,7 @@ type AnalyticsScope struct {
 	// Assertable Whether this caller may record a forecast call or issue a share about this population. Absent from a server that predates the field; a screen then offers the controls and the write route decides.
 	Assertable *bool `json:"assertable,omitempty"`
 
-	// Id The team or contact measured. Absent for workspace and managed_teams, which name no single subject.
+	// Id The team or contact measured. Absent for company and managed_teams, which name no single subject.
 	Id *openapi_types.UUID `json:"id,omitempty"`
 
 	// Kind `managed_teams` is a team manager's own default — their teams and themselves. It is RESOLVED, never requested: a caller names one team, or names nothing and is given this.
@@ -36898,7 +37819,7 @@ type AnalyticsScope struct {
 	// Label What to call this population on screen.
 	Label string `json:"label"`
 
-	// Measurable Whether this population is within the caller's own record access: the workspace for a seat that reads every record, a team for its members. Analytics offers the totals of a scope outside it. Progress reads only a scope inside it.
+	// Measurable Whether this population is within the caller's own record access: your company for a seat that reads every record, a team for its members. Analytics offers the totals of a scope outside it. Progress reads only a scope inside it.
 	Measurable *bool `json:"measurable,omitempty"`
 }
 
@@ -37046,7 +37967,7 @@ type Approval struct {
 
 	// BundleId The act that staged this proposal together with its siblings: today, a website read's company facts and the leads it published. Null for a proposal staged on its own. It is a grouping id, not a foreign key: there is no
 	// bundle entity, and every member keeps its own diff hash, version pin, expiry and
-	// verdict (ADR-0036 — the staged row IS the authority object). Decide the whole set with
+	// result (ADR-0036 — the staged row IS the authority object). Decide the whole set with
 	// `POST /approval-bundles/{bundle_id}/approve|reject`, or any member on its own.
 	//
 	// A proposal that is re-staged identically JOINS the row already pending and MOVES onto
@@ -37063,7 +37984,7 @@ type Approval struct {
 
 	// EffectFailedAt When the work an APPROVED decision released failed to run. Absent on every
 	// row whose effect ran — an approved row carrying this is a decision a contact
-	// made whose promised work never happened.
+	// made whose agreed work never happened.
 	EffectFailedAt *time.Time `json:"effect_failed_at,omitempty"`
 
 	// EffectFailure The sentence a reader is shown about that failure, written for them and never copied from the executor's error. Present exactly when `effect_failed_at` is.
@@ -37159,10 +38080,10 @@ type ApprovalBundleMember struct {
 	// Approval A staged 🟡 confirm-first action awaiting human decision.
 	Approval Approval `json:"approval"`
 
-	// Outcome What THIS call did to the member. `decided` — the verdict was recorded now.
-	// `already_decided` — it carried a verdict before this call, which is left standing
+	// Outcome What THIS call did to the member. `decided` — the result was recorded now.
+	// `already_decided` — it carried a result before this call, which is left standing
 	// (the status says which). `expired` — it lapsed undecided and is no longer
-	// approvable; re-propose instead. `effect_failed` — the verdict IS recorded and
+	// approvable; re-propose instead. `effect_failed` — the result IS recorded and
 	// audited, but the follow-on change did not land; the member reads approved and
 	// unredeemed, and the server log carries the cause. `refused` — its kind refused
 	// approving it before anything was decided (the same check a single approval runs),
@@ -37170,10 +38091,10 @@ type ApprovalBundleMember struct {
 	Outcome ApprovalBundleMemberOutcome `json:"outcome"`
 }
 
-// ApprovalBundleMemberOutcome What THIS call did to the member. `decided` — the verdict was recorded now.
-// `already_decided` — it carried a verdict before this call, which is left standing
+// ApprovalBundleMemberOutcome What THIS call did to the member. `decided` — the result was recorded now.
+// `already_decided` — it carried a result before this call, which is left standing
 // (the status says which). `expired` — it lapsed undecided and is no longer
-// approvable; re-propose instead. `effect_failed` — the verdict IS recorded and
+// approvable; re-propose instead. `effect_failed` — the result IS recorded and
 // audited, but the follow-on change did not land; the member reads approved and
 // unredeemed, and the server log carries the cause. `refused` — its kind refused
 // approving it before anything was decided (the same check a single approval runs),
@@ -37614,14 +38535,14 @@ type AssuranceFreshness struct {
 	// ChangedSince The oldest change the check has not read. Absent when there is none.
 	ChangedSince *time.Time `json:"changed_since,omitempty"`
 
-	// State `out_of_date` when any input changed after the check read it. Its verdict and findings stay as the check left them until the next run. `unknown` when no complete check recorded its inputs, or when a committed input change is still waiting to be read. A complete check can read these changes before the background consumer catches up.
+	// State `out_of_date` when any input changed after the check read it. Its result and findings stay as the check left them until the next run. `unknown` when no complete check recorded its inputs, or when a committed input change is still waiting to be read. A complete check can read these changes before the background consumer catches up.
 	State AssuranceFreshnessState `json:"state"`
 
 	// WorkspaceChanged A change that reaches every deal: a stage the deals are judged against, or a forecast call made after the check.
 	WorkspaceChanged bool `json:"workspace_changed"`
 }
 
-// AssuranceFreshnessState `out_of_date` when any input changed after the check read it. Its verdict and findings stay as the check left them until the next run. `unknown` when no complete check recorded its inputs, or when a committed input change is still waiting to be read. A complete check can read these changes before the background consumer catches up.
+// AssuranceFreshnessState `out_of_date` when any input changed after the check read it. Its result and findings stay as the check left them until the next run. `unknown` when no complete check recorded its inputs, or when a committed input change is still waiting to be read. A complete check can read these changes before the background consumer catches up.
 type AssuranceFreshnessState string
 
 // AssuranceReviewDeliveries The open customer reviews by how far their task delivery got. A delivery is a background job queued with the check; a failed one is queued again by the next check.
@@ -37970,7 +38891,7 @@ type Attention struct {
 	// Its own lane rather than rows in `planned`, because the two rest on different
 	// records and answer different questions. A `planned` row is a TASK somebody
 	// entered; a commitment is a claim extracted from a captured conversation, and it
-	// carries the promise's own words and its evidence. Nothing appears in both.
+	// carries the commitment's own words and its evidence. Nothing appears in both.
 	//
 	// Absent — not empty — on an installation whose feed does not read claims.
 	Commitments *[]AttentionItem `json:"commitments,omitempty"`
@@ -38301,7 +39222,7 @@ type AttentionCounts struct {
 	// CaptureHealth How many capture connections need the reader's hand — one per connection, the full count rather than a bounded page.
 	CaptureHealth *int `json:"capture_health,omitempty" minimum:"0"`
 
-	// Commitments How many promises are due by the end of the installation's day — EVERY one this caller may see, not the bounded page below it, the same reading `planned` carries. A rep past the bound sees the soonest-due ones, which is the order the lane is in.
+	// Commitments How many commitments are due by the end of the installation's day — EVERY one this caller may see, not the bounded page below it, the same reading `planned` carries. A rep past the bound sees the soonest-due ones, which is the order the lane is in.
 	Commitments *int `json:"commitments,omitempty" minimum:"0"`
 
 	// DealSuggestionsOpen Open Deal Scout suggestions this caller can see — every piece of whose evidence they may read. Absent when the reader may not read suggestions at all, or when the suggestion read failed; the Worklist names a failed read as a `deal_suggestion` source in `sources_unavailable`.
@@ -38425,6 +39346,10 @@ type AttentionItem struct {
 	// domain. Reopening retries identification without settling identity. These verbs route
 	// to `/capture/domain-questions/{domain}/…`.
 	//
+	// `send_again` is offered on a bounced message that may be sent once more. The reader
+	// types a corrected address and the same message goes out to it, through
+	// `POST /attention/bounces/{id}/send-again`.
+	//
 	// `act`, `dismiss` and `set_aside` are the briefing queue's three, and they route
 	// to `/brief/items/{itemId}/…`. `acknowledge` is a notice's one verb and routes
 	// to `/notices/{id}/read` — the reader has seen it, and it leaves the lane. `set_aside` rather than reusing `snooze`: a task's
@@ -38516,7 +39441,7 @@ type AttentionItem struct {
 	// reader may not see is counted in `contact_count` and never named.
 	DomainContext *DomainQuestionContext `json:"domain_context,omitempty"`
 
-	// DomainNote The site triage's own sentence on a `vendor_verdict` domain question, in the workspace language.
+	// DomainNote The site triage's own sentence on a `vendor_verdict` domain question, in your company language.
 	DomainNote *string `json:"domain_note,omitempty"`
 
 	// DomainReasonCode The domain question's reason code, rendered in the reader's language.
@@ -38561,7 +39486,7 @@ type AttentionItem struct {
 	// Kind The producer's own sub-type (an approval kind, a dedupe entity type) — for the icon and the label, never for authority.
 	Kind *string `json:"kind,omitempty"`
 
-	// MayBeDone Our later mail on the promise's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
+	// MayBeDone Our later mail on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
 
 	// NoticeOrigin The original change behind a notification, distinct from the automation delivering it. Historical origins are recovered only through an exact event causation link.
@@ -38638,7 +39563,7 @@ type AttentionItem struct {
 	// SourceRecord The evidence record behind this work, distinct from its account or counterparty. Its label is resolved under current read permissions; the reference grants no access.
 	SourceRecord *AttentionSubject `json:"source_record,omitempty"`
 
-	// Staged What the verdict engine already worked out about a staged contact decision, so a
+	// Staged What the result engine already worked out about a staged contact decision, so a
 	// surface can group alike questions without reading the proposal a second time.
 	//
 	// Read from the payload the engine staged rather than re-derived, because a second
@@ -38677,7 +39602,7 @@ type AttentionItem struct {
 	Undo *AppliedUndo `json:"undo,omitempty"`
 
 	// Version The version of the row this item's own verbs write to, present where it names one — a
-	// task or a promise today. Carried for the reason `email_summary` carries one: a lane that offers
+	// task or a commitment today. Carried for the reason `email_summary` carries one: a lane that offers
 	// `complete` and `snooze` has to name the row those presses condition on, or two contacts
 	// acting on one task each overwrite the other and neither is told.
 	Version *RowVersion `json:"version,omitempty"`
@@ -38814,7 +39739,7 @@ type AttentionRelationshipFacts struct {
 // surfaces cannot come to disagree about who this contact is.
 type AttentionRelationshipFactsStrength string
 
-// AttentionStagedFacts What the verdict engine already worked out about a staged contact decision, so a
+// AttentionStagedFacts What the result engine already worked out about a staged contact decision, so a
 // surface can group alike questions without reading the proposal a second time.
 //
 // Read from the payload the engine staged rather than re-derived, because a second
@@ -38828,7 +39753,7 @@ type AttentionStagedFacts struct {
 	// AccountTermination A current account termination intervention with a ready lifecycle approval preview and a named decision owner.
 	AccountTermination *bool `json:"account_termination,omitempty"`
 
-	// KnownCompany The address's domain already names a company in this workspace.
+	// KnownCompany The address's domain already names a company in your company.
 	KnownCompany *bool `json:"known_company,omitempty"`
 
 	// MachineSender The address is a sending system rather than a contact.
@@ -39123,7 +40048,7 @@ type Authorization struct {
 	// RefusedLeadFilters The `listLeads` query parameters this caller is refused whatever their value: `403` where a grant the filter reads is missing, such as `industry`, `country` and `size_band` for a seat that may not read companies, and `list_id` where the caller may not read lists. Computed by the list resolution and clauses the list runs, so a client withholds exactly the dials the list would refuse. Absent from a server that does not compute it, and empty when nothing is refused.
 	RefusedLeadFilters *[]string `json:"refused_lead_filters,omitempty"`
 
-	// RowScope How far the grants above reach: the caller's own rows, every row belonging to a live team they share, or every row in the workspace. Widened to the maximum any of the caller's roles holds, the same union the server applies.
+	// RowScope How far the grants above reach: the caller's own rows, every row belonging to a live team they share, or every row in your company. Widened to the maximum any of the caller's roles holds, the same union the server applies.
 	// It is a THIRD axis, independent of the seat ceiling and the object grants, and a client that ignores it will describe a team lead's reach as if it were an admin's.
 	// The server never sends a value outside this enum: an unresolved scope is narrowed to `own` before it reaches the wire, so a client reading a value it does not recognize is reading a newer server and should narrow it the same way.
 	// This does not let a client decide which rows it gets — the server's scope clauses do that on every query. It is what a client needs to EXPLAIN the answer it got, and to label a setting as reaching only the reader, their team, or the company.
@@ -39133,7 +40058,7 @@ type Authorization struct {
 	SeatType AuthorizationSeatType `json:"seat_type"`
 }
 
-// AuthorizationRowScope How far the grants above reach: the caller's own rows, every row belonging to a live team they share, or every row in the workspace. Widened to the maximum any of the caller's roles holds, the same union the server applies.
+// AuthorizationRowScope How far the grants above reach: the caller's own rows, every row belonging to a live team they share, or every row in your company. Widened to the maximum any of the caller's roles holds, the same union the server applies.
 // It is a THIRD axis, independent of the seat ceiling and the object grants, and a client that ignores it will describe a team lead's reach as if it were an admin's.
 // The server never sends a value outside this enum: an unresolved scope is narrowed to `own` before it reaches the wire, so a client reading a value it does not recognize is reading a newer server and should narrow it the same way.
 // This does not let a client decide which rows it gets — the server's scope clauses do that on every query. It is what a client needs to EXPLAIN the answer it got, and to label a setting as reaching only the reader, their team, or the company.
@@ -39421,7 +40346,7 @@ type AutomationRetryResult struct {
 	// or connection was revoked or expired.
 	Refusal *AutomationRetryResultRefusal `json:"refusal,omitempty"`
 
-	// Retried True when the firing was re-dispatched. It does NOT promise the firing then
+	// Retried True when the firing was re-dispatched. It does not guarantee the firing then
 	// succeeded — a retry of a rule whose cause is still present fails again, and
 	// that failure is recorded as its own run for the same reasons the first was.
 	Retried bool `json:"retried"`
@@ -39580,7 +40505,7 @@ type BackfillPreview struct {
 	// EstimateIsFloor True when `estimated_messages` is a LOWER BOUND rather than a total — the window holds at least that many and how many more was not counted. Gmail counts by paging message ids under a cap, so a large mailbox hits it; Graph answers an exact `$count` and never does. A client MUST qualify the number when this is true ("at least 20,000"), because a floor shown as a count is short by multiples and a reader has no way to tell which kind they are looking at — and this is the number they are consenting to. Absent means the count is exact. It is NOT a reason to refuse: the scope being consented to is the mailbox and the period, and the count is supporting detail.
 	EstimateIsFloor *bool `json:"estimate_is_floor,omitempty"`
 
-	// EstimateQuality observed = priced from this workspace's ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.
+	// EstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.
 	EstimateQuality *BackfillPreviewEstimateQuality `json:"estimate_quality,omitempty"`
 
 	// EstimatedAiTokens The estimator's input-anchored token figure across classify+enrich+embeddings for that count; absent on estimator fault (ADR-0068).
@@ -39597,7 +40522,7 @@ type BackfillPreview struct {
 	Window       BackfillPreviewWindow       `json:"window"`
 }
 
-// BackfillPreviewEstimateQuality observed = priced from this workspace's ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.
+// BackfillPreviewEstimateQuality observed = priced from your company's ai_call history; heuristic = cold-start work-shape floor or a defaulted ratio.
 type BackfillPreviewEstimateQuality string
 
 // BackfillPreviewWindow defines model for BackfillPreview.Window.
@@ -39725,7 +40650,7 @@ type BillingContactRole string
 
 // BlockedDomain One domain and where its company question stands. `suppressed` refuses it a company —
 // a vendor or bulk sender the business does not sell to — while `admitted` is a human
-// deliberately letting one in, which no later verdict may undo.
+// deliberately letting one in, which no later result may undo.
 //
 // `undecided` is the third state and it is not a decision: the question was asked, the
 // machine declined to answer it, and nobody has since.
@@ -39835,7 +40760,7 @@ type BlockedDomainListResponse struct {
 	Data []BlockedDomain `json:"data"`
 
 	// Total How many decisions exist, which is not how many are returned. Refusals accumulate
-	// automatically from every bulk-sender verdict, so a list that quietly stopped at its
+	// automatically from every bulk-sender result, so a list that quietly stopped at its
 	// page size would tell an operator their domain was never refused when it was.
 	Total int `json:"total"`
 }
@@ -39847,7 +40772,7 @@ type BlockedDomainListResponse struct {
 // text of the original it forwarded, not the sender's own words. `unassessed`: a mail
 // stored before this was recorded and not yet checked against its stored original.
 // `unverifiable`: a mail stored before this was recorded whose original is gone or no longer
-// decodes, so its text can never be checked. Automatic work (promises, requests and their
+// decodes, so its text can never be checked. Automatic work (commitments, requests and their
 // settlement, and the events read from a conversation) is read only from a `complete` mail
 // body.
 type BodyCompleteness string
@@ -39889,6 +40814,12 @@ type BoughtField struct {
 	// yet; like the other automatic triggers it buys only the categories that cost
 	// nothing.
 	Trigger ProviderRunTrigger `json:"trigger"`
+}
+
+// BounceSendAgainRequest defines model for BounceSendAgainRequest.
+type BounceSendAgainRequest struct {
+	// Address The corrected address. It replaces the address that refused, and it must differ from it.
+	Address openapi_types.Email `json:"address"`
 }
 
 // BriefDelivery What one member wants delivered. Every field is optional in BOTH directions: absent
@@ -39980,7 +40911,7 @@ type BulkChangeExecuteRequest struct {
 	// verb but `archive`, `move_stage` and `complete`: a lead leaves the queue by being
 	// disqualified, which has no bulk verb. A contact and a company take neither `move_stage` nor
 	// `complete`.
-	// A `worklist_item` is a task or a promise (a conversation claim) as the Worklist lists it,
+	// A `worklist_item` is a task or a commitment (a conversation claim) as the Worklist lists it,
 	// named by the id its row carries; `complete` is its only verb, and no other kind takes it.
 	RecordType BulkRecordType `json:"record_type"`
 
@@ -40003,7 +40934,7 @@ type BulkChangeExecuteRequest struct {
 	// stage `stage_id` names, exactly as `advanceDeal` does, and only deals take it. A deal that is
 	// won or lost, or whose pipeline does not hold the stage, is left alone; closing a deal asks for
 	// its own reason and stays a single-record move. `complete` marks a `worklist_item` done:
-	// a task exactly as `updateActivity` with `is_done: true` does, a promise exactly as
+	// a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 	// `settleConversationClaim` with `outcome: done` does.
 	Verb BulkVerb `json:"verb"`
 }
@@ -40029,7 +40960,7 @@ type BulkChangePreview struct {
 	// verb but `archive`, `move_stage` and `complete`: a lead leaves the queue by being
 	// disqualified, which has no bulk verb. A contact and a company take neither `move_stage` nor
 	// `complete`.
-	// A `worklist_item` is a task or a promise (a conversation claim) as the Worklist lists it,
+	// A `worklist_item` is a task or a commitment (a conversation claim) as the Worklist lists it,
 	// named by the id its row carries; `complete` is its only verb, and no other kind takes it.
 	RecordType BulkRecordType `json:"record_type"`
 
@@ -40047,7 +40978,7 @@ type BulkChangePreview struct {
 	// stage `stage_id` names, exactly as `advanceDeal` does, and only deals take it. A deal that is
 	// won or lost, or whose pipeline does not hold the stage, is left alone; closing a deal asks for
 	// its own reason and stays a single-record move. `complete` marks a `worklist_item` done:
-	// a task exactly as `updateActivity` with `is_done: true` does, a promise exactly as
+	// a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 	// `settleConversationClaim` with `outcome: done` does.
 	Verb BulkVerb `json:"verb"`
 }
@@ -40069,7 +41000,7 @@ type BulkChangePreviewRequest struct {
 	// verb but `archive`, `move_stage` and `complete`: a lead leaves the queue by being
 	// disqualified, which has no bulk verb. A contact and a company take neither `move_stage` nor
 	// `complete`.
-	// A `worklist_item` is a task or a promise (a conversation claim) as the Worklist lists it,
+	// A `worklist_item` is a task or a commitment (a conversation claim) as the Worklist lists it,
 	// named by the id its row carries; `complete` is its only verb, and no other kind takes it.
 	RecordType BulkRecordType `json:"record_type"`
 
@@ -40092,7 +41023,7 @@ type BulkChangePreviewRequest struct {
 	// stage `stage_id` names, exactly as `advanceDeal` does, and only deals take it. A deal that is
 	// won or lost, or whose pipeline does not hold the stage, is left alone; closing a deal asks for
 	// its own reason and stays a single-record move. `complete` marks a `worklist_item` done:
-	// a task exactly as `updateActivity` with `is_done: true` does, a promise exactly as
+	// a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 	// `settleConversationClaim` with `outcome: done` does.
 	Verb BulkVerb `json:"verb"`
 }
@@ -40154,7 +41085,7 @@ type BulkOperation struct {
 	// verb but `archive`, `move_stage` and `complete`: a lead leaves the queue by being
 	// disqualified, which has no bulk verb. A contact and a company take neither `move_stage` nor
 	// `complete`.
-	// A `worklist_item` is a task or a promise (a conversation claim) as the Worklist lists it,
+	// A `worklist_item` is a task or a commitment (a conversation claim) as the Worklist lists it,
 	// named by the id its row carries; `complete` is its only verb, and no other kind takes it.
 	RecordType BulkRecordType `json:"record_type"`
 	Skipped    []BulkSkip     `json:"skipped"`
@@ -40184,7 +41115,7 @@ type BulkOperation struct {
 	// stage `stage_id` names, exactly as `advanceDeal` does, and only deals take it. A deal that is
 	// won or lost, or whose pipeline does not hold the stage, is left alone; closing a deal asks for
 	// its own reason and stays a single-record move. `complete` marks a `worklist_item` done:
-	// a task exactly as `updateActivity` with `is_done: true` does, a promise exactly as
+	// a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 	// `settleConversationClaim` with `outcome: done` does.
 	Verb BulkVerb `json:"verb"`
 }
@@ -40193,7 +41124,7 @@ type BulkOperation struct {
 type BulkRecordState struct {
 	Archived bool `json:"archived"`
 
-	// Done For `complete`, whether the task or promise is done.
+	// Done For `complete`, whether the task or commitment is done.
 	Done *bool `json:"done,omitempty"`
 
 	// Listed For a list verb, whether the record is on the Shortlist.
@@ -40214,7 +41145,7 @@ type BulkRecordState struct {
 // verb but `archive`, `move_stage` and `complete`: a lead leaves the queue by being
 // disqualified, which has no bulk verb. A contact and a company take neither `move_stage` nor
 // `complete`.
-// A `worklist_item` is a task or a promise (a conversation claim) as the Worklist lists it,
+// A `worklist_item` is a task or a commitment (a conversation claim) as the Worklist lists it,
 // named by the id its row carries; `complete` is its only verb, and no other kind takes it.
 type BulkRecordType string
 
@@ -40257,7 +41188,7 @@ type BulkSkip struct {
 	// purged. `value_taken`: another live record now holds its email or domain.
 	// `no_previous_owner`: it had no owner before the reassignment. Undoing `create_task` archives
 	// each task the change created, and skips one completed or edited since as `changed_since_batch`.
-	// Undoing `complete` opens each task or promise again, and skips one changed since the same way.
+	// Undoing `complete` opens each task or commitment again, and skips one changed since the same way.
 	// Undoing `move_stage` moves each deal back to the stage it stood on, as a new move that
 	// writes its own stage history row (marked as the reversal of the first) and its own
 	// `deal.stage_changed` event. The first move's row and event stay, and whatever reacted to
@@ -40278,7 +41209,7 @@ type BulkSkip struct {
 // purged. `value_taken`: another live record now holds its email or domain.
 // `no_previous_owner`: it had no owner before the reassignment. Undoing `create_task` archives
 // each task the change created, and skips one completed or edited since as `changed_since_batch`.
-// Undoing `complete` opens each task or promise again, and skips one changed since the same way.
+// Undoing `complete` opens each task or commitment again, and skips one changed since the same way.
 // Undoing `move_stage` moves each deal back to the stage it stood on, as a new move that
 // writes its own stage history row (marked as the reversal of the first) and its own
 // `deal.stage_changed` event. The first move's row and event stay, and whatever reacted to
@@ -40316,9 +41247,15 @@ type BulkUndoRequest struct {
 // stage `stage_id` names, exactly as `advanceDeal` does, and only deals take it. A deal that is
 // won or lost, or whose pipeline does not hold the stage, is left alone; closing a deal asks for
 // its own reason and stays a single-record move. `complete` marks a `worklist_item` done:
-// a task exactly as `updateActivity` with `is_done: true` does, a promise exactly as
+// a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 // `settleConversationClaim` with `outcome: done` does.
 type BulkVerb string
+
+// BuyerEngagementNotice defines model for BuyerEngagementNotice.
+type BuyerEngagementNotice struct {
+	// Company The seller's company, as the invitation mail names it.
+	Company string `json:"company"`
+}
 
 // BuyerRoomAccess Whether the session admits the caller to content right now. `live` — the room
 // is open and the list can be worked. `closed` — the deal is done; everything
@@ -40384,6 +41321,14 @@ type BuyerRoomParticipant struct {
 	Id         openapi_types.UUID            `json:"id"`
 }
 
+// BuyerRoomThreadListResponse defines model for BuyerRoomThreadListResponse.
+type BuyerRoomThreadListResponse struct {
+	Data []DealRoomThread `json:"data"`
+
+	// HiddenOwnConversations True when a conversation this buyer wrote in is withheld because its file is no longer shared. No count and no file.
+	HiddenOwnConversations bool `json:"hidden_own_conversations"`
+}
+
 // BuyerRoomView defines model for BuyerRoomView.
 type BuyerRoomView struct {
 	// Access Whether the session admits the caller to content right now. `live` — the room
@@ -40396,6 +41341,9 @@ type BuyerRoomView struct {
 	// siblings give: the same four words generated as package-scope constants
 	// would collide with the lifecycle's.
 	Access BuyerRoomAccess `json:"access"`
+
+	// EngagementNotice Present on a seat's first sign-in, and on a seller preview so the seller sees what the buyer will see. Tells the buyer that the seller's company can see the sign-in and the downloads. It has no action.
+	EngagementNotice *BuyerEngagementNotice `json:"engagement_notice,omitempty"`
 
 	// Participant The caller, as the room knows them. Nothing about anyone else in the room.
 	Participant BuyerRoomParticipant `json:"participant"`
@@ -40422,13 +41370,13 @@ type CaptureActivityFunnel struct {
 	// Captured Landed; the sender was known or became known.
 	Captured *int `json:"captured,omitempty"`
 
-	// Deferred Landed; the sender is a stranger and the question is STILL open. A message whose sender has since been judged is counted under what the verdict decided, not under the bucket it was filed in at capture time.
+	// Deferred Landed; the sender is a stranger and the question is STILL open. A message whose sender has since been judged is counted under what the result decided, not under the bucket it was filed in at capture time.
 	Deferred *int `json:"deferred,omitempty"`
 
 	// Fault The derivation failed. The message itself is unaffected unless the reason says otherwise.
 	Fault *int `json:"fault,omitempty"`
 
-	// Internal Never landed: every party was on the workspace's own mail domains.
+	// Internal Never landed: every party was on your company's own mail domains.
 	Internal *int `json:"internal,omitempty"`
 
 	// Suppressed Landed; the sender is mail infrastructure, so no record was derived.
@@ -40446,7 +41394,7 @@ type CaptureActivityResponse struct {
 	// PayloadCaptureEnabled The deployment's `capture.trace_payloads` posture. False means no entry in this window carries `counterparty` or `subject` because the operator did not turn payload capture on — as against an individual row that simply has none.
 	PayloadCaptureEnabled bool `json:"payload_capture_enabled"`
 
-	// SenderVerdict When one verdict pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
+	// SenderVerdict When one result pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
 	SenderVerdict *CaptureVerdictClock `json:"sender_verdict,omitempty"`
 
 	// WindowHours The window these counts cover. Fixed at 24.
@@ -40556,7 +41504,12 @@ type CaptureConnection struct {
 	// owner chose none, which keeps the normal policy. Set and cleared through
 	// PUT /connectors/{provider}/history-baseline.
 	HistoryBaseline *MailHistoryBaseline `json:"history_baseline,omitempty"`
-	Id              openapi_types.UUID   `json:"id"`
+
+	// HistoryNarrowing Earlier mail of this mailbox that a background job is still narrowing, after a change
+	// asked for `apply_to_history`. Absent when nothing is pending. Mail the job has not reached
+	// yet keeps the audience it had.
+	HistoryNarrowing *MailHistoryNarrowing `json:"history_narrowing,omitempty"`
+	Id               openapi_types.UUID    `json:"id"`
 
 	// LastSuccessAt Last successful sync for this mailbox; null before one succeeds.
 	LastSuccessAt *time.Time `json:"last_success_at,omitempty"`
@@ -40574,7 +41527,7 @@ type CaptureConnection struct {
 	//
 	// `classified` is the default for a new connection, and a rebind to a different account
 	// resets to `held`: the previous mailbox's answer is not the new one's to inherit.
-	// `shared` additionally needs the workspace to allow it
+	// `shared` additionally needs your company to allow it
 	// (`CaptureSettings.shared_posture_allowed`), because a mailbox read into a shared CRM
 	// is what the works-council agreement in the DACH package is about.
 	//
@@ -40627,7 +41580,7 @@ type CaptureConnection struct {
 //
 // `classified` is the default for a new connection, and a rebind to a different account
 // resets to `held`: the previous mailbox's answer is not the new one's to inherit.
-// `shared` additionally needs the workspace to allow it
+// `shared` additionally needs your company to allow it
 // (`CaptureSettings.shared_posture_allowed`), because a mailbox read into a shared CRM
 // is what the works-council agreement in the DACH package is about.
 //
@@ -40731,7 +41684,7 @@ type CaptureConsent struct {
 }
 
 // CaptureCounterpartyHold One seat's decision that their mail with a party is nobody else's. Per user, never
-// workspace-wide: one seat's lawyer says nothing about another seat's, and a shared list
+// company-wide: one seat's lawyer says nothing about another seat's, and a shared list
 // would let anyone keep a colleague's customer out of the CRM by naming their domain.
 type CaptureCounterpartyHold struct {
 	CreatedAt *time.Time          `json:"created_at,omitempty"`
@@ -40765,7 +41718,7 @@ type CaptureExclusion struct {
 
 	// Kind What the rule names. `address` and `domain` match the parties a message names; `container` matches where the provider FILED it — a Gmail label, a Graph folder, an IMAP mailbox.
 	// A container value is `<provider>:<id>`, where the id is the provider's own token and is stored exactly as given: `gmail:Label_12` (a system label is its name, `gmail:CATEGORY_PROMOTIONS`), `graph:<folderId>`, `imap:INBOX/Family`. Qualified because an id means nothing without the namespace it belongs to, and unfolded because a Graph folder id is base64url and an IMAP mailbox name is case-sensitive — folding either would merge two containers into one rule.
-	// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a workspace rule would bind every colleague's connection to a place that does not exist there.
+	// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a company rule would bind every colleague's connection to a place that does not exist there.
 	Kind CaptureExclusionKind `json:"kind"`
 
 	// Scope Whose rule it is — the installation's, or the caller's own for the mailbox they connected.
@@ -40777,7 +41730,7 @@ type CaptureExclusion struct {
 
 // CaptureExclusionKind What the rule names. `address` and `domain` match the parties a message names; `container` matches where the provider FILED it — a Gmail label, a Graph folder, an IMAP mailbox.
 // A container value is `<provider>:<id>`, where the id is the provider's own token and is stored exactly as given: `gmail:Label_12` (a system label is its name, `gmail:CATEGORY_PROMOTIONS`), `graph:<folderId>`, `imap:INBOX/Family`. Qualified because an id means nothing without the namespace it belongs to, and unfolded because a Graph folder id is base64url and an IMAP mailbox name is case-sensitive — folding either would merge two containers into one rule.
-// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a workspace rule would bind every colleague's connection to a place that does not exist there.
+// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a company rule would bind every colleague's connection to a place that does not exist there.
 type CaptureExclusionKind string
 
 // CaptureExclusionListResponse defines model for CaptureExclusionListResponse.
@@ -40807,7 +41760,7 @@ type CaptureHealth struct {
 	GeneratedAt        time.Time                  `json:"generated_at"`
 
 	// HeldMeetings Captured records already filed under a contact that are still held to their
-	// participants because, when they arrived, they named nobody the workspace knew. The
+	// participants because, when they arrived, they named nobody your company knew. The
 	// nightly link reconcile lifts every one of them, so anything counted here is backlog.
 	// Counted with the pass's own selector and without its per-tick bound.
 	HeldMeetings CaptureHeldMeetings `json:"held_meetings"`
@@ -40835,7 +41788,7 @@ type CaptureHealthCategories struct {
 }
 
 // CaptureHeldMeetings Captured records already filed under a contact that are still held to their
-// participants because, when they arrived, they named nobody the workspace knew. The
+// participants because, when they arrived, they named nobody your company knew. The
 // nightly link reconcile lifts every one of them, so anything counted here is backlog.
 // Counted with the pass's own selector and without its per-tick bound.
 type CaptureHeldMeetings struct {
@@ -41034,10 +41987,11 @@ type CaptureSenderDecision struct {
 	// contact. Present exactly when `contact_id` is.
 	ContactName *string `json:"contact_name,omitempty"`
 
-	// Decision What YOU decided instead, absent when you have not.
+	// Decision What YOU decided instead, absent when you have not. `personal` is the standing decision a
+	// private result leaves; only the classifier writes it, and withdrawing it lifts it.
 	Decision *CaptureSenderDecisionDecision `json:"decision,omitempty"`
 
-	// DeletesAt When this sender's oldest message is destroyed. Present only for a `personal` verdict
+	// DeletesAt When this sender's oldest message is destroyed. Present only for a `personal` result
 	// you have not overruled — every other kind is withheld rather than destroyed, and
 	// deciding this sender is business cancels the deletion. Later mail from the same sender
 	// runs its own window, so this date names the next message to go rather than all of them.
@@ -41073,7 +42027,8 @@ type CaptureSenderDecision struct {
 	Status *string `json:"status,omitempty"`
 }
 
-// CaptureSenderDecisionDecision What YOU decided instead, absent when you have not.
+// CaptureSenderDecisionDecision What YOU decided instead, absent when you have not. `personal` is the standing decision a
+// private result leaves; only the classifier writes it, and withdrawing it lifts it.
 type CaptureSenderDecisionDecision string
 
 // CaptureSenderListResponse defines model for CaptureSenderListResponse.
@@ -41083,7 +42038,7 @@ type CaptureSenderListResponse struct {
 	Total      *int                    `json:"total,omitempty"`
 }
 
-// CaptureSettings The workspace-shared capture posture (ADR-0072, CAP-PARAM-7). Read by every role,
+// CaptureSettings The company-shared capture posture (ADR-0072, CAP-PARAM-7). Read by every role,
 // changed only by admin/ops.
 type CaptureSettings struct {
 	// AutoEnrich When true, every company with a primary domain and no dossier gets a governed
@@ -41118,7 +42073,7 @@ type CaptureSettings struct {
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
-	// MailSharing The workspace's capture-sharing posture, ON by default: captured correspondence is
+	// MailSharing The company's capture-sharing posture, ON by default: captured correspondence is
 	// readable by every colleague who can see the contact. Switched OFF, everything captured
 	// FROM THEN ON is held to its participants and the capturing member — already-captured
 	// correspondence keeps the audience it has. Turning it off makes shared pipeline work
@@ -41153,7 +42108,7 @@ type CaptureSettings struct {
 	// mail already captured. It governs what a seat may newly ask for.
 	SharedPostureAllowed bool `json:"shared_posture_allowed"`
 
-	// SignatureEnrich The workspace DEFAULT for reading stated contact details — a title, a phone number, an
+	// SignatureEnrich The company DEFAULT for reading stated contact details — a title, a phone number, an
 	// address, a company — out of mail a contact sent us. It governs both readers: the
 	// signature of the message, and a vCard attached to it. Nothing is inferred: a value the
 	// mail does not state is not written. Reading happens within minutes of the mail arriving;
@@ -41164,7 +42119,7 @@ type CaptureSettings struct {
 	// out of capture by address or domain and says nothing about reading contact details.
 	// Default is ON.
 	//
-	// "Workspace" here is the storage tenant, not the word the product shows a reader —
+	// "Company" here is the storage tenant, not the word the product shows a reader —
 	// the surface calls it the company's default.
 	SignatureEnrich bool `json:"signature_enrich"`
 
@@ -41172,7 +42127,7 @@ type CaptureSettings struct {
 	// one. An automatic read also runs under its own lower page ceiling.
 	SiteRead SiteReadLimits `json:"site_read"`
 
-	// VerdictPassCap How many unresolved senders one counterparty verdict run asks the model about per run, answered or not. The senders beyond the cap wait for the next run.
+	// VerdictPassCap How many unresolved senders one counterparty result run asks the model about per run, answered or not. The senders beyond the cap wait for the next run.
 	// Read at the start of every run, so a change applies without a restart.
 	// Default 200.
 	VerdictPassCap int `json:"verdict_pass_cap" maximum:"1000" minimum:"1"`
@@ -41206,7 +42161,7 @@ type CaptureSourceEntry struct {
 }
 
 // CaptureSweepHealth When one repair pass last ran and last succeeded, from the receipt each pass writes
-// per workspace turn. Never names what the pass worked on.
+// per company turn. Never names what the pass worked on.
 type CaptureSweepHealth struct {
 	// CadenceSeconds How often the job that runs this pass is scheduled. Null when it has no fixed cadence.
 	CadenceSeconds *int `json:"cadence_seconds,omitempty"`
@@ -41271,10 +42226,10 @@ type CaptureTraceEntry struct {
 	// Outcome What the pipeline did with this message AT THE TIME. It never changes; `outcome_now` is what to count and to filter on.
 	Outcome CaptureTraceEntryOutcome `json:"outcome"`
 
-	// OutcomeNow The bucket this message counts under today. Equal to `outcome` unless the message was deferred and the sender has since been judged: a `real` verdict reads as captured and a noise, rejected or suppressed one as suppressed, because the question that made the outcome provisional has been answered. The funnel counts are grouped by this same expression, so a list filtered on it agrees with the counters above it — they disagreed, and the screen said `SENT FOR A VERDICT 49` over forty-nine rows each reading `judged noise`.
+	// OutcomeNow The bucket this message counts under today. Equal to `outcome` unless the message was deferred and the sender has since been judged: a `real` result reads as captured and a noise, rejected or suppressed one as suppressed, because the question that made the outcome provisional has been answered. The funnel counts are grouped by this same expression, so a list filtered on it agrees with the counters above it — they disagreed, and the screen said `SENT FOR A VERDICT 49` over forty-nine rows each reading `judged noise`.
 	OutcomeNow CaptureTraceEntryOutcomeNow `json:"outcome_now"`
 
-	// Reason A class this installation chose, never a provider's text and never content. The ones that change what the outcome MEANS: `deferral_capped` (no verdict is coming — a ceiling refused the question), `noise_prior` and `decided_prior` (it landed, but a prior decision means no record will appear), `internal_only`, `own_addresses_only` (every party was the mailbox owner's own address and no forwarded customer mail was found), `no_granting_human`, `invisible_incumbent`, `derivation_failed`.
+	// Reason A class this installation chose, never a provider's text and never content. The ones that change what the outcome MEANS: `deferral_capped` (no result is coming — a ceiling refused the question), `noise_prior` and `decided_prior` (it landed, but a prior decision means no record will appear), `internal_only`, `own_addresses_only` (every party was the mailbox owner's own address and no forwarded customer mail was found), `no_granting_human`, `invisible_incumbent`, `derivation_failed`.
 	Reason *string `json:"reason,omitempty"`
 
 	// Resolution What later became of a DEFERRED message's sender, read from the disposition ledger rather than copied into the trace: the ledger is keyed by sender and the trace by message, and one sender's answer covers several messages.
@@ -41287,7 +42242,7 @@ type CaptureTraceEntry struct {
 // CaptureTraceEntryOutcome What the pipeline did with this message AT THE TIME. It never changes; `outcome_now` is what to count and to filter on.
 type CaptureTraceEntryOutcome string
 
-// CaptureTraceEntryOutcomeNow The bucket this message counts under today. Equal to `outcome` unless the message was deferred and the sender has since been judged: a `real` verdict reads as captured and a noise, rejected or suppressed one as suppressed, because the question that made the outcome provisional has been answered. The funnel counts are grouped by this same expression, so a list filtered on it agrees with the counters above it — they disagreed, and the screen said `SENT FOR A VERDICT 49` over forty-nine rows each reading `judged noise`.
+// CaptureTraceEntryOutcomeNow The bucket this message counts under today. Equal to `outcome` unless the message was deferred and the sender has since been judged: a `real` result reads as captured and a noise, rejected or suppressed one as suppressed, because the question that made the outcome provisional has been answered. The funnel counts are grouped by this same expression, so a list filtered on it agrees with the counters above it — they disagreed, and the screen said `SENT FOR A VERDICT 49` over forty-nine rows each reading `judged noise`.
 type CaptureTraceEntryOutcomeNow string
 
 // CaptureTraceFiling Who last decided which deal this mail is filed on, when anyone did. The actor is `core` for the installation's own rule, or the name of the extension whose hook changed or failed the decision. A hook that failed decided nothing: the mail keeps the link it had and is tried again later.
@@ -41310,7 +42265,7 @@ type CaptureTraceFilingResult string
 
 // CaptureTraceResolution What later became of a DEFERRED message's sender, read from the disposition ledger rather than copied into the trace: the ledger is keyed by sender and the trace by message, and one sender's answer covers several messages.
 type CaptureTraceResolution struct {
-	// Kind Who wrote, when the verdict said: contact | role_mailbox | company_sender | newsletter | transactional | spam | personal | advisor. The last two belong to the mailbox owner rather than to the business: personal is a private correspondent, advisor a professional they engage personally.
+	// Kind Who wrote, when the result said: contact | role_mailbox | company_sender | newsletter | transactional | spam | personal | advisor. The last two belong to the mailbox owner rather than to the business: personal is a private correspondent, advisor a professional they engage personally.
 	Kind       *string                      `json:"kind,omitempty"`
 	ResolvedAt *time.Time                   `json:"resolved_at,omitempty"`
 	Status     CaptureTraceResolutionStatus `json:"status"`
@@ -41328,7 +42283,7 @@ type CaptureUnreadPeriod struct {
 	To time.Time `json:"to"`
 }
 
-// CaptureVerdictClock When one verdict pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
+// CaptureVerdictClock When one result pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
 type CaptureVerdictClock struct {
 	// EverySeconds How often this pass is scheduled. Zero for a deployment where no clock runs it.
 	EverySeconds int `json:"every_seconds" minimum:"0"`
@@ -41372,7 +42327,7 @@ type ChangeUserRoleRequest struct {
 	Role string `json:"role"`
 }
 
-// ChannelConnection One workspace-level messaging-channel binding. The bot token and the Dispact events secret never appear in this shape: both live sealed in the vault.
+// ChannelConnection One company-level messaging-channel binding. The bot token and the Dispact events secret never appear in this shape: both live sealed in the vault.
 type ChannelConnection struct {
 	// Address The web address of a self-hosted provider's install (Dispact). Absent for Telegram.
 	Address *string `json:"address,omitempty"`
@@ -41406,6 +42361,46 @@ type ChannelConnectionListResponse struct {
 	Data []ChannelConnection `json:"data"`
 }
 
+// ChannelDeliveryPreview defines model for ChannelDeliveryPreview.
+type ChannelDeliveryPreview struct {
+	Audience        []ChannelPreviewMember `json:"audience"`
+	ChannelName     string                 `json:"channel_name"`
+	ExcludedUpdates int                    `json:"excluded_updates" minimum:"0"`
+	LinkId          openapi_types.UUID     `json:"link_id"`
+	MessageDetail   ChannelMessageDetail   `json:"message_detail"`
+	OverviewText    string                 `json:"overview_text"`
+	PendingUpdates  int                    `json:"pending_updates" minimum:"0"`
+	Provider        MessengerProvider      `json:"provider"`
+	RootId          *string                `json:"root_id,omitempty"`
+	UpdateText      string                 `json:"update_text"`
+
+	// Verbosity How much Margince posts into a linked channel.
+	Verbosity ChannelVerbosity `json:"verbosity"`
+	Version   int64            `json:"version"`
+	Workspace string           `json:"workspace"`
+}
+
+// ChannelDeliveryReview defines model for ChannelDeliveryReview.
+type ChannelDeliveryReview struct {
+	Deliveries         []ChannelUncertainDelivery `json:"deliveries"`
+	LinkId             openapi_types.UUID         `json:"link_id"`
+	OverviewCardPaused bool                       `json:"overview_card_paused"`
+	ProviderCopies     *ChannelProviderCopies     `json:"provider_copies,omitempty"`
+}
+
+// ChannelEndedSync defines model for ChannelEndedSync.
+type ChannelEndedSync struct {
+	// ConfirmedRedactions Messages successfully rewritten without withdrawn content; this does not prove deletion of other copies.
+	ConfirmedRedactions   int               `json:"confirmed_redactions" minimum:"0"`
+	EndedAt               time.Time         `json:"ended_at"`
+	LastPostedAt          *time.Time        `json:"last_posted_at,omitempty"`
+	Provider              MessengerProvider `json:"provider"`
+	ReadThrough           *time.Time        `json:"read_through,omitempty"`
+	RetainedMessages      int               `json:"retained_messages" minimum:"0"`
+	UnconfirmedDeliveries int               `json:"unconfirmed_deliveries" minimum:"0"`
+	UnverifiedWithdrawals int               `json:"unverified_withdrawals" minimum:"0"`
+}
+
 // ChannelInvites Who a newly created channel was opened to.
 type ChannelInvites struct {
 	// Invited Members added to the channel, or already in it.
@@ -41423,24 +42418,37 @@ type ChannelInvites struct {
 
 // ChannelLink defines model for ChannelLink.
 type ChannelLink struct {
-	ChannelName string `json:"channel_name"`
-	ChannelSlug string `json:"channel_slug"`
+	// CanSendCrmUpdates Whether the native provider permits bot delivery in this channel. False for private Teams channels.
+	CanSendCrmUpdates *bool  `json:"can_send_crm_updates,omitempty"`
+	ChannelName       string `json:"channel_name"`
+	ChannelSlug       string `json:"channel_slug"`
 
 	// ChannelUrl The channel's address in the chat.
-	ChannelUrl string              `json:"channel_url"`
-	CreatedAt  time.Time           `json:"created_at"`
-	DealId     *openapi_types.UUID `json:"deal_id,omitempty"`
-	Id         openapi_types.UUID  `json:"id"`
-	ProjectId  *openapi_types.UUID `json:"project_id,omitempty"`
-	Provider   ChannelLinkProvider `json:"provider"`
-	Status     ChannelLinkStatus   `json:"status"`
+	ChannelUrl     string                `json:"channel_url"`
+	CompanyId      *openapi_types.UUID   `json:"company_id,omitempty"`
+	CreatedAt      time.Time             `json:"created_at"`
+	DealId         *openapi_types.UUID   `json:"deal_id,omitempty"`
+	HistoryProfile *SlackHistoryProfile  `json:"history_profile,omitempty"`
+	Id             openapi_types.UUID    `json:"id"`
+	MessageDetail  *ChannelMessageDetail `json:"message_detail,omitempty"`
+
+	// NativeIdentity Whether this association uses an explicitly confirmed immutable provider channel identity.
+	NativeIdentity     *bool               `json:"native_identity,omitempty"`
+	OverviewCardPaused *bool               `json:"overview_card_paused,omitempty"`
+	ProjectId          *openapi_types.UUID `json:"project_id,omitempty"`
+	Provider           MessengerProvider   `json:"provider"`
+	RootId             *string             `json:"root_id,omitempty"`
+
+	// SaveChannelUpdates Whether future eligible channel activity is filed in History.
+	SaveChannelUpdates *bool `json:"save_channel_updates,omitempty"`
+
+	// SendCrmUpdates Whether eligible CRM events are posted to the channel.
+	SendCrmUpdates *bool             `json:"send_crm_updates,omitempty"`
+	Status         ChannelLinkStatus `json:"status"`
 
 	// Verbosity How much Margince posts into a linked channel.
 	Verbosity ChannelVerbosity `json:"verbosity"`
 }
-
-// ChannelLinkProvider defines model for ChannelLink.Provider.
-type ChannelLinkProvider string
 
 // ChannelLinkStatus defines model for ChannelLink.Status.
 type ChannelLinkStatus string
@@ -41451,15 +42459,34 @@ type ChannelLinkRecordType string
 // ChannelLinkState defines model for ChannelLinkState.
 type ChannelLinkState struct {
 	// Invites Who a newly created channel was opened to.
-	Invites *ChannelInvites `json:"invites,omitempty"`
-	Link    *ChannelLink    `json:"link,omitempty"`
+	Invites  *ChannelInvites   `json:"invites,omitempty"`
+	LastSync *ChannelEndedSync `json:"last_sync,omitempty"`
+	Link     *ChannelLink      `json:"link,omitempty"`
 
 	// State `off`: no chat bot is connected. `none`: no channel yet. `linked`: posting and reading. `paused`: the channel is gone or the bot lost access.
 	State ChannelLinkStateState `json:"state"`
+	Sync  *ChannelSyncHealth    `json:"sync,omitempty"`
 }
 
 // ChannelLinkStateState `off`: no chat bot is connected. `none`: no channel yet. `linked`: posting and reading. `paused`: the channel is gone or the bot lost access.
 type ChannelLinkStateState string
+
+// ChannelMessageDetail defines model for ChannelMessageDetail.
+type ChannelMessageDetail string
+
+// ChannelPreviewMember defines model for ChannelPreviewMember.
+type ChannelPreviewMember struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ChannelProviderCopies defines model for ChannelProviderCopies.
+type ChannelProviderCopies struct {
+	ConfirmedRedactions   int `json:"confirmed_redactions" minimum:"0"`
+	RetainedMessages      int `json:"retained_messages" minimum:"0"`
+	UnconfirmedDeliveries int `json:"unconfirmed_deliveries" minimum:"0"`
+	UnverifiedWithdrawals int `json:"unverified_withdrawals" minimum:"0"`
+}
 
 // ChannelProviderDirectory Every messaging transport this installation has registered (ADR-0107).
 type ChannelProviderDirectory struct {
@@ -41544,7 +42571,7 @@ type ChannelProviderEntry struct {
 	Provider ProviderRef `json:"provider"`
 
 	// SuppliesTransport Whether this provider can carry an outbound message at all; a capture-only
-	// transport reports false. Deliberately NOT "can this workspace send" — that
+	// transport reports false. Deliberately NOT "can your company send" — that
 	// reads `channel_connection`, a tenant table, and answering both here would
 	// re-conflate a deployment fact with a tenant one.
 	SuppliesTransport bool `json:"supplies_transport"`
@@ -41556,20 +42583,121 @@ type ChannelProviderEntry struct {
 // installation-independent.
 type ChannelProviderEntryCredentialModel string
 
+// ChannelProviderSetup defines model for ChannelProviderSetup.
+type ChannelProviderSetup struct {
+	// AppManifest Downloadable Slack app configuration without credentials.
+	AppManifest    *string              `json:"app_manifest,omitempty"`
+	CallbackUrl    string               `json:"callback_url"`
+	Configured     bool                 `json:"configured"`
+	EventsUrl      string               `json:"events_url"`
+	HistoryProfile *SlackHistoryProfile `json:"history_profile,omitempty"`
+	Scopes         []string             `json:"scopes"`
+}
+
+// ChannelSyncHealth defines model for ChannelSyncHealth.
+type ChannelSyncHealth struct {
+	// CoverageAt Metadata discovery checked through this time. Pending recaps are reported separately.
+	CoverageAt          *time.Time                      `json:"coverage_at,omitempty"`
+	DeliveryError       *ChannelSyncHealthDeliveryError `json:"delivery_error,omitempty"`
+	FailedConversations int                             `json:"failed_conversations" minimum:"0"`
+	LastError           *ChannelSyncHealthLastError     `json:"last_error,omitempty"`
+
+	// NotificationsDelayed Teams push notifications need recovery; periodic source reads continue independently.
+	NotificationsDelayed  *bool `json:"notifications_delayed,omitempty"`
+	PendingConversations  int   `json:"pending_conversations" minimum:"0"`
+	PendingCrmUpdates     int   `json:"pending_crm_updates" minimum:"0"`
+	UnconfirmedDeliveries int   `json:"unconfirmed_deliveries" minimum:"0"`
+}
+
+// ChannelSyncHealthDeliveryError defines model for ChannelSyncHealth.DeliveryError.
+type ChannelSyncHealthDeliveryError string
+
+// ChannelSyncHealthLastError defines model for ChannelSyncHealth.LastError.
+type ChannelSyncHealthLastError string
+
+// ChannelUncertainDelivery defines model for ChannelUncertainDelivery.
+type ChannelUncertainDelivery struct {
+	CreatedAt    time.Time                     `json:"created_at"`
+	Id           openapi_types.UUID            `json:"id"`
+	OverviewCard bool                          `json:"overview_card"`
+	State        ChannelUncertainDeliveryState `json:"state"`
+	UpdateCount  int                           `json:"update_count" minimum:"0"`
+}
+
+// ChannelUncertainDeliveryState defines model for ChannelUncertainDelivery.State.
+type ChannelUncertainDeliveryState string
+
 // ChannelVerbosity How much Margince posts into a linked channel.
 type ChannelVerbosity string
 
-// ChatEpisode The chat talk a summary note was written from. The talk itself is not kept: open `url`
-// to read it in the chat.
+// ChatCaptureRetryResponse defines model for ChatCaptureRetryResponse.
+type ChatCaptureRetryResponse struct {
+	// Retried Events queued for another attempt.
+	Retried int `json:"retried" minimum:"0"`
+}
+
+// ChatEpisode The source metadata of a channel recap. Source URLs are withheld from ordinary activity reads;
+// obtain a short-lived authorized link through the chat-source endpoint.
 type ChatEpisode struct {
+	// ChannelName Channel name recorded when the recap was written.
+	ChannelName *string `json:"channel_name,omitempty"`
+
 	// EndedAt When the last of them was posted.
 	EndedAt time.Time `json:"ended_at"`
 
 	// MessageCount How many messages the summary covers.
-	MessageCount int `json:"message_count" minimum:"1"`
+	MessageCount int                `json:"message_count" minimum:"1"`
+	Provider     *MessengerProvider `json:"provider,omitempty"`
 
-	// Url The first message in the chat.
+	// SourceChanged The source changed after a human edited this recap; review the preserved text.
+	SourceChanged *bool `json:"source_changed,omitempty"`
+
+	// Url Empty on activity reads. Obtain an authorized link through the chat-source endpoint.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	Url string `json:"url"`
+}
+
+// ChatIdentity defines model for ChatIdentity.
+type ChatIdentity struct {
+	// AccountHint The confirmed account with all but its last digits hidden. Absent while only a code waits.
+	AccountHint *string `json:"account_hint,omitempty"`
+
+	// ExpiresAt When the waiting code stops working.
+	ExpiresAt *time.Time  `json:"expires_at,omitempty"`
+	Network   ChatNetwork `json:"network"`
+
+	// VerifiedAt When the account was confirmed.
+	VerifiedAt *time.Time `json:"verified_at,omitempty"`
+}
+
+// ChatIdentityList defines model for ChatIdentityList.
+type ChatIdentityList struct {
+	Data []ChatIdentity `json:"data"`
+}
+
+// ChatNetwork defines model for ChatNetwork.
+type ChatNetwork string
+
+// ChatSourceAccess defines model for ChatSourceAccess.
+type ChatSourceAccess struct {
+	Available bool `json:"available"`
+
+	// UnavailableReason The recovery reason, without identifying any private source.
+	UnavailableReason *ChatSourceAccessUnavailableReason `json:"unavailable_reason,omitempty"`
+	Url               *string                            `json:"url,omitempty"`
+	UserId            openapi_types.UUID                 `json:"user_id"`
+	ValidUntil        *time.Time                         `json:"valid_until,omitempty"`
+}
+
+// ChatSourceAccessUnavailableReason The recovery reason, without identifying any private source.
+type ChatSourceAccessUnavailableReason string
+
+// ChatVerificationStarted defines model for ChatVerificationStarted.
+type ChatVerificationStarted struct {
+	// Code Shown once. Send it as a message from your own account.
+	Code      string      `json:"code"`
+	ExpiresAt time.Time   `json:"expires_at"`
+	Network   ChatNetwork `json:"network"`
 }
 
 // CitedProvision The law a finding or refusal rests on, as a jurisdiction pack binding the message cites it
@@ -41594,7 +42722,7 @@ type CitedProvision struct {
 // names the gap in `gaps` rather than substituting a plausible value.
 type ClaimEvidence struct {
 	// ClaimVersion The version of the stored claim this receipt was built from, the same number the claim's
-	// list read carries. A verdict sent with it as `If-Match` answers for exactly what the
+	// list read carries. A result sent with it as `If-Match` answers for exactly what the
 	// receipt shows.
 	ClaimVersion *int64 `json:"claim_version,omitempty"`
 
@@ -41844,28 +42972,28 @@ type CommissionSummaryRow struct {
 	Status CommissionStatus `json:"status"`
 }
 
-// CommitmentAdmission A recorded decision about whether a promise creates current work. Re-reading replaces this decision without changing human-owned work.
+// CommitmentAdmission A recorded decision about whether a commitment creates current work. Re-reading replaces this decision without changing human-owned work.
 type CommitmentAdmission struct {
 	CurrentWork bool                 `json:"current_work"`
 	EvaluatedAt time.Time            `json:"evaluated_at"`
 	EvidenceIds []openapi_types.UUID `json:"evidence_ids"`
 	Locator     string               `json:"locator"`
 
-	// Meaning The source-supported state and deadline precision of a possible promise.
+	// Meaning The source-supported state and deadline precision of a possible commitment.
 	Meaning *CommitmentMeaning `json:"meaning,omitempty"`
 	Outcome string             `json:"outcome"`
 
 	// RenewedAt The renewing message's source time when the decision was recorded.
 	RenewedAt *time.Time `json:"renewed_at,omitempty"`
 
-	// RenewedBy The later message that explicitly renewed this promise.
+	// RenewedBy The later message that explicitly renewed this commitment.
 	RenewedBy   *openapi_types.UUID `json:"renewed_by,omitempty"`
 	RuleVersion string              `json:"rule_version"`
 	SourceQuote string              `json:"source_quote"`
 	Summary     string              `json:"summary"`
 }
 
-// CommitmentMeaning The source-supported state and deadline precision of a possible promise.
+// CommitmentMeaning The source-supported state and deadline precision of a possible commitment.
 type CommitmentMeaning struct {
 	// Condition The unmet condition in the source's own words, otherwise empty.
 	Condition string `json:"condition"`
@@ -41876,7 +43004,7 @@ type CommitmentMeaning struct {
 	// DeadlineQuote The source's deadline words, empty when no deadline was stated.
 	DeadlineQuote string `json:"deadline_quote"`
 
-	// State Whether the promise is open, completed, conditional, optional, a request, or unclear.
+	// State Whether the commitment is open, completed, conditional, optional, a request, or unclear.
 	State string `json:"state"`
 }
 
@@ -41947,9 +43075,8 @@ type CommunicationReview struct {
 	// Null for a review whose message could not be held: a channel reply, which the held row's
 	// shape cannot carry; a recipient the installation has since been asked to forget; or a hold
 	// that failed while the refusal still had to be answered.
-	DeliveryIntentId *openapi_types.UUID     `json:"delivery_intent_id,omitempty"`
-	Id               openapi_types.UUID      `json:"id"`
-	Kind             CommunicationReviewKind `json:"kind"`
+	DeliveryIntentId *openapi_types.UUID `json:"delivery_intent_id,omitempty"`
+	Id               openapi_types.UUID  `json:"id"`
 
 	// ReasonCode The strongest reason across the recipients, so a queue can order without opening the snapshot.
 	ReasonCode string `json:"reason_code"`
@@ -41978,9 +43105,6 @@ type CommunicationReview struct {
 	// decision is unspent. The original reason remains on the instruction.
 	WordingCorrection *WordingCorrectionContext `json:"wording_correction,omitempty"`
 }
-
-// CommunicationReviewKind defines model for CommunicationReview.Kind.
-type CommunicationReviewKind string
 
 // CommunicationReviewState What is NEEDED rather than who is blocked: `needs_context` is a fact about the message
 // and stays true whoever is looking at it. `needs_repair` is a refusal no evidence can
@@ -42016,6 +43140,7 @@ type Company struct {
 	ComputedFields *[]ComputedField `json:"computed_fields,omitempty"`
 
 	// ContactCount How many distinct live contacts THE CALLER MAY SEE hold a current job at this account (PO-EXT-10; AC-companies-2/3's Contacts column). Counted under the caller's contact row scope, exactly as the contact list is: a count is a read, and a number that moved when a colleague captured a private contact would disclose that contact. Present, zero included, on `listCompanies` and `getCompany` — the reads that render the column, and ABSENT entirely for a role without `contact:read` OR without `relationship:read` (the object grants come first, as on the contact list) — the number is a fact about the employment PAIRS, so the edge grant governs it exactly as it governs the employment list; write responses (create, update, archive, merge) omit it. Never client-supplied.
+	// A count of 0 means "no contacts YOU can see", never "no contacts": read it with `hidden_contact_holders`. Say "no contacts you can see" and name those colleagues when the list is not empty.
 	ContactCount *int      `json:"contact_count,omitempty" minimum:"0"`
 	CreatedAt    time.Time `json:"created_at"`
 
@@ -42036,8 +43161,11 @@ type Company struct {
 	Email *openapi_types.Email `json:"email,omitempty"`
 
 	// ExtensionRelationshipTypes The types an installed extension adds, as `ext:<unit>:<type>`. Kept apart from `relationship_types`, whose list stays the closed set above. Each value is declared by the extension it names; a value no extension declares is refused (422, `invalid_enum`).
-	ExtensionRelationshipTypes *[]string          `json:"extension_relationship_types,omitempty"`
-	Id                         openapi_types.UUID `json:"id"`
+	ExtensionRelationshipTypes *[]string `json:"extension_relationship_types,omitempty"`
+
+	// HiddenContactHolders The live colleagues who own at least one current contact at this account that the caller may not see, each once, so the reader knows whom to ask for an introduction ("Dana and Minh have contacts here you can't see"). It names who to ask and nothing else: no contact's name, role or id, and no count per colleague or in total. Empty when nothing is hidden, and a colleague who left or an agent seat is never listed. It reads the same employment set as `contact_count` with the contact scope turned around, so the two never describe different populations. Present exactly when `contact_count` is, and absent entirely on a write response. Never client-supplied.
+	HiddenContactHolders *[]HiddenRecordHolder `json:"hidden_contact_holders,omitempty"`
+	Id                   openapi_types.UUID    `json:"id"`
 
 	// ImportedFrom Which import wrote this record, so a screen can say "Imported from <name>" instead of "Typed by you". Null when no import wrote it. The name is the source the import was run for (`bundle`); an empty string is an import that was given none. Derived from `source_system`, whose reserved `mirror:` prefix is never shown.
 	ImportedFrom *string `json:"imported_from,omitempty"`
@@ -42051,9 +43179,12 @@ type Company struct {
 	// cannot be archived or merged. A caller that offers company actions should tell it apart.
 	IsAnchor *bool `json:"is_anchor,omitempty"`
 
-	// LastActivityAt When something last happened with this account: the newest `occurred_at` at or before now of a workspace-audience activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first such activity. Sortable (DM-VOCAB-2).
+	// LastActivityAt When something last happened with this account: the newest `occurred_at` at or before now of a company-audience activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first such activity. Sortable (DM-VOCAB-2).
 	// A message limited to its participants does NOT move this date, even for a reader who may read that message. The value is one number every reader sees, so it can only count what every reader may see.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
+
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
 	LegalHold *bool   `json:"legal_hold,omitempty"`
@@ -42073,7 +43204,7 @@ type Company struct {
 	LogoUrl      *string             `json:"logo_url,omitempty"`
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
 
-	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE workspace — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
+	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
 	OpenDealCount *int                `json:"open_deal_count,omitempty" minimum:"0"`
 	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
 
@@ -42087,6 +43218,9 @@ type Company struct {
 	// partner fit, next step, and served segments. Behavior is Fast-follow, but the V1 schema is
 	// forward-compatible.
 	Partner *Partner `json:"partner,omitempty"`
+
+	// PartnerProgramEnded An ended partner program has commission and deal history. Omitted without partner read permission.
+	PartnerProgramEnded *bool `json:"partner_program_ended,omitempty"`
 
 	// Phone The company's main number, in E.164 form (for example +49301234567). It is never a contact's own number.
 	Phone *string                 `json:"phone,omitempty"`
@@ -42116,7 +43250,7 @@ type Company struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	Version *RowVersion `json:"version,omitempty" minimum:"1"`
 
-	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches the workspace through a sender verdict, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
+	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 	Visibility *CompanyVisibility `json:"visibility,omitempty"`
 
 	// WebsiteUrl The company's readable website, DERIVED from its primary domain row. There is deliberately no website column — a second store for a fact company_domain already owns is the duplication ADR-0085 closes. Not accepted on write.
@@ -42139,7 +43273,7 @@ type CompanySizeBand string
 // CompanyStatus Where the account stands with us. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it — the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
 type CompanyStatus string
 
-// CompanyVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches the workspace through a sender verdict, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
+// CompanyVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
 type CompanyVisibility string
 
 // Company360 The company record page in one payload. Every section except `company` is
@@ -42153,8 +43287,11 @@ type Company360 struct {
 	// AttentionWithheld The reader may not read this account's activities, so no `attention` was derived on any deal or project row. The rows themselves are still listed and still true — this says the reasons behind them are missing, which a card must show rather than let an unexplained row read as a settled one.
 	AttentionWithheld *bool `json:"attention_withheld,omitempty"`
 
-	// BillingContacts Who handles this account's invoices, ordered by capacity: addressed, approved, paid. Each entry is one edge, so the panel can change or archive a single role without touching the others. Empty means nobody is named — which for a paying customer is a gap worth showing, not a blank. Absent when the caller lacks the contact or relationship grant, named in `sections_omitted` as `billing_contacts`; a contact outside the caller's row scope is simply not listed, and no count states how many were withheld.
+	// BillingContacts Who handles this account's invoices, ordered by capacity: addressed, approved, paid. Each entry is one edge, so the panel can change or archive a single role without touching the others. Empty means nobody is named — which for a paying customer is a gap worth showing, not a blank. Absent when the caller lacks the contact or relationship grant, named in `sections_omitted` as `billing_contacts`. A contact outside the caller's row scope is not listed; `billing_contacts_hidden` says how many entries were withheld and who owns them.
 	BillingContacts *[]BillingContact `json:"billing_contacts,omitempty"`
+
+	// BillingContactsHidden The billing entries the caller's contact row scope withheld from `billing_contacts`. Absent exactly when `billing_contacts` is.
+	BillingContactsHidden *HiddenRecords `json:"billing_contacts_hidden,omitempty"`
 
 	// Company A company. Mirrors the `company` table.
 	Company  Company `json:"company"`
@@ -42162,6 +43299,9 @@ type Company360 struct {
 		Data []Company360Contact `json:"data"`
 		Page PageInfo            `json:"page"`
 	} `json:"contacts,omitempty"`
+
+	// ContactsHidden The account's current employees the caller may not see, by the contact row scope or by the employment tie's own read scope. Absent exactly when `contacts` is.
+	ContactsHidden *HiddenRecords `json:"contacts_hidden,omitempty"`
 
 	// Deals The account's open deals plus the two lifetime figures the header needs.
 	Deals *Company360Deals `json:"deals,omitempty"`
@@ -42192,11 +43332,14 @@ type Company360 struct {
 	// LastOutboundPrecision How to read `last_outbound_at`, from the row it names. Absent when that is null or absent.
 	LastOutboundPrecision *OccurredPrecision `json:"last_outbound_precision,omitempty"`
 
+	// Leads A bounded page of leads explicitly linked to this company, under the caller's lead row scope. Continue with GET /leads and company_id using the returned cursor.
+	Leads *LeadListResponse `json:"leads,omitempty"`
+
 	// ListMemberships The Shortlists this company is on that the caller may find. Absent while the installation has not switched lists on.
 	ListMemberships *[]List `json:"list_memberships,omitempty"`
 
-	// Moment The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what we OWE the account's contacts — a promise past its date, or the next one coming due — read from both places a promise is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
-	// The schema is `ContactMoment` because the card is the same card — same evidence, same dismissal, same verb. What differs is the subject, and the headline says whose promise it is.
+	// Moment The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what we OWE the account's contacts — a commitment past its date, or the next one coming due — read from both places a commitment is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
+	// The schema is `ContactMoment` because the card is the same card — same evidence, same dismissal, same verb. What differs is the subject, and the headline says whose commitment it is.
 	Moment *ContactMoment `json:"moment,omitempty"`
 
 	// NextMeeting The next meeting with this account that has not happened yet, and who is in it.
@@ -42223,7 +43366,7 @@ type Company360 struct {
 		Page PageInfo             `json:"page"`
 	} `json:"next_steps,omitempty"`
 
-	// OpenCommitments The promises read out of conversations that are still open, ours and theirs. Absent,
+	// OpenCommitments The commitments read out of conversations that are still open, ours and theirs. Absent,
 	// with `commitments` named in `sections_omitted`, when the caller lacks the contact or
 	// activity grant. Never an empty list standing in for a refusal. Claims carry no
 	// project, so a project-narrowed page lists them account-wide. `attention_withheld` is
@@ -42283,7 +43426,7 @@ type Company360 struct {
 
 	// Suggestions What this account looks like it needs next, computed from its own records —
 	// no model involved. Each carries WHY, so a rep can disagree with the reason
-	// rather than with a verdict.
+	// rather than with a result.
 	Suggestions *[]Company360Suggestion `json:"suggestions,omitempty"`
 
 	// SuggestionsDropped How many further suggestions this caller has that `suggestions` does not
@@ -42304,17 +43447,17 @@ type Company360 struct {
 // Company360SectionsOmitted defines model for Company360.SectionsOmitted.
 type Company360SectionsOmitted string
 
-// Company360Commitment One open promise read out of a conversation with a contact at this account, in the order
+// Company360Commitment One open commitment read out of a conversation with a contact at this account, in the order
 // overdue, then dated, then undated.
 //
-// `kind` says whose promise it is. An `ours` commitment was made by our side and names no
+// `kind` says whose commitment it is. An `ours` commitment was made by our side and names no
 // owner: nothing on file says who holds it, so the reader says it is ours and nothing
 // more. A `theirs` commitment names the contact who made it.
 type Company360Commitment struct {
-	// ActivityId The message the promise was read from, which is what a citation opens.
+	// ActivityId The message the commitment was read from, which is what a citation opens.
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
-	// Body The promise, verbatim.
+	// Body The commitment, verbatim.
 	Body        string                   `json:"body"`
 	ClaimId     openapi_types.UUID       `json:"claim_id"`
 	ContactId   openapi_types.UUID       `json:"contact_id"`
@@ -42361,6 +43504,9 @@ type Company360Contact struct {
 	// advice nobody can take. Their historical messages still count on the timeline; the
 	// contact is gone, what happened is not.
 	Routes *Company360ContactRoutes `json:"routes,omitempty"`
+
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
 
 	// Strength Deterministic relationship-strength (features/07 §4) — a transparent function over captured
 	// interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
@@ -42560,7 +43706,7 @@ type Company360NextStep struct {
 	ActivityId openapi_types.UUID  `json:"activity_id"`
 	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
 
-	// AssigneeName The assignee's name while they are a live workspace member. Null when the task has no
+	// AssigneeName The assignee's name while they are a live company member. Null when the task has no
 	// assignee or the name cannot be given, so a reader says nothing about who holds it
 	// instead of printing an id.
 	AssigneeName *string `json:"assignee_name,omitempty"`
@@ -42579,7 +43725,7 @@ type Company360NextStep struct {
 	LinkedContactId *openapi_types.UUID `json:"linked_contact_id,omitempty"`
 	LinkedDealId    *openapi_types.UUID `json:"linked_deal_id,omitempty"`
 
-	// MayBeDone The question whether a promise task is done, asked because we wrote to a recipient on its thread after the promise.
+	// MayBeDone The question whether a commitment task is done, asked because we wrote to a recipient on its thread after the commitment.
 	// The contact page asks the same question under the same `claim_key`. Not yet is answered by
 	// `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until we write again.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
@@ -42600,10 +43746,13 @@ type Company360Project struct {
 	Attention *Company360WorkAttention `json:"attention,omitempty"`
 
 	// Key The subject-line handle, when the project has one.
-	Key            *string             `json:"key,omitempty"`
-	LastActivityAt *time.Time          `json:"last_activity_at,omitempty"`
-	Name           string              `json:"name"`
-	OwnerId        *openapi_types.UUID `json:"owner_id,omitempty"`
+	Key            *string    `json:"key,omitempty"`
+	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
+
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision  `json:"last_activity_precision,omitempty"`
+	Name                  string              `json:"name"`
+	OwnerId               *openapi_types.UUID `json:"owner_id,omitempty"`
 
 	// OwnerName The owner's display name; null when the project has no owner or the owner is no longer an active member.
 	OwnerName *string `json:"owner_name,omitempty"`
@@ -42624,6 +43773,9 @@ type Company360ProjectPhase string
 type Company360Route struct {
 	DisplayName       string     `json:"display_name"`
 	LastInteractionAt *time.Time `json:"last_interaction_at,omitempty"`
+
+	// LastInteractionPrecision How to read `last_interaction_at`, from the activity it names. Absent when that is null.
+	LastInteractionPrecision *OccurredPrecision `json:"last_interaction_precision,omitempty"`
 
 	// StrengthBucket The band, never the number — the score is a decayed count, and showing it invites a precision it does not have.
 	StrengthBucket Company360RouteStrengthBucket `json:"strength_bucket"`
@@ -42662,7 +43814,7 @@ type Company360StateStrip struct {
 
 	// Commercial Null when the caller has no deal grant.
 	Commercial *struct {
-		// BaseCurrency The ISO-4217 currency `open_pipeline_minor_base` is expressed in — the workspace's base. Travels WITH the figure rather than being looked up separately, because a converted sum rendered under a currency fetched from somewhere else is exactly the unlabelled cross-currency total §4.2 forbids. Null whenever the figure is.
+		// BaseCurrency The ISO-4217 currency `open_pipeline_minor_base` is expressed in — the company's base. Travels WITH the figure rather than being looked up separately, because a converted sum rendered under a currency fetched from somewhere else is exactly the unlabelled cross-currency total §4.2 forbids. Null whenever the figure is.
 		BaseCurrency *string `json:"base_currency,omitempty"`
 
 		// ConvertedCount How many of `priced_count` needed a currency conversion to enter the sum — the rest were already in the base. Zero means the total is a same-currency sum and no rate stands behind it.
@@ -42675,7 +43827,7 @@ type Company360StateStrip struct {
 		NextCloseOn *openapi_types.Date `json:"next_close_on,omitempty"`
 		OpenCount   int                 `json:"open_count" minimum:"0"`
 
-		// OpenPipelineMinorBase The open pipeline in the workspace's base currency, integer minor units. Null when NO open deal carries a figure that can be converted — distinct from zero, which would claim a priced pipeline worth nothing.
+		// OpenPipelineMinorBase The open pipeline in your company's base currency, integer minor units. Null when NO open deal carries a figure that can be converted — distinct from zero, which would claim a priced pipeline worth nothing.
 		OpenPipelineMinorBase *int `json:"open_pipeline_minor_base,omitempty"`
 
 		// PricedCount How many of `open_count` contributed to the sum. A deal with no amount, and one whose currency has no conversion rate on its date, both contribute nothing — so a total below `open_count` covers PART of the pipeline, and the page says so rather than showing a figure that is quietly short (plan §4.2: never a cross-currency sum without its conversion source).
@@ -42953,7 +44105,7 @@ type CompanyAnswer struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -42961,7 +44113,7 @@ type CompanyAnswer struct {
 	// Question The prepared questions. Fixed, because each one names the records its answer is
 	// written from — which is what makes the answer citable.
 	//
-	// `whats_open` — the open deals, the open tasks and the open commitments (promises
+	// `whats_open` — the open deals, the open tasks and the open commitments (commitments
 	// read out of conversations, not tasks). Deliberately not approvals: an
 	// approval is not a citable record type here, and an answer that named one could
 	// not be checked the way every other sentence can.
@@ -42994,7 +44146,7 @@ type CompanyBrief struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -43441,7 +44593,7 @@ type CompanyDossier struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -43514,7 +44666,7 @@ type CompanyEmailDraft struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -43616,9 +44768,12 @@ type CompanyFactListResponse struct {
 // account is healthy on the strength of a missing connector.
 type CompanyFinanceSummary struct {
 	// BillingContacts Who to send this customer's invoices to, beside the figures — the one question a reader of this card asks that the accounting mirror cannot answer. Read from the installation's own relationships, NOT from the accounting source: it states who we record as handling the invoices, which the connector neither supplies nor is told.
-	// Absent when the caller lacks the contact or relationship grant, so an empty array means nobody is named rather than nobody may be seen. Contacts outside the caller's row scope are not listed, and no count says how many were withheld.
-	BillingContacts *[]BillingContact  `json:"billing_contacts,omitempty"`
-	CompanyId       openapi_types.UUID `json:"company_id"`
+	// Absent when the caller lacks the contact or relationship grant, so an empty array means nobody is named rather than nobody may be seen. Contacts outside the caller's row scope are not listed; `billing_contacts_hidden` says how many entries were withheld and who owns them.
+	BillingContacts *[]BillingContact `json:"billing_contacts,omitempty"`
+
+	// BillingContactsHidden The billing entries the caller's contact row scope withheld from `billing_contacts`, the same answer the company page gives. Absent exactly when `billing_contacts` is.
+	BillingContactsHidden *HiddenRecords     `json:"billing_contacts_hidden,omitempty"`
+	CompanyId             openapi_types.UUID `json:"company_id"`
 
 	// CoverageEnd The issue date of the NEWEST mirrored invoice. On a live account it is recent and the trailing windows below mean what they say; on an account that stopped buying it is the answer to "when did this end", and it is what makes a 365-day figure readable as the historical number it is.
 	CoverageEnd *openapi_types.Date `json:"coverage_end,omitempty"`
@@ -43714,7 +44869,7 @@ type CompanyGraph struct {
 	// this" instead of "there is none". `contacts` withheld also withholds
 	// `deal_stakeholder` edges and the signal route, because both name a contact.
 	//
-	// `our_side` is the workspace members connected to the account — the owner and the
+	// `our_side` is your company members connected to the account — the owner and the
 	// teammates who have interacted with its contacts. It needs BOTH the contact and the
 	// activity grant, because each of its edges names a contact and is derived from a
 	// recorded interaction; either one missing withholds the whole group.
@@ -43767,8 +44922,8 @@ type CompanyGraphEdge struct {
 	// points at it; the account points at each child).
 	// `partner_of` / `referred_by` / `co_sell_with` — the partner edges, from
 	// the company that records the edge to its counterparty.
-	// `owns` — `from` is the workspace member who owns the account.
-	// `in_contact_with` — `from` is the workspace member who has been IN recorded
+	// `owns` — `from` is your company member who owns the account.
+	// `in_contact_with` — `from` is your company member who has been IN recorded
 	// interactions (email, call, meeting) with the contact at `to`. It is drawn from
 	// the recorded participants of those interactions, so it holds for
 	// connector-captured mail as well as manually logged activity. Every participant
@@ -43793,7 +44948,7 @@ type CompanyGraphEdge struct {
 	// observed between two externals — so the score leans on recency and frequency.
 	//
 	// It is the per-user relationship strength (PO-F-3b): the same recency ×
-	// frequency × reciprocity arithmetic as the workspace-wide contact score, over
+	// frequency × reciprocity arithmetic as your company-wide contact score, over
 	// only the interactions THIS colleague was in. It is deliberately not comparable
 	// by addition to the contact's own score — one answers "how warm is this contact
 	// to us", the other "to this contact among us", and neither is derivable from the
@@ -43828,8 +44983,8 @@ type CompanyGraphEdge struct {
 // points at it; the account points at each child).
 // `partner_of` / `referred_by` / `co_sell_with` — the partner edges, from
 // the company that records the edge to its counterparty.
-// `owns` — `from` is the workspace member who owns the account.
-// `in_contact_with` — `from` is the workspace member who has been IN recorded
+// `owns` — `from` is your company member who owns the account.
+// `in_contact_with` — `from` is your company member who has been IN recorded
 // interactions (email, call, meeting) with the contact at `to`. It is drawn from
 // the recorded participants of those interactions, so it holds for
 // connector-captured mail as well as manually logged activity. Every participant
@@ -43860,7 +45015,7 @@ type CompanyGraphNode struct {
 	Id     openapi_types.UUID `json:"id"`
 
 	// Kind `company`, `contact` and `deal` are the account's own records.
-	// `user` is a member of THIS workspace — someone on our side who is connected to the
+	// `user` is a member of THIS company — someone on our side who is connected to the
 	// account. A user node carries its display name as the `label` and nothing else:
 	// `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
 	// because §4 measures our relationship with the account's contacts, not with each
@@ -43868,7 +45023,7 @@ type CompanyGraphNode struct {
 	// a client reads its absence as "not on the signal's route".
 	Kind CompanyGraphNodeKind `json:"kind"`
 
-	// Label The record's display name — the company's, the contact's full name, the deal's name, the workspace member's display name.
+	// Label The record's display name — the company's, the contact's full name, the deal's name, your company member's display name.
 	Label string `json:"label"`
 
 	// LogoUrl The company node's resolved logo, same value `Company.logo_url` carries.
@@ -43898,7 +45053,7 @@ type CompanyGraphNode struct {
 }
 
 // CompanyGraphNodeKind `company`, `contact` and `deal` are the account's own records.
-// `user` is a member of THIS workspace — someone on our side who is connected to the
+// `user` is a member of THIS company — someone on our side who is connected to the
 // account. A user node carries its display name as the `label` and nothing else:
 // `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
 // because §4 measures our relationship with the account's contacts, not with each
@@ -43928,7 +45083,7 @@ type CompanyGraphSignalRoute struct {
 	SignalId  openapi_types.UUID `json:"signal_id"`
 }
 
-// CompanyGrowthFit Cached per reader (DOSS-DDL-2), because it folds seat-dependent workspace context
+// CompanyGrowthFit Cached per reader (DOSS-DDL-2), because it folds seat-dependent company context
 // and makes recommendations.
 //
 // Every claim below carries the records it was written from, exactly like a dossier
@@ -43960,7 +45115,7 @@ type CompanyGrowthFit struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -43991,7 +45146,7 @@ type CompanyGrowthFit struct {
 
 	// SubScores The band, taken apart (DOSS-AC-17..20, ADR-0095). Four named dimensions over the
 	// same evidence the band is assessed from, each with a 0-100 score and the reason for
-	// it, so a reader who disagrees with the verdict can see which input carried it.
+	// it, so a reader who disagrees with the result can see which input carried it.
 	//
 	// ABSENT below the abstention floor, exactly as the band is `unknown` there — never
 	// zeroes and never a partial set, because a dimension scored 0 is a claim about the
@@ -43999,7 +45154,7 @@ type CompanyGrowthFit struct {
 	//
 	// This does NOT reintroduce the score DOSS-AC-12 refuses. That criterion forbids a
 	// composite that survives its own missing inputs; nothing here sums or averages these
-	// four into one figure (DOSS-AC-19), and the band remains the verdict.
+	// four into one figure (DOSS-AC-19), and the band remains the result.
 	SubScores *[]GrowthFitSubScore `json:"sub_scores,omitempty"`
 
 	// Whitespace What we sell that this company does not yet buy.
@@ -44265,7 +45420,7 @@ type CompanyProfileInput struct {
 	DesiredOutcomes  *string `json:"desired_outcomes,omitempty"`
 
 	// DisplayName The installation's name too. The company's own record holds it, so a blank name answers `422 required` and a changed name past 120 characters `422 too_long`.
-	DisplayName string  `json:"display_name"`
+	DisplayName string  `json:"display_name" singleline:"true"`
 	History     *string `json:"history,omitempty"`
 	Icp         *string `json:"icp,omitempty"`
 	Industry    *string `json:"industry,omitempty"`
@@ -44299,7 +45454,7 @@ type CompanyProfileInput struct {
 // CompanyQuestion The prepared questions. Fixed, because each one names the records its answer is
 // written from — which is what makes the answer citable.
 //
-// `whats_open` — the open deals, the open tasks and the open commitments (promises
+// `whats_open` — the open deals, the open tasks and the open commitments (commitments
 // read out of conversations, not tasks). Deliberately not approvals: an
 // approval is not a citable record type here, and an answer that named one could
 // not be checked the way every other sentence can.
@@ -44793,7 +45948,7 @@ type ComposedExtension struct {
 	// Routes The unit's published operations, one entry per method+path pair. Sorted by path then method. A bare path would under-report the surface — one path serving GET and DELETE is two capabilities to an operator auditing what a unit can do, and collapsing them hides the destructive one behind the harmless one.
 	Routes []ComposedExtensionRoute `json:"routes"`
 
-	// SetupMissing What an admin still has to set before the unit can work: each workspace secret the unit declares that holds no value, then each OAuth app it declares with no stored client. Empty means the unit is ready. Worked out on each read from the declaration and the stored values; nothing about it is stored. Each part needs the caller's right to read that setting: admin for a workspace secret, capture_settings.read for an OAuth app. A part the caller may not read is left out. The field is absent when that hides a part and nothing visible is missing, and from an older server.
+	// SetupMissing What an admin still has to set before the unit can work: each company secret the unit declares that holds no value, then each OAuth app it declares with no stored client. Empty means the unit is ready. Worked out on each read from the declaration and the stored values; nothing about it is stored. Each part needs the caller's right to read that setting: admin for a company secret, capture_settings.read for an OAuth app. A part the caller may not read is left out. The field is absent when that hides a part and nothing visible is missing, and from an older server.
 	SetupMissing *[]ComposedExtensionSetupItem `json:"setup_missing,omitempty"`
 
 	// Version The unit's own declared version. It carries NO authority (ADR-0120 §7): operator decisions bind to manifest digests, never to this string. Display only.
@@ -44950,7 +46105,7 @@ type ConfirmFieldOrigin struct {
 
 // ConfirmPage What a confirm link answers, which depends on what the link was FOR.
 //
-// A record link asks the contact to check what the workspace holds about them; a consent link
+// A record link asks the contact to check what your company holds about them; a consent link
 // asks one subscription question and must not disclose the record. Those are different
 // payloads and this endpoint has always returned both — the schema said only the first, so a
 // client that trusted the contract read `provenance` off a body that never carries it and
@@ -45119,7 +46274,7 @@ type ConnectConnectorRequest struct {
 	// open-redirect surface. Ignored by credential providers, which never redirect.
 	ReturnTo *ConnectConnectorRequestReturnTo `json:"return_to,omitempty"`
 
-	// ShareAcknowledged Accepted and ignored. Mail sharing is a workspace setting (`CaptureSettings.mail_sharing`,
+	// ShareAcknowledged Accepted and ignored. Mail sharing is a company setting (`CaptureSettings.mail_sharing`,
 	// ON by default, admin-switchable) rather than a per-connect acknowledgment; this field
 	// remains only so a client that still sends it keeps working.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -45188,7 +46343,7 @@ type ConnectSharedMailboxRequest struct {
 	// BackupOwnerId The backup owner. It must be an active member of the reader team who can hold work (else `422` `backup_owner_not_in_reader_team`). Absent names none on a new mailbox and keeps a reconnected one's.
 	BackupOwnerId *openapi_types.UUID `json:"backup_owner_id,omitempty"`
 
-	// Gmail A Google Workspace service account the admin delegated `gmail.readonly` to.
+	// Gmail A Google Company service account the admin delegated `gmail.readonly` to.
 	Gmail *SharedGmailCredentials `json:"gmail,omitempty"`
 
 	// Graph The customer's own Entra app registration, which reads the mailbox with application permission.
@@ -45252,6 +46407,9 @@ type ConnectorAppInput struct {
 	// ClientSecret The app's client secret. WRITE-ONLY — no response in this contract returns it, and the setting that records it holds an opaque vault reference rather than these bytes.
 	ClientSecret *string `json:"client_secret,omitempty"`
 
+	// SigningSecret Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret.
+	SigningSecret *string `json:"signing_secret,omitempty"`
+
 	// Tenant The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `companies` and `consumers` — each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret.
 	Tenant *string `json:"tenant,omitempty"`
 }
@@ -45307,7 +46465,7 @@ type ConnectorContainers struct {
 // and needs no word at all.
 type ConnectorContextTag struct {
 	// Archived The chosen word has since been archived. The connector then files NOTHING —
-	// an archived word is one the workspace retired, and applying it anyway would
+	// an archived word is one your company retired, and applying it anyway would
 	// keep a retired vocabulary alive from a setting nobody looks at.
 	//
 	// Said here rather than left silent, because the alternative is a connector that
@@ -45437,7 +46595,7 @@ type ConsumerMailBaselineResponse struct {
 	Total int `json:"total"`
 }
 
-// ConsumerMailDomain One entry on the workspace's own consumer-mail list. `extra` marks a
+// ConsumerMailDomain One entry on your company's own consumer-mail list. `extra` marks a
 // consumer domain the shipped baseline missed; `never` takes one back out of the baseline
 // that claimed it. Either way the domain is stored in its registrable form, which is what
 // the matcher keys on.
@@ -45489,7 +46647,7 @@ type Contact struct {
 	CapturedBy *string `json:"captured_by,omitempty"`
 
 	// Consent Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
-	// rows; one entry per purpose the workspace tracks. The single flat `consent_state` flag was
+	// rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
 	// REMOVED — consent is per-purpose and demonstrable (data-model.md §3.4). Mutate via
 	// `POST /contacts/{id}/consent`; read the full proof log via `GET /contacts/{id}/consent`.
 	Consent *[]ContactConsentState `json:"consent,omitempty"`
@@ -45550,13 +46708,18 @@ type Contact struct {
 
 	// Reachability Per-channel reachability (design §6.6), derived from `contact_channel_identity`.
 	// Exposes `{provider, reachable, since}` only — the channel account id (an opaque
-	// third-party identifier) stays out of this broad read; a governed surface owns it.
+	// third-party identifier) stays out of this projection. A validated phone-based WhatsApp
+	// identity named by a retained provider original can fill the contact's phone set,
+	// which follows the contact's visibility. Opaque or business-scoped IDs do not.
 	// A blocked identity still appears here, with `reachable: false`, so the record keeps
 	// showing that a conversation exists even when a reply cannot currently be delivered.
 	Reachability *[]ContactReachability `json:"reachability,omitempty"`
 
-	// RelationshipMark Set when the workspace's relationship to this contact is not an ordinary one. `vendor_marketing` is a named sender who only pitches something to this business and whom nobody here has answered. The default contact lists leave a marked contact out; a text search and a read by id still find it. Null is not marked. Written through `PATCH /contacts/{id}` or by the sender check, never by the request body of a create.
+	// RelationshipMark Set when your company's relationship to this contact is not an ordinary one. `vendor_marketing` is a named sender who only pitches something to this business and whom nobody here has answered. The default contact lists leave a marked contact out; a text search and a read by id still find it. Null is not marked. Written through `PATCH /contacts/{id}` or by the sender check, never by the request body of a create.
 	RelationshipMark *ContactRelationshipMark `json:"relationship_mark,omitempty"`
+
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
 
 	// Social The contact's links by platform: github, linkedin, twitter. linkedin is a LinkedIn profile link.
 	Social *map[string]interface{} `json:"social,omitempty"`
@@ -45581,7 +46744,7 @@ type Contact struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	Version *RowVersion `json:"version,omitempty" minimum:"1"`
 
-	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches the workspace through a verdict or through the owner's own `POST /contacts/{id}/publish`, and never travels back.
+	// Visibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a result or through the owner's own `POST /contacts/{id}/publish`, and never travels back.
 	Visibility *ContactVisibility `json:"visibility,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation — the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat. Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
@@ -45592,10 +46755,10 @@ type Contact struct {
 // ContactGreetingRegister How a message to this contact opens: `formal` takes the surname, `familiar` the first name. A rep sets it once and every draft to the contact uses it ahead of what the thread suggests. Null means nobody set it, and a draft reads the register from the correspondence.
 type ContactGreetingRegister string
 
-// ContactRelationshipMark Set when the workspace's relationship to this contact is not an ordinary one. `vendor_marketing` is a named sender who only pitches something to this business and whom nobody here has answered. The default contact lists leave a marked contact out; a text search and a read by id still find it. Null is not marked. Written through `PATCH /contacts/{id}` or by the sender check, never by the request body of a create.
+// ContactRelationshipMark Set when your company's relationship to this contact is not an ordinary one. `vendor_marketing` is a named sender who only pitches something to this business and whom nobody here has answered. The default contact lists leave a marked contact out; a text search and a read by id still find it. Null is not marked. Written through `PATCH /contacts/{id}` or by the sender check, never by the request body of a create.
 type ContactRelationshipMark string
 
-// ContactVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches the workspace through a verdict or through the owner's own `POST /contacts/{id}/publish`, and never travels back.
+// ContactVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does — not to their team, their manager, or an admin. You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a result or through the owner's own `POST /contacts/{id}/publish`, and never travels back.
 type ContactVisibility string
 
 // Contact360 The contact record page in one payload. Record sections may be absent when their
@@ -45607,13 +46770,13 @@ type Contact360 struct {
 		Page PageInfo   `json:"page"`
 	} `json:"activities,omitempty"`
 
-	// AsOf The assembly clock. Mail coverage carries its own evaluation time; Read Committed does not promise one snapshot across sections.
+	// AsOf The assembly clock. Mail coverage carries its own evaluation time; Read Committed does not guarantee one snapshot across sections.
 	AsOf time.Time `json:"as_of"`
 
 	// BillingRoles The companies this contact handles invoices for, and in what capacity. Absent when the caller lacks the company or relationship grant, named in `sections_omitted` as `billing_roles`; a company outside the caller's row scope is not listed.
 	BillingRoles *[]BillingCompany `json:"billing_roles,omitempty"`
 
-	// Claims What was promised, asked and decided in captured conversations (ADR-0097 D1) — one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
+	// Claims What was agreed, asked and decided in captured conversations (ADR-0097 D1) — one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
 	Claims *[]ConversationClaim `json:"claims,omitempty"`
 
 	// Commercial The open deal this contact sits on, with the money on it and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts.
@@ -45681,7 +46844,7 @@ type Contact360 struct {
 	// LastOutboundPrecision How to read `last_outbound_at`, from the row it names. Absent when that is null or absent.
 	LastOutboundPrecision *OccurredPrecision `json:"last_outbound_precision,omitempty"`
 
-	// LastTouchBasis Which messages the last-touch fields count: `readable_by_caller` means the messages whose content this caller may open (the activity content gate, contact reach, project narrowing and the human-message rules). The last-message dates, `relationship_direction`, `relationship_changes` and the follow-up `moment` all read this basis, so they agree with the History the caller can read. Shared metrics use a different basis on purpose: `strength` and the colleague network count only messages the whole workspace may see, so every colleague reads the same number. Absent together with the last-touch fields.
+	// LastTouchBasis Which messages the last-touch fields count: `readable_by_caller` means the messages whose content this caller may open (the activity content gate, contact reach, project narrowing and the human-message rules). The last-message dates, `relationship_direction`, `relationship_changes` and the follow-up `moment` all read this basis, so they agree with the History the caller can read. Shared metrics use a different basis on purpose: `strength` and the colleague network count only messages the whole company may see, so every colleague reads the same number. Absent together with the last-touch fields.
 	LastTouchBasis *Contact360LastTouchBasis `json:"last_touch_basis,omitempty"`
 
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
@@ -45763,7 +46926,7 @@ type Contact360 struct {
 	Strength *RelationshipStrength `json:"strength,omitempty"`
 }
 
-// Contact360LastTouchBasis Which messages the last-touch fields count: `readable_by_caller` means the messages whose content this caller may open (the activity content gate, contact reach, project narrowing and the human-message rules). The last-message dates, `relationship_direction`, `relationship_changes` and the follow-up `moment` all read this basis, so they agree with the History the caller can read. Shared metrics use a different basis on purpose: `strength` and the colleague network count only messages the whole workspace may see, so every colleague reads the same number. Absent together with the last-touch fields.
+// Contact360LastTouchBasis Which messages the last-touch fields count: `readable_by_caller` means the messages whose content this caller may open (the activity content gate, contact reach, project narrowing and the human-message rules). The last-message dates, `relationship_direction`, `relationship_changes` and the follow-up `moment` all read this basis, so they agree with the History the caller can read. Shared metrics use a different basis on purpose: `strength` and the colleague network count only messages the whole company may see, so every colleague reads the same number. Absent together with the last-touch fields.
 type Contact360LastTouchBasis string
 
 // Contact360SectionsOmitted defines model for Contact360.SectionsOmitted.
@@ -45928,7 +47091,7 @@ type ContactBrief struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -45967,13 +47130,13 @@ type ContactCase struct {
 	Edges      []ContactCaseEdge   `json:"edges"`
 	Members    []ContactCaseMember `json:"members"`
 
-	// MergeMode `ordinary`: the caller may change every member. `delegated`: the caller owns a member and the workspace policy lets them merge the rest. `pair`: the caller may change one end of an open pair, and may merge exactly those two members, keeping the other end and its owner, who must be a live human seat. `none`: none of these.
+	// MergeMode `ordinary`: the caller may change every member. `delegated`: the caller owns a member and your company policy lets them merge the rest. `pair`: the caller may change one end of an open pair, and may merge exactly those two members, keeping the other end and its owner, who must be a live human seat. `none`: none of these.
 	MergeMode ContactCaseMergeMode `json:"merge_mode"`
 
 	// Owners The live owners of the members. Each of them sees the case in their own Worklist.
 	Owners []ContactCaseOwner `json:"owners"`
 
-	// PolicyEnabled Whether the workspace lets any owner of a member merge the case (`contacts.shared_merge_reviews`).
+	// PolicyEnabled Whether your company lets any owner of a member merge the case (`contacts.shared_merge_reviews`).
 	PolicyEnabled bool `json:"policy_enabled"`
 
 	// Reason Why `can_merge` is false.
@@ -45993,7 +47156,7 @@ type ContactCase struct {
 	TooLarge bool `json:"too_large"`
 }
 
-// ContactCaseMergeMode `ordinary`: the caller may change every member. `delegated`: the caller owns a member and the workspace policy lets them merge the rest. `pair`: the caller may change one end of an open pair, and may merge exactly those two members, keeping the other end and its owner, who must be a live human seat. `none`: none of these.
+// ContactCaseMergeMode `ordinary`: the caller may change every member. `delegated`: the caller owns a member and your company policy lets them merge the rest. `pair`: the caller may change one end of an open pair, and may merge exactly those two members, keeping the other end and its owner, who must be a live human seat. `none`: none of these.
 type ContactCaseMergeMode string
 
 // ContactCaseReason Why `can_merge` is false.
@@ -46209,7 +47372,7 @@ type ContactConsentGuardEntry struct {
 	// QualifyingEvent The recorded event that flipped business correspondence to allowed, when one did.
 	QualifyingEvent *ConsentQualifyingEvent `json:"qualifying_event,omitempty"`
 
-	// Reason The answer in English words — "she wrote to you on 2 May", "opt-out 12 Jul", "no consent recorded". A verdict a rep cannot explain to the contact is not usable.
+	// Reason The answer in English words — "she wrote to you on 2 May", "opt-out 12 Jul", "no consent recorded". A result a rep cannot explain to the contact is not usable.
 	Reason string `json:"reason"`
 
 	// ReasonAt When the objection behind an `objection` reason was recorded, when the record carries it.
@@ -46281,8 +47444,7 @@ type ContactEmail struct {
 // ContactEmailEmailType defines model for ContactEmail.EmailType.
 type ContactEmailEmailType string
 
-// ContactEmailInput One address on a contact, as a writer supplies it. One schema for create and update,
-// so the two cannot describe an address differently.
+// ContactEmailInput One address supplied when creating a contact.
 type ContactEmailInput struct {
 	// Email An address whose local part names a sending system (noreply@, notifications@, receipts@ and the like) is refused with 422 `email_names_no_one`: nobody answers there, so it names no contact.
 	Email     openapi_types.Email         `json:"email"`
@@ -46295,6 +47457,10 @@ type ContactEmailInput struct {
 
 // ContactEmailInputEmailType defines model for ContactEmailInput.EmailType.
 type ContactEmailInputEmailType string
+
+// ContactEmailReplacementInput Mirrors ContactEmailInput except for the state-dependent address ceiling.
+// A held legacy address may remain unchanged; a new address must fit the write limit.
+type ContactEmailReplacementInput = ContactEmailInput
 
 // ContactEmployer The account a contact works at today, by their current primary employment edge — the one `uq_rel_current_primary_employer` keeps unique per contact, so a contact has at most one.
 type ContactEmployer struct {
@@ -46372,8 +47538,11 @@ type ContactGraphEdge struct {
 	Interactions90d int    `json:"interactions_90d"`
 
 	// LastAt The newest `occurred_at` among the activities the edge counts. A client orders edges by it.
-	LastAt      *time.Time `json:"last_at,omitempty"`
-	Outbound90d *int       `json:"outbound_90d,omitempty"`
+	LastAt *time.Time `json:"last_at,omitempty"`
+
+	// LastPrecision How to read `last_at`, from the activity it names. Absent when that is null.
+	LastPrecision *OccurredPrecision `json:"last_precision,omitempty"`
+	Outbound90d   *int               `json:"outbound_90d,omitempty"`
 
 	// Receipts The actual messages behind this edge, each individually visibility-checked before it is named. Present on `direct` edges only: pooled counts are disclosable where the correspondence itself is not, so an `account` edge carries the numbers and no rows.
 	Receipts *[]ContactGraphReceipt `json:"receipts,omitempty"`
@@ -46501,7 +47670,10 @@ type ContactGraphRouteEvidence struct {
 	Inbound90d      *int       `json:"inbound_90d,omitempty"`
 	Interactions90d int        `json:"interactions_90d"`
 	LastAt          *time.Time `json:"last_at,omitempty"`
-	Outbound90d     *int       `json:"outbound_90d,omitempty"`
+
+	// LastPrecision How to read `last_at`, from the activity it names. Absent when that is null.
+	LastPrecision *OccurredPrecision `json:"last_precision,omitempty"`
+	Outbound90d   *int               `json:"outbound_90d,omitempty"`
 
 	// Sent90d Messages in the last 90 days the colleague sent to the contact as the sender (participant role `from`). Being copied does not count. Absent for a reader without activity read, and on an edge folded before the count existed. The two-way reading then falls back to `outbound_90d`, which also counts mail the colleague was copied on.
 	Sent90d *int `json:"sent_90d,omitempty" minimum:"0"`
@@ -46571,7 +47743,7 @@ type ContactMoment struct {
 	// Headline The reason in one line, written from the evidence — never a model's paraphrase of it.
 	Headline string `json:"headline"`
 
-	// MayBeDone Present when the moment is a promise we owe AND we wrote to the contact after it was
+	// MayBeDone Present when the moment is a commitment we owe AND we wrote to the contact after it was
 	// made: the card asks whether that email kept it, and never decides on its own. `Done`
 	// completes the task (`PATCH /activities/{id}` with `is_done`) or settles the claim
 	// (`POST /claims/{id}/settle` with `done`). `Not yet` dismisses this moment through
@@ -46589,8 +47761,8 @@ type ContactMoment struct {
 	// `call` dials the contact's primary phone number; a client that knows it ignores the
 	// destination. The destination is `activity_log`, so a client that predates `call` opens the
 	// log form instead of drawing a button that does nothing. The server names it only for a
-	// promise whose task was filed from a logged call, on a live contact that has a number.
-	// Writing to them then stays as the second action, and a card that asks whether the promise
+	// commitment whose task was filed from a logged call, on a live contact that has a number.
+	// Writing to them then stays as the second action, and a card that asks whether the commitment
 	// is done carries the call as a second action too.
 	RecommendedAction ContactMomentAction `json:"recommended_action"`
 
@@ -46626,8 +47798,8 @@ type ContactMomentConfidence string
 // `call` dials the contact's primary phone number; a client that knows it ignores the
 // destination. The destination is `activity_log`, so a client that predates `call` opens the
 // log form instead of drawing a button that does nothing. The server names it only for a
-// promise whose task was filed from a logged call, on a live contact that has a number.
-// Writing to them then stays as the second action, and a card that asks whether the promise
+// commitment whose task was filed from a logged call, on a live contact that has a number.
+// Writing to them then stays as the second action, and a card that asks whether the commitment
 // is done carries the call as a second action too.
 type ContactMomentAction struct {
 	BlockedReason *string `json:"blocked_reason,omitempty"`
@@ -46684,7 +47856,7 @@ type ContactMomentEvidence struct {
 	Label      string              `json:"label"`
 	ObservedAt *time.Time          `json:"observed_at,omitempty"`
 
-	// ObservedPrecision How to read `observed_at` when it is an activity's time, from the row it names. `day` means only its UTC date is known, so a reader takes no time from it. Absent with `observed_at`, and beside a promise's due date.
+	// ObservedPrecision How to read `observed_at` when it is an activity's time, from the row it names. `day` means only its UTC date is known, so a reader takes no time from it. Absent with `observed_at`, and beside a commitment's due date.
 	ObservedPrecision *OccurredPrecision `json:"observed_precision,omitempty"`
 
 	// Snippet A verbatim excerpt of the evidence, never a summary of it.
@@ -46695,14 +47867,14 @@ type ContactMomentEvidence struct {
 // ContactMomentEvidenceType defines model for ContactMomentEvidence.Type.
 type ContactMomentEvidenceType string
 
-// ContactMomentMayBeDone Present when the moment is a promise we owe AND we wrote to the contact after it was
+// ContactMomentMayBeDone Present when the moment is a commitment we owe AND we wrote to the contact after it was
 // made: the card asks whether that email kept it, and never decides on its own. `Done`
 // completes the task (`PATCH /activities/{id}` with `is_done`) or settles the claim
 // (`POST /claims/{id}/settle` with `done`). `Not yet` dismisses this moment through
 // `POST /contacts/{id}/moment/dismiss`; the email is part of its fingerprint, so a
 // later email asks again.
 type ContactMomentMayBeDone struct {
-	// EmailActivityId The newest attested outbound email to the contact sent after the promise was made.
+	// EmailActivityId The newest attested outbound email to the contact sent after the commitment was made.
 	EmailActivityId openapi_types.UUID `json:"email_activity_id"`
 	PromiseId       openapi_types.UUID `json:"promise_id"`
 
@@ -46758,6 +47930,9 @@ type ContactNetworkColleague struct {
 
 	// LastOutboundAt When this colleague last wrote to them.
 	LastOutboundAt *time.Time `json:"last_outbound_at,omitempty"`
+
+	// LastPrecision How to read `last_at`, from the activity it names. Absent when that is null.
+	LastPrecision *OccurredPrecision `json:"last_precision,omitempty"`
 
 	// Outbound90d Outbound interactions in the last 90 days this colleague was on, as sender or copied. sent_90d counts only what they sent.
 	Outbound90d *int `json:"outbound_90d,omitempty" minimum:"0"`
@@ -46838,7 +48013,7 @@ type ContactProfileField struct {
 	// CapturedBy `agent:enrich` until a human edits the field, `human:<uuid>` after; this is how the page says "corrected by you".
 	CapturedBy string `json:"captured_by"`
 
-	// ClaimKey The stable identity of this field as a claim. Pass it to `POST /ai/feedback` as `claim_path` to correct or confirm the value — keyed on WHICH field, so the verdict survives the value being re-derived.
+	// ClaimKey The stable identity of this field as a claim. Pass it to `POST /ai/feedback` as `claim_path` to correct or confirm the value — keyed on WHICH field, so the result survives the value being re-derived.
 	ClaimKey   *string  `json:"claim_key,omitempty"`
 	Confidence *float32 `json:"confidence,omitempty" maximum:"1" minimum:"0"`
 
@@ -47149,7 +48324,7 @@ type ContactStopLiftBlockedBy string
 type ContextEntityRef struct {
 	Id openapi_types.UUID `json:"id"`
 
-	// Type `user` is a workspace MEMBER, not a record — it appears only in the
+	// Type `user` is a company MEMBER, not a record — it appears only in the
 	// `who_knows` section, where the item is a colleague who interacts with the
 	// anchor contact. It carries the member's display name as `summary` and
 	// routes nowhere: a client renders it as a name, not as a link to a record.
@@ -47159,7 +48334,7 @@ type ContextEntityRef struct {
 	Type ContextEntityRefType `json:"type"`
 }
 
-// ContextEntityRefType `user` is a workspace MEMBER, not a record — it appears only in the
+// ContextEntityRefType `user` is a company MEMBER, not a record — it appears only in the
 // `who_knows` section, where the item is a colleague who interacts with the
 // anchor contact. It carries the member's display name as `summary` and
 // routes nowhere: a client renders it as a name, not as a link to a record.
@@ -47432,7 +48607,7 @@ type ControllerSend struct {
 // is final against the machine — a later run may add claims but never overwrites or
 // resurrects a corrected one while its evidence fingerprint is unchanged.
 type ConversationClaim struct {
-	// AutoKept Margince closed this promise to invite someone because a guest accepted a later meeting. `POST /claims/{id}/reopen` undoes it. `evidence` is left out when the reader may not open that meeting.
+	// AutoKept Margince closed this commitment to invite someone because a guest accepted a later meeting. `POST /claims/{id}/reopen` undoes it. `evidence` is left out when the reader may not open that meeting.
 	AutoKept *ConversationClaimAutoKept `json:"auto_kept,omitempty"`
 
 	// Body What the claim says, in the reader's language. The verbatim evidence is `source_quote`, beside it.
@@ -47446,7 +48621,7 @@ type ConversationClaim struct {
 	// Kind The eight kinds one extraction mechanism produces. They share a
 	// lifecycle — extracted → cited → correctable → dismissible — and differ only here.
 	//
-	// `commitment_ours` / `commitment_theirs` — a promise, by us or by them.
+	// `commitment_ours` / `commitment_theirs` — a commitment, by us or by them.
 	// `open_question` — an unanswered business question.
 	// `decision` — an agreed choice, historical memory unless corrected.
 	// `priority` / `objection` / `success_criterion` / `decision_process` — the
@@ -47456,10 +48631,10 @@ type ConversationClaim struct {
 	// dropped from the product.
 	Kind ConversationClaimKind `json:"kind"`
 
-	// LooksKept A guest of the name the promise to invite someone names, at the same company, accepted a later meeting this reader may open. On an open promise with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
+	// LooksKept A guest of the name the commitment to invite someone names, at the same company, accepted a later meeting this reader may open. On an open commitment with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
 	LooksKept *ConversationClaimLooksKept `json:"looks_kept,omitempty"`
 
-	// NeedsReview Contradictory evidence exists for this claim. The surface shows both sources and asks — newest-wins is not a resolution.
+	// NeedsReview This commitment does not pass the current evidence checks. Show the warning instead of presenting it as a current obligation.
 	NeedsReview bool       `json:"needs_review"`
 	OccurredAt  *time.Time `json:"occurred_at,omitempty"`
 
@@ -47476,16 +48651,16 @@ type ConversationClaim struct {
 	// Status `open`: the loop is live. `done` — kept or answered. `dismissed` — a human said it was never a claim, and it stays so the next run cannot resurrect it.
 	Status ConversationClaimStatus `json:"status"`
 
-	// TakenAt When the promise was taken over. Kept when the colleague's account is deleted.
+	// TakenAt When the commitment was taken over. Kept when the colleague's account is deleted.
 	TakenAt *time.Time `json:"taken_at,omitempty"`
 
 	// TakenByName The display name of `taken_by_user_id`, so the card can say who took it over.
 	TakenByName *string `json:"taken_by_name,omitempty"`
 
-	// TakenByUserId The colleague who took over this promise when nobody was asked to keep it. Null when nobody took it over, and after that colleague's account was deleted.
+	// TakenByUserId The colleague who took over this commitment when nobody was asked to keep it. Null when nobody took it over, and after that colleague's account was deleted.
 	TakenByUserId *openapi_types.UUID `json:"taken_by_user_id,omitempty"`
 
-	// TaskActivityId The task an extracted `commitment_ours` created, so completing either side completes both. Null for every other kind — a reminder about THEIR promise is a rep action, not an auto-task.
+	// TaskActivityId The task an extracted `commitment_ours` created, so completing either side completes both. Null for every other kind — a reminder about THEIR commitment is a rep action, not an auto-task.
 	TaskActivityId *openapi_types.UUID `json:"task_activity_id,omitempty"`
 
 	// TaskOpen True when the task `task_activity_id` names is open and this reader may see it. Set only by the contact 360 read; absent elsewhere and when the claim names no task. `next_steps` is capped, so a claim whose task is past the cap still counts as owed, and one whose task is done or hidden does not.
@@ -47495,16 +48670,16 @@ type ConversationClaim struct {
 // ConversationClaimStatus `open`: the loop is live. `done` — kept or answered. `dismissed` — a human said it was never a claim, and it stays so the next run cannot resurrect it.
 type ConversationClaimStatus string
 
-// ConversationClaimAutoKept Margince closed this promise to invite someone because a guest accepted a later meeting. `POST /claims/{id}/reopen` undoes it. `evidence` is left out when the reader may not open that meeting.
+// ConversationClaimAutoKept Margince closed this commitment to invite someone because a guest accepted a later meeting. `POST /claims/{id}/reopen` undoes it. `evidence` is left out when the reader may not open that meeting.
 type ConversationClaimAutoKept struct {
-	// Evidence A guest of the name the promise to invite someone names, at the same company, accepted a later meeting this reader may open. On an open promise with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
+	// Evidence A guest of the name the commitment to invite someone names, at the same company, accepted a later meeting this reader may open. On an open commitment with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
 	Evidence *ConversationClaimLooksKept `json:"evidence,omitempty"`
 }
 
 // ConversationClaimKind The eight kinds one extraction mechanism produces. They share a
 // lifecycle — extracted → cited → correctable → dismissible — and differ only here.
 //
-// `commitment_ours` / `commitment_theirs` — a promise, by us or by them.
+// `commitment_ours` / `commitment_theirs` — a commitment, by us or by them.
 // `open_question` — an unanswered business question.
 // `decision` — an agreed choice, historical memory unless corrected.
 // `priority` / `objection` / `success_criterion` / `decision_process` — the
@@ -47514,7 +48689,7 @@ type ConversationClaimAutoKept struct {
 // dropped from the product.
 type ConversationClaimKind string
 
-// ConversationClaimLooksKept A guest of the name the promise to invite someone names, at the same company, accepted a later meeting this reader may open. On an open promise with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
+// ConversationClaimLooksKept A guest of the name the commitment to invite someone names, at the same company, accepted a later meeting this reader may open. On an open commitment with no responsible seat this is a hint and nothing is settled; the reader decides through the settle verb. On `auto_kept` it is the evidence Margince closed on.
 type ConversationClaimLooksKept struct {
 	GuestName string             `json:"guest_name"`
 	MeetingAt time.Time          `json:"meeting_at"`
@@ -47549,7 +48724,7 @@ type ConversationMemoryEntry struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy *WrittenBy `json:"generated_by,omitempty"`
@@ -47621,7 +48796,7 @@ type CreateAcquisitionSourceRequest struct {
 	SortOrder *int    `json:"sort_order,omitempty"`
 }
 
-// CreateActivityRequest The workspace's active activity custom fields travel as extra top-level `cf_` keys. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the activity's kind returns `422 field_not_valid_for_kind`.
+// CreateActivityRequest The company's active activity custom fields travel as extra top-level `cf_` keys. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the activity's kind returns `422 field_not_valid_for_kind`.
 type CreateActivityRequest struct {
 	// AiAssisted True when an AI model rewrote the subject or body the caller sends, as Polish wording (`POST /rewrites`) does. The activity then reads `ai_assisted`. Needs `ai_assisted_on`. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`. Absent means false.
 	AiAssisted *bool `json:"ai_assisted,omitempty"`
@@ -47630,7 +48805,7 @@ type CreateActivityRequest struct {
 	AiAssistedOn *ActivityLink       `json:"ai_assisted_on,omitempty"`
 	AssigneeId   *openapi_types.UUID `json:"assignee_id,omitempty"`
 
-	// AttendeeUserIds Meeting or call only: the colleagues who attended besides the caller. Each one is recorded as a participant, so the meeting counts toward their relationship with every linked contact, the same as a meeting captured from a calendar. Any other kind returns `422 code: field_not_valid_for_kind`. An id that is not an active member of this workspace returns `422 code: not_a_colleague`, and more than 25 ids return `422 code: too_many_attendees`.
+	// AttendeeUserIds Meeting or call only: the colleagues who attended besides the caller. Each one is recorded as a participant, so the meeting counts toward their relationship with every linked contact, the same as a meeting captured from a calendar. Any other kind returns `422 code: field_not_valid_for_kind`. An id that is not an active member of your company returns `422 code: not_a_colleague`, and more than 25 ids return `422 code: too_many_attendees`.
 	AttendeeUserIds *[]openapi_types.UUID `json:"attendee_user_ids,omitempty"`
 	Body            *string               `json:"body,omitempty"`
 
@@ -47695,7 +48870,7 @@ type CreateActivityRequest struct {
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
 
-	// RecordsMeetingId A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting that no longer owes its outcome is refused with 422 on `records_meeting_id`. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
+	// RecordsMeetingId A meeting transcript only (`source_system: transcript`), without `source_activity_id`. The open or held meeting this transcript records. In the same transaction the meeting is marked held and gains the transcript's deal, project and lead links for each kind it has none of. The transcript takes the meeting's time and its deal, project and lead links, keeps no outcome of its own, and names the meeting in `source_activity_id`, so held counts count the meeting once. A meeting that is archived, missing or hidden from the caller answers 404. A live meeting marked canceled or no-show is refused with 422 on `records_meeting_id`. A held meeting keeps its existing outcome. A meeting the caller may read but not change answers 403. Its subject and notes stay as they are.
 	RecordsMeetingId *openapi_types.UUID `json:"records_meeting_id,omitempty"`
 
 	// RemindAt Task only. When the reminder comes due. From that instant, for up to 30 days, the task leads its assignee's own Worklist with the reason `reminder_due`, and `GET /v1/activities?reminder_due=true` lists it for them. Nobody else is reminded, and a task with no assignee reminds nobody. Moving `due_at` on a task whose reminder has passed clears this field, unless the same patch names it.
@@ -47712,7 +48887,9 @@ type CreateActivityRequest struct {
 
 	// SenderContactId Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from us. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
 	SenderContactId *openapi_types.UUID `json:"sender_contact_id,omitempty"`
-	Source          string              `json:"source"`
+
+	// Source The channel this activity arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the activity's id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.
+	Source string `json:"source"`
 
 	// SourceActivityId For a task, the conversation or note it follows from. The caller and assignee need access to that source. The task preserves its audience and inherits its visible links when no links are supplied. For a logged note, call or meeting, the task whose outcome is being recorded; a meeting transcript naming one needs `meeting_status`. This reference alone does not complete that task or accept a request.
 	SourceActivityId *openapi_types.UUID `json:"source_activity_id,omitempty"`
@@ -47766,7 +48943,7 @@ type CreateActivityReviewTemplateRequestOutcome string
 // CreateAutomationRequest defines model for CreateAutomationRequest.
 type CreateAutomationRequest struct {
 	Key    string                 `json:"key"`
-	Name   string                 `json:"name"`
+	Name   string                 `json:"name" singleline:"true"`
 	Params map[string]interface{} `json:"params"`
 }
 
@@ -47791,7 +48968,7 @@ type CreateCaptureExclusionRequest struct {
 
 	// Kind What the rule names. `address` and `domain` match the parties a message names; `container` matches where the provider FILED it — a Gmail label, a Graph folder, an IMAP mailbox.
 	// A container value is `<provider>:<id>`, where the id is the provider's own token and is stored exactly as given: `gmail:Label_12` (a system label is its name, `gmail:CATEGORY_PROMOTIONS`), `graph:<folderId>`, `imap:INBOX/Family`. Qualified because an id means nothing without the namespace it belongs to, and unfolded because a Graph folder id is base64url and an IMAP mailbox name is case-sensitive — folding either would merge two containers into one rule.
-	// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a workspace rule would bind every colleague's connection to a place that does not exist there.
+	// A container rule is `user` scope only: the list belongs to the mailbox's owner, and a company rule would bind every colleague's connection to a place that does not exist there.
 	Kind CaptureExclusionKind `json:"kind"`
 
 	// Scope Whose rule it is — the installation's, or the caller's own for the mailbox they connected.
@@ -47932,6 +49109,9 @@ type CreateContactRequest struct {
 	OwnerId     *openapi_types.UUID  `json:"owner_id,omitempty"`
 	Phones      *[]ContactPhoneInput `json:"phones,omitempty"`
 
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
+
 	// Social Links by platform. Only github, linkedin and twitter are taken; any other key is refused with 422 `social_platform_unknown`. linkedin takes only a LinkedIn profile link (https://www.linkedin.com/in/<name>).
 	Social *map[string]interface{} `json:"social,omitempty"`
 
@@ -47969,7 +49149,7 @@ type CreateContractRequest struct {
 	RenewalOn            *openapi_types.Date              `json:"renewal_on,omitempty"`
 	SignedOn             *openapi_types.Date              `json:"signed_on,omitempty"`
 	StartsOn             *openapi_types.Date              `json:"starts_on,omitempty"`
-	Title                string                           `json:"title"`
+	Title                string                           `json:"title" singleline:"true"`
 	ValueBasis           *CreateContractRequestValueBasis `json:"value_basis,omitempty"`
 	ValueMinor           *int64                           `json:"value_minor,omitempty"`
 	AdditionalProperties map[string]interface{}           `json:"-"`
@@ -47991,6 +49171,9 @@ type CreateCustomFieldRequest struct {
 	Label         string                                   `json:"label"`
 	Object        CreateCustomFieldRequestObject           `json:"object"`
 	Options       *[]string                                `json:"options,omitempty"`
+
+	// PipelineIds The pipelines the field applies to. Only a deal field may name any; omitted or empty means every pipeline. An id that is not a live pipeline, or ids on another object's field, is refused with a 422.
+	PipelineIds *[]openapi_types.UUID `json:"pipeline_ids,omitempty"`
 
 	// ShowInCreate Whether the field is offered in create dialogs. Omitted means true. An import that keeps provenance from a previous system creates its field with this off.
 	ShowInCreate *bool                        `json:"show_in_create,omitempty"`
@@ -48104,7 +49287,7 @@ type CreateDealRoomRequest struct {
 
 	// StewardUserId Defaults to the deal's owner when omitted.
 	StewardUserId  *openapi_types.UUID `json:"steward_user_id,omitempty"`
-	Title          string              `json:"title"`
+	Title          string              `json:"title" singleline:"true"`
 	WelcomeMessage *string             `json:"welcome_message,omitempty"`
 }
 
@@ -48160,6 +49343,16 @@ type CreateImportRunRequest struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -48322,6 +49515,9 @@ type CreateLeadRequest struct {
 	ProductId *openapi_types.UUID `json:"product_id,omitempty"`
 	ProjectId *openapi_types.UUID `json:"project_id,omitempty"`
 
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
+
 	// Source The channel this lead arrived by. Optional: the server writes `manual` when none is sent, and an integration sends `api`. The other system and the lead's id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`. Never scored; send `origin` for where the lead came from.
 	Source *string `json:"source,omitempty"`
 
@@ -48384,7 +49580,7 @@ type CreateListRequest struct {
 	// EntityType A record type a filter may be built over: one of core's five, or `ext:<unit>:<kind>` for a kind an extension declared. A kind no installed extension declares answers 404 on the vocabulary and 422 on a preview.
 	EntityType FilterResource             `json:"entity_type"`
 	ListType   *CreateListRequestListType `json:"list_type,omitempty"`
-	Name       string                     `json:"name"`
+	Name       string                     `json:"name" singleline:"true"`
 	Purpose    *string                    `json:"purpose,omitempty"`
 	Sharing    *CreateListRequestSharing  `json:"sharing,omitempty"`
 	StewardId  *openapi_types.UUID        `json:"steward_id,omitempty"`
@@ -48428,7 +49624,7 @@ type CreateOfferRequest struct {
 	// Source The channel this record arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the record's id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.
 	Source string `json:"source"`
 
-	// TemplateId Optional offer_template to render with; unset falls back to the workspace's default template for the offer's locale.
+	// TemplateId Optional offer_template to render with; unset falls back to your company's default template for the offer's locale.
 	TemplateId *openapi_types.UUID `json:"template_id,omitempty"`
 	TermsText  *string             `json:"terms_text,omitempty"`
 	ValidUntil *openapi_types.Date `json:"valid_until,omitempty"`
@@ -48489,7 +49685,7 @@ type CreatePartnerStageRequest struct {
 // CreatePipelineRequest defines model for CreatePipelineRequest.
 type CreatePipelineRequest struct {
 	IsDefault *bool  `json:"is_default,omitempty"`
-	Name      string `json:"name"`
+	Name      string `json:"name" singleline:"true"`
 	Position  *int   `json:"position,omitempty"`
 
 	// Stages Optional initial stages.
@@ -48719,12 +49915,14 @@ type CreateRoleRequest struct {
 	CopyFrom string `json:"copy_from"`
 
 	// Name The new role's name. Unique among live roles, ignoring case.
-	Name string `json:"name"`
+	Name string `json:"name" singleline:"true"`
 }
 
 // CreateSavedViewRequest defines model for CreateSavedViewRequest.
 type CreateSavedViewRequest struct {
-	Name  string                 `json:"name" singleline:"true"`
+	Name string `json:"name" singleline:"true"`
+
+	// Query At most 65536 bytes as JSON; a larger one is 422 `too_large` on `query`.
 	Query map[string]interface{} `json:"query"`
 
 	// Resource The list a saved view is over: one of core's lists, or `ext:<unit>:<kind>` for a kind an extension declared. One schema for the record, the create body and the list filter, so the three cannot drift.
@@ -48781,7 +49979,7 @@ type CreateStageExitCriterionRequest struct {
 
 // CreateStageRequest defines model for CreateStageRequest.
 type CreateStageRequest struct {
-	Name string `json:"name"`
+	Name string `json:"name" singleline:"true"`
 
 	// NameTranslations An admin-named label in further UI languages, keyed by language. A reader whose UI
 	// language has an entry sees it; any other reader sees the stored label. On a write the
@@ -48835,7 +50033,9 @@ type CreateTaskRequest struct {
 
 	// RequestActivityId Accept this inbound request for the authenticated human, with activity read and create authority. Task only; agents cannot accept and assignee_id must name the caller when provided. The server verifies source access and copies its links instead of caller-supplied links. Subject and body are honored on creation. Retries return the same personal reminder without changing it. Explicit acceptance can restore an archived unfinished reminder with update authority. Completion settles the source request; automatic reconciliation never restores a reminder.
 	RequestActivityId *openapi_types.UUID `json:"request_activity_id,omitempty"`
-	Source            string              `json:"source"`
+
+	// Source The channel this task arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. Any other value is 422 `invalid_source`.
+	Source string `json:"source"`
 
 	// SourceActivityId The non-task activity this task follows from, including email and messages. The caller and assignee need access to the source content. The task preserves its audience and inherits its visible links when no links are supplied. This reference does not accept or settle a request.
 	SourceActivityId *openapi_types.UUID `json:"source_activity_id,omitempty"`
@@ -48852,7 +50052,7 @@ type CreateTaskRequestLinksEntityType string
 
 // CreateTeamRequest defines model for CreateTeamRequest.
 type CreateTeamRequest struct {
-	Name string `json:"name"`
+	Name string `json:"name" singleline:"true"`
 }
 
 // CreateVoiceBuildRequest defines model for CreateVoiceBuildRequest.
@@ -48871,16 +50071,19 @@ type CreateVoiceProfileRequest struct {
 // CreateWebFormRequest defines model for CreateWebFormRequest.
 type CreateWebFormRequest struct {
 	// AllowedOrigins Required, and only allowed, for a `browser` form.
-	AllowedOrigins       *[]string           `json:"allowed_origins,omitempty"`
-	ConsentPolicyVersion *string             `json:"consent_policy_version,omitempty"`
-	ConsentRequired      *bool               `json:"consent_required,omitempty"`
-	ConsentWording       *string             `json:"consent_wording,omitempty"`
-	FieldMap             *map[string]string  `json:"field_map,omitempty"`
-	LeadOrigin           *string             `json:"lead_origin,omitempty"`
-	Name                 string              `json:"name"`
-	OwnerId              *openapi_types.UUID `json:"owner_id,omitempty"`
-	PrivacyNotice        *string             `json:"privacy_notice,omitempty"`
-	PrivacyNoticeUrl     *string             `json:"privacy_notice_url,omitempty"`
+	AllowedOrigins       *[]string          `json:"allowed_origins,omitempty"`
+	ConsentPolicyVersion *string            `json:"consent_policy_version,omitempty"`
+	ConsentRequired      *bool              `json:"consent_required,omitempty"`
+	ConsentWording       *string            `json:"consent_wording,omitempty"`
+	FieldMap             *map[string]string `json:"field_map,omitempty"`
+	LeadOrigin           *string            `json:"lead_origin,omitempty"`
+	Name                 string             `json:"name" singleline:"true"`
+
+	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
+	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
+	OwnerId          *openapi_types.UUID `json:"owner_id,omitempty"`
+	PrivacyNotice    *string             `json:"privacy_notice,omitempty"`
+	PrivacyNoticeUrl *string             `json:"privacy_notice_url,omitempty"`
 
 	// ProductId The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.
 	ProductId   *openapi_types.UUID `json:"product_id,omitempty"`
@@ -48916,6 +50119,21 @@ type CreateWebhookSubscriptionRequest struct {
 	TargetUrl string `json:"target_url"`
 }
 
+// CreateWhatsAppConnectionRequest defines model for CreateWhatsAppConnectionRequest.
+type CreateWhatsAppConnectionRequest struct {
+	// AccessToken The system-user access token for the WhatsApp Business Account. Sealed into the credential store on arrival and never echoed back.
+	AccessToken string `json:"accessToken"`
+
+	// AppSecret The Meta app's secret, which signs each webhook delivery. Sealed into the credential store on arrival and never echoed back.
+	AppSecret          string `json:"appSecret"`
+	DisplayPhoneNumber string `json:"displayPhoneNumber"`
+	PhoneNumberId      string `json:"phoneNumberId"`
+
+	// ReaderTeamId The team that reads the number's messages. The number's seat starts `held`: only this team reads them until an admin shares them.
+	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
+	WabaId       string             `json:"wabaId"`
+}
+
 // CreateWorkspaceEmailDomainRequest defines model for CreateWorkspaceEmailDomainRequest.
 type CreateWorkspaceEmailDomainRequest struct {
 	// Domain A bare domain: no scheme and no path. A leading `@` is accepted and stripped,
@@ -48929,7 +50147,28 @@ type CreateWorkspaceEmailDomainRequest struct {
 	Domain string `json:"domain"`
 }
 
-// CustomField A workspace-defined runtime field on an existing core object. Mirrors the
+// CreateZaloOAConnectionRequest defines model for CreateZaloOAConnectionRequest.
+type CreateZaloOAConnectionRequest struct {
+	// AccessToken The Official Account's access token. Sealed into the credential store on arrival and never echoed back.
+	AccessToken string `json:"accessToken"`
+	AppId       string `json:"appId"`
+
+	// AppSecret The Zalo app's secret key, used to renew the tokens. Sealed into the credential store on arrival and never echoed back.
+	AppSecret   string `json:"appSecret"`
+	DisplayName string `json:"displayName"`
+	OaId        string `json:"oaId"`
+
+	// OaSecretKey The OA secret key that signs each webhook event. Sealed into the credential store on arrival and never echoed back.
+	OaSecretKey string `json:"oaSecretKey"`
+
+	// ReaderTeamId The team that reads the account's messages. The account's seat starts `held`: only this team reads them until an admin shares them.
+	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
+
+	// RefreshToken The Official Account's refresh token. It is single use; the renewal job replaces it. Sealed into the credential store on arrival and never echoed back.
+	RefreshToken string `json:"refreshToken"`
+}
+
+// CustomField A company-defined runtime field on an existing core object. Mirrors the
 // `custom_field` catalog table — the system-of-record for every runtime-added
 // column (CUSTOM-FIELDS-SCHEMA-1). `column_name` is the physical `cf_`-prefixed
 // identifier, stable across rename; `status=retired` hides the field from the API
@@ -48941,7 +50180,8 @@ type CustomField struct {
 	// ActivityKinds The activity kinds an activity field applies to; null means every kind, and every other object's field is null. A logged or edited activity of another kind refuses a value for the field with `422 field_not_valid_for_kind`. A value stored before the field was narrowed stays readable, and sending null clears it.
 	ActivityKinds *[]CustomFieldActivityKinds `json:"activity_kinds,omitempty"`
 
-	// ArchivedAt Base envelope field; stays null even when `status=retired`, because retiring is a status flip rather than an archive.
+	// ArchivedAt Never set; always null. A field is retired through `status`, never archived. Kept so existing clients keep compiling.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
 	// ColumnName Server-derived, `cf_`-prefixed, slug-derived physical column identifier: never client-supplied, immutable once live, stable across rename.
@@ -48973,6 +50213,9 @@ type CustomField struct {
 
 	// Options Allowed picklist values; present (non-empty) when `type=picklist`, null otherwise.
 	Options *[]string `json:"options,omitempty"`
+
+	// PipelineIds The pipelines a deal field applies to; null means every pipeline, and every other object's field is null. A created or edited deal of another pipeline refuses a value for the field with `422 field_not_valid_for_pipeline`. A pipeline that is archived matches nothing. A value stored before the field was narrowed, or on a deal that moved pipeline, stays stored and readable, and sending null clears it.
+	PipelineIds *[]openapi_types.UUID `json:"pipeline_ids,omitempty"`
 
 	// RecordsChanged Only on the answer to `updateCustomFieldOptions`: how many records held a choice the edit removed and had it cleared.
 	RecordsChanged *int `json:"records_changed,omitempty" minimum:"0"`
@@ -49049,6 +50292,13 @@ type CustomFieldLiveLists struct {
 	UnseenCount int `json:"unseen_count"`
 }
 
+// CustomerPaymentAgedGroup defines model for CustomerPaymentAgedGroup.
+type CustomerPaymentAgedGroup struct {
+	Customers    []CustomerPaymentCustomer `json:"customers"`
+	InvoiceCount int                       `json:"invoice_count" minimum:"0"`
+	Totals       []CustomerPaymentTotal    `json:"totals"`
+}
+
 // CustomerPaymentCustomer defines model for CustomerPaymentCustomer.
 type CustomerPaymentCustomer struct {
 	AmountMinor  int64              `json:"amount_minor"`
@@ -49067,8 +50317,11 @@ type CustomerPaymentInvoice struct {
 	DaysOverdue int                `json:"days_overdue" minimum:"1"`
 	DueAt       openapi_types.Date `json:"due_at"`
 	InvoiceId   openapi_types.UUID `json:"invoice_id"`
-	Number      *string            `json:"number,omitempty"`
-	OpenMinor   int64              `json:"open_minor"`
+
+	// LongOverdue Whether this invoice belongs to the installation's Long overdue group.
+	LongOverdue *bool   `json:"long_overdue,omitempty"`
+	Number      *string `json:"number,omitempty"`
+	OpenMinor   int64   `json:"open_minor"`
 }
 
 // CustomerPaymentTotal defines model for CustomerPaymentTotal.
@@ -49083,15 +50336,17 @@ type CustomerPayments struct {
 	AccessScope  string `json:"access_scope"`
 	CompanyCount int    `json:"company_count" minimum:"0"`
 
-	// Customers Up to three company and currency groups, oldest overdue invoice first.
+	// Customers Up to three company and currency groups of actionable invoices, recently overdue first and then larger amounts within each currency.
 	Customers    []CustomerPaymentCustomer `json:"customers"`
 	Data         []CustomerPaymentInvoice  `json:"data"`
 	InvoiceCount int                       `json:"invoice_count" minimum:"0"`
 	LastSyncedAt *time.Time                `json:"last_synced_at,omitempty"`
 
 	// LinkedCompanies Readable, live linked companies eligible for the payment overview.
-	LinkedCompanies int      `json:"linked_companies" minimum:"0"`
-	Page            PageInfo `json:"page"`
+	LinkedCompanies int                       `json:"linked_companies" minimum:"0"`
+	LongOverdue     *CustomerPaymentAgedGroup `json:"long_overdue,omitempty"`
+	LongOverdueDays *int                      `json:"long_overdue_days,omitempty" maximum:"3650" minimum:"1"`
+	Page            PageInfo                  `json:"page"`
 
 	// Provider The accounting source's key. Show `provider_name` to a reader.
 	Provider *string `json:"provider,omitempty"`
@@ -49366,7 +50621,10 @@ type Deal struct {
 	// LastActivityAt The newest `occurred_at` at or before now of an activity filed under the deal, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. Drives the deterministic stalled flag. A message limited to its participants counts by its date alone, so a deal worked through private mail does not read as stalled. The deal timeline already lists such a message to every reader of the deal with its time, so its date reveals nothing new; its text and sender stay with its audience, a message limited to a chosen audience does not count, and no contact or company date moves for it.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
-	// LastEmail The newest email on this deal that the whole workspace may see — what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: workspace-audience rows only, and never the product's own system writing — a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its quiet days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
+	// LastEmail The newest email on this deal that the whole company may see — what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing — a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
 	LastEmail *DealLastEmail `json:"last_email,omitempty"`
 
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
@@ -49414,7 +50672,7 @@ type Deal struct {
 	// StageWinProbability The probability of the deal's current stage, so a client can show it beside a probability set on the deal.
 	StageWinProbability *int `json:"stage_win_probability,omitempty" maximum:"100" minimum:"0"`
 
-	// Stalled Derived — no activity past the threshold (absolute duration). A booked workspace-audience meeting ahead keeps the deal off stalled until it starts or is called off.
+	// Stalled Derived — no activity past the threshold (absolute duration). A booked company-audience meeting ahead keeps the deal off stalled until it starts or is called off.
 	Stalled   *bool      `json:"stalled,omitempty"`
 	Status    DealStatus `json:"status"`
 	Tags      *[]RowTag  `json:"tags,omitempty"`
@@ -49545,7 +50803,10 @@ type DealAdvanced struct {
 	// LastActivityAt The newest `occurred_at` at or before now of an activity filed under the deal, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. Drives the deterministic stalled flag. A message limited to its participants counts by its date alone, so a deal worked through private mail does not read as stalled. The deal timeline already lists such a message to every reader of the deal with its time, so its date reveals nothing new; its text and sender stay with its audience, a message limited to a chosen audience does not count, and no contact or company date moves for it.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
-	// LastEmail The newest email on this deal that the whole workspace may see — what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: workspace-audience rows only, and never the product's own system writing — a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its quiet days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
+	// LastEmail The newest email on this deal that the whole company may see — what a board card states as "last mail, N days ago" beside the deal, so a rep reads the silence without opening every card. Null on a deal nobody has mailed about. Counts what `last_activity_at` counts, narrowed to mail: company-audience rows only, and never the product's own system writing — a message limited to its participants must not move a date every colleague reads, and a mail the installation sent itself is not the buyer engaging. The rows a reader may discover through `GET /activities` can therefore be newer than this instant.
 	LastEmail *DealLastEmail `json:"last_email,omitempty"`
 
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
@@ -49594,7 +50855,7 @@ type DealAdvanced struct {
 	// StageWinProbability The probability of the deal's current stage, so a client can show it beside a probability set on the deal.
 	StageWinProbability *int `json:"stage_win_probability,omitempty" maximum:"100" minimum:"0"`
 
-	// Stalled Derived — no activity past the threshold (absolute duration). A booked workspace-audience meeting ahead keeps the deal off stalled until it starts or is called off.
+	// Stalled Derived — no activity past the threshold (absolute duration). A booked company-audience meeting ahead keeps the deal off stalled until it starts or is called off.
 	Stalled   *bool              `json:"stalled,omitempty"`
 	Status    DealAdvancedStatus `json:"status"`
 	Tags      *[]RowTag          `json:"tags,omitempty"`
@@ -49722,7 +50983,7 @@ type DealCommitment struct {
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
 
-	// Overdue True once the whole due day is over in the installation's timezone. A promise due today, or with no due day, is not overdue.
+	// Overdue True once the whole due day is over in the installation's timezone. A commitment due today, or with no due day, is not overdue.
 	Overdue bool `json:"overdue"`
 
 	// SourceActivityId The captured activity it was read from.
@@ -49926,7 +51187,7 @@ type DealFollowUpDrafts struct {
 	Segment string              `json:"segment"`
 }
 
-// DealLastEmail The newest workspace-visible email on a deal, as `Deal.last_email` carries it.
+// DealLastEmail The newest company-visible email on a deal, as `Deal.last_email` carries it.
 type DealLastEmail struct {
 	// Direction Which way the mail went. Null on a logged email that named no direction, which is a fact about how it was captured rather than about the exchange.
 	Direction  *DealLastEmailDirection `json:"direction"`
@@ -50170,7 +51431,7 @@ type DealRevisionRequest struct {
 type DealRoleProposalResult struct {
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -50284,7 +51545,7 @@ type DealRoomBrief struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy               `json:"generated_by"`
@@ -50429,6 +51690,7 @@ type DealRoomInvitationIssued struct {
 
 // DealRoomLinkRequest defines model for DealRoomLinkRequest.
 type DealRoomLinkRequest struct {
+	// Email Looks up an existing participant; stored addresses past the current write limit are accepted.
 	Email openapi_types.Email `json:"email"`
 }
 
@@ -50591,7 +51853,8 @@ type DealRoomThread struct {
 	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
 	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
 	// (ErrVersionSkew) so the client re-reads before retrying.
-	Version *RowVersion `json:"version,omitempty" minimum:"1"`
+	Version        *RowVersion `json:"version,omitempty" minimum:"1"`
+	VisibleToBuyer bool        `json:"visible_to_buyer"`
 }
 
 // DealRoomThreadListResponse defines model for DealRoomThreadListResponse.
@@ -50627,7 +51890,7 @@ type DealStatusCard struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -51007,7 +52270,7 @@ type DeclineActivityDealRequest struct {
 type DedupeCandidate struct {
 	// CanDecide Whether THIS caller could dismiss the pair or undo a decision on it.
 	// That needs write authority over BOTH ends: dismissing suppresses both
-	// records as duplicates for the whole workspace. Whether the caller may
+	// records as duplicates for the whole company. Whether the caller may
 	// merge the pair is `can_merge`.
 	//
 	// The pair is LISTED either way, because the contact who can see a
@@ -51281,10 +52544,16 @@ type DispactAppManifestSecurity struct {
 // DispactChannelEvent One signed notice from Dispact, or its URL check. A notice names the channel and the newest message sequence, and never carries message text.
 type DispactChannelEvent struct {
 	// Challenge The value a URL check expects back.
-	Challenge   *string `json:"challenge,omitempty"`
+	Challenge *string `json:"challenge,omitempty"`
+
+	// ChannelId Immutable channel identity when supported by the source.
+	ChannelId   *string `json:"channel_id,omitempty"`
 	ChannelSlug *string `json:"channel_slug,omitempty"`
 	EventId     *string `json:"event_id,omitempty"`
 	MessageId   *string `json:"message_id,omitempty"`
+
+	// RootMessageId Immutable conversation root identity when supported by the source.
+	RootMessageId *string `json:"root_message_id,omitempty"`
 
 	// Seq The highest message sequence of the burst. Margince reads the history itself and uses the notice only as a signal.
 	Seq *int `json:"seq,omitempty"`
@@ -51332,7 +52601,7 @@ type DomainQuestion struct {
 	EffectiveUrl  *string                `json:"effective_url,omitempty"`
 	EvidenceAt    *time.Time             `json:"evidence_at,omitempty"`
 
-	// Note The site triage's own sentence on a `vendor_verdict` question, in the workspace language.
+	// Note The site triage's own sentence on a `vendor_verdict` question, in your company language.
 	Note          *string   `json:"note,omitempty"`
 	ReasonCode    string    `json:"reason_code"`
 	RedirectChain *[]string `json:"redirect_chain,omitempty"`
@@ -51358,7 +52627,7 @@ type DomainQuestionContext struct {
 	HiddenSenders bool `json:"hidden_senders"`
 
 	// LinkedContactCount How many contacts the reader may see that confirming a company would employ there: every
-	// live contact with an address on the domain, less workspace seats and anyone who already
+	// live contact with an address on the domain, less company seats and anyone who already
 	// holds a primary employment. Those keep the employer they have.
 	LinkedContactCount int `json:"linked_contact_count" minimum:"0"`
 
@@ -51410,6 +52679,9 @@ type DormancyReading struct {
 
 	// LastActivityAt The account's stored last activity the rung is counted from. Null when it has none.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
+
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
 	// NoActivity True when the account has no activity recorded at all, which is why it reads as `stale`.
 	NoActivity bool `json:"no_activity"`
@@ -51695,6 +52967,11 @@ type EmailCalendarInvitationResponse string
 // the bot, or because the credential was rejected rendered exactly like one the provider
 // confirmed. The rep was told their message went.
 type EmailDelivery struct {
+	// CanSendAgain True when the reader may send this bounced message again to a corrected address,
+	// by the same rule as the Worklist bounce row's `send_again`. Only the sender's own
+	// message that bounced hard qualifies, once, and not one an agent wrote.
+	CanSendAgain *bool `json:"can_send_again,omitempty"`
+
 	// DeliveredAt When the provider accepted it. Null unless the state is `sent`.
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
 
@@ -51785,7 +53062,7 @@ type EmailParty struct {
 	ContactId   *openapi_types.UUID `json:"contact_id,omitempty"`
 	DisplayName *string             `json:"display_name,omitempty"`
 
-	// UserId Set when the address belongs to a seat in this workspace.
+	// UserId Set when the address belongs to a seat in your company.
 	UserId *openapi_types.UUID `json:"user_id,omitempty"`
 }
 
@@ -51898,7 +53175,7 @@ type EmailSignOff struct {
 
 	// Kind `signature`: the caller's own, from Settings. `closing`: the caller has written
 	// none, so the send closes with a plain greeting and their name when available.
-	// `template`: the workspace's template, filled in with the caller's values. `none`:
+	// `template`: your company's template, filled in with the caller's values. `none`:
 	// this send appends nothing.
 	Kind EmailSignOffKind `json:"kind"`
 
@@ -51909,7 +53186,7 @@ type EmailSignOff struct {
 
 // EmailSignOffKind `signature`: the caller's own, from Settings. `closing`: the caller has written
 // none, so the send closes with a plain greeting and their name when available.
-// `template`: the workspace's template, filled in with the caller's values. `none`:
+// `template`: your company's template, filled in with the caller's values. `none`:
 // this send appends nothing.
 type EmailSignOffKind string
 
@@ -51937,16 +53214,16 @@ type EmailSignature struct {
 	// expanding placeholders. Empty sanitized content uses the usual fallback.
 	Html string `json:"html"`
 
-	// Phone The member's phone number, filled into the workspace template's `{phone}`.
+	// Phone The member's phone number, filled into your company template's `{phone}`.
 	Phone string `json:"phone"`
 
 	// TemplateActive The member's mail has a signature template: their legal entity's own, or else the
-	// workspace's. Every send this member makes then signs with that template, filled in
+	// company's. Every send this member makes then signs with that template, filled in
 	// with their name, title and phone, instead of `body`, unless effective personal `html` is set.
 	// An agent's send carries no sign-off.
 	TemplateActive bool `json:"template_active"`
 
-	// Title The member's title, filled into the workspace template's `{title}`.
+	// Title The member's title, filled into your company template's `{title}`.
 	Title     string     `json:"title"`
 	UpdatedAt *time.Time `json:"updated_at,omitempty"`
 }
@@ -51963,7 +53240,7 @@ type EmailSignatureDraft struct {
 	// Phone The caller's phone as edited.
 	Phone *string `json:"phone,omitempty"`
 
-	// Template The workspace template as edited. Empty previews a workspace with none.
+	// Template The company template as edited. Empty previews a company with none.
 	Template *string `json:"template,omitempty"`
 
 	// Title The caller's title as edited.
@@ -51976,7 +53253,7 @@ type EmailSignatureTemplate struct {
 	// shows each as read-only. Empty when nothing is locked. A write ignores it.
 	Locks *SettingLocks `json:"locks,omitempty"`
 
-	// Template The workspace's signature layout as HTML, with the placeholders `{name}`, `{title}`,
+	// Template The company's signature layout as HTML, with the placeholders `{name}`, `{title}`,
 	// `{phone}`, `{logo}` and `{imprint}`. `{logo}` embeds the logo of the legal entity the
 	// sender works for, sized for mail, in the message itself; the default entity's logo is
 	// the company's own, and an entity with no logo shows none. `{imprint}` is that entity's
@@ -52167,7 +53444,7 @@ type EmbedReindexStatus struct {
 	// EntitiesPending Fleet-wide count of live entities lacking a current-identity embedding row.
 	EntitiesPending int `json:"entities_pending"`
 
-	// PopulatedIdentity The identity the last reindex run was RELEASED under (embed_store_binding.populated_identity) — a run releases when no workspace of it has an outcome left to reach, exhausted attempts included, so this is not a claim that every workspace was re-embedded under it. entities_pending is what tells you the difference.
+	// PopulatedIdentity The identity the last reindex run was RELEASED under (embed_store_binding.populated_identity) — a run releases when no company of it has an outcome left to reach, exhausted attempts included, so this is not a claim that all records in each company were re-embedded under it. entities_pending is what tells you the difference.
 	PopulatedIdentity string `json:"populated_identity"`
 
 	// ReindexNeeded Derived fresh on every read (never a stored flag): true when configured_identity != populated_identity, or entities_pending > 0.
@@ -52619,11 +53896,12 @@ type FieldHistoryListResponse struct {
 
 // FileChannelMessageRequest defines model for FileChannelMessageRequest.
 type FileChannelMessageRequest struct {
-	// Message The message in the record's channel: its sequence number, `#slug:seq`, the chat's
-	// `<m:#slug:seq|…>` mention, or its link. A message in another channel is not found.
+	// Message A native message ID or link in the record's linked channel. Dispact also accepts
+	// a sequence number, `#slug:seq`, or `<m:#slug:seq|…>` mention. A message in another
+	// channel or outside a linked thread is not found.
 	Message string `json:"message"`
 
-	// Thread True files the message and the replies in its thread that follow it.
+	// Thread True files the complete available thread containing the selected message.
 	Thread *bool `json:"thread,omitempty"`
 }
 
@@ -52804,7 +54082,7 @@ type FilterVocabularyField struct {
 	// type, and where this reader may not learn the currency.
 	Currency *string `json:"currency,omitempty"`
 
-	// Custom Whether this is a workspace-defined custom-field column. Where true,
+	// Custom Whether this is a company-defined custom-field column. Where true,
 	// `name` is the catalog's `column_name` — join on it to show an admin's
 	// `label`, which the catalog owns and this vocabulary does not.
 	//
@@ -52830,7 +54108,7 @@ type FilterVocabularyField struct {
 	// box: a value outside the set compiles and matches nothing, so a typo
 	// reads as a settled answer instead of a mistake.
 	//
-	// For a workspace-defined field these are the catalog's own `options`
+	// For a company-defined field these are the catalog's own `options`
 	// for the same column. For a core field they are the values the
 	// contract enumerates, minus null — a null in one of those enums is the
 	// column's nullability, and `exists` is how a filter asks about that.
@@ -53036,7 +54314,7 @@ type FollowUpSettings struct {
 	PrivateMailRequests *bool `json:"private_mail_requests,omitempty"`
 
 	// SharePrivateQuoteRequests Whether a request for a quotation found in private mail is shared with the whole
-	// workspace (`activities.share_private_quote_requests`, on by default). When on, what
+	// company (`activities.share_private_quote_requests`, on by default). When on, what
 	// the customer asked for becomes visible on the deal it opens. It needs
 	// `private_mail_requests` on as well. Only mail private by a mailbox setting is
 	// shared; mail held for any other reason never is. A GET always carries it; a PATCH
@@ -53151,17 +54429,17 @@ type ForecastAssurancePreview struct {
 	// Findings What would be raised, grouped by type and severity. Counts only — no deal is named and no amount is given.
 	Findings []AssuranceFindingCount `json:"findings"`
 
-	// Readiness The verdict this pass would reach. `checks_incomplete` here means the preview itself could not read a required source — starting on it would produce a run that says the same.
+	// Readiness The result this pass would reach. `checks_incomplete` here means the preview itself could not read a required source — starting on it would produce a run that says the same.
 	Readiness *ForecastAssurancePreviewReadiness `json:"readiness,omitempty"`
 
 	// Sources Which sources the preview could reach, and how far.
 	Sources []ForecastAssuranceSource `json:"sources"`
 
-	// Started Whether any pass has ever run in this workspace. False is a workspace the nightly sweep is skipping until somebody starts it — which is what makes this a first check rather than a recheck.
+	// Started Whether any pass has ever run in your company. False is a company the nightly sweep is skipping until somebody starts it — which is what makes this a first check rather than a recheck.
 	Started bool `json:"started"`
 }
 
-// ForecastAssurancePreviewReadiness The verdict this pass would reach. `checks_incomplete` here means the preview itself could not read a required source — starting on it would produce a run that says the same.
+// ForecastAssurancePreviewReadiness The result this pass would reach. `checks_incomplete` here means the preview itself could not read a required source — starting on it would produce a run that says the same.
 type ForecastAssurancePreviewReadiness string
 
 // ForecastAssuranceSource defines model for ForecastAssuranceSource.
@@ -53595,7 +54873,7 @@ type ForecastShare struct {
 	Id        openapi_types.UUID `json:"id"`
 	Kind      ForecastShareKind  `json:"kind"`
 
-	// ScopeId Whose forecast, for a team or owner scope. Absent for the workspace.
+	// ScopeId Whose forecast, for a team or owner scope. Absent for your company.
 	ScopeId   *openapi_types.UUID    `json:"scope_id,omitempty"`
 	ScopeKind ForecastShareScopeKind `json:"scope_kind"`
 
@@ -53702,9 +54980,9 @@ type ForecastSufficiencyBasis string
 
 // FormerMemberRequest A colleague who already left, recorded so imported history can name them. No password and no invitation: this creates a seat that cannot be signed into.
 type FormerMemberRequest struct {
-	DisplayName string `json:"display_name"`
+	DisplayName string `json:"display_name" singleline:"true"`
 
-	// Email Their work address as the source system spelled it. It is the identity the seat is keyed on, so a second record for the same address is refused.
+	// Email Their work address as the source system spelled it. It is the identity the seat is keyed on, so a second record for the same address is refused. A new address holds at most 254 characters. A longer stored address may still resolve a merged member to its survivor.
 	Email openapi_types.Email `json:"email"`
 
 	// LeftAt When they left, when the source system knows it. Recorded on the audit row.
@@ -53717,7 +54995,7 @@ type FormerMemberRequest struct {
 	Source *string `json:"source,omitempty"`
 }
 
-// FxRate One effective-dated FX rate converting from_currency into the workspace base (to_currency). rate is a decimal string (numeric(20,10)), never a float.
+// FxRate One effective-dated FX rate converting from_currency into your company base (to_currency). rate is a decimal string (numeric(20,10)), never a float.
 type FxRate struct {
 	EffectiveDate openapi_types.Date `json:"effective_date"`
 	FromCurrency  string             `json:"from_currency"`
@@ -53725,20 +55003,20 @@ type FxRate struct {
 	// Rate Decimal rate (from -> base), always positive. Plain decimal, up to 10 integer and 10 fractional digits (numeric(20,10)).
 	Rate string `json:"rate"`
 
-	// ToCurrency The workspace base currency.
+	// ToCurrency The company base currency.
 	ToCurrency string `json:"to_currency"`
 }
 
 // FxRateCurrencyListResponse defines model for FxRateCurrencyListResponse.
 type FxRateCurrencyListResponse struct {
-	// BaseCurrency The workspace's base currency, which every code in `data` converts into. Served here as well as on the installation settings, so a role that may read deals but not those settings still learns which currency a picker leads with.
+	// BaseCurrency The company's base currency, which every code in `data` converts into. Served here as well as on the installation settings, so a role that may read deals but not those settings still learns which currency a picker leads with.
 	BaseCurrency string   `json:"base_currency"`
 	Data         []string `json:"data" unique:"items"`
 }
 
 // FxRateListResponse defines model for FxRateListResponse.
 type FxRateListResponse struct {
-	// BaseCurrency The workspace's base currency — every rate in `data` converts TO this (AAD-PARAM-N-1, ADR-0085). Served from the workspace itself rather than inferred from the first rate row, so a workspace that has entered no rates can still state its own base.
+	// BaseCurrency The company's base currency — every rate in `data` converts TO this (AAD-PARAM-N-1, ADR-0085). Served from your company itself rather than inferred from the first rate row, so a company that has entered no rates can still state its own base.
 	BaseCurrency *string  `json:"base_currency,omitempty"`
 	Data         []FxRate `json:"data"`
 }
@@ -53758,6 +55036,36 @@ type GmailSignatureImport struct {
 
 // GmailSignatureImportState defines model for GmailSignatureImport.State.
 type GmailSignatureImportState string
+
+// GoogleDirectoryInput defines model for GoogleDirectoryInput.
+type GoogleDirectoryInput struct {
+	// AdminSubject The Company admin the service account acts for. The Directory API refuses a delegated read that names no admin.
+	AdminSubject *openapi_types.Email `json:"admin_subject,omitempty"`
+
+	// ServiceAccountJson The service account's JSON key file, as Google issues it.
+	ServiceAccountJson *string `json:"service_account_json,omitempty"`
+}
+
+// GoogleDirectoryStatus Whether the Google directory credential is stored and how the newest check went. Carries neither the key nor the admin address.
+type GoogleDirectoryStatus struct {
+	// Configured A credential is stored, or a boot source sets one.
+	Configured bool `json:"configured"`
+
+	// LastCheckedAt When the newest check ran. Absent before any check.
+	LastCheckedAt *time.Time `json:"last_checked_at,omitempty"`
+
+	// LastReason Why the newest check failed, present only when `last_result` is `failed`. A closed vocabulary, never Google's own words. `delegation_refused` is the common setup mistake: the service account's client ID has no domain-wide delegation for the read-only group scope, or the admin address is wrong.
+	LastReason *GoogleDirectoryStatusLastReason `json:"last_reason,omitempty"`
+
+	// LastResult How the newest check ended. Absent before any check.
+	LastResult *GoogleDirectoryStatusLastResult `json:"last_result,omitempty"`
+}
+
+// GoogleDirectoryStatusLastReason Why the newest check failed, present only when `last_result` is `failed`. A closed vocabulary, never Google's own words. `delegation_refused` is the common setup mistake: the service account's client ID has no domain-wide delegation for the read-only group scope, or the admin address is wrong.
+type GoogleDirectoryStatusLastReason string
+
+// GoogleDirectoryStatusLastResult How the newest check ended. Absent before any check.
+type GoogleDirectoryStatusLastResult string
 
 // GrowthFitBand How well this company fits what we sell (DOSS-PARAM-8).
 //
@@ -53809,7 +55117,7 @@ type GrowthFitSubScore struct {
 	// Reason One sentence saying what this score was read from.
 	Reason string `json:"reason"`
 
-	// Score 0-100 for THIS dimension only. Never summed or averaged with the others (DOSS-AC-19) — the band is the verdict, and these are what it was read from.
+	// Score 0-100 for THIS dimension only. Never summed or averaged with the others (DOSS-AC-19) — the band is the result, and these are what it was read from.
 	Score int `json:"score" maximum:"100" minimum:"0"`
 }
 
@@ -54114,12 +55422,12 @@ type HeldThread struct {
 	// ledger's own column. `has_message` says which of the two it is.
 	ActivityId *openapi_types.UUID `json:"activity_id,omitempty"`
 
-	// Attempts How many times a verdict has been asked for. This is the outage signal: a pending row
+	// Attempts How many times a result has been asked for. This is the outage signal: a pending row
 	// whose attempts stop climbing is a model that stopped answering.
 	Attempts int `json:"attempts"`
 
 	// HasMessage The message this thread began with still EXISTS. False only where it was erased while
-	// the verdict stood — which the ledger deliberately survives, because losing the verdict
+	// the result stood — which the ledger deliberately survives, because losing the result
 	// would re-open a thread a classifier already held.
 	//
 	// Existence, not readability: it stays true for a message whose content is withheld from
@@ -54144,21 +55452,21 @@ type HeldThread struct {
 	// OccurredPrecision How to read `occurred_at`, present beside it. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision *OccurredPrecision `json:"occurred_precision,omitempty"`
 
-	// ParticipantCount How many addresses outside the workspace that message names, of which `participants`
+	// ParticipantCount How many addresses outside your company that message names, of which `participants`
 	// shows up to five. Absent when `participants` is.
 	ParticipantCount *int `json:"participant_count,omitempty" minimum:"0"`
 
-	// Participants Up to five addresses outside the workspace on the message that opened the thread, so you
+	// Participants Up to five addresses outside your company on the message that opened the thread, so you
 	// can tell who a held thread is with. Colleagues are left out. Present exactly when
 	// `activity_id` is: a message you may not read, or one that was erased, names nobody.
 	Participants *[]HeldThreadParticipant `json:"participants,omitempty"`
 
-	// Pending No verdict has landed yet. Stated as its own field rather than left to a client
+	// Pending No result has landed yet. Stated as its own field rather than left to a client
 	// comparing `status`, because it decides the order these arrive in and a reader that
 	// derived it differently would sort them differently.
 	Pending bool `json:"pending"`
 
-	// Status The ledger's own word: `pending` while no verdict has landed, `held` or `unsure` once
+	// Status The ledger's own word: `pending` while no result has landed, `held` or `unsure` once
 	// one has, `held_by_owner` where you said so yourself.
 	Status string `json:"status"`
 
@@ -54172,7 +55480,7 @@ type HeldThread struct {
 	ThreadKey string `json:"thread_key"`
 }
 
-// HeldThreadCounts The caller's whole held list by status, whatever a page narrows to. `stalled` is the pending threads asked about as often as the verdict ever will be: a lane that stopped answering, not one that is slow.
+// HeldThreadCounts The caller's whole held list by status, whatever a page narrows to. `stalled` is the pending threads asked about as often as the result ever will be: a lane that stopped answering, not one that is slow.
 type HeldThreadCounts struct {
 	Held        int `json:"held" minimum:"0"`
 	HeldByOwner int `json:"held_by_owner" minimum:"0"`
@@ -54183,16 +55491,16 @@ type HeldThreadCounts struct {
 
 // HeldThreadListResponse defines model for HeldThreadListResponse.
 type HeldThreadListResponse struct {
-	// Counts The caller's whole held list by status, whatever a page narrows to. `stalled` is the pending threads asked about as often as the verdict ever will be: a lane that stopped answering, not one that is slow.
+	// Counts The caller's whole held list by status, whatever a page narrows to. `stalled` is the pending threads asked about as often as the result ever will be: a lane that stopped answering, not one that is slow.
 	Counts HeldThreadCounts `json:"counts"`
 	Data   []HeldThread     `json:"data"`
 	Page   PageInfo         `json:"page"`
 
-	// ThreadVerdict When one verdict pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
+	// ThreadVerdict When one result pass runs. Derived from the cadence the job declares and from the queue itself, never from a number written down beside the screen: a second copy of the schedule drifts from the one the worker actually keeps, and the reader would be told a time nothing fires at.
 	ThreadVerdict *CaptureVerdictClock `json:"thread_verdict,omitempty"`
 }
 
-// HeldThreadParticipant One address outside the workspace on a held thread's opening message.
+// HeldThreadParticipant One address outside your company on a held thread's opening message.
 type HeldThreadParticipant struct {
 	// Address The folded address the message named.
 	Address string `json:"address"`
@@ -54221,7 +55529,7 @@ type HiddenBacklog struct {
 	// other numbers becomes decoration — this is what a check asserts on.
 	Clear bool `json:"clear"`
 
-	// Colleagues Mail from one of the workspace's own email domains. ALSO NOBODY'S CHOICE, and
+	// Colleagues Mail from one of your company's own email domains. ALSO NOBODY'S CHOICE, and
 	// watched because the rule is only as good as the domain list behind it: a
 	// domain entered by mistake suppresses a real customer's correspondence for
 	// everybody, and this is the figure that would show it.
@@ -54234,12 +55542,12 @@ type HiddenBacklog struct {
 	// InformsUs Mail the classifier judged to ask nothing of us — a report, a receipt, a
 	// notification — hidden by this rule alone. A MODEL'S CHOICE, and watched for
 	// that reason: one model call's opinion about a customer's mail ends the
-	// obligation, so a wrong verdict has to show up somewhere a lead can see it. A
-	// request a human accepted is never hidden by it, whatever the verdict.
+	// obligation, so a wrong result has to show up somewhere a lead can see it. A
+	// request a human accepted is never hidden by it, whatever the result.
 	InformsUs int `json:"informs_us" minimum:"0"`
 
 	// NotSales Work somebody judged to be no business of the queue's. SOMEBODY'S CHOICE, and
-	// the judgement worth watching: it hides the thread from the WHOLE workspace and
+	// the judgement worth watching: it hides the thread from the WHOLE company and
 	// never lifts, so one rep's mistake removes a customer from everybody's day
 	// permanently.
 	NotSales int `json:"not_sales" minimum:"0"`
@@ -54305,7 +55613,7 @@ type HiddenBacklog struct {
 	Truncated bool `json:"truncated"`
 
 	// Unlinked Inbound mail that qualifies in every other way and is attached to no record the
-	// workspace sells to. ALSO NOBODY'S CHOICE, and genuinely ambiguous: usually it
+	// company sells to. ALSO NOBODY'S CHOICE, and genuinely ambiguous: usually it
 	// is right — a rep's dentist is not a customer — and it is also where a real
 	// customer lands when capture failed to link their thread. Its own figure for
 	// that reason rather than folded into a total.
@@ -54345,6 +55653,21 @@ type HiddenBacklogRows struct {
 
 // HiddenBacklogRowsRule Which rule these rows are behind, echoed so a client holding several reads cannot mix them up.
 type HiddenBacklogRowsRule string
+
+// HiddenRecordHolder defines model for HiddenRecordHolder.
+type HiddenRecordHolder struct {
+	DisplayName string             `json:"display_name"`
+	UserId      openapi_types.UUID `json:"user_id"`
+}
+
+// HiddenRecords What the caller's row scope withheld from one list on a record page, so a short list never reads as the whole one. It states how many entries were withheld and which live colleagues own them, so the reader knows whom to ask. A withheld record's name, value and every other field stay withheld. Count 0 with no holders when nothing was withheld.
+type HiddenRecords struct {
+	// Count How many entries the list would have shown under an unbounded scope and did not. It includes entries owned by a colleague who has left, who is not in `holders`.
+	Count int `json:"count" minimum:"0"`
+
+	// Holders The live colleagues who own at least one withheld entry, each once, by name.
+	Holders []HiddenRecordHolder `json:"holders"`
+}
 
 // HistoryEdge Set when this history entry changed a LINK between two records rather than a field
 // of this one, and null on every ordinary row.
@@ -54392,7 +55715,7 @@ type HomeRepairCounts struct {
 	Normalize  *int `json:"normalize,omitempty" minimum:"0"`
 	Reclassify int  `json:"reclassify" minimum:"0"`
 
-	// Revalidate Older settled request verdicts the email-request settlement pass judges again.
+	// Revalidate Older settled request results the email-request settlement pass judges again.
 	Revalidate *int `json:"revalidate,omitempty" minimum:"0"`
 	Review     int  `json:"review" minimum:"0"`
 	Supersede  int  `json:"supersede" minimum:"0"`
@@ -54490,7 +55813,7 @@ type ImportColumn struct {
 // ImportDraftStep The wizard step a draft reopens on.
 type ImportDraftStep string
 
-// ImportFormat The files an import takes, for this workspace. The template ZIP, the
+// ImportFormat The files an import takes, for your company. The template ZIP, the
 // column guide and the screen's file order are all read from it.
 type ImportFormat struct {
 	// Files One file per object, in `order`.
@@ -54514,7 +55837,7 @@ type ImportFormatVersion string
 // mapped onto; `label` is what the screen shows, set for a custom field.
 // A header shows `label` when present, else `name`.
 type ImportFormatColumn struct {
-	// Custom Whether this is one of the workspace's custom fields.
+	// Custom Whether this is one of your company's custom fields.
 	Custom bool `json:"custom"`
 
 	// Description What goes in the column.
@@ -54558,6 +55881,16 @@ type ImportFormatFile struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -54606,6 +55939,16 @@ type ImportIgnoredEntryReason string
 // ImportObject What the file's rows are, and therefore what the run creates.
 //
 // `company` creates companies.
+//
+// `project` creates projects, after the deals of the same upload. A
+// row names the company it belongs to, by that company's `ref`, domain,
+// name or id, and may name the deal it comes from. A project is born in
+// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+// corrected export of projects, with its `id` column, updates them.
+//
+// `product` creates rate-card products. A
+// row is known by its `sku`, or by its `ref` when it has none. A price is
+// written in the major units of its `currency`.
 //
 // `deal` creates deals, after the companies and contacts of the same
 // upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -54689,6 +56032,16 @@ type ImportPartProfile struct {
 	//
 	// `company` creates companies.
 	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
+	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
 	// name.
@@ -54746,6 +56099,16 @@ type ImportPartReport struct {
 	//
 	// `company` creates companies.
 	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
+	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
 	// name.
@@ -54790,6 +56153,16 @@ type ImportPartRequest struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -54899,7 +56272,7 @@ type ImportRun struct {
 	// EtaScope `object` means the estimate covers the item the run is on, which is not the last; `run` means it covers what is left of the run.
 	EtaScope *ImportRunEtaScope `json:"eta_scope,omitempty"`
 
-	// EtaSecondsHigh The latest it is likely done, in seconds from now. A range, never a promise: the speed of one minute is not the speed of the next.
+	// EtaSecondsHigh The latest it is likely done, in seconds from now. A range, never a commitment: the speed of one minute is not the speed of the next.
 	EtaSecondsHigh *int `json:"eta_seconds_high,omitempty" minimum:"1"`
 
 	// EtaSecondsLow The soonest the item in `eta_scope` is likely done, in seconds from now. Absent whenever `rate_rows_per_second` is.
@@ -54921,6 +56294,16 @@ type ImportRun struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -55090,6 +56473,16 @@ type ImportRunPart struct {
 	//
 	// `company` creates companies.
 	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
+	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
 	// name.
@@ -55249,6 +56642,16 @@ type ImportSourceProfile struct {
 	//
 	// `company` creates companies.
 	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
+	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
 	// name.
@@ -55356,6 +56759,16 @@ type ImportUndoReport struct {
 		//
 		// `company` creates companies.
 		//
+		// `project` creates projects, after the deals of the same upload. A
+		// row names the company it belongs to, by that company's `ref`, domain,
+		// name or id, and may name the deal it comes from. A project is born in
+		// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+		// corrected export of projects, with its `id` column, updates them.
+		//
+		// `product` creates rate-card products. A
+		// row is known by its `sku`, or by its `ref` when it has none. A price is
+		// written in the major units of its `currency`.
+		//
 		// `deal` creates deals, after the companies and contacts of the same
 		// upload. A deal row needs a `ref`, and names its pipeline and stage by
 		// name.
@@ -55401,6 +56814,16 @@ type ImportUndoReport struct {
 		// Object What the file's rows are, and therefore what the run creates.
 		//
 		// `company` creates companies.
+		//
+		// `project` creates projects, after the deals of the same upload. A
+		// row names the company it belongs to, by that company's `ref`, domain,
+		// name or id, and may name the deal it comes from. A project is born in
+		// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+		// corrected export of projects, with its `id` column, updates them.
+		//
+		// `product` creates rate-card products. A
+		// row is known by its `sku`, or by its `ref` when it has none. A price is
+		// written in the major units of its `currency`.
 		//
 		// `deal` creates deals, after the companies and contacts of the same
 		// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -55807,6 +57230,10 @@ type InstallationSettings struct {
 	// little room rather than compare a file against it exactly.
 	MaxUploadBytes int64 `json:"max_upload_bytes"`
 
+	// MemberLanguages The UI languages active members chose, each once and with no member named. Stage
+	// settings mark an admin-named label with no name in one of them.
+	MemberLanguages *[]InstallationSettingsMemberLanguages `json:"member_languages,omitempty"`
+
 	// Name The company's display name. An administrator saving the anchor company's `display_name`
 	// (`PUT /company`, a profile-field correction or a company edit) sets it in the same
 	// transaction; before the first save it is the name the installation was configured with.
@@ -55822,6 +57249,9 @@ type InstallationSettings struct {
 	// mailbox subscription is renewed, and how fast one mailbox sends. A running worker reads
 	// them again within a minute of a change, so none needs a restart.
 	Operations OperationSettings `json:"operations"`
+
+	// PaymentLongOverdueDays Days overdue after which Home folds invoices into Long overdue. Default 365. Company totals do not change.
+	PaymentLongOverdueDays *int `json:"payment_long_overdue_days,omitempty" maximum:"3650" minimum:"1"`
 
 	// SignInProviders Every external sign-in provider this deployment holds credentials for, and whether
 	// the installation currently offers it on the login screen. The list is what the
@@ -55868,6 +57298,9 @@ type InstallationSettingsDateFormat string
 // With no measure saved, the landing uses `likely`. A saved measure is used as saved.
 // The set can grow, so a client shows an unknown value by its name.
 type InstallationSettingsForecastForwardMeasure string
+
+// InstallationSettingsMemberLanguages defines model for InstallationSettings.MemberLanguages.
+type InstallationSettingsMemberLanguages string
 
 // InstallationSettingsTimeFormat Display times using the UI language, a 24-hour clock, or a 12-hour clock. Defaults to locale; never changes timezones or stored instants.
 type InstallationSettingsTimeFormat string
@@ -56076,13 +57509,13 @@ type IntroRequest struct {
 	// withdrew it).
 	//
 	// WHAT `replied` MEANS, exactly. It is set only by the server, from a message
-	// this workspace's own connectors captured: inbound, sent BY the contact, and
+	// your company's own connectors captured: inbound, sent BY the contact, and
 	// after the introduction. Nothing a human types can reach it.
 	//
 	// It is a fact about the CONTACT, not about one thread. The colleague makes
 	// the introduction from their own mailbox, outside the product, so there is
 	// no thread for a reply to be matched against — what the server can honestly
-	// observe is that the contact wrote to this workspace after being introduced.
+	// observe is that the contact wrote to your company after being introduced.
 	// Where several asks about one contact are awaiting a reply, that message
 	// answers all of them. Reading it as more than that — as proof they answered
 	// one specific introduction — is a claim the evidence does not carry.
@@ -56183,13 +57616,13 @@ type IntroRequestReplaceInput struct {
 // withdrew it).
 //
 // WHAT `replied` MEANS, exactly. It is set only by the server, from a message
-// this workspace's own connectors captured: inbound, sent BY the contact, and
+// your company's own connectors captured: inbound, sent BY the contact, and
 // after the introduction. Nothing a human types can reach it.
 //
 // It is a fact about the CONTACT, not about one thread. The colleague makes
 // the introduction from their own mailbox, outside the product, so there is
 // no thread for a reply to be matched against — what the server can honestly
-// observe is that the contact wrote to this workspace after being introduced.
+// observe is that the contact wrote to your company after being introduced.
 // Where several asks about one contact are awaiting a reply, that message
 // answers all of them. Reading it as more than that — as proof they answered
 // one specific introduction — is a claim the evidence does not carry.
@@ -56200,7 +57633,7 @@ type InviteDealRoomParticipantRequest struct {
 	// Capability Defaults to `view` — the least that lets someone read the room.
 	Capability *DealRoomParticipantCapability `json:"capability,omitempty"`
 	Email      openapi_types.Email            `json:"email"`
-	FullName   string                         `json:"full_name"`
+	FullName   string                         `json:"full_name" singleline:"true"`
 	Source     string                         `json:"source"`
 }
 
@@ -56220,10 +57653,10 @@ type InviteEmailHandoff struct {
 
 // InviteUserRequest Admin-supplied details for a new member. No password — the invite issues a set-password token.
 type InviteUserRequest struct {
-	DisplayName string              `json:"display_name"`
+	DisplayName string              `json:"display_name" singleline:"true"`
 	Email       openapi_types.Email `json:"email"`
 
-	// GreetingName The name the member's greetings use, when the first word of `display_name` is not it. Optional; absent, empty or null leaves it unset.
+	// GreetingName The name the member's greetings use, when the given name read off `display_name` is not it. Optional; absent, empty or null leaves it unset.
 	GreetingName *string `json:"greeting_name,omitempty"`
 
 	// LegalEntityId The legal entity the member works for, from `listLegalEntities`, written in the same transaction as the seat. Omitted, the member works for the default entity. Naming one needs the grants `assignLegalEntityMember` needs: `legal_entity` update and `user_admin` update. An unknown or archived entity is refused as 422.
@@ -56383,7 +57816,7 @@ type JobKindHealth struct {
 	Discarded          *int `json:"discarded,omitempty"`
 	ExpectationSeconds *int `json:"expectation_seconds,omitempty"`
 
-	// FleetWide True for a dispatcher — a job that fans work out and does no tenant work of its own. Its rows carry no workspace.
+	// FleetWide True for a dispatcher — a job that fans work out and does no tenant work of its own. Its rows carry no company.
 	FleetWide bool `json:"fleet_wide"`
 
 	// Kind The stable job identifier River persists in river_job.kind.
@@ -56540,7 +57973,7 @@ type KnowledgeAnswer struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -56621,10 +58054,12 @@ type KnowledgeClaimSection struct {
 
 // KnowledgeCorpus defines model for KnowledgeCorpus.
 type KnowledgeCorpus struct {
-	Coverage  KnowledgeCoverage `json:"coverage"`
-	CreatedAt time.Time         `json:"created_at"`
+	// ArchivedAt When the set was archived; absent or null while it is live. Only `include_archived` lists an archived set, and it takes the `knowledge_corpus` delete grant that archives and restores one.
+	ArchivedAt *time.Time        `json:"archived_at,omitempty"`
+	Coverage   KnowledgeCoverage `json:"coverage"`
+	CreatedAt  time.Time         `json:"created_at"`
 
-	// DefaultAsk The corpus the command palette's ask lands on. At most one per workspace.
+	// DefaultAsk The corpus the command palette's ask lands on. At most one per company.
 	DefaultAsk  bool               `json:"default_ask"`
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
@@ -56642,11 +58077,11 @@ type KnowledgeCorpus struct {
 	// Shipped True for the handbook set that ships with Margince. It cannot be archived and takes no uploads. Its name, topic, floor and default can still be edited, and an update keeps those edits.
 	Shipped bool `json:"shipped"`
 
-	// TopicStatement What this corpus covers, in the workspace's own words. Quoted back whenever the corpus refuses, so it is read by a contact at their least patient moment — write it as a sentence, not a label.
+	// TopicStatement What this corpus covers, in your company's own words. Quoted back whenever the corpus refuses, so it is read by a contact at their least patient moment — write it as a sentence, not a label.
 	TopicStatement string `json:"topic_statement"`
 }
 
-// KnowledgeCorpusList Every corpus, unpaged. A workspace defines these by hand, in ones and twos, and the screen shows all of them — a cursor here would be a promise with no producer behind it.
+// KnowledgeCorpusList Every corpus, unpaged. A company defines these by hand, in ones and twos, and the screen shows all of them — a cursor here would be a commitment with no producer behind it.
 type KnowledgeCorpusList struct {
 	Items []KnowledgeCorpus `json:"items"`
 }
@@ -56738,6 +58173,35 @@ type KnowledgeDocumentList struct {
 //   - `complete`: every live passage carries a vector under the model bound now.
 type KnowledgeEmbedState string
 
+// LabelTranslation One label in one UI language, a suggestion stored nowhere.
+type LabelTranslation struct {
+	Language LabelTranslationLanguage `json:"language"`
+
+	// ModelUsed The model that wrote the suggestion. Absent when no model was asked.
+	ModelUsed *string `json:"model_used,omitempty"`
+
+	// Text The label in the target language.
+	Text string `json:"text"`
+
+	// Unchanged True when the label is already in the target language; `text` is then the label itself.
+	Unchanged bool `json:"unchanged"`
+}
+
+// LabelTranslationLanguage defines model for LabelTranslation.Language.
+type LabelTranslationLanguage string
+
+// LabelTranslationRequest defines model for LabelTranslationRequest.
+type LabelTranslationRequest struct {
+	// Language The UI language to write the label in.
+	Language LabelTranslationRequestLanguage `json:"language"`
+
+	// Text The label as stored.
+	Text string `json:"text"`
+}
+
+// LabelTranslationRequestLanguage The UI language to write the label in.
+type LabelTranslationRequestLanguage string
+
 // LabelTranslations An admin-named label in further UI languages, keyed by language. A reader whose UI
 // language has an entry sees it; any other reader sees the stored label. On a write the
 // map replaces the stored one, an empty text drops its language, and a language outside
@@ -56759,7 +58223,7 @@ type LastExchange struct {
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
 	// when `kind=message` (ADR-0107).
-	// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
 	Activity Activity `json:"activity"`
@@ -56793,7 +58257,7 @@ type LatestInbound struct {
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
 	// when `kind=message` (ADR-0107).
-	// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
 	Activity Activity `json:"activity"`
@@ -56821,7 +58285,7 @@ type LatestInboundList struct {
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
 	// when `kind=message` (ADR-0107).
-	// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
 	LastInbound *Activity `json:"last_inbound,omitempty"`
@@ -56835,7 +58299,7 @@ type LatestInboundList struct {
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
 	// when `kind=message` (ADR-0107).
-	// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
 	LastOutbound *Activity `json:"last_outbound,omitempty"`
@@ -57003,6 +58467,9 @@ type Lead struct {
 
 	// RoutedAt When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
 	RoutedAt *time.Time `json:"routed_at,omitempty"`
+
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
 
 	// Score Lead-local scoring; never reads the contact graph. While an override is in force this is the human-set value (see score_override_reason).
 	Score int `json:"score"`
@@ -57479,8 +58946,8 @@ type LegalEntity struct {
 
 	// SignatureTemplate The mail signature layout of a sender assigned to this entity, with the placeholders
 	// of `EmailSignatureTemplate.template`, up to 4000 characters. Null means the
-	// workspace's template. Always null on the default entity, which signs with the
-	// workspace's template (`/email-signature-template`).
+	// company's template. Always null on the default entity, which signs with the
+	// company's template (`/email-signature-template`).
 	SignatureTemplate *string   `json:"signature_template,omitempty"`
 	UpdatedAt         time.Time `json:"updated_at"`
 
@@ -57791,7 +59258,7 @@ type LicenseEntitlement struct {
 	// claims existed. Such a license verifies exactly like any other, so a client renders the
 	// rows it has rather than placeholders for the ones it does not.
 	//
-	// The two verdicts are the server's, so a client cannot arrive at a different answer
+	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
 	// and still accepted — it works today and will stop. `renewal_due` says expiry is near
 	// enough to act on; the window is the same 90 days the module's grace period runs for,
@@ -57826,7 +59293,7 @@ type LicenseEntitlement struct {
 	// `state` is `absent` on a production installation that has been set up; a development or
 	// test installation runs unlicensed with no trial.
 	//
-	// The trial starts when the installation's oldest workspace was created, archived ones
+	// The trial starts when the installation's oldest company was created, archived ones
 	// included, and lasts 14 days, with no grace period. Once `ended` is true, and until a
 	// license is configured, every agent tool call is refused with `trial_ended`, and so is
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
@@ -57847,7 +59314,7 @@ type LicenseEntitlementState string
 // claims existed. Such a license verifies exactly like any other, so a client renders the
 // rows it has rather than placeholders for the ones it does not.
 //
-// The two verdicts are the server's, so a client cannot arrive at a different answer
+// The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
 // and still accepted — it works today and will stop. `renewal_due` says expiry is near
 // enough to act on; the window is the same 90 days the module's grace period runs for,
@@ -57892,7 +59359,7 @@ type LicenseHolder struct {
 // `state` is `absent` on a production installation that has been set up; a development or
 // test installation runs unlicensed with no trial.
 //
-// The trial starts when the installation's oldest workspace was created, archived ones
+// The trial starts when the installation's oldest company was created, archived ones
 // included, and lasts 14 days, with no grace period. Once `ended` is true, and until a
 // license is configured, every agent tool call is refused with `trial_ended`, and so is
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
@@ -57906,7 +59373,7 @@ type LicenseTrial struct {
 	// EndsAt The first instant the trial no longer covers.
 	EndsAt time.Time `json:"ends_at"`
 
-	// StartedAt When the installation's workspace was created.
+	// StartedAt When the installation's company was created.
 	StartedAt time.Time `json:"started_at"`
 }
 
@@ -57928,6 +59395,12 @@ type LinkChannelRequest struct {
 	// Channel For `existing`, the channel's slug or its link.
 	Channel *string                `json:"channel,omitempty"`
 	Mode    LinkChannelRequestMode `json:"mode"`
+
+	// Provider Native provider whose shared bot owns this link.
+	Provider *MessengerProvider `json:"provider,omitempty"`
+
+	// RootId Existing native thread root explicitly assigned to this record. A shared channel uses separate root assignments for each record.
+	RootId *string `json:"root_id,omitempty"`
 
 	// SummarizeHistory For `existing`, required. True files up to five summaries of the talk so far.
 	SummarizeHistory *bool `json:"summarize_history,omitempty"`
@@ -57959,7 +59432,7 @@ type LinkContactEmployerRequest struct {
 	CompanyName *string `json:"company_name,omitempty"`
 
 	// Title Their job title at this company, stored as the employment's `role`.
-	Title *string `json:"title,omitempty"`
+	Title *string `json:"title,omitempty" singleline:"true"`
 }
 
 // LinkContactEmployerResult The contact with its employer, and what this call wrote.
@@ -57980,6 +59453,20 @@ type LinkContactEmployerResult struct {
 	RelationshipId openapi_types.UUID `json:"relationship_id"`
 }
 
+// LinkFiler On a deal link only, and only when no human or agent chose it: who filed the activity on the deal, read from the latest filing of it there. The actor is `core` for the installation's own rule, or the name of the extension whose hook filed it. Marking the link `unrelated` takes the filing back, and no automatic pass files the activity there again.
+type LinkFiler struct {
+	Actor string `json:"actor"`
+
+	// Hook Which hook point filed it, for an extension actor. Absent for `core`.
+	Hook *LinkFilerHook `json:"hook,omitempty"`
+
+	// Reason For an extension, a key the extension declared for its hook. Read it together with the actor: the label comes from that extension's own translations. Absent for `core`.
+	Reason *string `json:"reason,omitempty"`
+}
+
+// LinkFilerHook Which hook point filed it, for an extension actor. Absent for `core`.
+type LinkFilerHook string
+
 // LinkFinanceSourceCustomerRequest defines model for LinkFinanceSourceCustomerRequest.
 type LinkFinanceSourceCustomerRequest struct {
 	CompanyId openapi_types.UUID `json:"company_id"`
@@ -57996,22 +59483,31 @@ type LinkSuggestion struct {
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
 	// ActivitySubject The subject of the message. Empty when the message has none.
-	ActivitySubject *string            `json:"activity_subject,omitempty"`
-	CreatedAt       time.Time          `json:"created_at"`
-	EntityId        openapi_types.UUID `json:"entity_id"`
+	ActivitySubject *string   `json:"activity_subject,omitempty"`
+	CreatedAt       time.Time `json:"created_at"`
+
+	// DealAmountMinor For a suggested deal, its value in minor units of `deal_currency`, to help pick. Null when the deal has none or the caller's role withholds it. Absent on a decision's answer.
+	DealAmountMinor *int64 `json:"deal_amount_minor,omitempty"`
+
+	// DealCurrency The currency of `deal_amount_minor`, withheld with it.
+	DealCurrency *string `json:"deal_currency,omitempty"`
+
+	// DealExpectedCloseDate For a suggested deal, when it is expected to close. Absent on a decision's answer.
+	DealExpectedCloseDate *openapi_types.Date `json:"deal_expected_close_date,omitempty"`
+	EntityId              openapi_types.UUID  `json:"entity_id"`
 
 	// EntityName The name of the suggested record, for the screen. Absent on a decision's answer.
 	EntityName *string                  `json:"entity_name,omitempty"`
 	EntityType LinkSuggestionEntityType `json:"entity_type"`
 	Id         openapi_types.UUID       `json:"id"`
 
-	// Reason One short sentence from the extension on why.
+	// Reason One short sentence from the extension on why, or Margince's own question.
 	Reason string               `json:"reason"`
 	Score  float32              `json:"score" maximum:"1" minimum:"0"`
 	Status LinkSuggestionStatus `json:"status"`
 
-	// Unit The extension that proposed it.
-	Unit string `json:"unit"`
+	// Unit The extension that proposed it. Null when Margince itself asks which deal a mail is about.
+	Unit *string `json:"unit"`
 }
 
 // LinkSuggestionEntityType defines model for LinkSuggestion.EntityType.
@@ -58741,7 +60237,7 @@ type MagicNotShown struct {
 	// `unknown_entity_type` — a CRM entity kind this build cannot scope, and therefore
 	// cannot safely show. Counted rather than served: showing a row this read cannot
 	// place is showing a row it cannot prove the reader may see. The count is
-	// workspace-wide machine changes to CRM entities, not the reader's own. Infrastructure
+	// company-wide machine changes to CRM entities, not the reader's own. Infrastructure
 	// and configuration audits do not contribute. It is reported only to a
 	// seat holding `ai_diagnostics` read. Its absence for any other seat is not a zero.
 	// `out_of_scope` — a row about a record outside the reader's own scope. Counted
@@ -58754,7 +60250,7 @@ type MagicNotShown struct {
 // `unknown_entity_type` — a CRM entity kind this build cannot scope, and therefore
 // cannot safely show. Counted rather than served: showing a row this read cannot
 // place is showing a row it cannot prove the reader may see. The count is
-// workspace-wide machine changes to CRM entities, not the reader's own. Infrastructure
+// company-wide machine changes to CRM entities, not the reader's own. Infrastructure
 // and configuration audits do not contribute. It is reported only to a
 // seat holding `ai_diagnostics` read. Its absence for any other seat is not a zero.
 // `out_of_scope` — a row about a record outside the reader's own scope. Counted
@@ -58790,13 +60286,13 @@ type MagicReceipt struct {
 	// in would turn internal churn into apparent value. Reporting the count instead
 	// means a preview showing five lines can never imply it is showing everything.
 	//
-	// The `unknown_entity_type` entry counts workspace-wide machine changes to CRM entities
+	// The `unknown_entity_type` entry counts company-wide machine changes to CRM entities
 	// this build cannot place. Infrastructure and configuration audits do not contribute
 	// to this count. It is reported only to a seat holding `ai_diagnostics` read. Its
 	// absence for any other seat is not a zero.
 	NotShown []MagicNotShown `json:"not_shown"`
 
-	// NotShownCountWithheld True when the reader cannot inspect workspace-wide unsupported record counts. Those counts are withheld; absence of described actions does not establish a complete receipt.
+	// NotShownCountWithheld True when the reader cannot inspect company-wide unsupported record counts. Those counts are withheld; absence of described actions does not establish a complete receipt.
 	NotShownCountWithheld *bool `json:"not_shown_count_withheld,omitempty"`
 
 	// Since The start of the window reported, resolved by the server. A client shows it, because "nothing happened" over an hour and over a day are different claims.
@@ -59069,6 +60565,20 @@ type MailHistoryBaseline struct {
 	Timezone string `json:"timezone"`
 }
 
+// MailHistoryNarrowing Earlier mail of this mailbox that a background job is still narrowing, after a change
+// asked for `apply_to_history`. Absent when nothing is pending. Mail the job has not reached
+// yet keeps the audience it had.
+type MailHistoryNarrowing struct {
+	// Posture What the earlier mail is narrowed to.
+	Posture MailHistoryNarrowingPosture `json:"posture"`
+
+	// Remaining Messages still to narrow.
+	Remaining int `json:"remaining" minimum:"0"`
+}
+
+// MailHistoryNarrowingPosture What the earlier mail is narrowed to.
+type MailHistoryNarrowingPosture string
+
 // MailLanguage A language this build writes the installation's own mail in.
 type MailLanguage string
 
@@ -59196,7 +60706,7 @@ type MeResponse struct {
 	// `team_oversight.read`; `teams_led` for a lead, who opens the teams they are on;
 	// `none` for everyone else, a read-only seat included. Separate from a worklist's
 	// `scope_options`, because the `team` worklist is the team's live work and the
-	// week is a lead's verdict on named colleagues. `GET /me` and `GET /worklist` both
+	// week is a lead's result on named colleagues. `GET /me` and `GET /worklist` both
 	// carry it, from one rule. Absent from an older server, which a client reads as
 	// `none`.
 	TeamWeek *TeamWeekReach       `json:"team_week,omitempty"`
@@ -59250,7 +60760,7 @@ type MeetingBrief struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -59305,11 +60815,11 @@ type MeetingBriefSection struct {
 	// `goal` — the single next-step target; it leads because burying the ask is the
 	// canonical prep failure.
 	// `what_changed` — what happened after the READER last dealt with this deal's contacts:
-	// promises made, objections raised, decisions taken, conversations held, files that
+	// commitments made, objections raised, decisions taken, conversations held, files that
 	// changed hands. Its first line names the baseline; when the reader has never dealt
 	// with them it says so ("first contact") rather than "nothing changed".
 	// `attendees` — who is in the room, with the first-timers flagged.
-	// `commitments` — what was promised, ours and theirs, each with its source and status.
+	// `commitments` — what was agreed, ours and theirs, each with its source and status.
 	// `deal_state` — where the deal stands: last conversation, objections, open questions.
 	// `risks` — watch-outs; absent rather than empty when there are none.
 	// `talking_points` — each tied to a specific captured statement.
@@ -59328,11 +60838,11 @@ type MeetingBriefSection struct {
 // `goal` — the single next-step target; it leads because burying the ask is the
 // canonical prep failure.
 // `what_changed` — what happened after the READER last dealt with this deal's contacts:
-// promises made, objections raised, decisions taken, conversations held, files that
+// commitments made, objections raised, decisions taken, conversations held, files that
 // changed hands. Its first line names the baseline; when the reader has never dealt
 // with them it says so ("first contact") rather than "nothing changed".
 // `attendees` — who is in the room, with the first-timers flagged.
-// `commitments` — what was promised, ours and theirs, each with its source and status.
+// `commitments` — what was agreed, ours and theirs, each with its source and status.
 // `deal_state` — where the deal stands: last conversation, objections, open questions.
 // `risks` — watch-outs; absent rather than empty when there are none.
 // `talking_points` — each tied to a specific captured statement.
@@ -59484,7 +60994,7 @@ type MeetingPlan struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -59620,7 +61130,7 @@ type MeetingPlanQuestion struct {
 // summary in front at `outline`, so a half-built plan never displaces what already worked.
 type MeetingPlanReadiness string
 
-// MeetingPlanResponse What to say, what to show, and what not to promise. Three sentences rather than a paragraph, because a rep reads this while walking.
+// MeetingPlanResponse What to say, what to show, and what not to commitment. Three sentences rather than a paragraph, because a rep reads this while walking.
 type MeetingPlanResponse struct {
 	Avoid string `json:"avoid"`
 	Say   string `json:"say"`
@@ -59629,7 +61139,7 @@ type MeetingPlanResponse struct {
 
 // MeetingPlanRisk The one thing that can change this conversation, and what to do when it does.
 type MeetingPlanRisk struct {
-	// ResponsePlan What to say, what to show, and what not to promise. Three sentences rather than a paragraph, because a rep reads this while walking.
+	// ResponsePlan What to say, what to show, and what not to commitment. Three sentences rather than a paragraph, because a rep reads this while walking.
 	ResponsePlan MeetingPlanResponse  `json:"response_plan"`
 	Text         CompanyBriefSentence `json:"text"`
 }
@@ -59778,6 +61288,22 @@ type MeetingRecordLinkEntityType string
 // MeetingResponse A guest's answer to a calendar invitation. `needs_action` is an invitation not answered yet.
 type MeetingResponse string
 
+// MemberMergeConfirmation defines model for MemberMergeConfirmation.
+type MemberMergeConfirmation struct {
+	DisplayName string                      `json:"display_name"`
+	Side        MemberMergeConfirmationSide `json:"side"`
+
+	// State `confirmed` once the holder used the mailed link; `requested` while a link is out; `not_requested` when none was sent yet; `not_needed` for a deactivated account, whose holder cannot confirm, and for a merge whose source was never used.
+	State  MemberMergeConfirmationState `json:"state"`
+	UserId openapi_types.UUID           `json:"user_id"`
+}
+
+// MemberMergeConfirmationSide defines model for MemberMergeConfirmation.Side.
+type MemberMergeConfirmationSide string
+
+// MemberMergeConfirmationState `confirmed` once the holder used the mailed link; `requested` while a link is out; `not_requested` when none was sent yet; `not_needed` for a deactivated account, whose holder cannot confirm, and for a merge whose source was never used.
+type MemberMergeConfirmationState string
+
 // MemberRetirementBlocker defines model for MemberRetirementBlocker.
 type MemberRetirementBlocker string
 
@@ -59810,7 +61336,10 @@ type MemberRetirementPreview struct {
 	// BlockingRecords The records behind each blocker that is about records, such as `deal_rooms` or
 	// `webhooks`. A blocker that is a state, such as `deactivate_first`, has no entry.
 	BlockingRecords *[]MemberRetirementBlockingRecords `json:"blocking_records,omitempty"`
-	Consequences    []MemberRetirementConsequence      `json:"consequences"`
+
+	// Confirmations Present for a merge whose source account has been used: one entry per side, saying whether that side's holder has confirmed. `confirmation_missing` is in `blockers` while any side is `requested` or `not_requested`.
+	Confirmations *[]MemberMergeConfirmation    `json:"confirmations,omitempty"`
+	Consequences  []MemberRetirementConsequence `json:"consequences"`
 
 	// Owned Live records per kind.
 	Owned         HandoverCounts       `json:"owned"`
@@ -59821,6 +61350,20 @@ type MemberRetirementPreview struct {
 	SurvivorName  *string              `json:"survivor_name,omitempty"`
 	Token         string               `json:"token"`
 }
+
+// MemberUnavailableAction One member verb the caller holds the grant for and this member refuses, with why.
+type MemberUnavailableAction struct {
+	Action MemberUnavailableActionAction `json:"action"`
+
+	// Reason Why the verb is refused. `sole_admin` is the last active administrator, `self` is the caller's own account and `agent_seat` is an agent. A used account is not refused: see `merge_needs_confirmation`.
+	Reason MemberUnavailableActionReason `json:"reason"`
+}
+
+// MemberUnavailableActionAction defines model for MemberUnavailableAction.Action.
+type MemberUnavailableActionAction string
+
+// MemberUnavailableActionReason Why the verb is refused. `sole_admin` is the last active administrator, `self` is the caller's own account and `agent_seat` is an agent. A used account is not refused: see `merge_needs_confirmation`.
+type MemberUnavailableActionReason string
 
 // MergeMembersRequest defines model for MergeMembersRequest.
 type MergeMembersRequest struct {
@@ -59857,6 +61400,191 @@ type MergeTagsResult struct {
 	// Moved Records that carried only the source and now carry the target.
 	Moved int `json:"moved"`
 }
+
+// MessengerAttempt defines model for MessengerAttempt.
+type MessengerAttempt struct {
+	ConversationId    string                `json:"conversation_id"`
+	FailureCode       *string               `json:"failure_code,omitempty"`
+	Id                openapi_types.UUID    `json:"id"`
+	ProviderMessageId string                `json:"provider_message_id"`
+	RequestId         openapi_types.UUID    `json:"request_id"`
+	RetryAt           *time.Time            `json:"retry_at,omitempty"`
+	State             MessengerAttemptState `json:"state"`
+	UpdatedAt         time.Time             `json:"updated_at"`
+}
+
+// MessengerAttemptState defines model for MessengerAttempt.State.
+type MessengerAttemptState string
+
+// MessengerChannels defines model for MessengerChannels.
+type MessengerChannels struct {
+	Conversations []MessengerConversation `json:"conversations"`
+	NextCursor    string                  `json:"next_cursor"`
+}
+
+// MessengerConnectRequest defines model for MessengerConnectRequest.
+type MessengerConnectRequest struct {
+	RecordId openapi_types.UUID `json:"record_id"`
+
+	// RecordType The kind of record a chat channel is linked to.
+	RecordType ChannelLinkRecordType `json:"record_type"`
+}
+
+// MessengerContext defines model for MessengerContext.
+type MessengerContext struct {
+	AudienceKey       string                `json:"audience_key"`
+	Conversation      MessengerConversation `json:"conversation"`
+	GrantVersion      int64                 `json:"grant_version" maximum:"9007199254740991" minimum:"1"`
+	Provider          MessengerProvider     `json:"provider"`
+	Sender            MessengerMember       `json:"sender"`
+	UnresolvedAttempt *MessengerAttempt     `json:"unresolved_attempt,omitempty"`
+	Workspace         string                `json:"workspace"`
+}
+
+// MessengerConversation defines model for MessengerConversation.
+type MessengerConversation struct {
+	Access        *MessengerConversationAccess `json:"access,omitempty"`
+	AudienceKnown bool                         `json:"audience_known"`
+	External      bool                         `json:"external"`
+	Id            string                       `json:"id"`
+	Kind          MessengerConversationKind    `json:"kind"`
+	Members       []MessengerMember            `json:"members"`
+	Name          string                       `json:"name"`
+	SourceUrl     *string                      `json:"source_url,omitempty"`
+
+	// SupportsOutcomeDraft False when provider limits prevent a verified on-demand summary.
+	SupportsOutcomeDraft *bool `json:"supports_outcome_draft,omitempty"`
+
+	// SupportsThreads Whether this conversation supports native thread replies.
+	SupportsThreads *bool `json:"supports_threads,omitempty"`
+}
+
+// MessengerConversationAccess defines model for MessengerConversation.Access.
+type MessengerConversationAccess string
+
+// MessengerConversationKind defines model for MessengerConversation.Kind.
+type MessengerConversationKind string
+
+// MessengerIdentity defines model for MessengerIdentity.
+type MessengerIdentity struct {
+	GrantVersion *int64                 `json:"grant_version,omitempty" maximum:"9007199254740991" minimum:"1"`
+	Provider     MessengerProvider      `json:"provider"`
+	Sender       *MessengerMember       `json:"sender,omitempty"`
+	State        MessengerIdentityState `json:"state"`
+	Workspace    *string                `json:"workspace,omitempty"`
+}
+
+// MessengerIdentityState defines model for MessengerIdentity.State.
+type MessengerIdentityState string
+
+// MessengerMember defines model for MessengerMember.
+type MessengerMember struct {
+	Active   bool    `json:"active"`
+	Bot      *bool   `json:"bot,omitempty"`
+	Email    *string `json:"email,omitempty"`
+	External bool    `json:"external"`
+	Id       string  `json:"id"`
+	Name     string  `json:"name"`
+}
+
+// MessengerMembers defines model for MessengerMembers.
+type MessengerMembers struct {
+	Members    []MessengerMember `json:"members"`
+	NextCursor string            `json:"next_cursor"`
+}
+
+// MessengerMessage defines model for MessengerMessage.
+type MessengerMessage struct {
+	At     time.Time `json:"at"`
+	Author string    `json:"author"`
+
+	// ContentIncomplete Some rich content or attachment contents were not read.
+	ContentIncomplete *bool   `json:"content_incomplete,omitempty"`
+	Deleted           bool    `json:"deleted"`
+	Edited            bool    `json:"edited"`
+	Id                string  `json:"id"`
+	ReplyCount        *int    `json:"reply_count,omitempty" maximum:"1000000" minimum:"0"`
+	RootId            string  `json:"root_id"`
+	SourceUrl         *string `json:"source_url,omitempty"`
+	Text              string  `json:"text"`
+}
+
+// MessengerOpenRequest defines model for MessengerOpenRequest.
+type MessengerOpenRequest struct {
+	ConversationId *string   `json:"conversation_id,omitempty"`
+	Members        *[]string `json:"members,omitempty"`
+}
+
+// MessengerOutcomeDraft defines model for MessengerOutcomeDraft.
+type MessengerOutcomeDraft struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
+// MessengerOutcomeDraftRequest defines model for MessengerOutcomeDraftRequest.
+type MessengerOutcomeDraftRequest struct {
+	ConversationId string   `json:"conversation_id"`
+	MessageIds     []string `json:"message_ids" unique:"items"`
+	RootId         *string  `json:"root_id,omitempty"`
+}
+
+// MessengerPage defines model for MessengerPage.
+type MessengerPage struct {
+	// CursorDirection Whether next_cursor continues into older history or later replies. Omitted means older.
+	CursorDirection *MessengerPageCursorDirection `json:"cursor_direction,omitempty"`
+	Messages        []MessengerMessage            `json:"messages"`
+	NextCursor      string                        `json:"next_cursor"`
+}
+
+// MessengerPageCursorDirection Whether next_cursor continues into older history or later replies. Omitted means older.
+type MessengerPageCursorDirection string
+
+// MessengerProvider defines model for MessengerProvider.
+type MessengerProvider string
+
+// MessengerSendRequest defines model for MessengerSendRequest.
+type MessengerSendRequest struct {
+	AcknowledgedRequestId *openapi_types.UUID `json:"acknowledged_request_id,omitempty"`
+	AudienceKey           string              `json:"audience_key"`
+	ConversationId        string              `json:"conversation_id"`
+	GrantVersion          int64               `json:"grant_version" maximum:"9007199254740991" minimum:"1"`
+	RequestId             openapi_types.UUID  `json:"request_id"`
+	RootId                *string             `json:"root_id,omitempty"`
+	Text                  string              `json:"text"`
+}
+
+// MessengerService defines model for MessengerService.
+type MessengerService struct {
+	ActiveProvider *MessengerProvider   `json:"active_provider,omitempty"`
+	HistoryProfile *SlackHistoryProfile `json:"history_profile,omitempty"`
+	Providers      []MessengerProvider  `json:"providers"`
+}
+
+// MessengerSetup defines model for MessengerSetup.
+type MessengerSetup struct {
+	// AccountUrl The configured provider page for creating a personal credential.
+	AccountUrl         *string           `json:"account_url,omitempty"`
+	CallbackUrl        string            `json:"callback_url"`
+	Configured         bool              `json:"configured"`
+	MaxGroupRecipients int               `json:"max_group_recipients" maximum:"1000" minimum:"0"`
+	ParticipantScopes  []string          `json:"participant_scopes"`
+	Provider           MessengerProvider `json:"provider"`
+}
+
+// MessengerTeamMember defines model for MessengerTeamMember.
+type MessengerTeamMember struct {
+	CrmId    openapi_types.UUID       `json:"crm_id"`
+	Kind     MessengerTeamMemberKind  `json:"kind"`
+	MemberId string                   `json:"member_id"`
+	Name     string                   `json:"name"`
+	State    MessengerTeamMemberState `json:"state"`
+}
+
+// MessengerTeamMemberKind defines model for MessengerTeamMember.Kind.
+type MessengerTeamMemberKind string
+
+// MessengerTeamMemberState defines model for MessengerTeamMember.State.
+type MessengerTeamMemberState string
 
 // MfaChallenge Handed back by a 202 login when a second factor is required. The token is opaque, short-lived, and stands in for "this member passed the password step"; present it to POST /auth/mfa with a code.
 type MfaChallenge struct {
@@ -59957,7 +61685,7 @@ type MorningBrief struct {
 	// Stored with the run rather than resolved on read: the base currency can still be changed until deals freeze it, so a norm computed against EUR must not later be captioned with the USD in force by then. Absent on a run assembled before this field existed — a brief is one row per rep per local day, so those age out within a day.
 	RevenueNormCurrency *string `json:"revenue_norm_currency,omitempty"`
 
-	// RevenueNormMinor The workspace-P90 (or fallback) base value the revenue factor normalized against.
+	// RevenueNormMinor The company-P90 (or fallback) base value the revenue factor normalized against.
 	RevenueNormMinor *int64 `json:"revenue_norm_minor,omitempty"`
 }
 
@@ -60064,12 +61792,12 @@ type MorningBriefItemLineage struct {
 // MorningDigest The CAP-DDL-6 payload: what capture did overnight and what awaits the human (CAP-WIRE-6).
 type MorningDigest struct {
 	Capture struct {
-		// ActivitiesCreated Number of mail activities from the reader's own imports in the window that are live, unrestricted and readable by the workspace. Equal to messages_synced by definition.
+		// ActivitiesCreated Number of mail activities from the reader's own imports in the window that are live, unrestricted and readable by your company. Equal to messages_synced by definition.
 		ActivitiesCreated *int `json:"activities_created,omitempty"`
 		CompaniesCreated  *int `json:"companies_created,omitempty"`
 		ContactsCreated   *int `json:"contacts_created,omitempty"`
 
-		// MessagesSynced Number of mail activities from the reader's own imports in the window that are live, unrestricted and readable by the workspace. Equal to activities_created by definition.
+		// MessagesSynced Number of mail activities from the reader's own imports in the window that are live, unrestricted and readable by your company. Equal to activities_created by definition.
 		MessagesSynced *int `json:"messages_synced,omitempty"`
 	} `json:"capture"`
 	Connectors []struct {
@@ -60083,7 +61811,7 @@ type MorningDigest struct {
 
 	// Projects What moved on the bodies of work in the window, and which have gone quiet. Absent
 	// from a digest built without the section; each list is empty when nothing happened.
-	// Workspace-level like the counts above: a project is read by every seat holding the
+	// Company-level like the counts above: a project is read by every seat holding the
 	// grant.
 	Projects *struct {
 		// GoneQuiet The projects being pursued or delivered that nothing has been filed against for
@@ -60271,11 +61999,11 @@ type NewForecastShare struct {
 	// Kind `live` re-runs the reading under whoever opens it. `snapshot` serves a frozen state, re-summed over the rows that reader may see.
 	Kind NewForecastShareKind `json:"kind"`
 
-	// ScopeId Whose forecast, for a team or owner scope. Refused with the workspace scope, which names no subject.
+	// ScopeId Whose forecast, for a team or owner scope. Refused with the `workspace` scope, which names no subject.
 	ScopeId   *openapi_types.UUID        `json:"scope_id,omitempty"`
 	ScopeKind *NewForecastShareScopeKind `json:"scope_kind,omitempty"`
 
-	// SnapshotId The frozen state a snapshot share serves. Required for `snapshot` and refused for `live`, which has none — a snapshot share with no snapshot would fall back to serving live data, a different promise from the one its kind makes.
+	// SnapshotId The frozen state a snapshot share serves. Required for `snapshot` and refused for `live`, which has none — a snapshot share with no snapshot would fall back to serving live data, different behavior from what its kind guarantees.
 	SnapshotId *openapi_types.UUID `json:"snapshot_id,omitempty"`
 
 	// Target Which reading the link opens.
@@ -60584,7 +62312,10 @@ type NoticeSourcePreview struct {
 	NoticeRequired       bool                    `json:"notice_required"`
 	PreviewToken         string                  `json:"preview_token"`
 	Rule                 NoticeSourcePreviewRule `json:"rule"`
-	Timezone             string                  `json:"timezone"`
+
+	// SubjectReachedOut The contact's own mail or meeting removes the duty, regardless of the source selected. Does not disclose unreadable activity identifiers.
+	SubjectReachedOut *bool  `json:"subject_reached_out,omitempty"`
+	Timezone          string `json:"timezone"`
 }
 
 // NoticeSourcePreviewRule defines model for NoticeSourcePreview.Rule.
@@ -60599,10 +62330,8 @@ type NotificationClass string
 // NotificationDelivery Where a class of notification reaches its reader.
 //
 // `in_app` is the notification centre, the Worklist's lane and the unread badge. `email`
-// sends a message as each one lands, and is accepted for `approval_pending` ALONE — it is
-// the only class with a sending leg, and taking the word for any other would record a
-// choice the product does not keep; the others answer `422 value_not_allowed` and reach a
-// mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
+// sends a message as each one lands for `approval_pending` and `website_lead`.
+// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 // following morning, and is accepted for every class.
 //
 // `off` records the notice and stops there: no lane, no badge, no message. It does NOT
@@ -60658,7 +62387,7 @@ type NotificationItem struct {
 		// recipient's own account settings), `retained_email_signature` (the departed member's
 		// signature in the controller review), `activity` (open the retained note in its
 		// drawer), `legal_entity` (Company settings), `signature_template` (Company
-		// settings; `id` identifies the erasure whose review flagged the workspace template),
+		// settings; `id` identifies the erasure whose review flagged your company template),
 		// or `approval_history` (the audit log narrowed to the approval `id`).
 		Type string `json:"type"`
 	} `json:"target,omitempty"`
@@ -60708,10 +62437,8 @@ type NotificationPreference struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification centre, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands, and is accepted for `approval_pending` ALONE — it is
-	// the only class with a sending leg, and taking the word for any other would record a
-	// choice the product does not keep; the others answer `422 value_not_allowed` and reach a
-	// mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
+	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
 	// `off` records the notice and stops there: no lane, no badge, no message. It does NOT
@@ -60725,7 +62452,12 @@ type NotificationPreference struct {
 // NotificationPreferenceList The calling seat's whole set — one entry per class the product sends, always all of them,
 // so a screen rendering one row per class never has to take the others from its own memory.
 type NotificationPreferenceList struct {
-	Items []NotificationPreference `json:"items"`
+	// EmailDeliveryAvailable Whether this installation sends its own mail. False means `email` and `digest` reach
+	// no mailbox: the notice still lands in the app, and no message leaves. A screen says
+	// so beside the choices rather than offering mail that will not arrive. It answers the
+	// caller's own delivery, so every seat that reads its settings is told.
+	EmailDeliveryAvailable bool                     `json:"email_delivery_available"`
+	Items                  []NotificationPreference `json:"items"`
 }
 
 // OccurredPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
@@ -60811,7 +62543,7 @@ type Offer struct {
 	// NetTcvMinor The total the buyer commits to: one-off lines in full, plus each recurring line's per-period net multiplied by the periods committed. A recurring line with no settled term contributes nothing, because there is no committed total until somebody says how long.
 	NetTcvMinor *int64 `json:"net_tcv_minor,omitempty"`
 
-	// OfferNumber Human-facing Angebot number, minted server-side, unique per workspace (with revision).
+	// OfferNumber Human-facing Angebot number, minted server-side, unique per company (with revision).
 	OfferNumber *string `json:"offer_number,omitempty"`
 
 	// PdfAssetRef Rendered PDF ref, set by renderOffer. Null, as are buyer_company_id and buyer_snapshot, for a reader who cannot open the buyer company; cleared when a draft's buyer changes.
@@ -60830,7 +62562,7 @@ type Offer struct {
 	// TaxMinor Σ line taxes; derived, never client-set. Zero when money_withheld.
 	TaxMinor *int64 `json:"tax_minor,omitempty"`
 
-	// TemplateId The offer_template used for locale/layout at render time; unset falls back to the workspace's default template for the offer's locale.
+	// TemplateId The offer_template used for locale/layout at render time; unset falls back to your company's default template for the offer's locale.
 	TemplateId *openapi_types.UUID `json:"template_id,omitempty"`
 	TermsText  *string             `json:"terms_text,omitempty"`
 	UpdatedAt  time.Time           `json:"updated_at"`
@@ -60968,7 +62700,7 @@ type OfferListResponse struct {
 	Page PageInfo `json:"page"`
 }
 
-// OfferTemplate A branded, workspace-governed DE/EN PDF layout for offers (data-model §12.6). Mirrors the `offer_template` table. Deliberately carries no source/captured_by — like CustomField, this is workspace-authored config, not a captured record; provenance lives in the audit row, not this schema.
+// OfferTemplate A branded, company-governed DE/EN PDF layout for offers. Mirrors the `offer_template` table. Deliberately carries no source/captured_by — like CustomField, this is company-authored config, not a captured record; provenance lives in the audit row, not this schema.
 type OfferTemplate struct {
 	ArchivedAt *time.Time         `json:"archived_at,omitempty"`
 	CreatedAt  time.Time          `json:"created_at"`
@@ -60983,7 +62715,7 @@ type OfferTemplate struct {
 	// Locale DE/EN at launch (de-DE, en-US); drives the rendered PDF label set.
 	Locale string `json:"locale"`
 
-	// Name Unique per workspace among live (non-archived) templates.
+	// Name Unique per company among live (non-archived) templates.
 	Name      string    `json:"name"`
 	UpdatedAt time.Time `json:"updated_at"`
 
@@ -61182,7 +62914,7 @@ type OnboardingStateSourceMode string
 // OnboardingStateStep defines model for OnboardingState.Step.
 type OnboardingStateStep string
 
-// OpenCommitments What `review_commitments` answers: the open promises, overdue first, as of one instant.
+// OpenCommitments What `review_commitments` answers: the open commitments, overdue first, as of one instant.
 type OpenCommitments struct {
 	AsOf        string            `json:"as_of"`
 	Commitments []AgentCommitment `json:"commitments"`
@@ -61225,6 +62957,12 @@ type OpenDealRoomThreadRequest struct {
 type OperationSettings struct {
 	// AgentRunnerIntervalSeconds How often scheduled agents are checked for a run that is due, in seconds. Default 30.
 	AgentRunnerIntervalSeconds int `json:"agent_runner_interval_seconds" maximum:"3600" minimum:"10"`
+
+	// CaptureConfidentialityVerdictIntervalSeconds How often captured threads are judged for whether colleagues may read them, in seconds. Default 600.
+	CaptureConfidentialityVerdictIntervalSeconds int `json:"capture_confidentiality_verdict_interval_seconds" maximum:"86400" minimum:"60"`
+
+	// CaptureCounterpartyVerdictIntervalSeconds How often new senders are judged by the model, in seconds. Default 600.
+	CaptureCounterpartyVerdictIntervalSeconds int `json:"capture_counterparty_verdict_interval_seconds" maximum:"86400" minimum:"60"`
 
 	// CloseDateSweepIntervalSeconds How often deals whose close date has passed are flagged, in seconds. Default 86400.
 	CloseDateSweepIntervalSeconds int `json:"close_date_sweep_interval_seconds" maximum:"604800" minimum:"3600"`
@@ -61351,7 +63089,6 @@ type OutcomeReview struct {
 
 	// Questions The questions as they were asked, FROZEN at submission. The template they came from is editable, and an edit must not change what this review appears to have asked.
 	Questions       []ReviewQuestion `json:"questions"`
-	Revision        int              `json:"revision"`
 	TemplateKey     string           `json:"template_key"`
 	TemplateVersion int              `json:"template_version"`
 
@@ -61450,7 +63187,7 @@ type PageInfo struct {
 	// NextCursor Opaque cursor for the next page, or null if none.
 	NextCursor *string `json:"next_cursor,omitempty"`
 
-	// Total How many rows match this request in total, ignoring the cursor and the page size — what the reader is told the list holds. Optional because a keyset page does not need one: a list that omits it says it does not count, never that it counted zero, so a client reads absence as unknown and falls back to how many rows it has loaded. Where it is sent it is exact rather than an estimate, counted over the same filters and the same row scope as the page beside it, in the same transaction, so the two cannot disagree about what matching means. The contact, company and lead lists count on the first page only and send no total with a cursor, so a client keeps the first page's total while it loads further pages.
+	// Total How many rows match this request in total, ignoring the cursor and the page size — what the reader is told the list holds. Optional because a keyset page does not need one: a list that omits it says it does not count, never that it counted zero, so a client reads absence as unknown and falls back to how many rows it has loaded. Where it is sent it is exact rather than an estimate, counted over the same filters and the same row scope as the page beside it, in the same transaction, so the two cannot disagree about what matching means. The contact, company, lead, deal and project lists count on a page read without a cursor, which is the first page or a page opened by `offset`, and send no total with a cursor, so a client keeps that total while it loads further pages.
 	Total *int `json:"total,omitempty" minimum:"0"`
 }
 
@@ -61482,8 +63219,8 @@ type Partner struct {
 	CompanyId openapi_types.UUID `json:"company_id"`
 	CreatedAt time.Time          `json:"created_at"`
 
-	// GateMetrics Program gate metrics (certified seats, CSAT, ...).
-	GateMetrics *map[string]interface{} `json:"gate_metrics,omitempty"`
+	// GateMetrics The two recorded program gate metrics. Unknown keys are refused by name.
+	GateMetrics *PartnerGateMetrics `json:"gate_metrics,omitempty"`
 
 	// LastContactAt Never set; always null. Kept so existing clients keep compiling.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -61549,6 +63286,15 @@ type PartnerMarginTier string
 
 // PartnerPartnerRole Deprecated: read `partner_kinds`. The first of hosting, consulting and strategic the partner holds; absent when it holds none of them.
 type PartnerPartnerRole string
+
+// PartnerGateMetrics The two recorded program gate metrics. Unknown keys are refused by name.
+type PartnerGateMetrics struct {
+	// CertifiedStaff Number of certified staff.
+	CertifiedStaff *int32 `json:"certified_staff,omitempty" maximum:"32767" minimum:"0"`
+
+	// RetentionRate Whole percentage of customers retained. Omitted when unknown.
+	RetentionRate *int32 `json:"retention_rate,omitempty" maximum:"100" minimum:"0"`
+}
 
 // PartnerKind What a partner does with us. Implementation and development work is never a partner kind.
 type PartnerKind string
@@ -61682,7 +63428,7 @@ type Pipeline struct {
 	CreatedAt  *time.Time         `json:"created_at,omitempty"`
 	Id         openapi_types.UUID `json:"id"`
 
-	// IsDefault At most one default per workspace.
+	// IsDefault At most one default per company.
 	IsDefault bool       `json:"is_default"`
 	Name      string     `json:"name"`
 	Position  int        `json:"position"`
@@ -61737,14 +63483,14 @@ type PipelineStageRung struct {
 	// Subject Only under the payload posture, and only from the caller's own stored rows.
 	Subject *string `json:"subject,omitempty"`
 
-	// SubjectKind WHAT this rung's answer is about. Required because the stages do not share a subject: the verdict is asked once per SENDER, so rendering it without saying whose would read as a claim about this one message.
+	// SubjectKind WHAT this rung's answer is about. Required because the stages do not share a subject: the result is asked once per SENDER, so rendering it without saying whose would read as a claim about this one message.
 	SubjectKind PipelineStageRungSubjectKind `json:"subject_kind"`
 }
 
 // PipelineStageRungStatus `not_applicable` says the stage did not apply. `unknown` says this surface cannot establish what happened — past the retention window those are different claims and only one is honest. `unknown` is also what a non-owner gets, unconditionally, so that its presence discloses nothing: a swept window and rows that are not yours produce the same absence, and the reader is frequently the message's own owner whose rows were deleted rather than hidden. `not_reported` says this surface does not report the stage at all; `reason` says which kind.
 type PipelineStageRungStatus string
 
-// PipelineStageRungSubjectKind WHAT this rung's answer is about. Required because the stages do not share a subject: the verdict is asked once per SENDER, so rendering it without saying whose would read as a claim about this one message.
+// PipelineStageRungSubjectKind WHAT this rung's answer is about. Required because the stages do not share a subject: the result is asked once per SENDER, so rendering it without saying whose would read as a claim about this one message.
 type PipelineStageRungSubjectKind string
 
 // PipelineTrace One message's journey through the ingress pipeline, as a member reads it. Assembled from two sources: rows capture stored, and live state the pipeline's own modules already keep. Nothing here is a copy of a durable record — a copy would be a second source that can disagree with the first.
@@ -61809,7 +63555,7 @@ type PreferenceCenter struct {
 		// side of the consent line — on a marketing lane nobody has opted in, on direct correspondence
 		// nobody has objected — so a client that rendered the raw state called a live lane "not
 		// subscribed". Render this; never re-derive it. It is a recorded decision, never a delivery
-		// verdict: whether mail can actually be sent also depends on facts this surface must not disclose.
+		// result: whether mail can actually be sent also depends on facts this surface must not disclose.
 		Choice PreferenceCenterPurposesChoice `json:"choice"`
 
 		// GrantNeedsConfirmation DEPRECATED, kept for one release as the inverse of `can_opt_in` on unlocked purposes. Read
@@ -61855,7 +63601,7 @@ type PreferenceCenter struct {
 // side of the consent line — on a marketing lane nobody has opted in, on direct correspondence
 // nobody has objected — so a client that rendered the raw state called a live lane "not
 // subscribed". Render this; never re-derive it. It is a recorded decision, never a delivery
-// verdict: whether mail can actually be sent also depends on facts this surface must not disclose.
+// result: whether mail can actually be sent also depends on facts this surface must not disclose.
 type PreferenceCenterPurposesChoice string
 
 // PreferenceCenterPurposesState The raw stored state. Prefer `choice`, which reads it correctly for the purpose class.
@@ -62035,7 +63781,7 @@ type PrivacyInformationController struct {
 //
 // It carries LESS than the record page: the acquisition and the purposes, not the contact's
 // employer, phone, address or provenance trail. Telling somebody what is held is a different
-// act from showing them their file, and this message promised the first.
+// act from showing them their file, and this message described the first.
 type PrivacyInformationPage struct {
 	// AcquiredAs How this contact was obtained, in the closed vocabulary
 	// `contact_acquisition_evidence.kind` uses. It is what Art. 14(2)(f) requires: the source
@@ -62207,7 +63953,7 @@ type Product struct {
 	Id             openapi_types.UUID `json:"id"`
 	Name           string             `json:"name"`
 
-	// Sku Optional; unique per workspace while live.
+	// Sku Optional; unique per company while live.
 	Sku    *string `json:"sku,omitempty"`
 	Source string  `json:"source"`
 
@@ -62347,8 +64093,11 @@ type Project struct {
 	// Key The short handle a human writes in a subject line. Letter-led and bounded so it can never be a bare number, which would match dates, amounts and order numbers. Unique among LIVE projects; archiving frees it.
 	Key *string `json:"key,omitempty"`
 
-	// LastActivityAt The newest workspace-audience activity filed under the project, maintained from the timeline on link write. A task never counts, whoever filed it. It is a read accelerator that a rebuild must reproduce. A message limited to its participants does not move it, even for a reader who may read that message: one number every reader sees can only count what every reader may see.
+	// LastActivityAt The newest company-audience activity filed under the project, maintained from the timeline on link write. A task never counts, whoever filed it. It is a read accelerator that a rebuild must reproduce. A message limited to its participants does not move it, even for a reader who may read that message: one number every reader sees can only count what every reader may see.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
+
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its quiet days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
 	LegalHold *bool `json:"legal_hold,omitempty"`
@@ -62569,6 +64318,9 @@ type Project360Rollups struct {
 	// LastActivityAt The newest WORKSPACE-AUDIENCE activity filed under the project, a task never counting; null when nothing is filed yet. A message limited to its participants does not move it, even for a reader who may read that message.
 	LastActivityAt *time.Time `json:"last_activity_at"`
 
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its quiet days from its own date. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
 	// OpenCommitments Open tasks filed under the project, whole lifecycle.
 	OpenCommitments int `json:"open_commitments" minimum:"0"`
 
@@ -62661,7 +64413,7 @@ type ProjectFilingUndoDecision struct {
 	Redacted *bool `json:"redacted,omitempty"`
 }
 
-// ProjectHandoff What `prepare_handoff` answers: the project, the deals it was sold through, the stakeholders, the open promises and the gaps.
+// ProjectHandoff What `prepare_handoff` answers: the project, the deals it was sold through, the stakeholders, the open commitments and the gaps.
 type ProjectHandoff struct {
 	AsOf      string              `json:"as_of"`
 	CompanyId *openapi_types.UUID `json:"company_id,omitempty"`
@@ -62766,14 +64518,14 @@ type ProjectScope struct {
 	Total     *int               `json:"total,omitempty" minimum:"0"`
 }
 
-// PromiseTakeOver A promise one colleague took over, and the task it became.
+// PromiseTakeOver A commitment one colleague took over, and the task it became.
 type PromiseTakeOver struct {
 	ClaimId       openapi_types.UUID `json:"claim_id"`
 	TakenAt       time.Time          `json:"taken_at"`
 	TakenByName   *string            `json:"taken_by_name,omitempty"`
 	TakenByUserId openapi_types.UUID `json:"taken_by_user_id"`
 
-	// TaskActivityId The task the promise became, owned by `taken_by_user_id`.
+	// TaskActivityId The task the commitment became, owned by `taken_by_user_id`.
 	TaskActivityId openapi_types.UUID `json:"task_activity_id"`
 }
 
@@ -62872,7 +64624,7 @@ type PromoteLeadResponse struct {
 // live set.
 type Provider = string
 
-// ProviderCategoryCost What one category costs, per credit pool. `free` is the whole worst case being nothing — a category free to REQUEST but carrying a charged fallback is not free, and calling it so would put a spend behind a control that promises none.
+// ProviderCategoryCost What one category costs, per credit pool. `free` is the whole worst case being nothing — a category free to REQUEST but carrying a charged fallback is not free, and calling it so would put a spend behind a control that commitments none.
 type ProviderCategoryCost struct {
 	Category string `json:"category"`
 
@@ -63056,7 +64808,7 @@ type ProviderLookupBacklog struct {
 type ProviderMonthlySpend struct {
 	// ChargedCredits Credits consumed: the provider's actual charge where it reported one, otherwise
 	// the reservation still held. An unreconciled hold counts as charged, because
-	// assuming a refund nobody promised understates the bill.
+	// assuming a refund nobody agreed understates the bill.
 	ChargedCredits int `json:"charged_credits" minimum:"0"`
 
 	// HeldCredits Credits held by runs in `submission_unknown` — outcome never learned (PI-AC-4).
@@ -63266,8 +65018,11 @@ type PublicSchedulingProfile struct {
 	OfferedLengths *[]int `json:"offered_lengths,omitempty"`
 
 	// Paused True when the page takes no bookings now: the host turned bookings off, or the calendar behind it cannot take them. The availability and booking calls then answer as for an unknown page.
-	Paused bool   `json:"paused"`
-	Title  string `json:"title"`
+	Paused bool `json:"paused"`
+
+	// PrivacyInformation The installation's privacy page, falling back to its privacy contact. Absent when neither is stated.
+	PrivacyInformation *string `json:"privacy_information,omitempty"`
+	Title              string  `json:"title"`
 
 	// VideoApp Present when new meetings get a video call link from the host's calendar.
 	VideoApp *PublicSchedulingProfileVideoApp `json:"video_app,omitempty"`
@@ -63307,7 +65062,7 @@ type PutOnboardingStateRequestStep string
 type PutProductTranslationRequest struct {
 	// Description Left out or empty, the language has a name and no description.
 	Description *string `json:"description,omitempty"`
-	Name        string  `json:"name"`
+	Name        string  `json:"name" singleline:"true"`
 }
 
 // QualifyDealRequest Open a deal in the same transaction as the promotion. Omit both ids to use the
@@ -63322,7 +65077,7 @@ type QualifyDealRequest struct {
 	Currency *string `json:"currency,omitempty"`
 
 	// Name Defaults to "<company> — <stage>" or the lead's name.
-	Name       *string             `json:"name,omitempty"`
+	Name       *string             `json:"name,omitempty" singleline:"true"`
 	PipelineId *openapi_types.UUID `json:"pipeline_id,omitempty"`
 	StageId    *openapi_types.UUID `json:"stage_id,omitempty"`
 }
@@ -63377,7 +65132,7 @@ type QuickCaptureContactRequest struct {
 
 	// Email Refused with 422 `email_names_no_one` when the local part names a sending system, as ContactEmailInput.email is.
 	Email    *openapi_types.Email `json:"email,omitempty"`
-	FullName string               `json:"full_name"`
+	FullName string               `json:"full_name" singleline:"true"`
 	Phone    *string              `json:"phone,omitempty"`
 
 	// ProfileUrl The LinkedIn profile this was read from. Stored, never fetched. It must be a LinkedIn profile (`/in/<name>`): a page off LinkedIn is refused with 422 `linkedin_url_not_linkedin` on this field, and a company page with `linkedin_url_not_profile`.
@@ -63385,7 +65140,7 @@ type QuickCaptureContactRequest struct {
 
 	// Role What they do at that employer, when it differs from `title`.
 	Role  *string `json:"role,omitempty"`
-	Title *string `json:"title,omitempty"`
+	Title *string `json:"title,omitempty" singleline:"true"`
 }
 
 // QuickCaptureContactResult The contact as created, plus the employer when one was attached.
@@ -63816,8 +65571,8 @@ type RecordCommunicationContextRequest struct {
 // source review answered "met face to face" does; for anyone else they stay open.
 type RecordCommunicationContextRequestKind string
 
-// RecordConfirmationPage One contact's own view of what the workspace holds about them, for the no-login confirm page.
-// A purpose-built projection and never the Contact360 read model, which carries this workspace's
+// RecordConfirmationPage One contact's own view of what your company holds about them, for the no-login confirm page.
+// A purpose-built projection and never the Contact360 read model, which carries your company's
 // working notes — owner, lifecycle, scores — rather than the subject's own data.
 type RecordConfirmationPage struct {
 	// AsksNews False when the recipient's country bars asking about news in a details check. The page
@@ -63889,7 +65644,7 @@ type RecordConversationClaimRequest struct {
 	// Kind The eight kinds one extraction mechanism produces. They share a
 	// lifecycle — extracted → cited → correctable → dismissible — and differ only here.
 	//
-	// `commitment_ours` / `commitment_theirs` — a promise, by us or by them.
+	// `commitment_ours` / `commitment_theirs` — a commitment, by us or by them.
 	// `open_question` — an unanswered business question.
 	// `decision` — an agreed choice, historical memory unless corrected.
 	// `priority` / `objection` / `success_criterion` / `decision_process` — the
@@ -64267,7 +66022,7 @@ type RefusedRecipientSubjectKind string
 // RegisterAgentClientRequest defines model for RegisterAgentClientRequest.
 type RegisterAgentClientRequest struct {
 	// Name Shown on the consent screen and in the client list.
-	Name string `json:"name"`
+	Name string `json:"name" singleline:"true"`
 
 	// RedirectUris Exact callback URLs. https, or http on localhost or 127.0.0.1, where the port is ignored.
 	RedirectUris []string `json:"redirect_uris"`
@@ -64302,7 +66057,7 @@ type RejectCompanyResponse struct {
 
 	// Domain One domain and where its company question stands. `suppressed` refuses it a company —
 	// a vendor or bulk sender the business does not sell to — while `admitted` is a human
-	// deliberately letting one in, which no later verdict may undo.
+	// deliberately letting one in, which no later result may undo.
 	//
 	// `undecided` is the third state and it is not a decision: the question was asked, the
 	// machine declined to answer it, and nobody has since.
@@ -64525,7 +66280,7 @@ type RemoveMemberRequest struct {
 	ToUserId     *openapi_types.UUID `json:"to_user_id,omitempty"`
 }
 
-// RenameCustomFieldRequest Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable` and `activity_kinds`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` true on a field that is not a picklist or boolean is refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field.
+// RenameCustomFieldRequest Merge-PATCH of the settings a live field may change: `label`, `label_translations`, `option_translations`, `show_in_create`, `reportable`, `activity_kinds` and `pipeline_ids`. At least one is required. `column_name`, `object`, and `type` are absent from this request schema entirely (immutable, not just ignored if sent). `reportable` accepts picklists and booleans on deals and companies, and deal record-picker fields for extension report joins. Other types are refused. `activity_kinds` replaces the kinds an activity field applies to, and an empty array means every kind again; it is refused on another object's field. `pipeline_ids` does the same for the pipelines a deal field applies to.
 type RenameCustomFieldRequest struct {
 	ActivityKinds *[]RenameCustomFieldRequestActivityKinds `json:"activity_kinds,omitempty"`
 	Label         *string                                  `json:"label,omitempty"`
@@ -64540,9 +66295,10 @@ type RenameCustomFieldRequest struct {
 	// stored option stays the value written on records; only its display changes. On a write
 	// the map replaces the stored one, and an option the field does not offer is 422
 	// `invalid_translation`.
-	OptionTranslations *OptionTranslations `json:"option_translations,omitempty"`
-	Reportable         *bool               `json:"reportable,omitempty"`
-	ShowInCreate       *bool               `json:"show_in_create,omitempty"`
+	OptionTranslations *OptionTranslations   `json:"option_translations,omitempty"`
+	PipelineIds        *[]openapi_types.UUID `json:"pipeline_ids,omitempty"`
+	Reportable         *bool                 `json:"reportable,omitempty"`
+	ShowInCreate       *bool                 `json:"show_in_create,omitempty"`
 }
 
 // RenameCustomFieldRequestActivityKinds defines model for RenameCustomFieldRequest.ActivityKinds.
@@ -64602,7 +66358,7 @@ type RenewContractRequest struct {
 	RenewalOn        *openapi_types.Date `json:"renewal_on,omitempty"`
 	SignedOn         *openapi_types.Date `json:"signed_on,omitempty"`
 	StartsOn         *openapi_types.Date `json:"starts_on,omitempty"`
-	Title            string              `json:"title"`
+	Title            string              `json:"title" singleline:"true"`
 
 	// ValueBasis Stated explicitly rather than inherited: an open-ended agreement becoming a fixed term changes what its value measures.
 	ValueBasis           RenewContractRequestValueBasis `json:"value_basis"`
@@ -64675,6 +66431,24 @@ type ReplyRecipient struct {
 	ViewerOnConversation bool `json:"viewer_on_conversation"`
 }
 
+// ReplyableSharedMailbox A shared mailbox the signed-in member may reply as.
+type ReplyableSharedMailbox struct {
+	// Address The mailbox address, which is the From address of a reply.
+	Address string `json:"address"`
+
+	// Id The mailbox id, sent as `from_connection_id`.
+	Id       openapi_types.UUID             `json:"id"`
+	Provider ReplyableSharedMailboxProvider `json:"provider"`
+}
+
+// ReplyableSharedMailboxProvider defines model for ReplyableSharedMailbox.Provider.
+type ReplyableSharedMailboxProvider string
+
+// ReplyableSharedMailboxList defines model for ReplyableSharedMailboxList.
+type ReplyableSharedMailboxList struct {
+	Items []ReplyableSharedMailbox `json:"items"`
+}
+
 // ReportBlock One element of a report. What fields are legal is decided by `kind`.
 type ReportBlock struct {
 	// Cells The figures this block shows, in render order. Required for a block whose purpose is to display a number; refused on one that renders none, where the figure would be silently unshown.
@@ -64732,7 +66506,7 @@ type ReportCell2 = interface{}
 // the exact filter+group+aggregate plus the underlying source rows, which reconcile
 // exactly to the explained aggregate (AC-X1).
 type ReportDerivation struct {
-	// Aggregates The requested aggregates recomputed over exactly these source rows — equals the explained cell.
+	// Aggregates The requested aggregates recomputed over exactly these source rows — equals the explained cell. A total past ±(2^53−1) is null and named in `_out_of_range`, as on the report row.
 	Aggregates *map[string]interface{} `json:"aggregates,omitempty"`
 
 	// AsOf The instant these figures were computed at — the moment any currency conversion read the
@@ -64854,7 +66628,7 @@ type ReportResult struct {
 	PopulationNarrowed *PopulationNarrowed `json:"population_narrowed,omitempty"`
 	Report             string              `json:"report"`
 
-	// Rows Aggregate rows; each carries its own `derivation_url` handle for the exact cell (group keys bound to the row's values). A row holding a sum that adds only the deals that convert also carries `coverage` (ReportRowCoverage), for every plan that asks such a sum.
+	// Rows Aggregate rows; each carries its own `derivation_url` handle for the exact cell (group keys bound to the row's values). A row holding a sum that adds only the deals that convert also carries `coverage` (ReportRowCoverage), for every plan that asks such a sum. A total past ±(2^53−1) is null, and the row's `_out_of_range` lists the columns it was withheld from: a JSON reader parses every number as a float64, which would turn that total into another number. The rest of the report is answered.
 	Rows []map[string]interface{} `json:"rows"`
 
 	// ScopeHoldsDeals Whether the population this answer measured holds any deal, archived ones included, computed with the same population clause as the figures. Absent when unknown (a stored edition captured before the field existed) or when the answer is not about deals. False means the scope is empty, which is different from a scope with no wins.
@@ -64897,7 +66671,7 @@ type ReportRun struct {
 	// Query The question as it was saved, with one addition: `limit` is always present and is the bound this read applied, including the default when the asker named none.
 	Query AnalyticsQuery `json:"query"`
 
-	// StoredFloor The group floor that judged the ORIGINAL answer. Reported, never applied — this read is floored by the installation's current setting. Two runs served under different floors make different promises about what is missing.
+	// StoredFloor The group floor that judged the ORIGINAL answer. Reported, never applied — this read is floored by the installation's current setting. Two runs served under different floors provide different guarantees about missing data.
 	StoredFloor int `json:"stored_floor"`
 }
 
@@ -64930,11 +66704,11 @@ type ReportRunSummary struct {
 type ReportScope struct {
 	Id *openapi_types.UUID `json:"id,omitempty"`
 
-	// Kind Whose figures the report covers: one owner, one team, or the whole workspace. id names the owner or team.
+	// Kind Whose figures the report covers: one owner, one team, or the whole company. id names the owner or team.
 	Kind ReportScopeKind `json:"kind"`
 }
 
-// ReportScopeKind Whose figures the report covers: one owner, one team, or the whole workspace. id names the owner or team.
+// ReportScopeKind Whose figures the report covers: one owner, one team, or the whole company. id names the owner or team.
 type ReportScopeKind string
 
 // ReportSetupObjective defines model for ReportSetupObjective.
@@ -64951,7 +66725,7 @@ type ReportSetupProposal struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -65685,7 +67459,7 @@ type ReportingReportInput struct {
 
 	// Description What the report is for, in the author's words. Blank text clears it. Left out of an update, the stored one is kept.
 	Description *string            `json:"description,omitempty"`
-	Name        string             `json:"name"`
+	Name        string             `json:"name" singleline:"true"`
 	Selection   ReportingSelection `json:"selection"`
 }
 
@@ -66015,7 +67789,7 @@ type RequestLegalReviewRequest struct {
 // RequestReply We replied after a request, and our reply is still the newest message on its thread.
 // One rule decides it, so the deal card, its risk line and its next move agree on whose
 // move it is. The request itself stays open until its reminder is done or a settlement
-// verdict records it settled.
+// result records it settled.
 type RequestReply struct {
 	// ByReader The reader sent the reply. False when a colleague did.
 	ByReader bool `json:"by_reader"`
@@ -66038,7 +67812,7 @@ type RequestReply struct {
 	// RequestActivityId The request we replied to.
 	RequestActivityId openapi_types.UUID `json:"request_activity_id"`
 
-	// StillAsked What the settlement pass found still asked, quoted from the request. Absent when no still_owed verdict quoted one.
+	// StillAsked What the settlement pass found still asked, quoted from the request. Absent when no still_owed result quoted one.
 	StillAsked *string `json:"still_asked,omitempty"`
 }
 
@@ -66076,7 +67850,7 @@ type ResolveInputCheck struct {
 // ResolveInputCheckOutcome What kind of answer this is. `condition_cleared` is absent on purpose: it is the check's own, and a contact naming it would be saying the condition stopped being true without anything having looked. `separate` answers only a `duplicate_motion` finding, says its two deals are not one buying motion, and has no expiry: the pair is not flagged again.
 type ResolveInputCheckOutcome string
 
-// ResponseMetrics What the workspace did with its work over one window. Three questions: how fast it
+// ResponseMetrics What your company did with its work over one window. Three questions: how fast it
 // answered what it answered, how much it put down instead, and how often a deal the
 // queue called material and at risk got a next step booked the same day.
 //
@@ -66087,7 +67861,7 @@ type ResolveInputCheckOutcome string
 type ResponseMetrics struct {
 	// Answered How many inbound sales messages got a reply in the window. It is the
 	// denominator `median_minutes` is worth reading against: a fast median over three
-	// answered messages says less about the workspace than a slower one over three
+	// answered messages says less about your company than a slower one over three
 	// hundred.
 	Answered int `json:"answered" minimum:"0"`
 
@@ -66111,7 +67885,7 @@ type ResponseMetrics struct {
 	// The set is the one the day's FIRST pass judged: a pass runs hourly, the first one
 	// after local midnight records the day, and later passes that day add nothing — so a
 	// deal turning at risk in the afternoon waits for tomorrow. The bar is the
-	// workspace's own, the median of the whole at-risk pipeline over every amount,
+	// company's own, the median of the whole at-risk pipeline over every amount,
 	// judged once for everybody; it cannot be recomputed for a past day, so nothing
 	// before `at_risk_recorded_since` exists to count.
 	//
@@ -66143,11 +67917,11 @@ type ResponseMetrics struct {
 	// less judgement the more of it happened.
 	//
 	// Over the conversations THIS caller may open, like every figure beside it. Two
-	// readers of the same workspace can therefore see different totals here, and each
+	// readers of the same company can therefore see different totals here, and each
 	// is answering "how much of the work I can see is being put down".
 	Disposed int `json:"disposed" minimum:"0"`
 
-	// DisposedNotSales How many of those were the workspace-wide judgement. Its own figure because it
+	// DisposedNotSales How many of those were your company-wide judgement. Its own figure because it
 	// is the one that costs everybody: the other two hide a row from one reader, this
 	// one hides the conversation from all of them and does not lift.
 	DisposedNotSales int `json:"disposed_not_sales" minimum:"0"`
@@ -66373,6 +68147,17 @@ type RetentionSettings struct {
 	RetainOnly bool `json:"retain_only"`
 }
 
+// ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
+type ReviewChannelDeliveryRequest struct {
+	Acknowledged bool                               `json:"acknowledged"`
+	Action       ReviewChannelDeliveryRequestAction `json:"action"`
+	DeliveryIds  []openapi_types.UUID               `json:"delivery_ids" unique:"items"`
+	LinkId       openapi_types.UUID                 `json:"link_id"`
+}
+
+// ReviewChannelDeliveryRequestAction defines model for ReviewChannelDeliveryRequest.Action.
+type ReviewChannelDeliveryRequestAction string
+
 // ReviewQuestion defines model for ReviewQuestion.
 type ReviewQuestion struct {
 	// Key Stable within a template. An answer is filed under it and a frozen response keeps both, so rewording a label never orphans an answer.
@@ -66482,10 +68267,10 @@ type Role struct {
 	// ArchivedAt When the role was archived. Absent or null for a live role.
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
-	// IsSystem True for a role the workspace bootstrap seeded and the RBAC migrations top up. It is NOT an immutability flag — a system role's grants are editable through `setRoleObjectGrant`, which is what makes granting an extension object possible at all on an installation that never defined a custom role. A client may surface it as "shipped with the product", never as "read-only".
+	// IsSystem True for a role your company bootstrap seeded and the RBAC migrations top up. It is NOT an immutability flag — a system role's grants are editable through `setRoleObjectGrant`, which is what makes granting an extension object possible at all on an installation that never defined a custom role. A client may surface it as "shipped with the product", never as "read-only".
 	IsSystem bool `json:"is_system"`
 
-	// Key The stable key a role assignment and every refusal names (`admin`, `rep`, …). Unique per workspace, and the path segment `setRoleObjectGrant` addresses.
+	// Key The stable key a role assignment and every refusal names (`admin`, `rep`, …). Unique per company, and the path segment `setRoleObjectGrant` addresses.
 	Key string `json:"key"`
 
 	// Name The operator-facing label. Display only — nothing resolves a role by it.
@@ -66504,7 +68289,7 @@ type Role struct {
 // RoleRowScope Whose records the grants reach: the holder's own, those of everyone sharing a live team with them, or every record. A document storing none reads as `own`, the narrowest, which is how authentication reads it too.
 type RoleRowScope string
 
-// RoleDirectory Every role this workspace defines. Not paginated and deliberately not: the set is bounded by what an operator created (six seeded, plus a handful at most), the editor needs all of it to render, and a cursor over it would be ceremony over a complete answer.
+// RoleDirectory Every role your company defines. Not paginated and deliberately not: the set is bounded by what an operator created (six seeded, plus a handful at most), the editor needs all of it to render, and a cursor over it would be ceremony over a complete answer.
 type RoleDirectory struct {
 	Roles []Role `json:"roles"`
 
@@ -66623,7 +68408,7 @@ type SalesAssessment struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy  WrittenBy                `json:"generated_by"`
@@ -66796,7 +68581,7 @@ type SalesGoalPlanState string
 type SalesGoalProposal struct {
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -66913,7 +68698,7 @@ type SalesInitiativeInput struct {
 
 	// LeadRule A predicate tree in the record type's list vocabulary, the same tree a dynamic list's definition carries. Untyped here for the reason that definition is: the predicate engine is the grammar's authority and answers a precise 422.
 	LeadRule        *SalesInitiativeRule `json:"lead_rule,omitempty"`
-	Name            string               `json:"name"`
+	Name            string               `json:"name" singleline:"true"`
 	ObjectiveMetric ReportingMetricID    `json:"objective_metric"`
 
 	// OwnerId Defaults to the caller.
@@ -67106,7 +68891,7 @@ type SalesProgressDeal struct {
 	// Deal A deal. Mirrors the `deal` table.
 	Deal Deal `json:"deal"`
 
-	// NextTask The earliest-due open task on the deal that every workspace reader may see. Absent when there is none.
+	// NextTask The earliest-due open task on the deal that every company reader may see. Absent when there is none.
 	NextTask *SalesProgressNextTask `json:"next_task,omitempty"`
 
 	// SaleType What the deal's priced lines sell. `partly_classified` when lines of another kind or an unpriced remainder sit beside the classified ones, `unclassified` when no line is a product or a service, or the lines add up to more than the deal. Absent when the deal's amount is masked from the caller.
@@ -67269,6 +69054,9 @@ type SalesProgressSummaryRequestPeriod string
 // SalesProgressSummaryRequestScopeKind Absent reads the caller's own figures.
 type SalesProgressSummaryRequestScopeKind string
 
+// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+type Salutation string
+
 // SaveContactResearchClaim One claim a human accepted, with the evidence that makes it checkable.
 type SaveContactResearchClaim struct {
 	// Field Which profile field this fills. A closed set, so a claim cannot be stored under a name no reader looks for.
@@ -67298,11 +69086,11 @@ type SaveEmailSignatureRequest struct {
 	// expanding placeholders. Empty sanitized content uses the usual fallback.
 	Html *string `json:"html,omitempty"`
 
-	// Phone The member's phone number, for the workspace template. Omitted leaves it as it is.
+	// Phone The member's phone number, for your company template. Omitted leaves it as it is.
 	Phone *string `json:"phone,omitempty"`
 
-	// Title The member's title, for the workspace template. Omitted leaves it as it is.
-	Title *string `json:"title,omitempty"`
+	// Title The member's title, for your company template. Omitted leaves it as it is.
+	Title *string `json:"title,omitempty" singleline:"true"`
 }
 
 // SaveLinkedInAccountRequest defines model for SaveLinkedInAccountRequest.
@@ -67324,7 +69112,7 @@ type SaveMyDisplayNameRequest struct {
 	// DisplayName The name colleagues see. Surrounding whitespace is trimmed and a name
 	// that is only whitespace is refused — the same bounds the invite form
 	// applies, because this writes the same column.
-	DisplayName string `json:"display_name"`
+	DisplayName string `json:"display_name" singleline:"true"`
 }
 
 // SaveMyGreetingNameRequest defines model for SaveMyGreetingNameRequest.
@@ -67382,11 +69170,11 @@ type SaveRetainedEmailSignatureRequest struct {
 	// expanding placeholders. Empty sanitized content uses the usual fallback.
 	Html *string `json:"html,omitempty"`
 
-	// Phone The member's phone number, for the workspace template. Omitted leaves it as it is.
+	// Phone The member's phone number, for your company template. Omitted leaves it as it is.
 	Phone *string `json:"phone,omitempty"`
 
-	// Title The member's title, for the workspace template. Omitted leaves it as it is.
-	Title *string `json:"title,omitempty"`
+	// Title The member's title, for your company template. Omitted leaves it as it is.
+	Title *string `json:"title,omitempty" singleline:"true"`
 }
 
 // SaveWorkingHoursRequest The hours and days to store. The zone they are read on is the caller's
@@ -67420,18 +69208,12 @@ type SavedView struct {
 	Query map[string]interface{} `json:"query"`
 
 	// Resource The list a saved view is over: one of core's lists, or `ext:<unit>:<kind>` for a kind an extension declared. One schema for the record, the create body and the list filter, so the three cannot drift.
-	Resource SavedViewTarget `json:"resource"`
-
-	// SharedScope V1 enforces private.
-	SharedScope *SavedViewSharedScope `json:"shared_scope,omitempty"`
-	UpdatedAt   *time.Time            `json:"updated_at,omitempty"`
+	Resource  SavedViewTarget `json:"resource"`
+	UpdatedAt *time.Time      `json:"updated_at,omitempty"`
 
 	// Version Optimistic-concurrency version; echo it in If-Match on update.
 	Version int64 `json:"version"`
 }
-
-// SavedViewSharedScope V1 enforces private.
-type SavedViewSharedScope string
 
 // SavedViewListResponse defines model for SavedViewListResponse.
 type SavedViewListResponse struct {
@@ -67469,7 +69251,7 @@ type ScheduledSend struct {
 	AttachmentsUnavailable *int `json:"attachments_unavailable,omitempty" minimum:"1"`
 
 	// Bcc Visible to the SENDER, who is the only contact this record is readable by. A scheduled
-	// message's blind-copy list is not workspace-readable the way a sent activity is.
+	// message's blind-copy list is not company-readable the way a sent activity is.
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
@@ -67484,6 +69266,14 @@ type ScheduledSend struct {
 	// not pass it would answer a different question than the send.
 	ConsentPurpose *string   `json:"consent_purpose,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
+	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
+
+	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
 
 	// DraftRef The voice-draft reference the send carries, frozen with it. Absent when none was given.
 	DraftRef *string `json:"draft_ref,omitempty"`
@@ -67554,6 +69344,9 @@ type ScheduledSend struct {
 	// ScheduledTz The IANA zone the human picked the moment in, kept so it re-renders as meant.
 	ScheduledTz string `json:"scheduled_tz"`
 
+	// SentAt When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+	SentAt *time.Time `json:"sent_at,omitempty"`
+
 	// Status `scheduled`: waiting; the rep may move or cancel it.
 	// `released` — it fired: the activity, the delivery row and the dispatch job exist,
 	// and the provider has not been called yet, so the delivery can still park or fail.
@@ -67569,6 +69362,11 @@ type ScheduledSend struct {
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
 }
+
+// ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+type ScheduledSendDeliveryStatus string
 
 // ScheduledSendHeldReason Why a human has to look at it. `consent_withdrawn` — a recipient withdrew consent
 // after it was scheduled. `sender_inactive` — the scheduler lost their seat or mailbox.
@@ -67633,8 +69431,11 @@ type SchedulingProfile struct {
 	NoticeMinutes int     `json:"notice_minutes" maximum:"10080" minimum:"0"`
 
 	// OfferedLengths Additional meeting lengths offered by this host. The default duration is always offered.
-	OfferedLengths *[]int                    `json:"offered_lengths,omitempty" unique:"items"`
-	Provider       SchedulingProfileProvider `json:"provider"`
+	OfferedLengths *[]int `json:"offered_lengths,omitempty" unique:"items"`
+
+	// PrivacyInformation The installation's privacy page, falling back to its privacy contact. Absent when neither is stated.
+	PrivacyInformation *string                   `json:"privacy_information,omitempty"`
+	Provider           SchedulingProfileProvider `json:"provider"`
 
 	// PublicUrl The address to share: `/book/{alias}` when an alias is set, else `/book/{slug}`, on the configured public origin. Absent when no usable public origin is configured.
 	PublicUrl   *string `json:"public_url,omitempty"`
@@ -67710,7 +69511,7 @@ type SchedulingTeamLinkRequest struct {
 
 	// TeamMembers Only `user_id` is read. A member's answer is theirs to give.
 	TeamMembers []SchedulingTeamMember `json:"team_members"`
-	Title       string                 `json:"title"`
+	Title       string                 `json:"title" singleline:"true"`
 }
 
 // SchedulingTeamMember defines model for SchedulingTeamMember.
@@ -67719,14 +69520,14 @@ type SchedulingTeamMember struct {
 
 	// State `pending`: the member has not confirmed yet. `confirmed`: the member takes part.
 	// `left`: the member left the link; remove them to take bookings again. `unavailable`:
-	// the member left the workspace or Margince cannot read their calendar.
+	// the member left your company or Margince cannot read their calendar.
 	State  *SchedulingTeamMemberState `json:"state,omitempty"`
 	UserId openapi_types.UUID         `json:"user_id"`
 }
 
 // SchedulingTeamMemberState `pending`: the member has not confirmed yet. `confirmed`: the member takes part.
 // `left`: the member left the link; remove them to take bookings again. `unavailable`:
-// the member left the workspace or Margince cannot read their calendar.
+// the member left your company or Margince cannot read their calendar.
 type SchedulingTeamMemberState string
 
 // SchedulingTeamRequest defines model for SchedulingTeamRequest.
@@ -67739,7 +69540,7 @@ type SchedulingTeamRequest struct {
 	State  SchedulingTeamRequestState `json:"state"`
 
 	// Title The team link's name, which is the meeting title it offers.
-	Title string `json:"title"`
+	Title string `json:"title" singleline:"true"`
 }
 
 // SchedulingTeamRequestState defines model for SchedulingTeamRequest.State.
@@ -68122,6 +69923,9 @@ type SearchHitStanding struct {
 	// LastActivityAt When the record was last in touch: its newest logged call, mail, meeting or note. Set on a contact, a company and a deal.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
+	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
+	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
+
 	// MaskedFields The fields above a field mask withheld from this caller, by their wire names.
 	MaskedFields *[]string `json:"masked_fields,omitempty"`
 
@@ -68164,6 +69968,9 @@ type SearchResponse struct {
 type SearchResult struct {
 	// CarriedBy For a `tag` hit only: how many contacts, companies, deals and leads carry this word, as THIS caller may see them — the same types the tag page counts and the filters offer, not every type `taggable` admits. It is what tells a searcher whether the word is worth opening before they open it. Null on every other hit type, and null when no count was taken.
 	CarriedBy *int `json:"carried_by,omitempty" minimum:"0"`
+
+	// DealId For a `deal_room` hit only: the deal the room belongs to, which is the record a client opens to reach the room. Absent on every other hit type.
+	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
 	// EmailSummary The canonical email row, on an `activity` hit whose activity is an email THIS caller may read. Null on every other hit type, and null for a non-email activity — a call, a note, a task and a meeting are activities too, and each keeps its generic hit. An email whose content is not this caller's produces no hit at all, because the activity branch is content-gated. A client renders the canonical row when this is present and falls back to `title`/`snippet` when it is not.
 	EmailSummary *EmailSummary      `json:"email_summary,omitempty"`
@@ -68371,12 +70178,12 @@ type SendAuthorizationPreviewRecipient struct {
 	Verdict SendAuthorizationPreviewRecipientVerdict `json:"verdict"`
 
 	// WouldRefuse Whether this answer actually STOPS the message on this installation. Not the same
-	// question as the verdict, and the only one a surface should draw a refusal from.
+	// question as the result, and the only one a surface should draw a refusal from.
 	//
-	// Three things decide it and the engine already weighs them together: the verdict,
+	// Three things decide it and the engine already weighs them together: the result,
 	// the rollout mode for the resolved category, and whether the reason is one no mode
 	// may soften. Under `observe` a `deny` is recorded and the send still goes, so a
-	// composer reading the verdict alone would show a rollout position as a rule and
+	// composer reading the result alone would show a rollout position as a rule and
 	// talk a rep out of a message that would have gone.
 	WouldRefuse *bool `json:"would_refuse,omitempty"`
 }
@@ -68521,6 +70328,17 @@ type SendCompanyEmailRequest struct {
 	// appear once, compared without case or surrounding space; a second entry is refused with 422
 	// `invalid`.
 	RecipientCountries *[]RecipientCountry `json:"recipient_countries,omitempty"`
+
+	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+	// sender edits a waiting or held message and sends or reschedules the edited copy. The
+	// old message is cancelled in the SAME transaction that accepts this one, so the edited
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
+	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
 
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its
 	// local time and current timezone rules govern the send; this field is a
@@ -68684,7 +70502,8 @@ type SendEmailRequest struct {
 	// `CaptureConnection`s that can send. Omitted, a reply goes out from the mailbox the
 	// conversation arrived in, and a new message from the sender's default mailbox. A mailbox
 	// that is not the sender's, or cannot send, is refused with 422
-	// `mailbox_not_send_capable`.
+	// `mailbox_not_send_capable`. A shared mailbox with `reply_enabled` can be named here by
+	// its id, and only by a member of its reader team.
 	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
 
 	// HtmlBody The same message as markup, or omitted for a plain-text send. It never
@@ -68722,6 +70541,17 @@ type SendEmailRequest struct {
 	// appear once, compared without case or surrounding space; a second entry is refused with 422
 	// `invalid`.
 	RecipientCountries *[]RecipientCountry `json:"recipient_countries,omitempty"`
+
+	// ReplacesScheduledSendId The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+	// sender edits a waiting or held message and sends or reschedules the edited copy. The
+	// old message is cancelled in the SAME transaction that accepts this one, so the edited
+	// copy and its original can never both go out. If the original already fired or was
+	// cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+	// 404. A copy the send check refuses is never held for review and accepts nothing, so
+	// no second message exists and the original stays as it was; the refusal answers 409
+	// `consent_not_granted` with the refused recipients, and no exception can be recorded
+	// for it.
+	ReplacesScheduledSendId *openapi_types.UUID `json:"replaces_scheduled_send_id,omitempty"`
 
 	// ScheduledAt Legacy instant-based schedule. When `scheduled_intent` is present, its
 	// local time and current timezone rules govern the send; this field is a
@@ -68927,7 +70757,7 @@ type SendRefusalRecipient struct {
 
 // ServiceMemberRequest A member for an extension's unattended feed. No password and no way in.
 type ServiceMemberRequest struct {
-	DisplayName string `json:"display_name"`
+	DisplayName string `json:"display_name" singleline:"true"`
 
 	// Extension The extension unit the member serves, by its manifest name. Only that unit may act as the member. A name no installed unit carries is accepted and simply never used.
 	Extension string `json:"extension"`
@@ -69049,8 +70879,14 @@ type SetBlockedDomainRequestAdmission string
 
 // SetChannelVerbosityRequest defines model for SetChannelVerbosityRequest.
 type SetChannelVerbosityRequest struct {
+	ExpectedLinkId     *openapi_types.UUID   `json:"expected_link_id,omitempty"`
+	ExpectedVersion    *int64                `json:"expected_version,omitempty"`
+	MessageDetail      *ChannelMessageDetail `json:"message_detail,omitempty"`
+	SaveChannelUpdates *bool                 `json:"save_channel_updates,omitempty"`
+	SendCrmUpdates     *bool                 `json:"send_crm_updates,omitempty"`
+
 	// Verbosity How much Margince posts into a linked channel.
-	Verbosity ChannelVerbosity `json:"verbosity"`
+	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`
 }
 
 // SetConnectorContextTagRequest The word this connector files what it captures under.
@@ -69116,7 +70952,8 @@ type SetMailPostureRequest struct {
 	// ApplyToHistory Also narrow the mail this mailbox ALREADY brought in, to match the new posture. Only
 	// narrows: a move towards `shared` leaves history where it is, because opening what was
 	// captured under a stricter answer is a separate decision from what to do next. Rows a
-	// human set to `selected` are never touched.
+	// human set to `selected` are never touched. A background job does the narrowing after
+	// the answer; a narrowing to `held` still pending is never loosened to `classified`.
 	ApplyToHistory *bool `json:"apply_to_history,omitempty"`
 
 	// DefaultSender `true` makes this mailbox the one the caller's new mail goes out from, and unmarks the
@@ -69125,11 +70962,11 @@ type SetMailPostureRequest struct {
 	// marked.
 	DefaultSender *bool `json:"default_sender,omitempty"`
 
-	// Posture See CaptureConnection.mail_posture. `shared` needs the workspace opt-in.
+	// Posture See CaptureConnection.mail_posture. `shared` needs your company opt-in.
 	Posture *SetMailPostureRequestPosture `json:"posture,omitempty"`
 }
 
-// SetMailPostureRequestPosture See CaptureConnection.mail_posture. `shared` needs the workspace opt-in.
+// SetMailPostureRequestPosture See CaptureConnection.mail_posture. `shared` needs your company opt-in.
 type SetMailPostureRequestPosture string
 
 // SetMyAgentGrantRequest The rep's answer for one scheduled agent.
@@ -69289,15 +71126,15 @@ type SettingsAvailability struct {
 
 // SettleClaimRequest How a claim finished.
 type SettleClaimRequest struct {
-	// Outcome `done` says the promised thing happened. `dismissed` says it no longer stands —
-	// the extractor read a promise into words that were not one, or the ask was
+	// Outcome `done` says the agreed action happened. `dismissed` says it no longer stands —
+	// the extractor read a commitment into words that were not one, or the ask was
 	// withdrawn. `open` is absent on purpose: this endpoint settles, and re-opening a
 	// settled claim is a different act nobody has asked for.
 	Outcome SettleClaimRequestOutcome `json:"outcome"`
 }
 
-// SettleClaimRequestOutcome `done` says the promised thing happened. `dismissed` says it no longer stands —
-// the extractor read a promise into words that were not one, or the ask was
+// SettleClaimRequestOutcome `done` says the agreed action happened. `dismissed` says it no longer stands —
+// the extractor read a commitment into words that were not one, or the ask was
 // withdrawn. `open` is absent on purpose: this endpoint settles, and re-opening a
 // settled claim is a different act nobody has asked for.
 type SettleClaimRequestOutcome string
@@ -69305,7 +71142,7 @@ type SettleClaimRequestOutcome string
 // ShareCaptureHoldHistoryResponse defines model for ShareCaptureHoldHistoryResponse.
 type ShareCaptureHoldHistoryResponse struct {
 	// Released How many of the caller's own imports stopped being held for this reason. Not the same
-	// as how many messages the workspace can now read: a message a colleague also holds
+	// as how many messages your company can now read: a message a colleague also holds
 	// stays limited, because the audience is the strictest answer across every seat that
 	// imported it. Zero means every message the caller's holds caught is held for some
 	// other reason too, or was captured before the product recorded more than one reason.
@@ -69352,7 +71189,7 @@ type SharedForecastView struct {
 	// AsOf The instant a snapshot share's state describes. Absent on a live share.
 	AsOf *time.Time `json:"as_of,omitempty"`
 
-	// Kind Which promise this view makes. A reader shown a frozen number needs to know it is frozen, and as of when.
+	// Kind What this view guarantees. A reader shown a frozen number needs to know it is frozen, and as of when.
 	Kind SharedForecastViewKind `json:"kind"`
 
 	// Readings Four money readings over one period, the counts that say what they leave out, and the frame they were computed in.
@@ -69366,10 +71203,10 @@ type SharedForecastView struct {
 	Withheld bool `json:"withheld"`
 }
 
-// SharedForecastViewKind Which promise this view makes. A reader shown a frozen number needs to know it is frozen, and as of when.
+// SharedForecastViewKind What this view guarantees. A reader shown a frozen number needs to know it is frozen, and as of when.
 type SharedForecastViewKind string
 
-// SharedGmailCredentials A Google Workspace service account the admin delegated `gmail.readonly` to.
+// SharedGmailCredentials A Google Company service account the admin delegated `gmail.readonly` to.
 type SharedGmailCredentials struct {
 	// ServiceAccountKey The JSON key file of the service account, as text. Sealed to the vault; never returned.
 	ServiceAccountKey *string `json:"service_account_key,omitempty"`
@@ -69399,22 +71236,30 @@ type SharedMailbox struct {
 	// ConnectedBy The admin who last connected it.
 	ConnectedBy *openapi_types.UUID `json:"connected_by,omitempty"`
 
+	// HistoryNarrowing Earlier mail of this mailbox that a background job is still narrowing, after a change
+	// asked for `apply_to_history`. Absent when nothing is pending. Mail the job has not reached
+	// yet keeps the audience it had.
+	HistoryNarrowing *MailHistoryNarrowing `json:"history_narrowing,omitempty"`
+
 	// Id The connection id. It stays the same across a disconnect and a reconnect.
 	Id openapi_types.UUID `json:"id"`
 
-	// MailVisibility `held` keeps its mail to the reader team and the message's own participants; `shared` opens it to the workspace.
+	// MailVisibility `held` keeps its mail to the reader team and the message's own participants; `shared` opens it to your company.
 	MailVisibility SharedMailboxMailVisibility `json:"mail_visibility"`
 	Provider       SharedMailboxProvider       `json:"provider"`
 
 	// ReaderTeamId The team that reads every message this mailbox captured.
-	ReaderTeamId openapi_types.UUID  `json:"reader_team_id"`
+	ReaderTeamId openapi_types.UUID `json:"reader_team_id"`
+
+	// ReplyEnabled True when an admin let the reader team reply as this mailbox. A member then names the mailbox id as `from_connection_id` of a send. Always false for an `imap` mailbox, which only captures.
+	ReplyEnabled bool                `json:"reply_enabled"`
 	Status       SharedMailboxStatus `json:"status"`
 
 	// UnreadPeriod A period no sync read: a first sync failed for longer than its held point, or the mailbox held more mail than one round can read. Importing the mailbox's history over it clears it. Absent when there is none.
 	UnreadPeriod *CaptureUnreadPeriod `json:"unread_period,omitempty"`
 }
 
-// SharedMailboxMailVisibility `held` keeps its mail to the reader team and the message's own participants; `shared` opens it to the workspace.
+// SharedMailboxMailVisibility `held` keeps its mail to the reader team and the message's own participants; `shared` opens it to your company.
 type SharedMailboxMailVisibility string
 
 // SharedMailboxProvider defines model for SharedMailbox.Provider.
@@ -69792,6 +71637,24 @@ type SiteReadStarted struct {
 // SiteReadStartedStatus The joined dossier state when a read is already in flight.
 type SiteReadStartedStatus string
 
+// SlackHistoryProfile defines model for SlackHistoryProfile.
+type SlackHistoryProfile struct {
+	CanonicalSupported bool                            `json:"canonical_supported"`
+	Distribution       SlackHistoryProfileDistribution `json:"distribution"`
+	HistoryPageSize    int                             `json:"history_page_size" maximum:"200" minimum:"1"`
+	HistoryPerMinute   int                             `json:"history_per_minute" maximum:"50" minimum:"1"`
+	RecordedAt         time.Time                       `json:"recorded_at"`
+	RepliesPageSize    int                             `json:"replies_page_size" maximum:"100" minimum:"1"`
+	RepliesPerMinute   int                             `json:"replies_per_minute" maximum:"50" minimum:"1"`
+	Source             SlackHistoryProfileSource       `json:"source"`
+}
+
+// SlackHistoryProfileDistribution defines model for SlackHistoryProfile.Distribution.
+type SlackHistoryProfileDistribution string
+
+// SlackHistoryProfileSource defines model for SlackHistoryProfile.Source.
+type SlackHistoryProfileSource string
+
 // SlippingDeal One at-risk deal. Ranked by how long it has been quiet, then by amount, then by id, so the order is the same on every read of the same data.
 type SlippingDeal struct {
 	// AmountMinor Absent for a deal that carries no amount yet.
@@ -69858,7 +71721,7 @@ type Stage struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 	CreatedAt  *time.Time `json:"created_at,omitempty"`
 
-	// DealCount Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not promise the removal succeeds.
+	// DealCount Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds.
 	DealCount *int `json:"deal_count,omitempty" minimum:"0"`
 
 	// ExitCriteria The stage's live exit criteria, split by whether each blocks a deal leaving.
@@ -70278,7 +72141,13 @@ type Tag struct {
 	CreatedAt   *time.Time         `json:"created_at,omitempty"`
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
-	Name        string             `json:"name"`
+
+	// MergedInto The tag a merge folded this one into, named as it reads now. Present only on a tag
+	// archived by a merge, and such a tag cannot be restored. The named tag is the next merge
+	// destination and may itself have been merged since; follow each `merged_into` until a tag
+	// has none to find the tag that carries the records now.
+	MergedInto *RowTag `json:"merged_into,omitempty"`
+	Name       string  `json:"name"`
 
 	// Suggestible Whether captured mail and meeting notes may suggest this tag. A suggestible tag
 	// carries a description of what interest looks like, and that description is what
@@ -70291,14 +72160,20 @@ type Tag struct {
 // TagColor defines model for Tag.Color.
 type TagColor string
 
-// TagDetail One tag with how much of the workspace carries it.
+// TagDetail One tag with how much of your company carries it.
 type TagDetail struct {
 	ArchivedAt  *time.Time         `json:"archived_at,omitempty"`
 	Color       *TagDetailColor    `json:"color,omitempty"`
 	CreatedAt   *time.Time         `json:"created_at,omitempty"`
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
-	Name        string             `json:"name"`
+
+	// MergedInto The tag a merge folded this one into, named as it reads now. Present only on a tag
+	// archived by a merge, and such a tag cannot be restored. The named tag is the next merge
+	// destination and may itself have been merged since; follow each `merged_into` until a tag
+	// has none to find the tag that carries the records now.
+	MergedInto *RowTag `json:"merged_into,omitempty"`
+	Name       string  `json:"name"`
 
 	// Suggestible Whether captured mail and meeting notes may suggest this tag. A suggestible tag
 	// carries a description of what interest looks like, and that description is what
@@ -70392,7 +72267,7 @@ type TaskExplanation struct {
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model` — the configured model
 	// lane. `deterministic` — the structured fallback, used when no lane is configured,
-	// the workspace's AI budget is exhausted, the model call fails, or the checks the
+	// your company's AI budget is exhausted, the model call fails, or the checks the
 	// surface runs refuse the model's answer. Never silently interchangeable: a reader
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
@@ -70521,7 +72396,7 @@ type TeamBoardCounts struct {
 
 	// PromisesDue Assigned conversation commitments due by the instant the board was read.
 	// Only open, current commitment tasks count, under the same admission and age
-	// rules as the assignee's Worklist. Future and undated promises do not count.
+	// rules as the assignee's Worklist. Future and undated commitments do not count.
 	// This count is always read; zero means no visible commitments are due.
 	PromisesDue int `json:"promises_due"`
 
@@ -70565,7 +72440,7 @@ type TeamBoardMemberActivation string
 //
 // EVERY EXCEPTION NAMES ITS BASIS. `threshold` says what the row was judged against
 // — the policy state that decided it, never a number invented for the reading — so a
-// lead disputing the row can see the rule rather than the verdict alone. A condition
+// lead disputing the row can see the rule rather than the result alone. A condition
 // with no stated basis is a claim the reader cannot check, and this surface exists to
 // be checked.
 type TeamException struct {
@@ -70738,7 +72613,7 @@ type TeamMarginceOwnerlessDealReason string
 // `team_oversight.read`; `teams_led` for a lead, who opens the teams they are on;
 // `none` for everyone else, a read-only seat included. Separate from a worklist's
 // `scope_options`, because the `team` worklist is the team's live work and the
-// week is a lead's verdict on named colleagues. `GET /me` and `GET /worklist` both
+// week is a lead's result on named colleagues. `GET /me` and `GET /worklist` both
 // carry it, from one rule. Absent from an older server, which a client reads as
 // `none`.
 type TeamWeekReach string
@@ -71017,6 +72892,23 @@ type TeamWeeklyStaleDeal struct {
 	OwnerId        openapi_types.UUID `json:"owner_id"`
 }
 
+// TeamsChannelInstallation defines model for TeamsChannelInstallation.
+type TeamsChannelInstallation struct {
+	Id     openapi_types.UUID `json:"id"`
+	Name   string             `json:"name"`
+	TeamId string             `json:"team_id"`
+}
+
+// TeamsChannelSetup defines model for TeamsChannelSetup.
+type TeamsChannelSetup struct {
+	AppId         string                     `json:"app_id"`
+	Configured    bool                       `json:"configured"`
+	EventsUrl     string                     `json:"events_url"`
+	Installations []TeamsChannelInstallation `json:"installations"`
+	Scopes        []string                   `json:"scopes"`
+	TenantId      string                     `json:"tenant_id"`
+}
+
 // TechnicalEnrichLane What one public source last did.
 type TechnicalEnrichLane struct {
 	// Attempts How many times this lane has been tried since it last succeeded.
@@ -71055,7 +72947,7 @@ type TechnicalEnrichStarted struct {
 	// the caller can be told honestly: River deduplicates by arguments, so pressing
 	// the button while a lookup is already in flight JOINS it — and the insert does
 	// not report which of the two happened. A `running` this endpoint could not tell
-	// apart from `queued` would be a promise the handler cannot keep.
+	// apart from `queued` would be a commitment the handler cannot keep.
 	Status TechnicalEnrichStartedStatus `json:"status"`
 }
 
@@ -71063,17 +72955,17 @@ type TechnicalEnrichStarted struct {
 // the caller can be told honestly: River deduplicates by arguments, so pressing
 // the button while a lookup is already in flight JOINS it — and the insert does
 // not report which of the two happened. A `running` this endpoint could not tell
-// apart from `queued` would be a promise the handler cannot keep.
+// apart from `queued` would be a commitment the handler cannot keep.
 type TechnicalEnrichStartedStatus string
 
 // TechnicalEnrichStatus What each public source last did for one account. Per lane rather than per run: the
-// three fail independently, so one verdict would hide which of them is stale.
+// three fail independently, so one result would hide which of them is stale.
 type TechnicalEnrichStatus struct {
 	CompanyId openapi_types.UUID    `json:"company_id"`
 	Lanes     []TechnicalEnrichLane `json:"lanes"`
 }
 
-// TelegramBusinessConnection One Telegram Business account the owner linked to the workspace's bot. Nothing from the account is stored until an admin approves it.
+// TelegramBusinessConnection One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it.
 type TelegramBusinessConnection struct {
 	// AccountId The owner's Telegram user id, the key a repeated link keeps its row by.
 	AccountId string `json:"accountId"`
@@ -71081,9 +72973,21 @@ type TelegramBusinessConnection struct {
 	// ApprovedAt When an admin approved the link; absent until then.
 	ApprovedAt *time.Time `json:"approvedAt,omitempty"`
 
+	// CanAskColleagues Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince.
+	CanAskColleagues *bool `json:"canAskColleagues,omitempty"`
+
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time          `json:"connectedAt"`
 	Id          openapi_types.UUID `json:"id"`
+
+	// LastErrorClass Class of a processing failure or retained failed work.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent successfully processed business event.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent admitted business event.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. `held` keeps them from colleagues outside the reader team and `shared` opens them as the contact's sharing allows. A member's own account starts `classified`, which holds a chat.
 	MailVisibility *TelegramBusinessConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -71130,7 +73034,7 @@ type ThreadAudienceOutcome struct {
 	// Messages How many of the thread's messages you imported, and the decision reached.
 	Messages int `json:"messages"`
 
-	// Shared Whether the messages are now readable by the workspace. False after a share means
+	// Shared Whether the messages are now readable by your company. False after a share means
 	// somebody else still holds them.
 	Shared bool `json:"shared"`
 }
@@ -71139,6 +73043,9 @@ type ThreadAudienceOutcome struct {
 type TotpConfirmRequest struct {
 	// Code The current code from the authenticator being enrolled.
 	Code string `json:"code"`
+
+	// CurrentPassword The caller's current password, which authorizes the confirmation.
+	CurrentPassword string `json:"current_password"`
 }
 
 // TotpEnrolment A pending TOTP enrolment, returned once. Never retrievable again.
@@ -71236,7 +73143,7 @@ type TranscriptSummaryPoint struct {
 type TransferProjectOwnershipRequest struct {
 	FromOwnerId openapi_types.UUID `json:"from_owner_id"`
 
-	// ToOwnerId An active user of the workspace (422 otherwise).
+	// ToOwnerId An active user of your company (422 otherwise).
 	ToOwnerId openapi_types.UUID `json:"to_owner_id"`
 }
 
@@ -71442,7 +73349,7 @@ type UpdateAcquisitionSourceRequest struct {
 	SortOrder *int    `json:"sort_order,omitempty"`
 }
 
-// UpdateActivityRequest A sparse patch. The workspace's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same.
+// UpdateActivityRequest A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same.
 type UpdateActivityRequest struct {
 	// AiAssisted True marks the activity's words as AI-assisted, when a model rewrote the subject or body this patch writes. The mark stays once set, so false and absent change nothing. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`.
 	AiAssisted *bool               `json:"ai_assisted,omitempty"`
@@ -71466,6 +73373,9 @@ type UpdateActivityRequest struct {
 
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
+
+	// MeetingNotes Internal meeting notes, separate from the calendar description and from any transcript. Visible only with the meeting content. An empty string clears earlier notes.
+	MeetingNotes *string `json:"meeting_notes,omitempty"`
 
 	// MeetingStatus How the meeting went, set AFTER it happened. Meeting only, and 422 with a
 	// `field_not_valid_for_kind` fault on the field otherwise — the same refusal create
@@ -71556,7 +73466,7 @@ type UpdateAttachmentMetadataRequestDocState string
 type UpdateAutomationRequest struct {
 	// InitialRunConfirmed Confirm the initial-run preview when enabling a scheduled rule or changing its active population. Existing matching records may receive work on the next scan.
 	InitialRunConfirmed *bool   `json:"initial_run_confirmed,omitempty"`
-	Name                *string `json:"name,omitempty"`
+	Name                *string `json:"name,omitempty" singleline:"true"`
 
 	// OwnerId Hand the rule to another member, who must be a seat the caller may make an owner (an active human seat that can write, inside the caller's write scope), else `422` with `code: owner_not_assignable`. Cannot be cleared.
 	OwnerId *openapi_types.UUID            `json:"owner_id,omitempty"`
@@ -71594,7 +73504,7 @@ type UpdateCaptureSettingsRequest struct {
 	// InternalMail Only a human administrator may change source authorization. This authorizes future capture only, never a historical import.
 	InternalMail *UpdateInternalMailRequest `json:"internal_mail,omitempty"`
 
-	// MailSharing Toggle the workspace mail-sharing posture; affects correspondence captured from now on — mail, and chat on a transport whose credential belongs to one member.
+	// MailSharing Toggle your company mail-sharing posture; affects correspondence captured from now on — mail, and chat on a transport whose credential belongs to one member.
 	MailSharing *bool `json:"mail_sharing,omitempty"`
 
 	// MailSyncIntervalSeconds Set how long a mailbox waits between syncs, in seconds.
@@ -71618,7 +73528,7 @@ type UpdateCaptureSettingsRequest struct {
 	// SiteReadWallSeconds Set the time limit of one website crawl, in seconds.
 	SiteReadWallSeconds *int `json:"site_read_wall_seconds,omitempty" maximum:"600" minimum:"30"`
 
-	// VerdictPassCap Set how many unresolved senders one counterparty verdict run judges.
+	// VerdictPassCap Set how many unresolved senders one counterparty result run judges.
 	VerdictPassCap *int `json:"verdict_pass_cap,omitempty" maximum:"1000" minimum:"1"`
 }
 
@@ -71647,7 +73557,7 @@ type UpdateCompanyRequest struct {
 	Description *string `json:"description,omitempty"`
 	DisplayName *string `json:"display_name,omitempty" singleline:"true"`
 
-	// Domains Replace-set of the company's live domains (add new, archive removed, flip is_primary). Absent = untouched; an empty array clears all domains.
+	// Domains Replace-set of the company's live domains (add new, archive removed, flip is_primary). Absent = untouched; an empty array clears all domains. A list past 100 domains is 422 `too_many`, unless the company already holds at least as many.
 	Domains *[]CompanyDomainInput `json:"domains,omitempty"`
 
 	// Email The company's general address, for example info@example.com. It never creates or matches a contact.
@@ -71681,7 +73591,7 @@ type UpdateCompanyRequest struct {
 	// An ORDINARY field, writable in BOTH directions by anybody the write gate admits, on the
 	// same terms as `visibility` on `PATCH /contacts/{id}`. Capture mints a company
 	// owner-scoped from a message nothing has judged yet, and until this field existed the
-	// only way out was a sender verdict — so a company the classifier never asked about, or
+	// only way out was a sender result — so a company the classifier never asked about, or
 	// judged wrong, stayed private to its mailbox owner with no door at all. A machine's
 	// decision no human could undo is the same reasoning that made the contact column
 	// writable both ways.
@@ -71713,7 +73623,7 @@ type UpdateCompanyRequestStatus string
 // An ORDINARY field, writable in BOTH directions by anybody the write gate admits, on the
 // same terms as `visibility` on `PATCH /contacts/{id}`. Capture mints a company
 // owner-scoped from a message nothing has judged yet, and until this field existed the
-// only way out was a sender verdict — so a company the classifier never asked about, or
+// only way out was a sender result — so a company the classifier never asked about, or
 // judged wrong, stayed private to its mailbox owner with no door at all. A machine's
 // decision no human could undo is the same reasoning that made the contact column
 // writable both ways.
@@ -71748,9 +73658,14 @@ type UpdateContactRequest struct {
 	// Omitting the field leaves the addresses untouched, like every other field
 	// here. Sending an empty array removes them all, which is a real answer — a
 	// contact who no longer has a working address is a fact worth recording.
-	Emails    *[]ContactEmailInput `json:"emails,omitempty"`
-	FirstName *string              `json:"first_name,omitempty" singleline:"true"`
-	FullName  *string              `json:"full_name,omitempty" singleline:"true"`
+	//
+	// A list past 25 addresses is 422 `too_many`, unless the contact already
+	// holds at least as many: a longer stored list may be sent back, and not grown.
+	// Held legacy addresses may remain unchanged. New addresses must fit the
+	// normalized 254-byte ceiling and name a dotted domain.
+	Emails    *[]ContactEmailReplacementInput `json:"emails,omitempty"`
+	FirstName *string                         `json:"first_name,omitempty" singleline:"true"`
+	FullName  *string                         `json:"full_name,omitempty" singleline:"true"`
 
 	// GreetingRegister Sets how a message to the contact opens (`formal` or `familiar`), or clears it (null) so drafts read the register from the correspondence again.
 	GreetingRegister *UpdateContactRequestGreetingRegister `json:"greeting_register,omitempty"`
@@ -71766,7 +73681,8 @@ type UpdateContactRequest struct {
 	// that now reaches somebody else.
 	//
 	// Omitting the field leaves the numbers untouched. Sending an empty array
-	// removes them all.
+	// removes them all. A list past 25 numbers is 422 `too_many`, unless the
+	// contact already holds at least as many.
 	//
 	// `Contact360.dead_addresses` already names which address bounced; until now the
 	// contract's own remedy for that was to visit the contact page, because the write
@@ -71775,6 +73691,9 @@ type UpdateContactRequest struct {
 
 	// RelationshipMark Marks the contact (`vendor_marketing`) or clears the mark (null). The mark records who set it, so a mark set by hand is never lifted by the automatic check that lifts the mark the sender check set.
 	RelationshipMark *UpdateContactRequestRelationshipMark `json:"relationship_mark,omitempty"`
+
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
 
 	// Social Merged into the stored links: a key not sent keeps its link, and a key sent as "" or null removes it. Only github, linkedin and twitter are taken; any other key is refused with 422 `social_platform_unknown`. linkedin takes only a LinkedIn profile link (https://www.linkedin.com/in/<name>).
 	Social *map[string]interface{} `json:"social,omitempty"`
@@ -71849,7 +73768,7 @@ type UpdateContractRequest struct {
 	RenewalOn            *openapi_types.Date              `json:"renewal_on,omitempty"`
 	SignedOn             *openapi_types.Date              `json:"signed_on,omitempty"`
 	StartsOn             *openapi_types.Date              `json:"starts_on,omitempty"`
-	Title                *string                          `json:"title,omitempty"`
+	Title                *string                          `json:"title,omitempty" singleline:"true"`
 	ValueBasis           *UpdateContractRequestValueBasis `json:"value_basis,omitempty"`
 	ValueMinor           *int64                           `json:"value_minor,omitempty"`
 	AdditionalProperties map[string]interface{}           `json:"-"`
@@ -72016,7 +73935,7 @@ type UpdateDealRoomDocumentRequest struct {
 	// for the reason `DealRoomParticipantCapability` gives.
 	GroupKey *DealRoomDocumentGroup `json:"group_key,omitempty"`
 	Position *int                   `json:"position,omitempty"`
-	Title    *string                `json:"title,omitempty"`
+	Title    *string                `json:"title,omitempty" singleline:"true"`
 }
 
 // UpdateDealRoomParticipantRequest Any subset; omit a field to leave it unchanged.
@@ -72036,7 +73955,7 @@ type UpdateDealRoomParticipantRequest struct {
 	// Email Only while their credential is unconsumed. Changing it invalidates the link
 	// already sent; resend to issue a new one.
 	Email    *openapi_types.Email `json:"email,omitempty"`
-	FullName *string              `json:"full_name,omitempty"`
+	FullName *string              `json:"full_name,omitempty" singleline:"true"`
 }
 
 // UpdateDealRoomRequest Any subset; omit a field to leave it unchanged. HUMAN-ONLY: an invited buyer
@@ -72047,7 +73966,7 @@ type UpdateDealRoomParticipantRequest struct {
 // operation rather than riding an auto-execute patch.
 type UpdateDealRoomRequest struct {
 	StewardUserId  *openapi_types.UUID `json:"steward_user_id,omitempty"`
-	Title          *string             `json:"title,omitempty"`
+	Title          *string             `json:"title,omitempty" singleline:"true"`
 	WelcomeMessage *string             `json:"welcome_message,omitempty"`
 }
 
@@ -72065,6 +73984,16 @@ type UpdateImportRunRequest struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -72199,6 +74128,12 @@ type UpdateInstallationSettingsRequest struct {
 	// CallZalo Show the Zalo link next to a contact's phone number. Omit to leave it unchanged.
 	CallZalo *bool `json:"call_zalo,omitempty"`
 
+	// CaptureConfidentialityVerdictIntervalSeconds Set the value `OperationSettings.capture_confidentiality_verdict_interval_seconds` describes.
+	CaptureConfidentialityVerdictIntervalSeconds *int `json:"capture_confidentiality_verdict_interval_seconds,omitempty" maximum:"86400" minimum:"60"`
+
+	// CaptureCounterpartyVerdictIntervalSeconds Set the value `OperationSettings.capture_counterparty_verdict_interval_seconds` describes.
+	CaptureCounterpartyVerdictIntervalSeconds *int `json:"capture_counterparty_verdict_interval_seconds,omitempty" maximum:"86400" minimum:"60"`
+
 	// CloseDateSweepIntervalSeconds Set the value `OperationSettings.close_date_sweep_interval_seconds` describes.
 	CloseDateSweepIntervalSeconds *int `json:"close_date_sweep_interval_seconds,omitempty" maximum:"604800" minimum:"3600"`
 
@@ -72291,7 +74226,7 @@ type UpdateInstallationSettingsRequest struct {
 	// form still saves. Any other value is refused with `422 set_on_company_profile`: the
 	// installation's name is the anchor company's display name, changed through `PUT /company`.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitempty" singleline:"true"`
 
 	// OauthAccessTokenTtlMinutes Set how long a connector's access token lives, in minutes. Reaches the next token minted.
 	OauthAccessTokenTtlMinutes *int `json:"oauth_access_token_ttl_minutes,omitempty" maximum:"129600" minimum:"5"`
@@ -72312,6 +74247,9 @@ type UpdateInstallationSettingsRequest struct {
 	// before, whether they have groups or not. Omit the field to leave the map unchanged; send an
 	// empty object to clear it; sending a map replaces the whole stored map.
 	OidcGroupRoleMap *map[string]string `json:"oidc_group_role_map,omitempty"`
+
+	// PaymentLongOverdueDays Days overdue after which Home folds invoices into Long overdue. Default 365. Company totals do not change.
+	PaymentLongOverdueDays *int `json:"payment_long_overdue_days,omitempty" maximum:"3650" minimum:"1"`
 
 	// RequireMfa Require a second factor for password sign-in. Password sessions without a confirmed
 	// authenticator are confined to MFA enrolment routes. Provider sessions rely on the
@@ -72442,6 +74380,9 @@ type UpdateLeadRequest struct {
 	// ProjectId The body of work this lead belongs to; carries no same-company guard, also for a lead linked to a company.
 	ProjectId *openapi_types.UUID `json:"project_id,omitempty"`
 
+	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
+	Salutation *Salutation `json:"salutation,omitempty"`
+
 	// Score Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute.
 	Score *int `json:"score,omitempty" maximum:"100" minimum:"0"`
 
@@ -72511,7 +74452,7 @@ type UpdateLegalEntityRequest struct {
 type UpdateListRequest struct {
 	// Definition A Live List's new filter tree.
 	Definition *map[string]interface{} `json:"definition,omitempty"`
-	Name       *string                 `json:"name,omitempty"`
+	Name       *string                 `json:"name,omitempty" singleline:"true"`
 
 	// Purpose Null removes the purpose.
 	Purpose   *string                   `json:"purpose,omitempty"`
@@ -72537,9 +74478,9 @@ type UpdateLossReasonRequest struct {
 
 // UpdateMemberRequest defines model for UpdateMemberRequest.
 type UpdateMemberRequest struct {
-	DisplayName string `json:"display_name"`
+	DisplayName string `json:"display_name" singleline:"true"`
 
-	// Email May change only before the account has been used to sign in.
+	// Email May change only before the account has been used to sign in. A new address holds at most 254 characters; an unchanged stored address may be longer.
 	Email             openapi_types.Email `json:"email"`
 	ExpectedUpdatedAt time.Time           `json:"expected_updated_at"`
 
@@ -72633,7 +74574,7 @@ type UpdatePartnerStageRequest struct {
 // UpdatePipelineRequest defines model for UpdatePipelineRequest.
 type UpdatePipelineRequest struct {
 	IsDefault *bool   `json:"is_default,omitempty"`
-	Name      *string `json:"name,omitempty"`
+	Name      *string `json:"name,omitempty" singleline:"true"`
 	Position  *int    `json:"position,omitempty"`
 }
 
@@ -72757,7 +74698,7 @@ type UpdateRetentionSettingsRequest struct {
 
 // UpdateRoleRequest A sparse patch. An absent field is left as it is.
 type UpdateRoleRequest struct {
-	Name     *string                    `json:"name,omitempty"`
+	Name     *string                    `json:"name,omitempty" singleline:"true"`
 	RowScope *UpdateRoleRequestRowScope `json:"row_scope,omitempty"`
 }
 
@@ -72766,7 +74707,9 @@ type UpdateRoleRequestRowScope string
 
 // UpdateSavedViewRequest A partial update; omitted fields keep their stored value.
 type UpdateSavedViewRequest struct {
-	Name  *string                 `json:"name,omitempty" singleline:"true"`
+	Name *string `json:"name,omitempty" singleline:"true"`
+
+	// Query Replaces the stored query whole. At most 65536 bytes as JSON; a larger one is 422 `too_large` on `query`.
 	Query *map[string]interface{} `json:"query,omitempty"`
 }
 
@@ -72786,6 +74729,9 @@ type UpdateSharedMailboxRequest struct {
 
 	// ReaderTeamId The team that reads the mailbox from now on, its whole history included.
 	ReaderTeamId *openapi_types.UUID `json:"reader_team_id,omitempty"`
+
+	// ReplyEnabled True lets every live member of the reader team send mail with this mailbox as its From address. The installation's own grant must already allow it: an application permission to send for a Microsoft mailbox, a delegation that includes the send scope for a Google one. False ends it. An `imap` mailbox is refused with `422` `shared_mailbox_cannot_send`.
+	ReplyEnabled *bool `json:"reply_enabled,omitempty"`
 }
 
 // UpdateSharedMailboxRequestMailVisibility `classified` is refused with `422`.
@@ -72836,7 +74782,7 @@ type UpdateStageExitCriterionRequest struct {
 
 // UpdateStageRequest defines model for UpdateStageRequest.
 type UpdateStageRequest struct {
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitempty" singleline:"true"`
 
 	// NameTranslations An admin-named label in further UI languages, keyed by language. A reader whose UI
 	// language has an entry sees it; any other reader sees the stored label. On a write the
@@ -72855,7 +74801,7 @@ type UpdateStageRequestSemantic string
 //
 // Clearing is spelled as a VALUE, not as null. `color: "none"` removes the colour and
 // `description: ""` removes the text, because a decoded absent field and a decoded null
-// are the same thing in the generated request type — a contract that promised the two
+// are the same thing in the generated request type — a contract that agreed the two
 // meant different things would be promising something no server can honour.
 //
 // The name cannot be cleared. A tag without one cannot be applied or read.
@@ -72875,7 +74821,7 @@ type UpdateTagRequestColor string
 type UpdateTeamRequest struct {
 	// Archived true archives the team (its memberships stop resolving row scope and shares); false restores it.
 	Archived *bool   `json:"archived,omitempty"`
-	Name     *string `json:"name,omitempty"`
+	Name     *string `json:"name,omitempty" singleline:"true"`
 }
 
 // UpdateTelegramBusinessConnectionVisibilityRequest defines model for UpdateTelegramBusinessConnectionVisibilityRequest.
@@ -72885,6 +74831,9 @@ type UpdateTelegramBusinessConnectionVisibilityRequest struct {
 
 	// MailVisibility `classified` is refused with `422`.
 	MailVisibility UpdateTelegramBusinessConnectionVisibilityRequestMailVisibility `json:"mail_visibility"`
+
+	// ReaderTeamId The team that reads the account. Omit to keep the current team.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 }
 
 // UpdateTelegramBusinessConnectionVisibilityRequestMailVisibility `classified` is refused with `422`.
@@ -72913,10 +74862,13 @@ type UpdateWebFormRequest struct {
 	// HandlingAutomationId Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.
 	HandlingAutomationId *openapi_types.UUID `json:"handling_automation_id,omitempty"`
 	LeadOrigin           *string             `json:"lead_origin,omitempty"`
-	Name                 *string             `json:"name,omitempty"`
-	OwnerId              *openapi_types.UUID `json:"owner_id,omitempty"`
-	PrivacyNotice        *string             `json:"privacy_notice,omitempty"`
-	PrivacyNoticeUrl     *string             `json:"privacy_notice_url,omitempty"`
+	Name                 *string             `json:"name,omitempty" singleline:"true"`
+
+	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
+	NotifyOwner      *bool               `json:"notify_owner,omitempty"`
+	OwnerId          *openapi_types.UUID `json:"owner_id,omitempty"`
+	PrivacyNotice    *string             `json:"privacy_notice,omitempty"`
+	PrivacyNoticeUrl *string             `json:"privacy_notice_url,omitempty"`
 
 	// ProductId The product every lead this form creates is interested in. Send null to stop naming one.
 	ProductId      *openapi_types.UUID        `json:"product_id,omitempty"`
@@ -72949,11 +74901,27 @@ type UpdateWebhookSubscriptionRequest struct {
 // UpdateWebhookSubscriptionRequestState defines model for UpdateWebhookSubscriptionRequest.State.
 type UpdateWebhookSubscriptionRequestState string
 
+// UpdateWhatsAppCredentialsRequest defines model for UpdateWhatsAppCredentialsRequest.
+type UpdateWhatsAppCredentialsRequest struct {
+	AccessToken string `json:"accessToken"`
+	AppSecret   string `json:"appSecret"`
+}
+
+// UpdateZaloOACredentialsRequest defines model for UpdateZaloOACredentialsRequest.
+type UpdateZaloOACredentialsRequest struct {
+	AccessToken  string `json:"accessToken"`
+	AppSecret    string `json:"appSecret"`
+	OaSecretKey  string `json:"oaSecretKey"`
+	RefreshToken string `json:"refreshToken"`
+}
+
 // UpsertPartnerRequest Send `partner_kinds`, or the deprecated `partner_role`; one of the two is required (422
 // `partner_kinds_required` otherwise). `partner_kinds` wins when both are sent.
 type UpsertPartnerRequest struct {
-	CertStatus  *UpsertPartnerRequestCertStatus `json:"cert_status,omitempty"`
-	GateMetrics *map[string]interface{}         `json:"gate_metrics,omitempty"`
+	CertStatus *UpsertPartnerRequestCertStatus `json:"cert_status,omitempty"`
+
+	// GateMetrics The two recorded program gate metrics. Unknown keys are refused by name.
+	GateMetrics *PartnerGateMetrics             `json:"gate_metrics,omitempty"`
 	MarginTier  *UpsertPartnerRequestMarginTier `json:"margin_tier,omitempty"`
 
 	// NextStep Deprecated as stored text: a value sent here is written as a task on the partner's company, held by the caller (or the human an agent acts for), and is not stored on the partner. Text stored before stays readable.
@@ -72990,7 +74958,7 @@ type UpsertPartnerRequestPartnerRole string
 
 // User A seat — human or first-party agent. Mirrors `app_user`.
 type User struct {
-	// AllowedActions The member verbs the CALLER would be admitted to on this user right now, computed by the same checks those endpoints run: the `user_admin` verb each takes, a seat that may write, the ceiling over the target (a non-admin never acts on an admin, and otherwise holds everything the verb reaches), the member's status and kind, the last-admin guard, an archived role still held, the licensed seat ceiling on reactivation, whether this installation can build a set-password link, and whether the member has a confirmed second factor to remove. `hand_over` is `handOverUserWork` on this member. `resend_invite` is `resendUserInvite`, offered for an invited human member when this installation can send mail. Present on `listUsers`'s management view for a human caller only; absent means not computed, and a client offers nothing then. It is an offer, not a promise: every write re-checks under its lock, and `change_role` says a role change is possible at all — which roles, is `listAssignableRoles`'s answer.
+	// AllowedActions The member verbs the CALLER would be admitted to on this user right now, computed by the same checks those endpoints run: the `user_admin` verb each takes, a seat that may write, the ceiling over the target (a non-admin never acts on an admin, and otherwise holds everything the verb reaches), the member's status and kind, the last-admin guard, an archived role still held, the licensed seat ceiling on reactivation, whether this installation can build a set-password link, and whether the member has a confirmed second factor to remove. `hand_over` is `handOverUserWork` on this member. `resend_invite` is `resendUserInvite`, offered for an invited human member when this installation can send mail. Present on `listUsers`'s management view for a human caller only; absent means not computed, and a client offers nothing then. It is an offer, not a commitment: every write re-checks under its lock, and `change_role` says a role change is possible at all — which roles, is `listAssignableRoles`'s answer.
 	AllowedActions *[]UserAllowedActions `json:"allowed_actions,omitempty"`
 	ArchivedAt     *time.Time            `json:"archived_at,omitempty"`
 
@@ -73012,7 +74980,7 @@ type User struct {
 	// EmailEditable Whether this unused member's sign-in email can still be corrected. Present only on the administration view.
 	EmailEditable *bool `json:"email_editable,omitempty"`
 
-	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the first word of `display_name`. Present on the caller's own seat; absent on the roster.
+	// GreetingName The name a colleague's greeting uses ("Hi Sofia,"), absent or null when nobody has said. Read through one rule on both sides: this when set, else the given name of `display_name` (the last word after a Vietnamese family name, else the first). Present on the caller's own seat; absent on the roster.
 	GreetingName *string            `json:"greeting_name,omitempty"`
 	Id           openapi_types.UUID `json:"id"`
 
@@ -73032,6 +75000,9 @@ type User struct {
 	// Locale The language this contact chose for their own interface, absent when they never chose one. Distinct from the installation's `base_language`, which is what AI writes in for the whole team: this one changes only what THIS contact sees.
 	// Absent is not the same as `en`. A contact who never chose follows their browser, and storing a choice they did not make would freeze whatever their browser said on the day they signed up.
 	Locale *UserLocale `json:"locale,omitempty"`
+
+	// MergeNeedsConfirmation True when `merge` is in `allowed_actions` and this account has been used (a password, a sign-in or a linked provider), so merging it waits for the holder of each side that can still sign in to confirm. Absent otherwise, and on the same views as `allowed_actions`.
+	MergeNeedsConfirmation *bool `json:"merge_needs_confirmation,omitempty"`
 
 	// MergedFrom Original account identities consolidated into this member, present only on the administration view.
 	MergedFrom *[]SeatName `json:"merged_from,omitempty"`
@@ -73056,8 +75027,11 @@ type User struct {
 	TimezoneChosen *bool `json:"timezone_chosen,omitempty"`
 
 	// TimezoneSetBy The agent that set `timezone` for this user, as its `captured_by` stamp. Present on the caller's own seat while the zone is the agent's; absent once the user chooses, and on the roster.
-	TimezoneSetBy *string    `json:"timezone_set_by,omitempty"`
-	UpdatedAt     *time.Time `json:"updated_at,omitempty"`
+	TimezoneSetBy *string `json:"timezone_set_by,omitempty"`
+
+	// UnavailableActions The member verbs the caller holds the `user_admin` grant for and this member refuses, each with the reason, so a client explains the missing button instead of hiding it. An action never appears here and in `allowed_actions`. Present wherever `allowed_actions` is; empty when nothing is refused.
+	UnavailableActions *[]MemberUnavailableAction `json:"unavailable_actions,omitempty"`
+	UpdatedAt          *time.Time                 `json:"updated_at,omitempty"`
 }
 
 // UserAllowedActions defines model for User.AllowedActions.
@@ -73155,6 +75129,11 @@ type VCardImportFieldField string
 // VCardImportReport One entry per card in the file, in the order the file listed them.
 type VCardImportReport struct {
 	Results []VCardImportResult `json:"results"`
+
+	// StagedForReview How many cards were staged as a review in the approvals inbox, so
+	// the reader knows how many answers are waiting. An undecided one
+	// expires after 30 days, and the expiry deletes the card's data.
+	StagedForReview int `json:"staged_for_review" minimum:"0"`
 }
 
 // VCardImportResult defines model for VCardImportResult.
@@ -73182,7 +75161,8 @@ type VCardImportResult struct {
 	// Outcome `created` — nobody matched, so the card became a contact, their company and the edge
 	// between them. `updated` — an exact match: what the card states replaces an older value, which
 	// stays in `superseded_value`, and a field a human corrected stands.
-	// `needs_review` — a resemblance, written nowhere; open the candidate and decide.
+	// `needs_review` — a resemblance, so nothing was written; the card waits in the approvals
+	// inbox, where whoever uploaded it merges it into the candidate or keeps it separate.
 	// `proposed` — a card read from a photo that nobody matched, waiting on an approval.
 	// `skipped` — the card states no name or one over 120 characters, carries a sending
 	// system's address, holds a value that is not readable text or cannot be stored, or
@@ -73197,7 +75177,8 @@ type VCardImportResult struct {
 // VCardImportResultOutcome `created` — nobody matched, so the card became a contact, their company and the edge
 // between them. `updated` — an exact match: what the card states replaces an older value, which
 // stays in `superseded_value`, and a field a human corrected stands.
-// `needs_review` — a resemblance, written nowhere; open the candidate and decide.
+// `needs_review` — a resemblance, so nothing was written; the card waits in the approvals
+// inbox, where whoever uploaded it merges it into the candidate or keeps it separate.
 // `proposed` — a card read from a photo that nobody matched, waiting on an approval.
 // `skipped` — the card states no name or one over 120 characters, carries a sending
 // system's address, holds a value that is not readable text or cannot be stored, or
@@ -73579,7 +75560,7 @@ type WebForm struct {
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
 
-	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of the workspace or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
+	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
 	Intake *struct {
 		Since *time.Time         `json:"since,omitempty"`
 		State WebFormIntakeState `json:"state"`
@@ -73592,6 +75573,9 @@ type WebForm struct {
 	// LeadOrigin The `/lead-origins` key every lead from this form carries.
 	LeadOrigin *string `json:"lead_origin,omitempty"`
 	Name       string  `json:"name"`
+
+	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
+	NotifyOwner *bool `json:"notify_owner,omitempty"`
 
 	// OwnerId Who owns the leads this form creates; null leaves them in the unassigned queue.
 	OwnerId *openapi_types.UUID `json:"owner_id,omitempty"`
@@ -73675,7 +75659,7 @@ type WebFormCreated struct {
 	HandlingCutoverAt *time.Time         `json:"handling_cutover_at,omitempty"`
 	Id                openapi_types.UUID `json:"id"`
 
-	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of the workspace or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
+	// Intake Present only while the intake refuses posts to this form with 429. `throttled`: too many posts lately, so some are refused; `since` is when that began. `blocked`: every post is refused until `until`. `paused_all`: every form of your company or installation refuses posts until `until`, because all forms together receive too many. Answered on the list and on one form's read.
 	Intake *struct {
 		Since *time.Time                `json:"since,omitempty"`
 		State WebFormCreatedIntakeState `json:"state"`
@@ -73688,6 +75672,9 @@ type WebFormCreated struct {
 	// LeadOrigin The `/lead-origins` key every lead from this form carries.
 	LeadOrigin *string `json:"lead_origin,omitempty"`
 	Name       string  `json:"name"`
+
+	// NotifyOwner Tell the final active owner about accepted posts through their notification preference. Defaults to false.
+	NotifyOwner *bool `json:"notify_owner,omitempty"`
 
 	// OwnerId Who owns the leads this form creates; null leaves them in the unassigned queue.
 	OwnerId *openapi_types.UUID `json:"owner_id,omitempty"`
@@ -73939,7 +75926,7 @@ type WebsiteInquiryAssignment struct {
 	// what the DB CHECK would reject, rather than 500-ing at write time).
 	// `channel_provider` is the same kind of constraint in both directions: non-null exactly
 	// when `kind=message` (ADR-0107).
-	// **Custom fields**: the values of the workspace's activity custom fields arrive as extra
+	// **Custom fields**: the values of your company's activity custom fields arrive as extra
 	// top-level `cf_` keys. They are content, so they are absent whenever `content_state` is
 	// `withheld`.
 	Task Activity `json:"task"`
@@ -74030,7 +76017,7 @@ type WebsiteInquiryHandlingRequest struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	AutomationVersion *RowVersion          `json:"automation_version,omitempty" minimum:"1"`
 	Enabled           bool                 `json:"enabled"`
-	Name              string               `json:"name"`
+	Name              string               `json:"name" singleline:"true"`
 	Policy            WebsiteInquiryPolicy `json:"policy"`
 }
 
@@ -74820,6 +76807,80 @@ type WeeklyScorecardLeadBlock struct {
 	Promoted               int `json:"promoted" minimum:"0"`
 }
 
+// WhatsAppConnection One WhatsApp Business phone number connected to your company. No secret is part of it.
+type WhatsAppConnection struct {
+	ConnectedAt time.Time `json:"connectedAt"`
+
+	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
+	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
+	Id                 openapi_types.UUID `json:"id"`
+
+	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent authenticated event accepted for processing.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
+	// MailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
+	MailVisibility *WhatsAppConnectionMailVisibility `json:"mailVisibility,omitempty"`
+
+	// PhoneNumberId Meta's id of the phone number, the key a webhook item is matched to its connection by.
+	PhoneNumberId string `json:"phoneNumberId"`
+
+	// ReaderTeamId The team that reads the number's messages.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// SeatId The seat the number's messages file through.
+	SeatId *openapi_types.UUID      `json:"seatId,omitempty"`
+	Status WhatsAppConnectionStatus `json:"status"`
+
+	// WabaId The WhatsApp Business Account id.
+	WabaId string `json:"wabaId"`
+
+	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
+}
+
+// WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
+type WhatsAppConnectionMailVisibility string
+
+// WhatsAppConnectionStatus defines model for WhatsAppConnection.Status.
+type WhatsAppConnectionStatus string
+
+// WhatsAppConnectionCreated defines model for WhatsAppConnectionCreated.
+type WhatsAppConnectionCreated struct {
+	// Connection One WhatsApp Business phone number connected to your company. No secret is part of it.
+	Connection WhatsAppConnection `json:"connection"`
+
+	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
+	VerifyToken string `json:"verifyToken"`
+}
+
+// WhatsAppConnectionListResponse defines model for WhatsAppConnectionListResponse.
+type WhatsAppConnectionListResponse struct {
+	Data []WhatsAppConnection `json:"data"`
+}
+
+// WhatsAppWebhookDelivery One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here.
+type WhatsAppWebhookDelivery struct {
+	Entry []map[string]interface{} `json:"entry"`
+
+	// Object Always `whatsapp_business_account`.
+	Object string `json:"object"`
+}
+
+// WhatsAppWebhookReceipt defines model for WhatsAppWebhookReceipt.
+type WhatsAppWebhookReceipt struct {
+	// Skipped Items not kept: a number that is not connected, a field not handled, or an item that could not be decoded.
+	Skipped int `json:"skipped" minimum:"0"`
+
+	// Stored Items kept and queued for filing. A redelivered item counts again and is stored once.
+	Stored int `json:"stored" minimum:"0"`
+}
+
 // WordingCorrectionContext The current approved wording, visible only to its original human approver while the
 // decision is unspent. The original reason remains on the instruction.
 type WordingCorrectionContext struct {
@@ -74916,7 +76977,7 @@ type WorkingHours struct {
 // cannot compare the position of one lane with another to work out that an item
 // several screens down matters more.
 //
-// `sources_unavailable` carries the same promise `/attention`'s `lanes_omitted`
+// `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
 // does, widened: a source the caller may not read is named as `withheld`, and one
 // that failed to answer is named as `failed`. Both keep the summary from claiming a
 // clear day it did not actually see.
@@ -75115,7 +77176,7 @@ type Worklist struct {
 	// breakdown of that total and was not one.
 	//
 	// These are INDEPENDENT SIGNALS, not a partition, and they do not sum to `total`.
-	// `due` is asked of every item whatever its level, so an overdue promise counts in
+	// `due` is asked of every item whatever its level, so an overdue commitment counts in
 	// both `urgent` and `due` — deliberately, because a reader wants both answers about
 	// it. Read them as four questions about one day rather than four slices of it.
 	//
@@ -75132,7 +77193,7 @@ type Worklist struct {
 	// `team_oversight.read`; `teams_led` for a lead, who opens the teams they are on;
 	// `none` for everyone else, a read-only seat included. Separate from a worklist's
 	// `scope_options`, because the `team` worklist is the team's live work and the
-	// week is a lead's verdict on named colleagues. `GET /me` and `GET /worklist` both
+	// week is a lead's result on named colleagues. `GET /me` and `GET /worklist` both
 	// carry it, from one rule. Absent from an older server, which a client reads as
 	// `none`.
 	TeamWeek *TeamWeekReach `json:"team_week,omitempty"`
@@ -75257,7 +77318,7 @@ type WorklistBatchKey string
 // lands in exactly one of them.
 //
 // The order below is the order they are read in, and it is a precedence rather than a
-// set of independent tests: an overdue promise is urgent, not due-today, because the
+// set of independent tests: an overdue commitment is urgent, not due-today, because the
 // first arm that matches takes the row. Without a precedence the same item would be
 // counted twice and the sentence would add up to more than the day holds.
 //
@@ -75275,7 +77336,7 @@ type WorklistBuckets struct {
 	// Review Work in the `review` and `system_health` destinations. Completed-work receipts are served separately and never contribute to this queue count.
 	Review int `json:"review" minimum:"0"`
 
-	// Urgent Seller work at the top two levels: somebody is waiting, or a promise is breaking. The same rule as the sibling `urgent`, narrowed to `today` rows.
+	// Urgent Seller work at the top two levels: somebody is waiting, or a commitment is breaking. The same rule as the sibling `urgent`, narrowed to `today` rows.
 	Urgent int `json:"urgent" minimum:"0"`
 }
 
@@ -75527,7 +77588,7 @@ type WorklistDealVerdict struct {
 	// evidence-validated, used when no card is cached.
 	//
 	// Both are READINGS, and there is deliberately no third member for the
-	// deterministic case. A row with no reading carries no verdict at all: its
+	// deterministic case. A row with no reading carries no result at all: its
 	// typed `because` reasons are the deterministic explanation, they are already
 	// on every row, and a client draws them under their own heading rather than
 	// under this one.
@@ -75538,8 +77599,8 @@ type WorklistDealVerdict struct {
 	// `blocked` — something specific is in the way.
 	// `cold` — recorded evidence that engagement ended, as assessed on `as_of`.
 	//
-	// The same four the deal page's own verdict carries, because they ARE that
-	// verdict. Held by backend/gates/worklistverdictstandings_test.go, which
+	// The same four the deal page's own result carries, because they ARE that
+	// result. Held by backend/gates/worklistverdictstandings_test.go, which
 	// derives this set from DealStatusCardVerdict's description rather than
 	// keeping a second list of them.
 	//
@@ -75556,7 +77617,7 @@ type WorklistDealVerdict struct {
 // evidence-validated, used when no card is cached.
 //
 // Both are READINGS, and there is deliberately no third member for the
-// deterministic case. A row with no reading carries no verdict at all: its
+// deterministic case. A row with no reading carries no result at all: its
 // typed `because` reasons are the deterministic explanation, they are already
 // on every row, and a client draws them under their own heading rather than
 // under this one.
@@ -75567,8 +77628,8 @@ type WorklistDealVerdictSource string
 // `blocked` — something specific is in the way.
 // `cold` — recorded evidence that engagement ended, as assessed on `as_of`.
 //
-// The same four the deal page's own verdict carries, because they ARE that
-// verdict. Held by backend/gates/worklistverdictstandings_test.go, which
+// The same four the deal page's own result carries, because they ARE that
+// result. Held by backend/gates/worklistverdictstandings_test.go, which
 // derives this set from DealStatusCardVerdict's description rather than
 // keeping a second list of them.
 //
@@ -75814,7 +77875,7 @@ type WorklistItem struct {
 	// reader may not see is counted in `contact_count` and never named.
 	DomainContext *DomainQuestionContext `json:"domain_context,omitempty"`
 
-	// DomainNote The site triage's own sentence on a `vendor_verdict` domain question, in the workspace language.
+	// DomainNote The site triage's own sentence on a `vendor_verdict` domain question, in your company language.
 	DomainNote *string `json:"domain_note,omitempty"`
 
 	// DomainReasonCode The domain question's reason code, rendered in the reader's language.
@@ -75860,13 +77921,13 @@ type WorklistItem struct {
 	Kind *string `json:"kind,omitempty"`
 
 	// Level The hard priority band, and the whole of the product rule: 0 pinned by the
-	// reader, or a task assigned to the reader whose reminder came due, 1 a customer waiting or a deadline arriving, 2 a promise due or an
+	// reader, or a task assigned to the reader whose reminder came due, 1 a customer waiting or a deadline arriving, 2 a commitment due or an
 	// approved action that failed, 3 material revenue at risk, 4 an assigned task
 	// or a smaller deal drifting, 5 a decision blocking customer work, 6 data
 	// hygiene. Levels are never mixed by a score.
 	Level int `json:"level" maximum:"6" minimum:"0"`
 
-	// MayBeDone Our later mail on the promise's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
+	// MayBeDone Our later mail on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
 
 	// Move The next step this row suggests, and what it would act on.
@@ -76123,7 +78184,7 @@ type WorklistItemPrimaryAction string
 // row rather than a hundred. Its own facts ride in `batch`.
 type WorklistItemSource string
 
-// WorklistMayBeDone The question whether a promise task is done, asked because we wrote to a recipient on its thread after the promise.
+// WorklistMayBeDone The question whether a commitment task is done, asked because we wrote to a recipient on its thread after the commitment.
 // The contact page asks the same question under the same `claim_key`. Not yet is answered by
 // `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until we write again.
 type WorklistMayBeDone struct {
@@ -76132,7 +78193,7 @@ type WorklistMayBeDone struct {
 	// ContactId The recipient the mail was written to.
 	ContactId openapi_types.UUID `json:"contact_id"`
 
-	// EmailActivityId The mail that may have kept the promise.
+	// EmailActivityId The mail that may have kept the commitment.
 	EmailActivityId     openapi_types.UUID `json:"email_activity_id"`
 	EvidenceFingerprint string             `json:"evidence_fingerprint"`
 	WroteAt             time.Time          `json:"wrote_at"`
@@ -76576,7 +78637,7 @@ type WorklistSourceUnavailableReason string
 // breakdown of that total and was not one.
 //
 // These are INDEPENDENT SIGNALS, not a partition, and they do not sum to `total`.
-// `due` is asked of every item whatever its level, so an overdue promise counts in
+// `due` is asked of every item whatever its level, so an overdue commitment counts in
 // both `urgent` and `due` — deliberately, because a reader wants both answers about
 // it. Read them as four questions about one day rather than four slices of it.
 //
@@ -76594,7 +78655,7 @@ type WorklistSummary struct {
 	// lands in exactly one of them.
 	//
 	// The order below is the order they are read in, and it is a precedence rather than a
-	// set of independent tests: an overdue promise is urgent, not due-today, because the
+	// set of independent tests: an overdue commitment is urgent, not due-today, because the
 	// first arm that matches takes the row. Without a precedence the same item would be
 	// counted twice and the sentence would add up to more than the day holds.
 	//
@@ -76612,7 +78673,7 @@ type WorklistSummary struct {
 	//
 	// Sent because without it those items reached no figure at all — a queue holding
 	// nothing but at-risk deals reported "0 urgent, 0 due, 0 routine" over a page full
-	// of rows, which is the one thing this line promises cannot happen.
+	// of rows, which is the one thing this line guarantees cannot happen.
 	InPlay *int `json:"in_play,omitempty" minimum:"0"`
 
 	// LowerPriority Routine work: decisions that block nothing, and data hygiene.
@@ -76627,7 +78688,7 @@ type WorklistSummary struct {
 	// Total How many candidates the requested view holds. The same population as the `considered` figures of that view's categories. Upcoming work is never counted here: none of it is due today.
 	Total int `json:"total" minimum:"0"`
 
-	// Urgent Items at the top two levels: somebody is waiting, or a promise is breaking.
+	// Urgent Items at the top two levels: somebody is waiting, or a commitment is breaking.
 	Urgent int `json:"urgent" minimum:"0"`
 }
 
@@ -76778,10 +78839,77 @@ type WorkspaceQueryResult struct {
 
 // WrittenBy Which writer produced a piece of generated prose. `model` — the configured model
 // lane. `deterministic` — the structured fallback, used when no lane is configured,
-// the workspace's AI budget is exhausted, the model call fails, or the checks the
+// your company's AI budget is exhausted, the model call fails, or the checks the
 // surface runs refuse the model's answer. Never silently interchangeable: a reader
 // deciding how much to trust a sentence needs to know which wrote it.
 type WrittenBy string
+
+// ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
+type ZaloOAConnection struct {
+	// AppId The Zalo app that serves the Official Account.
+	AppId       string             `json:"appId"`
+	ConnectedAt time.Time          `json:"connectedAt"`
+	DisplayName string             `json:"displayName"`
+	Id          openapi_types.UUID `json:"id"`
+
+	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
+	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
+
+	// LastReceivedAt Most recent authenticated event accepted for processing.
+	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
+
+	// MailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
+	MailVisibility *ZaloOAConnectionMailVisibility `json:"mailVisibility,omitempty"`
+
+	// OaId Zalo's id of the Official Account, the key a webhook event is matched to its connection by.
+	OaId string `json:"oaId"`
+
+	// ReaderTeamId The team that reads the account's messages.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// SeatId The seat the account's messages file through.
+	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
+
+	// Status `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
+	Status ZaloOAConnectionStatus `json:"status"`
+
+	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
+}
+
+// ZaloOAConnectionMailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
+type ZaloOAConnectionMailVisibility string
+
+// ZaloOAConnectionStatus `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
+type ZaloOAConnectionStatus string
+
+// ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
+type ZaloOAConnectionListResponse struct {
+	Data []ZaloOAConnection `json:"data"`
+}
+
+// ZaloWebhookEvent One event from Zalo, as the signature covers it. The route reads the raw body and the server decodes it, so only the fields every event carries are named here.
+type ZaloWebhookEvent struct {
+	AppId *string `json:"app_id,omitempty"`
+
+	// EventName For example `user_send_text` or `oa_send_text`.
+	EventName string `json:"event_name"`
+
+	// Timestamp Milliseconds since the epoch, as the text the signature covers.
+	Timestamp string `json:"timestamp"`
+}
+
+// ZaloWebhookReceipt defines model for ZaloWebhookReceipt.
+type ZaloWebhookReceipt struct {
+	// Skipped Events not kept: a follow, unfollow, seen or reaction event, an Official Account that is not connected, an erased customer, or an event that could not be decoded.
+	Skipped int `json:"skipped" minimum:"0"`
+
+	// Stored Messages kept and queued for filing. A retried delivery counts again and is stored once.
+	Stored int `json:"stored" minimum:"0"`
+}
 
 // AiWritten defines model for AiWritten.
 type AiWritten = bool
@@ -76851,6 +78979,12 @@ type Limit = int
 
 // ListMembershipFilter defines model for ListMembershipFilter.
 type ListMembershipFilter = openapi_types.UUID
+
+// Offset defines model for Offset.
+type Offset = int
+
+// PreferAbsent defines model for PreferAbsent.
+type PreferAbsent = string
 
 // ProfileFieldKey defines model for ProfileFieldKey.
 type ProfileFieldKey string
@@ -76931,6 +79065,9 @@ type VersionConflict = Problem
 // WebsiteFormBusy RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type WebsiteFormBusy = Problem
 
+// WriteContention RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type WriteContention = Problem
+
 // bearerAuthContextKey is the context key for bearerAuth security scheme
 type bearerAuthContextKey string
 
@@ -77010,7 +79147,8 @@ type ListActivitiesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -77025,7 +79163,7 @@ type ListActivitiesParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -77042,6 +79180,9 @@ type ListActivitiesParams struct {
 
 	// CallOutcome Calls that ended this way. Matches calls only.
 	CallOutcome *ListActivitiesParamsCallOutcome `form:"call_outcome,omitempty" json:"call_outcome,omitempty"`
+
+	// ChatProvider Generated channel recaps from this provider. Content visibility is required for a match.
+	ChatProvider *MessengerProvider `form:"chat_provider,omitempty" json:"chat_provider,omitempty"`
 
 	// ChannelProvider Filter to messages carried by one transport. Since `kind=message` no longer names
 	// the transport, this is the only way to ask the question `kind=telegram` used to
@@ -77062,7 +79203,7 @@ type ListActivitiesParams struct {
 	// WebsiteFormId Accepted website submission notes for this form, with readable content only.
 	WebsiteFormId *openapi_types.UUID `form:"website_form_id,omitempty" json:"website_form_id,omitempty"`
 
-	// SourceActivityId Tasks derived from this readable source activity, under current task visibility.
+	// SourceActivityId Tasks derived from this readable source activity, under current task visibility. With kind=meeting, returns the transcripts recording that readable meeting.
 	SourceActivityId *openapi_types.UUID `form:"source_activity_id,omitempty" json:"source_activity_id,omitempty"`
 
 	// ThreadKey One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread.
@@ -77197,7 +79338,7 @@ type RelinkThreadParams struct {
 
 // SetThreadAudienceJSONBody defines parameters for SetThreadAudience.
 type SetThreadAudienceJSONBody struct {
-	// Share True to share the thread with the workspace, false to keep it private.
+	// Share True to share the thread with your company, false to keep it private.
 	Share bool `json:"share"`
 }
 
@@ -77260,7 +79401,7 @@ type SetActivityAudienceParams struct {
 // ClearActivityDispositionParams defines parameters for ClearActivityDisposition.
 type ClearActivityDispositionParams struct {
 	// Scope `mine` clears this reader's own snooze or not-mine. `thread` withdraws the
-	// workspace-wide not-sales judgement, which anybody who can read the message may do:
+	// company-wide not-sales judgement, which anybody who can read the message may do:
 	// the judgement was never one contact's property.
 	Scope *ClearActivityDispositionParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
@@ -77412,6 +79553,25 @@ type SendMessageParams struct {
 	XApprovalToken *ApprovalToken `json:"X-Approval-Token,omitempty"`
 }
 
+// TakeTaskParams defines parameters for TakeTask.
+type TakeTaskParams struct {
+	// IfMatch Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+	// the last-seen entity `version`. If the row's current `version` differs, the write is
+	// rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+	// re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+	// Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
+// GetLatestTranscriptReadParams defines parameters for GetLatestTranscriptRead.
+type GetLatestTranscriptReadParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // CreateActivityReviewTemplateParams defines parameters for CreateActivityReviewTemplate.
 type CreateActivityReviewTemplateParams struct {
 	// IdempotencyKey Client-supplied key making a mutation safe to retry — an update exactly as much as a
@@ -77553,7 +79713,8 @@ type ListAiCallsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -77624,6 +79785,15 @@ type GetAccountCoverageParamsScopeKind string
 
 // GetAccountCoverageParamsView defines parameters for GetAccountCoverage.
 type GetAccountCoverageParamsView string
+
+// GetDataCoverageParams defines parameters for GetDataCoverage.
+type GetDataCoverageParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
 
 // ListSalesDecisionsParams defines parameters for ListSalesDecisions.
 type ListSalesDecisionsParams struct {
@@ -77879,7 +80049,8 @@ type ListSalesProgressDealsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78003,7 +80174,8 @@ type ListReportRunsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78214,7 +80386,8 @@ type ListApprovalsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78337,7 +80510,8 @@ type ListAttachmentsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78376,6 +80550,12 @@ type PreviewAttachmentLinkJSONBody struct {
 // GetAttachmentExtractionParams defines parameters for GetAttachmentExtraction.
 type GetAttachmentExtractionParams struct {
 	Question *GetAttachmentExtractionParamsQuestion `form:"question,omitempty" json:"question,omitempty"`
+
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // GetAttachmentExtractionParamsQuestion defines parameters for GetAttachmentExtraction.
@@ -78386,7 +80566,8 @@ type ListAuditLogParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78414,6 +80595,11 @@ type ListAuditLogParams struct {
 type ChangePasswordJSONBody struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`
+}
+
+// ConfirmMemberMergeJSONBody defines parameters for ConfirmMemberMerge.
+type ConfirmMemberMergeJSONBody struct {
+	Token string `json:"token"`
 }
 
 // RequestPasswordResetJSONBody defines parameters for RequestPasswordReset.
@@ -78456,7 +80642,8 @@ type ListAutomationsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78482,7 +80669,8 @@ type ListAutomationRunsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78570,6 +80758,15 @@ type BookMeetingParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetMorningBriefParams defines parameters for GetMorningBrief.
+type GetMorningBriefParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // ExecuteBulkChangeParams defines parameters for ExecuteBulkChange.
 type ExecuteBulkChangeParams struct {
 	// IdempotencyKey Client-supplied key making a mutation safe to retry — an update exactly as much as a
@@ -78633,7 +80830,8 @@ type ListMyCaptureActivityParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78649,7 +80847,8 @@ type ListWorkspaceCaptureActivityParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78671,7 +80870,8 @@ type ListDomainQuestionsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78713,7 +80913,8 @@ type ListHeldThreadsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78777,12 +80978,69 @@ type CatchUpOnRecordParams struct {
 // CatchUpOnRecordParamsRecordType defines parameters for CatchUpOnRecord.
 type CatchUpOnRecordParamsRecordType string
 
+// ReceiveSlackChannelEventJSONBody defines parameters for ReceiveSlackChannelEvent.
+type ReceiveSlackChannelEventJSONBody map[string]interface{}
+
+// ReceiveTeamsBotActivityJSONBody defines parameters for ReceiveTeamsBotActivity.
+type ReceiveTeamsBotActivityJSONBody map[string]interface{}
+
+// ReceiveTeamsGraphNotificationJSONBody defines parameters for ReceiveTeamsGraphNotification.
+type ReceiveTeamsGraphNotificationJSONBody map[string]interface{}
+
+// ReceiveTeamsGraphNotificationTextBody defines parameters for ReceiveTeamsGraphNotification.
+type ReceiveTeamsGraphNotificationTextBody = string
+
+// ReceiveTeamsGraphNotificationParams defines parameters for ReceiveTeamsGraphNotification.
+type ReceiveTeamsGraphNotificationParams struct {
+	ValidationToken *string `form:"validationToken,omitempty" json:"validationToken,omitempty"`
+}
+
+// VerifyWhatsAppWebhookParams defines parameters for VerifyWhatsAppWebhook.
+type VerifyWhatsAppWebhookParams struct {
+	// HubMode Always `subscribe`.
+	HubMode        *string `form:"hub.mode,omitempty" json:"hub.mode,omitempty"`
+	HubVerifyToken *string `form:"hub.verify_token,omitempty" json:"hub.verify_token,omitempty"`
+	HubChallenge   *string `form:"hub.challenge,omitempty" json:"hub.challenge,omitempty"`
+}
+
+// ListLinkableChannelsParams defines parameters for ListLinkableChannels.
+type ListLinkableChannelsParams struct {
+	Provider *MessengerProvider `form:"provider,omitempty" json:"provider,omitempty"`
+}
+
+// SlackChannelsOAuthCallbackParams defines parameters for SlackChannelsOAuthCallback.
+type SlackChannelsOAuthCallbackParams struct {
+	State string  `form:"state" json:"state"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// ConnectSlackChannelsJSONBody defines parameters for ConnectSlackChannels.
+type ConnectSlackChannelsJSONBody struct {
+	Distribution ConnectSlackChannelsJSONBodyDistribution `json:"distribution"`
+}
+
+// ConnectSlackChannelsJSONBodyDistribution defines parameters for ConnectSlackChannels.
+type ConnectSlackChannelsJSONBodyDistribution string
+
+// ConnectTeamsChannelsJSONBody defines parameters for ConnectTeamsChannels.
+type ConnectTeamsChannelsJSONBody struct {
+	InstallationId openapi_types.UUID `json:"installation_id"`
+}
+
+// DownloadTeamsChannelPackageJSONBody defines parameters for DownloadTeamsChannelPackage.
+type DownloadTeamsChannelPackageJSONBody struct {
+	PrivacyUrl string `json:"privacy_url"`
+	TermsUrl   string `json:"terms_url"`
+}
+
 // ListCommissionEntriesParams defines parameters for ListCommissionEntries.
 type ListCommissionEntriesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -78812,10 +81070,10 @@ type DecideCommissionEntryParams struct {
 
 // ListOpenCommitmentsParams defines parameters for ListOpenCommitments.
 type ListOpenCommitmentsParams struct {
-	// AssigneeId Narrow to one owner's promises. Omit it for everyone's.
+	// AssigneeId Narrow to one owner's commitments. Omit it for everyone's.
 	AssigneeId *openapi_types.UUID `form:"assignee_id,omitempty" json:"assignee_id,omitempty"`
 
-	// ProjectId Keep only promises filed under this project or under none.
+	// ProjectId Keep only commitments filed under this project or under none.
 	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
 
 	// Limit Cap the set. 50 is also the ceiling.
@@ -78856,12 +81114,16 @@ type ListCompaniesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
 	// remaining pages see, so re-issue the query without the cursor when changing filters.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Offset Rows to skip in the list's own order (its filters, row scope and `sort`), to open a page without walking the cursor to it. The answer carries `page.next_cursor`, so reading on from there uses the keyset. Refused with `422` (`field: offset`) together with `cursor`, and past 10000; a deeper page is reached through the cursor.
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty" maximum:"10000" minimum:"0"`
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
@@ -78879,7 +81141,7 @@ type ListCompaniesParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -78894,7 +81156,7 @@ type ListCompaniesParams struct {
 	// IncludeAnchor Include this installation's own company. It is excluded by default because this list
 	// answers "which companies are we selling to", and the company running the CRM is not one
 	// of them (ADR-0082). Modeled on `include_archived` (API-LIST-4): a class of rows
-	// almost never wanted, never silently unreachable. Surfaces whose subject IS the workspace
+	// almost never wanted, never silently unreachable. Surfaces whose subject IS your company
 	// — recording that a contact works here, own-company project work — set it.
 	IncludeAnchor *bool `form:"include_anchor,omitempty" json:"include_anchor,omitempty"`
 
@@ -78962,7 +81224,7 @@ type ListCompaniesParams struct {
 	// RelationshipType Accounts carrying this relationship type. Multi-valued per account, so this selects accounts that are AT LEAST this — a partner that is also a customer matches both.
 	RelationshipType *ListCompaniesParamsRelationshipType `form:"relationship_type,omitempty" json:"relationship_type,omitempty"`
 
-	// ExtensionRelationshipType Accounts carrying this extension type (`ext:<unit>:<type>`, from `extension_relationship_types`). It is a separate parameter so the closed `relationship_type` list stays as it is. A value no installed extension declares answers 422. Both parameters together select accounts that carry both.
+	// ExtensionRelationshipType Accounts carrying this extension type (`ext:<unit>:<type>`, from `extension_relationship_types`). It is a separate parameter so the closed `relationship_type` list stays as it is. A value no installed extension declares answers 422. Both parameters together select accounts that carry both. `listCompanyTypes` lists the values, and an agent reads them with the `read_workspace` action `company_types`.
 	ExtensionRelationshipType *string `form:"extension_relationship_type,omitempty" json:"extension_relationship_type,omitempty"`
 
 	// OwnerTeamId Rows owned by any member of this team. NARROWS the caller's row scope, never widens it:
@@ -79136,7 +81398,8 @@ type GetCompanyAccessParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -79155,7 +81418,7 @@ type AskAboutCompanyJSONBody struct {
 	// Question The prepared questions. Fixed, because each one names the records its answer is
 	// written from — which is what makes the answer citable.
 	//
-	// `whats_open` — the open deals, the open tasks and the open commitments (promises
+	// `whats_open` — the open deals, the open tasks and the open commitments (commitments
 	// read out of conversations, not tasks). Deliberately not approvals: an
 	// approval is not a citable record type here, and an answer that named one could
 	// not be checked the way every other sentence can.
@@ -79203,7 +81466,8 @@ type ListCompanyContactsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -79222,7 +81486,8 @@ type ListCompanyContractsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -79245,7 +81510,8 @@ type ListCompanyDocumentsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -79578,6 +81844,25 @@ type MergeCompanyParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// EndPartnerProgramParams defines parameters for EndPartnerProgram.
+type EndPartnerProgramParams struct {
+	// IfMatch Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+	// the last-seen entity `version`. If the row's current `version` differs, the write is
+	// rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+	// re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+	// Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
+// GetPartnerParams defines parameters for GetPartner.
+type GetPartnerParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // UpsertPartnerParams defines parameters for UpsertPartner.
 type UpsertPartnerParams struct {
 	// IfMatch Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
@@ -79593,6 +81878,8 @@ type SetUpPartnerParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -79757,6 +82044,15 @@ type ShareCompanyContactsParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetLatestSiteReadParams defines parameters for GetLatestSiteRead.
+type GetLatestSiteReadParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // RestoreCompanySuggestionParams defines parameters for RestoreCompanySuggestion.
 type RestoreCompanySuggestionParams struct {
 	// Fingerprint The `fingerprint` that was dismissed, unchanged.
@@ -79788,6 +82084,33 @@ type DismissCompanySuggestionJSONBody struct {
 	// from a scoped page matches nothing and silently stores nothing, which
 	// a reader sees as the card refusing to go away.
 	ProjectId *openapi_types.UUID `json:"project_id,omitempty"`
+}
+
+// GetLatestTechnicalEnrichParams defines parameters for GetLatestTechnicalEnrich.
+type GetLatestTechnicalEnrichParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
+// GetCompanyVatCheckParams defines parameters for GetCompanyVatCheck.
+type GetCompanyVatCheckParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
+// GetAnchorCompanyParams defines parameters for GetAnchorCompany.
+type GetAnchorCompanyParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // GetAnchorCompanyContextParams defines parameters for GetAnchorCompanyContext.
@@ -80005,17 +82328,29 @@ type ListConsentPurposeSendCountsParams struct {
 	Days *int `form:"days,omitempty" json:"days,omitempty" maximum:"366" minimum:"1"`
 }
 
+// RenameConsentPurposeJSONBody defines parameters for RenameConsentPurpose.
+type RenameConsentPurposeJSONBody struct {
+	Label string `json:"label"`
+}
+
 // ListContactsParams defines parameters for ListContacts.
 type ListContactsParams struct {
+	// Salutation Filter by an explicit salutation; unset finds records whose choice is null.
+	Salutation *ListContactsParamsSalutation `form:"salutation,omitempty" json:"salutation,omitempty"`
+
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
 	// remaining pages see, so re-issue the query without the cursor when changing filters.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Offset Rows to skip in the list's own order (its filters, row scope and `sort`), to open a page without walking the cursor to it. The answer carries `page.next_cursor`, so reading on from there uses the keyset. Refused with `422` (`field: offset`) together with `cursor`, and past 10000; a deeper page is reached through the cursor.
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty" maximum:"10000" minimum:"0"`
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
@@ -80033,7 +82368,7 @@ type ListContactsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -80153,6 +82488,9 @@ type ListContactsParams struct {
 	// and does not say whether the contact exists.
 	RelatedTo *openapi_types.UUID `form:"related_to,omitempty" json:"related_to,omitempty"`
 }
+
+// ListContactsParamsSalutation defines parameters for ListContacts.
+type ListContactsParamsSalutation string
 
 // ListContactsParamsCapturedByKind defines parameters for ListContacts.
 type ListContactsParamsCapturedByKind string
@@ -80299,7 +82637,8 @@ type GetContactAccessParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -80347,7 +82686,8 @@ type ListContactOverridesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -80759,7 +83099,8 @@ type ListCustomFieldsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -80774,7 +83115,7 @@ type ListCustomFieldsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -80926,7 +83267,8 @@ type ListDataSubjectRequestsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -80985,7 +83327,8 @@ type ListDealRoomsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -81000,7 +83343,7 @@ type ListDealRoomsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -81194,12 +83537,16 @@ type ListDealsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
 	// remaining pages see, so re-issue the query without the cursor when changing filters.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Offset Rows to skip in the list's own order (its filters, row scope and `sort`), to open a page without walking the cursor to it. The answer carries `page.next_cursor`, so reading on from there uses the keyset. Refused with `422` (`field: offset`) together with `cursor`, and past 10000; a deeper page is reached through the cursor.
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty" maximum:"10000" minimum:"0"`
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
@@ -81217,7 +83564,7 @@ type ListDealsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -81283,7 +83630,7 @@ type ListDealsParams struct {
 	// AcquisitionSource An acquisition-source key, or `unset` for unclassified deals. A retired key still filters, so history stays reachable after the source leaves the picker.
 	AcquisitionSource *string `form:"acquisition_source,omitempty" json:"acquisition_source,omitempty"`
 
-	// LinkType A link type, core's or an extension's `ext:<unit>:<type>`. Keeps the deals that hold at least one link of that type to another live deal, from either end. Links to a company or a contact are not read by this filter.
+	// LinkType A link type, core's or an extension's `ext:<unit>:<type>`. Keeps the deals that hold at least one link of that type to another live deal, from either end. Links to a company or a contact are not read by this filter. `listLinkTypes` lists the values, and an agent reads them with the `read_workspace` action `link_types`.
 	LinkType *string `form:"link_type,omitempty" json:"link_type,omitempty"`
 
 	// TagId Narrow to the records carrying these tags. Repeat the parameter for several.
@@ -81393,6 +83740,8 @@ type DraftDealFollowUpsParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -81526,7 +83875,8 @@ type ListDealDocumentsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -81643,7 +83993,8 @@ type ListDealOffersParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -81692,6 +84043,8 @@ type ProgressDealParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -81750,6 +84103,15 @@ type ListContactCasesParams struct {
 // ListContactCasesParamsScope defines parameters for ListContactCases.
 type ListContactCasesParamsScope string
 
+// GetContactCaseParams defines parameters for GetContactCase.
+type GetContactCaseParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // SendCompanyEmailParams defines parameters for SendCompanyEmail.
 type SendCompanyEmailParams struct {
 	// IdempotencyKey Client-supplied key making a mutation safe to retry — an update exactly as much as a
@@ -81804,7 +84166,7 @@ type ExtOauthCallbackParams struct {
 	// Code The vendor's authorization code
 	Code *string `form:"code,omitempty" json:"code,omitempty"`
 
-	// State Signed binding to the workspace
+	// State Signed binding to your company
 	State string `form:"state" json:"state"`
 
 	// Error Set instead of `code` when the admin declined.
@@ -81825,7 +84187,8 @@ type GetFieldHistoryParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -81852,7 +84215,7 @@ type GetFieldHistoryParamsActorType string
 
 // GetFilterVocabularyParams defines parameters for GetFilterVocabulary.
 type GetFilterVocabularyParams struct {
-	// Resource The record type whose vocabulary to read, or `ext:<unit>:<kind>` for a kind an extension declared.
+	// Resource The record type whose vocabulary to read, or `ext:<unit>:<kind>` for a kind an extension declared. `listRecordKinds` lists the kinds the caller may read, and an agent reads them with the `read_workspace` action `record_kinds`.
 	Resource FilterResource `form:"resource" json:"resource"`
 }
 
@@ -81870,7 +84233,8 @@ type ListFinanceSourceCustomersParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -81890,7 +84254,7 @@ type GetForecastParams struct {
 	AsOf      *openapi_types.Date         `form:"as_of,omitempty" json:"as_of,omitempty"`
 	ScopeKind *GetForecastParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
 
-	// ScopeId Whose forecast, for a team or owner scope. Refused with the workspace scope, which names no subject.
+	// ScopeId Whose forecast, for a team or owner scope. Refused with the `workspace` scope, which names no subject.
 	ScopeId *openapi_types.UUID `form:"scope_id,omitempty" json:"scope_id,omitempty"`
 
 	// Contributions Add `contributions`, one row per deal in the won or open reading that the caller may read, with the chance it is weighted by and why.
@@ -81902,6 +84266,15 @@ type GetForecastParamsPeriod string
 
 // GetForecastParamsScopeKind defines parameters for GetForecast.
 type GetForecastParamsScopeKind string
+
+// GetForecastAssuranceParams defines parameters for GetForecastAssurance.
+type GetForecastAssuranceParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
 
 // SetForecastAssuranceEnforcementJSONBody defines parameters for SetForecastAssuranceEnforcement.
 type SetForecastAssuranceEnforcementJSONBody struct {
@@ -81916,7 +84289,7 @@ type ListInputChecksParams struct {
 	// ScopeKind Narrows the findings to the deals of one population, as the forecast and the reports measure it. Omitted means every finding the caller can see. A scope the caller may not measure is refused.
 	ScopeKind *ListInputChecksParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
 
-	// ScopeId The team or owner, for a team or owner scope. Refused with the workspace scope, which names no subject.
+	// ScopeId The team or owner, for a team or owner scope. Refused with the `workspace` scope, which names no subject.
 	ScopeId *openapi_types.UUID `form:"scope_id,omitempty" json:"scope_id,omitempty"`
 
 	// ProductId Narrows deal findings to this product. Other findings cover the selected population.
@@ -81954,7 +84327,7 @@ type ListForecastCallsParams struct {
 	AsOf      *openapi_types.Date               `form:"as_of,omitempty" json:"as_of,omitempty"`
 	ScopeKind *ListForecastCallsParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
 
-	// ScopeId Whose forecast, for a team or owner scope. A workspace scope names none.
+	// ScopeId Whose forecast, for a team or owner scope. A `workspace` scope names none.
 	ScopeId *openapi_types.UUID `form:"scope_id,omitempty" json:"scope_id,omitempty"`
 }
 
@@ -82028,7 +84401,8 @@ type ListImportRunsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -82056,6 +84430,16 @@ type UploadImportSourceMultipartBody struct {
 	// Object What the file's rows are, and therefore what the run creates.
 	//
 	// `company` creates companies.
+	//
+	// `project` creates projects, after the deals of the same upload. A
+	// row names the company it belongs to, by that company's `ref`, domain,
+	// name or id, and may name the deal it comes from. A project is born in
+	// the `initiative`, `pursuing` or `delivering` phase, never closed. A
+	// corrected export of projects, with its `id` column, updates them.
+	//
+	// `product` creates rate-card products. A
+	// row is known by its `sku`, or by its `ref` when it has none. A price is
+	// written in the major units of its `currency`.
 	//
 	// `deal` creates deals, after the companies and contacts of the same
 	// upload. A deal row needs a `ref`, and names its pipeline and stage by
@@ -82103,7 +84487,8 @@ type ListAgentClientsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -82112,6 +84497,12 @@ type ListAgentClientsParams struct {
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
+}
+
+// ListCorporaParams defines parameters for ListCorpora.
+type ListCorporaParams struct {
+	// IncludeArchived Include soft-deleted (archived) rows. Default false.
+	IncludeArchived *IncludeArchived `form:"include_archived,omitempty" json:"include_archived,omitempty"`
 }
 
 // CreateCorpusJSONBody defines parameters for CreateCorpus.
@@ -82265,15 +84656,22 @@ type UpdateLeadOriginParams struct {
 
 // ListLeadsParams defines parameters for ListLeads.
 type ListLeadsParams struct {
+	// Salutation Filter by an explicit salutation; unset finds records whose choice is null.
+	Salutation *ListLeadsParamsSalutation `form:"salutation,omitempty" json:"salutation,omitempty"`
+
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
 	// remaining pages see, so re-issue the query without the cursor when changing filters.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Offset Rows to skip in the list's own order (its filters, row scope and `sort`), to open a page without walking the cursor to it. The answer carries `page.next_cursor`, so reading on from there uses the keyset. Refused with `422` (`field: offset`) together with `cursor`, and past 10000; a deeper page is reached through the cursor.
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty" maximum:"10000" minimum:"0"`
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
@@ -82291,7 +84689,7 @@ type ListLeadsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -82414,6 +84812,9 @@ type ListLeadsParams struct {
 	// Ignored when no `tag_id` is given — a mode with nothing to combine is not a filter.
 	TagMode *ListLeadsParamsTagMode `form:"tag_mode,omitempty" json:"tag_mode,omitempty"`
 
+	// CompanyId Leads explicitly linked to this company. A company the caller cannot read matches no leads.
+	CompanyId *openapi_types.UUID `form:"company_id,omitempty" json:"company_id,omitempty"`
+
 	// FromContactId Only older leads that retain this historical contact link. New leads cannot be
 	// created from contacts.
 	FromContactId *openapi_types.UUID `form:"from_contact_id,omitempty" json:"from_contact_id,omitempty"`
@@ -82428,6 +84829,9 @@ type ListLeadsParams struct {
 	// (403 otherwise), and counts only partners the caller can open.
 	PartnerAccepted *bool `form:"partner_accepted,omitempty" json:"partner_accepted,omitempty"`
 }
+
+// ListLeadsParamsSalutation defines parameters for ListLeads.
+type ListLeadsParamsSalutation string
 
 // ListLeadsParamsCapturedByKind defines parameters for ListLeads.
 type ListLeadsParamsCapturedByKind string
@@ -82624,6 +85028,8 @@ type QualifyLeadParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -82672,7 +85078,8 @@ type ExplainLeadScoreParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -82775,7 +85182,8 @@ type ListListHistoryParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -82791,7 +85199,8 @@ type ListListMembersParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -82925,6 +85334,12 @@ type GetMagicLineRecordsParams struct {
 type GetMailDraftParams struct {
 	AnchorType MailDraftAnchorType `form:"anchor_type" json:"anchor_type"`
 	AnchorId   openapi_types.UUID  `form:"anchor_id" json:"anchor_id"`
+
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // SaveMailDraftParams defines parameters for SaveMailDraft.
@@ -82994,10 +85409,8 @@ type SaveNotificationPreferenceJSONBody struct {
 	// Delivery Where a class of notification reaches its reader.
 	//
 	// `in_app` is the notification centre, the Worklist's lane and the unread badge. `email`
-	// sends a message as each one lands, and is accepted for `approval_pending` ALONE — it is
-	// the only class with a sending leg, and taking the word for any other would record a
-	// choice the product does not keep; the others answer `422 value_not_allowed` and reach a
-	// mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
+	// sends a message as each one lands for `approval_pending` and `website_lead`.
+	// Other classes answer `422 value_not_allowed` and reach a mailbox through `digest` instead. `digest` holds a class for one rolled-up send the
 	// following morning, and is accepted for every class.
 	//
 	// `off` records the notice and stops there: no lane, no badge, no message. It does NOT
@@ -83028,6 +85441,47 @@ type PrepForMeetingParams struct {
 
 // PrepForMeetingParamsRecordType defines parameters for PrepForMeeting.
 type PrepForMeetingParamsRecordType string
+
+// ConnectDispactParticipantJSONBody defines parameters for ConnectDispactParticipant.
+type ConnectDispactParticipantJSONBody struct {
+	PersonalToken *string `json:"personal_token,omitempty"`
+}
+
+// SelectMessengerServiceJSONBody defines parameters for SelectMessengerService.
+type SelectMessengerServiceJSONBody struct {
+	Provider          MessengerProvider `json:"provider"`
+	SlackDistribution *string           `json:"slack_distribution,omitempty"`
+}
+
+// MessengerOAuthCallbackParams defines parameters for MessengerOAuthCallback.
+type MessengerOAuthCallbackParams struct {
+	State string  `form:"state" json:"state"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// ListMessengerChannelsParams defines parameters for ListMessengerChannels.
+type ListMessengerChannelsParams struct {
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// GetMessengerConversationParams defines parameters for GetMessengerConversation.
+type GetMessengerConversationParams struct {
+	ConversationId string `form:"conversation_id" json:"conversation_id"`
+}
+
+// ListMessengerMembersParams defines parameters for ListMessengerMembers.
+type ListMessengerMembersParams struct {
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// GetMessengerMessagesParams defines parameters for GetMessengerMessages.
+type GetMessengerMessagesParams struct {
+	ConversationId string  `form:"conversation_id" json:"conversation_id"`
+	RootId         *string `form:"root_id,omitempty" json:"root_id,omitempty"`
+	Cursor         *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
 
 // ListNoticesParams defines parameters for ListNotices.
 type ListNoticesParams struct {
@@ -83064,7 +85518,8 @@ type ListOfferTemplatesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -83079,7 +85534,7 @@ type ListOfferTemplatesParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -83318,10 +85773,25 @@ type SendOfferParams struct {
 type GetOnboardingCompanyProposalParams struct {
 	// Locale Language for the open questions' copy; option values are locale-invariant.
 	Locale *GetOnboardingCompanyProposalParamsLocale `form:"locale,omitempty" json:"locale,omitempty"`
+
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // GetOnboardingCompanyProposalParamsLocale defines parameters for GetOnboardingCompanyProposal.
 type GetOnboardingCompanyProposalParamsLocale string
+
+// GetOnboardingStateParams defines parameters for GetOnboardingState.
+type GetOnboardingStateParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
 
 // PutOnboardingStateParams defines parameters for PutOnboardingState.
 type PutOnboardingStateParams struct {
@@ -83415,7 +85885,8 @@ type ListPartnersParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -83430,7 +85901,7 @@ type ListPartnersParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -83632,7 +86103,8 @@ type ListProductsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -83647,7 +86119,7 @@ type ListProductsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -83724,12 +86196,16 @@ type ListProjectsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
 	// remaining pages see, so re-issue the query without the cursor when changing filters.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Offset Rows to skip in the list's own order (its filters, row scope and `sort`), to open a page without walking the cursor to it. The answer carries `page.next_cursor`, so reading on from there uses the keyset. Refused with `422` (`field: offset`) together with `cursor`, and past 10000; a deeper page is reached through the cursor.
+	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty" maximum:"10000" minimum:"0"`
 
 	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
@@ -83739,7 +86215,7 @@ type ListProjectsParams struct {
 	// cursor is deterministic. The default sort when omitted is `-created_at,id` — also the only
 	// accepted multi-field spelling; any other comma-separated multi-field spec returns
 	// `422 code: sort_unsupported`. **Allowed sort fields per resource** are the columns that
-	// resource's list publishes, plus the workspace's active `cf_` columns (custom columns carry no
+	// resource's list publishes, plus your company's active `cf_` columns (custom columns carry no
 	// index in V1 — a `cf_` sort runs as a tenant-scoped scan). A column a reader can see is one
 	// they can order by: a header that cannot be clicked is a dead control. Some columns are not
 	// yet offered even so — one that orders by a JOINED value, such as a stage by its position in
@@ -83984,7 +86460,8 @@ type ListProjectHealthAssessmentsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84381,7 +86858,8 @@ type ListRecordGrantsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84524,7 +87002,8 @@ type GetRecordHistoryParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84562,6 +87041,15 @@ type ClaimRecordParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// GetEditAccessRequestParams defines parameters for GetEditAccessRequest.
+type GetEditAccessRequestParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // RequestEditAccessParams defines parameters for RequestEditAccess.
 type RequestEditAccessParams struct {
 	// IdempotencyKey Client-supplied key making a mutation safe to retry — an update exactly as much as a
@@ -84591,6 +87079,15 @@ type RequestEditAccessParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetOwnershipOfferParams defines parameters for GetOwnershipOffer.
+type GetOwnershipOfferParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // OfferOwnershipTransferParams defines parameters for OfferOwnershipTransfer.
 type OfferOwnershipTransferParams struct {
 	// IdempotencyKey Client-supplied key making a mutation safe to retry — an update exactly as much as a
@@ -84618,6 +87115,15 @@ type OfferOwnershipTransferParams struct {
 	// than half-honouring it, so read this contract, not the client, to know which calls are safe
 	// to retry blind.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// GetOwnershipRequestParams defines parameters for GetOwnershipRequest.
+type GetOwnershipRequestParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // RequestOwnershipTransferParams defines parameters for RequestOwnershipTransfer.
@@ -84683,7 +87189,8 @@ type ListRelationshipsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84762,7 +87269,8 @@ type ListArchivedActivitiesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84807,7 +87315,8 @@ type ListLegalHoldsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -84881,7 +87390,8 @@ type ListRestrictedActivitiesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85109,7 +87619,7 @@ type SearchParams struct {
 	// PerType Answer GROUPED instead of as one ranked list: up to this many hits of EACH type, each type's best first. Relevance is not comparable across types — a message naming an account ten times outranks the account itself — so a short ranked list can hold nothing but messages, while a grouped answer carries every type that matched. `data` holds each type's hits together, best first. The page is the whole answer, so it takes no `cursor` and no `limit`; `types_with_more` names the types holding more than it carries, and asking again without `per_type`, with `types` set to one of them, pages through the rest. A type the time budget stopped is left out of `data` and named in `types_timed_out`.
 	PerType *int `form:"per_type,omitempty" json:"per_type,omitempty" maximum:"20" minimum:"1"`
 
-	// WithEmployees Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach every other company in the workspace. Honoured by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`.
+	// WithEmployees Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach other companies in your records. Honoured by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`.
 	WithEmployees *bool `form:"with_employees,omitempty" json:"with_employees,omitempty"`
 
 	// Typeahead The caller is a search box answering each keystroke. Messages (`activity`) are left out of the answer while the word being typed is under 4 letters, because a short prefix matches a large share of all messages and ranking them is the slow part. Every other type is searched from the first letter as usual. A query that ends in a finished word, or uses the websearch operators, has no word being typed and keeps its messages, and so does a request whose `types` names messages alone. Only a human caller's flag is honoured.
@@ -85118,7 +87628,8 @@ type SearchParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85139,7 +87650,8 @@ type ListSignalsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85410,7 +87922,7 @@ type ListTagsParams struct {
 	// IncludeArchived Include soft-deleted (archived) rows. Default false.
 	IncludeArchived *IncludeArchived `form:"include_archived,omitempty" json:"include_archived,omitempty"`
 
-	// WithCarriedBy Also count, per tag, the records this caller may see carrying it, as `carried_by`. The count reads every tagging in the workspace, so a caller that only needs the words leaves it off.
+	// WithCarriedBy Also count, per tag, the records this caller may see carrying it, as `carried_by`. The count reads every tagging in your company, so a caller that only needs the words leaves it off.
 	WithCarriedBy *bool `form:"with_carried_by,omitempty" json:"with_carried_by,omitempty"`
 }
 
@@ -85464,7 +87976,8 @@ type ListTeamsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85486,7 +87999,8 @@ type ListUsersParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85798,7 +88312,8 @@ type ListVoiceProfileDeltasParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -85921,7 +88436,8 @@ type ListVoiceProfileVersionsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -86083,7 +88599,8 @@ type ListWebhookDeliveriesParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
 	// effective `sort` of the originating request (field + direction) plus the last row's keyset
 	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
-	// under concurrent inserts/updates (keyset pagination, not offset). Supplying `cursor`
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
 	// together with a `sort` that differs from the one the cursor was minted under returns
 	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
 	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
@@ -86109,16 +88626,40 @@ type SetWeeklyPlanCommitmentStateJSONBody struct {
 // SetWeeklyPlanCommitmentStateJSONBodyState defines parameters for SetWeeklyPlanCommitmentState.
 type SetWeeklyPlanCommitmentStateJSONBodyState string
 
+// GetCurrentWeeklyPlanParams defines parameters for GetCurrentWeeklyPlan.
+type GetCurrentWeeklyPlanParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // SetWeeklyPlanContractJSONBody defines parameters for SetWeeklyPlanContract.
 type SetWeeklyPlanContractJSONBody struct {
 	CapacityNote *string `json:"capacity_note,omitempty"`
 	Risks        *string `json:"risks,omitempty"`
 }
 
+// GetTeammateWeeklyPlanParams defines parameters for GetTeammateWeeklyPlan.
+type GetTeammateWeeklyPlanParams struct {
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
+}
+
 // GetLatestWeeklyReviewParams defines parameters for GetLatestWeeklyReview.
 type GetLatestWeeklyReviewParams struct {
 	// Week The Monday of the week to open, in the installation reporting timezone. Omitted serves the most recent.
 	Week *openapi_types.Date `form:"week,omitempty" json:"week,omitempty"`
+
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // GetTeamWeeklyReviewParams defines parameters for GetTeamWeeklyReview.
@@ -86129,6 +88670,12 @@ type GetTeamWeeklyReviewParams struct {
 	// Week The Monday of the week wanted. Omitted means the most recent snapshot this team
 	// has.
 	Week *openapi_types.Date `form:"week,omitempty" json:"week,omitempty"`
+
+	// Prefer An RFC 7240 preference. `absent=204` asks for `204 No Content` instead of `404` when the
+	// read finds nothing yet. The token is matched without case, and every other preference is
+	// ignored. A row the caller may not see still answers `404`. Every answer of an operation
+	// that takes this header carries `Vary: Prefer`.
+	Prefer *PreferAbsent `json:"Prefer,omitempty"`
 }
 
 // GetWorklistParams defines parameters for GetWorklist.
@@ -86159,7 +88706,7 @@ type GetWorklistParams struct {
 	// going quiet, meetings and duplicate pairs are read under the caller's row
 	// scope, so `team` and `all` return what that tier reaches and `mine` narrows
 	// below it. The intrinsically per-user sources do not, and cannot: a notice is
-	// addressed to one contact, a mailbox belongs to one, a promise was made by one,
+	// addressed to one contact, a mailbox belongs to one, a commitment was made by one,
 	// and an approved action failed for the human who approved it. `all` therefore
 	// means "every shared record I may see, plus my own personal queue" — not a
 	// licence to read a colleague's inbox.
@@ -86172,8 +88719,8 @@ type GetWorklistParams struct {
 	// link lands on a different population is a number that lies about where it goes.
 	//
 	// `urgent` is the population `WorklistSummary.urgent` counts: somebody waiting
-	// or a promise breaking, which is levels 0 to 2. It is a LEVEL and not a
-	// category, so it crosses every lane — a customer waiting, an overdue promise
+	// or a commitment breaking, which is levels 0 to 2. It is a LEVEL and not a
+	// category, so it crosses every lane — a customer waiting, an overdue commitment
 	// and a failed approved action are one question about the morning, and the
 	// figure that asks it had no door of its own until this value existed. Read
 	// from the row's own level, never the one a pin overwrote: a reader who pins
@@ -86306,7 +88853,7 @@ type GetWorklistParams struct {
 	// reader's own.
 	//
 	// It narrows the shared, record-bearing work — their tasks and their deals. It
-	// does NOT reach their mailbox, their notices or their promises: those sources
+	// does NOT reach their mailbox, their notices or their commitments: those sources
 	// are bound to the acting user inside the modules that own them, exactly as
 	// they are under `team` and `all`. Reading somebody's queue is not reading
 	// their inbox.
@@ -86373,6 +88920,8 @@ type ConfirmMeetingReadyParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -86389,6 +88938,8 @@ type UndoMeetingReadyParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -86403,7 +88954,7 @@ type UndoMeetingReadyParams struct {
 // GetResponseMetricsParams defines parameters for GetResponseMetrics.
 type GetResponseMetricsParams struct {
 	// Days How many days back the window reaches. Capped at 90: past that the figure stops
-	// describing how the workspace works now and starts averaging over a change in
+	// describing how your company works now and starts averaging over a change in
 	// how it works.
 	Days *int `form:"days,omitempty" json:"days,omitempty" maximum:"90" minimum:"1"`
 }
@@ -86543,6 +89094,9 @@ type ReplaceAiTaskOverridesJSONRequestBody = AiTaskOverrides
 // PreviewAiTaskOverridesJSONRequestBody defines body for PreviewAiTaskOverrides for application/json ContentType.
 type PreviewAiTaskOverridesJSONRequestBody = AiTaskOverrides
 
+// ReplaceAiTeamRulesJSONRequestBody defines body for ReplaceAiTeamRules for application/json ContentType.
+type ReplaceAiTeamRulesJSONRequestBody = AiTeamRulesChange
+
 // AssessSalesReviewJSONRequestBody defines body for AssessSalesReview for application/json ContentType.
 type AssessSalesReviewJSONRequestBody = SalesAssessmentRequest
 
@@ -86660,8 +89214,14 @@ type FileChatCaptureJSONRequestBody = FileChatCaptureRequest
 // UpdateAttachmentMetadataJSONRequestBody defines body for UpdateAttachmentMetadata for application/json ContentType.
 type UpdateAttachmentMetadataJSONRequestBody = UpdateAttachmentMetadataRequest
 
+// SendBouncedMessageAgainJSONRequestBody defines body for SendBouncedMessageAgain for application/json ContentType.
+type SendBouncedMessageAgainJSONRequestBody = BounceSendAgainRequest
+
 // ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
 type ChangePasswordJSONRequestBody ChangePasswordJSONBody
+
+// ConfirmMemberMergeJSONRequestBody defines body for ConfirmMemberMerge for application/json ContentType.
+type ConfirmMemberMergeJSONRequestBody ConfirmMemberMergeJSONBody
 
 // RequestPasswordResetJSONRequestBody defines body for RequestPasswordReset for application/json ContentType.
 type RequestPasswordResetJSONRequestBody RequestPasswordResetJSONBody
@@ -86744,11 +89304,47 @@ type ApproveTelegramBusinessConnectionJSONRequestBody = ApproveTelegramBusinessC
 // UpdateTelegramBusinessConnectionVisibilityJSONRequestBody defines body for UpdateTelegramBusinessConnectionVisibility for application/json ContentType.
 type UpdateTelegramBusinessConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessConnectionVisibilityRequest
 
+// CreateWhatsAppConnectionJSONRequestBody defines body for CreateWhatsAppConnection for application/json ContentType.
+type CreateWhatsAppConnectionJSONRequestBody = CreateWhatsAppConnectionRequest
+
+// UpdateWhatsAppConnectionCredentialsJSONRequestBody defines body for UpdateWhatsAppConnectionCredentials for application/json ContentType.
+type UpdateWhatsAppConnectionCredentialsJSONRequestBody = UpdateWhatsAppCredentialsRequest
+
+// UpdateWhatsAppConnectionVisibilityJSONRequestBody defines body for UpdateWhatsAppConnectionVisibility for application/json ContentType.
+type UpdateWhatsAppConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessConnectionVisibilityRequest
+
+// CreateZaloOAConnectionJSONRequestBody defines body for CreateZaloOAConnection for application/json ContentType.
+type CreateZaloOAConnectionJSONRequestBody = CreateZaloOAConnectionRequest
+
+// UpdateZaloOAConnectionCredentialsJSONRequestBody defines body for UpdateZaloOAConnectionCredentials for application/json ContentType.
+type UpdateZaloOAConnectionCredentialsJSONRequestBody = UpdateZaloOACredentialsRequest
+
+// UpdateZaloOAConnectionVisibilityJSONRequestBody defines body for UpdateZaloOAConnectionVisibility for application/json ContentType.
+type UpdateZaloOAConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessConnectionVisibilityRequest
+
 // ReplaceChannelTokenJSONRequestBody defines body for ReplaceChannelToken for application/json ContentType.
 type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 
 // ReceiveDispactChannelEventJSONRequestBody defines body for ReceiveDispactChannelEvent for application/json ContentType.
 type ReceiveDispactChannelEventJSONRequestBody = DispactChannelEvent
+
+// ReceiveSlackChannelEventJSONRequestBody defines body for ReceiveSlackChannelEvent for application/json ContentType.
+type ReceiveSlackChannelEventJSONRequestBody ReceiveSlackChannelEventJSONBody
+
+// ReceiveTeamsBotActivityJSONRequestBody defines body for ReceiveTeamsBotActivity for application/json ContentType.
+type ReceiveTeamsBotActivityJSONRequestBody ReceiveTeamsBotActivityJSONBody
+
+// ReceiveTeamsGraphNotificationJSONRequestBody defines body for ReceiveTeamsGraphNotification for application/json ContentType.
+type ReceiveTeamsGraphNotificationJSONRequestBody ReceiveTeamsGraphNotificationJSONBody
+
+// ReceiveTeamsGraphNotificationTextRequestBody defines body for ReceiveTeamsGraphNotification for text/plain ContentType.
+type ReceiveTeamsGraphNotificationTextRequestBody = ReceiveTeamsGraphNotificationTextBody
+
+// ReceiveWhatsAppWebhookJSONRequestBody defines body for ReceiveWhatsAppWebhook for application/json ContentType.
+type ReceiveWhatsAppWebhookJSONRequestBody = WhatsAppWebhookDelivery
+
+// ReceiveZaloOAWebhookJSONRequestBody defines body for ReceiveZaloOAWebhook for application/json ContentType.
+type ReceiveZaloOAWebhookJSONRequestBody = ZaloWebhookEvent
 
 // SetChannelVerbosityJSONRequestBody defines body for SetChannelVerbosity for application/json ContentType.
 type SetChannelVerbosityJSONRequestBody = SetChannelVerbosityRequest
@@ -86756,8 +89352,20 @@ type SetChannelVerbosityJSONRequestBody = SetChannelVerbosityRequest
 // LinkChannelJSONRequestBody defines body for LinkChannel for application/json ContentType.
 type LinkChannelJSONRequestBody = LinkChannelRequest
 
+// ReviewChannelDeliveriesJSONRequestBody defines body for ReviewChannelDeliveries for application/json ContentType.
+type ReviewChannelDeliveriesJSONRequestBody = ReviewChannelDeliveryRequest
+
 // FileChannelMessageJSONRequestBody defines body for FileChannelMessage for application/json ContentType.
 type FileChannelMessageJSONRequestBody = FileChannelMessageRequest
+
+// ConnectSlackChannelsJSONRequestBody defines body for ConnectSlackChannels for application/json ContentType.
+type ConnectSlackChannelsJSONRequestBody ConnectSlackChannelsJSONBody
+
+// ConnectTeamsChannelsJSONRequestBody defines body for ConnectTeamsChannels for application/json ContentType.
+type ConnectTeamsChannelsJSONRequestBody ConnectTeamsChannelsJSONBody
+
+// DownloadTeamsChannelPackageJSONRequestBody defines body for DownloadTeamsChannelPackage for application/json ContentType.
+type DownloadTeamsChannelPackageJSONRequestBody DownloadTeamsChannelPackageJSONBody
 
 // SettleConversationClaimJSONRequestBody defines body for SettleConversationClaim for application/json ContentType.
 type SettleConversationClaimJSONRequestBody = SettleClaimRequest
@@ -86881,6 +89489,9 @@ type DismissConnectorSilenceJSONRequestBody = DismissCaptureSilenceRequest
 
 // CreateConsentPurposeJSONRequestBody defines body for CreateConsentPurpose for application/json ContentType.
 type CreateConsentPurposeJSONRequestBody = CreateConsentPurposeRequest
+
+// RenameConsentPurposeJSONRequestBody defines body for RenameConsentPurpose for application/json ContentType.
+type RenameConsentPurposeJSONRequestBody RenameConsentPurposeJSONBody
 
 // CreateContactJSONRequestBody defines body for CreateContact for application/json ContentType.
 type CreateContactJSONRequestBody = CreateContactRequest
@@ -87182,6 +89793,9 @@ type RegisterAgentClientJSONRequestBody = RegisterAgentClientRequest
 // UpdateAgentClientJSONRequestBody defines body for UpdateAgentClient for application/json ContentType.
 type UpdateAgentClientJSONRequestBody = UpdateAgentClientRequest
 
+// SetGoogleDirectoryJSONRequestBody defines body for SetGoogleDirectory for application/json ContentType.
+type SetGoogleDirectoryJSONRequestBody = GoogleDirectoryInput
+
 // SetOauthAppJSONRequestBody defines body for SetOauthApp for application/json ContentType.
 type SetOauthAppJSONRequestBody = ConnectorAppInput
 
@@ -87214,6 +89828,9 @@ type AskCorpusJSONRequestBody AskCorpusJSONBody
 
 // UploadCorpusDocumentMultipartRequestBody defines body for UploadCorpusDocument for multipart/form-data ContentType.
 type UploadCorpusDocumentMultipartRequestBody UploadCorpusDocumentMultipartBody
+
+// SuggestLabelTranslationJSONRequestBody defines body for SuggestLabelTranslation for application/json ContentType.
+type SuggestLabelTranslationJSONRequestBody = LabelTranslationRequest
 
 // ConfirmSendWithoutLawfulBasisJSONRequestBody defines body for ConfirmSendWithoutLawfulBasis for application/json ContentType.
 type ConfirmSendWithoutLawfulBasisJSONRequestBody = LawfulBasisConfirmationRequest
@@ -87361,6 +89978,24 @@ type SaveMyTimezoneJSONRequestBody = SaveMyTimezoneRequest
 
 // SaveMyWorkingHoursJSONRequestBody defines body for SaveMyWorkingHours for application/json ContentType.
 type SaveMyWorkingHoursJSONRequestBody = SaveWorkingHoursRequest
+
+// ConnectDispactParticipantJSONRequestBody defines body for ConnectDispactParticipant for application/json ContentType.
+type ConnectDispactParticipantJSONRequestBody ConnectDispactParticipantJSONBody
+
+// SelectMessengerServiceJSONRequestBody defines body for SelectMessengerService for application/json ContentType.
+type SelectMessengerServiceJSONRequestBody SelectMessengerServiceJSONBody
+
+// ConnectMessengerJSONRequestBody defines body for ConnectMessenger for application/json ContentType.
+type ConnectMessengerJSONRequestBody = MessengerConnectRequest
+
+// OpenMessengerConversationJSONRequestBody defines body for OpenMessengerConversation for application/json ContentType.
+type OpenMessengerConversationJSONRequestBody = MessengerOpenRequest
+
+// SendMessengerMessageJSONRequestBody defines body for SendMessengerMessage for application/json ContentType.
+type SendMessengerMessageJSONRequestBody = MessengerSendRequest
+
+// DraftMessengerOutcomeJSONRequestBody defines body for DraftMessengerOutcome for application/json ContentType.
+type DraftMessengerOutcomeJSONRequestBody = MessengerOutcomeDraftRequest
 
 // RaiseNoticeJSONRequestBody defines body for RaiseNotice for application/json ContentType.
 type RaiseNoticeJSONRequestBody = RaiseNoticeRequest
@@ -87718,6 +90353,9 @@ type HandOverUserWorkJSONRequestBody = HandOverUserWorkRequest
 
 // MergeMembersJSONRequestBody defines body for MergeMembers for application/json ContentType.
 type MergeMembersJSONRequestBody = MergeMembersRequest
+
+// RequestMemberMergeJSONRequestBody defines body for RequestMemberMerge for application/json ContentType.
+type RequestMemberMergeJSONRequestBody = MergeMembersRequest
 
 // RemoveMemberJSONRequestBody defines body for RemoveMember for application/json ContentType.
 type RemoveMemberJSONRequestBody = RemoveMemberRequest
@@ -88213,12 +90851,28 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "links")
 	}
 
+	if raw, found := object["mailbox_imported"]; found {
+		err = json.Unmarshal(raw, &a.MailboxImported)
+		if err != nil {
+			return fmt.Errorf("error reading 'mailbox_imported': %w", err)
+		}
+		delete(object, "mailbox_imported")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
 			return fmt.Errorf("error reading 'meeting_intent': %w", err)
 		}
 		delete(object, "meeting_intent")
+	}
+
+	if raw, found := object["meeting_notes"]; found {
+		err = json.Unmarshal(raw, &a.MeetingNotes)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_notes': %w", err)
+		}
+		delete(object, "meeting_notes")
 	}
 
 	if raw, found := object["meeting_notes_connection"]; found {
@@ -88363,6 +91017,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'task_type': %w", err)
 		}
 		delete(object, "task_type")
+	}
+
+	if raw, found := object["thread_audience_yours"]; found {
+		err = json.Unmarshal(raw, &a.ThreadAudienceYours)
+		if err != nil {
+			return fmt.Errorf("error reading 'thread_audience_yours': %w", err)
+		}
+		delete(object, "thread_audience_yours")
 	}
 
 	if raw, found := object["thread_key"]; found {
@@ -88753,10 +91415,24 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.MailboxImported != nil {
+		object["mailbox_imported"], err = json.Marshal(a.MailboxImported)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'mailbox_imported': %w", err)
+		}
+	}
+
 	if a.MeetingIntent != nil {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_intent': %w", err)
+		}
+	}
+
+	if a.MeetingNotes != nil {
+		object["meeting_notes"], err = json.Marshal(a.MeetingNotes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_notes': %w", err)
 		}
 	}
 
@@ -88875,6 +91551,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["task_type"], err = json.Marshal(a.TaskType)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'task_type': %w", err)
+		}
+	}
+
+	if a.ThreadAudienceYours != nil {
+		object["thread_audience_yours"], err = json.Marshal(a.ThreadAudienceYours)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'thread_audience_yours': %w", err)
 		}
 	}
 
@@ -89223,6 +91906,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "extension_relationship_types")
 	}
 
+	if raw, found := object["hidden_contact_holders"]; found {
+		err = json.Unmarshal(raw, &a.HiddenContactHolders)
+		if err != nil {
+			return fmt.Errorf("error reading 'hidden_contact_holders': %w", err)
+		}
+		delete(object, "hidden_contact_holders")
+	}
+
 	if raw, found := object["id"]; found {
 		err = json.Unmarshal(raw, &a.Id)
 		if err != nil {
@@ -89261,6 +91952,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'last_activity_at': %w", err)
 		}
 		delete(object, "last_activity_at")
+	}
+
+	if raw, found := object["last_activity_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastActivityPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_activity_precision': %w", err)
+		}
+		delete(object, "last_activity_precision")
 	}
 
 	if raw, found := object["legal_hold"]; found {
@@ -89333,6 +92032,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'partner': %w", err)
 		}
 		delete(object, "partner")
+	}
+
+	if raw, found := object["partner_program_ended"]; found {
+		err = json.Unmarshal(raw, &a.PartnerProgramEnded)
+		if err != nil {
+			return fmt.Errorf("error reading 'partner_program_ended': %w", err)
+		}
+		delete(object, "partner_program_ended")
 	}
 
 	if raw, found := object["phone"]; found {
@@ -89572,6 +92279,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.HiddenContactHolders != nil {
+		object["hidden_contact_holders"], err = json.Marshal(a.HiddenContactHolders)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'hidden_contact_holders': %w", err)
+		}
+	}
+
 	object["id"], err = json.Marshal(a.Id)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'id': %w", err)
@@ -89602,6 +92316,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["last_activity_at"], err = json.Marshal(a.LastActivityAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_at': %w", err)
+		}
+	}
+
+	if a.LastActivityPrecision != nil {
+		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
 		}
 	}
 
@@ -89665,6 +92386,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["partner"], err = json.Marshal(a.Partner)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'partner': %w", err)
+		}
+	}
+
+	if a.PartnerProgramEnded != nil {
+		object["partner_program_ended"], err = json.Marshal(a.PartnerProgramEnded)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'partner_program_ended': %w", err)
 		}
 	}
 
@@ -90060,6 +92788,14 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "relationship_mark")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["social"]; found {
 		err = json.Unmarshal(raw, &a.Social)
 		if err != nil {
@@ -90379,6 +93115,13 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 		object["relationship_mark"], err = json.Marshal(a.RelationshipMark)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'relationship_mark': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -92088,6 +94831,14 @@ func (a *CreateContactRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "phones")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["social"]; found {
 		err = json.Unmarshal(raw, &a.Social)
 		if err != nil {
@@ -92256,6 +95007,13 @@ func (a CreateContactRequest) MarshalJSON() ([]byte, error) {
 		object["phones"], err = json.Marshal(a.Phones)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'phones': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -93101,6 +95859,14 @@ func (a *CreateLeadRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "project_id")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["source"]; found {
 		err = json.Unmarshal(raw, &a.Source)
 		if err != nil {
@@ -93271,6 +96037,13 @@ func (a CreateLeadRequest) MarshalJSON() ([]byte, error) {
 		object["project_id"], err = json.Marshal(a.ProjectId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'project_id': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -93806,6 +96579,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_at")
 	}
 
+	if raw, found := object["last_activity_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastActivityPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_activity_precision': %w", err)
+		}
+		delete(object, "last_activity_precision")
+	}
+
 	if raw, found := object["last_email"]; found {
 		err = json.Unmarshal(raw, &a.LastEmail)
 		if err != nil {
@@ -94248,6 +97029,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["last_activity_at"], err = json.Marshal(a.LastActivityAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_at': %w", err)
+		}
+	}
+
+	if a.LastActivityPrecision != nil {
+		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
 		}
 	}
 
@@ -94694,6 +97482,14 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'last_activity_at': %w", err)
 		}
 		delete(object, "last_activity_at")
+	}
+
+	if raw, found := object["last_activity_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastActivityPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_activity_precision': %w", err)
+		}
+		delete(object, "last_activity_precision")
 	}
 
 	if raw, found := object["last_email"]; found {
@@ -95146,6 +97942,13 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["last_activity_at"], err = json.Marshal(a.LastActivityAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_at': %w", err)
+		}
+	}
+
+	if a.LastActivityPrecision != nil {
+		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
 		}
 	}
 
@@ -96641,6 +99444,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "routed_at")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["score"]; found {
 		err = json.Unmarshal(raw, &a.Score)
 		if err != nil {
@@ -97109,6 +99920,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["routed_at"], err = json.Marshal(a.RoutedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'routed_at': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -98236,6 +101054,14 @@ func (a *Project) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_at")
 	}
 
+	if raw, found := object["last_activity_precision"]; found {
+		err = json.Unmarshal(raw, &a.LastActivityPrecision)
+		if err != nil {
+			return fmt.Errorf("error reading 'last_activity_precision': %w", err)
+		}
+		delete(object, "last_activity_precision")
+	}
+
 	if raw, found := object["legal_hold"]; found {
 		err = json.Unmarshal(raw, &a.LegalHold)
 		if err != nil {
@@ -98426,6 +101252,13 @@ func (a Project) MarshalJSON() ([]byte, error) {
 		object["last_activity_at"], err = json.Marshal(a.LastActivityAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_at': %w", err)
+		}
+	}
+
+	if a.LastActivityPrecision != nil {
+		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
 		}
 	}
 
@@ -99014,6 +101847,14 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "meeting_intent")
 	}
 
+	if raw, found := object["meeting_notes"]; found {
+		err = json.Unmarshal(raw, &a.MeetingNotes)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_notes': %w", err)
+		}
+		delete(object, "meeting_notes")
+	}
+
 	if raw, found := object["meeting_status"]; found {
 		err = json.Unmarshal(raw, &a.MeetingStatus)
 		if err != nil {
@@ -99163,6 +102004,13 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_intent': %w", err)
+		}
+	}
+
+	if a.MeetingNotes != nil {
+		object["meeting_notes"], err = json.Marshal(a.MeetingNotes)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_notes': %w", err)
 		}
 	}
 
@@ -99645,6 +102493,14 @@ func (a *UpdateContactRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "relationship_mark")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["social"]; found {
 		err = json.Unmarshal(raw, &a.Social)
 		if err != nil {
@@ -99762,6 +102618,13 @@ func (a UpdateContactRequest) MarshalJSON() ([]byte, error) {
 		object["relationship_mark"], err = json.Marshal(a.RelationshipMark)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'relationship_mark': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -100547,6 +103410,14 @@ func (a *UpdateLeadRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "project_id")
 	}
 
+	if raw, found := object["salutation"]; found {
+		err = json.Unmarshal(raw, &a.Salutation)
+		if err != nil {
+			return fmt.Errorf("error reading 'salutation': %w", err)
+		}
+		delete(object, "salutation")
+	}
+
 	if raw, found := object["score"]; found {
 		err = json.Unmarshal(raw, &a.Score)
 		if err != nil {
@@ -100687,6 +103558,13 @@ func (a UpdateLeadRequest) MarshalJSON() ([]byte, error) {
 		object["project_id"], err = json.Marshal(a.ProjectId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'project_id': %w", err)
+		}
+	}
+
+	if a.Salutation != nil {
+		object["salutation"], err = json.Marshal(a.Salutation)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'salutation': %w", err)
 		}
 	}
 
@@ -101563,6 +104441,9 @@ type ServerInterface interface {
 	// Accept, tentatively accept or decline a calendar invitation that came by email.
 	// (PUT /activities/{id}/calendar-response)
 	AnswerCalendarInvitation(w http.ResponseWriter, r *http.Request, id Id)
+	// Verify the current reader's native source access for a visible chat recap.
+	// (GET /activities/{id}/chat-source)
+	GetChatSummarySource(w http.ResponseWriter, r *http.Request, id Id)
 	// Say a captured message is not about a deal, or about none of the deals its question offered.
 	// (POST /activities/{id}/deal-decline)
 	DeclineActivityDeal(w http.ResponseWriter, r *http.Request, id Id)
@@ -101620,6 +104501,9 @@ type ServerInterface interface {
 	// Reply on a captured messaging-channel conversation — runs directly, consent-gated.
 	// (POST /activities/{id}/send-message)
 	SendMessage(w http.ResponseWriter, r *http.Request, id Id, params SendMessageParams)
+	// Take an open task nobody holds.
+	// (POST /activities/{id}/take)
+	TakeTask(w http.ResponseWriter, r *http.Request, id Id, params TakeTaskParams)
 	// Why one task is on the reader's list, written from that task's own records.
 	// (GET /activities/{id}/task-explanation)
 	GetTaskExplanation(w http.ResponseWriter, r *http.Request, id Id)
@@ -101628,7 +104512,7 @@ type ServerInterface interface {
 	ReadTranscriptForNextSteps(w http.ResponseWriter, r *http.Request, id Id)
 	// The newest reading of this transcript, so one that ended after the rep navigated away is still visible.
 	// (GET /activities/{id}/transcript-proposals/latest)
-	GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id Id)
+	GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id Id, params GetLatestTranscriptReadParams)
 	// One reading's progress and outcome — how many lines it addressed, what it staged, and why it produced nothing.
 	// (GET /activities/{id}/transcript-proposals/{readId})
 	GetTranscriptRead(w http.ResponseWriter, r *http.Request, id Id, readId openapi_types.UUID)
@@ -101734,7 +104618,7 @@ type ServerInterface interface {
 	// One call — attempt ladder, routing identity, context provenance, captured payload.
 	// (GET /ai/calls/{id})
 	GetAiCall(w http.ResponseWriter, r *http.Request, id Id)
-	// Record a human's verdict on a claim the system derived — the correction the next re-derivation must respect.
+	// Record a human's result on a claim the system derived — the correction the next re-derivation must respect.
 	// (POST /ai/feedback)
 	RecordAIFeedback(w http.ResponseWriter, r *http.Request)
 	// Whether the model lanes are answering.
@@ -101746,7 +104630,7 @@ type ServerInterface interface {
 	// Turn the daily model price sync on or off (ai_model_rate update).
 	// (PUT /ai/price-sync)
 	ReplaceAiPriceSync(w http.ResponseWriter, r *http.Request)
-	// Authenticated AI configuration posture for transparent human-facing workspaces.
+	// Authenticated AI configuration posture for transparent human-facing company installations.
 	// (GET /ai/profile)
 	GetAiProfile(w http.ResponseWriter, r *http.Request)
 	// Which AI providers are not answering, and why.
@@ -101794,13 +104678,19 @@ type ServerInterface interface {
 	// Judge a draft of the overrides without saving it (ai_routing read and update).
 	// (POST /ai/task-overrides/preview)
 	PreviewAiTaskOverrides(w http.ResponseWriter, r *http.Request)
+	// Read the team rules every AI draft follows (ai_team_rules read).
+	// (GET /ai/team-rules)
+	GetAiTeamRules(w http.ResponseWriter, r *http.Request)
+	// Replace the team rules every AI draft follows (ai_team_rules update).
+	// (PUT /ai/team-rules)
+	ReplaceAiTeamRules(w http.ResponseWriter, r *http.Request)
 	// AI usage + budget — the spend is never invisible.
 	// (GET /ai/usage)
 	GetAiUsage(w http.ResponseWriter, r *http.Request, params GetAiUsageParams)
 	// What AI cost over a window, this month by default, as one figure.
 	// (GET /ai/usage/summary)
 	GetAiUsageSummary(w http.ResponseWriter, r *http.Request, params GetAiUsageSummaryParams)
-	// The companies at risk in one population: single-threaded deals, companies in pipeline nobody has exchanged a word with, and won companies gone silent. Each row carries the facts behind its verdict. Counts for every view come with each answer; rows come for the view asked for. The thresholds are the framework's, and the answer prints them.
+	// The companies at risk in one population: single-threaded deals, companies in pipeline nobody has exchanged a word with, and won companies gone silent. Each row carries the facts behind its result. Counts for every view come with each answer; rows come for the view asked for. The thresholds are the framework's, and the answer prints them.
 	// (GET /analytics/account-coverage)
 	GetAccountCoverage(w http.ResponseWriter, r *http.Request, params GetAccountCoverageParams)
 	// The Sales review's assessment of one selection: a few sentences on what the measured figures show, each citing the cells it rests on, and one next decision on a deal the reader may see. Written by the model and kept per reader until the figures or the recorded decisions move; without a model, or when the model's reply cannot be grounded, it answers no sentences and `generated_by` says so, and the page shows its own summary.
@@ -101811,7 +104701,7 @@ type ServerInterface interface {
 	GetAnalyticsContext(w http.ResponseWriter, r *http.Request)
 	// How current the sources behind the numbers are.
 	// (GET /analytics/coverage)
-	GetDataCoverage(w http.ResponseWriter, r *http.Request)
+	GetDataCoverage(w http.ResponseWriter, r *http.Request, params GetDataCoverageParams)
 	// The decisions recorded from a sales review, newest first, as tasks the reader may see.
 	// (GET /analytics/decisions)
 	ListSalesDecisions(w http.ResponseWriter, r *http.Request, params ListSalesDecisionsParams)
@@ -102103,6 +104993,9 @@ type ServerInterface interface {
 	// Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
 	// (GET /attention)
 	GetAttention(w http.ResponseWriter, r *http.Request)
+	// Send a bounced message again to a corrected address.
+	// (POST /attention/bounces/{id}/send-again)
+	SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request, id Id)
 	// Read the human+agent-attributable audit log (Settings governance view).
 	// (GET /audit-log)
 	ListAuditLog(w http.ResponseWriter, r *http.Request, params ListAuditLogParams)
@@ -102112,6 +105005,9 @@ type ServerInterface interface {
 	// Change your own password.
 	// (POST /auth/change-password)
 	ChangePassword(w http.ResponseWriter, r *http.Request)
+	// Confirm that this account may be merged into another, from the mailed link.
+	// (POST /auth/confirm-member-merge)
+	ConfirmMemberMerge(w http.ResponseWriter, r *http.Request)
 	// Request a password-reset email.
 	// (POST /auth/forgot-password)
 	RequestPasswordReset(w http.ResponseWriter, r *http.Request)
@@ -102133,13 +105029,13 @@ type ServerInterface interface {
 	// Redeem a reset token and set a new password.
 	// (POST /auth/reset-password)
 	ResetPassword(w http.ResponseWriter, r *http.Request)
-	// List the workspace's configured automation instances.
+	// List your company's configured automation instances.
 	// (GET /automations)
 	ListAutomations(w http.ResponseWriter, r *http.Request, params ListAutomationsParams)
 	// Configure an automation instance from a catalog type (created paused).
 	// (POST /automations)
 	CreateAutomation(w http.ResponseWriter, r *http.Request)
-	// The closed starter library of automation types the workspace can instantiate.
+	// The closed starter library of automation types your company can instantiate.
 	// (GET /automations/catalog)
 	ListAutomationCatalog(w http.ResponseWriter, r *http.Request)
 	// Run one failed firing again, from the event that triggered it.
@@ -102177,7 +105073,7 @@ type ServerInterface interface {
 	BookMeeting(w http.ResponseWriter, r *http.Request, params BookMeetingParams)
 	// Your morning brief for today, its ranked items. 404 means none has been made yet; generateMorningBrief makes one.
 	// (GET /brief)
-	GetMorningBrief(w http.ResponseWriter, r *http.Request)
+	GetMorningBrief(w http.ResponseWriter, r *http.Request, params GetMorningBriefParams)
 	// Assemble the acting rep's brief for today if the overnight pass has not already.
 	// (POST /brief)
 	GenerateMorningBrief(w http.ResponseWriter, r *http.Request)
@@ -102214,7 +105110,7 @@ type ServerInterface interface {
 	// What the capture pipeline did with your messages in the last 24 hours.
 	// (GET /capture/activity)
 	ListMyCaptureActivity(w http.ResponseWriter, r *http.Request, params ListMyCaptureActivityParams)
-	// The same window for the workspace's shared channel connections.
+	// The same window for your company's shared channel connections.
 	// (GET /capture/activity/workspace)
 	ListWorkspaceCaptureActivity(w http.ResponseWriter, r *http.Request, params ListWorkspaceCaptureActivityParams)
 	// Where each domain's company question stands.
@@ -102229,7 +105125,7 @@ type ServerInterface interface {
 	// Search the shipped consumer-mail baseline.
 	// (GET /capture/consumer-mail-baseline)
 	ListConsumerMailBaseline(w http.ResponseWriter, r *http.Request, params ListConsumerMailBaselineParams)
-	// The workspace's own consumer-mail domain list.
+	// The company's own consumer-mail domain list.
 	// (GET /capture/consumer-mail-domains)
 	ListConsumerMailDomains(w http.ResponseWriter, r *http.Request)
 	// Add a consumer-mail domain, or carve one out.
@@ -102262,19 +105158,19 @@ type ServerInterface interface {
 	// Answer an open domain question by keeping the company.
 	// (POST /capture/domain-questions/{domain}/keep)
 	KeepDomainQuestion(w http.ResponseWriter, r *http.Request, domain string)
-	// Answer an open vendor question by keeping the vendor verdict.
+	// Answer an open vendor question by keeping the vendor result.
 	// (POST /capture/domain-questions/{domain}/keep-vendor)
 	KeepDomainAsVendor(w http.ResponseWriter, r *http.Request, domain string)
-	// The workspace's own email domains.
+	// The company's own email domains.
 	// (GET /capture/email-domains)
 	ListWorkspaceEmailDomains(w http.ResponseWriter, r *http.Request)
-	// Register one of the workspace's own email domains.
+	// Register one of your company's own email domains.
 	// (POST /capture/email-domains)
 	CreateWorkspaceEmailDomain(w http.ResponseWriter, r *http.Request)
-	// Stop treating a domain as the workspace's own.
+	// Stop treating a domain as your company's own.
 	// (DELETE /capture/email-domains/{domain})
 	DeleteWorkspaceEmailDomain(w http.ResponseWriter, r *http.Request, domain string)
-	// The addresses and domains capture keeps out — the workspace's rules and the caller's own.
+	// The addresses and domains capture keeps out — your company's rules and the caller's own.
 	// (GET /capture/exclusions)
 	ListCaptureExclusions(w http.ResponseWriter, r *http.Request)
 	// Keep an address or a domain out of capture.
@@ -102310,10 +105206,10 @@ type ServerInterface interface {
 	// Overrule what the classifier decided about a sender.
 	// (PUT /capture/senders/{address}/decision)
 	SetCaptureSenderDecision(w http.ResponseWriter, r *http.Request, address string)
-	// The workspace's capture settings.
+	// The company's capture settings.
 	// (GET /capture/settings)
 	GetCaptureSettings(w http.ResponseWriter, r *http.Request)
-	// Update the workspace's capture settings (admin/ops).
+	// Update your company's capture settings (admin/ops).
 	// (PATCH /capture/settings)
 	UpdateCaptureSettings(w http.ResponseWriter, r *http.Request)
 	// The same ladder, opened from a row of the capture-activity window.
@@ -102331,33 +105227,87 @@ type ServerInterface interface {
 	// What has been going on with one record, in one cited picture.
 	// (GET /catch-up)
 	CatchUpOnRecord(w http.ResponseWriter, r *http.Request, params CatchUpOnRecordParams)
-	// List the workspace's messaging-channel connections.
+	// List your company's messaging-channel connections.
 	// (GET /channel-connections)
 	ListChannelConnections(w http.ResponseWriter, r *http.Request)
-	// Connect a messaging-channel bot for the whole workspace.
+	// Connect a messaging-channel bot for the whole company.
 	// (POST /channel-connections)
 	ConnectChannel(w http.ResponseWriter, r *http.Request)
-	// List the Telegram Business accounts linked to the workspace's bot.
+	// List the Telegram Business accounts linked to your company's bot.
 	// (GET /channel-connections/telegram-business)
 	ListTelegramBusinessConnections(w http.ResponseWriter, r *http.Request)
-	// Disconnect a Telegram Business account from the workspace.
+	// Disconnect a Telegram Business account from your company.
 	// (DELETE /channel-connections/telegram-business/{id})
 	DisconnectTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id Id)
-	// Approve a Telegram Business account for the workspace.
+	// Approve a Telegram Business account for your company.
 	// (POST /channel-connections/telegram-business/{id}/approve)
 	ApproveTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id Id)
 	// Change who may read a business account's messages.
 	// (PATCH /channel-connections/telegram-business/{id}/visibility)
 	UpdateTelegramBusinessConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
+	// List the WhatsApp Business numbers connected to your company.
+	// (GET /channel-connections/whatsapp)
+	ListWhatsAppConnections(w http.ResponseWriter, r *http.Request)
+	// Connect a WhatsApp Business number to your company.
+	// (POST /channel-connections/whatsapp)
+	CreateWhatsAppConnection(w http.ResponseWriter, r *http.Request)
+	// Disconnect a WhatsApp Business number from your company.
+	// (DELETE /channel-connections/whatsapp/{id})
+	DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request, id Id)
+	// Replace the account credentials without disconnecting capture.
+	// (PATCH /channel-connections/whatsapp/{id}/credentials)
+	UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Read the webhook verification token for provider setup.
+	// (GET /channel-connections/whatsapp/{id}/verification)
+	GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id Id)
+	// Change who may read a WhatsApp number's messages.
+	// (PATCH /channel-connections/whatsapp/{id}/visibility)
+	UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
+	// List the Zalo Official Accounts connected to your company.
+	// (GET /channel-connections/zalo-oa)
+	ListZaloOAConnections(w http.ResponseWriter, r *http.Request)
+	// Connect a Zalo Official Account to your company.
+	// (POST /channel-connections/zalo-oa)
+	CreateZaloOAConnection(w http.ResponseWriter, r *http.Request)
+	// Disconnect a Zalo Official Account from your company.
+	// (DELETE /channel-connections/zalo-oa/{id})
+	DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id)
+	// Replace the account credentials without disconnecting capture.
+	// (PATCH /channel-connections/zalo-oa/{id}/credentials)
+	UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Change who may read a Zalo Official Account's messages.
+	// (PATCH /channel-connections/zalo-oa/{id}/visibility)
+	UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
 	// Disconnect a messaging channel (archives the binding and destroys the credential).
 	// (DELETE /channel-connections/{id})
 	DisconnectChannel(w http.ResponseWriter, r *http.Request, id Id)
 	// Replace a channel connection's bot token in place.
 	// (PATCH /channel-connections/{id})
 	ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id)
+	// Retry failed chat events whose originals are still retained.
+	// (POST /channel-connections/{id}/retry)
+	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
 	// Take a signed notice of new talk in a linked Dispact channel (anonymous).
 	// (POST /channel-events/dispact)
 	ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request)
+	// Verify a signed Slack event and queue a canonical channel read.
+	// (POST /channel-events/slack)
+	ReceiveSlackChannelEvent(w http.ResponseWriter, r *http.Request)
+	// Verify a Microsoft bot activity and retain only installation and conversation references.
+	// (POST /channel-events/teams/bot)
+	ReceiveTeamsBotActivity(w http.ResponseWriter, r *http.Request)
+	// Authenticate metadata-only Graph channel notifications and lifecycle recovery with sealed client state.
+	// (POST /channel-events/teams/graph)
+	ReceiveTeamsGraphNotification(w http.ResponseWriter, r *http.Request, params ReceiveTeamsGraphNotificationParams)
+	// Answer Meta's webhook subscription check (anonymous).
+	// (GET /channel-events/whatsapp)
+	VerifyWhatsAppWebhook(w http.ResponseWriter, r *http.Request, params VerifyWhatsAppWebhookParams)
+	// Take a signed WhatsApp Business webhook delivery (anonymous).
+	// (POST /channel-events/whatsapp)
+	ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Request)
+	// Take a signed Zalo Official Account webhook event (anonymous).
+	// (POST /channel-events/zalo-oa)
+	ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request)
 	// Stop syncing a record with its chat channel.
 	// (DELETE /channel-links/{record_type}/{id})
 	UnlinkChannel(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
@@ -102367,25 +105317,52 @@ type ServerInterface interface {
 	// Choose how much Margince posts into a record's channel.
 	// (PATCH /channel-links/{record_type}/{id})
 	SetChannelVerbosity(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
-	// Link a deal or project to a new or existing private chat channel.
+	// Link a company, deal or project to an authorized work channel.
 	// (POST /channel-links/{record_type}/{id})
 	LinkChannel(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
 	// The private channels this record can be linked to.
 	// (GET /channel-links/{record_type}/{id}/channels)
-	ListLinkableChannels(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
+	ListLinkableChannels(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id, params ListLinkableChannelsParams)
+	// Preview the effective channel audience and eligible outgoing content without posting.
+	// (GET /channel-links/{record_type}/{id}/delivery-preview)
+	PreviewChannelDelivery(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
+	// Review uncertain automated sends without exposing their source bodies.
+	// (GET /channel-links/{record_type}/{id}/delivery-review)
+	GetChannelDeliveryReview(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
+	// Explicitly stop retrying reviewed unknown sends, or request a fresh overview card.
+	// (POST /channel-links/{record_type}/{id}/delivery-review)
+	ReviewChannelDeliveries(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
 	// File a summary of one message in a record's channel, or of its thread, as a note.
 	// (POST /channel-links/{record_type}/{id}/notes)
 	FileChannelMessage(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id)
 	// Which messaging transports THIS installation has registered.
 	// (GET /channel-providers)
 	ListChannelProviders(w http.ResponseWriter, r *http.Request)
-	// Undo Margince's close of a promise.
+	// Complete workspace bot consent using signed state and the initiating browser nonce.
+	// (GET /channel-providers/slack/callback)
+	SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Request, params SlackChannelsOAuthCallbackParams)
+	// Start admin consent for the Slack bot used by record channel links.
+	// (POST /channel-providers/slack/connect)
+	ConnectSlackChannels(w http.ResponseWriter, r *http.Request)
+	// Slack workspace installation requirements, separate from participant consent.
+	// (GET /channel-providers/slack/setup)
+	GetSlackChannelSetup(w http.ResponseWriter, r *http.Request)
+	// Approve a verified team installation for record channel links.
+	// (POST /channel-providers/teams/connect)
+	ConnectTeamsChannels(w http.ResponseWriter, r *http.Request)
+	// Build the team-scoped app package with the operator's legal URLs.
+	// (POST /channel-providers/teams/package)
+	DownloadTeamsChannelPackage(w http.ResponseWriter, r *http.Request)
+	// Microsoft team installations verified by signed bot events, separate from participant consent.
+	// (GET /channel-providers/teams/setup)
+	GetTeamsChannelSetup(w http.ResponseWriter, r *http.Request)
+	// Undo Margince's close of a commitment.
 	// (POST /claims/{id}/reopen)
 	ReopenConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
-	// Say a promise was kept, or that it no longer stands.
+	// Say a commitment was kept, or that it no longer stands.
 	// (POST /claims/{id}/settle)
 	SettleConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
-	// Take over a promise one of us made that nobody was asked to keep.
+	// Take over a commitment one of us made that nobody was asked to keep.
 	// (POST /claims/{id}/take-over)
 	TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
 	// Website cold-start read-back — returns a staged proposal with evidence.
@@ -102406,7 +105383,7 @@ type ServerInterface interface {
 	// Approve, pay, or void one entry.
 	// (POST /commissions/{id}/decide)
 	DecideCommissionEntry(w http.ResponseWriter, r *http.Request, id Id, params DecideCommissionEntryParams)
-	// The promises still open, overdue first.
+	// The commitments still open, overdue first.
 	// (GET /commitments)
 	ListOpenCommitments(w http.ResponseWriter, r *http.Request, params ListOpenCommitmentsParams)
 	// What a refused send was refused for, and for whom.
@@ -102544,9 +105521,12 @@ type ServerInterface interface {
 	// What each source last offered for the company's fields, to show beside the value on the record.
 	// (GET /companies/{id}/offered-values)
 	ListCompanyOfferedValues(w http.ResponseWriter, r *http.Request, id Id)
+	// End the partner program while keeping the company and commission history.
+	// (DELETE /companies/{id}/partner)
+	EndPartnerProgram(w http.ResponseWriter, r *http.Request, id Id, params EndPartnerProgramParams)
 	// Read the partner extension on a company (404 if the company is not a partner).
 	// (GET /companies/{id}/partner)
-	GetPartner(w http.ResponseWriter, r *http.Request, id Id)
+	GetPartner(w http.ResponseWriter, r *http.Request, id Id, params GetPartnerParams)
 	// Create/update the partner extension on a company (adds `partner` to its relationship types).
 	// (PUT /companies/{id}/partner)
 	UpsertPartner(w http.ResponseWriter, r *http.Request, id Id, params UpsertPartnerParams)
@@ -102576,7 +105556,7 @@ type ServerInterface interface {
 	ShareCompanyContacts(w http.ResponseWriter, r *http.Request, id Id, params ShareCompanyContactsParams)
 	// The newest deep read on this account, so a crawl that failed after the rep navigated away is still visible.
 	// (GET /companies/{id}/site-reads/latest)
-	GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id Id)
+	GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id Id, params GetLatestSiteReadParams)
 	// One deep read's progress and outcome — pages read, pages skipped and WHY, what got staged.
 	// (GET /companies/{id}/site-reads/{readId})
 	GetSiteRead(w http.ResponseWriter, r *http.Request, id Id, readId openapi_types.UUID)
@@ -102594,10 +105574,10 @@ type ServerInterface interface {
 	TechnicalEnrichCompany(w http.ResponseWriter, r *http.Request, id Id)
 	// What the last technical lookup did, per source, so a run that ended after the rep left is still visible.
 	// (GET /companies/{id}/technical-enrich/latest)
-	GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id Id)
+	GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id Id, params GetLatestTechnicalEnrichParams)
 	// What the EU VAT register answered about this company's VAT ID, and the receipt for having asked.
 	// (GET /companies/{id}/vat-check)
-	GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id Id)
+	GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id Id, params GetCompanyVatCheckParams)
 	// Ask the register again about the number this company states.
 	// (POST /companies/{id}/vat-check)
 	RequestCompanyVatCheck(w http.ResponseWriter, r *http.Request, id Id)
@@ -102606,7 +105586,7 @@ type ServerInterface interface {
 	AcknowledgeCompanyView(w http.ResponseWriter, r *http.Request, id Id)
 	// The installation's own company (the anchor company).
 	// (GET /company)
-	GetAnchorCompany(w http.ResponseWriter, r *http.Request)
+	GetAnchorCompany(w http.ResponseWriter, r *http.Request, params GetAnchorCompanyParams)
 	// Save the installation's own company.
 	// (PUT /company)
 	PutAnchorCompany(w http.ResponseWriter, r *http.Request)
@@ -102694,7 +105674,7 @@ type ServerInterface interface {
 	// Dismiss the owner's current mailbox silence warning.
 	// (POST /connectors/{provider}/silence/dismiss)
 	DismissConnectorSilence(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params DismissConnectorSilenceParams)
-	// List the workspace's consent purposes (e.g. transactional, marketing_email, profiling).
+	// List your company's consent purposes (e.g. transactional, marketing_email, profiling).
 	// (GET /consent-purposes)
 	ListConsentPurposes(w http.ResponseWriter, r *http.Request)
 	// Define a consent purpose — a human-only admin write.
@@ -102703,6 +105683,12 @@ type ServerInterface interface {
 	// How many messages went out under each declared consent purpose, and how many the record disputes.
 	// (GET /consent-purposes/send-counts)
 	ListConsentPurposeSendCounts(w http.ResponseWriter, r *http.Request, params ListConsentPurposeSendCountsParams)
+	// Archive an unused consent purpose.
+	// (DELETE /consent-purposes/{id})
+	ArchiveConsentPurpose(w http.ResponseWriter, r *http.Request, id Id)
+	// Rename an unused consent purpose.
+	// (PATCH /consent-purposes/{id})
+	RenameConsentPurpose(w http.ResponseWriter, r *http.Request, id Id)
 	// List contacts (live by default; cursor-paginated).
 	// (GET /contacts)
 	ListContacts(w http.ResponseWriter, r *http.Request, params ListContactsParams)
@@ -102745,7 +105731,7 @@ type ServerInterface interface {
 	// Regenerate this contact's brief, ignoring the cached one.
 	// (POST /contacts/{id}/brief)
 	RegenerateContactBrief(w http.ResponseWriter, r *http.Request, id Id)
-	// Record something promised, asked or decided in a captured conversation.
+	// Record something agreed, asked or decided in a captured conversation.
 	// (POST /contacts/{id}/claims)
 	RecordConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
 	// Read a contact's per-purpose consent state plus the append-only proof log.
@@ -103024,7 +106010,7 @@ type ServerInterface interface {
 	// Open the suggested deal or link the evidence to an existing deal.
 	// (POST /deal-suggestions/{id}/accept)
 	AcceptDealSuggestion(w http.ResponseWriter, r *http.Request, id Id, params AcceptDealSuggestionParams)
-	// Record that the suggestion is not a deal, for the whole workspace.
+	// Record that the suggestion is not a deal, for the whole company.
 	// (POST /deal-suggestions/{id}/dismiss)
 	DismissDealSuggestion(w http.ResponseWriter, r *http.Request, id Id, params DismissDealSuggestionParams)
 	// List deals (live by default; cursor-paginated). Supports Kanban-by-stage reads.
@@ -103179,7 +106165,7 @@ type ServerInterface interface {
 	ListContactCases(w http.ResponseWriter, r *http.Request, params ListContactCasesParams)
 	// The duplicate case this contact belongs to.
 	// (GET /dedupe/contact-cases/{contact_id})
-	GetContactCase(w http.ResponseWriter, r *http.Request, contactId openapi_types.UUID)
+	GetContactCase(w http.ResponseWriter, r *http.Request, contactId openapi_types.UUID, params GetContactCaseParams)
 	// Merge the selected members of a case into one contact. Not reversible.
 	// (POST /dedupe/contact-cases/{contact_id}/merge)
 	MergeContactCase(w http.ResponseWriter, r *http.Request, contactId openapi_types.UUID)
@@ -103195,10 +106181,10 @@ type ServerInterface interface {
 	// The calling user's morning digest — what capture did overnight.
 	// (GET /digest)
 	GetMorningDigest(w http.ResponseWriter, r *http.Request)
-	// The workspace's signature template.
+	// The company's signature template.
 	// (GET /email-signature-template)
 	GetEmailSignatureTemplate(w http.ResponseWriter, r *http.Request)
-	// Set the workspace's signature template (admin/ops).
+	// Set your company's signature template (admin/ops).
 	// (PUT /email-signature-template)
 	SaveEmailSignatureTemplate(w http.ResponseWriter, r *http.Request)
 	// Start a new email conversation from a record — runs directly, consent-gated.
@@ -103240,7 +106226,7 @@ type ServerInterface interface {
 	// Export a filtered slice of one object (or a saved view / dynamic list) to an open format.
 	// (POST /exports)
 	CreateFilteredExport(w http.ResponseWriter, r *http.Request)
-	// Download the whole-workspace export bundle.
+	// Download the whole-company export bundle.
 	// (GET /exports/bundle)
 	DownloadExportBundle(w http.ResponseWriter, r *http.Request)
 	// OAuth redirect callback — completes an admin's consent to an extension unit's app.
@@ -103308,7 +106294,7 @@ type ServerInterface interface {
 	GetForecast(w http.ResponseWriter, r *http.Request, params GetForecastParams)
 	// What last night's input check found, and how much of the pipeline it reached.
 	// (GET /forecast/assurance)
-	GetForecastAssurance(w http.ResponseWriter, r *http.Request)
+	GetForecastAssurance(w http.ResponseWriter, r *http.Request, params GetForecastAssuranceParams)
 	// Whether the qualified forecast applies the viability reviews.
 	// (GET /forecast/assurance/enforcement)
 	GetForecastAssuranceEnforcement(w http.ResponseWriter, r *http.Request)
@@ -103378,19 +106364,19 @@ type ServerInterface interface {
 	// Remove a currency from the FX rate sheet.
 	// (DELETE /fx-rates/{from})
 	RemoveFxRate(w http.ResponseWriter, r *http.Request, from string)
-	// List this workspace's recent CSV import runs, newest first.
+	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
 	// Create an import run from an uploaded source and a column mapping, and start its test run.
 	// (POST /imports)
 	CreateImportRun(w http.ResponseWriter, r *http.Request)
-	// Describe the files an import takes, column by column, for this workspace.
+	// Describe the files an import takes, column by column, for your company.
 	// (GET /imports/format)
 	GetImportFormat(w http.ResponseWriter, r *http.Request, params GetImportFormatParams)
 	// Upload a file to import, and read back what its columns actually contain.
 	// (POST /imports/sources)
 	UploadImportSource(w http.ResponseWriter, r *http.Request)
-	// Download the import template for this workspace.
+	// Download the import template for your company.
 	// (GET /imports/template)
 	DownloadImportTemplate(w http.ResponseWriter, r *http.Request)
 	// Read one import run's lifecycle state.
@@ -103435,6 +106421,15 @@ type ServerInterface interface {
 	// Which sign-in methods this installation offers.
 	// (GET /installation/authentication-policy)
 	GetAuthenticationPolicy(w http.ResponseWriter, r *http.Request)
+	// Remove the Google directory credential.
+	// (DELETE /installation/authentication-policy/google-directory)
+	DeleteGoogleDirectory(w http.ResponseWriter, r *http.Request)
+	// Whether the Google directory connection is set up, and how its last check went.
+	// (GET /installation/authentication-policy/google-directory)
+	GetGoogleDirectory(w http.ResponseWriter, r *http.Request)
+	// Store or replace the Google directory credential.
+	// (PUT /installation/authentication-policy/google-directory)
+	SetGoogleDirectory(w http.ResponseWriter, r *http.Request)
 	// Every setting the programs read, with its value and source (admin/ops).
 	// (GET /installation/configuration)
 	GetInstallationConfiguration(w http.ResponseWriter, r *http.Request)
@@ -103498,9 +106493,9 @@ type ServerInterface interface {
 	// Withdraw your ask and make a fresh ask through another route.
 	// (POST /intro-requests/{id}/replace)
 	ReplaceIntroRequest(w http.ResponseWriter, r *http.Request, id Id)
-	// The document corpora this workspace has defined.
+	// The document corpora your company has defined.
 	// (GET /knowledge/corpora)
-	ListCorpora(w http.ResponseWriter, r *http.Request)
+	ListCorpora(w http.ResponseWriter, r *http.Request, params ListCorporaParams)
 	// Define a document corpus.
 	// (POST /knowledge/corpora)
 	CreateCorpus(w http.ResponseWriter, r *http.Request)
@@ -103522,12 +106517,18 @@ type ServerInterface interface {
 	// Add a document to this corpus.
 	// (POST /knowledge/corpora/{id}/documents)
 	UploadCorpusDocument(w http.ResponseWriter, r *http.Request, id Id)
+	// Bring an archived corpus back with everything filed in it.
+	// (POST /knowledge/corpora/{id}/restore)
+	RestoreCorpus(w http.ResponseWriter, r *http.Request, id Id)
 	// Delete a document, its chunks, its vectors and its stored file.
 	// (DELETE /knowledge/documents/{id})
 	DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id Id)
 	// Download a document's own bytes.
 	// (GET /knowledge/documents/{id})
 	DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id Id)
+	// Suggest a stage or custom field name in another UI language.
+	// (POST /label-translations)
+	SuggestLabelTranslation(w http.ResponseWriter, r *http.Request)
 	// Record that a user read the no-lawful-basis warning and chose to send anyway.
 	// (POST /lawful-basis-confirmations)
 	ConfirmSendWithoutLawfulBasis(w http.ResponseWriter, r *http.Request)
@@ -103597,7 +106598,7 @@ type ServerInterface interface {
 	// Recipients copied on inbound correspondence who have no contact or live lead.
 	// (GET /leads/{id}/conversation-suggestions)
 	ListLeadConversationSuggestions(w http.ResponseWriter, r *http.Request, id Id)
-	// Reverse a promotion (formulas §26) — the audited undo ADR-0008 §4 promises.
+	// Reverse a promotion and record the undo in History.
 	// (POST /leads/{id}/demote)
 	DemoteLead(w http.ResponseWriter, r *http.Request, id Id, params DemoteLeadParams)
 	// Draft an email to this lead, grounded in their record.
@@ -103681,10 +106682,10 @@ type ServerInterface interface {
 	// Take back an open request.
 	// (POST /legal-reviews/{id}/withdraw)
 	WithdrawLegalReview(w http.ResponseWriter, r *http.Request, id Id)
-	// The records an extension suggests messages belong to, waiting for a reader to decide.
+	// The link suggestions waiting for the caller to decide.
 	// (GET /link-suggestions)
 	ListLinkSuggestions(w http.ResponseWriter, r *http.Request)
-	// Accept a suggestion, which files the message under the record it names.
+	// Accept a suggestion, filing the message under its record.
 	// (POST /link-suggestions/{id}/accept)
 	AcceptLinkSuggestion(w http.ResponseWriter, r *http.Request, id Id)
 	// Reject a suggestion. The message stays where it is, and the suggestion is not offered again.
@@ -103798,6 +106799,15 @@ type ServerInterface interface {
 	// Choose what the product may send you.
 	// (PUT /me/brief-delivery)
 	SaveMyBriefDelivery(w http.ResponseWriter, r *http.Request)
+	// Your own chat accounts that are confirmed, or waiting for their code.
+	// (GET /me/chat-identities)
+	ListMyChatIdentities(w http.ResponseWriter, r *http.Request)
+	// Forget your confirmed account and any waiting code on one network.
+	// (DELETE /me/chat-identities/{network})
+	RemoveMyChatIdentity(w http.ResponseWriter, r *http.Request, network string)
+	// Get a code that confirms your account on one chat network.
+	// (POST /me/chat-identities/{network})
+	StartMyChatVerification(w http.ResponseWriter, r *http.Request, network string)
 	// Change the name colleagues see you by.
 	// (PUT /me/display-name)
 	SaveMyDisplayName(w http.ResponseWriter, r *http.Request)
@@ -103864,6 +106874,60 @@ type ServerInterface interface {
 	// Get ready for a meeting about one record.
 	// (GET /meeting-prep)
 	PrepForMeeting(w http.ResponseWriter, r *http.Request, params PrepForMeetingParams)
+	// Connect your own Dispact personal token to the configured workspace.
+	// (POST /messenger/dispact/credential)
+	ConnectDispactParticipant(w http.ResponseWriter, r *http.Request)
+	// The workspace team-messaging service and any conflicting legacy services.
+	// (GET /messenger/service)
+	GetMessengerService(w http.ResponseWriter, r *http.Request)
+	// Select one team-messaging service and withdraw other shared and personal connections.
+	// (PUT /messenger/service)
+	SelectMessengerService(w http.ResponseWriter, r *http.Request)
+	// Disconnect a team-messaging service and all its personal accounts before switching.
+	// (DELETE /messenger/service/{provider})
+	DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
+	// Complete participant consent using signed state and the initiating browser's nonce.
+	// (GET /messenger/{provider}/callback)
+	MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider MessengerProvider, params MessengerOAuthCallbackParams)
+	// Start consent for the current participant's messaging account.
+	// (POST /messenger/{provider}/connect)
+	ConnectMessenger(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
+	// Disconnect the current member’s Messenger grant.
+	// (DELETE /messenger/{provider}/identity)
+	DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
+	// Check the current member’s Messenger connection.
+	// (GET /messenger/{provider}/identity)
+	GetMessengerIdentity(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
+	// The configured account-consent flow and its required participant scopes.
+	// (GET /messenger/{provider}/setup)
+	GetMessengerSetup(w http.ResponseWriter, r *http.Request, provider MessengerProvider)
+	// Read this participant’s delivery receipt.
+	// (GET /messenger/{provider}/{record_type}/{id}/attempts/{request_id})
+	GetMessengerAttempt(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, requestId openapi_types.UUID)
+	// Find channels the participant can select.
+	// (GET /messenger/{provider}/{record_type}/{id}/channels)
+	ListMessengerChannels(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params ListMessengerChannelsParams)
+	// Read the selected conversation and verify its current participants.
+	// (GET /messenger/{provider}/{record_type}/{id}/conversation)
+	GetMessengerConversation(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params GetMessengerConversationParams)
+	// Open a verified channel or exact participant roster.
+	// (POST /messenger/{provider}/{record_type}/{id}/conversation)
+	OpenMessengerConversation(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
+	// Find eligible internal colleagues.
+	// (GET /messenger/{provider}/{record_type}/{id}/members)
+	ListMessengerMembers(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params ListMessengerMembersParams)
+	// Read the participant’s conversation without filing it in History.
+	// (GET /messenger/{provider}/{record_type}/{id}/messages)
+	GetMessengerMessages(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params GetMessengerMessagesParams)
+	// Send once under the participant’s reviewed audience.
+	// (POST /messenger/{provider}/{record_type}/{id}/messages)
+	SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
+	// Draft an editable outcome from explicitly selected native messages without filing private content.
+	// (POST /messenger/{provider}/{record_type}/{id}/outcome-draft)
+	DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
+	// Resolve the owner and assigned record team to this participant's provider directory.
+	// (GET /messenger/{provider}/{record_type}/{id}/team)
+	GetMessengerTeam(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id)
 	// The acting user's own in-app notifications, newest first. Not a privacy notice owed to a contact; those are notice_case_reviews (GET /privacy/notice-case-reviews).
 	// (GET /notices)
 	ListNotices(w http.ResponseWriter, r *http.Request, params ListNoticesParams)
@@ -103941,7 +107005,7 @@ type ServerInterface interface {
 	GetOnboardingCompanyProposal(w http.ResponseWriter, r *http.Request, params GetOnboardingCompanyProposalParams)
 	// Get the acting user's resumable onboarding state.
 	// (GET /onboarding/state)
-	GetOnboardingState(w http.ResponseWriter, r *http.Request)
+	GetOnboardingState(w http.ResponseWriter, r *http.Request, params GetOnboardingStateParams)
 	// Create or replace the acting user's resumable onboarding state.
 	// (PUT /onboarding/state)
 	PutOnboardingState(w http.ResponseWriter, r *http.Request, params PutOnboardingStateParams)
@@ -104164,7 +107228,7 @@ type ServerInterface interface {
 	// Show what a mailed return link will store, before it is confirmed (anonymous).
 	// (POST /public/booking/{host_slug}/return/preview)
 	PreviewBookingReturn(w http.ResponseWriter, r *http.Request, hostSlug string)
-	// What the workspace holds about this contact (anonymous, token-authed).
+	// What your company holds about this contact (anonymous, token-authed).
 	// (GET /public/confirm/{token})
 	GetConfirmDetails(w http.ResponseWriter, r *http.Request, token string)
 	// Submit corrections and a marketing answer (anonymous, token-authed).
@@ -104236,7 +107300,7 @@ type ServerInterface interface {
 	// Reply in a thread as the buyer.
 	// (POST /public/rooms/threads/{threadId}/comments)
 	ReplyBuyerRoomThread(w http.ResponseWriter, r *http.Request, threadId openapi_types.UUID)
-	// Everything a workspace query plan may say, for this caller.
+	// Everything a company query plan may say, for this caller.
 	// (GET /query-vocabulary)
 	DescribeQueryVocabulary(w http.ResponseWriter, r *http.Request)
 	// The views the read_view agent tool reads, and the arguments each takes.
@@ -104304,7 +107368,7 @@ type ServerInterface interface {
 	WithdrawEditAccessRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id)
 	// The caller's open request for edit access to this record.
 	// (GET /records/{record_type}/{id}/edit-access-request)
-	GetEditAccessRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id)
+	GetEditAccessRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetEditAccessRequestParams)
 	// Ask a record's owner for edit access.
 	// (POST /records/{record_type}/{id}/edit-access-request)
 	RequestEditAccess(w http.ResponseWriter, r *http.Request, recordType string, id Id, params RequestEditAccessParams)
@@ -104313,7 +107377,7 @@ type ServerInterface interface {
 	WithdrawOwnershipOffer(w http.ResponseWriter, r *http.Request, recordType string, id Id)
 	// The caller's open offer of this record.
 	// (GET /records/{record_type}/{id}/ownership-offer)
-	GetOwnershipOffer(w http.ResponseWriter, r *http.Request, recordType string, id Id)
+	GetOwnershipOffer(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetOwnershipOfferParams)
 	// Offer the caller's own record to a colleague.
 	// (POST /records/{record_type}/{id}/ownership-offer)
 	OfferOwnershipTransfer(w http.ResponseWriter, r *http.Request, recordType string, id Id, params OfferOwnershipTransferParams)
@@ -104325,7 +107389,7 @@ type ServerInterface interface {
 	WithdrawOwnershipRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id)
 	// The caller's open request to be handed this record.
 	// (GET /records/{record_type}/{id}/ownership-request)
-	GetOwnershipRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id)
+	GetOwnershipRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetOwnershipRequestParams)
 	// Ask a record's owner to hand it over to the caller.
 	// (POST /records/{record_type}/{id}/ownership-request)
 	RequestOwnershipTransfer(w http.ResponseWriter, r *http.Request, recordType string, id Id, params RequestOwnershipTransferParams)
@@ -104398,7 +107462,7 @@ type ServerInterface interface {
 	// Rewrite the words a rep has on screen under one rewrite verb.
 	// (POST /rewrites)
 	RewriteText(w http.ResponseWriter, r *http.Request)
-	// List the workspace's roles with their object grants and row scope.
+	// List your company's roles with their object grants and row scope.
 	// (GET /roles)
 	ListRoles(w http.ResponseWriter, r *http.Request, params ListRolesParams)
 	// Create a role by copying an existing one. Human-only.
@@ -104431,7 +107495,7 @@ type ServerInterface interface {
 	// Move a scheduled message to a different moment.
 	// (PATCH /scheduled-sends/{id})
 	RescheduleScheduledSend(w http.ResponseWriter, r *http.Request, id Id, params RescheduleScheduledSendParams)
-	// Withdraw a scheduled message before it fires.
+	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
 	// List the current host's connected calendars for scheduling settings.
@@ -104509,6 +107573,9 @@ type ServerInterface interface {
 	// Connect a shared mailbox, or reconnect the one stored for this address.
 	// (POST /shared-mailboxes)
 	ConnectSharedMailbox(w http.ResponseWriter, r *http.Request)
+	// The shared mailboxes the signed-in member may reply as.
+	// (GET /shared-mailboxes/replyable)
+	ListReplyableSharedMailboxes(w http.ResponseWriter, r *http.Request)
 	// Change who reads a shared mailbox, or its mail visibility.
 	// (PATCH /shared-mailboxes/{id})
 	UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
@@ -104593,7 +107660,7 @@ type ServerInterface interface {
 	// Apply the suggested tag, as the caller.
 	// (POST /tag-suggestions/{id}/accept)
 	AcceptTagSuggestion(w http.ResponseWriter, r *http.Request, id Id)
-	// Record that the evidence does not earn the tag, for the whole workspace.
+	// Record that the evidence does not earn the tag, for the whole company.
 	// (POST /tag-suggestions/{id}/dismiss)
 	DismissTagSuggestion(w http.ResponseWriter, r *http.Request, id Id)
 	// List tags.
@@ -104605,7 +107672,7 @@ type ServerInterface interface {
 	// Archive a tag.
 	// (DELETE /tags/{id})
 	ArchiveTag(w http.ResponseWriter, r *http.Request, id Id)
-	// Read one tag, with how much of the workspace carries it.
+	// Read one tag, with how much of your company carries it.
 	// (GET /tags/{id})
 	GetTag(w http.ResponseWriter, r *http.Request, id Id)
 	// Rename, recolour or describe a tag.
@@ -104635,7 +107702,7 @@ type ServerInterface interface {
 	// Record a standard or reduced tax rate for a country from a day on.
 	// (POST /tax-rates)
 	RecordTaxRate(w http.ResponseWriter, r *http.Request)
-	// List workspace teams — cursor-paginated. Read-only.
+	// List company teams — cursor-paginated. Read-only.
 	// (GET /teams)
 	ListTeams(w http.ResponseWriter, r *http.Request, params ListTeamsParams)
 	// Create a team. Needs `team_admin.create`.
@@ -104650,7 +107717,7 @@ type ServerInterface interface {
 	// Put a member on a team. Admin only; idempotent.
 	// (PUT /teams/{id}/members/{userId})
 	AddTeamMember(w http.ResponseWriter, r *http.Request, id Id, userId openapi_types.UUID)
-	// List workspace members (roster) — cursor-paginated. Read-only.
+	// List company members (roster) — cursor-paginated. Read-only.
 	// (GET /users)
 	ListUsers(w http.ResponseWriter, r *http.Request, params ListUsersParams)
 	// Invite a new member. Admin-only.
@@ -104698,6 +107765,9 @@ type ServerInterface interface {
 	// Merge a duplicate into the selected surviving member.
 	// (POST /users/{id}/merge)
 	MergeMembers(w http.ResponseWriter, r *http.Request, id Id, params MergeMembersParams)
+	// Ask the holders of two accounts to confirm merging them. Admin-only, human-only.
+	// (POST /users/{id}/merge-requests)
+	RequestMemberMerge(w http.ResponseWriter, r *http.Request, id Id)
 	// Remove a member's second factor. Admin-only, human-only.
 	// (DELETE /users/{id}/mfa)
 	RemoveUserMfa(w http.ResponseWriter, r *http.Request, id Id)
@@ -104830,7 +107900,7 @@ type ServerInterface interface {
 	// Rotate a form's minted signing secret (returns the new secret once).
 	// (POST /web-forms/{id}/rotate-secret)
 	RotateWebFormSecret(w http.ResponseWriter, r *http.Request, id Id)
-	// List the workspace's outbound webhook subscriptions.
+	// List your company's outbound webhook subscriptions.
 	// (GET /webhook-subscriptions)
 	ListWebhookSubscriptions(w http.ResponseWriter, r *http.Request, params ListWebhookSubscriptionsParams)
 	// Register an outbound webhook subscription (returns the signing secret once).
@@ -104874,7 +107944,7 @@ type ServerInterface interface {
 	SetWeeklyPlanCommitmentState(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// The caller's plan for this week — what they said they would do.
 	// (GET /weekly-plans/current)
-	GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request)
+	GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request, params GetCurrentWeeklyPlanParams)
 	// Open a plan for this week.
 	// (POST /weekly-plans/current)
 	StartWeeklyPlan(w http.ResponseWriter, r *http.Request)
@@ -104883,7 +107953,7 @@ type ServerInterface interface {
 	SetWeeklyPlanContract(w http.ResponseWriter, r *http.Request)
 	// A teammate's plan for this week, for their lead.
 	// (GET /weekly-plans/{owner_id}/current)
-	GetTeammateWeeklyPlan(w http.ResponseWriter, r *http.Request, ownerId openapi_types.UUID)
+	GetTeammateWeeklyPlan(w http.ResponseWriter, r *http.Request, ownerId openapi_types.UUID, params GetTeammateWeeklyPlanParams)
 	// The weeks the acting rep has a review for, newest first.
 	// (GET /weekly-reviews)
 	ListWeeklyReviews(w http.ResponseWriter, r *http.Request)
@@ -104929,7 +107999,7 @@ type ServerInterface interface {
 	// Take back your "I'm ready" for a meeting — the undo behind it.
 	// (POST /worklist/ready/undo)
 	UndoMeetingReady(w http.ResponseWriter, r *http.Request, params UndoMeetingReadyParams)
-	// How fast the workspace answers, how much of the queue it puts down, and how often an at-risk deal gets a next step.
+	// How fast your company answers, how much of the queue it puts down, and how often an at-risk deal gets a next step.
 	// (GET /worklist/response)
 	GetResponseMetrics(w http.ResponseWriter, r *http.Request, params GetResponseMetricsParams)
 	// One row per teammate — who is carrying what, so a lead can see where to help.
@@ -104938,7 +108008,7 @@ type ServerInterface interface {
 	// What Margince changed on your team's deals.
 	// (GET /worklist/team/changes)
 	GetTeamMarginceChanges(w http.ResponseWriter, r *http.Request, params GetTeamMarginceChangesParams)
-	// Answer a query plan over the workspace's records.
+	// Answer a query plan over your company's records.
 	// (POST /workspace-queries)
 	QueryWorkspace(w http.ResponseWriter, r *http.Request)
 }
@@ -105046,6 +108116,12 @@ func (_ Unimplemented) SetActivityAudience(w http.ResponseWriter, r *http.Reques
 // Accept, tentatively accept or decline a calendar invitation that came by email.
 // (PUT /activities/{id}/calendar-response)
 func (_ Unimplemented) AnswerCalendarInvitation(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Verify the current reader's native source access for a visible chat recap.
+// (GET /activities/{id}/chat-source)
+func (_ Unimplemented) GetChatSummarySource(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -105163,6 +108239,12 @@ func (_ Unimplemented) SendMessage(w http.ResponseWriter, r *http.Request, id Id
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Take an open task nobody holds.
+// (POST /activities/{id}/take)
+func (_ Unimplemented) TakeTask(w http.ResponseWriter, r *http.Request, id Id, params TakeTaskParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Why one task is on the reader's list, written from that task's own records.
 // (GET /activities/{id}/task-explanation)
 func (_ Unimplemented) GetTaskExplanation(w http.ResponseWriter, r *http.Request, id Id) {
@@ -105177,7 +108259,7 @@ func (_ Unimplemented) ReadTranscriptForNextSteps(w http.ResponseWriter, r *http
 
 // The newest reading of this transcript, so one that ended after the rep navigated away is still visible.
 // (GET /activities/{id}/transcript-proposals/latest)
-func (_ Unimplemented) GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetLatestTranscriptRead(w http.ResponseWriter, r *http.Request, id Id, params GetLatestTranscriptReadParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -105391,7 +108473,7 @@ func (_ Unimplemented) GetAiCall(w http.ResponseWriter, r *http.Request, id Id) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Record a human's verdict on a claim the system derived — the correction the next re-derivation must respect.
+// Record a human's result on a claim the system derived — the correction the next re-derivation must respect.
 // (POST /ai/feedback)
 func (_ Unimplemented) RecordAIFeedback(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -105415,7 +108497,7 @@ func (_ Unimplemented) ReplaceAiPriceSync(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Authenticated AI configuration posture for transparent human-facing workspaces.
+// Authenticated AI configuration posture for transparent human-facing company installations.
 // (GET /ai/profile)
 func (_ Unimplemented) GetAiProfile(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -105511,6 +108593,18 @@ func (_ Unimplemented) PreviewAiTaskOverrides(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Read the team rules every AI draft follows (ai_team_rules read).
+// (GET /ai/team-rules)
+func (_ Unimplemented) GetAiTeamRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace the team rules every AI draft follows (ai_team_rules update).
+// (PUT /ai/team-rules)
+func (_ Unimplemented) ReplaceAiTeamRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // AI usage + budget — the spend is never invisible.
 // (GET /ai/usage)
 func (_ Unimplemented) GetAiUsage(w http.ResponseWriter, r *http.Request, params GetAiUsageParams) {
@@ -105523,7 +108617,7 @@ func (_ Unimplemented) GetAiUsageSummary(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The companies at risk in one population: single-threaded deals, companies in pipeline nobody has exchanged a word with, and won companies gone silent. Each row carries the facts behind its verdict. Counts for every view come with each answer; rows come for the view asked for. The thresholds are the framework's, and the answer prints them.
+// The companies at risk in one population: single-threaded deals, companies in pipeline nobody has exchanged a word with, and won companies gone silent. Each row carries the facts behind its result. Counts for every view come with each answer; rows come for the view asked for. The thresholds are the framework's, and the answer prints them.
 // (GET /analytics/account-coverage)
 func (_ Unimplemented) GetAccountCoverage(w http.ResponseWriter, r *http.Request, params GetAccountCoverageParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -105543,7 +108637,7 @@ func (_ Unimplemented) GetAnalyticsContext(w http.ResponseWriter, r *http.Reques
 
 // How current the sources behind the numbers are.
 // (GET /analytics/coverage)
-func (_ Unimplemented) GetDataCoverage(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetDataCoverage(w http.ResponseWriter, r *http.Request, params GetDataCoverageParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106129,6 +109223,12 @@ func (_ Unimplemented) GetAttention(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Send a bounced message again to a corrected address.
+// (POST /attention/bounces/{id}/send-again)
+func (_ Unimplemented) SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Read the human+agent-attributable audit log (Settings governance view).
 // (GET /audit-log)
 func (_ Unimplemented) ListAuditLog(w http.ResponseWriter, r *http.Request, params ListAuditLogParams) {
@@ -106144,6 +109244,12 @@ func (_ Unimplemented) GetAuthCapabilities(w http.ResponseWriter, r *http.Reques
 // Change your own password.
 // (POST /auth/change-password)
 func (_ Unimplemented) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Confirm that this account may be merged into another, from the mailed link.
+// (POST /auth/confirm-member-merge)
+func (_ Unimplemented) ConfirmMemberMerge(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106189,7 +109295,7 @@ func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the workspace's configured automation instances.
+// List your company's configured automation instances.
 // (GET /automations)
 func (_ Unimplemented) ListAutomations(w http.ResponseWriter, r *http.Request, params ListAutomationsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106201,7 +109307,7 @@ func (_ Unimplemented) CreateAutomation(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The closed starter library of automation types the workspace can instantiate.
+// The closed starter library of automation types your company can instantiate.
 // (GET /automations/catalog)
 func (_ Unimplemented) ListAutomationCatalog(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106275,7 +109381,7 @@ func (_ Unimplemented) BookMeeting(w http.ResponseWriter, r *http.Request, param
 
 // Your morning brief for today, its ranked items. 404 means none has been made yet; generateMorningBrief makes one.
 // (GET /brief)
-func (_ Unimplemented) GetMorningBrief(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetMorningBrief(w http.ResponseWriter, r *http.Request, params GetMorningBriefParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106351,7 +109457,7 @@ func (_ Unimplemented) ListMyCaptureActivity(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The same window for the workspace's shared channel connections.
+// The same window for your company's shared channel connections.
 // (GET /capture/activity/workspace)
 func (_ Unimplemented) ListWorkspaceCaptureActivity(w http.ResponseWriter, r *http.Request, params ListWorkspaceCaptureActivityParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106381,7 +109487,7 @@ func (_ Unimplemented) ListConsumerMailBaseline(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The workspace's own consumer-mail domain list.
+// The company's own consumer-mail domain list.
 // (GET /capture/consumer-mail-domains)
 func (_ Unimplemented) ListConsumerMailDomains(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106447,31 +109553,31 @@ func (_ Unimplemented) KeepDomainQuestion(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Answer an open vendor question by keeping the vendor verdict.
+// Answer an open vendor question by keeping the vendor result.
 // (POST /capture/domain-questions/{domain}/keep-vendor)
 func (_ Unimplemented) KeepDomainAsVendor(w http.ResponseWriter, r *http.Request, domain string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The workspace's own email domains.
+// The company's own email domains.
 // (GET /capture/email-domains)
 func (_ Unimplemented) ListWorkspaceEmailDomains(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Register one of the workspace's own email domains.
+// Register one of your company's own email domains.
 // (POST /capture/email-domains)
 func (_ Unimplemented) CreateWorkspaceEmailDomain(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Stop treating a domain as the workspace's own.
+// Stop treating a domain as your company's own.
 // (DELETE /capture/email-domains/{domain})
 func (_ Unimplemented) DeleteWorkspaceEmailDomain(w http.ResponseWriter, r *http.Request, domain string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The addresses and domains capture keeps out — the workspace's rules and the caller's own.
+// The addresses and domains capture keeps out — your company's rules and the caller's own.
 // (GET /capture/exclusions)
 func (_ Unimplemented) ListCaptureExclusions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106543,13 +109649,13 @@ func (_ Unimplemented) SetCaptureSenderDecision(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The workspace's capture settings.
+// The company's capture settings.
 // (GET /capture/settings)
 func (_ Unimplemented) GetCaptureSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Update the workspace's capture settings (admin/ops).
+// Update your company's capture settings (admin/ops).
 // (PATCH /capture/settings)
 func (_ Unimplemented) UpdateCaptureSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106585,31 +109691,31 @@ func (_ Unimplemented) CatchUpOnRecord(w http.ResponseWriter, r *http.Request, p
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the workspace's messaging-channel connections.
+// List your company's messaging-channel connections.
 // (GET /channel-connections)
 func (_ Unimplemented) ListChannelConnections(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Connect a messaging-channel bot for the whole workspace.
+// Connect a messaging-channel bot for the whole company.
 // (POST /channel-connections)
 func (_ Unimplemented) ConnectChannel(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the Telegram Business accounts linked to the workspace's bot.
+// List the Telegram Business accounts linked to your company's bot.
 // (GET /channel-connections/telegram-business)
 func (_ Unimplemented) ListTelegramBusinessConnections(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Disconnect a Telegram Business account from the workspace.
+// Disconnect a Telegram Business account from your company.
 // (DELETE /channel-connections/telegram-business/{id})
 func (_ Unimplemented) DisconnectTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Approve a Telegram Business account for the workspace.
+// Approve a Telegram Business account for your company.
 // (POST /channel-connections/telegram-business/{id}/approve)
 func (_ Unimplemented) ApproveTelegramBusinessConnection(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106618,6 +109724,72 @@ func (_ Unimplemented) ApproveTelegramBusinessConnection(w http.ResponseWriter, 
 // Change who may read a business account's messages.
 // (PATCH /channel-connections/telegram-business/{id}/visibility)
 func (_ Unimplemented) UpdateTelegramBusinessConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List the WhatsApp Business numbers connected to your company.
+// (GET /channel-connections/whatsapp)
+func (_ Unimplemented) ListWhatsAppConnections(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Connect a WhatsApp Business number to your company.
+// (POST /channel-connections/whatsapp)
+func (_ Unimplemented) CreateWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disconnect a WhatsApp Business number from your company.
+// (DELETE /channel-connections/whatsapp/{id})
+func (_ Unimplemented) DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace the account credentials without disconnecting capture.
+// (PATCH /channel-connections/whatsapp/{id}/credentials)
+func (_ Unimplemented) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read the webhook verification token for provider setup.
+// (GET /channel-connections/whatsapp/{id}/verification)
+func (_ Unimplemented) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Change who may read a WhatsApp number's messages.
+// (PATCH /channel-connections/whatsapp/{id}/visibility)
+func (_ Unimplemented) UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List the Zalo Official Accounts connected to your company.
+// (GET /channel-connections/zalo-oa)
+func (_ Unimplemented) ListZaloOAConnections(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Connect a Zalo Official Account to your company.
+// (POST /channel-connections/zalo-oa)
+func (_ Unimplemented) CreateZaloOAConnection(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disconnect a Zalo Official Account from your company.
+// (DELETE /channel-connections/zalo-oa/{id})
+func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Replace the account credentials without disconnecting capture.
+// (PATCH /channel-connections/zalo-oa/{id}/credentials)
+func (_ Unimplemented) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Change who may read a Zalo Official Account's messages.
+// (PATCH /channel-connections/zalo-oa/{id}/visibility)
+func (_ Unimplemented) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106633,9 +109805,51 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Retry failed chat events whose originals are still retained.
+// (POST /channel-connections/{id}/retry)
+func (_ Unimplemented) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Take a signed notice of new talk in a linked Dispact channel (anonymous).
 // (POST /channel-events/dispact)
 func (_ Unimplemented) ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Verify a signed Slack event and queue a canonical channel read.
+// (POST /channel-events/slack)
+func (_ Unimplemented) ReceiveSlackChannelEvent(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Verify a Microsoft bot activity and retain only installation and conversation references.
+// (POST /channel-events/teams/bot)
+func (_ Unimplemented) ReceiveTeamsBotActivity(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Authenticate metadata-only Graph channel notifications and lifecycle recovery with sealed client state.
+// (POST /channel-events/teams/graph)
+func (_ Unimplemented) ReceiveTeamsGraphNotification(w http.ResponseWriter, r *http.Request, params ReceiveTeamsGraphNotificationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Answer Meta's webhook subscription check (anonymous).
+// (GET /channel-events/whatsapp)
+func (_ Unimplemented) VerifyWhatsAppWebhook(w http.ResponseWriter, r *http.Request, params VerifyWhatsAppWebhookParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a signed WhatsApp Business webhook delivery (anonymous).
+// (POST /channel-events/whatsapp)
+func (_ Unimplemented) ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a signed Zalo Official Account webhook event (anonymous).
+// (POST /channel-events/zalo-oa)
+func (_ Unimplemented) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106657,7 +109871,7 @@ func (_ Unimplemented) SetChannelVerbosity(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Link a deal or project to a new or existing private chat channel.
+// Link a company, deal or project to an authorized work channel.
 // (POST /channel-links/{record_type}/{id})
 func (_ Unimplemented) LinkChannel(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106665,7 +109879,25 @@ func (_ Unimplemented) LinkChannel(w http.ResponseWriter, r *http.Request, recor
 
 // The private channels this record can be linked to.
 // (GET /channel-links/{record_type}/{id}/channels)
-func (_ Unimplemented) ListLinkableChannels(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id) {
+func (_ Unimplemented) ListLinkableChannels(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id, params ListLinkableChannelsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview the effective channel audience and eligible outgoing content without posting.
+// (GET /channel-links/{record_type}/{id}/delivery-preview)
+func (_ Unimplemented) PreviewChannelDelivery(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Review uncertain automated sends without exposing their source bodies.
+// (GET /channel-links/{record_type}/{id}/delivery-review)
+func (_ Unimplemented) GetChannelDeliveryReview(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Explicitly stop retrying reviewed unknown sends, or request a fresh overview card.
+// (POST /channel-links/{record_type}/{id}/delivery-review)
+func (_ Unimplemented) ReviewChannelDeliveries(w http.ResponseWriter, r *http.Request, recordType ChannelLinkRecordType, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -106681,19 +109913,55 @@ func (_ Unimplemented) ListChannelProviders(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Undo Margince's close of a promise.
+// Complete workspace bot consent using signed state and the initiating browser nonce.
+// (GET /channel-providers/slack/callback)
+func (_ Unimplemented) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Request, params SlackChannelsOAuthCallbackParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start admin consent for the Slack bot used by record channel links.
+// (POST /channel-providers/slack/connect)
+func (_ Unimplemented) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Slack workspace installation requirements, separate from participant consent.
+// (GET /channel-providers/slack/setup)
+func (_ Unimplemented) GetSlackChannelSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Approve a verified team installation for record channel links.
+// (POST /channel-providers/teams/connect)
+func (_ Unimplemented) ConnectTeamsChannels(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Build the team-scoped app package with the operator's legal URLs.
+// (POST /channel-providers/teams/package)
+func (_ Unimplemented) DownloadTeamsChannelPackage(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Microsoft team installations verified by signed bot events, separate from participant consent.
+// (GET /channel-providers/teams/setup)
+func (_ Unimplemented) GetTeamsChannelSetup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Undo Margince's close of a commitment.
 // (POST /claims/{id}/reopen)
 func (_ Unimplemented) ReopenConversationClaim(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Say a promise was kept, or that it no longer stands.
+// Say a commitment was kept, or that it no longer stands.
 // (POST /claims/{id}/settle)
 func (_ Unimplemented) SettleConversationClaim(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Take over a promise one of us made that nobody was asked to keep.
+// Take over a commitment one of us made that nobody was asked to keep.
 // (POST /claims/{id}/take-over)
 func (_ Unimplemented) TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -106735,7 +110003,7 @@ func (_ Unimplemented) DecideCommissionEntry(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The promises still open, overdue first.
+// The commitments still open, overdue first.
 // (GET /commitments)
 func (_ Unimplemented) ListOpenCommitments(w http.ResponseWriter, r *http.Request, params ListOpenCommitmentsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -107011,9 +110279,15 @@ func (_ Unimplemented) ListCompanyOfferedValues(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// End the partner program while keeping the company and commission history.
+// (DELETE /companies/{id}/partner)
+func (_ Unimplemented) EndPartnerProgram(w http.ResponseWriter, r *http.Request, id Id, params EndPartnerProgramParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Read the partner extension on a company (404 if the company is not a partner).
 // (GET /companies/{id}/partner)
-func (_ Unimplemented) GetPartner(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetPartner(w http.ResponseWriter, r *http.Request, id Id, params GetPartnerParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -107073,7 +110347,7 @@ func (_ Unimplemented) ShareCompanyContacts(w http.ResponseWriter, r *http.Reque
 
 // The newest deep read on this account, so a crawl that failed after the rep navigated away is still visible.
 // (GET /companies/{id}/site-reads/latest)
-func (_ Unimplemented) GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetLatestSiteRead(w http.ResponseWriter, r *http.Request, id Id, params GetLatestSiteReadParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -107109,13 +110383,13 @@ func (_ Unimplemented) TechnicalEnrichCompany(w http.ResponseWriter, r *http.Req
 
 // What the last technical lookup did, per source, so a run that ended after the rep left is still visible.
 // (GET /companies/{id}/technical-enrich/latest)
-func (_ Unimplemented) GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetLatestTechnicalEnrich(w http.ResponseWriter, r *http.Request, id Id, params GetLatestTechnicalEnrichParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
 // What the EU VAT register answered about this company's VAT ID, and the receipt for having asked.
 // (GET /companies/{id}/vat-check)
-func (_ Unimplemented) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id Id, params GetCompanyVatCheckParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -107133,7 +110407,7 @@ func (_ Unimplemented) AcknowledgeCompanyView(w http.ResponseWriter, r *http.Req
 
 // The installation's own company (the anchor company).
 // (GET /company)
-func (_ Unimplemented) GetAnchorCompany(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetAnchorCompany(w http.ResponseWriter, r *http.Request, params GetAnchorCompanyParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -107311,7 +110585,7 @@ func (_ Unimplemented) DismissConnectorSilence(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the workspace's consent purposes (e.g. transactional, marketing_email, profiling).
+// List your company's consent purposes (e.g. transactional, marketing_email, profiling).
 // (GET /consent-purposes)
 func (_ Unimplemented) ListConsentPurposes(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -107326,6 +110600,18 @@ func (_ Unimplemented) CreateConsentPurpose(w http.ResponseWriter, r *http.Reque
 // How many messages went out under each declared consent purpose, and how many the record disputes.
 // (GET /consent-purposes/send-counts)
 func (_ Unimplemented) ListConsentPurposeSendCounts(w http.ResponseWriter, r *http.Request, params ListConsentPurposeSendCountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Archive an unused consent purpose.
+// (DELETE /consent-purposes/{id})
+func (_ Unimplemented) ArchiveConsentPurpose(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Rename an unused consent purpose.
+// (PATCH /consent-purposes/{id})
+func (_ Unimplemented) RenameConsentPurpose(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -107413,7 +110699,7 @@ func (_ Unimplemented) RegenerateContactBrief(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Record something promised, asked or decided in a captured conversation.
+// Record something agreed, asked or decided in a captured conversation.
 // (POST /contacts/{id}/claims)
 func (_ Unimplemented) RecordConversationClaim(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -107971,7 +111257,7 @@ func (_ Unimplemented) AcceptDealSuggestion(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Record that the suggestion is not a deal, for the whole workspace.
+// Record that the suggestion is not a deal, for the whole company.
 // (POST /deal-suggestions/{id}/dismiss)
 func (_ Unimplemented) DismissDealSuggestion(w http.ResponseWriter, r *http.Request, id Id, params DismissDealSuggestionParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108279,7 +111565,7 @@ func (_ Unimplemented) ListContactCases(w http.ResponseWriter, r *http.Request, 
 
 // The duplicate case this contact belongs to.
 // (GET /dedupe/contact-cases/{contact_id})
-func (_ Unimplemented) GetContactCase(w http.ResponseWriter, r *http.Request, contactId openapi_types.UUID) {
+func (_ Unimplemented) GetContactCase(w http.ResponseWriter, r *http.Request, contactId openapi_types.UUID, params GetContactCaseParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -108313,13 +111599,13 @@ func (_ Unimplemented) GetMorningDigest(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The workspace's signature template.
+// The company's signature template.
 // (GET /email-signature-template)
 func (_ Unimplemented) GetEmailSignatureTemplate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Set the workspace's signature template (admin/ops).
+// Set your company's signature template (admin/ops).
 // (PUT /email-signature-template)
 func (_ Unimplemented) SaveEmailSignatureTemplate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108403,7 +111689,7 @@ func (_ Unimplemented) CreateFilteredExport(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Download the whole-workspace export bundle.
+// Download the whole-company export bundle.
 // (GET /exports/bundle)
 func (_ Unimplemented) DownloadExportBundle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108537,7 +111823,7 @@ func (_ Unimplemented) GetForecast(w http.ResponseWriter, r *http.Request, param
 
 // What last night's input check found, and how much of the pipeline it reached.
 // (GET /forecast/assurance)
-func (_ Unimplemented) GetForecastAssurance(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetForecastAssurance(w http.ResponseWriter, r *http.Request, params GetForecastAssuranceParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -108679,7 +111965,7 @@ func (_ Unimplemented) RemoveFxRate(w http.ResponseWriter, r *http.Request, from
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List this workspace's recent CSV import runs, newest first.
+// List your company's recent CSV import runs, newest first.
 // (GET /imports)
 func (_ Unimplemented) ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108691,7 +111977,7 @@ func (_ Unimplemented) CreateImportRun(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Describe the files an import takes, column by column, for this workspace.
+// Describe the files an import takes, column by column, for your company.
 // (GET /imports/format)
 func (_ Unimplemented) GetImportFormat(w http.ResponseWriter, r *http.Request, params GetImportFormatParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108703,7 +111989,7 @@ func (_ Unimplemented) UploadImportSource(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Download the import template for this workspace.
+// Download the import template for your company.
 // (GET /imports/template)
 func (_ Unimplemented) DownloadImportTemplate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -108790,6 +112076,24 @@ func (_ Unimplemented) RotateAgentClientSecret(w http.ResponseWriter, r *http.Re
 // Which sign-in methods this installation offers.
 // (GET /installation/authentication-policy)
 func (_ Unimplemented) GetAuthenticationPolicy(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Remove the Google directory credential.
+// (DELETE /installation/authentication-policy/google-directory)
+func (_ Unimplemented) DeleteGoogleDirectory(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Whether the Google directory connection is set up, and how its last check went.
+// (GET /installation/authentication-policy/google-directory)
+func (_ Unimplemented) GetGoogleDirectory(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Store or replace the Google directory credential.
+// (PUT /installation/authentication-policy/google-directory)
+func (_ Unimplemented) SetGoogleDirectory(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -108919,9 +112223,9 @@ func (_ Unimplemented) ReplaceIntroRequest(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The document corpora this workspace has defined.
+// The document corpora your company has defined.
 // (GET /knowledge/corpora)
-func (_ Unimplemented) ListCorpora(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) ListCorpora(w http.ResponseWriter, r *http.Request, params ListCorporaParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -108967,6 +112271,12 @@ func (_ Unimplemented) UploadCorpusDocument(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Bring an archived corpus back with everything filed in it.
+// (POST /knowledge/corpora/{id}/restore)
+func (_ Unimplemented) RestoreCorpus(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Delete a document, its chunks, its vectors and its stored file.
 // (DELETE /knowledge/documents/{id})
 func (_ Unimplemented) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request, id Id) {
@@ -108976,6 +112286,12 @@ func (_ Unimplemented) DeleteCorpusDocument(w http.ResponseWriter, r *http.Reque
 // Download a document's own bytes.
 // (GET /knowledge/documents/{id})
 func (_ Unimplemented) DownloadCorpusDocument(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Suggest a stage or custom field name in another UI language.
+// (POST /label-translations)
+func (_ Unimplemented) SuggestLabelTranslation(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -109117,7 +112433,7 @@ func (_ Unimplemented) ListLeadConversationSuggestions(w http.ResponseWriter, r 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Reverse a promotion (formulas §26) — the audited undo ADR-0008 §4 promises.
+// Reverse a promotion and record the undo in History.
 // (POST /leads/{id}/demote)
 func (_ Unimplemented) DemoteLead(w http.ResponseWriter, r *http.Request, id Id, params DemoteLeadParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -109285,13 +112601,13 @@ func (_ Unimplemented) WithdrawLegalReview(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The records an extension suggests messages belong to, waiting for a reader to decide.
+// The link suggestions waiting for the caller to decide.
 // (GET /link-suggestions)
 func (_ Unimplemented) ListLinkSuggestions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Accept a suggestion, which files the message under the record it names.
+// Accept a suggestion, filing the message under its record.
 // (POST /link-suggestions/{id}/accept)
 func (_ Unimplemented) AcceptLinkSuggestion(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -109519,6 +112835,24 @@ func (_ Unimplemented) SaveMyBriefDelivery(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Your own chat accounts that are confirmed, or waiting for their code.
+// (GET /me/chat-identities)
+func (_ Unimplemented) ListMyChatIdentities(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Forget your confirmed account and any waiting code on one network.
+// (DELETE /me/chat-identities/{network})
+func (_ Unimplemented) RemoveMyChatIdentity(w http.ResponseWriter, r *http.Request, network string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Get a code that confirms your account on one chat network.
+// (POST /me/chat-identities/{network})
+func (_ Unimplemented) StartMyChatVerification(w http.ResponseWriter, r *http.Request, network string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Change the name colleagues see you by.
 // (PUT /me/display-name)
 func (_ Unimplemented) SaveMyDisplayName(w http.ResponseWriter, r *http.Request) {
@@ -109648,6 +112982,114 @@ func (_ Unimplemented) SaveMyWorkingHours(w http.ResponseWriter, r *http.Request
 // Get ready for a meeting about one record.
 // (GET /meeting-prep)
 func (_ Unimplemented) PrepForMeeting(w http.ResponseWriter, r *http.Request, params PrepForMeetingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Connect your own Dispact personal token to the configured workspace.
+// (POST /messenger/dispact/credential)
+func (_ Unimplemented) ConnectDispactParticipant(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The workspace team-messaging service and any conflicting legacy services.
+// (GET /messenger/service)
+func (_ Unimplemented) GetMessengerService(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Select one team-messaging service and withdraw other shared and personal connections.
+// (PUT /messenger/service)
+func (_ Unimplemented) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disconnect a team-messaging service and all its personal accounts before switching.
+// (DELETE /messenger/service/{provider})
+func (_ Unimplemented) DisconnectMessengerService(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Complete participant consent using signed state and the initiating browser's nonce.
+// (GET /messenger/{provider}/callback)
+func (_ Unimplemented) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request, provider MessengerProvider, params MessengerOAuthCallbackParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start consent for the current participant's messaging account.
+// (POST /messenger/{provider}/connect)
+func (_ Unimplemented) ConnectMessenger(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Disconnect the current member’s Messenger grant.
+// (DELETE /messenger/{provider}/identity)
+func (_ Unimplemented) DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the current member’s Messenger connection.
+// (GET /messenger/{provider}/identity)
+func (_ Unimplemented) GetMessengerIdentity(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The configured account-consent flow and its required participant scopes.
+// (GET /messenger/{provider}/setup)
+func (_ Unimplemented) GetMessengerSetup(w http.ResponseWriter, r *http.Request, provider MessengerProvider) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read this participant’s delivery receipt.
+// (GET /messenger/{provider}/{record_type}/{id}/attempts/{request_id})
+func (_ Unimplemented) GetMessengerAttempt(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, requestId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Find channels the participant can select.
+// (GET /messenger/{provider}/{record_type}/{id}/channels)
+func (_ Unimplemented) ListMessengerChannels(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params ListMessengerChannelsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read the selected conversation and verify its current participants.
+// (GET /messenger/{provider}/{record_type}/{id}/conversation)
+func (_ Unimplemented) GetMessengerConversation(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params GetMessengerConversationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Open a verified channel or exact participant roster.
+// (POST /messenger/{provider}/{record_type}/{id}/conversation)
+func (_ Unimplemented) OpenMessengerConversation(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Find eligible internal colleagues.
+// (GET /messenger/{provider}/{record_type}/{id}/members)
+func (_ Unimplemented) ListMessengerMembers(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params ListMessengerMembersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Read the participant’s conversation without filing it in History.
+// (GET /messenger/{provider}/{record_type}/{id}/messages)
+func (_ Unimplemented) GetMessengerMessages(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id, params GetMessengerMessagesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Send once under the participant’s reviewed audience.
+// (POST /messenger/{provider}/{record_type}/{id}/messages)
+func (_ Unimplemented) SendMessengerMessage(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Draft an editable outcome from explicitly selected native messages without filing private content.
+// (POST /messenger/{provider}/{record_type}/{id}/outcome-draft)
+func (_ Unimplemented) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Resolve the owner and assigned record team to this participant's provider directory.
+// (GET /messenger/{provider}/{record_type}/{id}/team)
+func (_ Unimplemented) GetMessengerTeam(w http.ResponseWriter, r *http.Request, provider MessengerProvider, recordType ChannelLinkRecordType, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -109803,7 +113245,7 @@ func (_ Unimplemented) GetOnboardingCompanyProposal(w http.ResponseWriter, r *ht
 
 // Get the acting user's resumable onboarding state.
 // (GET /onboarding/state)
-func (_ Unimplemented) GetOnboardingState(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetOnboardingState(w http.ResponseWriter, r *http.Request, params GetOnboardingStateParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -110251,7 +113693,7 @@ func (_ Unimplemented) PreviewBookingReturn(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// What the workspace holds about this contact (anonymous, token-authed).
+// What your company holds about this contact (anonymous, token-authed).
 // (GET /public/confirm/{token})
 func (_ Unimplemented) GetConfirmDetails(w http.ResponseWriter, r *http.Request, token string) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -110395,7 +113837,7 @@ func (_ Unimplemented) ReplyBuyerRoomThread(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Everything a workspace query plan may say, for this caller.
+// Everything a company query plan may say, for this caller.
 // (GET /query-vocabulary)
 func (_ Unimplemented) DescribeQueryVocabulary(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -110529,7 +113971,7 @@ func (_ Unimplemented) WithdrawEditAccessRequest(w http.ResponseWriter, r *http.
 
 // The caller's open request for edit access to this record.
 // (GET /records/{record_type}/{id}/edit-access-request)
-func (_ Unimplemented) GetEditAccessRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id) {
+func (_ Unimplemented) GetEditAccessRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetEditAccessRequestParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -110547,7 +113989,7 @@ func (_ Unimplemented) WithdrawOwnershipOffer(w http.ResponseWriter, r *http.Req
 
 // The caller's open offer of this record.
 // (GET /records/{record_type}/{id}/ownership-offer)
-func (_ Unimplemented) GetOwnershipOffer(w http.ResponseWriter, r *http.Request, recordType string, id Id) {
+func (_ Unimplemented) GetOwnershipOffer(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetOwnershipOfferParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -110571,7 +114013,7 @@ func (_ Unimplemented) WithdrawOwnershipRequest(w http.ResponseWriter, r *http.R
 
 // The caller's open request to be handed this record.
 // (GET /records/{record_type}/{id}/ownership-request)
-func (_ Unimplemented) GetOwnershipRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id) {
+func (_ Unimplemented) GetOwnershipRequest(w http.ResponseWriter, r *http.Request, recordType string, id Id, params GetOwnershipRequestParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -110719,7 +114161,7 @@ func (_ Unimplemented) RewriteText(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the workspace's roles with their object grants and row scope.
+// List your company's roles with their object grants and row scope.
 // (GET /roles)
 func (_ Unimplemented) ListRoles(w http.ResponseWriter, r *http.Request, params ListRolesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -110785,7 +114227,7 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Withdraw a scheduled message before it fires.
+// Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -110938,6 +114380,12 @@ func (_ Unimplemented) ListSharedMailboxes(w http.ResponseWriter, r *http.Reques
 // Connect a shared mailbox, or reconnect the one stored for this address.
 // (POST /shared-mailboxes)
 func (_ Unimplemented) ConnectSharedMailbox(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The shared mailboxes the signed-in member may reply as.
+// (GET /shared-mailboxes/replyable)
+func (_ Unimplemented) ListReplyableSharedMailboxes(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111109,7 +114557,7 @@ func (_ Unimplemented) AcceptTagSuggestion(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Record that the evidence does not earn the tag, for the whole workspace.
+// Record that the evidence does not earn the tag, for the whole company.
 // (POST /tag-suggestions/{id}/dismiss)
 func (_ Unimplemented) DismissTagSuggestion(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111133,7 +114581,7 @@ func (_ Unimplemented) ArchiveTag(w http.ResponseWriter, r *http.Request, id Id)
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Read one tag, with how much of the workspace carries it.
+// Read one tag, with how much of your company carries it.
 // (GET /tags/{id})
 func (_ Unimplemented) GetTag(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111193,7 +114641,7 @@ func (_ Unimplemented) RecordTaxRate(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List workspace teams — cursor-paginated. Read-only.
+// List company teams — cursor-paginated. Read-only.
 // (GET /teams)
 func (_ Unimplemented) ListTeams(w http.ResponseWriter, r *http.Request, params ListTeamsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111223,7 +114671,7 @@ func (_ Unimplemented) AddTeamMember(w http.ResponseWriter, r *http.Request, id 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List workspace members (roster) — cursor-paginated. Read-only.
+// List company members (roster) — cursor-paginated. Read-only.
 // (GET /users)
 func (_ Unimplemented) ListUsers(w http.ResponseWriter, r *http.Request, params ListUsersParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111316,6 +114764,12 @@ func (_ Unimplemented) HandOverUserWork(w http.ResponseWriter, r *http.Request, 
 // Merge a duplicate into the selected surviving member.
 // (POST /users/{id}/merge)
 func (_ Unimplemented) MergeMembers(w http.ResponseWriter, r *http.Request, id Id, params MergeMembersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Ask the holders of two accounts to confirm merging them. Admin-only, human-only.
+// (POST /users/{id}/merge-requests)
+func (_ Unimplemented) RequestMemberMerge(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111583,7 +115037,7 @@ func (_ Unimplemented) RotateWebFormSecret(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// List the workspace's outbound webhook subscriptions.
+// List your company's outbound webhook subscriptions.
 // (GET /webhook-subscriptions)
 func (_ Unimplemented) ListWebhookSubscriptions(w http.ResponseWriter, r *http.Request, params ListWebhookSubscriptionsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111669,7 +115123,7 @@ func (_ Unimplemented) SetWeeklyPlanCommitmentState(w http.ResponseWriter, r *ht
 
 // The caller's plan for this week — what they said they would do.
 // (GET /weekly-plans/current)
-func (_ Unimplemented) GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request, params GetCurrentWeeklyPlanParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111687,7 +115141,7 @@ func (_ Unimplemented) SetWeeklyPlanContract(w http.ResponseWriter, r *http.Requ
 
 // A teammate's plan for this week, for their lead.
 // (GET /weekly-plans/{owner_id}/current)
-func (_ Unimplemented) GetTeammateWeeklyPlan(w http.ResponseWriter, r *http.Request, ownerId openapi_types.UUID) {
+func (_ Unimplemented) GetTeammateWeeklyPlan(w http.ResponseWriter, r *http.Request, ownerId openapi_types.UUID, params GetTeammateWeeklyPlanParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111781,7 +115235,7 @@ func (_ Unimplemented) UndoMeetingReady(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// How fast the workspace answers, how much of the queue it puts down, and how often an at-risk deal gets a next step.
+// How fast your company answers, how much of the queue it puts down, and how often an at-risk deal gets a next step.
 // (GET /worklist/response)
 func (_ Unimplemented) GetResponseMetrics(w http.ResponseWriter, r *http.Request, params GetResponseMetricsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111799,7 +115253,7 @@ func (_ Unimplemented) GetTeamMarginceChanges(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Answer a query plan over the workspace's records.
+// Answer a query plan over your company's records.
 // (POST /workspace-queries)
 func (_ Unimplemented) QueryWorkspace(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -112053,6 +115507,19 @@ func (siw *ServerInterfaceWrapper) ListActivities(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "call_outcome"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "call_outcome", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "chat_provider" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "chat_provider", r.URL.Query(), &params.ChatProvider, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "chat_provider"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "chat_provider", Err: err})
 		}
 		return
 	}
@@ -112835,6 +116302,38 @@ func (siw *ServerInterfaceWrapper) AnswerCalendarInvitation(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AnswerCalendarInvitation(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChatSummarySource operation middleware
+func (siw *ServerInterfaceWrapper) GetChatSummarySource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChatSummarySource(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -113685,6 +117184,62 @@ func (siw *ServerInterfaceWrapper) SendMessage(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// TakeTask operation middleware
+func (siw *ServerInterfaceWrapper) TakeTask(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params TakeTaskParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TakeTask(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetTaskExplanation operation middleware
 func (siw *ServerInterfaceWrapper) GetTaskExplanation(w http.ResponseWriter, r *http.Request) {
 
@@ -113774,8 +117329,32 @@ func (siw *ServerInterfaceWrapper) GetLatestTranscriptRead(w http.ResponseWriter
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLatestTranscriptReadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetLatestTranscriptRead(w, r, id)
+		siw.Handler.GetLatestTranscriptRead(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -115594,6 +119173,46 @@ func (siw *ServerInterfaceWrapper) PreviewAiTaskOverrides(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// GetAiTeamRules operation middleware
+func (siw *ServerInterfaceWrapper) GetAiTeamRules(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiTeamRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceAiTeamRules operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceAiTeamRules(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceAiTeamRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAiUsage operation middleware
 func (siw *ServerInterfaceWrapper) GetAiUsage(w http.ResponseWriter, r *http.Request) {
 
@@ -115816,6 +119435,9 @@ func (siw *ServerInterfaceWrapper) GetAnalyticsContext(w http.ResponseWriter, r 
 // GetDataCoverage operation middleware
 func (siw *ServerInterfaceWrapper) GetDataCoverage(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -115824,8 +119446,32 @@ func (siw *ServerInterfaceWrapper) GetDataCoverage(w http.ResponseWriter, r *htt
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDataCoverageParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetDataCoverage(w, r)
+		siw.Handler.GetDataCoverage(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -121033,6 +124679,27 @@ func (siw *ServerInterfaceWrapper) GetAttachmentExtraction(w http.ResponseWriter
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAttachmentExtraction(w, r, id, params)
 	}))
@@ -121273,6 +124940,38 @@ func (siw *ServerInterfaceWrapper) GetAttention(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// SendBouncedMessageAgain operation middleware
+func (siw *ServerInterfaceWrapper) SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendBouncedMessageAgain(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAuditLog operation middleware
 func (siw *ServerInterfaceWrapper) ListAuditLog(w http.ResponseWriter, r *http.Request) {
 
@@ -121443,6 +125142,20 @@ func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangePassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmMemberMerge operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmMemberMerge(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmMemberMerge(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -122209,6 +125922,9 @@ func (siw *ServerInterfaceWrapper) BookMeeting(w http.ResponseWriter, r *http.Re
 // GetMorningBrief operation middleware
 func (siw *ServerInterfaceWrapper) GetMorningBrief(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -122217,8 +125933,32 @@ func (siw *ServerInterfaceWrapper) GetMorningBrief(w http.ResponseWriter, r *htt
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMorningBriefParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetMorningBrief(w, r)
+		siw.Handler.GetMorningBrief(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -124258,6 +127998,310 @@ func (siw *ServerInterfaceWrapper) UpdateTelegramBusinessConnectionVisibility(w 
 	handler.ServeHTTP(w, r)
 }
 
+// ListWhatsAppConnections operation middleware
+func (siw *ServerInterfaceWrapper) ListWhatsAppConnections(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWhatsAppConnections(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWhatsAppConnection operation middleware
+func (siw *ServerInterfaceWrapper) CreateWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWhatsAppConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectWhatsAppConnection operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectWhatsAppConnection(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWhatsAppConnectionCredentials operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWhatsAppConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWhatsAppConnectionVerification operation middleware
+func (siw *ServerInterfaceWrapper) GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWhatsAppConnectionVerification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWhatsAppConnectionVisibility operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWhatsAppConnectionVisibility(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWhatsAppConnectionVisibility(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListZaloOAConnections operation middleware
+func (siw *ServerInterfaceWrapper) ListZaloOAConnections(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListZaloOAConnections(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateZaloOAConnection operation middleware
+func (siw *ServerInterfaceWrapper) CreateZaloOAConnection(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateZaloOAConnection(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectZaloOAConnection operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectZaloOAConnection(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateZaloOAConnectionCredentials operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloOAConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateZaloOAConnectionVisibility operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloOAConnectionVisibility(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectChannel operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectChannel(w http.ResponseWriter, r *http.Request) {
 
@@ -124324,11 +128368,191 @@ func (siw *ServerInterfaceWrapper) ReplaceChannelToken(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// RetryChatConnectionEvents operation middleware
+func (siw *ServerInterfaceWrapper) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryChatConnectionEvents(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReceiveDispactChannelEvent operation middleware
 func (siw *ServerInterfaceWrapper) ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReceiveDispactChannelEvent(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveSlackChannelEvent operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveSlackChannelEvent(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveSlackChannelEvent(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveTeamsBotActivity operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveTeamsBotActivity(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveTeamsBotActivity(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveTeamsGraphNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveTeamsGraphNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReceiveTeamsGraphNotificationParams
+
+	// ------------- Optional query parameter "validationToken" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "validationToken", r.URL.Query(), &params.ValidationToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "validationToken"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "validationToken", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveTeamsGraphNotification(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyWhatsAppWebhook operation middleware
+func (siw *ServerInterfaceWrapper) VerifyWhatsAppWebhook(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params VerifyWhatsAppWebhookParams
+
+	// ------------- Optional query parameter "hub.mode" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hub.mode", r.URL.Query(), &params.HubMode, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.mode"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.mode", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hub.verify_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hub.verify_token", r.URL.Query(), &params.HubVerifyToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.verify_token"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.verify_token", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "hub.challenge" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "hub.challenge", r.URL.Query(), &params.HubChallenge, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "hub.challenge"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "hub.challenge", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyWhatsAppWebhook(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveWhatsAppWebhook operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveWhatsAppWebhook(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReceiveZaloOAWebhook operation middleware
+func (siw *ServerInterfaceWrapper) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReceiveZaloOAWebhook(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -124540,8 +128764,147 @@ func (siw *ServerInterfaceWrapper) ListLinkableChannels(w http.ResponseWriter, r
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLinkableChannelsParams
+
+	// ------------- Optional query parameter "provider" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "provider", r.URL.Query(), &params.Provider, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "provider"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListLinkableChannels(w, r, recordType, id)
+		siw.Handler.ListLinkableChannels(w, r, recordType, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewChannelDelivery operation middleware
+func (siw *ServerInterfaceWrapper) PreviewChannelDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewChannelDelivery(w, r, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannelDeliveryReview operation middleware
+func (siw *ServerInterfaceWrapper) GetChannelDeliveryReview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannelDeliveryReview(w, r, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReviewChannelDeliveries operation middleware
+func (siw *ServerInterfaceWrapper) ReviewChannelDeliveries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReviewChannelDeliveries(w, r, recordType, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -124607,6 +128970,165 @@ func (siw *ServerInterfaceWrapper) ListChannelProviders(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListChannelProviders(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SlackChannelsOAuthCallback operation middleware
+func (siw *ServerInterfaceWrapper) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SlackChannelsOAuthCallbackParams
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SlackChannelsOAuthCallback(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectSlackChannels operation middleware
+func (siw *ServerInterfaceWrapper) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectSlackChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSlackChannelSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetSlackChannelSetup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSlackChannelSetup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectTeamsChannels operation middleware
+func (siw *ServerInterfaceWrapper) ConnectTeamsChannels(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectTeamsChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadTeamsChannelPackage operation middleware
+func (siw *ServerInterfaceWrapper) DownloadTeamsChannelPackage(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadTeamsChannelPackage(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTeamsChannelSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetTeamsChannelSetup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTeamsChannelSetup(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -125212,6 +129734,19 @@ func (siw *ServerInterfaceWrapper) ListCompanies(w http.ResponseWriter, r *http.
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
 		}
 		return
 	}
@@ -127706,6 +132241,64 @@ func (siw *ServerInterfaceWrapper) ListCompanyOfferedValues(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// EndPartnerProgram operation middleware
+func (siw *ServerInterfaceWrapper) EndPartnerProgram(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EndPartnerProgramParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndPartnerProgram(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPartner operation middleware
 func (siw *ServerInterfaceWrapper) GetPartner(w http.ResponseWriter, r *http.Request) {
 
@@ -127729,8 +132322,32 @@ func (siw *ServerInterfaceWrapper) GetPartner(w http.ResponseWriter, r *http.Req
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPartnerParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPartner(w, r, id)
+		siw.Handler.GetPartner(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128343,8 +132960,32 @@ func (siw *ServerInterfaceWrapper) GetLatestSiteRead(w http.ResponseWriter, r *h
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLatestSiteReadParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetLatestSiteRead(w, r, id)
+		siw.Handler.GetLatestSiteRead(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128572,8 +133213,32 @@ func (siw *ServerInterfaceWrapper) GetLatestTechnicalEnrich(w http.ResponseWrite
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLatestTechnicalEnrichParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetLatestTechnicalEnrich(w, r, id)
+		siw.Handler.GetLatestTechnicalEnrich(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128606,8 +133271,32 @@ func (siw *ServerInterfaceWrapper) GetCompanyVatCheck(w http.ResponseWriter, r *
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCompanyVatCheckParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetCompanyVatCheck(w, r, id)
+		siw.Handler.GetCompanyVatCheck(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128688,6 +133377,9 @@ func (siw *ServerInterfaceWrapper) AcknowledgeCompanyView(w http.ResponseWriter,
 // GetAnchorCompany operation middleware
 func (siw *ServerInterfaceWrapper) GetAnchorCompany(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -128696,8 +133388,32 @@ func (siw *ServerInterfaceWrapper) GetAnchorCompany(w http.ResponseWriter, r *ht
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAnchorCompanyParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAnchorCompany(w, r)
+		siw.Handler.GetAnchorCompany(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128733,6 +133449,8 @@ func (siw *ServerInterfaceWrapper) PutAnchorCompany(w http.ResponseWriter, r *ht
 func (siw *ServerInterfaceWrapper) ListCompanyTypes(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
@@ -129974,6 +134692,70 @@ func (siw *ServerInterfaceWrapper) ListConsentPurposeSendCounts(w http.ResponseW
 	handler.ServeHTTP(w, r)
 }
 
+// ArchiveConsentPurpose operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveConsentPurpose(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveConsentPurpose(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameConsentPurpose operation middleware
+func (siw *ServerInterfaceWrapper) RenameConsentPurpose(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameConsentPurpose(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListContacts operation middleware
 func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.Request) {
 
@@ -129991,6 +134773,19 @@ func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.R
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListContactsParams
 
+	// ------------- Optional query parameter "salutation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "salutation", r.URL.Query(), &params.Salutation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "salutation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "salutation", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -130000,6 +134795,19 @@ func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
 		}
 		return
 	}
@@ -135156,6 +139964,19 @@ func (siw *ServerInterfaceWrapper) ListDeals(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "limit" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
@@ -138109,8 +142930,32 @@ func (siw *ServerInterfaceWrapper) GetContactCase(w http.ResponseWriter, r *http
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetContactCaseParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetContactCase(w, r, contactId)
+		siw.Handler.GetContactCase(w, r, contactId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -139495,6 +144340,9 @@ func (siw *ServerInterfaceWrapper) GetForecast(w http.ResponseWriter, r *http.Re
 // GetForecastAssurance operation middleware
 func (siw *ServerInterfaceWrapper) GetForecastAssurance(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -139503,8 +144351,32 @@ func (siw *ServerInterfaceWrapper) GetForecastAssurance(w http.ResponseWriter, r
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetForecastAssuranceParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetForecastAssurance(w, r)
+		siw.Handler.GetForecastAssurance(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -140981,6 +145853,66 @@ func (siw *ServerInterfaceWrapper) GetAuthenticationPolicy(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteGoogleDirectory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteGoogleDirectory(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteGoogleDirectory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetGoogleDirectory operation middleware
+func (siw *ServerInterfaceWrapper) GetGoogleDirectory(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGoogleDirectory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetGoogleDirectory operation middleware
+func (siw *ServerInterfaceWrapper) SetGoogleDirectory(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetGoogleDirectory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetInstallationConfiguration operation middleware
 func (siw *ServerInterfaceWrapper) GetInstallationConfiguration(w http.ResponseWriter, r *http.Request) {
 
@@ -141512,6 +146444,9 @@ func (siw *ServerInterfaceWrapper) ReplaceIntroRequest(w http.ResponseWriter, r 
 // ListCorpora operation middleware
 func (siw *ServerInterfaceWrapper) ListCorpora(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -141520,8 +146455,24 @@ func (siw *ServerInterfaceWrapper) ListCorpora(w http.ResponseWriter, r *http.Re
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCorporaParams
+
+	// ------------- Optional query parameter "include_archived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_archived", r.URL.Query(), &params.IncludeArchived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_archived"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_archived", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListCorpora(w, r)
+		siw.Handler.ListCorpora(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -141757,6 +146708,40 @@ func (siw *ServerInterfaceWrapper) UploadCorpusDocument(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// RestoreCorpus operation middleware
+func (siw *ServerInterfaceWrapper) RestoreCorpus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreCorpus(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteCorpusDocument operation middleware
 func (siw *ServerInterfaceWrapper) DeleteCorpusDocument(w http.ResponseWriter, r *http.Request) {
 
@@ -141814,6 +146799,26 @@ func (siw *ServerInterfaceWrapper) DownloadCorpusDocument(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DownloadCorpusDocument(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuggestLabelTranslation operation middleware
+func (siw *ServerInterfaceWrapper) SuggestLabelTranslation(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuggestLabelTranslation(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -142208,6 +147213,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 	// Parameter object where we will unmarshal all parameters from the context
 	var params ListLeadsParams
 
+	// ------------- Optional query parameter "salutation" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "salutation", r.URL.Query(), &params.Salutation, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "salutation"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "salutation", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "cursor" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -142217,6 +147235,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
 		}
 		return
 	}
@@ -142477,6 +147508,19 @@ func (siw *ServerInterfaceWrapper) ListLeads(w http.ResponseWriter, r *http.Requ
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "tag_mode"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tag_mode", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "company_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "company_id", r.URL.Query(), &params.CompanyId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "company_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "company_id", Err: err})
 		}
 		return
 	}
@@ -144270,6 +149314,8 @@ func (siw *ServerInterfaceWrapper) ListLinkSuggestions(w http.ResponseWriter, r 
 
 	ctx := r.Context()
 
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -144301,6 +149347,8 @@ func (siw *ServerInterfaceWrapper) AcceptLinkSuggestion(w http.ResponseWriter, r
 	}
 
 	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
@@ -144334,6 +149382,8 @@ func (siw *ServerInterfaceWrapper) RejectLinkSuggestion(w http.ResponseWriter, r
 
 	ctx := r.Context()
 
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -144353,6 +149403,8 @@ func (siw *ServerInterfaceWrapper) RejectLinkSuggestion(w http.ResponseWriter, r
 func (siw *ServerInterfaceWrapper) ListLinkTypes(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
@@ -145400,6 +150452,27 @@ func (siw *ServerInterfaceWrapper) GetMailDraft(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMailDraft(w, r, params)
 	}))
@@ -145739,6 +150812,90 @@ func (siw *ServerInterfaceWrapper) SaveMyBriefDelivery(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SaveMyBriefDelivery(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyChatIdentities operation middleware
+func (siw *ServerInterfaceWrapper) ListMyChatIdentities(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyChatIdentities(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveMyChatIdentity operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMyChatIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "network" -------------
+	var network string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "network", chi.URLParam(r, "network"), &network, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMyChatIdentity(w, r, network)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartMyChatVerification operation middleware
+func (siw *ServerInterfaceWrapper) StartMyChatVerification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "network" -------------
+	var network string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "network", chi.URLParam(r, "network"), &network, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "network", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartMyChatVerification(w, r, network)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -146322,6 +151479,856 @@ func (siw *ServerInterfaceWrapper) PrepForMeeting(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PrepForMeeting(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectDispactParticipant operation middleware
+func (siw *ServerInterfaceWrapper) ConnectDispactParticipant(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectDispactParticipant(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerService(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SelectMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) SelectMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SelectMessengerService(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectMessengerService operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectMessengerService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectMessengerService(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MessengerOAuthCallback operation middleware
+func (siw *ServerInterfaceWrapper) MessengerOAuthCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MessengerOAuthCallbackParams
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MessengerOAuthCallback(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectMessenger operation middleware
+func (siw *ServerInterfaceWrapper) ConnectMessenger(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectMessenger(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectMessengerIdentity operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectMessengerIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectMessengerIdentity(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerIdentity operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerIdentity(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerSetup operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerSetup(w, r, provider)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerAttempt operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerAttempt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "request_id" -------------
+	var requestId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "request_id", chi.URLParam(r, "request_id"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "request_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerAttempt(w, r, provider, recordType, id, requestId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMessengerChannels operation middleware
+func (siw *ServerInterfaceWrapper) ListMessengerChannels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMessengerChannelsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMessengerChannels(w, r, provider, recordType, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerConversation operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerConversation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMessengerConversationParams
+
+	// ------------- Required query parameter "conversation_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "conversation_id", r.URL.Query(), &params.ConversationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "conversation_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversation_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerConversation(w, r, provider, recordType, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenMessengerConversation operation middleware
+func (siw *ServerInterfaceWrapper) OpenMessengerConversation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenMessengerConversation(w, r, provider, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMessengerMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListMessengerMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMessengerMembersParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMessengerMembers(w, r, provider, recordType, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerMessages operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetMessengerMessagesParams
+
+	// ------------- Required query parameter "conversation_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "conversation_id", r.URL.Query(), &params.ConversationId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "conversation_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "conversation_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "root_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "root_id", r.URL.Query(), &params.RootId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "root_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "root_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerMessages(w, r, provider, recordType, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendMessengerMessage operation middleware
+func (siw *ServerInterfaceWrapper) SendMessengerMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendMessengerMessage(w, r, provider, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DraftMessengerOutcome operation middleware
+func (siw *ServerInterfaceWrapper) DraftMessengerOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DraftMessengerOutcome(w, r, provider, recordType, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMessengerTeam operation middleware
+func (siw *ServerInterfaceWrapper) GetMessengerTeam(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider MessengerProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "record_type" -------------
+	var recordType ChannelLinkRecordType
+
+	err = runtime.BindStyledParameterWithOptions("simple", "record_type", chi.URLParam(r, "record_type"), &recordType, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "record_type", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMessengerTeam(w, r, provider, recordType, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -147547,6 +153554,27 @@ func (siw *ServerInterfaceWrapper) GetOnboardingCompanyProposal(w http.ResponseW
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetOnboardingCompanyProposal(w, r, params)
 	}))
@@ -147561,6 +153589,9 @@ func (siw *ServerInterfaceWrapper) GetOnboardingCompanyProposal(w http.ResponseW
 // GetOnboardingState operation middleware
 func (siw *ServerInterfaceWrapper) GetOnboardingState(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -147569,8 +153600,32 @@ func (siw *ServerInterfaceWrapper) GetOnboardingState(w http.ResponseWriter, r *
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOnboardingStateParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOnboardingState(w, r)
+		siw.Handler.GetOnboardingState(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -149468,6 +155523,19 @@ func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.R
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
 		}
 		return
 	}
@@ -152209,6 +158277,8 @@ func (siw *ServerInterfaceWrapper) ListRecordKinds(w http.ResponseWriter, r *htt
 
 	ctx := r.Context()
 
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 
 	r = r.WithContext(ctx)
@@ -152959,8 +159029,32 @@ func (siw *ServerInterfaceWrapper) GetEditAccessRequest(w http.ResponseWriter, r
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetEditAccessRequestParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetEditAccessRequest(w, r, recordType, id)
+		siw.Handler.GetEditAccessRequest(w, r, recordType, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -153112,8 +159206,32 @@ func (siw *ServerInterfaceWrapper) GetOwnershipOffer(w http.ResponseWriter, r *h
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOwnershipOfferParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOwnershipOffer(w, r, recordType, id)
+		siw.Handler.GetOwnershipOffer(w, r, recordType, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -153308,8 +159426,32 @@ func (siw *ServerInterfaceWrapper) GetOwnershipRequest(w http.ResponseWriter, r 
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOwnershipRequestParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetOwnershipRequest(w, r, recordType, id)
+		siw.Handler.GetOwnershipRequest(w, r, recordType, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -155961,6 +162103,26 @@ func (siw *ServerInterfaceWrapper) ConnectSharedMailbox(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConnectSharedMailbox(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListReplyableSharedMailboxes operation middleware
+func (siw *ServerInterfaceWrapper) ListReplyableSharedMailboxes(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReplyableSharedMailboxes(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -158651,6 +164813,38 @@ func (siw *ServerInterfaceWrapper) MergeMembers(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// RequestMemberMerge operation middleware
+func (siw *ServerInterfaceWrapper) RequestMemberMerge(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestMemberMerge(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RemoveUserMfa operation middleware
 func (siw *ServerInterfaceWrapper) RemoveUserMfa(w http.ResponseWriter, r *http.Request) {
 
@@ -161218,6 +167412,9 @@ func (siw *ServerInterfaceWrapper) SetWeeklyPlanCommitmentState(w http.ResponseW
 // GetCurrentWeeklyPlan operation middleware
 func (siw *ServerInterfaceWrapper) GetCurrentWeeklyPlan(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
 	ctx := r.Context()
 
 	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
@@ -161226,8 +167423,32 @@ func (siw *ServerInterfaceWrapper) GetCurrentWeeklyPlan(w http.ResponseWriter, r
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCurrentWeeklyPlanParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetCurrentWeeklyPlan(w, r)
+		siw.Handler.GetCurrentWeeklyPlan(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -161304,8 +167525,32 @@ func (siw *ServerInterfaceWrapper) GetTeammateWeeklyPlan(w http.ResponseWriter, 
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetTeammateWeeklyPlanParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetTeammateWeeklyPlan(w, r, ownerId)
+		siw.Handler.GetTeammateWeeklyPlan(w, r, ownerId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -161367,6 +167612,27 @@ func (siw *ServerInterfaceWrapper) GetLatestWeeklyReview(w http.ResponseWriter, 
 		return
 	}
 
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetLatestWeeklyReview(w, r, params)
 	}))
@@ -161419,6 +167685,27 @@ func (siw *ServerInterfaceWrapper) GetTeamWeeklyReview(w http.ResponseWriter, r 
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "week", Err: err})
 		}
 		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Prefer" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Prefer")]; found {
+		var Prefer PreferAbsent
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Prefer", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Prefer", valueList[0], &Prefer, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Prefer", Err: err})
+			return
+		}
+
+		params.Prefer = &Prefer
+
 	}
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -162271,6 +168558,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/activities/{id}/calendar-response", wrapper.AnswerCalendarInvitation)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/activities/{id}/chat-source", wrapper.GetChatSummarySource)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/deal-decline", wrapper.DeclineActivityDeal)
 	})
 	r.Group(func(r chi.Router) {
@@ -162326,6 +168616,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/send-message", wrapper.SendMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/{id}/take", wrapper.TakeTask)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/activities/{id}/task-explanation", wrapper.GetTaskExplanation)
@@ -162500,6 +168793,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/ai/task-overrides/preview", wrapper.PreviewAiTaskOverrides)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ai/team-rules", wrapper.GetAiTeamRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/ai/team-rules", wrapper.ReplaceAiTeamRules)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/ai/usage", wrapper.GetAiUsage)
@@ -162811,6 +169110,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/attention", wrapper.GetAttention)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/attention/bounces/{id}/send-again", wrapper.SendBouncedMessageAgain)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/audit-log", wrapper.ListAuditLog)
 	})
 	r.Group(func(r chi.Router) {
@@ -162818,6 +169120,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/change-password", wrapper.ChangePassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/confirm-member-merge", wrapper.ConfirmMemberMerge)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/forgot-password", wrapper.RequestPasswordReset)
@@ -163057,13 +169362,67 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/channel-connections/telegram-business/{id}/visibility", wrapper.UpdateTelegramBusinessConnectionVisibility)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/whatsapp", wrapper.ListWhatsAppConnections)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/whatsapp", wrapper.CreateWhatsAppConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channel-connections/whatsapp/{id}", wrapper.DisconnectWhatsAppConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/whatsapp/{id}/credentials", wrapper.UpdateWhatsAppConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/whatsapp/{id}/verification", wrapper.GetWhatsAppConnectionVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/whatsapp/{id}/visibility", wrapper.UpdateWhatsAppConnectionVisibility)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/zalo-oa", wrapper.ListZaloOAConnections)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/zalo-oa", wrapper.CreateZaloOAConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channel-connections/zalo-oa/{id}", wrapper.DisconnectZaloOAConnection)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/credentials", wrapper.UpdateZaloOAConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/visibility", wrapper.UpdateZaloOAConnectionVisibility)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-connections/{id}", wrapper.DisconnectChannel)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}", wrapper.ReplaceChannelToken)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-events/dispact", wrapper.ReceiveDispactChannelEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-events/slack", wrapper.ReceiveSlackChannelEvent)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-events/teams/bot", wrapper.ReceiveTeamsBotActivity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-events/teams/graph", wrapper.ReceiveTeamsGraphNotification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-events/whatsapp", wrapper.VerifyWhatsAppWebhook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-events/whatsapp", wrapper.ReceiveWhatsAppWebhook)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-events/zalo-oa", wrapper.ReceiveZaloOAWebhook)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-links/{record_type}/{id}", wrapper.UnlinkChannel)
@@ -163081,10 +169440,37 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/channel-links/{record_type}/{id}/channels", wrapper.ListLinkableChannels)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-links/{record_type}/{id}/delivery-preview", wrapper.PreviewChannelDelivery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-links/{record_type}/{id}/delivery-review", wrapper.GetChannelDeliveryReview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-links/{record_type}/{id}/delivery-review", wrapper.ReviewChannelDeliveries)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-links/{record_type}/{id}/notes", wrapper.FileChannelMessage)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/channel-providers", wrapper.ListChannelProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-providers/slack/callback", wrapper.SlackChannelsOAuthCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-providers/slack/connect", wrapper.ConnectSlackChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-providers/slack/setup", wrapper.GetSlackChannelSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-providers/teams/connect", wrapper.ConnectTeamsChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-providers/teams/package", wrapper.DownloadTeamsChannelPackage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-providers/teams/setup", wrapper.GetTeamsChannelSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/claims/{id}/reopen", wrapper.ReopenConversationClaim)
@@ -163252,6 +169638,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/companies/{id}/offered-values", wrapper.ListCompanyOfferedValues)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/companies/{id}/partner", wrapper.EndPartnerProgram)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/companies/{id}/partner", wrapper.GetPartner)
 	})
 	r.Group(func(r chi.Router) {
@@ -163409,6 +169798,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/consent-purposes/send-counts", wrapper.ListConsentPurposeSendCounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/consent-purposes/{id}", wrapper.ArchiveConsentPurpose)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/consent-purposes/{id}", wrapper.RenameConsentPurpose)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/contacts", wrapper.ListContacts)
@@ -164143,6 +170538,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/installation/authentication-policy", wrapper.GetAuthenticationPolicy)
 	})
 	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/installation/authentication-policy/google-directory", wrapper.DeleteGoogleDirectory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/installation/authentication-policy/google-directory", wrapper.GetGoogleDirectory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/installation/authentication-policy/google-directory", wrapper.SetGoogleDirectory)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/installation/configuration", wrapper.GetInstallationConfiguration)
 	})
 	r.Group(func(r chi.Router) {
@@ -164230,10 +170634,16 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/knowledge/corpora/{id}/documents", wrapper.UploadCorpusDocument)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/knowledge/corpora/{id}/restore", wrapper.RestoreCorpus)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/knowledge/documents/{id}", wrapper.DeleteCorpusDocument)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/knowledge/documents/{id}", wrapper.DownloadCorpusDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/label-translations", wrapper.SuggestLabelTranslation)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/lawful-basis-confirmations", wrapper.ConfirmSendWithoutLawfulBasis)
@@ -164506,6 +170916,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/me/brief-delivery", wrapper.SaveMyBriefDelivery)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/chat-identities", wrapper.ListMyChatIdentities)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/me/chat-identities/{network}", wrapper.RemoveMyChatIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/me/chat-identities/{network}", wrapper.StartMyChatVerification)
+	})
+	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/me/display-name", wrapper.SaveMyDisplayName)
 	})
 	r.Group(func(r chi.Router) {
@@ -164570,6 +170989,60 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/meeting-prep", wrapper.PrepForMeeting)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/dispact/credential", wrapper.ConnectDispactParticipant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/service", wrapper.GetMessengerService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/messenger/service", wrapper.SelectMessengerService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/messenger/service/{provider}", wrapper.DisconnectMessengerService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/callback", wrapper.MessengerOAuthCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/{provider}/connect", wrapper.ConnectMessenger)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/messenger/{provider}/identity", wrapper.DisconnectMessengerIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/identity", wrapper.GetMessengerIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/setup", wrapper.GetMessengerSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/attempts/{request_id}", wrapper.GetMessengerAttempt)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/channels", wrapper.ListMessengerChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/conversation", wrapper.GetMessengerConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/conversation", wrapper.OpenMessengerConversation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/members", wrapper.ListMessengerMembers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/messages", wrapper.GetMessengerMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/messages", wrapper.SendMessengerMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/outcome-draft", wrapper.DraftMessengerOutcome)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/messenger/{provider}/{record_type}/{id}/team", wrapper.GetMessengerTeam)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/notices", wrapper.ListNotices)
@@ -165217,6 +171690,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/shared-mailboxes", wrapper.ConnectSharedMailbox)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/shared-mailboxes/replyable", wrapper.ListReplyableSharedMailboxes)
+	})
+	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/shared-mailboxes/{id}", wrapper.UpdateSharedMailbox)
 	})
 	r.Group(func(r chi.Router) {
@@ -165404,6 +171880,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/users/{id}/merge", wrapper.MergeMembers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/users/{id}/merge-requests", wrapper.RequestMemberMerge)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/users/{id}/mfa", wrapper.RemoveUserMfa)

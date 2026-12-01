@@ -242,6 +242,7 @@ func TestARevokedPassportHoldsTheMessageItWasScheduledUnder(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	passport := p.issuePassport(t)
 	agent := principal.Principal{

@@ -34,11 +34,11 @@ func storedTokens(t *testing.T, e *rateEnv, call ids.UUID) []int64 {
 // and answers how many calls it changed.
 func zeroNegativeTokens(t *testing.T, e *rateEnv, ws ids.UUID) int {
 	t.Helper()
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), ws), "system:negative-counts")
+	system := principal.SystemActing(context.Background(), "system:negative-counts")
 	in, changed := datatask.BatchIn{Limit: 1}, 0
 	for {
 		var out datatask.BatchOut
-		if err := database.WithWorkspaceTx(system, e.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(system, e.pool, func(tx pgx.Tx) error {
 			var err error
 			out, err = ZeroNegativeTokenCountsTx(system, tx, in)
 			return err

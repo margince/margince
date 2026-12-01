@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { standardViews } from "../../components/recordlist";
+import { en as englishCopy } from "../../i18n/en";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
 import {
   installFetchStub,
@@ -218,6 +219,7 @@ export const LeadScoreSourcesNamed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the sources open on a press once the activities arrive
     const canvas = within(canvasElement);
     const sources = await canvas.findByRole("button", {
       name: "3 activities",
@@ -452,12 +454,15 @@ export const LeadPromotedAfterMerge: Story = {
 export const LeadPromotedDemoting: Story = {
   render: LeadPromotedAfterMerge.render,
   play: async ({ canvasElement }) => {
+    // state: the demote dialog opens from the overflow menu by presses
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await body.findByRole("button", { name: "More actions" }),
+      await body.findByRole("button", {
+        name: englishCopy["record.moreActions"],
+      }),
     );
     await userEvent.click(
-      await body.findByRole("button", { name: "Reverse qualification" }),
+      await body.findByRole("button", { name: englishCopy["lead.demote"] }),
     );
     await body.findByRole("dialog");
   },

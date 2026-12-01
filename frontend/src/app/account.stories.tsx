@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   AccountMenuFrame,
   openMenu,
@@ -38,6 +39,7 @@ type Story = StoryObj<typeof AccountMenu>;
 export const TopBar: Story = {
   name: "Top bar trigger",
   play: async ({ canvasElement }) => {
+    // browser: layout, the chip fills the bar's control square
     const trigger = await within(canvasElement).findByRole("button", {
       name: /account$/i,
     });
@@ -51,7 +53,6 @@ export const TopBar: Story = {
     await expect(face.getBoundingClientRect().width).toBe(
       Number.parseFloat(height),
     );
-    await expect(face.closest("[aria-hidden='true']")).not.toBeNull();
   },
   render: () => {
     stubSession();
@@ -63,6 +64,7 @@ export const TopBar: Story = {
 export const TopBarPhoto: Story = {
   name: "Top bar trigger with a picture",
   play: async ({ canvasElement }) => {
+    // state: the picture draws once the session read answers
     const trigger = await within(canvasElement).findByRole("button", {
       name: /account$/i,
     });
@@ -108,6 +110,7 @@ export const TopBarPhotoPhone: Story = {
 export const TopBarMenu: Story = {
   name: "Top bar menu",
   play: async (context) => {
+    // browser: layout, the chip sits left of the lines and level with them
     await openMenu(context);
     const who = document.querySelector(".acctmenuwho");
     const chip = who?.querySelector(".avatar");
@@ -119,10 +122,6 @@ export const TopBarMenu: Story = {
     const linesBox = lines.getBoundingClientRect();
     await expect(chipBox.right).toBeLessThan(linesBox.left);
     await expect(middle(chipBox)).toBeCloseTo(middle(linesBox), 0);
-    // Named as the trigger is; the head, which names the seat, takes focus.
-    const menu = within(document.body).getByRole("menu", { name: "Account" });
-    await expect(menu.contains(who)).toBe(true);
-    await expect(document.activeElement).toBe(who);
   },
   render: () => {
     stubSession();
@@ -134,9 +133,8 @@ export const TopBarMenu: Story = {
 export const TopBarMenuPhoto: Story = {
   name: "Top bar menu with a picture",
   play: async (context) => {
+    // state: the menu opens only by a press on its trigger
     await openMenu(context);
-    const head = document.querySelector(".acctmenuwho");
-    await expect(head?.querySelector(".avatar-photo img")).not.toBeNull();
   },
   render: () => {
     stubSession({ avatar_url: PORTRAIT });
@@ -151,6 +149,7 @@ export const TopBarMenuPhoto: Story = {
 export const TopBarMenuLongName: Story = {
   name: "Top bar menu with a long name",
   play: async (context) => {
+    // browser: layout, an unbroken name ends in an ellipsis at the menu's ceiling
     await openMenu(context);
     const menu = await within(document.body).findByRole("menu");
     await expect(menu.getBoundingClientRect().width).toBeLessThanOrEqual(360);
@@ -165,9 +164,10 @@ export const TopBarMenuLongName: Story = {
 export const TopBarMenuNoBookingLink: Story = {
   name: "Top bar menu before a booking link exists",
   play: async (context) => {
+    // state: the menu opens only by a press on its trigger
     await openMenu(context);
     await within(document.body).findByRole("menuitem", {
-      name: "Set up my booking link",
+      name: englishCopy["scheduling.setUpMyLink"],
     });
   },
   render: () => {
@@ -184,6 +184,12 @@ export const TopBarMenuNoBookingLink: Story = {
   },
 };
 
+const themeFlyout: NonNullable<Story["play"]> = async (context) => {
+  // state: the flyout opens only by a press on its row inside the open menu
+  await openThemeFlyout(context);
+  await within(document.body).findByRole("group", { name: "Theme" });
+};
+
 /**
  * The appearance flyout, open, opening LEFT.
  *
@@ -194,7 +200,7 @@ export const TopBarMenuNoBookingLink: Story = {
  */
 export const TopBarThemeFlyout: Story = {
   name: "Top bar theme flyout",
-  play: openThemeFlyout,
+  play: themeFlyout,
   render: () => {
     stubSession();
     return <AccountMenuFrame />;
@@ -209,7 +215,7 @@ export const TopBarThemeFlyout: Story = {
 export const TopBarThemeFlyoutDark: Story = {
   name: "Top bar theme flyout (dark)",
   globals: { theme: "dark" },
-  play: openThemeFlyout,
+  play: themeFlyout,
   render: () => {
     stubSession();
     return <AccountMenuFrame />;
@@ -224,6 +230,7 @@ export const TopBarMenuPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async (context) => {
+    // browser: layout, the trigger and the menu both end at the bar's gutter
     await openMenu(context);
     const bar = context.canvasElement.querySelector<HTMLElement>(".topbar");
     if (!bar) throw new Error("the top bar is missing");

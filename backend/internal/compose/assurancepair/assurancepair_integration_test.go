@@ -44,7 +44,7 @@ type pairEnv struct {
 func (e *pairEnv) run(t *testing.T) {
 	t.Helper()
 	store := assurance.NewStore(compose.InstallationDB(e.Pool))
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), "system:assurance")
+	ctx := principal.SystemActing(context.Background(), "system:assurance")
 	if _, err := compose.AssuranceScanner(e.Pool, store).Scan(ctx, clocktest.Now(t)); err != nil {
 		t.Fatalf("the check: %v", err)
 	}
@@ -87,7 +87,7 @@ func (e *pairEnv) seedDeal(t *testing.T, owner *pgx.Conn, name string, closeInDa
 // pairFinding is the stored finding for the pair, whatever its status.
 func (e *pairEnv) pairFinding(t *testing.T) (id ids.UUID, status string, found bool) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `SELECT id, status FROM assurance_exception WHERE type = $1`,
 			assurance.TypeDuplicateMotion).Scan(&id, &status)
 	})
@@ -279,7 +279,7 @@ func TestAReaderWithoutTheOtherDealIsNotNamedIt(t *testing.T) {
 	e.run(t)
 	read := func(reader context.Context) assurance.Exception {
 		var pair assurance.Exception
-		if err := database.WithWorkspaceTx(reader, e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 			var found []assurance.Exception
 			err := tx.QueryRow(reader, `SELECT id, type, subject_kind, subject_id, observed FROM assurance_exception WHERE type = $1`,
 				assurance.TypeDuplicateMotion).Scan(&pair.ID, &pair.Type, &pair.SubjectKind, &pair.SubjectID, &pair.Observed)
@@ -320,7 +320,7 @@ func (e *pairEnv) rescan(t *testing.T, deal ids.UUID) {
 	execSeed(t, integration.OwnerConn(t), `INSERT INTO assurance_input_change (subject_kind, subject_id, generation)
 		VALUES ('deal', $1, 1) ON CONFLICT (subject_kind, subject_id) DO UPDATE SET generation = assurance_input_change.generation + 1`, deal)
 	store := assurance.NewStore(compose.InstallationDB(e.Pool))
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), "system:assurance")
+	ctx := principal.SystemActing(context.Background(), "system:assurance")
 	if _, err := compose.AssuranceScanner(e.Pool, store).ScanDeal(ctx, clocktest.Now(t), deal); err != nil {
 		t.Fatalf("the pass over one deal: %v", err)
 	}
@@ -442,7 +442,7 @@ func TestSeparateNeedsAuthorityOverBothDeals(t *testing.T) {
 		t.Fatalf("status = %q after the refused answer, want open", status)
 	}
 	var answerable map[ids.UUID]bool
-	if err := database.WithWorkspaceTx(reader, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
 		var found assurance.Exception
 		if err := tx.QueryRow(reader, `SELECT id, type, subject_kind, subject_id, observed FROM assurance_exception WHERE type = $1`,
 			assurance.TypeDuplicateMotion).Scan(&found.ID, &found.Type, &found.SubjectKind, &found.SubjectID, &found.Observed); err != nil {

@@ -73,7 +73,7 @@ func TestPreferenceCenterOptOutBlocksAgentSend(t *testing.T) {
 	// app_user identity cannot stage at all, because sending is a human act).
 	// A seatless agent could never have staged in production; it only reached
 	// delivery here while a double stood in for the machinery that asks.
-	agentCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	agentCtx := context.Background()
 	agentCtx = principal.WithCorrelationID(agentCtx, ids.NewV7())
 	agentCtx = principal.WithActor(agentCtx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:optout-probe", UserID: e.Rep1,
@@ -101,7 +101,7 @@ func TestPreferenceCenterOptOutBlocksAgentSend(t *testing.T) {
 
 	// The buyer one-click unsubscribes through the PUBLIC preference surface,
 	// exactly as the anonymous middleware binds it (system principal).
-	publicCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	publicCtx := context.Background()
 	publicCtx = principal.WithCorrelationID(publicCtx, ids.NewV7())
 	publicCtx = principal.WithActor(publicCtx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:public_preferences",
@@ -122,7 +122,7 @@ func TestPreferenceCenterOptOutBlocksAgentSend(t *testing.T) {
 func seedReplyAnchor(t *testing.T, e *integration.Env) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 			VALUES ($1,
@@ -138,7 +138,7 @@ func seedReplyAnchor(t *testing.T, e *integration.Env) ids.UUID {
 // consent gate can resolve a recipient address to the subject.
 func addContactEmail(t *testing.T, e *integration.Env, contactID ids.UUID, email string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO contact_email (contact_id, email, email_type, is_primary, source, captured_by)
 			VALUES ($1, $2, 'work', true, 'manual', 'human:x')`,

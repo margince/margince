@@ -36,6 +36,9 @@ func setLeadContactFields(p *storekit.Patch, current crmcontracts.Lead, in Updat
 		}
 		p.Set(leadPhoneColumn, current.Phone, parsed.String())
 	}
+	if err := patchSalutation(p, current.Salutation, in.Salutation); err != nil {
+		return err
+	}
 	if in.Title != nil {
 		p.Set("title", current.Title, *in.Title)
 	}

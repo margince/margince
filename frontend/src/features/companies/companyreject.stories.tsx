@@ -89,6 +89,7 @@ export const WithoutBothGrants: Story = {
 export const Confirming: Story = {
   render: () => inMenu(COMPANY, CAN_REJECT),
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens from the Reject item, which no prop presses
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await body.findByTestId("reject-company"));
     await body.findByRole("dialog");

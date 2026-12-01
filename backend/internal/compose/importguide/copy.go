@@ -27,7 +27,12 @@ const legacyCompanyNameHeader = "Firmenname"
 
 // Columns is the guide of every core import target, keyed by target or by
 // "object.target" where one object's column means something else.
-var Columns = withLabels(withActivityColumns(map[string]Column{
+var Columns = withLabels(withProjectColumns(withActivityColumns(map[string]Column{
+	"salutation": {Description: langcopy.Phrase{
+		En: "An explicit salutation: mr, ms or none. Leave blank when unknown.",
+		De: "Eine ausdrücklich gewählte Anrede: mr, ms oder none. Leer lassen, wenn unbekannt.",
+		Vi: "Cách xưng hô được chọn rõ ràng: mr, ms hoặc none. Để trống nếu chưa biết.",
+	}, Example: same("mr")},
 	"ref": {Description: langcopy.Phrase{
 		En: "Your own key for this row: the ID from your old CRM, or any text you choose. Upload again with the same ref and source name, and Margince updates the record instead of making a second one. Other files use it to link to this row.",
 		De: "Dein eigener Schlüssel für diese Zeile: die ID aus deinem alten CRM oder ein beliebiger Text. Lädst du mit derselben Ref und demselben Quellnamen erneut hoch, aktualisiert Margince den Datensatz, statt einen zweiten zu erstellen. Andere Dateien verknüpfen über diesen Wert mit dieser Zeile.",
@@ -241,9 +246,9 @@ var Columns = withLabels(withActivityColumns(map[string]Column{
 	"lost_reason": {Description: langcopy.Phrase{
 		En: "Why a lost deal was lost. Needed when the stage is lost; written only when the row creates the deal.",
 		De: "Warum ein verlorener Deal verloren ging. Nötig, wenn die Phase verloren ist. Wird nur geschrieben, wenn die Zeile den Deal erstellt.",
-		Vi: "Lý do deal bị thua. Bắt buộc khi giai đoạn là thua; chỉ được ghi khi dòng tạo deal mới.",
+		Vi: "Lý do deal thua. Bắt buộc khi giai đoạn là thua; chỉ được ghi khi dòng tạo deal mới.",
 	}, Example: langcopy.Phrase{En: "Chose a cheaper supplier", De: "Günstigeren Anbieter gewählt", Vi: "Chọn nhà cung cấp rẻ hơn"}},
-}))
+})))
 
 // Custom is the guide of a custom field, by its type. A picklist's
 // example is replaced by its first option where the caller may read them.
@@ -345,7 +350,7 @@ var Template = struct {
 	Pipelines: langcopy.Phrase{
 		En: "Pipelines and stages (a deal names its pipeline and stage as written here)",
 		De: "Pipelines und Phasen (ein Deal nennt Pipeline und Phase so, wie sie hier stehen)",
-		Vi: "Quy trình và giai đoạn (giao dịch ghi tên quy trình và giai đoạn đúng như ở đây)",
+		Vi: "Pipeline và giai đoạn (deal ghi tên pipeline và giai đoạn đúng như ở đây)",
 	},
 	SizeLimit: langcopy.Phrase{
 		En: "Largest upload: %d MB.",

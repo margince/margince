@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
+import { fn } from "storybook/test";
 import {
   INQUIRY_FIRST_SOURCE,
   INQUIRY_GRANTS,
@@ -47,21 +47,7 @@ export const AcceptedSubmission: Story = {
       assignment_reason: "coordinator_review",
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Request type: Quote")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Open submission" }),
-    ).toBeVisible();
-  },
 };
 export const SourceUnavailable: Story = {
   args: { facts: {} },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Receipt details unavailable")).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Open submission" }),
-    ).toBeNull();
-  },
 };

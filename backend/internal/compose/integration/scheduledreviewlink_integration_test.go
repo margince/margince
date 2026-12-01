@@ -103,6 +103,7 @@ func TestAnOrdinaryScheduledMessageNamesNoReview(t *testing.T) {
 	}
 
 	// Then an ordinary message the engine allows, scheduled rather than sent.
+	c.stakeADeal(t)
 	if status := c.Call(t, "POST", "/v1/activities/"+c.activityID+"/send-email", AnyMap{
 		"subject": "Re: Inbound question", "body": "answer",
 		"to":              []string{"subject@consent.test"},

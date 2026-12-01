@@ -151,5 +151,79 @@ run("supplement", sboms, True)
 assert len([item for item in json.loads(s30.read_text())["@graph"] if item.get("type") == "expandedlicensing_ListedLicense"]) == 1
 cdx.write_text(json.dumps({"components": []}))
 assert "omitted copied file" in run("supplement", sboms, False)
+
+for name in (f"/src/.tmp/sbom-src/{path}", f"/{path}", path):
+    cdx.write_text(json.dumps({"components": [
+        {"type": "file", "name": name},
+        {"type": "library", "name": "/package/name", "licenses": [
+            {"license": {"id": "MIT", "url": "file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/LICENSE"}},
+            {"license": {"name": "Notice", "url": "https://example.test/NOTICE"}},
+            {"license": {"name": "Remote file", "url": "file://server/share/LICENSE"}},
+        ]},
+    ]}))
+    s22.write_text(json.dumps({"files": [{"fileName": path, "checksums": [{"checksumValue": "1234"}]}]}))
+    s30.write_text(json.dumps({"@graph": [
+        {"type": "software_File", "name": path, "spdxId": "urn:file:mark", "verifiedUsing": [{"hashValue": "1234"}]},
+    ]}))
+    command = ["make", "-s", "--no-print-directory", "-C", str(source),
+               "sbom-normalize", f"SBOM_DIR={sboms}", "SBOM_SRC=.tmp/sbom-src"]
+    subprocess.run(command, check=True)
+    components = json.loads(cdx.read_text())["components"]
+    assert components[0]["name"] == path, components
+    assert components[1]["name"] == "/package/name", components
+    assert [item["license"]["url"] for item in components[1]["licenses"]] == [
+        "https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#LICENSE", "https://example.test/NOTICE", "file://server/share/LICENSE",
+    ]
+    first = [item.read_bytes() for item in (cdx, s22, s30)]
+    subprocess.run(command, check=True)
+    assert first == [item.read_bytes() for item in (cdx, s22, s30)]
+    run("supplement", sboms, True)
+    run("parity", sboms, True)
+
+zero = "0" * 40
+root, folder, kept, missing = "SPDXRef-Root", "SPDXRef-Folder", "SPDXRef-Kept", "SPDXRef-Missing"
+s22.write_text(json.dumps({
+    "files": [
+        {"SPDXID": root, "fileName": "", "checksums": [{"checksumValue": zero}]},
+        {"SPDXID": folder, "fileName": "vendor", "checksums": [{"checksumValue": zero}]},
+        {"SPDXID": kept, "fileName": path, "checksums": [{"checksumValue": "1234"}]},
+    ],
+    "relationships": [
+        {"spdxElementId": root, "relatedSpdxElement": kept},
+        {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": folder},
+        {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": kept},
+        {"spdxElementId": "SPDXRef-DOCUMENT", "relatedSpdxElement": missing},
+    ],
+    "hasExtractedLicensingInfos": [{"seeAlsos": ["file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/NOTICE"]}],
+}))
+s30.write_text(json.dumps({"@graph": [
+    {"type": "software_File", "spdxId": root, "name": "", "verifiedUsing": [{"hashValue": zero}]},
+    {"type": "software_File", "spdxId": folder, "name": "vendor", "verifiedUsing": [{"hashValue": zero}]},
+    {"type": "software_File", "spdxId": kept, "name": path, "verifiedUsing": [{"hashValue": "1234"}]},
+    {"type": "software_Sbom", "spdxId": "sbom", "element": [root, folder, kept, missing, "from-root", "to-folder", "mixed", "unknown", "empty"]},
+    {"type": "Relationship", "spdxId": "from-root", "from": root, "to": [kept]},
+    {"type": "Relationship", "spdxId": "to-folder", "from": "sbom", "to": [folder]},
+    {"type": "Relationship", "spdxId": "mixed", "from": "sbom", "to": [root, kept, missing]},
+    {"type": "Relationship", "spdxId": "unknown", "from": "sbom", "to": [missing]},
+    {"type": "Relationship", "spdxId": "empty", "from": "sbom", "to": []},
+    {"type": "expandedlicensing_CustomLicense", "expandedlicensing_seeAlso": ["file://$GOPATH/pkg/mod/example.test/dependency@v1.2.3/NOTICE"]},
+]}))
+subprocess.run(command, check=True)
+doc = json.loads(s22.read_text())
+assert [item["SPDXID"] for item in doc["files"]] == [kept]
+assert [item["relatedSpdxElement"] for item in doc["relationships"]] == [kept, missing]
+assert doc["hasExtractedLicensingInfos"][0]["seeAlsos"] == ["https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#NOTICE"]
+graph = json.loads(s30.read_text())["@graph"]
+assert [item["spdxId"] for item in graph if item["type"] == "software_File"] == [kept]
+assert next(item["element"] for item in graph if item["type"] == "software_Sbom") == [kept, missing, "mixed", "unknown", "empty"]
+assert {item["spdxId"]: item["to"] for item in graph if item["type"] == "Relationship"} == {
+    "mixed": [kept, missing], "unknown": [missing], "empty": [],
+}
+assert next(item["expandedlicensing_seeAlso"] for item in graph if item["type"] == "expandedlicensing_CustomLicense") == [
+    "https://proxy.golang.org/example.test/dependency/@v/v1.2.3.zip#NOTICE",
+]
+first = [item.read_bytes() for item in (cdx, s22, s30)]
+subprocess.run(command, check=True)
+assert first == [item.read_bytes() for item in (cdx, s22, s30)]
 print(f"OK: third-party provenance and SBOM licence checks pass {count} cases")
 PY

@@ -138,6 +138,24 @@ func TestAdvanceProjectPhaseWritesHistoryAndTheFirstClassEvent(t *testing.T) {
 	e := Setup(t)
 	company := e.SeedCompany(t, "BAER Pharma", nil)
 	p := seedProject(e.Admin(), t, e, "ERP replacement", company, nil)
+	// The project row lands under the key-retry savepoint, so its xmin names a
+	// subtransaction. The birth history row is written at the top level.
+	var rowXact, auditXact, eventXact string
+	if err := e.Pool.QueryRow(context.Background(), `
+		SELECT h.xmin::text, a.xmin::text, o.xmin::text
+		  FROM project_phase_history h
+		  JOIN audit_log a ON a.id = h.audit_log_id AND a.entity_type = 'project' AND a.entity_id = h.project_id
+		   AND a.action = 'create'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE h.project_id = $1 AND h.from_phase IS NULL AND o.envelope->>'type' = 'project.created'
+		   AND o.envelope #>> '{entity,id}' = h.project_id::text`,
+		p.ID).Scan(&rowXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the new project with its audit row: %v", err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the project's birth, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
 
 	moved, err := e.Projects.AdvanceProjectPhase(e.Admin(), p.ID, projects.AdvanceProjectPhaseInput{ToPhase: "delivering"})
 	if err != nil {

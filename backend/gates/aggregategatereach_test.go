@@ -27,10 +27,8 @@ package gates
 // satisfied on `merge_group`.
 //
 // WHAT THIS DOES NOT CATCH, deliberately: whether a reachable job is CORRECTLY
-// scoped there. Judging that means evaluating GitHub's expression language
-// against a synthetic event payload, which is a second implementation of the
-// thing under test. The failure this guards is total (nothing merges); the one it
-// does not is a design question a reviewer can see.
+// scoped there. The condition is read from its event atoms alone
+// (eventcondition_test.go); the rest stays a design question a reviewer can see.
 
 import (
 	"maps"
@@ -51,25 +49,16 @@ const (
 	aggregateJob      = "ci"
 )
 
-// prOnlyGuard is the conjunct that makes a job unreachable on the queue.
-// mergeGroupEscape is what makes such a condition reachable again — either an
-// explicit `merge_group` alternative, or the negated spelling
-// (`event_name != 'pull_request'`) that every correctly-written lane here uses.
-const (
-	prOnlyGuard      = "github.event_name == 'pull_request'"
-	mergeGroupEscape = "merge_group"
-	negatedGuard     = "github.event_name != 'pull_request'"
-)
-
 type aggregateJobs struct {
 	Jobs map[string]struct {
+		Name  string   `yaml:"name"`
 		Needs []string `yaml:"needs"`
 		If    string   `yaml:"if"`
 	} `yaml:"jobs"`
 }
 
-func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
-	t.Parallel()
+func readAggregateJobs(t *testing.T) aggregateJobs {
+	t.Helper()
 	raw, err := gatekit.ReadFile(aggregateWorkflow) // #nosec G304 -- a fixed repo-relative path
 	if err != nil {
 		t.Fatalf("reading %s: %v", aggregateWorkflow, err)
@@ -78,6 +67,12 @@ func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
 	if err := unmarshalYAML(raw, &wf); err != nil {
 		t.Fatalf("%s: %v", aggregateWorkflow, err)
 	}
+	return wf
+}
+
+func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
+	t.Parallel()
+	wf := readAggregateJobs(t)
 
 	agg, ok := wf.Jobs[aggregateJob]
 	if !ok {
@@ -98,18 +93,19 @@ func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
 				aggregateJob, name, filepath.Base(aggregateWorkflow))
 			continue
 		}
-		cond := normalizeCondition(job.If)
-		if !strings.Contains(cond, prOnlyGuard) {
+		onQueue, err := mergeQueue.on(job.If)
+		if err != nil {
+			t.Errorf("job %q: %v", name, err)
 			continue
 		}
-		if strings.Contains(cond, mergeGroupEscape) || strings.Contains(cond, negatedGuard) {
+		if onQueue != never {
 			continue
 		}
-		t.Errorf("job %q requires %s with no merge_group alternative, so it is SKIPPED on the queue — "+
+		t.Errorf("job %q's if: %q rules out merge_group, so it is SKIPPED on the queue — "+
 			"and %q refuses a skip there, which stops every merge. Either admit merge_group "+
 			"(`github.event_name != 'pull_request' || ...`, as the other lanes do, taking any PR-only "+
 			"payload field from the merge_group event instead), or drop the job from %q's needs.",
-			name, prOnlyGuard, aggregateJob, aggregateJob)
+			name, normalizeCondition(job.If), aggregateJob, aggregateJob)
 	}
 
 	// The aggregate itself must not be conditioned away: a skipped aggregate is a
@@ -125,6 +121,62 @@ func TestEveryAggregatedJobCanRunOnTheMergeQueue(t *testing.T) {
 	if !slices.ContainsFunc(agg.Needs, func(n string) bool { return wf.Jobs[n].If != "" }) {
 		t.Errorf("no job in %q's needs carries an `if:` — the decode has stopped seeing conditions, "+
 			"so this gate was about to pass without judging anything", aggregateJob)
+	}
+}
+
+// An advisory job reports on a pull request. The queue's entry is a tree its
+// own run already reported on, so a run there is a runner spent for nothing.
+func TestEveryAdvisoryJobSkipsTheMergeQueue(t *testing.T) {
+	t.Parallel()
+	wf := readAggregateJobs(t)
+	judged := 0
+	for _, name := range slices.Sorted(maps.Keys(wf.Jobs)) {
+		job := wf.Jobs[name]
+		cond := normalizeCondition(job.If)
+		if !strings.Contains(job.Name, "(advisory)") || cond == "false" {
+			continue
+		}
+		judged++
+		if slices.Contains(wf.Jobs[aggregateJob].Needs, name) {
+			t.Errorf("job %q is named advisory and %q needs it; drop one of the two", name, aggregateJob)
+		}
+		onQueue, err := mergeQueue.on(cond)
+		switch {
+		case err != nil:
+			t.Errorf("advisory job %q: %v", name, err)
+		case onQueue != never:
+			t.Errorf("advisory job %q can run on merge_group (if: %q); "+
+				"require github.event_name == 'pull_request' as a conjunct", name, cond)
+		}
+	}
+	if judged == 0 {
+		t.Errorf("no job in %s is named (advisory) and runs; the scan stopped matching", filepath.Base(aggregateWorkflow))
+	}
+}
+
+// A draft pull request runs no job but the aggregate, so a push to a draft
+// costs no runner the author did not ask for.
+func TestEveryJobSkipsADraftPullRequest(t *testing.T) {
+	t.Parallel()
+	wf := readAggregateJobs(t)
+	judged := 0
+	for _, name := range slices.Sorted(maps.Keys(wf.Jobs)) {
+		cond := normalizeCondition(wf.Jobs[name].If)
+		if name == aggregateJob || cond == "false" {
+			continue
+		}
+		judged++
+		onDraft, err := draftPullRequest.on(cond)
+		switch {
+		case err != nil:
+			t.Errorf("job %q: %v", name, err)
+		case onDraft != never:
+			t.Errorf("job %q can run on a draft pull request (if: %q); "+
+				"add %s as a conjunct", name, cond, draftGuard)
+		}
+	}
+	if judged == 0 {
+		t.Errorf("no job in %s was judged; the decode stopped seeing jobs", filepath.Base(aggregateWorkflow))
 	}
 }
 

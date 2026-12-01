@@ -295,11 +295,12 @@ func (s *Store) FinishRun(
 
 // noInputCheckYet answers before the first nightly input check. A bare
 // not-found would read as a check hidden from the caller, not one never run.
-// It is still ErrNotFound, so a caller asking "is there a run" reads it alike.
+// It is still ErrNotFound, so a caller asking "is there a run" reads it alike,
+// and nothing yet, so a caller that prefers it hears 204.
 type noInputCheckYet struct{ problem *httperr.DetailedError }
 
 func (e noInputCheckYet) Error() string   { return e.problem.Error() }
-func (e noInputCheckYet) Unwrap() []error { return []error{e.problem, apperrors.ErrNotFound} }
+func (e noInputCheckYet) Unwrap() []error { return []error{e.problem, apperrors.ErrNothingYet} }
 
 func noInputCheckYetError() error {
 	return noInputCheckYet{problem: &httperr.DetailedError{
@@ -316,7 +317,7 @@ func (s *Store) LatestRun(ctx context.Context) (Run, error) {
 		return Run{}, err
 	}
 	var out Run
-	err := database.WithWorkspaceTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			SELECT id, as_of, eligible_deals, eligible_signals, status, readiness,
 			       eligible_deal_owners, eligible_signal_owners
@@ -367,7 +368,7 @@ func (s *Store) InTx(ctx context.Context, fn func(context.Context, pgx.Tx) error
 	if err := auth.Require(ctx, "forecast", principal.ActionRead); err != nil {
 		return err
 	}
-	return database.WithWorkspaceTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
+	return database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		return fn(ctx, tx)
 	})
 }
@@ -401,7 +402,7 @@ func (s *Store) CoverageFor(ctx context.Context, runID ids.UUID) ([]SourceCovera
 		return nil, err
 	}
 	var out []SourceCoverage
-	err := database.WithWorkspaceTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT source, state, checked_through
 			FROM assurance_source_coverage

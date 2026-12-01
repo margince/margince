@@ -12,7 +12,7 @@ const KindEmployerChange = "employer_change"
 // EmployerChange is that question. OwnerID decides it. FromRelationshipID is
 // the current primary employment when it was asked; accepting ends it and
 // makes ToCompanyID current. Domain or Signature is the evidence a human
-// judges, and ObservedOn is the day of the mail that carried it.
+// judges, and ObservedOn is the installation's day of the mail that carried it.
 type EmployerChange struct {
 	ContactID          ids.UUID `json:"contact_id"`
 	OwnerID            ids.UUID `json:"owner_id"`

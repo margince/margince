@@ -81,19 +81,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
           REPOSITORY: ${{ github.repository }}
-          AUTHOR_NAME: lars
+          AUTHOR_NAMES: lars Lars
           STAFF_COMMITS: >-
             ca5aa62cc8106c909ffd6273a779b1d950ddc2c0
             18a756cac1f654e6849af2db277482d6f877200f
             8505fb8c32c9f752013d61ebb10a7de047e4d556
             62da4143f3facd9d9c1f7050544b77a443744937
+            807e3d69f47596a849de10eaec43a8191f370950
         run: |
           set -euo pipefail
           unlinked=$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/commits" \
-            --jq '.[] | select(.author.login == null and .commit.author.name == env.AUTHOR_NAME) | .sha')
+            --jq '.[] | select(.author.login == null and (.commit.author.name | IN(env.AUTHOR_NAMES | split(" ")[]))) | .sha')
           unlisted=$(grep -vxF -f <(tr ' ' '\n' <<<"$STAFF_COMMITS") <<<"$unlinked" || true)
-          if [ -n "$unlinked" ] && [ -z "$unlisted" ]; then
-            echo "names=,$AUTHOR_NAME" >> "$GITHUB_OUTPUT"
+          # The action matches one name list against linked logins too, so a
+          # stranger whose login spells a staff name must not ride on the entry.
+          clash=$(gh api --paginate "repos/$REPOSITORY/pulls/$PR_NUMBER/commits" \
+            --jq '.[] | select(.author.login != null and (.author.login | ascii_downcase | IN(env.AUTHOR_NAMES | ascii_downcase | split(" ")[]))) | .sha')
+          if [ -n "$unlinked" ] && [ -z "$unlisted" ] && [ -z "$clash" ]; then
+            echo "names=,${AUTHOR_NAMES// /,}" >> "$GITHUB_OUTPUT"
           fi
       # The link a contributor reads is the commit that last changed CLA.md, never
       # `main`: an acceptance covers the text it was shown, and main moves.

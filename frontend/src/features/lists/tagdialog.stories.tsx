@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -56,13 +57,14 @@ export const Edit: Story = {
 export const NameTaken: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a name the reader types and sends.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.type(
       await page.findByRole("textbox", { name: "Name" }),
       "Churn Risk",
     );
     await userEvent.click(page.getByRole("button", { name: "Add" }));
-    const taken = await page.findByText("A tag with this name already exists.");
+    const taken = await page.findByText(englishCopy["tags.nameTaken"]);
     await waitFor(() => expect(taken).toBeVisible());
   },
 };
@@ -71,6 +73,7 @@ export const NameTaken: Story = {
 export const NameRequired: Story = {
   render: () => <Dialog />,
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a press of Add on an empty name.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByRole("button", { name: "Add" }));
     const required = await page.findByText("Name is required.");

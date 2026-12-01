@@ -24,7 +24,7 @@ func TestEveryServedVerbHasItsToolChecksRow(t *testing.T) {
 		t.Fatalf("the embedded toolchecks folder does not read: %v", err)
 	}
 	served := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		switch {
 		case spec.Unlisted:
 		case len(spec.Actions) == 0:

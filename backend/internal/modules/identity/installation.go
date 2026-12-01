@@ -3,12 +3,11 @@
 
 package identity
 
-// One installation serves one company (ADR-0061). The workspace
-// row remains the internal singleton boundary: this file owns its
-// boot-time creation from deployment configuration and its resolution for
-// every request. The invariant is enforced here, at boot and at lookup —
-// deliberately NOT as a schema constraint, so cross-tenant RLS tests keep
-// proving isolation by inserting a second workspace directly.
+// One installation serves one company for good (ADR-0061). The company is the
+// company row of installation_state. It holds one row by its
+// primary key. This file owns its creation at boot from deployment
+// configuration or at setup, and the lookup behind every request is
+// database.InstallationWorkspace.
 
 import (
 	"context"
@@ -17,6 +16,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,12 +36,7 @@ import (
 // retries until the API has bootstrapped; the MCP binary exits with this
 // as an operator error — pre-bootstrap no human exists who could have
 // granted a passport.
-var ErrNotBootstrapped = errors.New("identity: installation not bootstrapped — no active company exists")
-
-// ErrMultipleWorkspaces means the database violates the
-// single-company invariant. Never auto-resolved — an operator
-// explicitly retains one company and archives the rest (ADR-0061 §3).
-var ErrMultipleWorkspaces = errors.New("identity: more than one active workspace — the single-company invariant requires an operator-led migration")
+var ErrNotBootstrapped = database.ErrNotBootstrapped
 
 // installationLockKey serializes bootstrap across concurrently starting
 // processes (pg_advisory_xact_lock). The value is arbitrary but fixed —
@@ -103,16 +98,14 @@ func (s *Service) BootstrapInstallation(ctx context.Context, create func() (Inst
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, installationLockKey); err != nil {
 			return fmt.Errorf("identity: taking the bootstrap advisory lock: %w", err)
 		}
-		existing, err := activeWorkspaces(ctx, tx)
+		existing, found, err := database.LiveWorkspaceOn(ctx, tx)
 		if err != nil {
 			return err
 		}
 		switch {
-		case len(existing) == 1:
-			wsID = existing[0]
+		case found:
+			wsID = ids.From[ids.WorkspaceKind](existing)
 			return nil
-		case len(existing) > 1:
-			return ErrMultipleWorkspaces
 		case create == nil:
 			return ErrNotBootstrapped
 		}
@@ -127,59 +120,31 @@ func (s *Service) BootstrapInstallation(ctx context.Context, create func() (Inst
 	if err != nil {
 		return ids.WorkspaceID{}, false, nil, err
 	}
-	s.installation.Store(&wsID)
 	return wsID, created, discarded, nil
 }
 
-// InstallationWorkspace resolves the singleton company for a
-// request, cached after the first successful lookup — the resolution the
-// per-request slug used to provide. Pre-bootstrap lookups return
-// ErrNotBootstrapped (never cached: the worker polls this until the API
-// bootstraps, then binds).
+// InstallationWorkspace resolves the singleton company on every call, through
+// the one lookup the database handle owns. Nothing caches it: an archived
+// company answers ErrNotBootstrapped at once, and a replacement answers its own
+// id. The worker polls this until the API has bootstrapped.
 func (s *Service) InstallationWorkspace(ctx context.Context) (ids.WorkspaceID, error) {
-	if cached := s.installation.Load(); cached != nil {
-		return *cached, nil
-	}
-	var wsID ids.WorkspaceID
-	err := database.WithInfraTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
-		existing, err := activeWorkspaces(ctx, tx)
-		if err != nil {
-			return err
-		}
-		switch len(existing) {
-		case 0:
-			return ErrNotBootstrapped
-		case 1:
-			wsID = existing[0]
-			return nil
-		default:
-			return ErrMultipleWorkspaces
-		}
-	})
-	if err != nil {
-		return ids.WorkspaceID{}, err
-	}
-	s.installation.Store(&wsID)
-	return wsID, nil
+	return s.db.Workspace(ctx)
 }
 
-// activeWorkspaces lists un-archived workspace ids. LIMIT 3: the caller
-// only distinguishes zero, one, and too-many.
-func activeWorkspaces(ctx context.Context, tx pgx.Tx) ([]ids.WorkspaceID, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM workspace WHERE archived_at IS NULL LIMIT 3`)
+// liveCompany names the installation's company for a request that holds no
+// session yet. live is false while the installation has no company or more than
+// one. The public-path callers answer that with the neutral refusal they give an
+// unknown token. Any other failure is returned, so an outage is not read as a
+// missing company.
+func (s *Service) liveCompany(ctx context.Context) (company ids.WorkspaceID, live bool, err error) {
+	company, err = s.db.Workspace(ctx)
+	if errors.Is(err, ErrNotBootstrapped) || errors.Is(err, database.ErrNoWorkspace) {
+		return ids.WorkspaceID{}, false, nil
+	}
 	if err != nil {
-		return nil, err
+		return ids.WorkspaceID{}, false, err
 	}
-	defer rows.Close()
-	var out []ids.WorkspaceID
-	for rows.Next() {
-		var id ids.WorkspaceID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
+	return company, true, nil
 }
 
 // provisioningOrigin says which of ADR-0105's two paths created the
@@ -213,6 +178,20 @@ func (in InstallationBootstrap) underClaimedZone(ctx context.Context, tx pgx.Tx,
 	}
 	in.Timezone = zone
 	return in, nil
+}
+
+// insertCompany names the installation's company and records its facts: the
+// company id, the id stored keys use and the trial start.
+func insertCompany(ctx context.Context, tx pgx.Tx) (ids.WorkspaceID, error) {
+	var wsID ids.WorkspaceID
+	var createdAt time.Time
+	if err := tx.QueryRow(ctx, `SELECT uuidv7(), now()`).Scan(&wsID, &createdAt); err != nil {
+		return ids.WorkspaceID{}, err
+	}
+	if err := storekit.RecordInstallationTx(ctx, tx, wsID.UUID, createdAt); err != nil {
+		return ids.WorkspaceID{}, err
+	}
+	return wsID, nil
 }
 
 // createInstallation writes company + first admin + system roles +
@@ -255,8 +234,8 @@ func createInstallation(ctx context.Context, tx pgx.Tx, rbac RbacObjects, c *con
 	// The row is identity and lifecycle now, nothing else: ADR-0090 moved the
 	// installation's configuration into `setting`, and ADR-0091 retired the
 	// slug it used to carry.
-	if err := tx.QueryRow(ctx,
-		`INSERT INTO workspace DEFAULT VALUES RETURNING id`).Scan(&wsID); err != nil {
+	wsID, err = insertCompany(ctx, tx)
+	if err != nil {
 		return ids.WorkspaceID{}, err
 	}
 	// The installation's identity is written HERE, not read back off the row
@@ -308,7 +287,7 @@ func createInstallation(ctx context.Context, tx pgx.Tx, rbac RbacObjects, c *con
 		// Boot bootstrap IS the originating operation: it mints the one
 		// correlation id its seed writes (pipeline.created, …) trace to —
 		// the id the HTTP middleware would have minted per request.
-		seedCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, wsID.UUID), "system")
+		seedCtx := principal.SystemActing(ctx, "system")
 		if err := seed(seedCtx, tx); err != nil {
 			return ids.WorkspaceID{}, err
 		}

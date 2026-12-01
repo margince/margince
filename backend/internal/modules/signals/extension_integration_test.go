@@ -51,7 +51,7 @@ func newExtensionSignalFixture(t *testing.T) extensionSignalFixture {
 		}
 	})
 	ws, admin, company := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -79,7 +79,6 @@ func newExtensionSignalFixture(t *testing.T) extensionSignalFixture {
 		},
 	}})
 	actorID := "human:" + admin.String()
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: actorID, UserID: admin,

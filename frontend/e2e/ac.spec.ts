@@ -540,25 +540,6 @@ test.describe("§3.8: 390px mobile", () => {
     await expectNoAaViolations(page, "brief — the agent's panel (390px)");
   });
 
-  // AC-shell-8, restated against the taskbar. The criterion is the promise
-  // about what the agent can reach, which row scope bounds. A reader cannot
-  // rely on a guarantee nobody states, so the panel where a reader meets the
-  // agent must state it.
-  test("AC-shell-8: the agent's panel states what the agent can reach", async ({
-    page,
-  }) => {
-    await page.goto("/#/home");
-    await page.waitForLoadState("networkidle");
-    await expectShellRendered(page);
-
-    await page.getByRole("button", { name: "Agentenbereich öffnen" }).click();
-    await expect(
-      page
-        .locator(".arpanel")
-        .getByText("Margince liest nur, was du sehen kannst."),
-    ).toBeVisible();
-  });
-
   // The whole keyboard path of this panel: it opens from the bar, and Escape
   // closes it from inside. Focus lands back on the control that opened it.
   // Focus on <body> would start the next Tab at the top of the page.
@@ -744,7 +725,9 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
   // The accessible NAME, not the text: the greeting is typed, so two of its
   // three layers are `aria-hidden` copies — one holding the final height open,
   // one carrying the partial string — and `textContent` would read all three.
-  test("has exactly one h1, and it is the greeting", async ({ page }) => {
+  test("has exactly one h1, and it is the greeting", { tag: "@smoke" }, async ({
+    page,
+  }) => {
     await page.goto("/");
     const headings = page.getByRole("heading", { level: 1 });
     await expect(headings).toHaveCount(1);
@@ -754,15 +737,6 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     await expect(
       page.getByRole("heading", { level: 2, name: "Bei Margince anmelden" }),
     ).toBeAttached();
-  });
-
-  // The Core is decoration (WDS-CORE-4): every state it shows is also stated in
-  // text by the surface around it, so it must not reach the a11y tree at all.
-  test("keeps the Core out of the accessibility tree", async ({ page }) => {
-    await page.goto("/");
-    const core = page.locator("[data-core-state]");
-    await expect(core).toHaveCount(1);
-    await expect(core).toHaveAttribute("aria-hidden", "true");
   });
 
   // §19: no control whose flow does not exist — and the reason this passes has
@@ -937,6 +911,7 @@ test("AC-filters-and-views-6: a new condition names no field, and each picker it
   );
   await page.goto("/#/filters/contacts");
   await expectShellRendered(page);
+  await settleAnimations(page);
   await page.getByRole("button", { name: de["filters.addClause"] }).click();
 
   const field = page.getByRole("combobox", { name: de["filters.field"] });

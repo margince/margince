@@ -39,7 +39,7 @@ func (e *revocationEnv) enrolMember(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.ConfirmTOTP(ctx, code, hashToken(before)); err != nil {
+	if _, err := e.svc.ConfirmTOTP(ctx, memberPassword, code, hashToken(before)); err != nil {
 		t.Fatalf("confirm: %v", err)
 	}
 	return before
@@ -56,6 +56,26 @@ func TestAnAdminRemovesALockedOutMembersFactorAndTheirPasswordSignsThemIn(t *tes
 	if err := e.svc.RemoveMemberMFA(e.wsCtx(e.admin), e.admin, e.member.UserID); err != nil {
 		t.Fatalf("RemoveMemberMFA: %v", err)
 	}
+	// The factor row is gone, so the session the removal ended is the row that
+	// must share the audit row's and the event's transaction.
+	var capturedBy, sessionXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT a.actor_id, s.xmin::text, a.xmin::text, o.xmin::text
+		  FROM audit_log a
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		  JOIN session s ON s.user_id = a.entity_id AND s.token_hash = $2
+		 WHERE a.action = 'mfa_removed' AND a.entity_id = $1
+		   AND o.envelope->>'type' = 'user.mfa_removed' AND o.envelope #>> '{entity,id}' = a.entity_id::text`,
+		e.member.UserID, hashToken(session)).Scan(&capturedBy, &sessionXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("mfa_removed audit row with its event and ended session: %v", err)
+	}
+	if capturedBy != "human:"+e.admin.UserID.String() {
+		t.Errorf("the removal is audited as %q, want the admin", capturedBy)
+	}
+	if auditXact != sessionXact || eventXact != sessionXact {
+		t.Errorf("the ended session, audit and event were written by transactions %s, %s and %s; they must be one",
+			sessionXact, auditXact, eventXact)
+	}
 
 	if status := statusOf(t, e); status.Enrolled || status.RecoveryCodesLeft != 0 {
 		t.Errorf("after removal the member still holds %+v", status)
@@ -67,15 +87,6 @@ func TestAnAdminRemovesALockedOutMembersFactorAndTheirPasswordSignsThemIn(t *tes
 		t.Errorf("the password alone does not sign the member in after removal: %v", err)
 	}
 
-	var capturedBy string
-	if err := e.owner.QueryRow(context.Background(),
-		`SELECT actor_id FROM audit_log WHERE action = 'mfa_removed' AND entity_id = $1`,
-		e.member.UserID).Scan(&capturedBy); err != nil {
-		t.Fatalf("mfa_removed audit row: %v", err)
-	}
-	if capturedBy != "human:"+e.admin.UserID.String() {
-		t.Errorf("the removal is audited as %q, want the admin", capturedBy)
-	}
 	envs := e.identityEvents(t, "user.mfa_removed", e.member.UserID.UUID)
 	if len(envs) != 1 {
 		t.Fatalf("user.mfa_removed staged %d times, want once", len(envs))

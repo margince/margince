@@ -122,12 +122,11 @@ func survivorOf(env events.Envelope) (ids.UUID, bool) {
 	return survivor, true
 }
 
-// systemContext binds the workspace and the system principal this pass writes
+// systemContext binds the system principal this pass writes
 // under. The fill is not a human's edit and must not be recorded as one, and
 // the correlation id carries through so the fill traces back to the event
 // that caused it.
 func (g *ContactAutoEnrich) systemContext(ctx context.Context, env events.Envelope, ws ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithCorrelationID(ctx, env.Trace.CorrelationID)
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: autoEnrichActor,
@@ -139,7 +138,7 @@ func (g *ContactAutoEnrich) systemContext(ctx context.Context, env events.Envelo
 // published, and fill the contact from the one entry that is unmistakably
 // them.
 func (g *ContactAutoEnrich) enrich(ctx context.Context, contactID ids.ContactID) error {
-	return database.WithWorkspaceTx(ctx, g.pool, func(tx pgx.Tx) error {
+	return database.WithTx(ctx, g.pool, func(tx pgx.Tx) error {
 		companyID, ok, err := g.employerOf(ctx, tx, contactID)
 		if err != nil || !ok {
 			// No employer means nothing to match against. That is the common

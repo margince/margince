@@ -40,7 +40,7 @@ func storedDraft(t *testing.T, e *integration.Env, blob blobstore.Store) migrati
 		t.Fatalf("storing the source: %v", err)
 	}
 	draft, err := runs.CreateDraftRun(ctx, migration.CreateDraftRunInput{
-		SourceRef: key, Source: importSourceProvenance, FileName: "leads.csv", Profile: []byte(`{"files":[]}`),
+		SourceRef: key, FileName: "leads.csv", Profile: []byte(`{"files":[]}`),
 	})
 	if err != nil {
 		t.Fatalf("CreateDraftRun: %v", err)
@@ -64,7 +64,7 @@ func leaveIdle(t *testing.T, e *integration.Env, id migration.RunID, age time.Du
 func sweepOnce(t *testing.T, e *integration.Env) {
 	t.Helper()
 	worker := &importRunSweepWorker{identity: identity.NewService(e.Pool), pool: e.Pool, log: slog.New(slog.DiscardHandler)}
-	if err := worker.Work(context.Background(), &river.Job[ImportRunSweepArgs]{JobRow: &rivertype.JobRow{Attempt: 1}}); err != nil {
+	if err := worker.Work(boundBackground(t), &river.Job[ImportRunSweepArgs]{JobRow: &rivertype.JobRow{Attempt: 1}}); err != nil {
 		t.Fatalf("one sweep pass: %v", err)
 	}
 }
@@ -80,7 +80,7 @@ func reapPastGrace(t *testing.T, e *integration.Env, blob blobstore.Store) {
 	}
 	later := func() time.Time { return dbNow.Add(2 * storedobjects.ProvisionalObjectGrace) }
 	reaper := &storedObjectReapWorker{pool: e.Pool, blob: blob, log: slog.New(slog.DiscardHandler), now: later, batch: storedObjectReapBatch}
-	if err := reaper.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := reaper.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatalf("reapWorkspace: %v", err)
 	}
 }

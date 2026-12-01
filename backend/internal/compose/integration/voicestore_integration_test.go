@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -65,6 +66,43 @@ func seedVoiceCandidate(t *testing.T, pool *pgxpool.Pool, profileID ids.UUID, pr
 		        '{"words_added":1,"sources_added":1,"sources_excluded":0,"identity_word_jaccard":1,"signature_set_jaccard":1,"avoid_rules_added":0,"avoid_rules_removed":0,"register_rules_removed":0}')`,
 		profileID, predecessor, profileVersion, classification); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// voiceWrite is what one voice mutation leaves. Its event names the profile,
+// and the audit row its trace names is filed against the row the mutation wrote.
+type voiceWrite struct {
+	event, action, auditEntity string
+}
+
+// assertVoiceWriteReadsBack reads the newest w.event on the profile and the
+// audit row its trace names. The row that audit row names must share their transaction.
+func assertVoiceWriteReadsBack(t *testing.T, db *pgxpool.Pool, profile ids.UUID, w voiceWrite) {
+	t.Helper()
+	ctx := context.Background()
+	var eventXact, auditXact, action, entityType string
+	var entityID ids.UUID
+	if err := db.QueryRow(ctx, `
+		SELECT o.xmin::text, a.xmin::text, a.action, a.entity_type, a.entity_id
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		 WHERE o.envelope->>'type' = $1 AND o.envelope #>> '{entity,id}' = $2::text
+		 ORDER BY o.seq DESC LIMIT 1`, w.event, profile).Scan(
+		&eventXact, &auditXact, &action, &entityType, &entityID); err != nil {
+		t.Fatalf("reading back the %s event on profile %s with its audit row: %v", w.event, profile, err)
+	}
+	if action != w.action || entityType != w.auditEntity {
+		t.Fatalf("the %s event names an audit row of %s on %s, want %s on %s",
+			w.event, action, entityType, w.action, w.auditEntity)
+	}
+	var rowXact string
+	if err := db.QueryRow(ctx, `SELECT xmin::text FROM `+pgx.Identifier{w.auditEntity}.Sanitize()+
+		` WHERE id = $1`, entityID).Scan(&rowXact); err != nil {
+		t.Fatalf("reading the %s row the %s audit names: %v", w.auditEntity, w.event, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			w.event, rowXact, auditXact, eventXact)
 	}
 }
 
@@ -192,6 +230,7 @@ Kurz: das Angebot steht, Freitag entscheiden wir.
 func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
+	ownerDB := SchemaPool(t)
 	voice := ai.NewVoiceStore(e.DB())
 	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, voiceRepPerms)
 
@@ -201,6 +240,7 @@ func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertVoiceWriteReadsBack(t, ownerDB, created.ID, voiceWrite{"voice.profile_created", "create", "voice_profile"})
 
 	// The fixture corpus ingests deterministically: registers tagged per
 	// kind, the transcript speaker-filtered to the owner.
@@ -210,6 +250,7 @@ func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertVoiceWriteReadsBack(t, ownerDB, created.ID, voiceWrite{"voice.corpus_changed", "create", "voice_corpus_source"})
 	call, summary, _, err := voice.IngestSource(owner, created.ID, ai.IngestSourceInput{
 		Kind: "transcript", SourceLabel: "call", SourceRef: "fixture-call",
 		Format: "vtt", SpeakerLabel: "Ada Admin", Content: voiceFixtureVTT,
@@ -319,6 +360,7 @@ func TestVoiceDerivedRebuildVersionsArtifactAndPreservesIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertVoiceWriteReadsBack(t, ownerDB, created.ID, voiceWrite{"voice.profile_updated", "update", "voice_profile"})
 	cleared, err := voice.ClearCorpus(owner, created.ID, &profile.Version)
 	if err != nil {
 		t.Fatal(err)
@@ -377,6 +419,7 @@ func TestVoiceCandidateTransitionsUseCandidateConcurrencyAndForwardRollback(t *t
 	if applied.Status != "active" || applied.ProfileVersion != 2 {
 		t.Fatalf("applied candidate = %+v", applied)
 	}
+	assertVoiceWriteReadsBack(t, ownerDB, profile.ID, voiceWrite{"voice.version_changed", "update", "voice_profile_version"})
 	active, err := voice.GetProfile(owner, profile.ID)
 	if err != nil {
 		t.Fatal(err)
@@ -408,6 +451,13 @@ func TestVoiceCandidateTransitionsUseCandidateConcurrencyAndForwardRollback(t *t
 	if rolledBack.ProfileVersion != 4 || rolledBack.Status != "active" || rolledBack.VoiceProfileMD != voiceFixtureArtifact {
 		t.Fatalf("forward rollback = %+v, want new active version 4", rolledBack)
 	}
+
+	archiver := voiceRepPerms
+	archiver.Objects = map[string]principal.ObjectGrant{"voice_profile": {Read: true, Delete: true}}
+	if _, err := voice.ArchiveProfile(e.As(e.Rep1, []ids.UUID{e.Team1}, archiver), profile.ID, nil); err != nil {
+		t.Fatalf("archiving the profile: %v", err)
+	}
+	assertVoiceWriteReadsBack(t, ownerDB, profile.ID, voiceWrite{"voice.profile_archived", "archive", "voice_profile"})
 }
 
 func TestVoiceConcurrentBuildRequestsConvergeOnOneDurableRow(t *testing.T) {
@@ -465,6 +515,7 @@ func TestVoiceConcurrentBuildRequestsConvergeOnOneDurableRow(t *testing.T) {
 	if count != 1 {
 		t.Fatalf("durable build rows = %d, want 1", count)
 	}
+	assertVoiceWriteReadsBack(t, ownerDB, profile.ID, voiceWrite{"voice.build_changed", "create", "voice_build"})
 }
 
 func TestVoiceDraftRejectionIsIdempotentAndTerminalSafe(t *testing.T) {

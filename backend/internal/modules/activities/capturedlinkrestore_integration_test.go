@@ -23,7 +23,7 @@ func TestARelistedMeetingDocumentIsAnnouncedAsRestoredNotCreated(t *testing.T) {
 	e := setupSend(t)
 	meeting := e.seedAnchor(t, "", "")
 	ctx := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(context.Background(), e.ws),
+		principal.WithActor(context.Background(),
 			principal.Principal{
 				Type: principal.PrincipalSystem, ID: "connector:gcal",
 				Permissions: principal.Permissions{
@@ -37,7 +37,7 @@ func TestARelistedMeetingDocumentIsAnnouncedAsRestoredNotCreated(t *testing.T) {
 	const doc = "https://docs.google.com/document/d/notes-1"
 	step := func(name string, run func(tx pgx.Tx) (int, error)) {
 		t.Helper()
-		if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 			n, err := run(tx)
 			if err == nil && n != 1 {
 				t.Fatalf("%s changed %d link(s), want 1", name, n)
@@ -69,5 +69,20 @@ func TestARelistedMeetingDocumentIsAnnouncedAsRestoredNotCreated(t *testing.T) {
 	want := []string{"attachment.archived", "attachment.restored"}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("the link's events are %v, want %v", got, want)
+	}
+	var linkXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT l.xmin::text, a.xmin::text, o.xmin::text
+		  FROM attachment l
+		  JOIN audit_log a ON a.entity_type = 'attachment' AND a.entity_id = l.id AND a.action = 'restore'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE l.entity_id = $1 AND o.envelope->>'type' = 'attachment.restored'
+		   AND o.envelope #>> '{entity,id}' = l.id::text`, meeting).Scan(
+		&linkXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the restore with its audit row: %v", err)
+	}
+	if auditXact != linkXact || eventXact != linkXact {
+		t.Errorf("the link, audit and event were written by transactions %s, %s and %s; they must be one",
+			linkXact, auditXact, eventXact)
 	}
 }

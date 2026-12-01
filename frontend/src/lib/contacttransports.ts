@@ -15,6 +15,19 @@ import { useProviderLabel } from "./channelproviders";
 // does: a lead verb reading `Email` on a contact who has no address names a
 // transport the record does not carry.
 
+type Activity = components["schemas"]["Activity"];
+
+// The wire has no send affordance, so this mirrors connector.IsCaptureOnlyThread.
+function captureOnly(activity: Activity): boolean {
+  const provider = activity.channel_provider;
+  const thread = activity.thread_key ?? "";
+  if (!provider) return false;
+  if (thread.startsWith(`${provider}:biz:`)) return true;
+  if (provider === "whatsapp" || provider === "zalo_oa")
+    return thread.startsWith("biz:");
+  return provider === "telegram" && /^[^:]+:biz:/.test(thread);
+}
+
 type Contact360 = components["schemas"]["Contact360"];
 // An archived contact's page holds only the row: the server refuses its 360.
 export type TransportSource = Pick<Contact360, "contact" | "activities">;
@@ -69,6 +82,7 @@ export function transportsFor(
     if (
       activity.kind !== "message" ||
       !provider ||
+      captureOnly(activity) ||
       !reachable.has(provider) ||
       out.some((transport) => transport.id === provider)
     ) {
@@ -123,7 +137,7 @@ export function transportForActivity(
     (view.activities?.data ?? []).find(
       (activity) => activity.id === activityId,
     ) ?? (readActivity?.id === activityId ? readActivity : undefined);
-  if (!named) {
+  if (!named || captureOnly(named)) {
     return { chosen: undefined, stale: true };
   }
   // A message belongs to its channel; anything else on the timeline — a mail,

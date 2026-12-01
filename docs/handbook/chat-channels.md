@@ -1,79 +1,97 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/channelpanel.tsx frontend/src/components/channellinkdialog.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/design-system/timelinechat.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/components/channeloutboundpreview.tsx frontend/src/components/channeldeliveryreview.tsx frontend/src/components/channelsyncended.tsx frontend/src/features/deals/dealdeliveryhandoff.tsx frontend/src/features/settings/channelinstallations.tsx frontend/src/design-system/timelinechat.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
 # Team chat channels
 
-A deal or a project in Margince can have its own private channel in your team chat, Dispact. Margince
-keeps a card at the top of the channel with the record's name, stage, close date and owner. It also
-posts what happens on the record, so the team sees it where they already talk.
+Use **Team chat** on a company's, deal's or project's Overview to connect a work channel in Dispact,
+Slack or Teams. Channel sync saves relevant channel decisions to History and can send allowed CRM
+updates back to that channel.
 
-A deal and its project share one channel.
+[Messenger](messenger.md) is where you write a quick message yourself.
+For setup and limits by app, read [What you can do with messaging apps](messaging-apps.md).
 
-### How do I connect the team chat?
-An admin connects the Dispact bot once for everyone.
-1. Open **Settings**, then **Integrations**, then **Chat bots**.
-2. Click **Connect Dispact bot**.
-3. Enter the **Chat address**, such as `https://chat.example.com`, and the app token, which starts with
-   `gwapp_`.
-4. Optional: paste the **Events secret** from the Margince app page in your chat. It starts with
-   `whsec_`. With it, the chat tells Margince when a channel has new messages, and summaries come
-   sooner. To add it later, or to change it, click **Replace token** on the connected bot. Leave the
-   field empty there to keep the saved secret.
+## Link a work channel
 
-### How do I give a deal a channel?
-Open the deal. Once an admin connects the chat bot, the **Team chat** card appears on its overview.
-- Click **Create a channel** to make a new private channel named after the deal. Every member who can
-  see the deal is invited, at most 50, starting with the deal's owner and you. Someone without a chat
-  account is not added. A member who later can no longer open the deal stays in the channel until
-  someone removes them in the chat. If another channel has that name, the new one ends in a short code.
-  If the chat refuses the name, rename the deal or link an existing channel.
-- Click **Link an existing channel** to use a private channel you already have. **Channel name or link**
-  lists the private channels the bot is in that no record has yet. Pick one, or type its name or link.
-- A private channel the bot is not in is not listed, because the chat does not show it to the bot. A
-  member of that channel adds the bot to it in the chat first. Then it shows up in the list.
+An administrator connects the shared provider under **Settings**, **Integrations**, **Messaging accounts**. Sign in with your own
+messaging account under **Settings**, **Connections**, **Messenger**. Shared installation and personal access are separate: adding a bot
+does not give it your private conversations.
 
-A project's **Team chat** card works the same way.
+On the record, choose the provider and link an existing channel. Review the channel and its
+scope. A shared room needs a clear thread so other work does not become this record's
+history. Where the provider supports it, you can create a private channel from the same card.
 
-### What does Margince post?
-**What Margince posts** sets how much reaches the channel:
-- **Everything**: every change to the record.
-- **Important only**: stage and owner changes, the close date, offers, contracts, and shared notes,
-  meetings and mail. This is the default.
-- **Milestones only**: stage, offer, contract and phase steps.
-- **Silent (card only)**: nothing is posted, and the card stays current.
+Your AI assistant can link channels for you, for example many deals at once. It asks you first. It
+uses your own messaging account to check that you can see each channel, so it links only channels
+you could link yourself. It cannot read or send your private messages.
 
-Margince waits two minutes, then sends the changes from that time together.
+Private and shared Teams channels need the app added to each channel and checked access. Automatic posts also need a clear internal audience whose members may read the CRM record. Create channels and manage their members in Teams.
 
-### Does Margince read the channel?
-Yes. When the team talks about the record, Margince writes a short AI summary of that talk on the
-record's timeline. A summary waits until the channel has been quiet for 30 minutes, or the day has
-ended. Talk that does not matter to the record gets no summary. The messages stay in the chat.
+A channel can belong to a company even when no deal or project exists. Separate threads in a shared
+room can serve separate records. Linking a company does not give its readers access to a hidden
+deal or project.
 
-On the timeline, such a note shows **AI summary** and **From Dispact**. The line under it says how many
-messages it covers and when the last one was sent. Click **Open in Dispact** to read them.
+The shared Slack bot reads channel history and replies with its own permissions. Add it to each linked channel. Personal Messenger consent is separate. Public Slack channels support incoming summaries; automatic CRM sharing requires a private internal channel.
 
-To remove a summary, archive the note. It is not written again.
+Slack saves how the app is shared, as confirmed by an admin, and the documented history limits. Complete summaries require an internal app or one approved for the Slack app store, with the usual history limits. Other commercial apps show that complete summaries are paused; personal Messenger and CRM posts are separate. Admins can review the saved limits and confirmation time in Settings or the link’s Manage details. Provider retry delays still apply.
 
-### Can it write summaries of the talk from before the link?
-When you link an existing channel, keep **Summarize the talk so far (up to 5 summaries)** checked.
-Margince then writes summaries of the five newest parts of the talk from before the link. A channel
-Margince creates has no talk yet.
+## Choose what to save and send
 
-### Will a private email reach the channel?
-No. A note, meeting or email reaches the channel only when everyone in your workspace may read it. If
-you make it private after it was posted, Margince removes it from that post.
+Open **Manage** on Team chat. **Save channel updates to History** and **Send CRM updates to channel**
+are separate switches. New links start with CRM posts off. Turning reads back on starts with new
+channel activity rather than importing the gap.
 
-### Why does the card show no amount?
-Some members may not see deal amounts, and everyone in the channel reads the card.
+Before enabling CRM posts, **Preview & enable posts** shows the channel, its audience,
+and an example of what Margince will post. Choose **Important changes** or
+**Overview card only**. Existing posting preferences stay in effect until you change them.
+A changed link or settings version requires a new review.
 
-### What does "Channel paused" mean?
-The channel was archived or deleted in the chat, or the bot lost access to it. Nothing is posted. An
-archive shows here within the hour.
-Click **Unlink**, then give the record a new channel.
+Use **Confirm channel** when an older link needs confirmation. The same channel keeps
+its saved History and posting preferences. Review the audience before automatic posts resume.
 
-### How do I stop it?
-Open the card's menu and click **Unlink**. Margince stops posting. The channel and its messages stay
-in the chat.
+Automatic sharing requires a complete audience whose members can read the record and the shared
+content. An unknown or outside audience stops posting. Check the stated reason, fix access
+or membership, then review delivery again. Private exchanges do not become a channel feed.
 
-### What happens when I archive a deal or project?
-Margince stops posting and frees the channel for another deal or project. A deal and its project keep
-a shared channel while one of them is still open. If you restore the record, link a channel again.
+## Read the result in History
+
+A summary records the decision, commitment, blocker or open question the team needs for the record.
+Use **Open original message** when Margince has checked that your account can read it.
+
+Use **Channel recap source** to narrow the full available history to Dispact, Slack or Teams,
+including older pages. Summaries show the recorded channel name, update time and references to other
+available records they describe.
+
+A source change can update the same generated entry. A human edit is kept and marked for review when the source changes.
+Archiving a summary does not restore it on the next change. Confirmed source deletion can remove derived content.
+A missing page or a provider outage alone does not prove deletion.
+
+Company History can show allowed work from its deals and projects with the original record source.
+It does not grant access to those records or send those entries back to another channel.
+
+A source may request a change to a commitment. Margince can put a question with a source quote in the record owner’s Worklist. It keeps the accepted date. The proposed follow-up has no due date. Accepting it does not accept the requested date. A changed or removed source requires a new review.
+
+## Hand work to delivery
+
+**Start delivery** opens a handoff review with the current room, the new channel's audience,
+open promises, dates and any information your permissions leave out. A missing section does not mean
+there is no open work.
+
+An existing project channel is kept. If the project has none, the review says which deal room
+will continue. To choose a different delivery room, link it to the project in that review before
+confirming. The channel keeps its own save, send and detail settings.
+
+## Stop sync and check send results
+
+**Unlink** stops reads, posts and queued work for that link. Look for earlier summaries in **History**.
+**Sync details** shows when sync ended, the last channel check and the last confirmed CRM post.
+
+After you link a channel, **Team chat** shows its status and tells you when past posts need a check.
+Choose **Preview and enable posts** to review who will see new CRM posts.
+
+Posts can stay in the channel after unlinking. If you can edit the record, **Sync details** shows how
+many posts were kept or edited. Other copies can still show the old content. Check the channel if
+**Team chat** shows a warning.
+
+In **Manage → Delivery history**, **Review uncertain delivery** lets an authorized colleague stop retrying selected
+sends without a result. It does not mark them delivered or remove a provider copy. An overview card without a result stays paused until a separate confirmation requests a new card.
+
+For private conversations and their own delivery result, use [Messenger](messenger.md).

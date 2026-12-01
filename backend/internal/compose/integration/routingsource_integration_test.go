@@ -292,7 +292,7 @@ func TestTheStoreRefusesABindingTheFileLoaderWouldHaveRefused(t *testing.T) {
 // adminRoutingCtx is an admin holding the ai_routing grant the seeded role
 // carries — read and update, no create or delete, which is what a setting has.
 func (e *SearchEnv) adminRoutingCtx() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
@@ -336,7 +336,7 @@ func TestAnUnprovisionedBootStillAnnouncesTheIgnoredRoutingPath(t *testing.T) {
 	// singletonWorkspace enumerates the LIVE ones, so none left means the claim
 	// flow has not run. Same mechanism the claim suite uses.
 	if _, err := e.Owner.Exec(context.Background(),
-		`UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+		`DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("clearing the harness company: %v", err)
 	}
 
@@ -555,7 +555,7 @@ func TestPlantingLeavesAnUnprovisionedInstallationAlone(t *testing.T) {
 	// singletonWorkspace enumerates the LIVE ones. Same mechanism the test
 	// above uses.
 	if _, err := e.Owner.Exec(ctx,
-		`UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+		`DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("clearing the harness company: %v", err)
 	}
 

@@ -162,7 +162,7 @@ func toContractAiRouting(cfg ai.RoutingConfig) (crmcontracts.AiRouting, error) {
 	}, nil
 }
 
-// taskLaddersToWire and taskLaddersFromWire carry a binding's reordered task
+// taskLaddersToWire and taskLaddersFromWire carry a binding's configured task
 // ladders; nil in either direction is "every task in its contract order".
 func taskLaddersToWire(ladders map[ai.Task][]ai.Tier) *map[string][]string {
 	if len(ladders) == 0 {

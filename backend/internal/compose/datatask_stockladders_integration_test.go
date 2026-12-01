@@ -68,12 +68,47 @@ func TestTheStockLaddersTaskGivesAStockInstallItsPresetsOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, task := range []ai.Task{ai.TaskAgentLoop, ai.TaskNlSearch, ai.TaskVoiceBuild} {
-		if got := stored.Ladder(task); !slices.Equal(got, []ai.Tier{ai.TierPremium, ai.TierCheapCloud}) {
-			t.Errorf("%s walks %v after the task, want premium first", task, got)
+		want := []ai.Tier{ai.TierPremium}
+		if task == ai.TaskNlSearch {
+			want = append(want, ai.TierCheapCloud)
+		}
+		if got := stored.Ladder(task); !slices.Equal(got, want) {
+			t.Errorf("%s walks %v after the task, want %v", task, got, want)
 		}
 	}
 	if got := routingAuditsByTheTask(t, e); got != 1 {
 		t.Errorf("the task audited %d routing writes over two runs, want one", got)
+	}
+}
+
+func TestTheStockLaddersTaskRefreshesThePreviousGeminiPreset(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	routing := ai.NewRoutingStore(NewSettingsStore(e.Pool), StoredConfig(e.Pool))
+	storeGeminiRouting(t, e, routing, false)
+	cfg, err := routing.Get(e.Admin())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rev := cfg.Revision()
+	cfg.TaskLadders = map[ai.Task][]ai.Tier{}
+	for _, task := range []ai.Task{ai.TaskAgentLoop, ai.TaskNlSearch, ai.TaskVoiceBuild, ai.TaskRewrite, ai.TaskGrowthFit, ai.TaskDraftReply, ai.TaskSummarize} {
+		cfg.TaskLadders[task] = []ai.Tier{ai.TierPremium, ai.TierCheapCloud}
+	}
+	if _, err := routing.ReplaceIfVersion(e.Admin(), cfg, rev); err != nil {
+		t.Fatal(err)
+	}
+	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	e.RunDataTask(ctx, t, stockLaddersDataTask(routing.AdoptStockTaskLaddersTx))
+	cfg, err = routing.Get(e.Admin())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Ladder(ai.TaskAgentLoop); !slices.Equal(got, []ai.Tier{ai.TierPremium}) {
+		t.Fatalf("a previous stock binding still walks %v", got)
+	}
+	if got := cfg.Ladder(ai.TaskGrowthFit); !slices.Equal(got, []ai.Tier{ai.TierPremium, ai.TierCheapCloud}) {
+		t.Fatalf("a supported fallback changed to %v", got)
 	}
 }
 

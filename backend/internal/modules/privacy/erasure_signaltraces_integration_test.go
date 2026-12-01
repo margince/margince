@@ -75,10 +75,9 @@ func seedSignalTraces(t *testing.T) signalTraceFixture {
 func auditActorCtx(ctx context.Context, t *testing.T, tx pgx.Tx) (context.Context, ids.UUID) {
 	t.Helper()
 	ws, user := ids.NewV7(), ids.NewV7()
-	mustExec(ctx, t, tx, `INSERT INTO workspace (id) VALUES ($1)`, ws)
+	mustExec(ctx, t, tx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws)
 	mustExec(ctx, t, tx, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Admin')`,
 		user, "admin-"+user.String()+"@signals.test")
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user}), user
 }
@@ -178,7 +177,7 @@ func TestErasureLeavesTheLinkSecretsForThePassAfterTheCommit(t *testing.T) {
 	ctx := context.Background()
 	tx := subjectColumnsTx(ctx, t)
 	ws, user, activity, delivery := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	mustExec(ctx, t, tx, `INSERT INTO workspace (id) VALUES ($1)`, ws)
+	mustExec(ctx, t, tx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws)
 	mustExec(ctx, t, tx, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Admin')`,
 		user, "admin-"+user.String()+"@signals.test")
 	mustExec(ctx, t, tx, `INSERT INTO activity (id, kind, occurred_at, source, captured_by)

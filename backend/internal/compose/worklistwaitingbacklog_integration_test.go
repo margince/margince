@@ -212,7 +212,7 @@ func walkWorklist(
 	ctx context.Context, t *testing.T, r reminderEnv, scope string, owner ids.UUID,
 ) ([]servedRow, crmcontracts.Worklist, map[string]bool) {
 	t.Helper()
-	svc := newAttentionService(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now })
+	svc := newAttentionServiceCapped(r.e.Pool, approvals.NewService(r.e.DB()), func() time.Time { return r.now }, laneScanCaps{slipping: riskSweepForTest})
 	var served []servedRow
 	var first crmcontracts.Worklist
 	frozen := map[string]bool{}

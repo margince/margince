@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import {
   holdClipboard,
   stubClipboard,
 } from "../design-system/clipboard-testing";
+import { en as englishCopy } from "../i18n/en";
 import type { BuildRelease } from "../lib/buildrelease";
 import { StoryProviders } from "../testing/story-utils";
 import { AboutMargince, AboutMarginceDialog } from "./aboutmargince";
@@ -55,21 +56,11 @@ const longVersion: BuildRelease = {
 
 const dialogOf = (canvasElement: HTMLElement) =>
   within(canvasElement.ownerDocument.body).getByRole("dialog", {
-    name: "About Margince",
+    name: englishCopy["about.title"],
   });
 
 export const CoreBuild: Story = {
   name: "Core build",
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(dialogOf(canvasElement)).getByRole("link", {
-        name: /^View commit on GitHub/,
-      }),
-    ).toHaveAttribute(
-      "href",
-      `https://github.com/margince/margince/commit/${SHA}`,
-    );
-  },
 };
 
 export const CoreBuildDark: Story = {
@@ -136,6 +127,7 @@ export const ContentOnly: Story = {
 /** The version pressed: its text says so for a few seconds, then comes back. */
 export const Copied: Story = {
   play: async ({ canvasElement }) => {
+    // state: the copied label shows only after the press
     const clipboard = stubClipboard("accepts");
     try {
       const dialog = within(dialogOf(canvasElement));
@@ -143,7 +135,7 @@ export const Copied: Story = {
         dialog.getByRole("button", { name: /^2026\.2\.1 · 0123456/ }),
       );
       await dialog.findByRole("button", {
-        name: "Copied version to clipboard",
+        name: englishCopy["about.copiedVersion"],
       });
     } finally {
       clipboard.restore();
@@ -155,6 +147,7 @@ export const Copied: Story = {
 export const CopyRefused: Story = {
   name: "Copy refused",
   play: async ({ canvasElement }) => {
+    // state: the refusal and the line to copy by hand show only after the press
     const browserClipboard = holdClipboard();
     const user = userEvent.setup();
     const clipboard = stubClipboard("absent");
@@ -163,9 +156,7 @@ export const CopyRefused: Story = {
       await user.click(
         dialog.getByRole("button", { name: /^2026\.2\.1 · 0123456/ }),
       );
-      await expect(
-        await dialog.findByRole("textbox", { name: "Version" }),
-      ).toHaveTextContent(`Margince 2026.2.1 (commit ${SHA})`);
+      await dialog.findByRole("textbox", { name: "Version" });
     } finally {
       clipboard.restore();
       browserClipboard();

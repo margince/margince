@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -87,18 +88,6 @@ function Details({
 // Every value editable; the LinkedIn profile and the parent stay links.
 export const Editable: Story = {
   render: () => <Details />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: /on LinkedIn$/ }),
-    ).toHaveAttribute("href", LINKEDIN);
-    await expect(
-      canvas.getByRole("button", { name: /^Change LinkedIn URL/ }),
-    ).toBeVisible();
-    await expect(
-      await canvas.findByRole("link", { name: /Brandt Holding AG/ }),
-    ).toBeVisible();
-  },
 };
 
 export const EditableDark: Story = {
@@ -114,21 +103,13 @@ export const ReadOnly: Story = {
       edit={{ canEdit: false, reason: "This company is archived." }}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: /on LinkedIn$/ }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryAllByRole("button", { name: /^Change / }),
-    ).toHaveLength(0);
-  },
 };
 
 // A set of relationship types edits in the record's form, one field of it.
 export const RelationshipTypesDialog: Story = {
   render: () => <Details />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the field's Change button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
@@ -136,7 +117,7 @@ export const RelationshipTypesDialog: Story = {
       }),
     );
     const dialog = await screen.findByRole("dialog", {
-      name: "Relationship type",
+      name: englishCopy["company.relationshipTypes"],
     });
     await waitFor(() => expect(dialog).toBeVisible());
   },

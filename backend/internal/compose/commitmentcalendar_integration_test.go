@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -26,7 +25,7 @@ func TestCancellingOneCalendarOccurrenceLeavesTheHeldMeetingsPromiseCurrent(t *t
 	t.Parallel()
 	e := integration.Setup(t)
 	asOf := time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
-	ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+	ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 	dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
 	for _, test := range []struct {
 		name   string
@@ -61,7 +60,7 @@ func TestCancellingOneCalendarOccurrenceLeavesTheHeldMeetingsPromiseCurrent(t *t
 			Seat: &e.Rep1, Summary: "Send pricing", Quote: "I will send the pricing.", Confidence: 0.95,
 			Locator: commitmentLocator(source.ID, claimKindOurs, e.Rep1.String(), "I will send the pricing."),
 		}
-		if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			outcome, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 			if err == nil && outcome != test.want {
 				t.Errorf("%s: outcome = %q, want %q", test.name, outcome, test.want)

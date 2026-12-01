@@ -53,11 +53,7 @@ func setupQueue(t *testing.T) *queueEnv {
 func (q *queueEnv) invoker(t *testing.T, token string) func(tool, args string) (string, error) {
 	t.Helper()
 	return func(tool, args string) (string, error) {
-		ws, err := q.auth.InstallationWorkspace(context.Background())
-		if err != nil {
-			t.Fatalf("resolving the installation workspace: %v", err)
-		}
-		ctx := principal.WithWorkspaceID(context.Background(), ws.UUID)
+		ctx := context.Background()
 		agent, err := q.auth.AuthenticateAgent(ctx, token)
 		if err != nil {
 			t.Fatalf("authenticating the passport: %v", err)
@@ -73,11 +69,7 @@ func (q *queueEnv) invoker(t *testing.T, token string) func(tool, args string) (
 func (q *queueEnv) automaticInvoker(t *testing.T, token string) func(tool, args string) (string, error) {
 	t.Helper()
 	return func(tool, args string) (string, error) {
-		ws, err := q.auth.InstallationWorkspace(context.Background())
-		if err != nil {
-			t.Fatalf("resolving the installation workspace: %v", err)
-		}
-		ctx := principal.WithWorkspaceID(context.Background(), ws.UUID)
+		ctx := context.Background()
 		agent, err := q.auth.AuthenticateAgent(ctx, token)
 		if err != nil {
 			t.Fatalf("authenticating the passport: %v", err)
@@ -289,7 +281,8 @@ func TestAReadOnlyPassportSeesTheQueueAndCannotAnswerIt(t *testing.T) {
 // A passport does what its holder could do unaided. Relinking an activity onto
 // a contact, a company or a deal costs no human decision. Filing under a
 // project marks the activity as commercial correspondence. On a passport it
-// waits for a human, and automatic work with no passport behind it is refused.
+// waits for a human, and automatic work with no passport behind it stages it
+// for the colleague it acts for.
 //
 // Each attach after a logged meeting once staged a card the app would never
 // have asked for, which is the shape this holds against.
@@ -368,7 +361,7 @@ func TestAnAgentOnAPassportRelinksWithoutAskingExceptToAProject(t *testing.T) {
 		}
 	})
 
-	t.Run("a project is refused to automatic work", func(t *testing.T) {
+	t.Run("a project from automatic work waits for its colleague", func(t *testing.T) {
 		second, err := invoke("log_activity", `{"kind":"note","body":"relink me later"}`)
 		if err != nil {
 			t.Fatalf("log_activity: %v", err)
@@ -383,9 +376,7 @@ func TestAnAgentOnAPassportRelinksWithoutAskingExceptToAProject(t *testing.T) {
 		}
 		_, err = automatic("relink_activity", `{"activity_id":"`+envelope.Data.ID+
 			`","entity_type":"project","entity_id":"`+project.ID+`"}`)
-		if !isPassportlessStagingRefusal(err) {
-			t.Fatalf("automatic work relinking to a project → %v, want the refusal that it cannot stage", err)
-		}
+		stagedForTheColleague(t, q.Owner, err)
 	})
 }
 

@@ -645,7 +645,6 @@ const (
 	CommsDeliveryBounced                  SubscribableEventType = "comms.delivery_bounced"
 	CompanyArchived                       SubscribableEventType = "company.archived"
 	CompanyCreated                        SubscribableEventType = "company.created"
-	CompanyErased                         SubscribableEventType = "company.erased"
 	CompanyMerged                         SubscribableEventType = "company.merged"
 	CompanyRestored                       SubscribableEventType = "company.restored"
 	CompanyUpdated                        SubscribableEventType = "company.updated"
@@ -667,7 +666,6 @@ const (
 	ConversationClaimChanged              SubscribableEventType = "conversation_claim.changed"
 	DealArchived                          SubscribableEventType = "deal.archived"
 	DealCreated                           SubscribableEventType = "deal.created"
-	DealErased                            SubscribableEventType = "deal.erased"
 	DealMerged                            SubscribableEventType = "deal.merged"
 	DealOwnerChanged                      SubscribableEventType = "deal.owner_changed"
 	DealRestored                          SubscribableEventType = "deal.restored"
@@ -828,8 +826,6 @@ func (e SubscribableEventType) Valid() bool {
 		return true
 	case CompanyCreated:
 		return true
-	case CompanyErased:
-		return true
 	case CompanyMerged:
 		return true
 	case CompanyRestored:
@@ -871,8 +867,6 @@ func (e SubscribableEventType) Valid() bool {
 	case DealArchived:
 		return true
 	case DealCreated:
-		return true
-	case DealErased:
 		return true
 	case DealMerged:
 		return true
@@ -1187,6 +1181,9 @@ type PublicEventActivityChangedFields struct {
 	// IsDone The activity's new completion state (absent when this update did not touch it).
 	IsDone *bool `json:"is_done,omitempty"`
 
+	// MeetingNotes Internal meeting notes changed; the text is available only through the meeting's content access gate.
+	MeetingNotes *bool `json:"meeting_notes,omitempty"`
+
 	// MeetingRecapBecameReady The stored meeting changed from lacking Held status or usable notes to having both. Consumers recheck current content and access before drafting.
 	MeetingRecapBecameReady *bool `json:"meeting_recap_became_ready,omitempty"`
 
@@ -1363,7 +1360,7 @@ type PublicEventApprovalDecided struct {
 	Edited *bool `json:"edited,omitempty"`
 
 	// EditedChange The human's edited version of the proposed change (present only on the modify-then-approve arm). It is an open object: its shape is whatever the staged kind's proposed_change carries. So it stays a raw map rather than a narrowly typed struct. The runner's resume consumer decodes it as json.RawMessage off the wire. A fixed struct here would drop fields a future staging kind adds.
-	EditedChange *map[string]interface{} `json:"edited_change,omitempty"`
+	EditedChange *map[string]any `json:"edited_change,omitempty"`
 
 	// Kind The decided staging's kind.
 	Kind string `json:"kind"`
@@ -1411,10 +1408,10 @@ type PublicEventApprovalRequested struct {
 // Archiving is this subsystem's delete: the row and the stored bytes stay, and the file leaves every live listing. It carries the same shape as the other two so a subscriber routes all three the same way, and the same omissions for the same reasons.
 type PublicEventAttachmentArchived struct {
 	// ByteSize The stored size.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hung off.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1429,10 +1426,10 @@ type PublicEventAttachmentArchived struct {
 // An attachment that arrives with captured mail emits no event of its own. The mail's own activity.captured covers it, and a second event for one arrival would make one delivery look like two.
 type PublicEventAttachmentCreated struct {
 	// ByteSize The size counted while storing the bytes, not the length the upload declared. Null on a row stored before the column was counted, because the column is nullable and this mirrors it rather than inventing a zero.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hangs off. A subscriber routes on this rather than on the attachment.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1454,10 +1451,10 @@ type PublicEventAttachmentRestored struct {
 // It carries which file changed and not what it now says. The omission is the one attachment.created makes: a title is typed text just as a filename is, so a delta carrying the new title would publish what the filename rule withholds. A subscriber that needs the current metadata reads the attachment back under its own permissions.
 type PublicEventAttachmentUpdated struct {
 	// ByteSize The stored size. A metadata edit does not change it.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none. A metadata edit does not change it.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hangs off.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1555,7 +1552,7 @@ type PublicEventCompanyCreated struct {
 	CapturedBy *string `json:"captured_by,omitempty"`
 
 	// Delta The fields the creating site applied (company save / site-read confirmation only).
-	Delta *map[string]interface{} `json:"delta,omitempty"`
+	Delta *map[string]any `json:"delta,omitempty"`
 
 	// DisplayName The company's display name at creation (absent when the site never set one).
 	DisplayName *string `json:"display_name,omitempty"`
@@ -1573,9 +1570,6 @@ type PublicEventCompanyCreated struct {
 	SourceUrl *string `json:"source_url,omitempty"`
 }
 
-// PublicEventCompanyErased Payload for company.erased: a company was erased for good, not archived. The event's entity is the erased company. Carries no data, so no name or other personal field travels with it.
-type PublicEventCompanyErased struct{}
-
 // PublicEventCompanyMerged Payload for company.merged — two company records collapsed into one (the §1.3 merge); neither company.updated nor company.archived can say this, so it is its own verb.
 type PublicEventCompanyMerged struct {
 	// MergedFromId The merged-away (source) company, retired but still fetchable by id.
@@ -1591,7 +1585,7 @@ type PublicEventCompanyRestored struct{}
 // PublicEventCompanyUpdated Payload for company.updated, an open envelope. Eight emit sites carry different shapes. They include a flat column patch, the anchor company save's field delta and the partner extension's nested delta. Others are enrichment and deep-read applies, and a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventCompanyUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site. A column patch carries a flat field → new-value entry. The recompute/routing/relationship sites carry a `{delta: {...}}` sub-object, sometimes with a sibling `source`. Read a key's value as either form. A change to the company's `status` also carries the value under `lifecycle`, the key this version first gave it. `lifecycle` is deprecated; read `status`.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventConsentChanged Payload for consent.changed. A subject's per-purpose consent state was recorded (consent/store.go's Record). The subject is a contact or a lead, never both (a lead before promotion). Record resolves that choice at runtime via consentSubject, so this schema cannot name a fixed type. This makes it the first dynamic-entity event (contract `x-entity-type: dynamic`). The generated EntityType() is unused, and the emit site supplies the real entity type through storekit.EmitEventForEntity.
@@ -1699,7 +1693,7 @@ type PublicEventContactRestored struct{}
 // PublicEventContactUpdated Payload for contact.updated, an open envelope. Its emit sites carry different shapes: a flat column patch, a lead-promotion conversion note, a signature-enrichment fill, or a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventContactUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventContractArchived Payload for contract.archived — the agreement left the surfaces that count it.
@@ -1739,7 +1733,7 @@ type PublicEventContractStatusChanged struct {
 // PublicEventContractUpdated Payload for contract.updated, a column patch on the contract row. It is not emitted for a status move. A status move carries its own contract.status_changed, so a consumer never rebuilds a transition from a diff.
 type PublicEventContractUpdated struct {
 	// ChangedFields The columns this patch set, by name, with their new values.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventConversationClaimCaptured Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record (ADR-0097 D1). The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
@@ -1778,9 +1772,6 @@ type PublicEventDealCreated struct {
 	// Name The deal's name at creation.
 	Name string `json:"name"`
 }
-
-// PublicEventDealErased Payload for deal.erased: a deal was erased for good, not archived. The event's entity is the erased deal. Carries no data, so no name or other personal field travels with it.
-type PublicEventDealErased struct{}
 
 // PublicEventDealMerged Payload for deal.merged: two deals collapsed into one. Neither deal.updated nor deal.archived can say this, so it is its own verb. The event's entity is the merged-away deal. References only.
 type PublicEventDealMerged struct {
@@ -1836,7 +1827,7 @@ type PublicEventDealRoomCommentPosted struct {
 	DealId     openapi_types.UUID `json:"deal_id"`
 
 	// DocumentId The room document the thread is about; null for a room-level exchange.
-	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+	DocumentId *openapi_types.UUID `json:"document_id"`
 
 	// DocumentTitle The document the thread is about, titled as it stood at that moment. Absent for a room-level exchange, and absent on an event minted before this field existed.
 	// Carried rather than resolved later, for the reason every other field here is: a document can be retitled or removed afterwards, and a timeline entry means what was true when it happened.
@@ -1935,7 +1926,7 @@ type PublicEventDealRoomResumed struct {
 // PublicEventDealRoomThreadResolved Payload for deal_room.thread_resolved — a thread was closed by the seller's side.
 type PublicEventDealRoomThreadResolved struct {
 	DealId     openapi_types.UUID  `json:"deal_id"`
-	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+	DocumentId *openapi_types.UUID `json:"document_id"`
 	ThreadId   openapi_types.UUID  `json:"thread_id"`
 }
 
@@ -2003,7 +1994,7 @@ type PublicEventDealStageChanged struct {
 // PublicEventDealUpdated Payload for deal.updated, an open envelope. Its emit sites carry different shapes: a flat column patch, an accepted-offer amount sync, a close-date-correction note, or a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventDealUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 
 	// ImportRunId The import run that wrote the event. Present when `imported` is true.
 	ImportRunId *openapi_types.UUID `json:"import_run_id,omitempty"`
@@ -2300,7 +2291,7 @@ type PublicEventLeadSlaBreached struct {
 // PublicEventLeadUpdated Payload for lead.updated, an open envelope. Its emit sites carry different shapes. One is a flat column patch that includes runtime cf_* custom-field columns; others are behavioral-recompute and routing deltas. So the payload is a change-set map rather than a fixed field list.
 type PublicEventLeadUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventLegalReviewDecided Payload for legal_review.decided: legal answered a request. It carries the outcome and none of the reviewer's comments.
@@ -2524,7 +2515,7 @@ type PublicEventOfferSuperseded struct {
 	ToRevision int `json:"to_revision"`
 }
 
-// PublicEventOfferUpdated Payload for offer.updated: a draft offer was edited, its header or its line items. Names what changed and carries no values, so a subscriber reads the offer for them.
+// PublicEventOfferUpdated Payload for offer.updated: an offer was edited or its stored source was normalized. Names the changed fields. Source normalization also carries the stored source and may occur after the offer left draft status.
 type PublicEventOfferUpdated struct {
 	// ChangedFields The offer fields the edit moved, by their column names. A line edit names line_items, beside any total it moved.
 	ChangedFields []string `json:"changed_fields"`
@@ -2532,8 +2523,11 @@ type PublicEventOfferUpdated struct {
 	// DealId The deal this offer belongs to.
 	DealId openapi_types.UUID `json:"deal_id"`
 
-	// OfferId The edited draft offer.
+	// OfferId The edited offer.
 	OfferId openapi_types.UUID `json:"offer_id"`
+
+	// Source The stored source channel when this edit changed it, including a trigger's normalization.
+	Source *string `json:"source,omitempty"`
 }
 
 // PublicEventOnboardingStateChanged Payload for onboarding.state_changed — the admitted human's wizard checkpoint was created or advanced (identity/onboarding.go's auditOnboardingState).
@@ -2599,7 +2593,7 @@ type PublicEventPipelineCreatedStage struct {
 // PublicEventPipelineUpdated Payload for pipeline.updated, an open envelope. Its emit sites carry different shapes. One is a flat name, is_default or position patch from UpdatePipeline or reorderPipelines. The other is a stage_positions reorder map from UpdateStage, reorderStages, or a stage removal that changes stage positions. So the payload is a change-set map rather than a fixed field list.
 type PublicEventPipelineUpdated struct {
 	// ChangedFields Field name → new value for whatever this update touched (name, is_default, position, or stage_positions).
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventProjectArchived Payload for project.archived — a project was archived. Carries no data.
@@ -2648,7 +2642,7 @@ type PublicEventProjectPhaseChanged struct {
 // PublicEventProjectUpdated Payload for project.updated, a column patch on the project row. It is not emitted for a phase move. A phase move carries its own project.phase_changed, so a consumer never has to rebuild a transition from a diff.
 type PublicEventProjectUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventRecordLinkChanged Payload for record_link.changed. A typed link was made or removed. The subject is the record the link starts on (deal, company or contact), so only a subscriber who may see that record gets the event. It names the link and its type. It does not name the record on the other end, which that subscriber may not be allowed to see.
@@ -2874,9 +2868,9 @@ type PublicEventUserDisplayNameChanged struct {
 	DisplayName string `json:"display_name"`
 }
 
-// PublicEventUserGreetingNameChanged Payload for user_greeting_name.changed — the name a member's colleagues greet them by changed (identity/greetingname.go). The member saved it themselves, or their first sign-in through a login provider filled an empty one from the provider's given name. A subscriber that drafts a greeting to this member reads it, because the first word of the display name is not always the name somebody is greeted by.
+// PublicEventUserGreetingNameChanged Payload for user_greeting_name.changed. The name a member's colleagues greet them by changed (identity/greetingname.go). The member saved it themselves, or their first sign-in through a login provider filled an empty one from the provider's given name. A subscriber that drafts a greeting to this member reads it, because the display name does not always say the name somebody is greeted by.
 type PublicEventUserGreetingNameChanged struct {
-	// GreetingName The greeting name now in force, trimmed. Null when it was cleared, and greetings fall back to the first word of the display name.
+	// GreetingName The greeting name now in force, trimmed. Null when it was cleared, and greetings fall back to the given name of the display name.
 	GreetingName *string `json:"greeting_name"`
 }
 
@@ -3227,10 +3221,6 @@ func (PublicEventCompanyCreated) EventType() string { return "company.created" }
 
 func (PublicEventCompanyCreated) EntityType() string { return "company" }
 
-func (PublicEventCompanyErased) EventType() string { return "company.erased" }
-
-func (PublicEventCompanyErased) EntityType() string { return "company" }
-
 func (PublicEventCompanyMerged) EventType() string { return "company.merged" }
 
 func (PublicEventCompanyMerged) EntityType() string { return "company" }
@@ -3314,10 +3304,6 @@ func (PublicEventDealArchived) EntityType() string { return "deal" }
 func (PublicEventDealCreated) EventType() string { return "deal.created" }
 
 func (PublicEventDealCreated) EntityType() string { return "deal" }
-
-func (PublicEventDealErased) EventType() string { return "deal.erased" }
-
-func (PublicEventDealErased) EntityType() string { return "deal" }
 
 func (PublicEventDealMerged) EventType() string { return "deal.merged" }
 
@@ -3780,7 +3766,6 @@ var PublicEventVersions = map[string]int{
 	"comms.delivery_bounced":                    1,
 	"company.archived":                          1,
 	"company.created":                           1,
-	"company.erased":                            1,
 	"company.merged":                            1,
 	"company.restored":                          1,
 	"company.updated":                           1,
@@ -3802,7 +3787,6 @@ var PublicEventVersions = map[string]int{
 	"conversation_claim.changed":                1,
 	"deal.archived":                             1,
 	"deal.created":                              1,
-	"deal.erased":                               1,
 	"deal.merged":                               1,
 	"deal.owner_changed":                        1,
 	"deal.restored":                             1,
@@ -3920,7 +3904,7 @@ var PublicEventSamples = map[string]string{
 	"activity.link_suggestion_changed":          "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\",\"suggestion_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_type\":\"Sample target type\"}",
 	"activity.marked_handled":                   "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"activity.readiness_recorded":               "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"preparation_revision\":\"Sample preparation revision\",\"state\":\"ready\"}",
-	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
+	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
 	"approval.decided":                          "{\"decided_by\":\"0190a7f2-0000-7000-8000-000000000010\",\"decided_by_system\":true,\"diff_hash\":\"Sample diff hash\",\"edited\":true,\"edited_change\":{},\"kind\":\"Sample kind\",\"verdict\":\"approved\"}",
 	"approval.failure_acknowledged":             "{\"failed_at\":\"2026-10-14T09:12:00Z\",\"kind\":\"Sample kind\"}",
 	"approval.preference_changed":               "{\"kind\":\"Sample kind\"}",
@@ -3938,7 +3922,6 @@ var PublicEventSamples = map[string]string{
 	"comms.delivery_bounced":                    "{\"kind\":\"hard\",\"message_id\":\"Sample message id\",\"reason\":\"Sample reason\"}",
 	"company.archived":                          "{}",
 	"company.created":                           "{\"anchor\":true,\"captured_by\":\"Sample captured by\",\"delta\":{},\"display_name\":\"Sample display name\",\"primary_domain\":\"Sample primary domain\",\"site_read_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"source\":\"Sample source\",\"source_url\":\"Sample source url\"}",
-	"company.erased":                            "{}",
 	"company.merged":                            "{\"merged_from_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"merged_into_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"company.restored":                          "{}",
 	"company.updated":                           "{\"changed_fields\":{}}",
@@ -3960,7 +3943,6 @@ var PublicEventSamples = map[string]string{
 	"conversation_claim.changed":                "{\"claim_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\"}",
 	"deal.archived":                             "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true}",
 	"deal.created":                              "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"name\":\"Sample name\"}",
-	"deal.erased":                               "{}",
 	"deal.merged":                               "{\"merged_from_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"merged_into_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal.owner_changed":                        "{\"from_owner_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"to_owner_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal.restored":                             "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true}",
@@ -4021,7 +4003,7 @@ var PublicEventSamples = map[string]string{
 	"offer.rejected":                            "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"offer_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"reason\":\"Sample reason\",\"revision\":1}",
 	"offer.sent":                                "{\"currency\":\"EUR\",\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"fx_rate_to_base\":\"Sample fx rate to base\",\"gross_minor\":1,\"offer_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"revision\":1,\"valid_until\":\"2026-10-14\"}",
 	"offer.superseded":                          "{\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"from_revision\":1,\"offer_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"to_revision\":1}",
-	"offer.updated":                             "{\"changed_fields\":[\"Sample changed fields\"],\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"offer_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
+	"offer.updated":                             "{\"changed_fields\":[\"Sample changed fields\"],\"deal_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"offer_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"source\":\"Sample source\"}",
 	"onboarding.state_changed":                  "{\"completed\":true,\"connect_skipped\":true,\"path\":\"Sample path\",\"step\":\"Sample step\",\"user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"version\":1,\"voice_skipped\":true}",
 	"passport.revoked":                          "{\"by\":\"0190a7f2-0000-7000-8000-000000000010\",\"passport_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"pipeline.archived":                         "{}",

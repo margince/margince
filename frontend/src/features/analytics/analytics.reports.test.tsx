@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { formatAnalyticsMoney, MONEY_ABSENT } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { vi as viCatalog } from "../../i18n/vi";
 import { AnalyticsScreen } from "./analytics";
 import { buildStageAggregates } from "./analytics.pipeline";
@@ -165,6 +166,30 @@ describe("reports never sum money across currencies", () => {
     expect((await stageTable()).getByText("4")).toBeTruthy();
     expect(screen.getAllByText(MONEY_ABSENT).length).toBeGreaterThan(0);
     expect(screen.queryByText(formatAnalyticsMoney(0, "EUR", "en"))).toBeNull();
+  });
+
+  // The server withholds a total past 2^53. The report says why the cell is
+  // empty instead of leaving a bare dash.
+  it("says a total was too large to show exactly", async () => {
+    vi.stubGlobal(
+      "fetch",
+      reportsStub({
+        stageRows: [
+          {
+            stage_id: "pl-s1",
+            raw_minor: null,
+            weighted_minor: null,
+            deal_count: 2,
+            _out_of_range: ["raw_minor", "weighted_minor"],
+          },
+        ],
+      }),
+    );
+    render(<AnalyticsScreen />);
+    await openPipeline();
+    expect(
+      await screen.findByText(englishCopy["format.someTooLargeExact"]),
+    ).toBeTruthy();
   });
 
   it("renders a probability band with no deals as absent rather than as zero euros", async () => {
@@ -498,7 +523,7 @@ describe("the report frame", () => {
     expect(captions).toHaveLength(SECTION_REPORT_COUNT_PIPELINE);
   });
 
-  it("writes the zone as its long name and an offset, never the IANA id", async () => {
+  it("writes the zone as its readable name and an offset, never the IANA id", async () => {
     vi.stubGlobal("fetch", reportsStub());
     render(
       <LocaleProvider initial="vi">
@@ -511,7 +536,7 @@ describe("the report frame", () => {
       }),
     );
     expect(
-      (await screen.findAllByText(/Giờ .* Trung Âu · UTC\+[12]/)).length,
+      (await screen.findAllByText(/Giờ Đức · UTC\+[12]/)).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByText(/Europe\/Berlin/)).toBeNull();
   });

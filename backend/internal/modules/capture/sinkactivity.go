@@ -75,7 +75,7 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	// ON CONFLICT is the more specific answer, and a replay of this
 	// connector's own delivery must stay a replay rather than becoming a
 	// cross-door resolution.
-	known, alreadyFiled, err := s.activityHoldingIdentity(ctx, tx, rec)
+	known, alreadyFiled, err := s.activityFiledElsewhere(ctx, tx, rec, fields)
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
@@ -100,89 +100,7 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 	}
 	ref := datasource.EntityRef{Type: datasource.EntityActivity, ID: id.UUID}
 	if !created {
-		// The message was already here, delivered by somebody else's mailbox —
-		// and THIS mailbox delivering it too is a fact the row cannot hold,
-		// because captured_by names one importer. Recording it before the
-		// return is what makes the second seat a party to the message at all:
-		// without these two rows they have no import row to carry their
-		// posture or their verdict, and no participant row to read the message
-		// through once it is held.
-		//
-		// The order is deliberate. The import row first, then the participants,
-		// then the recompute over the set the first two just completed — a
-		// recompute that ran before this seat's import row landed would derive
-		// an audience from a contributor set missing exactly the seat whose
-		// sync it is.
-		//
-		// Only once the claim is proven: the natural key is a header the sender
-		// types, so a colliding Message-ID says nothing about which message this
-		// mailbox holds (replayClaimIsProvenTx).
-		// An ASSERTED incumbent is the one case where the collision is not a
-		// replay at all: somebody stated this message from an export, and this
-		// connector has now read the message itself. The read copy wins, and
-		// the proof below does not apply — it asks whether two mailboxes hold
-		// one message, where here one side never held a mailbox.
-		//
-		// assertedIncumbent asks only WHAT the incumbent is — stated or observed
-		// — and carries no authority of its own. WHO may rewrite it is
-		// `alreadyFiled`, and that conjunction is load-bearing: this branch is
-		// reached by TWO different producers of !created, and only one of them
-		// vetted the seat.
-		//
-		//   - alreadyFiled: the id came from the identity resolve, which answers
-		//     only for a row the SAME SEAT captured, or an import or meeting that
-		//     names an address this seat proved. Theirs to take over.
-		//   - otherwise: the id came from upsertActivity's ON CONFLICT on the
-		//     natural key, gated only by EnsureActivityVisible — a DISCOVER
-		//     check that admits any row this seat can merely see. An outbound
-		//     send writes ('email', <minted Message-ID>) stamped
-		//     `human:<sender>` and claims no identity, so a colleague's mailbox
-		//     syncing that message arrives here with the SENDER's row and no
-		//     seat ever compared. Taking it over would rewrite their subject and
-		//     body and restamp the row to the syncing seat.
-		//
-		// So the take-over runs only for a vetted id, and everything else falls
-		// through to replayClaimIsProvenTx — which is the right question for a
-		// natural-key collision and the gate that covered this case before the
-		// identity resolve existed.
-		wasCapturedBy, asserted, err := replayIncumbent(ctx, tx, id, fields)
-		if err != nil {
-			return datasource.EntityRef{}, false, counterpartyDecision{}, err
-		}
-		if asserted && alreadyFiled && s.takeOverAsserted != nil {
-			err := s.takeOverAsserted(
-				ctx, tx, id, fields.Subject, fields.Body, wasCapturedBy, capturedByFor(ctx, rec), senderIsMachine(rec, fields),
-			)
-			// Archived under us between the resolve and here — an erasure racing
-			// this capture. Skipping advances the watermark; propagating would
-			// stall this mailbox on this message on every pass forever.
-			if errors.Is(err, apperrors.ErrNotFound) {
-				return datasource.EntityRef{}, false, counterpartyDecision{}, skipInvisibleIncumbent(rec, "activity")
-			}
-			if err != nil {
-				return datasource.EntityRef{}, false, counterpartyDecision{}, err
-			}
-			if err := s.finishTakeOver(ctx, tx, id, rec, fields, birth, memberBound); err != nil {
-				return datasource.EntityRef{}, false, counterpartyDecision{}, err
-			}
-			return ref, false, counterpartyDecision{}, nil
-		}
-		same, err := arrivalIsProvenTx(ctx, tx, id, fields, rec.Parts, alreadyFiled)
-		if err != nil {
-			return datasource.EntityRef{}, false, counterpartyDecision{}, err
-		}
-		if !same {
-			// The collision proves nothing — the natural key is a header the
-			// sender typed — so the seat is given nothing over the incumbent.
-			// It keeps its own message instead, under a key of its own:
-			// refusing used to drop the message for good, because the skip
-			// advances the watermark and no later pass retries it.
-			return s.fileUnderOwnReplayKey(ctx, tx, rec, fields, birth, memberBound)
-		}
-		if err := s.joinActivityTx(ctx, tx, id, rec, fields, birth, joinedCapture{memberBound: memberBound, alreadyFiled: alreadyFiled}); err != nil {
-			return datasource.EntityRef{}, false, counterpartyDecision{}, err
-		}
-		return ref, false, counterpartyDecision{}, nil
+		return s.captureExistingActivity(ctx, tx, id, rec, fields, birth, joinedCapture{memberBound: memberBound, alreadyFiled: alreadyFiled})
 	}
 	// Everything a NEW row still needs: its links, its files, its contacts, its
 	// audit and event, and the ladder's decision about who it is with. Split out
@@ -201,21 +119,6 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}
 	return ref, true, decision, nil
-}
-
-// finishTakeOver is what a row this capture took over from an import still owes:
-// this seat's import, its thread, and the guests the calendar lists.
-func (s *Sink) finishTakeOver(
-	ctx context.Context, tx pgx.Tx, id ids.ActivityID,
-	rec connector.NormalizedRecord, fields ActivityFields, birth birthDecision, memberBound bool,
-) error {
-	if err := s.recordThisImport(ctx, tx, id, rec, fields, birth, memberBound); err != nil {
-		return err
-	}
-	if err := s.joinThread(ctx, tx, id, rec, false); err != nil {
-		return err
-	}
-	return s.stampLaterGuests(ctx, tx, id, rec)
 }
 
 // finishNewActivity completes an activity row this capture just minted. It runs
@@ -481,8 +384,9 @@ func capturedActivityInsert(ctx context.Context, rec connector.NormalizedRecord,
 		fields.CalendarEvent,
 		fields.forwardedFrom != nil,
 		mailquote.OwnEnd(fields.Kind, fields.Subject, nullableString(fields.Body)),
+		nullableTime(fields.sourceRevision), fields.sourceRevisionSeq,
 	}
-	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end)
+	query := `INSERT INTO activity(kind,channel_provider,subject,body,occurred_at,direction,source_system,source_id,source,captured_by,thread_key,counterparty_email,counterparty_outbound_attested,bulk_mail_attested,audience,audience_reason,has_calendar_part,host_user_id,language,raw_capture_id,duration_seconds,sent_by_colleague,calendar_method,foreign_link,sender_was_stranger,inbound_sender_authenticated,body_completeness,sender_is_machine,occurred_precision,invitation_sender,agenda_fingerprint,assignee_id,due_at,calendar_uid,calendar_event,forwarded_to_self,body_own_end,source_revision,source_revision_seq)
  VALUES (` + storekit.Placeholders(args) + `) ON CONFLICT(source_system,source_id) WHERE source_system IS NOT NULL AND source_id IS NOT NULL DO NOTHING RETURNING id`
 	return query, args
 }

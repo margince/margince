@@ -34,34 +34,56 @@ import (
 // the resolution — the authorization order, the consent gate, deliverability,
 // identity minting, single-transaction staging — is reached by both.
 func (s *Store) SendEmail(ctx context.Context, origin SendOrigin, in SendEmailInput, gate ConsentGate, stager DeliveryStager) (crmcontracts.Activity, error) {
-	prepared, err := s.PrepareSend(ctx, origin, in, gate, stager)
+	// A replacement files its typed addresses in the transaction that accepts
+	// it, so a refused one leaves no contact. A plain send files them first.
+	replacing := !in.Replaces.IsZero()
+	preparer := s
+	if replacing {
+		preparer = s.withoutFiling()
+	}
+	prepared, err := preparer.PrepareSend(ctx, origin, in, gate, stager)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
 	if err := s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		sent = crmcontracts.Activity{}
+		if err := s.replaceScheduledTx(ctx, tx, in.Replaces); err != nil {
+			return err
+		}
+		if replacing {
+			if err := s.fileTypedRecipientsTx(ctx, tx, origin, in.Recipients); err != nil {
+				return err
+			}
+		}
 		sent, err = s.SendPreparedTx(ctx, tx, origin, prepared, stager)
 		return err
 	}); err != nil {
-		// AFTER the transaction has unwound, so a refusal that must be recorded
-		// is recorded on a connection this call is no longer holding. See
-		// RefusalRecorder for why the moment matters.
-		//
-		// The hold runs first because the review binds to it. Both writes
-		// happen after the unwind, and in this order: a review naming an intent
-		// that does not exist yet would violate its own foreign key.
-		held := s.holdRefusedSend(ctx, origin, in, err)
-		if held.erased {
-			return crmcontracts.Activity{}, err
-		}
-		refusal := recordRefusal(ctx, stager, err, held.id)
-		if held.reused {
-			refusal = &repeatedSendError{refusal: refusal}
-		}
-		return crmcontracts.Activity{}, refusal
+		return crmcontracts.Activity{}, s.answerRefusal(ctx, origin, in, stager, err, !replacing)
 	}
 	return sent, nil
+}
+
+// answerRefusal turns a failed send or schedule into the answer the sender
+// reads. A consent refusal is held and recorded, so its review binds to a
+// message a human can resume. Any other failure comes back unchanged.
+//
+// The hold comes first because the review's foreign key names the held row.
+// hold is false for a schedule or a replacement. It stays in the composer, and
+// the answer names the refused recipients without a hold, review or audit row.
+func (s *Store) answerRefusal(ctx context.Context, origin SendOrigin, in SendEmailInput, stager DeliveryStager, err error, hold bool) error {
+	if !hold {
+		return refuseWithoutReview(stager, err)
+	}
+	held := s.holdRefusedSend(ctx, origin, in, err)
+	if held.erased {
+		return err
+	}
+	refusal := recordRefusal(ctx, stager, err, held.id)
+	if held.reused {
+		refusal = &repeatedSendError{refusal: refusal}
+	}
+	return refusal
 }
 
 // PreparedSend is one message with every live read already done and every gate
@@ -197,11 +219,8 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
-	// A template signs in markup, so a plain message gains an HTML part that
-	// carries its own text and the formatted sign-off under it.
-	if safeHTML == "" && sign.HTML != "" {
-		safeHTML = "<p>" + htmlLines(in.Body) + "</p>"
-	}
+	authoredHTML := safeHTML
+	safeHTML = withTemplateMarkup(safeHTML, in.Body, sign)
 
 	// The markup alternative gets the SAME sign-off and the same unsubscribe
 	// footer, in its own syntax. Two alternatives of one message that disagreed
@@ -209,6 +228,10 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	// decision rather than ours — including whether they can unsubscribe.
 	htmlBody := signedHTML(safeHTML, sign, derived)
 
+	authored, err := newAuthorship(in, origin, sign.authored(in.Body), authoredHTML)
+	if err != nil {
+		return PreparedSend{}, err
+	}
 	return PreparedSend{
 		in:        in,
 		messageID: messageID,
@@ -228,8 +251,19 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 			links:           links,
 			provider:        provider,
 			connection:      connection,
+			authored:        authored,
 		},
 	}, nil
+}
+
+// withTemplateMarkup gives a plain message the HTML part a template sign-off
+// needs. A template signs in markup, so the part carries the message's own text
+// and the formatted sign-off under it.
+func withTemplateMarkup(safeHTML, body string, sign SignOff) string {
+	if safeHTML == "" && sign.HTML != "" {
+		return "<p>" + htmlLines(body) + "</p>"
+	}
+	return safeHTML
 }
 
 // SendPreparedTx writes one prepared send: the outbound activity, its delivery,

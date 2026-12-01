@@ -23,7 +23,9 @@ import (
 func TestWorkerCacheReportsHistoryPreparationCost(t *testing.T) {
 	t.Parallel()
 	costs := make(map[int]database.StatementCost)
-	for _, capacity := range []int{64, 128, 256, 512} {
+	// The worker's default capacity and the full cache, the pair checked below.
+	// To see what a lower capacity costs before you set it, add it here.
+	for _, capacity := range []int{256, 512} {
 		t.Run(fmt.Sprintf("cache-%d", capacity), func(t *testing.T) {
 			e := integration.SetupSearch(t)
 			seedCaptureRole(t, e)
@@ -53,7 +55,7 @@ func TestWorkerCacheReportsHistoryPreparationCost(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			ctx, meter := database.WithStatementMeter(principal.WithWorkspaceID(context.Background(), e.WS))
+			ctx, meter := database.WithStatementMeter(context.Background())
 			done, completed, _, err := registry.RunBackfillStep(ctx, run.ID)
 			if err != nil || !done || !completed {
 				t.Fatalf("import: done=%v completed=%v err=%v", done, completed, err)

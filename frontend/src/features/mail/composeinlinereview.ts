@@ -8,8 +8,8 @@ import { problemFieldErrorsOf } from "../../lib/problem";
 import { refusalOf } from "./composerefusal";
 import type { ComposeSend } from "./composesend";
 import { refusalIsCurrent } from "./composesendrequest";
-import { fetchReview } from "./directsendaction";
 import { type DirectSendCommand, directSend } from "./directsendmodal";
+import { fetchReview } from "./fetchreview";
 import {
   embeddedReviewOf,
   type SendReviewAction,

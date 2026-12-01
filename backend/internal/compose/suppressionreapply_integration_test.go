@@ -150,7 +150,7 @@ func seedContactWithEmail(t *testing.T, e *integration.Env, name, email string) 
 func liveEmails(t *testing.T, e *integration.Env, contact ids.UUID) int {
 	t.Helper()
 	var n int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM contact_email WHERE contact_id = $1`, contact).Scan(&n)
 	}); err != nil {
@@ -440,7 +440,7 @@ func TestTheSuppressionJournalJobWritesWhatARestoreWouldLose(t *testing.T) {
 	seedSuppressedEmail(t, "erased@journal.example")
 
 	worker := &suppressionJournalWorker{pool: e.Pool, blob: store, log: slog.New(slog.DiscardHandler)}
-	if err := worker.exportWorkspace(e.Admin(), e.WS); err != nil {
+	if err := worker.export(e.Admin()); err != nil {
 		t.Fatalf("exporting the journal: %v", err)
 	}
 

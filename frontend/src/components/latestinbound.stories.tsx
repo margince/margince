@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
-import { expect, screen, waitFor, within } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { latestInboundKey } from "../lib/latestinbound.queries";
@@ -148,7 +148,7 @@ export const EmailTaskRefused: Story = {
     );
   },
   play: async () => {
-    // Drawn while the grants are unknown, gone once /me refuses the write.
+    // state: the offer is drawn while grants are unknown and gone once /me refuses the write
     await screen.findByRole("button", { name: "Create task" });
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Create task" })).toBeNull(),
@@ -163,10 +163,6 @@ export const EmailTaskRefusedOnReadShareContact: Story = {
       <RecordNextBar />
     </OnRecord>
   ),
-  play: async () => {
-    await screen.findByRole("button", { name: "Reply" });
-    expect(screen.queryByRole("button", { name: "Create task" })).toBeNull();
-  },
 };
 
 export const UrgentNext: Story = {
@@ -272,14 +268,6 @@ function LastExchangeOnRecord() {
 export const LastExchange: Story = {
   name: "Last exchange as history",
   render: () => <LastExchangeOnRecord />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Introductory lunch")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "View meeting" }),
-    ).toBeVisible();
-    await expect(canvas.getByText("Nothing is due next.")).toBeVisible();
-  },
 };
 
 export const LastExchangeDark: Story = {

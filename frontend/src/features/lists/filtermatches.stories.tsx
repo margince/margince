@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { useFilterPreview, type VocabularyField } from "../../lib/filterdata";
 import { newGroup, newLeaf } from "../../lib/segmentpredicate";
 import {
@@ -146,14 +147,18 @@ export const Counted: Story = {
 export const NextPageComing: Story = {
   render: story({ match_count: 214, rows: 214 }, "held"),
   play: async ({ canvasElement }) => {
+    // state: the held next page follows the reader stepping past the rows in hand.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
     await user.click(
-      await canvas.findByRole("combobox", { name: "Rows per page" }),
+      await canvas.findByRole("combobox", {
+        name: englishCopy["table.rowsPerPage"],
+      }),
     );
     await user.click(await page.findByRole("option", { name: "100 per page" }));
     await user.click(await canvas.findByRole("button", { name: "Next" }));
+    await canvas.findByRole("button", { name: "Page 2", busy: true });
   },
 };
 
@@ -170,6 +175,7 @@ export const Exporting: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the wait notice follows a press on Export CSV.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     const exportButton = await canvas.findByRole("button", {

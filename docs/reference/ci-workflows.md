@@ -106,8 +106,7 @@ go red on the fix commit and stay red through the new review, until someone push
 weaker token, as it does on `pull_request`. And this job checks out the code of the pull request,
 and runs a script from it. So the job only runs for branches of this repository when the
 `pull_request` event did not start it. A fork still gets the report on every push, but not the new
-report on a sent review. `backend/gates/forkheadcheckout_test.go` holds that across the workflow
-tree.
+report on a sent review. `backend/gates/forkheadcheckout_test.go` holds that across the workflow tree.
 
 A review the author of the pull request sends does not start it, and does not count as a record. A
 reply to a review thread is saved as a review by whoever replied, so a batch of replies would
@@ -198,16 +197,16 @@ Each run covers these lanes:
 - the backend gate;
 - the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and
   `_lane-frontend.yml`;
-- the screen UAT;
+- the `uat` lane, screen acceptance against a mocked API;
 - the SonarCloud analysis of `main`, published from the coverage reports of the backend gate, the
-  real-Postgres lane and the SPA lane. The UAT makes no coverage report.
+  real-Postgres lane and the SPA lane. The `uat` lane makes no coverage report.
 
-The UAT lane always runs here; on a pull request, the change classifier decides whether it runs.
-On `main`, a UAT that always runs is needed because the SPA lane can be green over pages that
-fail at runtime. Biome, tsc and Vitest all pass on code that builds and never shows on screen. A UAT that
+The `uat` lane always runs here; on a pull request, the change classifier decides whether it runs.
+On `main`, the `uat` lane must always run, because the SPA lane can be green over pages that
+fail at runtime. Biome, tsc and Vitest all pass on code that builds and never shows on screen. A `uat` lane that
 the classifier can skip would leave a broken screen for the next author who touches `frontend/`.
-The UAT does not block `sonar`, which needs the coverage reports and gets none from Playwright. So a
-red UAT does not stop the analysis of `main`.
+The `uat` lane does not block `sonar`, which needs the coverage reports and gets none from Playwright. So a
+red `uat` lane does not stop the analysis of `main`.
 
 A merge can land over a red `ci`, because a repository role may go past it here. So breaks on `main`
 will keep happening. This workflow makes the delay shorter and names the cause. Without it, someone
@@ -239,11 +238,12 @@ asks "is this diff good?", and runs because a diff exists.
 | `govulncheck` | daily | Go packages against the vulnerability database | The database changes daily, so a scan per PR proves only the day it merged. |
 | SonarCloud quality gate | daily | The stored gate of `main`, read through the API (no new scan) | It is not a required PR check, so nothing else reads it. `main-health.yml` publishes the analysis. |
 | frontend clock drift | daily | The Vitest tests run as if it were 200 days from now, with the same result | A fixture whose fixed date a page part compares to `now` breaks on a calendar date, with no diff. |
-| every story renders | daily | `make fe-uat ARGS=--all-stories`: every story the Storybook build registers renders clean | `make fe-uat` on a branch renders only the stories the diff reaches, so a story that fails on `main` stays hidden until a change reaches it. |
+| every story renders | daily | `make fe-uat ARGS=--all-stories`, split into shards that each run on a runner of their own (`--shard 2/6` is the second of six): every story the Storybook build registers renders clean, and the shards render each one once and only once | `make fe-uat` on a branch renders only the stories the diff reaches, unless the diff changes `frontend/.storybook/`, which makes it render every story. The `story-plays` job of `ci.yml` (`make fe-plays`) passes `--diff-only`, so on a pull request it renders only the stories the diff reaches. Either way a story that fails on `main` stays hidden until a change reaches it. The `stories_only` input of a dispatch runs this job and skips every other check. On `main` the report job still runs, and it files or closes an issue for this job alone. |
 | backend clock drift | daily | The Go tests, unit and real-Postgres, run on a runner whose clock is 200 days later, with the same result | The same calendar break on the backend, where a test can read the clock of Go or the `now()` of Postgres. |
 | PERF-3/PERF-7 budgets | weekly | `make bench-perf BENCH_PERF_TIER=smb`: the budgets on the SMB tier (10,000 test contacts), writing a record | Weekly is enough for a budget that no merge needs. |
 | PERF-3/PERF-7, mid-market | weekly | `make bench-perf-check BENCH_PERF_CHECK_TIER=mid_market`: the same queries on the tier the `PERF-7` speed target is set for (250,000 test contacts), writing no record and failing when a `p95` goes over the same budgets as SMB | The speed target is set for this tier and no other job watches it. The `perf_measure` input of a dispatch measures the spread on five runners without enforcing, and the reporter then skips every PERF issue. |
 | Home growth (`make bench-growth`) | daily | Home's reads over `4` steps of mail history, each a year more, with a fixed wait per round trip. It fails when the fit expects a read to reach `10 s` soon | A merge gate cannot wait for it, and history grows with the calendar, not with a diff. |
+| read plans (`make bench-plans`) | daily | Reads whose plan Postgres picks only at volume, each held to its bound of rows and blocks on a large seed | The seed takes minutes. Each PR holds the same bounds on a small seed with table scans turned off. |
 | `MOBILE-AC-2` budget | weekly | `make bench-mobile`: record open `p95` on a throttled Fast-3G profile at 390px, writing a record | The browser half of the PERF-1 budget, which no merge gate measures. |
 | vendor live check (`make vendor-live`) | daily | `GET /v1/credits` on Surfe, through the production adapter, against the fields `surfe/testdata/vendor-wire.json` records | The offline tests read a recording, which stays green when the vendor changes its API. |
 | MCP role sweep (`make test-roles`) | weekly | Every MCP tool and action called as every seeded role, held to the `mcp-tool-roles/` and `toolchecks/` folders | It takes longer than a merge-gate job allows. Each PR still holds the committed table to the registry and to `tools/list`. |

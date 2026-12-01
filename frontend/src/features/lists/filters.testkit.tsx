@@ -17,7 +17,7 @@ import { vi } from "vitest";
 import { UnsavedGuard } from "../../components/unsaved";
 import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import type { FilterResource, FilterVocabulary } from "../../lib/filterdata";
 import type { List } from "../../lib/lists.queries";
@@ -445,7 +445,10 @@ function readsServer(
   };
 }
 
-export function mountFilters(server: FiltersServer = {}) {
+export function mountFilters(
+  server: FiltersServer = {},
+  locale: Locale = "en",
+) {
   const seen: Sent[] = [];
   const written: Sent[] = [];
   const views = viewsServer(server);
@@ -483,7 +486,7 @@ export function mountFilters(server: FiltersServer = {}) {
   });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{children}</LocaleProvider>
+      <LocaleProvider initial={locale}>{children}</LocaleProvider>
     </QueryClientProvider>
   );
   return {
@@ -561,7 +564,6 @@ export function filterView(
     owner_id: "u-1",
     resource,
     name,
-    shared_scope: "private",
     query: { filter },
     version: 1,
   };

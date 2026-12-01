@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -62,6 +63,7 @@ function drawerStory(answer: RouteMap[string]) {
 async function openDrawer({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the drawer is portalled out of the canvas and exists only once pressed
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
       name: "Explain Qualify",
@@ -79,6 +81,7 @@ type Story = StoryObj;
 export const DrawerOpen: Story = {
   render: drawerStory(() => jsonResponse(derivation)),
   play: async (context) => {
+    // state: the derivation rows arrive after the drawer opens
     await openDrawer(context);
     await screen.findByText("BÄR Pharma, Packaging QA");
   },
@@ -91,6 +94,7 @@ export const ExcludedByPermission: Story = {
     jsonResponse({ ...derivation, excluded_by_permission: 3 }),
   ),
   play: async (context) => {
+    // state: the permission count arrives after the drawer opens
     await openDrawer(context);
     await screen.findByText(/3 records are left out/);
   },
@@ -103,6 +107,7 @@ export const Stale: Story = {
     jsonResponse({ ...derivation, as_of_pinned: false }),
   ),
   play: async (context) => {
+    // state: the stale caveat arrives after the drawer opens
     await openDrawer(context);
     await screen.findByText(/recalculated now/);
   },
@@ -118,6 +123,7 @@ export const Failed: Story = {
     jsonResponse({ title: "Server error", status: 500 }, 500),
   ),
   play: async (context) => {
+    // state: the refusal arrives after the drawer opens
     await openDrawer(context);
     await screen.findByRole("button", { name: "Retry" });
   },
@@ -129,8 +135,9 @@ export const Empty: Story = {
     jsonResponse({ ...derivation, rows: [], total_rows: 0 }),
   ),
   play: async (context) => {
+    // state: the empty answer arrives after the drawer opens
     await openDrawer(context);
-    await screen.findByText("Nothing here yet.");
+    await screen.findByText(englishCopy["common.empty"]);
   },
 };
 
@@ -146,6 +153,7 @@ export const LongContent: Story = {
     jsonResponse({ ...derivation, rows: longRows, total_rows: 1240 }),
   ),
   play: async (context) => {
+    // state: the capped rows arrive after the drawer opens
     await openDrawer(context);
     await screen.findByText("1,200 more not shown");
   },

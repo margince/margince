@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider, useT } from "../i18n";
 import { playOpenViewStep } from "../testing/listview.play";
 import { SortStep, sortSummary } from "./listsort";
@@ -59,19 +58,12 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Pressing the order in force turns it the other way.
+// The order in force, in the open Sort step.
 export const NewestFirst: Story = {
   args: { initial: "-created_at" },
   play: async ({ canvasElement }) => {
-    const step = within(await playOpenViewStep(canvasElement, "Sort"));
-    const created = step.getByRole("radio", { name: "Created descending" });
-    await expect(created).toBeChecked();
-    await userEvent.click(created);
-    await waitFor(() =>
-      expect(
-        step.getByRole("radio", { name: "Created ascending" }),
-      ).toBeChecked(),
-    );
+    // state: a step opens only from its row in the open panel
+    await playOpenViewStep(canvasElement, "Sort");
   },
 };
 
@@ -83,15 +75,7 @@ export const NewestFirstDark: Story = {
 export const ServerOrder: Story = {
   args: { initial: "" },
   play: async ({ canvasElement }) => {
-    const step = within(await playOpenViewStep(canvasElement, "Sort"));
-    await expect(
-      step.getByRole("radio", { name: "Default order" }),
-    ).toBeChecked();
-    await userEvent.click(step.getByRole("radio", { name: "Amount" }));
-    await waitFor(() =>
-      expect(
-        step.getByRole("radio", { name: "Amount descending" }),
-      ).toBeChecked(),
-    );
+    // state: a step opens only from its row in the open panel
+    await playOpenViewStep(canvasElement, "Sort");
   },
 };

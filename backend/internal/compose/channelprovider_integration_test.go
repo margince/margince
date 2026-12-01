@@ -400,7 +400,7 @@ func TestTheBootStepReconcilesBeforeTheInstallationIsBootstrapped(t *testing.T) 
 	// (app_user, team) FK-reference this workspace with ON DELETE RESTRICT, so
 	// a DELETE here would fail on the wrong constraint before ever reaching
 	// the one this test is about.
-	if _, err := owner.Exec(ctx, `UPDATE workspace SET archived_at = now()`); err != nil {
+	if _, err := owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("archiving every workspace to simulate a pre-bootstrap install: %v", err)
 	}
 

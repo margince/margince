@@ -95,7 +95,7 @@ func setupFinance(t *testing.T) *financeEnv {
 	}
 	connID := e.connection
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -137,7 +137,7 @@ func setupFinance(t *testing.T) *financeEnv {
 	// The compose integration lane proves the wired rate sheet and conversion.
 	e.store = NewStore(database.BindTo(pool, ids.From[ids.WorkspaceKind](e.ws)), euroOnlyRates())
 
-	opCtx := principal.WithWorkspaceID(context.Background(), e.ws)
+	opCtx := context.Background()
 	opCtx = principal.WithCorrelationID(opCtx, ids.NewV7())
 	// The sweep's own principal: a connector, on a schedule, with no human
 	// behind it — which is what makes every mirrored row say so.

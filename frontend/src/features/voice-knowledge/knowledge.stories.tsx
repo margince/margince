@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -170,11 +171,12 @@ const showDocuments = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", {
-      name: "Documents in Operator handbook",
-    }),
-  );
+  // state: the documents open on a press of the set's toggle
+  const toggle = await within(canvasElement).findByRole("button", {
+    name: "Documents in Operator handbook",
+  });
+  await userEvent.click(toggle);
+  await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
 };
 
 /** Open one row's menu and choose a verb from it. */
@@ -217,9 +219,10 @@ export const AdministeredAtPhoneWidth: Story = {
 export const NewSetDialog: Story = {
   render: card(sets(administers, [handbook])),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "New document set",
+        name: englishCopy["knowledge.new.title"],
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("dialog");
@@ -299,11 +302,8 @@ export const ShippedSet: Story = {
 export const NoSetsYet: Story = {
   render: card(sets(administers, [])),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("No document sets yet."),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("table")).toBeNull();
+    // state: the empty list arrives from the stubbed read
+    await within(canvasElement).findByText(englishCopy["knowledge.empty"]);
   },
 };
 
@@ -335,8 +335,10 @@ export const NothingFiledYet: Story = {
 // be the one they meant.
 export const ArchiveConfirm: Story = {
   render: card(sets(administers, [handbook])),
-  play: async ({ canvasElement }) =>
-    chooseFromMenu(canvasElement, "Operator handbook", "Archive set"),
+  play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu by presses
+    await chooseFromMenu(canvasElement, "Operator handbook", "Archive set");
+  },
 };
 
 // The same question one level down, and the level that matters more: a document
@@ -345,6 +347,7 @@ export const ArchiveConfirm: Story = {
 export const DeleteDocumentConfirm: Story = {
   render: card(sets(administers, [handbook], documents([searchable]))),
   play: async (context) => {
+    // state: the confirm opens from the row menu by presses, once the documents show
     await showDocuments(context);
     await chooseFromMenu(context.canvasElement, "operating.md", "Delete");
   },

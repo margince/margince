@@ -45,7 +45,9 @@ func (s *Store) SummaryFor(
 		CompanyId: openapi_types.UUID(companyID.UUID),
 		State:     crmcontracts.FinanceSummaryStateNoConnection,
 	}
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	// One snapshot for the whole card: the billing list and its hidden count
+	// are two statements, and must describe one moment.
+	err := s.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		// A finance grant is not a licence to learn that a company exists, nor
 		// to read a ledger the caller does not own. Either answers 404 before
 		// any figure is read, as a made-up id does.
@@ -333,7 +335,7 @@ func (s *Store) fillRecent(
 		SELECT id, number, issued_at, due_at, fully_paid_at, status, currency,
 		       gross_minor, credited_minor, open_minor
 		  FROM finance_invoice
-		 WHERE company_id = $1 AND connection_id = $2 AND archived_at IS NULL
+		 WHERE company_id = $1 AND connection_id = $2
 		 ORDER BY issued_at DESC, id DESC
 		 LIMIT $3`, companyID, connectionID, recentInvoiceLimit+1)
 	if err != nil {
@@ -421,7 +423,7 @@ func (s *Store) readInvoices(
 		       net_minor, credited_minor, open_minor, fx_rate_to_base,
 		       credits_invoice_id IS NOT NULL, disputed_at IS NOT NULL, dunning_level
 		  FROM finance_invoice
-		 WHERE company_id = $1 AND connection_id = $2 AND archived_at IS NULL
+		 WHERE company_id = $1 AND connection_id = $2
 		 ORDER BY issued_at ASC, id ASC`, companyID, connectionID)
 	if err != nil {
 		return nil, fmt.Errorf("read invoices: %w", err)

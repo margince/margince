@@ -57,7 +57,7 @@ func newSharedGuests(t *testing.T) sharedGuests {
 		e.GrantRole(t, seat, "admin")
 	}
 	for _, seat := range []ids.UUID{e.Rep1, e.Rep2, e.Rep3, e.AdminUser} {
-		if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			var address string
 			err := tx.QueryRow(context.Background(), `SELECT email FROM app_user WHERE id = $1`, seat).Scan(&address)
 			s.address[seat] = address
@@ -131,7 +131,7 @@ func (s sharedGuests) leave(t *testing.T, seat ids.UUID) {
 // the meeting: the access its participant row gives.
 func (s sharedGuests) reads(t *testing.T, seat, meeting ids.UUID) bool {
 	t.Helper()
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), s.e.WS), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat, OnBehalfOf: seat,
 		Permissions: principal.Permissions{

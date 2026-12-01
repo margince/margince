@@ -45,7 +45,7 @@ func unprovisionedServerWithOwner(t *testing.T) (*httptest.Server, string, *pgx.
 	t.Helper()
 	e := apptest.SetupApp(t)
 	ctx := context.Background()
-	if _, err := e.Owner.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+	if _, err := e.Owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("clearing the harness company: %v", err)
 	}
 	token, err := identity.NewService(e.Pool).MintSetupToken(ctx)
@@ -277,7 +277,7 @@ func TestAnUnprovisionedBootMintsAndAnnouncesTheToken(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	ctx := context.Background()
-	if _, err := e.Owner.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+	if _, err := e.Owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatal(err)
 	}
 	// The token file is written relative to the boot's working directory, so
@@ -356,7 +356,7 @@ func TestTheSetupTokenReachesTheLogOnlyWhenTheFileCouldNotBeWritten(t *testing.T
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	ctx := context.Background()
-	if _, err := e.Owner.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+	if _, err := e.Owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()

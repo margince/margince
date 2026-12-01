@@ -6,6 +6,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import {
   type BriefSentence,
   Citations,
@@ -223,7 +224,9 @@ describe("which door a chip opens", () => {
       ["contact", "c-1"],
     ]);
     expect(screen.getByText("fact").tagName).toBe("SPAN");
-    expect(screen.getByText("profile field").tagName).toBe("SPAN");
+    expect(
+      screen.getByText(englishCopy["co.brief.cite.profile_field"]).tagName,
+    ).toBe("SPAN");
     expect(screen.getAllByRole("button")).toHaveLength(2);
   });
 
@@ -234,7 +237,11 @@ describe("which door a chip opens", () => {
     renderDoors({ onOpenRecord, onOpenReceipt });
 
     await user.click(screen.getByRole("button", { name: "fact" }));
-    await user.click(screen.getByRole("button", { name: "profile field" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["co.brief.cite.profile_field"],
+      }),
+    );
     const receipts = [
       { entityType: "fact", entityId: "f-1" },
       { entityType: "profile_field", entityId: "p-1" },
@@ -527,5 +534,37 @@ describe("two nameless receipted records of one kind", () => {
     );
     warned.mockRestore();
     expect(sameKey).toBe(false);
+  });
+});
+
+describe("a cited email known only by its day", () => {
+  it("names the day and no clock", () => {
+    const email: Cited = {
+      entity_type: "activity",
+      entity_id: "act-1",
+      email_summary: {
+        activity_id: "act-1",
+        subject: "Translation fallback decision",
+        preview: "Could you confirm which locale wins?",
+        occurred_at: "2026-09-03T12:00:00Z",
+        occurred_precision: "day",
+        direction: "inbound",
+        counterparty: "Frédéric de Gombert",
+        attachment_count: 0,
+        move: "needs_reply",
+        display_status: "team",
+        version: 1,
+      },
+    };
+    render(
+      <LocaleProvider initial="en">
+        <Citations evidence={[email]} onOpenEmail={vi.fn()} />
+      </LocaleProvider>,
+    );
+    const chip = screen.getByRole("button", {
+      name: /Translation fallback decision/,
+    });
+    expect(chip.textContent).toContain("2026");
+    expect(chip.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   });
 });

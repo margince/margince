@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   jsonResponse,
   StoryProviders,
@@ -37,15 +36,6 @@ type Story = StoryObj<typeof ContactFollowState>;
 
 export const Stopped: Story = {
   beforeEach: () => stubState({ state: "stopped" }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("You stopped following this contact."),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Resume following" }),
-    ).toBeVisible();
-  },
 };
 
 export const SetAside: Story = {

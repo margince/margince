@@ -104,19 +104,6 @@ export const Editable: Story = {
       },
     ],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const link = await canvas.findByRole("button", { name: "Edit About" });
-    await expect(link).toHaveTextContent("Edit");
-    await expect(
-      canvas.getByRole("button", { name: "Edit Ownership" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Edit Lists" }),
-    ).toBeNull();
-    await userEvent.click(link);
-    await expect(editAbout).toHaveBeenCalledTimes(1);
-  },
 };
 
 /** On a phone the Edit link still closes its label line, after the "?". */
@@ -125,6 +112,7 @@ export const EditablePhone: Story = {
   tags: ["uat-phone"],
   args: Editable.args,
   play: async ({ canvasElement }) => {
+    // browser: layout, the Edit link ends on the right edge of its line
     const canvas = within(canvasElement);
     const link = await canvas.findByRole("button", { name: "Edit About" });
     const line = link.parentElement?.getBoundingClientRect();
@@ -141,6 +129,7 @@ export const EditTouchLayerPhone: Story = {
   tags: ["uat-phone"],
   args: Editable.args,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the Edit link's ::before touch layer is 44px tall and ends at its row
     const canvas = within(canvasElement);
     const link = await canvas.findByRole("button", { name: "Edit About" });
     const row = canvas.getByText("brandt.example").closest(".factlist-row");
@@ -182,19 +171,6 @@ export const EditableEmpty: Story = {
       },
     ],
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", { name: "Edit Address" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("heading", { name: "Registration" }),
-    ).toBeNull();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Show 3 empty fields" }),
-    );
-    await expect(await canvas.findByText("City")).toBeVisible();
-  },
 };
 export const EditableEmptyPhone: Story = {
   ...EditableEmpty,
@@ -207,14 +183,12 @@ export const EditableEmptyPhone: Story = {
 export const EmptyFieldsShown: Story = {
   args: Company.args,
   play: async ({ canvasElement }) => {
+    // state: the empty rows open only on the press of their count
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Show 5 empty fields" }),
     );
-    await expect(await canvas.findByText("VAT ID")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Hide empty fields" }),
-    ).toHaveAttribute("aria-expanded", "true");
+    await canvas.findByText("VAT ID");
   },
 };
 

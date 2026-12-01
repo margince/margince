@@ -81,6 +81,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request's merge commit and the base it merged onto.
+          fetch-depth: 2
+      - name: Choose the base to compare with
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="$(bash scripts/ci-change-base.sh)"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       # No version input: the pin is package.json's "packageManager", which pnpm
       # and corepack read too. A second one here is refused as a mismatch.
       # In the image corepack holds that pnpm and Node is installed, so only
@@ -103,7 +112,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ inputs.ci-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # Restore only: an entry a PR saved would serve that PR alone, so
       # cache-warm.yml writes the one on main that every PR reads.
       - name: Compute the frontend cache key
@@ -121,6 +132,8 @@ jobs:
       # indexed as product code no test covers, which is under-measurement and
       # therefore reads as success.
       - run: make fe-quality FE_COVERAGE=1
+        env:
+          DS_SPACING_BASE: ${{ steps.base.outputs.sha }}
       - name: Upload the unit screens' coverage
         uses: ./.github/actions/upload-artifact-retried
         with:
@@ -133,14 +146,18 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       # The whole-tree censuses, on one runner: one parse of the tree serves
-      # every rule, so a fe-unit shard would pay that parse again.
+      # every rule, so a fe-unit shard would pay that parse again. The base is
+      # the one the spacing gate reads; a waiver list is checked against it.
       - run: make fe-census
+        env:
+          CENSUS_BASE: ${{ steps.base.outputs.sha }}
 
   # FOUR shards, and the number comes from a measurement rather than from the
   # runner budget.
   #
-  # The suite is ~750 files and 652s of test work on a two-core runner (vitest's
-  # own figure, summed across the four blobs). The fixed cost of a leg —
+  # The suite is every file fe-unit collects, on the worker count vitest picks
+  # from the runner's cores. Only the 1- and 4-shard timings below were measured,
+  # the rest are estimates, and all go stale as the suite grows. The fixed cost of a leg —
   # checkout, pnpm install, the node setup — is around 65s. The slices are cut
   # by each file's expected cost (frontend/scripts/vitest-shards.ts), because
   # vitest's own split by a hash of the path evens out the file count and leaves

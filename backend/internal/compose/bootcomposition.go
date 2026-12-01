@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/extensionprivacy"
+	"github.com/margince/margince/backend/internal/compose/languages"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/extprivacy"
 	"github.com/margince/margince/backend/internal/shared/ports/companytypes"
@@ -48,6 +49,9 @@ func RecordComposition(
 	}
 	if err := ReconcileChannelProviders(ctx, pool, composed); err != nil {
 		return fmt.Errorf("compose: registering this binary's channel vocabulary: %w", err)
+	}
+	if err := languages.Reconcile(ctx, pool, exts); err != nil {
+		return fmt.Errorf("compose: registering the units' languages: %w", err)
 	}
 	if err := FillExtensionRbacDefaults(ctx, pool, log, composed); err != nil {
 		return fmt.Errorf("compose: filling the units' default role grants: %w", err)

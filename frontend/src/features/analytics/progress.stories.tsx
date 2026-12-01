@@ -116,6 +116,7 @@ export const GoalPublishLongReason: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long reason wraps inside the dialog and never widens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Publish" }),
     );
@@ -356,4 +357,22 @@ export const Phone: Story = {
   ...TeamPage,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
+};
+
+export const TeamPageWithColleagues: Story = {
+  render: () => {
+    installFetchStub({
+      ...WORK_ROUTES,
+      "GET /me": meRoute({ lead: ["read"], sales_target: ["read"] }),
+      "GET /analytics/context": () => jsonResponse(CONTEXTS.leader),
+      "GET /analytics/sales-goals": () => jsonResponse(goalRoster),
+      "GET /analytics/progress": () => jsonResponse(teamMarch),
+    });
+    window.location.hash = "#/progress?year=2026&month=3";
+    return (
+      <StoryProviders>
+        <ProgressScreen />
+      </StoryProviders>
+    );
+  },
 };

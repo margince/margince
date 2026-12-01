@@ -155,7 +155,7 @@ func (plainSyncConnector) HealthCheck(context.Context, connector.Auth) error { r
 // authority — the resolver-integration line itself is not under test here.
 type backfillAuthority struct{}
 
-func (backfillAuthority) EffectiveRBAC(context.Context, ids.UUID, ids.UUID) (authz.RBAC, error) {
+func (backfillAuthority) EffectiveRBAC(context.Context, ids.UUID) (authz.RBAC, error) {
 	return authz.RBAC{Permissions: principal.Permissions{
 		Objects: map[string]principal.ObjectGrant{
 			"activity": {Create: true, Read: true},
@@ -166,7 +166,7 @@ func (backfillAuthority) EffectiveRBAC(context.Context, ids.UUID, ids.UUID) (aut
 	}}, nil
 }
 
-func (backfillAuthority) SeatType(context.Context, ids.UUID, ids.UUID) (principal.SeatType, error) {
+func (backfillAuthority) SeatType(context.Context, ids.UUID) (principal.SeatType, error) {
 	return principal.SeatFull, nil
 }
 
@@ -192,7 +192,7 @@ func setupBackfillWire(t *testing.T) *backfillWireEnv {
 	// which now answers `not_a_mailbox` before any connection is looked for.
 	registry.Register(plainSyncConnector{name: "imap"})
 
-	human := principal.WithWorkspaceID(context.Background(), e.WS)
+	human := context.Background()
 	human = principal.WithCorrelationID(human, ids.NewV7())
 	human = principal.WithActor(human, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
@@ -381,7 +381,11 @@ func backfillWorkContext(ctx context.Context, t *testing.T, b *backfillWireEnv) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return rivertest.WorkContext(ctx, client)
+	bound, err := bindInstallation(ctx, b.env.Pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rivertest.WorkContext(bound, client)
 }
 
 func driveBackfillToTerminal(t *testing.T, b *backfillWireEnv, w *captureBackfillWorker, args CaptureBackfillArgs) {
@@ -433,7 +437,7 @@ func (b *backfillWireEnv) cancelBackfill(p crmcontracts.CaptureProvider) func(ht
 func TestBackfillWire(t *testing.T) {
 	t.Parallel()
 	b := setupBackfillWire(t)
-	worker := &captureBackfillWorker{registry: b.registry, log: b.handlers.log}
+	worker := &captureBackfillWorker{pool: b.env.Pool, registry: b.registry, log: b.handlers.log}
 
 	assertUnwiredAndAnonymousOpsAreRefused(t, b)
 	assertPreviewValidatesItsWindowAndPricesHonestly(t, b)
@@ -473,7 +477,7 @@ func assertUnwiredAndAnonymousOpsAreRefused(t *testing.T, b *backfillWireEnv) {
 	})
 
 	t.Run("every op is a signed-in human action", func(t *testing.T) {
-		anon := principal.WithWorkspaceID(context.Background(), b.env.WS)
+		anon := context.Background()
 		for name, invoke := range map[string]func(http.ResponseWriter, *http.Request){
 			"preview": b.previewBackfill(crmcontracts.CaptureProviderGmail), "start": b.startBackfill(crmcontracts.CaptureProviderGmail),
 			"status": b.backfillStatus(crmcontracts.CaptureProviderGmail), "cancel": b.cancelBackfill(crmcontracts.CaptureProviderGmail),
@@ -661,14 +665,9 @@ func startTheRunAndAssertItIsQueued(t *testing.T, b *backfillWireEnv) string {
 
 func assertThePagerWalksTheRunToDone(t *testing.T, b *backfillWireEnv, worker *captureBackfillWorker, runID string) {
 	t.Helper()
-	t.Run("the pager worker refuses job args that name nothing", func(t *testing.T) {
-		if err := worker.Work(context.Background(), &river.Job[CaptureBackfillArgs]{
-			JobRow: &rivertype.JobRow{}, Args: CaptureBackfillArgs{BackfillID: runID},
-		}); err == nil {
-			t.Fatal("args naming no workspace must fail the job")
-		}
-		if err := worker.Work(context.Background(), &river.Job[CaptureBackfillArgs]{
-			JobRow: &rivertype.JobRow{}, Args: CaptureBackfillArgs{Workspace: b.env.WS, BackfillID: "not-a-uuid"},
+	t.Run("the pager worker refuses a malformed backfill id", func(t *testing.T) {
+		if err := worker.Work(boundBackground(t), &river.Job[CaptureBackfillArgs]{
+			JobRow: &rivertype.JobRow{}, Args: CaptureBackfillArgs{BackfillID: "not-a-uuid"},
 		}); err == nil {
 			t.Fatal("a malformed backfill id must fail the job")
 		}
@@ -677,7 +676,7 @@ func assertThePagerWalksTheRunToDone(t *testing.T, b *backfillWireEnv, worker *c
 	t.Run("the pager worker walks the run to done", func(t *testing.T) {
 		// One page per tick: the worker snoozes between pages, so drive it as
 		// River would — re-invoke until it stops snoozing (the run terminated).
-		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{Workspace: b.env.WS, BackfillID: runID})
+		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{BackfillID: runID})
 		var out crmcontracts.BackfillStatus
 		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &out); code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", code)
@@ -713,7 +712,7 @@ func assertAFailedPageFinishesTheRunInError(t *testing.T, b *backfillWireEnv, wo
 			t.Fatalf("widened start = %d, want 202", code)
 		}
 		// A page fault is recorded on the row, not retried by River.
-		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{Workspace: b.env.WS, BackfillID: out.BackfillId.String()})
+		driveBackfillToTerminal(t, b, worker, CaptureBackfillArgs{BackfillID: out.BackfillId.String()})
 		var after crmcontracts.BackfillStatus
 		if code, _ := b.do(b.human, t, b.backfillStatus(crmcontracts.CaptureProviderGmail), "", &after); code != http.StatusOK {
 			t.Fatalf("status = %d, want 200", code)
@@ -735,7 +734,7 @@ func assertAContinuedRunIsNotLeftWithoutAJob(t *testing.T, b *backfillWireEnv, w
 			t.Fatalf("status = %d %+v, want the failed run", code, out)
 		}
 		runID := ids.UUID(*out.BackfillId)
-		wsCtx := principal.WithWorkspaceID(context.Background(), b.env.WS)
+		wsCtx := context.Background()
 		if worker.resumedMeanwhile(wsCtx, runID) {
 			t.Fatal("a run that stays ended must end the job")
 		}
@@ -749,7 +748,7 @@ func assertAContinuedRunIsNotLeftWithoutAJob(t *testing.T, b *backfillWireEnv, w
 
 func setRunStatus(t *testing.T, b *backfillWireEnv, runID ids.UUID, status string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(b.env.Admin(), b.env.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(b.env.Admin(), b.env.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `UPDATE capture_backfill SET status = $2 WHERE id = $1`, runID, status)
 		return err
 	}); err != nil {
@@ -807,7 +806,7 @@ func assertAcceptedAnswersDeclareJSON(t *testing.T, b *backfillWireEnv) {
 func assertAStepOnAVanishedRunIsTerminal(t *testing.T, b *backfillWireEnv) {
 	t.Helper()
 	t.Run("a step on a vanished run is terminal, not a loop", func(t *testing.T) {
-		wsCtx := principal.WithWorkspaceID(context.Background(), b.env.WS)
+		wsCtx := context.Background()
 		done, completed, retryAfter, err := b.registry.RunBackfillStep(wsCtx, ids.NewV7())
 		if !done || completed || retryAfter != 0 || err == nil {
 			t.Fatalf("missing run step = done=%v completed=%v retryAfter=%v err=%v, want terminal-not-completed with the not-found error", done, completed, retryAfter, err)
@@ -817,8 +816,8 @@ func assertAStepOnAVanishedRunIsTerminal(t *testing.T, b *backfillWireEnv) {
 
 // AdmittedAuthority delegates to this fixture's own two reads; see
 // authztest.AdmittedFromPair for why the body is not written out here.
-func (r backfillAuthority) AdmittedAuthority(ctx context.Context, ws, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
-	return authztest.AdmittedFromPair(ctx, ws, human, r.EffectiveRBAC, r.SeatType)
+func (r backfillAuthority) AdmittedAuthority(ctx context.Context, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
+	return authztest.AdmittedFromPair(ctx, human, r.EffectiveRBAC, r.SeatType)
 }
 
 // The nightly reconcile puts a pager back behind a run that lost its own, and
@@ -840,7 +839,7 @@ func (r backfillAuthority) AdmittedAuthority(ctx context.Context, ws, human, _ i
 func TestTheNightlyReconcileRestoresAPagerAndDoesNotDoubleOne(t *testing.T) {
 	t.Parallel()
 	b := setupBackfillWire(t)
-	ctx := principal.WithWorkspaceID(context.Background(), b.env.WS)
+	ctx := context.Background()
 	jobCtx := backfillWorkContext(ctx, t, b)
 
 	runID := strandedBackfill(t, b)

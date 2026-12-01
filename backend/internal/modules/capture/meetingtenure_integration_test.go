@@ -44,7 +44,7 @@ func meetingTenureEnv(t *testing.T) (context.Context, *pgxpool.Pool) {
 	owner := ownerConn(t)
 	ctx := context.Background()
 	ws := ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws); err != nil {
 		t.Fatalf("seeding workspace: %v", err)
 	}
 	pool, err := testdb.Pool(ctx, db.AppDSN)
@@ -52,7 +52,7 @@ func meetingTenureEnv(t *testing.T) (context.Context, *pgxpool.Pool) {
 		t.Fatal(err)
 	}
 	testdb.AssertPoolsQuiesced(t)
-	wsCtx := principal.WithWorkspaceID(ctx, ws)
+	wsCtx := ctx
 	wsCtx = principal.WithActor(wsCtx, principal.Principal{
 		Type: principal.PrincipalConnector,
 		ID:   "connector:imap",
@@ -61,7 +61,25 @@ func meetingTenureEnv(t *testing.T) (context.Context, *pgxpool.Pool) {
 			RowScope: principal.RowScopeAll,
 		},
 	})
-	return principal.WithCorrelationID(wsCtx, ids.NewV7()), pool
+	return principal.WithCorrelationID(withTenant(wsCtx, ws), ids.NewV7()), pool
+}
+
+// tenantKey carries the workspace a fixture seeded. The suites that seed one of
+// their own per test share a database with many live workspaces, so the fixture
+// names its own. Production code never reads it.
+type tenantKey struct{}
+
+func withTenant(ctx context.Context, ws ids.UUID) context.Context {
+	return context.WithValue(ctx, tenantKey{}, ws)
+}
+
+func tenantOf(ctx context.Context, t *testing.T) ids.UUID {
+	t.Helper()
+	ws, ok := ctx.Value(tenantKey{}).(ids.UUID)
+	if !ok {
+		t.Fatal("the fixture context names no workspace")
+	}
+	return ws
 }
 
 // seedMeetingWith records one connector-captured meeting the address was
@@ -125,7 +143,7 @@ func TestAMeetingBeforeAnAddressChangedHandsIsNotEvidenceAboutItsNewHolder(t *te
 	ctx, pool := meetingTenureEnv(t)
 
 	var met bool
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		// The former holder's meeting, then the hand-over: the address is
 		// retired AFTER that meeting, so the meeting is not the new holder's.
 		if err := seedMeetingWith(ctx, tx, recycledAddress, 60*24*time.Hour); err != nil {
@@ -152,7 +170,7 @@ func TestAMeetingAfterAnAddressChangedHandsIsEvidence(t *testing.T) {
 	ctx, pool := meetingTenureEnv(t)
 
 	var met bool
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if err := archiveAddressAt(ctx, tx, recycledAddress, 60*24*time.Hour); err != nil {
 			return err
 		}
@@ -180,7 +198,7 @@ func TestAMeetingWithAnAddressThatNeverChangedHandsIsStillEvidence(t *testing.T)
 	ctx, pool := meetingTenureEnv(t)
 
 	var met bool
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if err := seedMeetingWith(ctx, tx, "steady@company.example", 30*24*time.Hour); err != nil {
 			return err
 		}
@@ -212,7 +230,7 @@ func TestAMeetingStillInTheDiaryIsNotEvidenceUntilItsTimePasses(t *testing.T) {
 		"held an hour ago":     {"behind@company.example", time.Hour, true},
 	} {
 		var met bool
-		if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			if err := seedMeetingWith(ctx, tx, tc.address, tc.ago); err != nil {
 				return err
 			}
@@ -243,7 +261,7 @@ func TestADayMeetingDatedTodayIsNotEvidenceUntilItsDateEnds(t *testing.T) {
 		"dated yesterday": {"yesterday@company.example", 1, true},
 	} {
 		var met bool
-		if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			if err := seedDayMeetingWith(ctx, tx, tc.address, tc.daysAgo); err != nil {
 				return err
 			}
@@ -274,7 +292,7 @@ func TestARelinkedGuestIsNoEvidenceOfMeetingTheContactItNowNames(t *testing.T) {
 		run := ids.NewV7().String()
 		guest, judged := "guest-"+name+"-"+run+"@partner.example", "judged-"+name+"-"+run+"@chosen.example"
 		var met bool
-		if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			if err := seedMeetingWith(ctx, tx, guest, 30*24*time.Hour); err != nil {
 				return err
 			}

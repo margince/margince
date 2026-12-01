@@ -31,13 +31,11 @@ import (
 // stubDispatcher answers one canned verdict and records what the worker asked
 // it about — the queue boundary the worker sits on, mocked; nothing else is.
 type stubDispatcher struct {
-	outcome   comms.Outcome
-	wait      time.Duration
-	err       error
-	calls     int
-	gotID     ids.UUID
-	gotWS     ids.UUID
-	sawWSBind bool
+	outcome comms.Outcome
+	wait    time.Duration
+	err     error
+	calls   int
+	gotID   ids.UUID
 	// The identity-reconcile inside RecordSent writes an audit row and an
 	// outbox event, so the scope the worker dispatches under has to carry an
 	// actor and a correlation id as well as the workspace.
@@ -49,16 +47,15 @@ type stubDispatcher struct {
 func (s *stubDispatcher) DispatchWithWait(ctx context.Context, id ids.UUID) (comms.Outcome, time.Duration, error) {
 	s.calls++
 	s.gotID = id
-	s.gotWS, s.sawWSBind = principal.WorkspaceID(ctx)
 	s.gotActor, s.sawActor = principal.Actor(ctx)
 	_, s.sawCorrelationID = principal.CorrelationID(ctx)
 	return s.outcome, s.wait, s.err
 }
 
-// sendJob builds one job for the worker with a fresh workspace/delivery pair.
+// sendJob builds one job for the worker.
 func sendJob(ws, delivery ids.UUID) *river.Job[SendEmailArgs] {
 	return &river.Job[SendEmailArgs]{
-		Args: SendEmailArgs{Workspace: ws, DeliveryID: delivery.String()},
+		Args: SendEmailArgs{DeliveryID: delivery.String()},
 	}
 }
 
@@ -155,19 +152,14 @@ func TestSendEmailWorkerFailsARetryThatCarriesNoCause(t *testing.T) {
 	}
 }
 
-// Every comms_outbound read and transition the dispatcher makes predicates on
-// the bound workspace, so the job's own workspace has to be on the context;
-// without it the load finds nothing and the send silently never happens.
-func TestSendEmailWorkerBindsTheJobsWorkspaceAndDelivery(t *testing.T) {
+// The worker hands the dispatcher the delivery its job names.
+func TestSendEmailWorkerDispatchesTheJobsDelivery(t *testing.T) {
 	ws, delivery := ids.NewV7(), ids.NewV7()
 	dispatcher := &stubDispatcher{outcome: comms.OutcomeSent}
 	worker := &commsSendWorker{dispatcher: dispatcher}
 
 	if err := worker.Work(context.Background(), sendJob(ws, delivery)); err != nil {
 		t.Fatalf("Work: %v", err)
-	}
-	if !dispatcher.sawWSBind || dispatcher.gotWS != ws {
-		t.Fatalf("dispatch ran under workspace %v (bound=%v), want %v", dispatcher.gotWS, dispatcher.sawWSBind, ws)
 	}
 	if dispatcher.gotID != delivery {
 		t.Fatalf("dispatched delivery %v, want %v", dispatcher.gotID, delivery)
@@ -203,15 +195,11 @@ func TestSendEmailWorkerDispatchesUnderASystemActorAndACorrelationID(t *testing.
 	}
 }
 
-// An argument that names no delivery has nothing to dispatch, and one that
-// names no workspace has nowhere to dispatch it: the job must fail rather than
-// run against a zero id, which would read as "some other delivery" to a
-// row-scoped query — or, for the workspace, as an unbound GUC failing later
-// and less legibly.
+// An argument that names no delivery has nothing to dispatch. The job must
+// fail, because a zero id would read as another delivery to a row-scoped query.
 func TestSendEmailWorkerRefusesAJobArgumentThatNamesNothing(t *testing.T) {
 	cases := map[string]SendEmailArgs{
-		"workspace": {DeliveryID: ids.NewV7().String()},
-		"delivery":  {Workspace: ids.NewV7(), DeliveryID: "not-a-uuid"},
+		"delivery": {DeliveryID: "not-a-uuid"},
 	}
 	for name, args := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -248,13 +236,14 @@ func TestSendEmailJobDeclaresAUsableLadder(t *testing.T) {
 	}
 }
 
-// stubSenders and stubGrants are the capture boundary — a database — and the
-// only thing faked in the two suites below.
+// stubSenders and stubGrants are the capture boundary, the only thing faked below.
 type stubSenders struct {
 	sender  connector.EmailSender
 	granted []string
 	err     error
 }
+
+func (s stubSenders) RecheckSharedReply(context.Context, ids.UserID, ids.UUID) error { return s.err }
 
 func (s stubSenders) SenderFor(context.Context, ids.UserID, capture.Mailbox) (connector.EmailSender, connector.Auth, []string, error) {
 	return s.sender, connector.Auth("cred"), s.granted, s.err
@@ -325,7 +314,7 @@ type stubSeatType struct {
 	err  error
 }
 
-func (s stubSeatType) SeatType(context.Context, ids.UUID, ids.UUID) (principal.SeatType, error) {
+func (s stubSeatType) SeatType(context.Context, ids.UUID) (principal.SeatType, error) {
 	return s.seat, s.err
 }
 
@@ -335,7 +324,7 @@ func (s stubSeatType) SeatType(context.Context, ids.UUID, ids.UUID) (principal.S
 // row" (dropping the CanMutate check), a live read seat comes back active and
 // this fails.
 func TestCommsSeatsActiveSeatChecksMutationCapabilityNotMereRowExistence(t *testing.T) {
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	lookupDown := errors.New("identity store timeout")
 
 	for _, tc := range []struct {
@@ -383,21 +372,5 @@ func TestCommsSeatsActiveSeatChecksMutationCapabilityNotMereRowExistence(t *test
 				t.Fatalf("ActiveSeat error = %v, want nil", err)
 			}
 		})
-	}
-}
-
-// ActiveSeat must not be asked outside a bound workspace: it would otherwise
-// read identity's authority against no tenant at all, which the RLS GUC
-// contract has no answer for.
-func TestCommsSeatsActiveSeatRefusesWithNoWorkspaceBound(t *testing.T) {
-	s := commsSeats{authority: stubSeatType{seat: principal.SeatFull}}
-
-	active, _, err := s.ActiveSeat(context.Background(), ids.New[ids.UserKind]())
-
-	if err == nil {
-		t.Fatal("ActiveSeat with no workspace on the context returned nil error")
-	}
-	if active {
-		t.Fatal("ActiveSeat reported an active seat with no workspace bound to check it against")
 	}
 }

@@ -7,6 +7,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { type Locale, LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { DealsCard } from "./company360";
 
 type Company360Deal = components["schemas"]["Company360Deal"];
@@ -99,10 +100,19 @@ describe("DealsCard: the account's deals as one table", () => {
     expect(within(rowOf("Phase one licence")).getByText("Thắng")).toBeTruthy();
   });
 
+  it("prints a status this build has no word for as the server sent it", () => {
+    const skewed: Company360Deal[] = JSON.parse(
+      JSON.stringify([{ ...DEALS[0], status: "on_hold" }]),
+    );
+    renderCard(skewed);
+
+    expect(within(rowOf("Fleet retrofit")).getByText("on_hold")).toBeTruthy();
+  });
+
   it("draws no table for an account with no deals", () => {
     renderCard([]);
 
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByText("No open deals for this company.")).toBeTruthy();
+    expect(screen.getByText(englishCopy["co.deals.empty"])).toBeTruthy();
   });
 });

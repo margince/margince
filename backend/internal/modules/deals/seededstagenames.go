@@ -82,6 +82,28 @@ const seededStageSQL = `
 	                   WHERE a.entity_type = 'stage' AND a.entity_id = s.id
 	                     AND (a.action = 'create' OR a.after ? 'name'))`
 
+const (
+	seededStageLimitParam = "limit"
+	seededStageAfterParam = "after"
+)
+
+const oldSeededLostStageSQL = `
+	FROM stage s
+	WHERE s.archived_at IS NULL AND s.semantic = 'lost' AND s.name = @name
+	  AND s.name_translations = @old::jsonb
+	  AND (
+	    EXISTS (SELECT 1 FROM audit_log a
+	             WHERE a.entity_type = 'stage' AND a.entity_id = s.id AND a.action = 'create'
+	               AND a.after->>@seeded = 'true')
+	    OR EXISTS (SELECT 1 FROM audit_log p
+	                WHERE p.entity_type = 'pipeline' AND p.entity_id = s.pipeline_id
+	                  AND p.action = 'create' AND p.actor_type = 'system')
+	  )
+	  AND NOT EXISTS (SELECT 1 FROM audit_log a
+	                   WHERE a.entity_type = 'stage' AND a.entity_id = s.id
+	                     AND (a.action = 'create' OR a.after ? 'name')
+	                     AND NOT (a.action = 'create' AND COALESCE(a.after->>@seeded = 'true', false)))`
+
 // TranslateSeededStagesTx gives a page of the stages seededStageSQL selects
 // after `after` the seeded translations of their name. A second run changes
 // nothing. It answers the stages it read and how many it changed.
@@ -98,7 +120,7 @@ func TranslateSeededStagesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, lim
 		return nil, 0, fmt.Errorf("deals: reading stages that lack their seeded translations: %w", err)
 	}
 	page, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (untranslatedStage, error) {
-		var st untranslatedStage
+		st := untranslatedStage{translations: map[string]string{}}
 		err := row.Scan(&st.id, &st.pipeline, &st.name, &st.version)
 		return st, err
 	})
@@ -119,13 +141,14 @@ type untranslatedStage struct {
 	id, pipeline ids.UUID
 	name         string
 	version      int64
+	translations map[string]string
 }
 
 // translateSeededStage writes one stage's seeded translations under the
 // version the page read, with its audit row and stage.updated event.
 func translateSeededStage(ctx context.Context, tx pgx.Tx, st untranslatedStage) error {
 	patch := storekit.NewPatch()
-	patch.Set(stageNameTranslationsField, map[string]string{}, seededTranslations(st.name))
+	patch.Set(stageNameTranslationsField, st.translations, seededTranslations(st.name))
 	if err := patch.ApplyWithVersion(ctx, tx, "stage", st.id, st.version); err != nil {
 		return fmt.Errorf("deals: giving a seeded stage its translations: %w", err)
 	}
@@ -160,7 +183,7 @@ func CountUntranslatedSeededStages(ctx context.Context, q interface {
 
 // seededStageArgs binds seededStageSQL and the page after it.
 func seededStageArgs(after ids.UUID, limit int) pgx.NamedArgs {
-	return pgx.NamedArgs{"names": seededNameList(), "after": after, "limit": limit}
+	return pgx.NamedArgs{"names": seededNameList(), seededStageAfterParam: after, seededStageLimitParam: limit}
 }
 
 func seededNameList() []string {

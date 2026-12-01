@@ -87,7 +87,7 @@ func seedBoundBook(t *testing.T) *boundBook {
 
 // seat is a full seat that may write reports.
 func (b *boundBook) seat(user ids.UUID, teams []ids.UUID) context.Context {
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), b.e.WS), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(),
 		UserID: user, SeatType: principal.SeatFull, TeamIDs: teams, Permissions: boundReportPerms,
@@ -102,7 +102,7 @@ func (b *boundBook) admin() context.Context { return b.seat(b.e.AdminUser, nil) 
 func (b *boundBook) save(ctx context.Context, t *testing.T, q analyticsquery.Query) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(ctx, b.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, b.e.Pool, func(tx pgx.Tx) error {
 		answer, err := RunAnalyticsQuery(ctx, tx, q, analyticsquery.Floor(1))
 		if err != nil {
 			return err
@@ -284,7 +284,7 @@ func TestACardKeepsItsBindingByReferenceAndRefusesAForeignOne(t *testing.T) {
 		t.Fatalf("reading the draft: %+v %v", draft, err)
 	}
 	var card reporting.QuestionCard
-	if err := database.WithWorkspaceTx(b.rep3(), b.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(b.rep3(), b.e.Pool, func(tx pgx.Tx) error {
 		card, _, err = b.service.QuestionCardIn(b.rep3(), tx, ids.UUID(report.Id), draft.DraftRevision, "bound")
 		return err
 	}); err != nil || card.Bound == nil {

@@ -124,7 +124,7 @@ func captureHomeFence(t *testing.T, e *integration.SearchEnv) int {
 // store, as the member's own archive does.
 func archiveNewestMail(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.WS), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
 		SeatType: principal.SeatFull,
@@ -134,7 +134,7 @@ func archiveNewestMail(t *testing.T, e *integration.SearchEnv) {
 		},
 	})
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT id FROM activity WHERE kind = 'email' AND archived_at IS NULL
 			ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&id)
 	}); err != nil {

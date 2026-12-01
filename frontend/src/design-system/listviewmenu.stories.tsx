@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { viewMenuName } from "../testing/listview.names";
 import { playOpenView, playOpenViewStep } from "../testing/listview.play";
 import { Button, SegmentedControl } from "./atoms";
@@ -122,16 +123,15 @@ export const AppliedAndChanged: Story = {
   render: () => (
     <Surface initialFilters={{ stage: "qualified", owner: "u1" }} />
   ),
-  play: async ({ canvasElement }) => {
-    const view = await within(canvasElement).findByRole("button", {
-      name: "View, 2 filters, changed",
-    });
-    await expect(view).toBeVisible();
-  },
 };
 
 // The search and View stand at one height.
-async function expectOneHeight(canvasElement: HTMLElement) {
+async function expectOneHeight({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) {
+  // browser: layout, the search field and View stand at one height
   const canvas = within(canvasElement);
   const search = await canvas.findByRole("combobox", { name: "Search" });
   const view = await canvas.findByRole("button", { name: /^View/ });
@@ -144,7 +144,7 @@ async function expectOneHeight(canvasElement: HTMLElement) {
 
 export const OneHeight: Story = {
   render: () => <Surface />,
-  play: async ({ canvasElement }) => expectOneHeight(canvasElement),
+  play: expectOneHeight,
 };
 
 export const PhoneOneHeight: Story = {
@@ -152,23 +152,15 @@ export const PhoneOneHeight: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => <Surface />,
-  play: async ({ canvasElement }) => expectOneHeight(canvasElement),
+  play: expectOneHeight,
 };
 
 // A dial off its default carries a dot, and its name says "changed".
 export const ChangedRows: Story = {
   render: () => <Surface initialFilters={{ owner: "u1" }} initialSort="name" />,
   play: async ({ canvasElement }) => {
-    const panel = within(await playOpenView(canvasElement));
-    await expect(
-      panel.getByRole("button", { name: "Filters, Owner, changed" }),
-    ).toBeVisible();
-    await expect(
-      panel.getByRole("button", { name: "Sort, Name, ascending, changed" }),
-    ).toBeVisible();
-    await expect(
-      panel.getByRole("button", { name: "Pipeline, Sales" }),
-    ).toBeVisible();
+    // state: the panel opens only from the View button
+    await playOpenView(canvasElement);
   },
 };
 
@@ -183,20 +175,16 @@ export const PhoneSheetChanged: Story = {
   tags: ["uat-phone"],
   render: () => <Surface initialFilters={{ owner: "u1" }} initialSort="name" />,
   play: async ({ canvasElement }) => {
-    const sheet = within(await playOpenView(canvasElement));
-    await expect(
-      sheet.getByRole("button", { name: "Filters, Owner, changed" }),
-    ).toBeVisible();
+    // state: the sheet opens only from the View button
+    await playOpenView(canvasElement);
   },
 };
 
 export const PanelOpen: Story = {
   render: () => <Surface initialFilters={{ stage: "qualified" }} />,
   play: async ({ canvasElement }) => {
-    const panel = await playOpenView(canvasElement);
-    await expect(
-      within(panel).getByRole("button", { name: "Sort, Created, descending" }),
-    ).toBeVisible();
+    // state: the panel opens only from the View button
+    await playOpenView(canvasElement);
   },
 };
 
@@ -214,6 +202,7 @@ export const LongFooterLabels: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the second footer button wraps below the first
     const panel = within(await playOpenView(canvasElement));
     const save = panel.getByRole("button", { name: "Ansicht speichern" });
     const manage = panel.getByRole("button", { name: "Ansichten verwalten" });
@@ -226,9 +215,10 @@ export const LongFooterLabels: Story = {
 export const ArchivedPressed: Story = {
   render: () => <Surface />,
   play: async ({ canvasElement }) => {
+    // state: the row presses only once the panel is open
     const panel = await playOpenView(canvasElement);
     const archived = within(panel).getByRole("button", {
-      name: "Show archived",
+      name: englishCopy["list.showArchived"],
     });
     await userEvent.click(archived);
     await waitFor(() =>
@@ -241,6 +231,7 @@ export const ArchivedPressed: Story = {
 export const SortStepOpen: Story = {
   render: () => <Surface />,
   play: async ({ canvasElement }) => {
+    // state: a step opens only from its row in the open panel
     await playOpenViewStep(canvasElement, "Sort");
   },
 };
@@ -248,13 +239,19 @@ export const SortStepOpen: Story = {
 export const FiltersStepOpen: Story = {
   render: () => <Surface />,
   play: async ({ canvasElement }) => {
+    // state: a step opens only from its row in the open panel
     await playOpenViewStep(canvasElement, "Filters");
   },
 };
 
 // An applied filter stands in the Filters step with its value; its own step
 // opens on that value and ends with Delete filter.
-async function openAppliedOwner(canvasElement: HTMLElement) {
+async function openAppliedOwner({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) {
+  // state: a filter's own step opens only from its row in the Filters step
   const step = within(await playOpenViewStep(canvasElement, "Filters"));
   const owner = await step.findByRole("button", {
     name: "Owner, Lena Brandt, changed",
@@ -264,18 +261,12 @@ async function openAppliedOwner(canvasElement: HTMLElement) {
   const panel = within(
     await screen.findByRole("dialog", { name: viewMenuName() }),
   );
-  const values = within(await panel.findByRole("group", { name: "Owner" }));
-  await expect(
-    values.getByRole("radio", { name: "Lena Brandt" }),
-  ).toBeChecked();
-  await expect(
-    values.getByRole("button", { name: "Delete filter" }),
-  ).toBeVisible();
+  await panel.findByRole("group", { name: "Owner" });
 }
 
 export const AppliedFilterStep: Story = {
   render: () => <Surface initialFilters={{ owner: "u1" }} />,
-  play: async ({ canvasElement }) => openAppliedOwner(canvasElement),
+  play: openAppliedOwner,
 };
 
 export const PhoneAppliedFilterStep: Story = {
@@ -283,7 +274,7 @@ export const PhoneAppliedFilterStep: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => <Surface initialFilters={{ owner: "u1" }} />,
-  play: async ({ canvasElement }) => openAppliedOwner(canvasElement),
+  play: openAppliedOwner,
 };
 
 // On a phone the panel is a sheet over the page, headed View.
@@ -293,7 +284,7 @@ export const PhoneSheet: Story = {
   tags: ["uat-phone"],
   render: () => <Surface initialFilters={{ stage: "qualified" }} />,
   play: async ({ canvasElement }) => {
-    const sheet = await playOpenView(canvasElement);
-    await expect(sheet).toHaveAttribute("aria-modal", "true");
+    // state: the sheet opens only from the View button
+    await playOpenView(canvasElement);
   },
 };

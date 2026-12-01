@@ -38,7 +38,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// errTestRollback forces WithWorkspaceTx to roll back after a successful
+// errTestRollback forces WithTx to roll back after a successful
 // StageTx, so the rollback test can assert the row never committed.
 var errTestRollback = errors.New("comms test: forced rollback")
 
@@ -87,7 +87,7 @@ func setupStore(t *testing.T) *storeEnv {
 	}
 
 	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx,
@@ -118,7 +118,7 @@ func setupStore(t *testing.T) *storeEnv {
 // StageTx requires to derive user_id, since sending is a human act with no
 // caller-suppliable identity.
 func actorCtx(ws ids.UUID, user ids.UserID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ws)
+	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user.UUID,
 	})
@@ -129,7 +129,7 @@ func actorCtx(ws ids.UUID, user ids.UserID) context.Context {
 func (e *storeEnv) stage(t *testing.T, in StageInput) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		var err error
 		id, err = e.store.StageTx(e.ctx, tx, in)
 		return err
@@ -216,7 +216,7 @@ func TestStagingADeliveryWithNoAddresseeIsRefused(t *testing.T) {
 	in := e.baseInput(e.activity, "msg-noaddressee@example.com")
 	in.Recipients, in.Cc = nil, nil
 
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		_, err := e.store.StageTx(e.ctx, tx, in)
 		return err
 	})
@@ -405,14 +405,14 @@ func TestStageTxRollsBackWithItsCallerTransaction(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
 	in := e.baseInput(e.activity, "msg-rollback@example.com")
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		if _, err := e.store.StageTx(e.ctx, tx, in); err != nil {
 			return err
 		}
 		return errTestRollback
 	})
 	if err != errTestRollback {
-		t.Fatalf("WithWorkspaceTx: got %v, want the forced rollback error", err)
+		t.Fatalf("WithTx: got %v, want the forced rollback error", err)
 	}
 
 	var count int
@@ -439,7 +439,7 @@ func TestStagingTheSameMessageIDTwiceConflicts(t *testing.T) {
 	in := e.baseInput(e.activity, "msg-dupe@example.com")
 	e.stage(t, in)
 
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		_, err := e.store.StageTx(e.ctx, tx, e.baseInput(e.activity2, in.MessageID))
 		return err
 	})
@@ -457,7 +457,7 @@ func TestStagingTheSameMessageIDTwiceConflicts(t *testing.T) {
 func TestADirectedDecisionNeedsAStagedDelivery(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
-	err := database.WithWorkspaceTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		return e.store.RecordDirectedExecutionTx(e.ctx, tx, ids.NewV7(), ids.NewV7())
 	})
 	if !errors.Is(err, apperrors.ErrNotFound) {

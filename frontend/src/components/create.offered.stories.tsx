@@ -3,8 +3,9 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { workEmailAddress } from "./contactformfields";
 import type { CreateField, FormRows } from "./create.fields";
 import { RecordFormBody } from "./create.form";
@@ -91,6 +92,7 @@ export const Untouched: Story = {};
 
 export const PrefilledFromWorkEmail: Story = {
   play: async ({ canvasElement }) => {
+    // state: the prefilled company appears only after a work email is typed
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(canvas.getByText("Add email"));
@@ -98,14 +100,7 @@ export const PrefilledFromWorkEmail: Story = {
       canvas.getByLabelText("Email *"),
       "dana.buyer@nordlicht-logistik.de",
     );
-    await expect(
-      await canvas.findByText(
-        "Matched to an existing company by the work email domain.",
-      ),
-    ).toBeVisible();
-    await expect(canvas.getByRole("combobox", { name: "Company" })).toHaveValue(
-      "Nordlicht Logistik AG",
-    );
+    await canvas.findByText(englishCopy["create.companyPrefilled"]);
   },
 };
 

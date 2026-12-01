@@ -93,9 +93,9 @@ func (w manufacturingDeals) launch(t *testing.T) ids.UUID {
 // open maps each record with an open dated row to its reason.
 func (w manufacturingDeals) open(t *testing.T, initiative ids.UUID) map[ids.UUID]string {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), w.e.WS)
+	ctx := context.Background()
 	open := map[ids.UUID]string{}
-	if err := database.WithWorkspaceTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT record_id, reason FROM sales_initiative_enrolment WHERE initiative_id = $1 AND left_at IS NULL`, initiative)
 		if err != nil {
 			return err
@@ -181,7 +181,7 @@ func TestADeletedDealKeepsOnlyItsDatedMembership(t *testing.T) {
 	}
 	ctx := w.manager()
 	var membership initiatives.Membership
-	if err := database.WithWorkspaceTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		membership, err = w.store.MembershipOf(ctx, tx, id)
 		return err
@@ -248,11 +248,11 @@ func TestTheEnrolmentTaskDatesAnInitiativeLaunchedBeforeTheRows(t *testing.T) {
 	w.e.WsExec(t, `DELETE FROM sales_initiative_enrolment WHERE initiative_id = $1`, id)
 	w.backdate(t, id)
 	task := initiativeenrolment.Task(w.store)
-	ctx := datatask.Acting(principal.WithWorkspaceID(context.Background(), w.e.WS), task.ID)
+	ctx := datatask.Acting(context.Background(), task.ID)
 	batch := func() datatask.BatchOut {
 		t.Helper()
 		var out datatask.BatchOut
-		if err := database.WithWorkspaceTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, w.e.Pool, func(tx pgx.Tx) error {
 			var err error
 			out, err = task.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 10, RunID: ids.NewV7()})
 			return err

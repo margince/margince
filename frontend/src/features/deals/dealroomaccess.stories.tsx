@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { stubClipboard } from "../../design-system/clipboard-testing";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -226,6 +227,7 @@ export const Phone: Story = {
 export const Inviting: Story = {
   render: access([]),
   play: async ({ canvasElement }) => {
+    // state: the form opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Invite" }),
     );
@@ -237,6 +239,7 @@ export const Inviting: Story = {
 export const InviteRefused: Story = {
   render: access([]),
   play: async ({ canvasElement }) => {
+    // state: the form is filled and sent by presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Invite" }),
     );
@@ -252,13 +255,16 @@ export const InviteRefused: Story = {
 export const ChangingPermissions: Story = {
   render: access([participant()]),
   play: async ({ canvasElement }) => {
+    // state: the row menu and its dialog open on presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for Dana Buyer",
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Change permissions" }),
+      await screen.findByRole("button", {
+        name: englishCopy["access.changeCapability"],
+      }),
     );
     await screen.findByRole("dialog");
   },
@@ -285,6 +291,7 @@ export const ClipboardRefusedOnTheIssuedLink: Story = {
       }),
   }),
   play: async ({ canvasElement }) => {
+    // state: the invite is sent by presses and the clipboard is taken away
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Invite" }));
     // The card's verb and the dialog's confirm are both "Invite", so the
@@ -305,8 +312,7 @@ export const ClipboardRefusedOnTheIssuedLink: Story = {
       await userEvent.click(
         await dialog.findByRole("button", { name: "Copy link" }),
       );
-      await dialog.findByText("Clipboard access denied");
-      await dialog.findByText("Select the link and copy it manually.");
+      await dialog.findByText(englishCopy["access.issued.copyFailed"]);
     } finally {
       clipboard.restore();
     }

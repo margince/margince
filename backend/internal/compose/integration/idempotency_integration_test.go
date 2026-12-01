@@ -291,6 +291,7 @@ func TestAScheduledSendReplayProbesTheScheduleNotTheActivity(t *testing.T) {
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	route := "/v1/activities/" + p.activityID + "/send-email"
 	keyed := map[string]string{"Idempotency-Key": "schedule-retry-1"}
@@ -331,6 +332,7 @@ func TestAScheduledSendReplayRefusesAMessageThatIsNoLongerTheCallersOwn(t *testi
 	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	route := "/v1/activities/" + p.activityID + "/send-email"
 	keyed := map[string]string{"Idempotency-Key": "schedule-retry-2"}

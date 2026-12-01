@@ -77,7 +77,7 @@ func (e *concurrentIngestEnv) seedBuiltProfile(t *testing.T) (context.Context, i
 	t.Helper()
 	ctx := context.Background()
 	workspace := ids.NewV7()
-	if _, err := e.owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, workspace); err != nil {
+	if _, err := e.owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, workspace); err != nil {
 		t.Fatal(err)
 	}
 	var owner ids.UUID
@@ -105,7 +105,7 @@ func (e *concurrentIngestEnv) seedBuiltProfile(t *testing.T) (context.Context, i
 		},
 	}
 	callCtx := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(ctx, workspace), actor),
+		principal.WithActor(withFixtureWorkspace(ctx, workspace), actor),
 		ids.NewV7(),
 	)
 	return callCtx, profile
@@ -175,7 +175,7 @@ func TestConcurrentIngestOfDistinctSourcesAllSucceed(t *testing.T) {
 	}
 
 	var stored int
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT count(*) FROM voice_corpus_source
 			WHERE voice_profile_id = $1 AND archived_at IS NULL`, profile).Scan(&stored)
@@ -232,7 +232,7 @@ func TestConcurrentIngestMarksTheBuiltProfileStale(t *testing.T) {
 
 func (e *concurrentIngestEnv) readProfile(ctx context.Context, t *testing.T, profile ids.UUID) (status string, version int64) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
 			`SELECT status, version FROM voice_profile WHERE id = $1`, profile).Scan(&status, &version)
 	}); err != nil {

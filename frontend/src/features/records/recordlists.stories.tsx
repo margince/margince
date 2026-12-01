@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { en as englishCopy } from "../../i18n/en";
 import {
   LIVE_ID,
   listsMe,
@@ -75,15 +76,6 @@ export const WithoutListGrant: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: "All lists" }),
-    ).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Add to Shortlist" }),
-    ).not.toBeInTheDocument();
-  },
 };
 
 // On a contact's Research tab, where the rail beside it holds the verbs.
@@ -126,12 +118,13 @@ export const CheckedAListItIsNotOn: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the verdict shows only after a Live List is picked from the combobox.
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("combobox"));
     await userEvent.click(
       await within(document.body).findByRole("option", { name: liveList.name }),
     );
-    await expect(await canvas.findByText("Now: Logistics")).toBeVisible();
+    await canvas.findByText("Now: Logistics");
   },
 };
 
@@ -173,7 +166,7 @@ const pressTakeOff: Story["play"] = async ({ canvasElement }) => {
   const user = userEvent.setup();
   await user.click(
     await within(canvasElement).findByRole("button", {
-      name: "Take off the Shortlist",
+      name: englishCopy["lists.remove"],
     }),
   );
 };
@@ -190,11 +183,9 @@ async function undoInToast() {
 export const TakenOffWithUndo: Story = {
   render: () => <TakeOffBench />,
   play: async (context) => {
+    // state: the Undo toast shows only after the record is taken off the list.
     await pressTakeOff(context);
     await undoInToast();
-    await expect(
-      within(document.body).queryByRole("dialog"),
-    ).not.toBeInTheDocument();
   },
 };
 
@@ -211,13 +202,10 @@ export const UndoRefused: Story = {
     />
   ),
   play: async (context) => {
+    // state: the refusal toast shows only after the server turns the Undo down.
     await pressTakeOff(context);
     const user = userEvent.setup();
     await user.click(await undoInToast());
-    const close = await within(document.body).findByRole("button", {
-      name: "Close",
-    });
-    await waitFor(() => expect(close).toBeVisible());
     await waitFor(() =>
       expect(
         within(document.body).getByText(

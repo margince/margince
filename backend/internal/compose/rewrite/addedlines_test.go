@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package rewrite
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+func warmerIn(lang textlang.Lang, body string) Input {
+	return Input{Envelope: EnvelopeEmail, Verb: VerbWarmer, Body: body, Language: lang, Detected: true}
+}
+
+func TestWarmerRefusesWhatItMayNotAdd(t *testing.T) {
+	ask := "Could you send the signed offer within eleven days?"
+	in := emailInput(VerbWarmer, followUp)
+	for name, body := range map[string]string{
+		"a promise, a day and a signature":  "Hi Anna,\n\n" + ask + " I will call you tomorrow.\n\nWarmly, Lars",
+		"a promise between the lines":       "Hi Anna,\n\n" + ask + " I'll call you on Friday. Looking forward to hearing from you.",
+		"a promise as the closing line":     "Hi Anna,\n\n" + ask + "\n\nI will send the contract myself.",
+		"a number in the opening line":      "Hi Anna,\n\nI hope the last 3 weeks were good. " + ask,
+		"a name in the closing line":        "Hi Anna,\n\n" + ask + "\n\nGreetings to Peter and his team.",
+		"a signature line":                  "Hi Anna,\n\n" + ask + "\n\nLars",
+		"two greeting words":                "Hello and welcome Anna,\n\n" + ask,
+		"three added lines":                 "Hi Anna,\n\nI hope you are well. " + ask + " I appreciate your help.\n\nLooking forward to hearing from you.",
+		"a closing line that is a sign-off": "Hi Anna,\n\n" + ask + "\n\nWarm regards,",
+	} {
+		if err := Check(in, Reply{Body: body}); err == nil {
+			t.Errorf("Warmer accepted %s", name)
+		}
+	}
+}
+
+func TestWarmerKeepsTheForceOfAnOptOutAndADeadline(t *testing.T) {
+	for _, tc := range []struct{ source, softened string }{
+		{"Unsubscribe me immediately.", "Would you mind unsubscribing me when convenient?"},
+		{"Stop emailing me.", "Could you perhaps pause the emails when you can?"},
+		{"Send me the offer immediately.", "Could you send me the offer when you have a moment?"},
+	} {
+		if err := Check(emailInput(VerbWarmer, tc.source), Reply{Body: tc.softened}); err == nil {
+			t.Errorf("Warmer softened %q into %q", tc.source, tc.softened)
+		}
+	}
+	keeps := emailInput(VerbWarmer, "Unsubscribe me immediately.")
+	if err := Check(keeps, Reply{Body: "Could you please unsubscribe me immediately?"}); err != nil {
+		t.Errorf("a polite opt-out that keeps its force was refused: %v", err)
+	}
+}
+
+func TestWarmerAddsAGreetingWordAnOpeningAndAClosingLineInGerman(t *testing.T) {
+	in := warmerIn(textlang.German, "Anna,\n\nschick mir bitte das Angebot innerhalb von elf Tagen.")
+	warm := Reply{Body: "Hallo Anna,\n\nich hoffe, es geht dir gut. Könntest du mir bitte das Angebot innerhalb von elf Tagen schicken?\n\nIch freue mich auf deine Antwort."}
+	if err := Check(in, warm); err != nil {
+		t.Errorf("the wanted German warmer answer was refused: %v", err)
+	}
+	signed := Reply{Body: "Hallo Anna,\n\nKönntest du mir bitte das Angebot innerhalb von elf Tagen schicken? Ich rufe dich morgen an.\n\nLiebe Grüße, Lars"}
+	if err := Check(in, signed); err == nil {
+		t.Error("a German answer with an invented call, a day and a signature was accepted")
+	}
+}
+
+func TestAWarmerAnswerWithTheOpeningAndClosingPositionedRightPasses(t *testing.T) {
+	in := emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer within eleven days. The seats must stay at 40.")
+	warm := Reply{Body: "Hi Anna,\n\nI hope your week is going well. Could you send me the signed offer within eleven days? The seats must stay at 40.\n\nLooking forward to hearing from you."}
+	if err := Check(in, warm); err != nil {
+		t.Errorf("the wanted warmer answer was refused: %v", err)
+	}
+}
+
+func TestACountSpelledInWordsIsKeptPerOccurrenceInEveryShippedLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		in   Input
+		body string
+	}{
+		{"one day in English", emailInput(VerbWarmer, "Anna,\n\nSend me the offer within one day."), "Hi Anna,\n\nCould you send me the offer within a few days?"},
+		{"seventy", emailInput(VerbWarmer, "Anna,\n\nWe need seventy seats."), "Hi Anna,\n\nWe would like many seats."},
+		{"a repeated count", emailInput(VerbWarmer, "Anna,\n\nSend me eleven files in eleven days."), "Hi Anna,\n\nCould you send me eleven files soon?"},
+		{"eleven in German", warmerIn(textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen."), "Hallo Anna,\n\nkönntest du mir das Angebot in ein paar Wochen schicken?"},
+		{"eleven in Vietnamese", warmerIn(textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng trong mười một ngày."), "Chào chị Lan,\n\nem gửi anh hợp đồng trong vài tuần."},
+		{"a count spelled out when formalizing", emailInput(VerbFormal, "Hi Anna,\n\nSend it back within eleven days."), "Dear Anna,\n\nPlease return it within some weeks."},
+	} {
+		if err := Check(tc.in, Reply{Body: tc.body}); err == nil {
+			t.Errorf("%s: a lost count was accepted", tc.name)
+		}
+	}
+}
+
+func TestAKeptCountPassesAndAPronounOneIsNotACount(t *testing.T) {
+	in := emailInput(VerbWarmer, "Anna,\n\nThe one we sent needs a signature within eleven days.")
+	if err := Check(in, Reply{Body: "Hi Anna,\n\nCould you sign the offer we sent within eleven days?"}); err != nil {
+		t.Errorf("a pronoun one was held as a count: %v", err)
+	}
+	de := warmerIn(textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen.")
+	if err := Check(de, Reply{Body: "Hallo Anna,\n\nkönntest du mir das Angebot in elf Tagen schicken?"}); err != nil {
+		t.Errorf("a kept German count was refused: %v", err)
+	}
+}
+
+func TestDeadlineMayAddExactlyOneSentenceWithOneDate(t *testing.T) {
+	text := requestText(emailInput(VerbDeadline, followUp))
+	if strings.Contains(text, "Add nothing the words do not say,") {
+		t.Error("the Add a deadline request forbids the sentence it asks for")
+	}
+	if !strings.Contains(text, "except the one deadline sentence") {
+		t.Error("the Add a deadline request does not allow the one sentence and date")
+	}
+	body := "Hi Anna,\n\nCan you send the offer back? We need the 40 seats confirmed. The terms stay as they are."
+	in := emailInput(VerbDeadline, body)
+	for name, reply := range map[string]string{
+		"a second added fact":   body + " Please answer by 2026-12-04. I will also send the contract on 2026-12-02.",
+		"two dates in one line": body + " Please answer by 2026-12-04, or by 2026-12-09.",
+		"no date in the line":   body + " Please answer soon.",
+		"a promise in the line": body + " I will call you by 2026-12-04.",
+	} {
+		if err := Check(in, Reply{Body: reply}); err == nil {
+			t.Errorf("Add a deadline accepted %s", name)
+		}
+	}
+	if err := Check(in, Reply{Body: body + " Please let me know by 2026-12-04."}); err != nil {
+		t.Errorf("the one deadline sentence was refused: %v", err)
+	}
+}
+
+func TestMoreFormalMayRephraseAStatementsRegister(t *testing.T) {
+	text := requestText(emailInput(VerbFormal, "Hi Anna,\n\nWe're gonna ship it on Friday."))
+	if strings.Contains(text, "Only the phrasing of a request") {
+		t.Error("the More formal request limits formalizing to requests, so a statement keeps its slang")
+	}
+	if !strings.Contains(text, "any sentence") {
+		t.Error("the More formal request does not allow every sentence's register to change")
+	}
+	in := emailInput(VerbFormal, "Hi Anna,\n\nWe're gonna ship it on Friday.")
+	if err := Check(in, Reply{Body: "Dear Anna,\n\nWe intend to ship it on Friday."}); err != nil {
+		t.Errorf("a formalized statement was refused: %v", err)
+	}
+}
+
+func TestMoreFormalAddsNoLine(t *testing.T) {
+	text := requestText(emailInput(VerbFormal, followUp))
+	if strings.Contains(text, "closing line, is yours to write") || strings.Contains(text, "is yours to write") {
+		t.Error("the More formal request lets the model write a line of its own")
+	}
+	if !strings.Contains(text, "Add no sentence of your own") {
+		t.Error("the More formal request does not forbid an added line")
+	}
+	for name, in := range map[string]Input{
+		"one sentence":    emailInput(VerbFormal, "Hi Anna,\n\nCan you send the offer back within eleven days?"),
+		"three sentences": emailInput(VerbFormal, "Hi Anna,\n\nCan you send the offer back within eleven days? The seats stay at 40. We ship the goods on Friday."),
+	} {
+		reply := "Dear Anna,\n\nWould you kindly return the offer within eleven days?"
+		if strings.Contains(in.Body, "seats") {
+			reply = "Dear Anna,\n\nWould you kindly return the offer within eleven days? The seats remain at 40. We shall ship the goods on Friday."
+		}
+		if err := Check(in, Reply{Body: reply}); err != nil {
+			t.Fatalf("%s: the formal rewrite without an added line was refused: %v", name, err)
+		}
+		if err := Check(in, Reply{Body: reply + "\n\nThank you for your time and consideration."}); err == nil {
+			t.Errorf("%s: More formal kept a courtesy closing line", name)
+		}
+		if err := Check(in, Reply{Body: "Dear Anna,\n\nI hope this finds you well. " + strings.TrimPrefix(reply, "Dear Anna,\n\n")}); err == nil {
+			t.Errorf("%s: More formal kept an added opening line", name)
+		}
+	}
+}
+
+func TestASentenceWrappedOverTwoLinesIsStillOneSentence(t *testing.T) {
+	in := emailInput(VerbFormal, "Hi Anna,\n\nSend me the offer\nwithin 11 days.")
+	if err := Check(in, Reply{Body: "Dear Anna,\n\nCould you kindly send me the offer within 11 days?"}); err != nil {
+		t.Errorf("a rewrite of a hard-wrapped sentence was refused: %v", err)
+	}
+	if got := sentencesOf("Bring:\n- the offer\n- the contract"); len(got) != 3 {
+		t.Errorf("a list was read as %q, want its heading and each item apart", got)
+	}
+}
+
+func TestEitherSpellingOfAnOptOutKeepsIt(t *testing.T) {
+	for source, answer := range map[string]string{
+		"Please don't contact me again.":  "Please do not contact me again.",
+		"Please do not contact me again.": "Please don’t contact me again.",
+	} {
+		if err := Check(emailInput(VerbFormal, source), Reply{Body: answer}); err != nil {
+			t.Errorf("%q to %q was refused: %v", source, answer, err)
+		}
+	}
+	if err := Check(emailInput(VerbFormal, "Please don't contact me again."), Reply{Body: "Please reach out to me again."}); err == nil {
+		t.Error("a rewrite that drops the opt-out was accepted")
+	}
+}
+
+func TestALinkIsKeptByteForByte(t *testing.T) {
+	in := emailInput(VerbPolish, "See https://example.com/café for it.")
+	if err := Check(in, Reply{Body: "See https://example.com/café for the details."}); err == nil {
+		t.Error("a link whose bytes changed in composing was accepted")
+	}
+}

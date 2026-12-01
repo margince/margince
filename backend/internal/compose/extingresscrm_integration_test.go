@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -381,5 +382,50 @@ func TestAStageMoveALandedRecordMakesIsSynced(t *testing.T) {
 	want := []string{"synced:true", "synced:true", "recorded:true"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("stage history provenance = %v, want %v", got, want)
+	}
+}
+
+func TestACRMImportWaitsForAWithdrawalInFlightAndIsThenRefused(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"company", "deal"} {
+		for _, warm := range []bool{false, true} {
+			name := kind + "/cold"
+			if warm {
+				name = kind + "/warm"
+			}
+			t.Run(name, func(t *testing.T) {
+				e := setupCRMIngress(t)
+				record := companyRecord("co-withdrawn", extension.CompanyFields{DisplayName: "Withdrawn Co"})
+				countSQL := `SELECT count(*) FROM company WHERE source_id = $1`
+				if kind == "deal" {
+					record = e.dealRecord("co-withdrawn", nil)
+					countSQL = `SELECT count(*) FROM deal WHERE source_id = $1`
+				}
+				audits := e.countAsWorkspace(t, `SELECT count(*) FROM audit_log`)
+				events := e.countAsWorkspace(t, `SELECT count(*) FROM event_outbox`)
+				database.ForgetInstallationProofs()
+				if warm {
+					if err := InstallationDB(e.Pool).Tx(e.Admin(), func(pgx.Tx) error { return nil }); err != nil {
+						t.Fatal(err)
+					}
+				}
+				err := ingestDuringWithdrawal(t, e.ingressEnv, func() error {
+					_, err := e.ingest(t, e.member, record)
+					return err
+				})
+				if !errors.Is(err, extension.ErrForbidden) {
+					t.Fatalf("err = %v, want ErrForbidden once the withdrawal committed", err)
+				}
+				if got := e.countAsWorkspace(t, countSQL, "co-withdrawn"); got != 0 {
+					t.Errorf("landed rows = %d, want none after the withdrawal", got)
+				}
+				if got := e.countAsWorkspace(t, `SELECT count(*) FROM audit_log`); got != audits {
+					t.Errorf("audit rows = %d, want %d", got, audits)
+				}
+				if got := e.countAsWorkspace(t, `SELECT count(*) FROM event_outbox`); got != events {
+					t.Errorf("outbox rows = %d, want %d", got, events)
+				}
+			})
+		}
 	}
 }

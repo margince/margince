@@ -5,11 +5,13 @@ package rewrite
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
@@ -191,6 +193,8 @@ func (ownVoice) ActiveVoiceForActor(context.Context) (ai.VoiceProfile, ai.VoiceP
 	return ai.VoiceProfile{}, ai.VoiceProfileVersion{ProfileVersion: 4, VoiceProfileMD: voiceMarker}, true, nil
 }
 
+func (ownVoice) TeamRules(context.Context) (string, error) { return "", nil }
+
 func TestAnEmailRewriteCarriesTheSendersVoiceAndANoteRewriteNone(t *testing.T) {
 	email := &recordingLane{reply: `{"subject": "", "body": "Hello Anna,\n\nCan we talk pricing next week?"}`}
 	got, err := NewService(email, asCompany).WithVoice(ownVoice{}).Rewrite(rep(true), Ask{
@@ -241,5 +245,67 @@ func TestAWordingActionStillKeepsTheMessageItIsGiven(t *testing.T) {
 		if strings.Contains(req.System, "names a different topic or format") {
 			t.Errorf("%s: a wording action may change the topic", verb)
 		}
+	}
+}
+
+func TestTeamRulesReachAnEmailRewriteAndNotANote(t *testing.T) {
+	voice := draftvoice.Context{TeamRules: "Write licence, never license."}
+	about := model.AboutNoContact("team rules")
+	email := Request(Input{Envelope: EnvelopeEmail, Verb: VerbPolish, Body: "hello anna"}, about, voice)
+	note := Request(Input{Envelope: EnvelopeNote, Verb: VerbShorter, Body: "call anna"}, about, voice)
+	if !strings.Contains(email.Messages[0].Content, voice.TeamRules) || !strings.Contains(email.System, draftrules.TeamRules) {
+		t.Error("an email rewrite goes out over the sender's name, so it carries the team rules and says what they rank above")
+	}
+	if strings.Contains(note.Messages[0].Content, voice.TeamRules) || strings.Contains(note.System, draftrules.TeamRules) {
+		t.Error("a note rewrite is read inside the team, so it carries no team rules")
+	}
+}
+
+// The team rules are workspace policy: an email rewrite with the setting
+// unreadable is refused, and a note rewrite, which takes no rules, is not.
+func TestAnEmailRewriteIsRefusedWhenTheTeamRulesCannotBeRead(t *testing.T) {
+	lane := &recordingLane{reply: `{"subject": "", "body": "Hello Anna."}`}
+	_, err := NewService(lane, asCompany).WithVoice(ai.NewVoiceStore(nil)).Rewrite(rep(true), Ask{
+		Envelope: EnvelopeEmail, Verb: VerbPolish, Body: "hello anna", Reader: textlang.English, About: onCompany,
+	})
+	if !errors.Is(err, draftvoice.ErrRulesUnavailable) || len(lane.sent) != 0 {
+		t.Fatalf("an unreadable team rules setting must refuse before the model is asked: %v, %d calls", err, len(lane.sent))
+	}
+}
+
+func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
+	prepared, err := (CertCases{}).Prepare(
+		[]byte(`{"envelope":"email","verb":"warmer","subject":"","body":"Anna,\n\nSend me the offer.","reader":"en"}`),
+		[]byte(`{"keeps":[],"omits":[],"differs":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc, ok := prepared.(*certCase)
+	if !ok {
+		t.Fatalf("prepared case is %T", prepared)
+	}
+	for name, body := range map[string]string{
+		"capitalization":    "ANNA,\n\nSEND ME THE OFFER.",
+		"punctuation":       "Anna,\n\nSend me the offer!",
+		"a zero-width mark": "Anna,\n\nSend\u200b me the offer.",
+	} {
+		reply, mErr := json.Marshal(Reply{Body: body})
+		if mErr != nil {
+			t.Fatal(mErr)
+		}
+		got := cc.Evaluate(aitasks.Trace{Output: string(reply)})
+		if got.Result != aitasks.OutcomeWrongAnswer {
+			t.Errorf("a change of %s only was read as a rewrite: %+v", name, got)
+		}
+	}
+	reply, err := json.Marshal(Reply{Body: "Hi Anna,\n\nCould you send me the offer?"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cc.Evaluate(aitasks.Trace{Output: string(reply)}); got.Result != aitasks.OutcomeAccepted {
+		t.Errorf("a real wording change was refused: %+v", got)
+	}
+	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u0301.")) {
+		t.Error("a change of Unicode form only reads as other words")
 	}
 }

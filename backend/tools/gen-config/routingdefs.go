@@ -46,7 +46,7 @@ const routingDefsTemplate = `{
     "$ref": "#/$defs/decisionsBinding"
   },
   "task_ladders": {
-    "description": "A task to the order its rungs are walked in under this binding, for a task walked otherwise than the task contract does. The order names exactly the task's own rungs; anything else is refused. A task left out keeps its contract order.",
+    "description": "A task to the rungs walked under this binding, in order. Name at least one of the task's own rungs, without repeats. A task left out keeps its contract ladder.",
     "type": "object",
     "additionalProperties": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": [__TIERS__]}}
   },

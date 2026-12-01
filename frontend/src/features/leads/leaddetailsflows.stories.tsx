@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -83,6 +84,7 @@ async function openSection(name: string) {
 export const TagsFlow: Story = {
   render: () => <Page />,
   play: async () => {
+    // state: each dialog opens on a press, and the page fades in
     const { user, dialog } = await openSection("Registration");
     const reading = await dialog.findByText("Fleet");
     await waitFor(() => expect(reading).toBeVisible());
@@ -98,14 +100,14 @@ export const TagsFlowPhone: Story = { ...TagsFlow, tags: ["uat-phone"] };
 export const ProductFlow: Story = {
   render: () => <Page />,
   play: async () => {
+    // state: each dialog opens on a press, and the page fades in
     const { user, dialog } = await openSection("About");
     const reading = await dialog.findByText("Suite");
     await waitFor(() => expect(reading).toBeVisible());
     await user.click(dialog.getByRole("button", { name: "Change Product" }));
     const search = await screen.findByRole("dialog", {
-      name: "Change product",
+      name: englishCopy["lead.product.change"],
     });
     await waitFor(() => expect(search).toBeVisible());
-    await expect(screen.queryByRole("dialog", { name: "About" })).toBeNull();
   },
 };

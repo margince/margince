@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/customfields backend/internal/shared/ports/fieldcatalog backend/internal/platform/database/storekit/customcolumns.go backend/internal/platform/database/storekit/listquery.go backend/internal/platform/database/storekit/removedchoices.go frontend/src/features/records/customfields.tsx frontend/src/features/records/customfields.choices.tsx -->
+<!-- describes: backend/internal/modules/customfields backend/internal/shared/ports/fieldcatalog backend/internal/platform/database/storekit/customcolumns.go backend/internal/platform/database/storekit/listquery.go backend/internal/platform/database/storekit/removedchoices.go frontend/src/features/records/customfields.tsx frontend/src/features/records/customfields.choices.tsx frontend/src/components/listcustomfields.tsx -->
 # Custom fields: the governed add-field engine
 
 How a workspace admin adds a field to `contact` at runtime without anyone shipping code. And why so many
@@ -126,7 +126,8 @@ Two points count for more than their size shows:
   check again where the DDL is built, instead of trusting the earlier check on the request.
 - **The `lock_timeout` guards the whole platform.** One wait must not block it. Say an `ACCESS EXCLUSIVE`
   request is queued behind one reader that runs for a long time. It then holds up every later DML on a
-  shared core table. Timing out instead answers a 409 that can be retried (`ErrTableBusy`).
+  shared core table. Timing out instead answers `503 write_contention` with `Retry-After`
+  (`ErrTableBusy`), so a client sends the same request again.
 
   The advisory lock closes the gap between two creates at the same time that would add the same column.
   Every path that holds both locks takes the row lock first and the advisory lock second. So the two
@@ -241,6 +242,31 @@ The code is `field_not_valid_for_kind`, on a create and on a patch, where it rea
 A `null` always passes, so a value stored before the field was narrowed can still be cleared. The
 check is `checkCustomValues` in `internal/modules/activities/customfields.go`, and the REST routes
 and the agent tools all reach it.
+
+A deal field may apply to some pipelines only (`custom_field.pipeline_ids`, null for every pipeline).
+The deal store refuses a value for a field that does not apply to the deal's pipeline. This holds on a
+create, a patch and an import row. The code is `field_not_valid_for_pipeline`, and a `null` always passes.
+
+A patch never moves the deal, so it reads the stored pipeline. A deal that moves keeps its values.
+An array column cannot carry a reference constraint, so the engine checks each id against the live
+pipelines when it writes the list. A pipeline archived later matches nothing, and its id may stay on the list while only new ids must be live. The check is
+`checkPipelineScope` in `backend/internal/modules/deals/pipelinefields.go`.
+
+The forms show a field
+only when it applies to the deal's pipeline or the deal holds a value for it. That rule is
+`appliesToPipeline` in `frontend/src/components/customfields.form.ts`.
+
+## List columns and filters
+
+Company, contact, lead, deal and project lists offer active custom fields in **View → Columns**.
+They start hidden. **View → Filters** offers the same fields by their catalog labels. The filter
+uses the field's form control and stored type, including the currency's scale.
+Filters for fields with several choices compare the selected set in any choice order. They have no sort control.
+
+Masked values stay hidden when their column is shown. A retired field leaves the offered columns and
+filters; an existing saved filter still follows the server's catalog rules.
+
+Company and contact custom fields appear in the details column beside the standard record fields.
 
 ## No `cf_*` column is indexed
 

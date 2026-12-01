@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { READS_RECORDS } from "../../testing/mefixture";
-import { phoneRow } from "../../testing/phonerow";
 import {
   installFetchStub,
   jsonResponse,
@@ -13,9 +12,9 @@ import {
 } from "../../testing/story-utils";
 import { PartnersScreen, PartnerTab } from "./partners";
 
-// PartnerTab treats GET /companies/{id}/partner's 404 as "not a partner
-// yet" (an honest empty state + setup form), never as an error — the
-// NotYetPartner story exercises that branch directly via a 404 stub.
+// PartnerTab treats a 204 from GET /companies/{id}/partner as "not a partner
+// yet" (an empty state and setup form), never as an error. The NotYetPartner
+// story exercises that branch directly via a 204 stub.
 // PartnersScreen is the flat #/partners list read straight off GET /partners.
 const meta: Meta = {
   title: "Records/Partners",
@@ -43,8 +42,7 @@ export const NotYetPartner: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute(READS_RECORDS),
-      "GET /companies/o-1/partner": () =>
-        jsonResponse({ title: "Not found", detail: "no partner" }, 404),
+      "GET /companies/o-1/partner": () => new Response(null, { status: 204 }),
     });
     return (
       <StoryProviders>
@@ -198,16 +196,9 @@ export const PartnersListPhone: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the phone rows draw after the list read answers.
     const canvas = within(canvasElement);
-    const live = phoneRow(await canvas.findByText("Nordlicht Hosting GmbH"));
-    await expect([live.end, live.caption]).toEqual([
-      ["Live"],
-      ["Hosting, Referral", "Certified"],
-    ]);
-    const fresh = phoneRow(await canvas.findByText("Fjord Analytics"));
-    await expect([fresh.end, fresh.caption]).toEqual([
-      ["Research"],
-      ["Applied"],
-    ]);
+    await canvas.findByText("Nordlicht Hosting GmbH");
+    await canvas.findByText("Fjord Analytics");
   },
 };

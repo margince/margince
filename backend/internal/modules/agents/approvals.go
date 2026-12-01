@@ -50,8 +50,8 @@ type Approvals interface {
 	// method passing empty halves that have no meaning for it.
 	StageVolumeRelease(ctx context.Context, in VolumeReleaseRequest) (id ids.ApprovalID, staged bool, err error)
 	// ReleasableByCaller says whether the calling credential could approve the
-	// call it is staging — an undoable change on an attended session — so the
-	// answer it is handed offers the relay only when that move works.
+	// call it is staging. The change must be undoable and outside a built-in
+	// scheduled run. Its answer offers approval only when that move works.
 	ReleasableByCaller(ctx context.Context, in StageRequest) bool
 	// Redeem answers the version the approval was pinned to, so a transport
 	// that forwards the authorized call can bind its own write to it. pinned
@@ -296,7 +296,7 @@ func archiveAt(ctx context.Context, p datasource.SystemOfRecordProvider, ref dat
 	if !ok {
 		if pin != nil {
 			return datasource.EntityRef{}, fmt.Errorf(
-				"this workspace's system of record cannot archive a %s at a named version, so an archive "+
+				"this company's system of record cannot archive a %s at a named version, so an archive "+
 					"approved against version %d cannot be carried out as approved: %w",
 				ref.Type, *pin, apperrors.ErrUnsupportedBySoR)
 		}
@@ -330,7 +330,7 @@ func refuseArchiveHere(ctx context.Context, p datasource.SystemOfRecordProvider,
 	archiver, ok := p.(datasource.RecordArchiverV2)
 	if !ok {
 		return fmt.Errorf(
-			"this workspace's system of record cannot archive a %s at a named version, and an approved "+
+			"this company's system of record cannot archive a %s at a named version, and an approved "+
 				"archive names one, so no approval of this could be carried out as approved: %w",
 			ref.Type, apperrors.ErrUnsupportedBySoR)
 	}

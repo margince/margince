@@ -94,8 +94,8 @@ func (r *ProviderRecovery) eachWorkspace(
 		return ParkedWork{}, err
 	}
 	var total ParkedWork
-	err := runPerWorkspace(ctx, r.pool, func(ctx context.Context, ws ids.UUID) error {
-		wsCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, ws), "system:provider_recovery")
+	err := runInstallationPass(ctx, r.pool, func(ctx context.Context, ws ids.UUID) error {
+		wsCtx := principal.SystemActing(ctx, "system:provider_recovery")
 		got, err := stage(wsCtx)
 		total.Counterparties += got.Counterparties
 		total.Enrichments += got.Enrichments
@@ -128,7 +128,7 @@ func (r *ProviderRecovery) reopenCounterparties(ctx context.Context, w capture.R
 // first leaves the offer no longer pending and this backs out unchanged.
 func (r *ProviderRecovery) reopenOneCounterparty(ctx context.Context, w capture.ReopenWindow, id ids.UUID) (bool, error) {
 	reopened := false
-	err := database.WithWorkspaceTx(ctx, r.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		proposalID, ok, err := r.pending.ClaimParkedForReopen(ctx, tx, w, id)
 		if err != nil || !ok {
 			return err

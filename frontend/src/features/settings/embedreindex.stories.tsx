@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -118,11 +119,13 @@ export const RebuildConfirm: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the rebuild confirm opens only from its trigger; no arg opens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Rebuild index",
+        name: englishCopy["embedreindex.rebuildCta"],
       }),
     );
+    // `screen`, not the canvas: ConfirmModal portals to document.body.
     await screen.findByText(/34,500/);
   },
 };
@@ -165,22 +168,14 @@ export const PreviewDialogWithEstimate: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const reviewButton = await canvas.findByRole("button", {
-      name: "Review and reindex",
-    });
-    await userEvent.click(reviewButton);
-    // `screen`, not the canvas: ConfirmModal portals to document.body, so a
-    // canvas-scoped query for its body rejects — and a rejecting play() used to
-    // report after the gate had already screenshotted and passed the story.
+    // state: the confirm dialog opens only from its trigger; no arg opens it
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["embedreindex.reviewCta"],
+      }),
+    );
+    // `screen`, not the canvas: ConfirmModal portals to document.body.
     await screen.findByText(/34,500/);
-    // The badge is the half of the disclosure a story cannot assert by
-    // eyeballing a number: it renders only when the top-level
-    // utilization_impact is present, so naming it here keeps the fixture
-    // honest to the contract. It sits in the same portalled dialog the
-    // estimate does, so it is the same `screen` lookup — reaching for the
-    // canvas here rejected while the dialog above it was drawn correctly.
-    await screen.findByText("Would enter economy mode");
   },
 };
 
@@ -212,9 +207,12 @@ export const PreviewDialogEstimateUnavailable: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the confirm dialog opens only from its trigger; no arg opens it
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Review and reindex" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["embedreindex.reviewCta"],
+      }),
     );
     // `screen`, not the canvas: ConfirmModal portals to document.body.
     await screen.findByText(/schema changed while the connection/);

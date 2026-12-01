@@ -39,7 +39,7 @@ func TestRecruitingRelayMailKeepsItsThreadParticipantsAndFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sink := newCaptureSink(e.Pool, CaptureConfig{}).WithFileKeeper(fileKeeper(e.Pool, blobstore.NewMemory()))
+	sink := newCaptureSink(e.Pool, CaptureConfig{}).WithFileKeeper(fileKeeper(InstallationDB(e.Pool), blobstore.NewMemory()))
 	if _, err := sink.Upsert(threadConnectorCtx(e, e.Rep1), withFiles(parsed.ToRecord("gmail", []byte(raw)), onePDF())); err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestRelayRepairRevisitsFinishedTasksAndPreservesHumanRecords(t *testing.T) 
 		task.Steps[i].Limit = 1
 	}
 	rollback := errors.New("roll back employment repair")
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		if _, err := task.Steps[1].Batch(ctx, tx, datatask.BatchIn{Limit: 50, RunID: ids.NewV7()}); err != nil {
 			return err
 		}

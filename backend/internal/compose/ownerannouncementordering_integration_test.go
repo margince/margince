@@ -90,15 +90,18 @@ func TestARunningAnnouncementDoesNotAbsorbALaterReturnToTheSameOwner(t *testing.
 	e.workOwnerNotices(t)
 	e.reassignAsTheProduct(t, deal, &e.Rep1)
 	now := clocktest.Now(t)
-	rows, err := riverpgxv5.New(e.Pool).GetExecutor().JobGetAvailable(t.Context(), &riverdriver.JobGetAvailableParams{
+	available, err := riverpgxv5.New(e.Pool).GetExecutor().JobGetAvailable(t.Context(), &riverdriver.JobGetAvailableParams{
 		ClientID: "owner-announcement-test", MaxAttemptedBy: 10, MaxToLock: 100, Now: &now, Queue: "default", Schema: "public",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(available.DecodeErrors) != 0 {
+		t.Fatalf("decode locked jobs: %v", available.DecodeErrors)
+	}
 	worked := false
 	production := &approvalOwnerNoticeWorker{pool: e.Pool, now: func() time.Time { return now }}
-	for _, row := range rows {
+	for _, row := range available.Jobs {
 		if row.Kind != (ApprovalOwnerNoticeArgs{}).Kind() {
 			continue
 		}
@@ -109,7 +112,7 @@ func TestARunningAnnouncementDoesNotAbsorbALaterReturnToTheSameOwner(t *testing.
 		if args.ApprovalID != id.UUID || args.DeciderID != e.Rep1 {
 			continue
 		}
-		if err := production.Work(t.Context(), &river.Job[ApprovalOwnerNoticeArgs]{JobRow: row, Args: args}); err != nil {
+		if err := production.Work(boundBackground(t), &river.Job[ApprovalOwnerNoticeArgs]{JobRow: row, Args: args}); err != nil {
 			t.Fatal(err)
 		}
 		worked = true
@@ -148,7 +151,7 @@ func TestAnOwnerAnnouncementChecksExpiryAfterWaitingForTheRequest(t *testing.T) 
 			return err
 		}
 		go func() {
-			done <- worker.Work(t.Context(), &river.Job[ApprovalOwnerNoticeArgs]{Args: ApprovalOwnerNoticeArgs{Workspace: e.WS, ApprovalID: id.UUID, DeciderID: e.Rep2}})
+			done <- worker.Work(boundBackground(t), &river.Job[ApprovalOwnerNoticeArgs]{Args: ApprovalOwnerNoticeArgs{ApprovalID: id.UUID, DeciderID: e.Rep2}})
 		}()
 		waitForBackendBlockedBy(t, tx, backendPID(t, tx), done)
 		at.Store(expires.Add(time.Second).UnixNano())
@@ -206,7 +209,7 @@ func TestAnOwnerAnnouncementHoldsAuthorityWhileWaitingForTheRequest(t *testing.T
 			return err
 		}
 		go func() {
-			noticeDone <- worker.Work(t.Context(), &river.Job[ApprovalOwnerNoticeArgs]{Args: ApprovalOwnerNoticeArgs{Workspace: e.WS, ApprovalID: id.UUID, DeciderID: e.Rep2}})
+			noticeDone <- worker.Work(boundBackground(t), &river.Job[ApprovalOwnerNoticeArgs]{Args: ApprovalOwnerNoticeArgs{ApprovalID: id.UUID, DeciderID: e.Rep2}})
 		}()
 		waitForBackendBlockedBy(t, tx, backendPID(t, tx), noticeDone)
 		go func() {

@@ -290,7 +290,7 @@ func TestASenderPurgeKeepsTheContactOfMailItMustRetain(t *testing.T) {
 func capturedMailFrom(t *testing.T, e *integration.Env, address string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT a.id FROM activity a JOIN capture_import i ON i.activity_id = a.id
 			 WHERE i.user_id = $1 AND a.counterparty_email = $2`, e.Rep1, address).Scan(&id)
@@ -307,8 +307,8 @@ func TestASenderPurgeAnonymisesAContactTheVerdictCreated(t *testing.T) {
 	e := integration.Setup(t)
 	connectRep1Mailbox(t, e)
 	mail := seedPurgeableMail(t, e, mintedAddress, "Termin", e.Rep1)
-	verdictCtx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), verdictActor)
-	if err := database.WithWorkspaceTx(verdictCtx, e.Pool, func(tx pgx.Tx) error {
+	verdictCtx := principal.SystemActing(context.Background(), verdictActor)
+	if err := database.WithTx(verdictCtx, e.Pool, func(tx pgx.Tx) error {
 		_, err := createCounterpartyRecords(verdictCtx, tx, e.Contacts, nil, counterpartyCreation{
 			Email: mintedAddress, DisplayName: "Assistenz", Domain: purgeDomain,
 			OwnerID: e.Rep1, ActivityID: mail, Source: verdictReason, CapturedBy: verdictActor,
@@ -363,7 +363,7 @@ func ownerAgentCtx(e *integration.Env) context.Context {
 }
 
 func ownerCtxAs(e *integration.Env, kind principal.PrincipalType, actorID string) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	grant := principal.ObjectGrant{Read: true, Create: true, Update: true, Delete: true}
 	objects := map[string]principal.ObjectGrant{}
@@ -403,7 +403,7 @@ func mintThroughCapture(t *testing.T, e *integration.Env, key string) ids.UUID {
 // received a message.
 func seedMailboxConnection(t *testing.T, e *integration.Env, user ids.UUID, provider, address string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_connection (user_id, provider, status, credential_ref, account_label)
 			VALUES ($1, $2, 'connected', 'test-credential', $3)`, user, provider, address)
@@ -417,7 +417,7 @@ func seedMailboxConnection(t *testing.T, e *integration.Env, user ids.UUID, prov
 // It goes through the writer a shared-message purge uses.
 func releaseEveryImportOf(t *testing.T, e *integration.Env, address string, user ids.UUID) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(), `
 			SELECT a.id FROM activity a JOIN capture_import i ON i.activity_id = a.id
 			 WHERE i.user_id = $1 AND a.counterparty_email = $2`, user, address)
@@ -442,7 +442,7 @@ func releaseEveryImportOf(t *testing.T, e *integration.Env, address string, user
 func contactCapturedBy(t *testing.T, e *integration.Env, id ids.UUID) string {
 	t.Helper()
 	var by string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT coalesce(captured_by, '') FROM contact WHERE id = $1`, id).Scan(&by)
 	}); err != nil {
@@ -455,7 +455,7 @@ func contactNameAndArchived(t *testing.T, e *integration.Env, id ids.UUID) (stri
 	t.Helper()
 	var name string
 	var archived bool
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT coalesce(full_name, ''), archived_at IS NOT NULL FROM contact WHERE id = $1`,
 			id).Scan(&name, &archived)

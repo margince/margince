@@ -50,7 +50,6 @@ import (
 // — so a copy in the args would be an address sitting in a table with no
 // workspace column and no RLS that no code path ever reads.
 type SiteDeepReadArgs struct {
-	Workspace   ids.UUID `json:"workspace_id"`
 	CompanyID   ids.UUID `json:"company_id"`
 	SiteReadID  ids.UUID `json:"site_read_id"`
 	RequestedBy string   `json:"requested_by"`
@@ -62,11 +61,6 @@ type SiteDeepReadArgs struct {
 
 // Kind is the stable job identifier River persists in river_job.
 func (SiteDeepReadArgs) Kind() string { return "site_deep_read" }
-
-// WorkspaceID binds this deep read to its tenant (jobs.WorkspaceScoped).
-// The field is Workspace because Go forbids a field and a method of the
-// same name; the wire key stays workspace_id.
-func (a SiteDeepReadArgs) WorkspaceID() ids.UUID { return a.Workspace }
 
 // deepReadQueue isolates deep reads from the default queue: a crawl holds a
 // worker for minutes (crawl wall + model calls), so a burst of them on the
@@ -268,7 +262,7 @@ func (w *siteDeepReadWorker) limitedCrawler(ctx context.Context, args SiteDeepRe
 // (crawlAndExtract): page calls launch as pages commit, so the crawl's slow
 // tail hides behind extraction, and the crawler owns the wall clock.
 func (w *siteDeepReadWorker) readSite(ctx context.Context, args SiteDeepReadArgs, claim contacts.SiteReadClaim) (siteCrawl, siteExtraction, error) {
-	if err := w.contacts.UpdateSiteReadProgress(ctx, args.SiteReadID, claim.ClaimedAt, "crawling", nil, w.reclaimAfter()); err != nil {
+	if err := w.contacts.UpdateSiteReadProgress(runBooks(ctx), args.SiteReadID, claim.ClaimedAt, "crawling", nil, w.reclaimAfter()); err != nil {
 		w.log.WarnContext(ctx, "site read progress update failed", "read", args.SiteReadID.String(), "err", err)
 	}
 	crawler, err := w.limitedCrawler(ctx, args, claim)
@@ -301,7 +295,13 @@ func (w *siteDeepReadWorker) run(ctx context.Context, args SiteDeepReadArgs) err
 	// Everything past the claim runs as the requester the ROW names — the
 	// dossier row is the authority on who asked, never the job payload — so the
 	// provenance on what this read writes is the row's answer too.
-	ctx = withClaimedRequester(ctx, claim.RequestedBy, args.SiteReadID)
+	ctx, err = readPrincipals(ctx, IdentityService(w.pool), claim.RequestedBy, args.SiteReadID)
+	if workRefused(err) {
+		return w.fail(ctx, args.SiteReadID, fmt.Errorf("site deep read %s: the colleague who asked for it can no longer act: %w", args.SiteReadID, err))
+	}
+	if err != nil {
+		return w.fail(ctx, args.SiteReadID, fmt.Errorf("site deep read %s: %w", args.SiteReadID, err))
+	}
 
 	if settled, err := w.routeClaimedRead(ctx, args, claim); settled || err != nil {
 		return err
@@ -390,7 +390,7 @@ func (w *siteDeepReadWorker) routeClaimedRead(ctx context.Context, args SiteDeep
 
 func (w *siteDeepReadWorker) progressiveCallbacks(ctx context.Context, readID ids.UUID, claimedAt time.Time) (func(string, []crawlPage), func(pageFactsResult)) {
 	progress := func(phase string, pages []crawlPage) {
-		if err := w.contacts.UpdateSiteReadProgress(ctx, readID, claimedAt, phase, siteReadPages(pages), w.reclaimAfter()); err != nil {
+		if err := w.contacts.UpdateSiteReadProgress(runBooks(ctx), readID, claimedAt, phase, siteReadPages(pages), w.reclaimAfter()); err != nil {
 			w.log.WarnContext(ctx, "site read progress update failed", "read", readID.String(), "err", err)
 		}
 	}
@@ -402,7 +402,7 @@ func (w *siteDeepReadWorker) progressiveCallbacks(ctx context.Context, readID id
 			w.log.WarnContext(ctx, "site read progressive draft hash failed", "read", readID.String(), "err", err)
 			return
 		}
-		if err := w.contacts.UpdateSiteReadDraft(ctx, readID, partial.facts, found, entities, hash); err != nil {
+		if err := w.contacts.UpdateSiteReadDraft(runBooks(ctx), readID, partial.facts, found, entities, hash); err != nil {
 			w.log.WarnContext(ctx, "site read progressive draft update failed", "read", readID.String(), "err", err)
 		}
 	}
@@ -429,13 +429,13 @@ func siteReadLegalEntities(entities []corpusLegalEntity) []contacts.SiteReadLega
 }
 
 // finish records the crawl report on the dossier in one terminal write.
-// terminalCtx derives the context for a terminal dossier write: the work
-// context's VALUES (principal, workspace — WithWorkspaceTx reads the tenant
-// GUC from them) with a fresh deadline of its own, NEVER the work context's
-// deadline or cancellation. Closing the dossier must not be starved by the
-// crawl+extract work it reports on — otherwise a read whose model calls
-// exhausted the job budget is left running forever, squatting the company's one
-// in-flight slot. Fifteen seconds bounds the single FinishSiteRead tx.
+// terminalCtx derives the context for a terminal dossier write. It keeps the
+// work context's values (principal, workspace) and gets a fresh deadline of its
+// own, never the work context's deadline or cancellation. Closing the dossier
+// must not starve behind the crawl and extract work it reports on. Otherwise a
+// read whose model calls exhausted the job budget runs forever and squats the
+// company's one in-flight slot. Fifteen seconds bounds the single
+// FinishSiteRead tx.
 func terminalCtx(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 }
@@ -465,7 +465,7 @@ func (w *siteDeepReadWorker) finish(ctx context.Context, readID ids.UUID, claim 
 		reason := string(*crawl.Stopped)
 		in.StoppedReason = &reason
 	}
-	tctx, cancel := terminalCtx(ctx)
+	tctx, cancel := terminalCtx(runBooks(ctx))
 	defer cancel()
 	if err := w.contacts.FinishSiteRead(tctx, readID, in); err != nil {
 		return fmt.Errorf("site deep read %s: finish: %w", readID, err)

@@ -30,7 +30,7 @@ func initiativeManager(e *forecastEnv) context.Context {
 // initiativeEditor holds the manager's grants except withheld, an object the
 // editor's role may not read.
 func initiativeEditor(e *forecastEnv, withheld string) context.Context {
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), e.WS), ids.NewV7())
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range []string{"sales_initiative", "report_definition", "installation_settings", "deal", "pipeline", "lead", "company", "product", "activity"} {
 		if object != withheld {
@@ -103,6 +103,20 @@ func TestAnInitiativeIsDefinedByItsRulesPicksAndExclusions(t *testing.T) {
 	}
 	if live.Status != "live" || live.LaunchAt == nil {
 		t.Fatalf("the launch left %+v", live)
+	}
+	var rowXact, auditXact, eventXact string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT i.xmin::text, a.xmin::text, o.xmin::text
+		  FROM sales_initiative i
+		  JOIN audit_log a ON a.entity_type = 'sales_initiative' AND a.entity_id = i.id AND a.action = 'update'
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE i.id = $1 AND o.envelope->>'type' = 'sales_initiative.updated' AND o.envelope #>> '{entity,id}' = i.id::text
+		 ORDER BY o.seq DESC LIMIT 1`, id).Scan(&rowXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the launch with its audit row: %v", err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the initiative, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
 	}
 	var baseline []ids.UUID
 	rows, err := e.Pool.Query(context.Background(), `SELECT deal_id FROM sales_initiative_baseline WHERE initiative_id = $1 ORDER BY deal_id`, id)

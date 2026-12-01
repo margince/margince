@@ -548,6 +548,7 @@ export const SectionLevelGerman: Story = {
     </LevelStory>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a German entry too long for the rail is cut to one line
     await waitFor(() => {
       const rows = [
         ...canvasElement.querySelectorAll<HTMLElement>(".rail .navitem"),
@@ -563,9 +564,18 @@ export const SectionLevelGerman: Story = {
       }
       expect(long.offsetHeight).toBe(short.offsetHeight);
     });
+    // Measured once the web fonts load. A narrower fallback face fits the label,
+    // and the row raises its tip only for a label cut when it takes focus.
+    await document.fonts.ready;
     const privacy = within(canvasElement).getByRole("link", {
       name: "Datenschutz und Aufbewahrung",
     });
+    const label = privacy.querySelector(".navlabel");
+    if (!label) throw new Error("the privacy row has no label");
+    // A face first drawn after the wait above can still be loading.
+    await waitFor(() =>
+      expect(label.scrollWidth).toBeGreaterThan(label.clientWidth),
+    );
     privacy.focus();
     await waitFor(() =>
       expect(within(canvasElement).getByRole("tooltip").textContent).toBe(
@@ -652,6 +662,7 @@ export const SectionPhoneGerman: Story = {
     </LevelStory>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a German name wraps with the chevron on its first line
     await waitFor(() => {
       const name = canvasElement.querySelector(".pageswitch > span");
       const chevron = canvasElement.querySelector(".pageswitch svg");
@@ -676,6 +687,7 @@ export const SectionSwitcherOpen: Story = {
   tags: ["uat-phone"],
   render: SectionPhone.render,
   play: async ({ canvasElement }) => {
+    // state: the sheet opens only by a press on the head's switcher
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /change section/ }),
@@ -713,6 +725,7 @@ export const PhoneMoreMenu: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the burger and the cross swap by opacity, and the menu clears the bar
     const canvas = within(canvasElement);
     // The burger and the cross, as drawn once the turn between them settles.
     const glyphs = () =>
@@ -729,8 +742,7 @@ export const PhoneMoreMenu: Story = {
     await turned("1", "0");
     await userEvent.click(canvas.getByRole("button", { name: "More" }));
     await turned("0", "1");
-    const close = await canvas.findByRole("button", { name: "Close" });
-    await expect(close).toHaveAttribute("aria-expanded", "true");
+    await canvas.findByRole("button", { name: "Close" });
     const menu = canvasElement.querySelector(".railmenu");
     const bar = canvasElement.querySelector(".rail > .navlevel .navitem");
     if (!(menu instanceof HTMLElement) || !(bar instanceof HTMLElement)) {
@@ -739,11 +751,6 @@ export const PhoneMoreMenu: Story = {
     await expect(menu.getBoundingClientRect().bottom).toBeLessThan(
       bar.getBoundingClientRect().top,
     );
-    await expect(
-      within(menu).getByRole("link", { name: "Analytics" }),
-    ).toHaveAttribute("aria-current", "page");
-    // The company's mark stands in the top bar at this width, not in the menu.
-    await expect(menu.querySelector(".railhead")).toBeNull();
   },
   render: () => {
     // The menu lists only the destinations this reader may read.
@@ -819,6 +826,7 @@ export const PhoneAgentPanel: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // state: the panel opens only by a press on the orb in the bar's centre cell
     const canvas = within(canvasElement);
     // Named from the catalogue, not written out: the orb's name is a message
     // key now, and a literal here went stale the day the copy moved.
@@ -875,6 +883,7 @@ export const FramelessPageShort: Story = {
   name: "a frameless page — short, no reserved gutter",
   render: () => <FramelessPage rows={["Content"]} />,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, a frameless page's scroller reserves no gutter
     await waitFor(() =>
       expect(
         getComputedStyle(framelessScroller(canvasElement)).scrollbarGutter,

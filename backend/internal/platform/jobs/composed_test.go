@@ -161,11 +161,11 @@ func TestComposedFanOutUnitsCarryTheirEdge(t *testing.T) {
 		Queue:      "default",
 		Timeout:    TimeoutPolicy{Fixed: time.Minute},
 		OptsOwner:  OptsArgs,
-		FanOutUnit: FanOutWorkspace,
+		FanOutUnit: FanOutInstallation,
 		FanOutTo:   "ext_demo_refresh_ws",
 	}
 	table := composedOf(t, dispatcher, extSpec("ext_demo_refresh_ws"))
-	if got := table.FanOutUnits()["ext_demo_refresh_ws"]; got != FanOutWorkspace {
+	if got := table.FanOutUnits()["ext_demo_refresh_ws"]; got != FanOutInstallation {
 		t.Fatalf("composed child's fan-out unit: got %v, want workspace", got)
 	}
 }

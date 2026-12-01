@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/quietreminders"
+	"github.com/margince/margince/backend/internal/compose/webformlead"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -59,14 +60,15 @@ func workflowEngineWithDrafter(db *database.DB, drafter activities.EmailDrafter)
 	for _, handler := range automation.StarterWorkflows(ex) {
 		engine.RegisterWorkflow(handler)
 	}
-	engine.RegisterWorkflow(contacts.LeadRoutingWorkflow(contactsStore))
+	engine.RegisterWorkflow(webformlead.RoutingWithArrival(db, contacts.LeadRoutingWorkflow(contactsStore), tellWebsiteLeadOwner))
 	for _, handler := range contacts.LeadScoreWorkflows(contactsStore) {
 		engine.RegisterSystemWorkflow(handler)
 	}
 	for _, handler := range contacts.LeadSLAWorkflows(contactsStore) {
 		engine.RegisterSystemWorkflow(handler)
 	}
-	activityStore := activities.NewStore(db)
+	// The follow-up resolver closes tasks a meeting answers, which asks whether the host may write the task's record.
+	activityStore := activities.NewStore(db).WithSchedulingCalendar(newSchedulingCalendar(db.Pool(), nil))
 	engine.RegisterSystemWorkflow(newLeadSLAEscalation(db, time.Now))
 	for _, handler := range activities.FollowUpWorkflows(activityStore) {
 		engine.RegisterSystemWorkflow(handler)
@@ -88,6 +90,7 @@ type automationApprovalsAdapter struct{ svc *approvals.Service }
 
 func (a automationApprovalsAdapter) Stage(ctx context.Context, in automation.StageRequest) (ids.ApprovalID, error) {
 	return a.svc.Stage(ctx, approvals.StageInput{
+		Why:            approvals.Grounds{Sentence: in.Why},
 		Kind:           in.Kind,
 		ProposedChange: in.ProposedChange,
 		DiffHash:       in.DiffHash,

@@ -134,7 +134,7 @@
      rather than one list to scan. The plate draws the single rule between
      rows, which is the seam rule every other row shape here follows. */
   .stat-strip:has(.stat-card-narrow-row, .stat-card-narrow-stack)
-  :is(.stat-card-narrow-row, .stat-card-narrow-stack) {
+    :is(.stat-card-narrow-row, .stat-card-narrow-stack) {
     border: 0;
     border-radius: 0;
     background: none;
@@ -348,9 +348,10 @@
   }
   /* Stacked cells part with a rule across, never one down the edge. */
   .stat-strip[data-density="plate"]:is(
-    [data-lead],
-    :has(.stat-card-narrow-row, .stat-card-narrow-stack)
-  ) > .stat-card,
+      [data-lead],
+      :has(.stat-card-narrow-row, .stat-card-narrow-stack)
+    )
+    > .stat-card,
   .stat-strip[data-density="plate"]:is(
       [data-lead],
       :has(.stat-card-narrow-row, .stat-card-narrow-stack)

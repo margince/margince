@@ -63,6 +63,9 @@ func (d *Dispatcher) authorizedHandoff(ctx context.Context, del Delivery, seam s
 		outcome, wait, err := d.retry(ctx, del.ID, err)
 		return receipt, outcome, wait, err
 	}
+	if outcome, wait, err := d.recheckBeforeWire(bounded, del, seam); outcome != outcomeUndecided {
+		return receipt, outcome, wait, err
+	}
 	if outcome, wait, err := d.guardAtMostOnce(bounded, del, seam); outcome != outcomeUndecided || err != nil {
 		return receipt, outcome, wait, err
 	}
@@ -79,4 +82,29 @@ func (d *Dispatcher) authorizedHandoff(ctx context.Context, del Delivery, seam s
 		err = errors.Join(err, connector.ErrSendOutcomeUnknown)
 	}
 	return receipt, outcomeUndecided, 0, err
+}
+
+// recheckBeforeWire is the last question before the wire. It asks again whether
+// the sender's seat is still live. Then it asks whether the seat may still use
+// a mailbox it does not own. The earlier seat gate ran before
+// consent, attachment reads and pacing. An admin's deactivation can commit in
+// that time. A refusal parks the delivery. Any other failure retries.
+func (d *Dispatcher) recheckBeforeWire(ctx context.Context, del Delivery, seam sendSeam) (Outcome, time.Duration, error) {
+	if profileFor(del).requiresLiveSeat {
+		if outcome, wait, err := d.gateSeat(ctx, del); outcome != outcomeUndecided {
+			return outcome, wait, err
+		}
+	}
+	if seam.recheck == nil {
+		return outcomeUndecided, 0, nil
+	}
+	err := seam.recheck(ctx)
+	switch {
+	case err == nil:
+		return outcomeUndecided, 0, nil
+	case errors.Is(err, ErrNotMailboxReader):
+		return d.park(ctx, del.ID, notMailboxReaderReason)
+	default:
+		return d.retry(ctx, del.ID, err)
+	}
 }

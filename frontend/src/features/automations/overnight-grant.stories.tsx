@@ -6,6 +6,7 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { OvernightGrantChoice } from "../../components/overnight-grant-choice";
 import { SettingList } from "../../design-system/settingrow";
+import { en as englishCopy } from "../../i18n/en";
 import { OVERNIGHT_AGENTS } from "../../lib/overnight-grant";
 import {
   installFetchStub,
@@ -131,13 +132,12 @@ export const SettingsSwitchedOff: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the switch is pressed once the stored grant has loaded on
     const canvas = within(canvasElement);
     const toggle = await canvas.findByTestId("overnight-grant-toggle");
     await waitFor(() => expect(toggle).toBeChecked());
     await userEvent.click(toggle);
-    await waitFor(() =>
-      expect(canvas.getByText("Overnight agent will not run")).toBeVisible(),
-    );
+    await canvas.findByText(englishCopy["overnightGrant.dangerTitle"]);
   },
 };
 
@@ -205,11 +205,12 @@ export const SettingsWriteRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the switch is pressed once the stored grant has loaded on
     const canvas = within(canvasElement);
     const toggle = await canvas.findByTestId("overnight-grant-toggle");
     await waitFor(() => expect(toggle).toBeChecked());
     await userEvent.click(toggle);
-    await canvas.findByText("Change was not saved");
+    await canvas.findByText(englishCopy["overnightGrant.writeFailedTitle"]);
   },
 };
 

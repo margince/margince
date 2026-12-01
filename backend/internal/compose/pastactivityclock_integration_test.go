@@ -303,7 +303,7 @@ func TestDayEntriesAreReadABatchAtATime(t *testing.T) {
 	year, month, day := date.Date()
 	asOf := time.Date(year, month, day, 8, 0, 0, 0, kiritimati)
 	mark := activities.ClockRefoldMark{At: asOf.AddDate(0, 0, -1)}
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), f.e.WS), pastActivityClockActor)
+	ctx := principal.SystemActing(context.Background(), pastActivityClockActor)
 
 	seen := map[ids.UUID]bool{}
 	var after activities.ClockRefoldMark
@@ -369,7 +369,7 @@ func TestARefoldWaitsForATransactionStillOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	worker := &pastActivityClockWorker{pool: later, identity: identity.NewService(later), log: slog.New(slog.DiscardHandler)}
-	if err := worker.Work(context.Background(), &river.Job[PastActivityClockRefoldArgs]{}); err != nil {
+	if err := worker.Work(boundBackground(t), &river.Job[PastActivityClockRefoldArgs]{}); err != nil {
 		t.Fatal(err)
 	}
 	f.assertClocks(t, mailed, "a run held at an open transaction leaves the meeting ahead")
@@ -411,7 +411,7 @@ func TestOverlappingRefoldsAndAWriteDoNotDeadlock(t *testing.T) {
 	t.Parallel()
 	f := newAccountFixture(t)
 	second := employedAt(t, f.e, f.company, "Quinn Past")
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), f.e.WS), pastActivityClockActor)
+	ctx := principal.SystemActing(context.Background(), pastActivityClockActor)
 	sets := []storekit.LastActivityTargets{
 		{Contacts: []ids.UUID{f.contact, second}, Deals: []ids.UUID{f.deal}},
 		{Contacts: []ids.UUID{second, f.contact}, Companies: []ids.UUID{f.company}, Deals: []ids.UUID{f.deal}},
@@ -456,7 +456,7 @@ func TestTheDataTaskMovesBackAClockTheOldRuleLeftInTheFuture(t *testing.T) {
 	}
 
 	task := pastActivityClocksDataTask()
-	ctx := datatask.Acting(principal.WithWorkspaceID(context.Background(), f.e.WS), task.ID)
+	ctx := datatask.Acting(context.Background(), task.ID)
 	runTask := func() int {
 		changed := 0
 		for _, step := range task.Steps {

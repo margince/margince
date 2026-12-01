@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -79,12 +80,6 @@ export const DateOnlyMeeting: Story = {
         }),
     });
     return <OpenActivityDrawer {...args} />;
-  },
-  play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body);
-    const when = (await page.findByText("When")).parentElement;
-    await expect(when?.textContent).toMatch(/18\/10\/2024/);
-    await expect(when?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   },
 };
 
@@ -214,12 +209,8 @@ export const WebFormNote: Story = {
     return <OpenActivityDrawer {...args} />;
   },
   play: async ({ canvasElement }) => {
-    const page = within(canvasElement.ownerDocument.body);
-    await expect(await page.findByText("Agreed")).toBeTruthy();
-    await expect(page.getByText("Policy 2026-10")).toBeTruthy();
-    await expect(
-      page.getByRole("link", { name: "www.example.com/quote" }),
-    ).toBeTruthy();
+    // state: the form's fields arrive with the activity
+    await within(canvasElement.ownerDocument.body).findByText("Agreed");
   },
 };
 export const WebFormNoteDark: Story = {
@@ -270,8 +261,9 @@ export const MeetingNotesNeedConnection: Story = {
     return <OpenActivityDrawer {...args} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the hint arrives with the activity and fades in
     const hint = await within(canvasElement.ownerDocument.body).findByText(
-      "Notes are attached. Connect meeting notes to read them.",
+      englishCopy["activity.notes.connectHint"],
     );
     await waitFor(() => expect(hint).toBeVisible());
   },

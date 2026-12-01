@@ -53,7 +53,7 @@ func TestBothActsDestroyTheClaimsReadOutOfASubjectsConversations(t *testing.T) {
 			ws, user := ids.NewV7(), ids.NewV7()
 			subject, colleagueContact := ids.New[ids.ContactKind](), ids.New[ids.ContactKind]()
 			activity, colleagueActivity := ids.NewV7(), ids.NewV7()
-			mustExec(ctx, t, tx, `INSERT INTO workspace (id) VALUES ($1)`, ws)
+			mustExec(ctx, t, tx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, ws)
 			mustExec(ctx, t, tx,
 				`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Admin')`,
 				user, "admin-"+user.String()+"@anon.test")

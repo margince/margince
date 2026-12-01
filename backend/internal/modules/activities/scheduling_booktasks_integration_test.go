@@ -219,6 +219,31 @@ func TestABookingOnARecordTheHostCannotWriteClosesNothing(t *testing.T) {
 	}
 }
 
+// A meeting keeps a task done only where it could close the task itself. One
+// on a record the host may no longer write does not.
+func TestAMeetingOnARecordTheHostMayNotWriteKeepsNoTaskDone(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	contact := ids.UUID(f.request.ContactId)
+	mine := f.handTask(t, "Call the guest", "contact", contact)
+	booked := f.bookThroughThePage(t, invitationIntent{})
+	at := clocktest.Now(t).Add(72 * time.Hour)
+	if _, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+		Kind: "meeting", Subject: new("Follow-up call"), Source: "manual", OccurredAt: &at,
+		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !f.taskIsDone(t, mine) {
+		t.Fatal("the booking left the task open")
+	}
+	f.store = f.store.WithSchedulingCalendar(readOnlyHost{f.calendar})
+	n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), f.cancelBooking(t, booked))
+	if err != nil || n != 1 || f.taskIsDone(t, mine) {
+		t.Fatalf("the cancel reopened %d tasks (%v); want the task open, as the other meeting could not have closed it", n, err)
+	}
+}
+
 func TestACanceledBookingLeavesATaskTheHostWroteToSince(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)

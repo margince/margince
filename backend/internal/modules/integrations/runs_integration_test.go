@@ -79,7 +79,7 @@ func setupRuns(t *testing.T, cfg runsConfig) *runsEnv {
 		theirsInBook: ids.New[ids.ContactKind](),
 	}
 
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	actor := ids.NewV7()
@@ -183,7 +183,7 @@ func setupRuns(t *testing.T, cfg runsConfig) *runsEnv {
 		})
 	}
 	e.store = store
-	e.ctx = principal.WithActor(principal.WithWorkspaceID(ctx, e.ws), principal.Principal{
+	e.ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + actor.String(), UserID: actor,
 		Permissions: principal.Permissions{
 			Objects: map[string]principal.ObjectGrant{

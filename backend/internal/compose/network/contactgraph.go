@@ -40,6 +40,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -70,7 +71,7 @@ func (h Reads) GetContactGraph(w http.ResponseWriter, r *http.Request, id crmcon
 	}
 
 	ctx := r.Context()
-	err := database.WithWorkspaceTx(ctx, h.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		return h.buildContactGraph(ctx, tx, contactID, now, &out)
 	})
 	if err != nil {
@@ -404,6 +405,7 @@ func wireEdge(e search.InteractionEdge, from, to string, now time.Time) crmcontr
 		Outbound90d:     &outCount,
 		Sent90d:         e.SentCount90d,
 		LastAt:          &last,
+		LastPrecision:   occurredday.ClockPrecision[crmcontracts.OccurredPrecision](&last, e.LastAtDateOnly),
 	}
 }
 

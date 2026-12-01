@@ -19,7 +19,7 @@ import (
 func ReadTaskExplanation(ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, task ids.ActivityID) (Entry, bool, error) {
 	var entry Entry
 	found := true
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			SELECT fingerprint, generated_at, generated_by, payload
 			  FROM task_explanation WHERE user_id = $1 AND activity_id = $2`, reader, task).Scan(
@@ -36,8 +36,17 @@ func ReadTaskExplanation(ctx context.Context, pool *pgxpool.Pool, reader ids.Use
 	return entry, found, nil
 }
 
-// SaveTaskExplanationTx replaces the reader's explanation of one task.
-func SaveTaskExplanationTx(ctx context.Context, tx pgx.Tx, reader ids.UserID, task ids.ActivityID, written Entry) error {
+// SaveTaskExplanation replaces the reader's explanation of one task, on the
+// terms Save stores a summary: only while standing still gives its fingerprint.
+func SaveTaskExplanation(
+	ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, task ids.ActivityID, written Entry, standing Standing,
+) error {
+	return inTurn(ctx, pool, taskExplanationTurn, written.Fingerprint, standing, func(tx pgx.Tx) error {
+		return saveTaskExplanationTx(ctx, tx, reader, task, written)
+	})
+}
+
+func saveTaskExplanationTx(ctx context.Context, tx pgx.Tx, reader ids.UserID, task ids.ActivityID, written Entry) error {
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO task_explanation (user_id, activity_id, fingerprint, generated_at, generated_by, payload)
 		VALUES ($1, $2, $3, $4, $5, $6)

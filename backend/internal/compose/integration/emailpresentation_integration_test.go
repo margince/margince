@@ -231,6 +231,15 @@ func TestAnImporterIsOfferedTheThreadDecisionOnlyWhereItMayDecide(t *testing.T) 
 		t.Fatalf("sharing with the workspace: %v", err)
 	}
 	e.WsExec(t, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, id.UUID, e.Rep2)
+	importerCtx := OnSeat(e.As(e.Rep2, []ids.UUID{e.Team1}, activityLifecyclePerms), principal.SeatFull)
+	unthreaded, err := e.Activities.GetEmailPresentation(importerCtx, id, nil)
+	if err != nil {
+		t.Fatalf("reading an unthreaded import: %v", err)
+	}
+	if unthreaded.Access.CanChange {
+		t.Error("an importer is offered the thread decision on a message with no thread, where the write finds nothing")
+	}
+	e.WsExec(t, `UPDATE activity SET thread_key = 'drawer-thread' WHERE id = $1`, id.UUID)
 
 	for _, importer := range []struct {
 		name   string
@@ -618,7 +627,7 @@ func TestADepartedColleagueStaysNamedOnAnOldMessage(t *testing.T) {
 // callers honest about.
 func deactivateSeat(t *testing.T, e *Env, user ids.UUID) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE app_user SET status = 'deactivated' WHERE id = $1`, user)
 		return err
@@ -680,7 +689,7 @@ func partyForUser(parties []crmcontracts.EmailParty, user ids.UUID) *crmcontract
 // produces and prove nothing about the one it does.
 func seatParticipant(t *testing.T, e *Env, activityID ids.UUID, user ids.UUID) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity_participant (activity_id, user_id, contact_id, address, role)
 			SELECT $1, $2, NULL, NULLIF('', ''), 'to'
@@ -697,7 +706,7 @@ func seatParticipant(t *testing.T, e *Env, activityID ids.UUID, user ids.UUID) {
 // capture.StampFurtherParticipants leaves when no seat and no contact match.
 func headerParticipant(t *testing.T, e *Env, activityID ids.UUID, role, address, name string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity_participant (activity_id, user_id, contact_id, address, role, display_name)
 			VALUES ($1, NULL, NULL, $2, $3, $4)

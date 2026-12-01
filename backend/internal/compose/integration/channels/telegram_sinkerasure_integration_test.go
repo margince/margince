@@ -52,7 +52,7 @@ import (
 // acting for no human, permitted to create the activity it captures and the
 // contact that activity names.
 func sinkConnectorCtx(e *integration.Env) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:telegram",
 		Permissions: principal.Permissions{
@@ -152,7 +152,7 @@ func TestTheSinkWaitsForAnErasureHoldingTheRecordsAccount(t *testing.T) {
 	ctx := sinkConnectorCtx(e)
 
 	var upsertErr error
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		if err := storekit.LockChannelIdentities(ctx, tx, []storekit.ChannelIdentityKey{
 			{Provider: telegramProvider, ChannelUserID: "20302"},
 		}); err != nil {
@@ -187,7 +187,7 @@ func TestTheSinkIsUnaffectedByALockOnAnotherAccount(t *testing.T) {
 
 	const body = "an unrelated account's message"
 	var upsertErr error
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		if err := storekit.LockChannelIdentities(ctx, tx, []storekit.ChannelIdentityKey{
 			{Provider: telegramProvider, ChannelUserID: "20999"},
 		}); err != nil {

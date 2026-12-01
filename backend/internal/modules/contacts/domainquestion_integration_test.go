@@ -213,7 +213,7 @@ func TestAWorkspaceExclusionAnswersItForEveryone(t *testing.T) {
 func TestACallerWithNoHumanBehindItIsRefusedRatherThanServedNothing(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	connector := principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail",

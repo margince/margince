@@ -10,6 +10,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -29,7 +30,7 @@ func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error
 		return CreateRoomInput{}, err
 	}
 	req.Source = source
-	if err := provenance.Refuse("source", req.Source); err != nil {
+	if err := provenance.RefuseSource(req.Source); err != nil {
 		return CreateRoomInput{}, err
 	}
 	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
@@ -94,7 +95,7 @@ func inviteInput(req crmcontracts.InviteDealRoomParticipantRequest) (InviteInput
 		return InviteInput{}, err
 	}
 	req.Source = source
-	if err := provenance.Refuse("source", req.Source); err != nil {
+	if err := provenance.RefuseSource(req.Source); err != nil {
 		return InviteInput{}, err
 	}
 	// Validated HERE rather than trusted from the binding: openapi_types.Email
@@ -213,7 +214,7 @@ func listInput(params crmcontracts.ListDealRoomsParams) ListRoomsInput {
 		in.State = &s
 	}
 	if params.ParticipantEmail != nil {
-		email := strings.ToLower(strings.TrimSpace(string(*params.ParticipantEmail)))
+		email := correspondence.Fold(string(*params.ParticipantEmail))
 		in.ParticipantEmail = &email
 	}
 	return in

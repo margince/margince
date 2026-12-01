@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { Locale } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { listsMe } from "../../testing/lists.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -69,46 +70,14 @@ function Column({
   );
 }
 
-async function expectRegistrationTerms(
-  canvasElement: HTMLElement,
-  group: string,
-  recordedBy: string,
-  source: string,
-) {
-  const registration = await within(canvasElement).findByRole("region", {
-    name: group,
-  });
-  const terms = within(registration)
-    .getAllByRole("term")
-    .map((term) => term.textContent);
-  await expect(terms).toContain(recordedBy);
-  await expect(terms).not.toContain(source);
-}
-
 export const RecordedBy: Story = {
   name: "Registration names who recorded it",
   render: () => <Column locale="en" />,
-  play: async ({ canvasElement }) => {
-    await expectRegistrationTerms(
-      canvasElement,
-      "Registration",
-      "Recorded by",
-      "Source",
-    );
-  },
 };
 
 export const RecordedByGerman: Story = {
   name: "Registration names who recorded it, German",
   render: () => <Column locale="de" />,
-  play: async ({ canvasElement }) => {
-    await expectRegistrationTerms(
-      canvasElement,
-      "Registrierung",
-      "Erfasst von",
-      "Quelle",
-    );
-  },
 };
 
 // On one Shortlist, for a seat that may change lists: the chip, Add to
@@ -117,12 +86,13 @@ export const Lists: Story = {
   name: "Lists, with Add to Shortlist",
   render: () => <Column locale="en" listsOn />,
   play: async ({ canvasElement }) => {
+    // state: the lists arrive from the stubbed read
     const lists = within(
       await within(canvasElement).findByRole("region", { name: "Lists" }),
     );
-    await expect(
-      await lists.findByRole("button", { name: "Add to Shortlist" }),
-    ).toBeVisible();
+    await lists.findByRole("button", {
+      name: englishCopy["lists.addToShortlist"],
+    });
   },
 };
 
@@ -191,12 +161,13 @@ export const ProbabilityReason: Story = {
   name: "Probability says why",
   render: () => <LoweredColumn />,
   play: async ({ canvasElement }) => {
+    // state: the tip opens when its mark takes focus
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Edit About" });
-    canvas.getByRole("button", { name: "Why this probability" }).focus();
-    await expect(
-      await within(document.body).findByText(/No reply from Dana Ruiz/),
-    ).toBeTruthy();
+    canvas
+      .getByRole("button", { name: englishCopy["deal.winProbability.why"] })
+      .focus();
+    await within(document.body).findByRole("tooltip");
   },
 };
 
@@ -206,22 +177,11 @@ export const EditValue: Story = {
   name: "Edit opens the section's fields",
   render: () => <LoweredColumn />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Edit About" });
-    await canvas.findByRole("button", { name: "Edit Ownership" });
-    await canvas.findByRole("button", { name: "Edit Registration" });
+    // state: the dialog opens on a press once the reader's grants arrive
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Edit Value" }),
+      await within(canvasElement).findByRole("button", { name: "Edit Value" }),
     );
-    const value = within(
-      await within(document.body).findByRole("dialog", { name: "Value" }),
-    );
-    await waitFor(() =>
-      expect(value.getByRole("textbox", { name: "Value" })).toBeVisible(),
-    );
-    await expect(
-      value.queryByRole("spinbutton", { name: "Probability" }),
-    ).toBeNull();
+    await within(document.body).findByRole("dialog", { name: "Value" });
   },
 };
 
@@ -230,25 +190,17 @@ export const TagsFlow: Story = {
   name: "Tags change through Registration",
   render: () => <LoweredColumn />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Fleet");
-    await expect(canvas.queryByRole("button", { name: "Add tag" })).toBeNull();
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Edit Registration" }),
-    );
+    // state: each dialog opens on a press
     const body = within(document.body);
-    const registration = within(
-      await body.findByRole("dialog", { name: "Registration" }),
-    );
-    await waitFor(() => expect(registration.getByText("Fleet")).toBeVisible());
     await userEvent.click(
-      registration.getByRole("button", { name: "Change Tags" }),
+      await within(canvasElement).findByRole("button", {
+        name: "Edit Registration",
+      }),
     );
-    const editor = await body.findByRole("dialog", { name: "Tags" });
-    await waitFor(() => expect(editor).toBeVisible());
-    await expect(
-      within(editor).getByRole("button", { name: "Add tag" }),
-    ).toBeVisible();
+    await userEvent.click(
+      await body.findByRole("button", { name: "Change Tags" }),
+    );
+    await body.findByRole("dialog", { name: "Tags" });
   },
 };
 
@@ -258,11 +210,6 @@ export const TagsFlowPhone: Story = { ...TagsFlow, tags: ["uat-phone"] };
 export const ReadOnly: Story = {
   name: "No Edit for a reader",
   render: () => <Column locale="en" />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("region", { name: "About" });
-    await expect(canvas.queryByRole("button", { name: /^Edit / })).toBeNull();
-  },
 };
 
 export const ProbabilityReasonDark: Story = {

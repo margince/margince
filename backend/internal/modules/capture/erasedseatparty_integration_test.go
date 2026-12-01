@@ -24,7 +24,7 @@ import (
 func TestAnErasedSeatIsNotBoundToAMeeting(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		seat, email := seedSeat(ctx, t, tx, "active")
 		if _, err := tx.Exec(ctx,
 			`UPDATE app_user SET archived_at = now() WHERE id = $1`, seat); err != nil {
@@ -49,7 +49,7 @@ func TestAnErasedSeatIsNotBoundToAMeeting(t *testing.T) {
 func TestAnErasedSeatWithAProvedMailboxIsNotBoundToAMeeting(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		seat, email := seedSeat(ctx, t, tx, "active")
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO capture_connection (id, provider, user_id, status, account_label)
@@ -78,7 +78,7 @@ func TestAnErasedSeatWithAProvedMailboxIsNotBoundToAMeeting(t *testing.T) {
 func TestADepartedSeatIsStillBoundToAMeeting(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		seat, email := seedSeat(ctx, t, tx, "active")
 		if _, err := tx.Exec(ctx,
 			`UPDATE app_user SET status = 'deactivated' WHERE id = $1`, seat); err != nil {

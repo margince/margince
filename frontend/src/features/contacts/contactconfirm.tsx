@@ -61,6 +61,7 @@ export function ContactConfirmCallout({
   // most recent read overall: a field already ruled on says nothing about
   // when THESE were read.
   const latest = pending.reduce(
+    // biome-ignore lint/complexity/useMathMinMax: ISO timestamps compare as strings, not numbers.
     (max, field) => (field.captured_at > max ? field.captured_at : max),
     first.captured_at,
   );

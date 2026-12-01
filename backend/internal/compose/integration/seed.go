@@ -7,14 +7,15 @@ package integration
 
 import (
 	"context"
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // The raw-SQL seeding helpers, as opposed to the store-mediated fixtures on Env
@@ -120,32 +121,6 @@ func LinkActivitySender(t *testing.T, owner *pgx.Conn, activity, contact ids.UUI
 	}
 }
 
-// SeedExtraWorkspace mints an additional tenant. archived names a workspace
-// nobody looks at any more, which still holds everything it held the day it was
-// archived — some passes are owed on it and some deliberately skip it, so a
-// fan-out suite states which by seeding one.
-//
-// Exported because the fan-out suites in sibling packages need a second tenant
-// too, and a workspace row is the one thing none of them can mint any other way:
-// workspace is outside RLS and no endpoint creates one.
-// label names the caller in the failure message and nothing else: the row has
-// no name and no slug to carry it, since ADR-0091 left `workspace` holding only
-// identity and lifecycle.
-func SeedExtraWorkspace(t *testing.T, owner *pgx.Conn, label string, archived bool) ids.UUID {
-	t.Helper()
-	ws := ids.NewV7()
-	archivedAt := "NULL"
-	if archived {
-		archivedAt = "now()"
-	}
-	if _, err := owner.Exec(context.Background(), `
-		INSERT INTO workspace (id, archived_at)
-		VALUES ($1, `+archivedAt+`)`, ws); err != nil {
-		t.Fatalf("seeding the %s workspace: %v", label, err)
-	}
-	return ws
-}
-
 // SeedRow inserts one row through the owner connection and returns its id.
 //
 // `args` fill $3 onwards. A fixture whose subject is a TIME must pass it here
@@ -214,37 +189,18 @@ func WonByImport() *string {
 	return &reason
 }
 
-// SeedBeforeSourceCheck inserts a row as one written before table's source
-// check existed, which refuses it today. The check is re-added unvalidated in
-// the same transaction, so a concurrent write still meets it. The table's
-// source_channel trigger is held off too, since on contact and company it maps the word on insert.
+// SeedBeforeSourceCheck is testdb.SeedBeforeSourceCheck, kept here beside the
+// other seeds this harness offers.
 func SeedBeforeSourceCheck(t *testing.T, owner *pgx.Conn, table, sql string, args ...any) ids.UUID {
 	t.Helper()
-	ctx := context.Background()
-	id := ids.NewV7()
-	check := pgx.Identifier{table + "_source_check"}.Sanitize()
-	trigger := pgx.Identifier{table + "_source_channel"}.Sanitize()
-	target := pgx.Identifier{table}.Sanitize()
-	tx, err := owner.Begin(ctx)
-	if err != nil {
-		t.Fatalf("seeding an older %s: %v", table, err)
+	return testdb.SeedBeforeSourceCheck(t, owner, table, sql, args...)
+}
+
+// seedCompany records the installation's company the way setup writes it, as
+// the facts installation_state keeps about it.
+func seedCompany(ctx context.Context, t *testing.T, owner *pgx.Conn, ws ids.UUID) {
+	t.Helper()
+	if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
+		t.Fatal(err)
 	}
-	for _, statement := range []struct {
-		sql  string
-		args []any
-	}{
-		{sql: `ALTER TABLE ` + target + ` DROP CONSTRAINT ` + check},
-		{sql: `ALTER TABLE ` + target + ` DISABLE TRIGGER ` + trigger},
-		{sql: sql, args: append([]any{id}, args...)},
-		{sql: `ALTER TABLE ` + target + ` ENABLE TRIGGER ` + trigger},
-		{sql: `ALTER TABLE ` + target + ` ADD CONSTRAINT ` + check + ` CHECK (` + provenance.ListedRecordSourceSQL("source") + `) NOT VALID`},
-	} {
-		if _, err := tx.Exec(ctx, statement.sql, statement.args...); err != nil {
-			t.Fatalf("seeding an older %s: %v", table, errors.Join(err, tx.Rollback(ctx)))
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		t.Fatalf("seeding an older %s: %v", table, err)
-	}
-	return id
 }
