@@ -10,8 +10,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func inLang(verb Verb, lang textlang.Lang, body string) Input {
-	return Input{Envelope: EnvelopeEmail, Verb: verb, Body: body, Language: lang, Detected: true}
+func warmerIn(lang textlang.Lang, body string) Input {
+	return Input{Envelope: EnvelopeEmail, Verb: VerbWarmer, Body: body, Language: lang, Detected: true}
 }
 
 func TestWarmerRefusesWhatItMayNotAdd(t *testing.T) {
@@ -51,7 +51,7 @@ func TestWarmerKeepsTheForceOfAnOptOutAndADeadline(t *testing.T) {
 }
 
 func TestWarmerAddsAGreetingWordAnOpeningAndAClosingLineInGerman(t *testing.T) {
-	in := inLang(VerbWarmer, textlang.German, "Anna,\n\nschick mir bitte das Angebot innerhalb von elf Tagen.")
+	in := warmerIn(textlang.German, "Anna,\n\nschick mir bitte das Angebot innerhalb von elf Tagen.")
 	warm := Reply{Body: "Hallo Anna,\n\nich hoffe, es geht dir gut. Könntest du mir bitte das Angebot innerhalb von elf Tagen schicken?\n\nIch freue mich auf deine Antwort."}
 	if err := Check(in, warm); err != nil {
 		t.Errorf("the wanted German warmer answer was refused: %v", err)
@@ -79,8 +79,8 @@ func TestACountSpelledInWordsIsKeptPerOccurrenceInEveryShippedLanguage(t *testin
 		{"one day in English", emailInput(VerbWarmer, "Anna,\n\nSend me the offer within one day."), "Hi Anna,\n\nCould you send me the offer within a few days?"},
 		{"seventy", emailInput(VerbWarmer, "Anna,\n\nWe need seventy seats."), "Hi Anna,\n\nWe would like many seats."},
 		{"a repeated count", emailInput(VerbWarmer, "Anna,\n\nSend me eleven files in eleven days."), "Hi Anna,\n\nCould you send me eleven files soon?"},
-		{"eleven in German", inLang(VerbWarmer, textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen."), "Hallo Anna,\n\nkönntest du mir das Angebot in ein paar Wochen schicken?"},
-		{"eleven in Vietnamese", inLang(VerbWarmer, textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng trong mười một ngày."), "Chào chị Lan,\n\nem gửi anh hợp đồng trong vài tuần."},
+		{"eleven in German", warmerIn(textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen."), "Hallo Anna,\n\nkönntest du mir das Angebot in ein paar Wochen schicken?"},
+		{"eleven in Vietnamese", warmerIn(textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng trong mười một ngày."), "Chào chị Lan,\n\nem gửi anh hợp đồng trong vài tuần."},
 		{"a count spelled out when formalizing", emailInput(VerbFormal, "Hi Anna,\n\nSend it back within eleven days."), "Dear Anna,\n\nPlease return it within some weeks."},
 	} {
 		if err := Check(tc.in, Reply{Body: tc.body}); err == nil {
@@ -94,7 +94,7 @@ func TestAKeptCountPassesAndAPronounOneIsNotACount(t *testing.T) {
 	if err := Check(in, Reply{Body: "Hi Anna,\n\nCould you sign the offer we sent within eleven days?"}); err != nil {
 		t.Errorf("a pronoun one was held as a count: %v", err)
 	}
-	de := inLang(VerbWarmer, textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen.")
+	de := warmerIn(textlang.German, "Anna,\n\nschick mir das Angebot in elf Tagen.")
 	if err := Check(de, Reply{Body: "Hallo Anna,\n\nkönntest du mir das Angebot in elf Tagen schicken?"}); err != nil {
 		t.Errorf("a kept German count was refused: %v", err)
 	}

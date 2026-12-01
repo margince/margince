@@ -78,7 +78,7 @@ var englishAtoms = map[string]atom{
 	"nineteen": {atomTeen, 19, false}, "twenty": {atomTens, 20, false}, "thirty": {atomTens, 30, false},
 	"forty": {atomTens, 40, false}, "fifty": {atomTens, 50, false}, "sixty": {atomTens, 60, false},
 	"seventy": {atomTens, 70, false}, "eighty": {atomTens, 80, false}, "ninety": {atomTens, 90, false},
-	"hundred": {atomHundred, 100, false}, "thousand": {atomThousand, 1000, false}, "million": {atomMillion, 1000000, false},
+	"hundred": {atomHundred, 100, false}, "thousand": {atomThousand, 1000, false}, "million": {atomMillion, 1000000, false}, //nolint:goconst // each table spells its own language; a shared constant would hide which table a word is in
 	"and": {atomConnector, 0, false},
 }
 
@@ -100,7 +100,7 @@ var germanAtoms = map[string]atom{
 
 var vietnameseAtoms = map[string]atom{
 	"mot": {atomUnit, 1, false}, "hai": {atomUnit, 2, false}, "ba": {atomUnit, 3, false}, "bon": {atomUnit, 4, false},
-	"lam": {atomUnit, 5, false}, "nam": {atomUnit, 5, false}, "sau": {atomUnit, 6, false}, "bay": {atomUnit, 7, false},
+	"lam": {atomUnit, 5, false}, "nam": {atomUnit, 5, false}, "sau": {atomUnit, 6, false}, "bay": {atomUnit, 7, false}, //nolint:goconst // each table spells its own language; a shared constant would hide which table a word is in
 	"tam": {atomUnit, 8, false}, "chin": {atomUnit, 9, false}, "muoi": {atomTen, 10, false},
 	"tram": {atomHundred, 100, false}, "nghin": {atomThousand, 1000, false}, "ngan": {atomThousand, 1000, false},
 	"trieu": {atomMillion, 1000000, false},
@@ -276,15 +276,7 @@ func spelledCounts(text string, lang textlang.Lang) []Specific {
 		if i+1 < len(tokens) {
 			next = tokens[i+1].folded
 		}
-		atoms, ok := atomsOf(token, lang, previous, next)
-		if ok && lang == textlang.Vietnamese && current.empty() && !standsAlone(token, next) {
-			ok = false
-		}
-		if ok && len(atoms) == 1 && atoms[0].kind == atomConnector {
-			if current.empty() || !nextIsNumber(tokens[i+1:], lang) {
-				ok = false
-			}
-		}
+		atoms, ok := countAtoms(tokens, i, lang, previous, next, current.empty())
 		if !ok {
 			flush()
 			continue
@@ -301,6 +293,23 @@ func spelledCounts(text string, lang textlang.Lang) []Specific {
 	}
 	flush()
 	return found
+}
+
+// countAtoms reads token i as part of a spelled count. A Vietnamese number word
+// needs context to start a count, and a connector only joins two numbers.
+func countAtoms(tokens []word, i int, lang textlang.Lang, previous, next string, fresh bool) ([]atom, bool) {
+	token := tokens[i]
+	atoms, ok := atomsOf(token, lang, previous, next)
+	if !ok {
+		return nil, false
+	}
+	if lang == textlang.Vietnamese && fresh && !standsAlone(token, next) {
+		return nil, false
+	}
+	if len(atoms) == 1 && atoms[0].kind == atomConnector && (fresh || !nextIsNumber(tokens[i+1:], lang)) {
+		return nil, false
+	}
+	return atoms, true
 }
 
 func nextIsNumber(rest []word, lang textlang.Lang) bool {

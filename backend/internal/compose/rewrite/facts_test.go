@@ -34,10 +34,14 @@ func TestEverySourceSentenceMustBeClaimedByTheAnswer(t *testing.T) {
 		{"a request replaced by small talk", emailInput(VerbWarmer, "Anna,\n\nSend the offer."), "Hi Anna,\n\nHope all is well.", false},
 		{"a statement turned into its opposite", emailInput(VerbWarmer, "The offer is signed."), "The offer is cancelled.", false},
 		{"a statement turned into its opposite when formalized", emailInput(VerbFormal, "The offer is signed."), "The offer is cancelled.", false},
-		{"a synonym rewrite with an opening and a closing line", emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer within eleven days."),
-			"Hi Anna,\n\nI hope your week is going well. Could you share the signed offer within eleven days?\n\nLooking forward to hearing from you.", true},
-		{"a short draft with an opening, a softer request and a closing", emailInput(VerbWarmer, "Anna,\n\nSend the offer."),
-			"Hi Anna,\n\nI hope you are doing well. Could you send the offer?\n\nLooking forward to hearing from you.", true},
+		{
+			"a synonym rewrite with an opening and a closing line", emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer within eleven days."),
+			"Hi Anna,\n\nI hope your week is going well. Could you share the signed offer within eleven days?\n\nLooking forward to hearing from you.", true,
+		},
+		{
+			"a short draft with an opening, a softer request and a closing", emailInput(VerbWarmer, "Anna,\n\nSend the offer."),
+			"Hi Anna,\n\nI hope you are doing well. Could you send the offer?\n\nLooking forward to hearing from you.", true,
+		},
 	})
 }
 
@@ -62,7 +66,7 @@ func TestAnAddedLineStatesNoFactOfAnyKind(t *testing.T) {
 
 func TestAClosingThatIsOnlyANameOrASignOffWithANameIsRefusedInEveryLanguage(t *testing.T) {
 	en := emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer.")
-	de := inLang(VerbWarmer, textlang.German, "Anna,\n\nschick mir bitte das Angebot.")
+	de := warmerIn(textlang.German, "Anna,\n\nschick mir bitte das Angebot.")
 	runVerdicts(t, []verdict{
 		{"a name", en, "Hi Anna,\n\nCould you send me the signed offer?\n\nPeter.", false},
 		{"a sign-off with a name", en, "Hi Anna,\n\nCould you send me the signed offer?\n\nBest regards, Peter.", false},
@@ -80,8 +84,8 @@ func TestAClosingInQuotesOrBracketsIsStillOneSentence(t *testing.T) {
 }
 
 func TestSpelledCountsAreKeptPerOccurrenceAcrossShippedLanguages(t *testing.T) {
-	de := func(body string) Input { return inLang(VerbWarmer, textlang.German, body) }
-	vi := func(body string) Input { return inLang(VerbWarmer, textlang.Vietnamese, body) }
+	de := func(body string) Input { return warmerIn(textlang.German, body) }
+	vi := func(body string) Input { return warmerIn(textlang.Vietnamese, body) }
 	runVerdicts(t, []verdict{
 		{"one invoice became an invoice", emailInput(VerbWarmer, "Send one invoice."), "Could you send an invoice?", false},
 		{"twenty-one became twenty", emailInput(VerbWarmer, "Anna,\n\nSend me twenty-one offers."), "Hi Anna,\n\nCould you send me twenty offers?", false},
@@ -99,8 +103,8 @@ func TestSpelledCountsAreKeptPerOccurrenceAcrossShippedLanguages(t *testing.T) {
 }
 
 func TestARelativeDayInAnAddedLineIsRefusedInEveryShippedLanguage(t *testing.T) {
-	de := inLang(VerbWarmer, textlang.German, "Anna,\n\nschick mir bitte das Angebot.")
-	vi := inLang(VerbWarmer, textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng.")
+	de := warmerIn(textlang.German, "Anna,\n\nschick mir bitte das Angebot.")
+	vi := warmerIn(textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng.")
 	runVerdicts(t, []verdict{
 		{"kommende Woche", de, "Hallo Anna,\n\nkönntest du mir bitte das Angebot schicken?\n\nWir sprechen kommende Woche.", false},
 		{"nächsten Woche", de, "Hallo Anna,\n\nkönntest du mir bitte das Angebot schicken?\n\nBis zur nächsten Woche.", false},
