@@ -221,6 +221,12 @@ reads them for the page in one statement, each type's part under the caller's re
 scope. A deal's money value goes through the caller's field mask, and `masked_fields` names what it
 held back.
 
+An activity hit also carries `activity`: its kind, its `occurred_at` (the time its History row is
+placed at) and one record it is linked to. `attachActivityContext` reads them for the page in one
+statement. The record is the first in `hitLinkOrder` (deal, company, contact, lead, project) that the
+caller may read. That takes the read grant and the row scope. A hidden one is passed over for the
+next, so its name never reaches the hit. No field mask covers a record's name.
+
 The **merged** path (`Store.HybridSearch`) is reached through the `shared/ports/retrieval` seam
 (`search.Retriever`), which is what the AI layers build their answers on. `cmd/api` connects it to the
 embedder of the resolved model path for the offer draft surface. `cmd/worker` connects it as the
@@ -508,6 +514,7 @@ no hop each way, or when two hops on one record share a name.
 | Contacts through the company that employs them (`with_employees`) | `internal/modules/search/employerarm.go` (`employerArmSQL`) |
 | Company hit logo | `internal/modules/search/companylogo.go` ← `internal/modules/contacts/companylogobatch.go` |
 | Where a hit stands (`standing`) | `internal/modules/search/standing.go` (`attachStandings`) |
+| An activity hit's kind, date and record (`activity`) | `internal/modules/search/activitycontext.go` (`attachActivityContext`) |
 | Which entities search can find, and who may see one | `internal/modules/search/branches.go` (`searchBranches`, `branchScope`, `SearchedTables`) |
 | Vector write + read by meaning | `internal/modules/search/embedding.go` (`UpsertEmbedding`, `SimilarEntities`) |
 | RRF merge | `internal/modules/search/fuse.go` (`HybridSearch`, `fuseRankedResults`, `rrfK`) |

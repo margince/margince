@@ -77,3 +77,31 @@ export const MailOnlyItsDayKnown: Story = {
     await entry(canvasElement);
   },
 };
+
+function taskHit(linked?: string): SearchResult {
+  return {
+    type: "activity",
+    id: "a-1",
+    title: "Follow up with the new lead",
+    snippet: "Ask about the second site",
+    trust_tier: "authoritative",
+    activity: {
+      kind: "task",
+      occurred_at: "2026-11-28T12:00:00Z",
+      occurred_precision: "day",
+      linked: linked
+        ? { entity_type: "company", id: "c-1", name: linked }
+        : undefined,
+    },
+  };
+}
+
+// A task names its kind, its day and the record it is filed on.
+export const TaskWithItsRecord: Story = {
+  render: () => renderHit(taskHit("Brandt Automotive GmbH")),
+};
+
+// A task filed on nothing the reader may see names its kind and day alone.
+export const TaskWithNoRecord: Story = {
+  render: () => renderHit(taskHit()),
+};

@@ -78229,6 +78229,13 @@ components:
             generic hit. An email whose content is not this caller's produces no hit at all,
             because the activity branch is content-gated. A client renders the canonical row
             when this is present and falls back to `title`/`snippet` when it is not.
+        activity:
+          allOf: [{ $ref: '#/components/schemas/SearchHitActivity' }]
+          readOnly: true
+          description: >-
+            For an `activity` hit only: its kind, its date and one record it is filed on, read
+            with the page under THIS caller's grants, so a result list can tell two activities
+            with the same title apart. Absent on every other hit type.
         trust_tier:
           type: [string, 'null']
           enum: [authoritative, external, unverified, null]
@@ -78298,6 +78305,38 @@ components:
       properties:
         company_id: { type: string, format: uuid }
         company_name: { type: string }
+
+    SearchHitActivity:
+      type: object
+      description: >-
+        What a result list shows beside an activity hit: the same kind and date its History row
+        shows, and one record it is filed on.
+      required: [kind, occurred_at, occurred_precision]
+      properties:
+        kind: { type: string, enum: [email, call, meeting, note, task, message], x-extensible-enum: true }
+        occurred_at:
+          type: string
+          format: date-time
+          description: The activity's `occurred_at`, the time its History row is placed at.
+        occurred_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `occurred_at`. `day` means only its date is known.
+        linked:
+          allOf: [{ $ref: '#/components/schemas/SearchHitLinkedRecord' }]
+          readOnly: true
+          description: >-
+            One record the activity is filed on that THIS caller may read: a deal first, then a
+            company, a contact, a lead and a project. A record the caller may not read is passed
+            over for the next. Absent when the activity is filed on none the caller may read.
+
+    SearchHitLinkedRecord:
+      type: object
+      description: A record an activity hit is filed on, named as its own search hit names it.
+      required: [entity_type, id, name]
+      properties:
+        entity_type: { type: string, enum: [deal, company, contact, lead, project], x-extensible-enum: true }
+        id: { type: string, format: uuid }
+        name: { type: string }
 
     SearchResponse:
       type: object

@@ -145,4 +145,61 @@ describe("describeHit", () => {
       subtitle: "KAR-9910",
     });
   });
+
+  describe("an activity hit", () => {
+    const task = (
+      activity: Partial<NonNullable<SearchResult["activity"]>>,
+      extra: Partial<SearchResult> = {},
+    ): SearchResult => ({
+      ...hit("activity"),
+      activity: {
+        kind: "task",
+        occurred_at: "2026-11-28T12:00:00Z",
+        occurred_precision: "day",
+        ...activity,
+      },
+      ...extra,
+    });
+    const brandt = {
+      entity_type: "company",
+      id: "00000000-0000-4000-8000-0000000000c1",
+      name: "Brandt Automotive GmbH",
+    } as const;
+
+    it("names its kind, its day and the record it is on", () => {
+      expect(
+        describeHit(task({ linked: brandt }), "the snippet", reading),
+      ).toEqual({ subtitle: "Task · 28 Nov · Brandt Automotive GmbH" });
+    });
+
+    it("drops a missing record and an unknown kind without an empty dot", () => {
+      expect(describeHit(task({}), undefined, reading).subtitle).toBe(
+        "Task · 28 Nov",
+      );
+      const unknown = task({
+        kind: "fax" as NonNullable<SearchResult["activity"]>["kind"],
+        linked: brandt,
+      });
+      expect(describeHit(unknown, undefined, reading).subtitle).toBe(
+        "28 Nov · Brandt Automotive GmbH",
+      );
+    });
+
+    it("dates a date-only activity by its own date far east of UTC", () => {
+      const east = { ...reading, zone: "Pacific/Kiritimati" };
+      expect(describeHit(task({}), undefined, east).subtitle).toBe(
+        "Task · 28 Nov",
+      );
+    });
+
+    it("leaves a message to the citation it already carries", () => {
+      const mail = task(
+        { kind: "email" },
+        { email_summary: {} as SearchResult["email_summary"] },
+      );
+      expect(describeHit(mail, "the snippet", reading).subtitle).toBe(
+        "the snippet",
+      );
+    });
+  });
 });

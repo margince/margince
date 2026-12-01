@@ -24766,6 +24766,63 @@ func (e SearchDataAnswerOutcome) Valid() bool {
 	}
 }
 
+// Defines values for SearchHitActivityKind.
+const (
+	SearchHitActivityKindCall    SearchHitActivityKind = "call"
+	SearchHitActivityKindEmail   SearchHitActivityKind = "email"
+	SearchHitActivityKindMeeting SearchHitActivityKind = "meeting"
+	SearchHitActivityKindMessage SearchHitActivityKind = "message"
+	SearchHitActivityKindNote    SearchHitActivityKind = "note"
+	SearchHitActivityKindTask    SearchHitActivityKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitActivityKind enum.
+func (e SearchHitActivityKind) Valid() bool {
+	switch e {
+	case SearchHitActivityKindCall:
+		return true
+	case SearchHitActivityKindEmail:
+		return true
+	case SearchHitActivityKindMeeting:
+		return true
+	case SearchHitActivityKindMessage:
+		return true
+	case SearchHitActivityKindNote:
+		return true
+	case SearchHitActivityKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchHitLinkedRecordEntityType.
+const (
+	SearchHitLinkedRecordEntityTypeCompany SearchHitLinkedRecordEntityType = "company"
+	SearchHitLinkedRecordEntityTypeContact SearchHitLinkedRecordEntityType = "contact"
+	SearchHitLinkedRecordEntityTypeDeal    SearchHitLinkedRecordEntityType = "deal"
+	SearchHitLinkedRecordEntityTypeLead    SearchHitLinkedRecordEntityType = "lead"
+	SearchHitLinkedRecordEntityTypeProject SearchHitLinkedRecordEntityType = "project"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitLinkedRecordEntityType enum.
+func (e SearchHitLinkedRecordEntityType) Valid() bool {
+	switch e {
+	case SearchHitLinkedRecordEntityTypeCompany:
+		return true
+	case SearchHitLinkedRecordEntityTypeContact:
+		return true
+	case SearchHitLinkedRecordEntityTypeDeal:
+		return true
+	case SearchHitLinkedRecordEntityTypeLead:
+		return true
+	case SearchHitLinkedRecordEntityTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchNearMatchType.
 const (
 	SearchNearMatchTypeCompany SearchNearMatchType = "company"
@@ -69939,11 +69996,38 @@ type SearchDataAnswer struct {
 // SearchDataAnswerOutcome defines model for SearchDataAnswer.Outcome.
 type SearchDataAnswerOutcome string
 
+// SearchHitActivity What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on.
+type SearchHitActivity struct {
+	Kind SearchHitActivityKind `json:"kind"`
+
+	// Linked One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read.
+	Linked *SearchHitLinkedRecord `json:"linked,omitempty"`
+
+	// OccurredAt The activity's `occurred_at`, the time its History row is placed at.
+	OccurredAt time.Time `json:"occurred_at"`
+
+	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known.
+	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
+}
+
+// SearchHitActivityKind defines model for SearchHitActivity.Kind.
+type SearchHitActivityKind string
+
 // SearchHitEmployer A company a contact currently works at, by any current employment — the same reading as the company's own roster, not only the contact's primary employer.
 type SearchHitEmployer struct {
 	CompanyId   openapi_types.UUID `json:"company_id"`
 	CompanyName string             `json:"company_name"`
 }
+
+// SearchHitLinkedRecord A record an activity hit is filed on, named as its own search hit names it.
+type SearchHitLinkedRecord struct {
+	EntityType SearchHitLinkedRecordEntityType `json:"entity_type"`
+	Id         openapi_types.UUID              `json:"id"`
+	Name       string                          `json:"name"`
+}
+
+// SearchHitLinkedRecordEntityType defines model for SearchHitLinkedRecord.EntityType.
+type SearchHitLinkedRecordEntityType string
 
 // SearchHitStanding What a result list shows beside a record hit. A field that does not apply to the hit's type, or that the record does not hold, is null.
 type SearchHitStanding struct {
@@ -70005,6 +70089,9 @@ type SearchResponse struct {
 
 // SearchResult defines model for SearchResult.
 type SearchResult struct {
+	// Activity For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type.
+	Activity *SearchHitActivity `json:"activity,omitempty"`
+
 	// CarriedBy For a `tag` hit only: how many contacts, companies, deals and leads carry this word, as THIS caller may see them — the same types the tag page counts and the filters offer, not every type `taggable` admits. It is what tells a searcher whether the word is worth opening before they open it. Null on every other hit type, and null when no count was taken.
 	CarriedBy *int `json:"carried_by,omitempty" minimum:"0"`
 

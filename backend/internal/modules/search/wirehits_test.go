@@ -72,6 +72,9 @@ func TestAHitWithoutOptionalMembersOmitsThem(t *testing.T) {
 	if bare.EmailSummary != nil {
 		t.Error("a non-email hit rendered an email summary")
 	}
+	if bare.Activity != nil {
+		t.Errorf("a company hit rendered activity context %+v", *bare.Activity)
+	}
 	if bare.IsPartner != nil {
 		t.Errorf("a company hit nobody marked rendered is_partner %v, which says the account was "+
 			"checked", *bare.IsPartner)
@@ -96,6 +99,21 @@ func TestAHitRendersItsEmployerAndLogo(t *testing.T) {
 	}
 	if got := results[1].LogoUrl; got == nil || *got != logo {
 		t.Errorf("the company rendered logo_url %v, want %s", got, logo)
+	}
+}
+
+// An activity hit's kind, date and linked record reach the wire as the store
+// found them.
+func TestAnActivityHitRendersItsContext(t *testing.T) {
+	t.Parallel()
+	want := crmcontracts.SearchHitActivity{
+		Kind: "task", OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+		Linked: &crmcontracts.SearchHitLinkedRecord{EntityType: "company", Name: "Brandt Automotive GmbH"},
+	}
+	results := wireHits([]Hit{{Type: "activity", ID: ids.NewV7(), Activity: &want}})
+	got := results[0].Activity
+	if got == nil || got.Kind != "task" || got.Linked == nil || got.Linked.Name != "Brandt Automotive GmbH" {
+		t.Errorf("the activity rendered %+v, want %+v", got, want)
 	}
 }
 

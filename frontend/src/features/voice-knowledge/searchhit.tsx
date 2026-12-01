@@ -8,17 +8,21 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { EmailEntry } from "../../design-system/emailentry";
 import { RecordCard } from "../../design-system/recordcard";
+import { TIMELINE_ICON } from "../../design-system/timelineicons";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { ENTITY } from "../../lib/entity";
+import { valueFor } from "../../lib/labelfor";
 import { navigate, routeHash } from "../../lib/router";
 import {
   type SearchRecordCardType,
   searchHitHasCard,
   searchHitRoute,
 } from "../../lib/searchkinds";
+import { describeHit } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DealHit } from "./searchdealhit";
 import type { OpenHit } from "./searchpanels";
@@ -158,25 +162,34 @@ function RecordHit({
   );
 }
 
-// An activity with no message row: its title, the passage that matched, and
-// the marks that say where a connector row came from.
+// An activity with no message row: its kind, day and record, and the passage
+// that matched. Its marks say where a connector row came from.
 function ActivityHit({
   hit,
   marks,
   onOpen,
 }: Readonly<{ hit: SearchResult; marks: ReactNode[]; onOpen: () => void }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = new Date(useNow(60_000));
+  const { subtitle } = describeHit(hit, undefined, { t, locale, zone, now });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
-  const facts = (passage || marks.length > 0) && (
+  const facts = (subtitle || passage || marks.length > 0) && (
     <span className="search-hit-marks">
+      {subtitle && <span>{subtitle}</span>}
       {passage && <span>{passage}</span>}
       {marks}
     </span>
   );
+  const kind = hit.activity?.kind;
   return (
     <li className="search-hit">
       <RecordCard
         kind="activity"
-        icon={MessageSquare}
+        icon={
+          kind ? valueFor(TIMELINE_ICON, kind, MessageSquare) : MessageSquare
+        }
         name={hit.title ?? hit.id}
         identity={hit.id}
         onOpen={onOpen}

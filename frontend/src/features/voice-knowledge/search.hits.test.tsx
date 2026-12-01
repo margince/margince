@@ -101,6 +101,62 @@ describe("deal and activity hits", () => {
     expect(screen.getByText("“Ask about the second site”")).toBeTruthy();
   });
 
+  it("tells two same-titled tasks apart by their kind, day and record", async () => {
+    const on = (id: string, name: string) => ({
+      ...task,
+      id,
+      snippet: undefined,
+      activity: {
+        kind: "task",
+        occurred_at: "2026-11-28T12:00:00Z",
+        occurred_precision: "day",
+        linked: { entity_type: "company", id: `${id}c`, name },
+      },
+    });
+    serve([
+      on("00000000-0000-4000-8000-0000000000a2", "Brandt Automotive GmbH"),
+      on("00000000-0000-4000-8000-0000000000a3", "Kiel Werft"),
+    ]);
+    render(<SearchScreen q="follow" />);
+    const cards = await screen.findAllByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    const lines = cards.map(
+      (open) => open.closest(".record-card")?.textContent,
+    );
+    expect(lines[0]).toMatch(/Task · 28 Nov( 2026)? · Brandt Automotive GmbH/);
+    expect(lines[1]).toMatch(/Task · 28 Nov( 2026)? · Kiel Werft/);
+  });
+
+  it("draws an activity by its kind's icon", async () => {
+    const iconOf = async (kind: string) => {
+      serve([
+        {
+          ...task,
+          activity: {
+            kind,
+            occurred_at: "2026-11-28T09:30:00Z",
+            occurred_precision: "instant",
+          },
+        },
+      ]);
+      render(<SearchScreen q="follow" />);
+      const open = await screen.findByRole("button", {
+        name: /Follow up with the new lead/,
+      });
+      const icon = open
+        .closest(".record-card")
+        ?.querySelector("svg")
+        ?.getAttribute("class");
+      cleanup();
+      return icon;
+    };
+    const call = await iconOf("call");
+    const note = await iconOf("note");
+    expect(call).toMatch(/phone/);
+    expect(note).not.toBe(call);
+  });
+
   // A connector's activity says where it came from, as any other hit does; an
   // ordinary one carries no badge.
   it.each([

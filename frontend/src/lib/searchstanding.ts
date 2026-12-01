@@ -3,14 +3,15 @@
 
 import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
-import { activitySince } from "../format/activitywhen";
+import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
+import { activityDay, activitySince } from "../format/activitywhen";
 import { formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { labelFor } from "./labelfor";
+import { labelFor, valueFor } from "./labelfor";
 
 type SearchResult = components["schemas"]["SearchResult"];
 type Lead = components["schemas"]["Lead"];
@@ -63,11 +64,23 @@ function lastContactOf(
 }
 
 /**
- * The second line and status of one hit, from the standing the search answer
- * carries. `fallback` is the line a hit shows without one: an employer, a
- * partner mark, the server's snippet.
+ * The second line and status of one hit, from the standing or the activity
+ * context the search answer carries. `fallback` is the line a hit shows
+ * without one: an employer, a partner mark, the server's snippet.
  */
 export function describeHit(
+  hit: SearchResult,
+  fallback: string | undefined,
+  reading: Reading,
+): HitDescription {
+  // A message cites its own subject and date, so its context would say it twice.
+  if (hit.activity && !hit.email_summary) {
+    return { subtitle: describeActivity(hit.activity, reading) ?? fallback };
+  }
+  return describeRecord(hit, fallback, reading);
+}
+
+function describeRecord(
   hit: SearchResult,
   fallback: string | undefined,
   reading: Reading,
@@ -140,6 +153,22 @@ function describeDeal(
     subtitle: joined([money, closes]),
     status: label ? { kind: closed?.[0] ?? "neutral", label } : undefined,
   };
+}
+
+/** An activity's kind, the day its History row shows and one record it is on. */
+function describeActivity(
+  activity: NonNullable<SearchResult["activity"]>,
+  { t, locale, zone, now }: Reading,
+): string | undefined {
+  const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);
+  const day = activityDay(
+    activity.occurred_at,
+    activity.occurred_precision,
+    locale,
+    zone,
+    (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
+  );
+  return joined([kind && t(kind), day, activity.linked?.name]);
 }
 
 function joined(parts: readonly (string | undefined)[]): string | undefined {

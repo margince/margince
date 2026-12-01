@@ -56485,6 +56485,8 @@ export interface components {
             is_partner?: boolean | null;
             /** @description The canonical email row, on an `activity` hit whose activity is an email THIS caller may read. Null on every other hit type, and null for a non-email activity — a call, a note, a task and a meeting are activities too, and each keeps its generic hit. An email whose content is not this caller's produces no hit at all, because the activity branch is content-gated. A client renders the canonical row when this is present and falls back to `title`/`snippet` when it is not. */
             readonly email_summary?: components["schemas"]["EmailSummary"] | null;
+            /** @description For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type. */
+            readonly activity?: components["schemas"]["SearchHitActivity"];
             /**
              * @description Provenance tier of the underlying record. EVERY hit this server returns carries `authoritative`, with no exception: search reads the store the record lives in, so a hit is never a copy of somebody else's. `external` and `unverified` are declared for connector-sourced rows and nothing emits either yet, and `null` means UNKNOWN rather than authoritative — this field is never guessed. A client must accept all four and must not expect any but the first.
              * @enum {string|null}
@@ -56526,6 +56528,28 @@ export interface components {
             /** Format: uuid */
             company_id: string;
             company_name: string;
+        };
+        /** @description What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on. */
+        SearchHitActivity: {
+            /** @enum {string} */
+            kind: "email" | "call" | "meeting" | "note" | "task" | "message";
+            /**
+             * Format: date-time
+             * @description The activity's `occurred_at`, the time its History row is placed at.
+             */
+            occurred_at: string;
+            /** @description How to read `occurred_at`. `day` means only its date is known. */
+            occurred_precision: components["schemas"]["OccurredPrecision"];
+            /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */
+            readonly linked?: components["schemas"]["SearchHitLinkedRecord"];
+        };
+        /** @description A record an activity hit is filed on, named as its own search hit names it. */
+        SearchHitLinkedRecord: {
+            /** @enum {string} */
+            entity_type: "deal" | "company" | "contact" | "lead" | "project";
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         SearchResponse: {
             data: components["schemas"]["SearchResult"][];
