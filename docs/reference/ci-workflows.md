@@ -346,7 +346,8 @@ What a run does, after the `version` job checks the tag:
    recently used. CI keeps the cache near that limit, so a release often starts cold.
 3. The images are pushed by digest, with no tag, to the target's registry. That is `registry.test.margince.com` or
    `registry.margince.com`, with the target's registry publisher token. The same builder bakes `bundle`. For each
-   Linux platform, `build-archive` packs the bundle tree of `scripts/release-bundle.sh` with three SBOMs.
+   Linux platform, `build-archive --release <version>` packs the bundle tree of `scripts/release-bundle.sh` with
+   three SBOMs. It refuses a tree whose `VERSION` names another release.
 4. `attach` waits for both, and adds the images and archives in one `add-artifacts --release <version>` call.
 5. `publish` publishes the release with `publish-release --release <version>`. The dist uploads use the target's dist
    publisher token. Each job with a token runs in the target's environment, `dist-test` or `dist-production`.

@@ -17,6 +17,7 @@ func TestReleaseWorkflowSelectsPublisherReleasesWithReleaseOption(t *testing.T) 
 	commands := map[string]string{
 		"resolve-patch-base": `--release[[:space:]]+"\$version"`,
 		"draft-release":      `--release[[:space:]]+"\$version"`,
+		"build-archive":      `--release[[:space:]]+"\$VERSION"`,
 		"add-artifacts":      `--release[[:space:]]+"\$VERSION"`,
 		"publish-release":    `--release[[:space:]]+"\$VERSION"`,
 	}
@@ -31,7 +32,7 @@ func TestReleaseWorkflowSelectsPublisherReleasesWithReleaseOption(t *testing.T) 
 			}
 		}
 		if calls == 0 {
-			t.Errorf("_release-dist.yml does not run %s; this check must cover every publisher release selector", command)
+			t.Errorf("_release-dist.yml does not run %s; this check must cover every release CLI call that takes --release", command)
 		}
 		if selected != calls {
 			t.Errorf("_release-dist.yml selects %d of %d %s calls with --release", selected, calls, command)
