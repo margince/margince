@@ -26,7 +26,10 @@ function without(rows: readonly HomeRow[]) {
   });
 }
 
-/** The counts lose each card that left, so Home's sentence names only what stays. */
+/**
+ * The counts lose each shown card that left, so Home's sentence names only what stays.
+ * A row past the six shown keeps its count until the day is read again.
+ */
 function focusWithout(
   focus: WorklistFocus,
   leaves: (item: WorklistItem) => boolean,

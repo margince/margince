@@ -91,6 +91,26 @@ describe("a row the reader acted on", () => {
     ]);
   });
 
+  it("leaves the Focus counts to the next read when the row was not a shown card", async () => {
+    const client = new QueryClient();
+    const shown = { ...row("a"), category: "tasks" } as const;
+    const queued = { ...row("q"), category: "tasks" } as const;
+    const focus = {
+      items: [shown],
+      total: 8,
+      urgent_remaining: 0,
+      by_category: [{ category: "tasks" as const, total: 8 }],
+    };
+    client.setQueryData<Day>(homeKey, {
+      pages: [{ queue: [shown, queued], focus } as Worklist],
+      pageParams: [undefined],
+    });
+    await hideHomeRows(client, [{ source: "task", id: "q" }]);
+    const page = client.getQueryData<Day>(homeKey)?.pages[0];
+    expect(page?.queue.map((r) => r.id)).toEqual(["a"]);
+    expect(page?.focus).toEqual(focus);
+  });
+
   it("is matched by source and id, so another lane's row with that id stays", async () => {
     const client = new QueryClient();
     client.setQueryData(homeKey, day(row("x", "task"), row("x", "meeting")));
