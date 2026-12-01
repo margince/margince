@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/teams"
@@ -74,5 +75,29 @@ func TestApprovedTeamRouterPreservesEachChannelAndRejectsOtherTenants(t *testing
 	credential.Workspace = "OTHER_TENANT"
 	if _, err := first.ForTeam(credential); !errors.Is(err, messaging.ErrInvalid) {
 		t.Fatalf("cross-tenant token reuse: %v", err)
+	}
+}
+
+func TestATeamsChannelIsTypedByTheNameTheProductionListGivesIt(t *testing.T) {
+	credential := chatwire.BotCredential{Workspace: "TENANT", Member: "A", NativeTeam: "native-a", BotMember: "BOT", ServiceURL: "https://smba.trafficmanager.net/amer/", Credential: messaging.Credential{AppID: "APP"}}
+	first := teams.NewBot(teamRoutingHTTP{t}, "graph", "connector", credential)
+	credential.Member, credential.NativeTeam = "B", "native-b"
+	second, err := first.ForTeam(credential)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	one := &teamChats{Bot: first, bots: map[string]*teams.Bot{"A": first}}
+	for _, typed := range []string{"General", "#general", "A / General", "a / general", "A/CHANNEL"} {
+		if got, err := chatlinks.ChannelIdentity(ctx, one, chatlinks.ProviderTeams, typed); err != nil || got != "A/CHANNEL" {
+			t.Errorf("one team, typing %q = %q, %v; want A/CHANNEL", typed, got, err)
+		}
+	}
+	two := &teamChats{Bot: first, bots: map[string]*teams.Bot{"A": first, "B": second}}
+	if _, err := chatlinks.ChannelIdentity(ctx, two, chatlinks.ProviderTeams, "General"); !errors.Is(err, chatlinks.ErrChannelAmbiguous) {
+		t.Errorf("two teams with a General = %v, want ErrChannelAmbiguous", err)
+	}
+	if got, err := chatlinks.ChannelIdentity(ctx, two, chatlinks.ProviderTeams, "B / General"); err != nil || got != "B/CHANNEL" {
+		t.Errorf("typing the full name = %q, %v; want B/CHANNEL", got, err)
 	}
 }

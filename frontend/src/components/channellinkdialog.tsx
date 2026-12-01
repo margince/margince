@@ -46,6 +46,22 @@ export function verbosityOptions(t: Translator) {
   }));
 }
 
+// Typed text that equals one offered channel's name is that channel, so its
+// identity is sent. The match ignores letter case and a leading "#".
+// Any other text goes as typed and the server resolves it.
+function suggestedValue(
+  typed: string,
+  channels: readonly LinkableChannel[] | undefined,
+): string {
+  const text = typed.trim();
+  const name = text.replace(/^#/, "").toLowerCase();
+  const matches = (channels ?? []).filter(
+    (offered) => offered.name.toLowerCase() === name,
+  );
+  const [only, ...others] = matches;
+  return only && others.length === 0 ? only.slug : text;
+}
+
 // The form that links a channel the team already talks in. The history summary
 // is asked for by default, as the talk so far is what a new reader of the
 // record lacks. The field offers the channels the bot is in, and still takes a
@@ -109,7 +125,7 @@ export function LinkExistingDialog({
               mode: "existing",
               provider,
               ...(specific ? { root_id: root } : {}),
-              channel: channel.trim(),
+              channel: suggestedValue(channel, channels),
               verbosity,
               summarize_history: summarize,
             },
