@@ -47,9 +47,30 @@ var nameFollowers = wordSetOf("will", "would", "can", "could", "shall", "should"
 	"has", "had", "does", "did", "and", "und", "&", "wird", "will", "kann", "hat", "ist", "muss", "soll", "war", "wurde",
 	"'s", "\u2019s")
 
-// englishOpeners open a sentence before a past tense and name nobody.
+// vietnamesePronouns open a sentence before a tense marker and name nobody.
+var vietnamesePronouns = wordSetOf("họ", "anh", "chị", "em", "ông", "bà", "cô", "chú", "bạn", "mình", "nó", "ai", "ta",
+	"đây", "đó", "này")
+
+// vietnameseMarkers mark tense or aspect, and follow the subject they open with.
+var vietnameseMarkers = wordSetOf("đã", "sẽ", "đang", "vừa", "mới", "chưa", "từng", "sắp")
+
+// germanStrongPast are common strong past forms, which take no "-te" ending.
+var germanStrongPast = wordSetOf("kam", "ging", "rief", "schrieb", "bat", "sprach", "sah", "gab", "nahm", "fand", "blieb",
+	"traf", "las", "fuhr", "flog", "lief", "stand", "saß", "hielt", "trug", "bekam", "erhielt", "verlor", "gewann",
+	"entschied", "unterschrieb", "verließ", "begann", "half", "lag", "zog", "bot", "schlug", "wusste")
+
+// englishIrregularPast are common past forms that take no "-ed" ending.
+var englishIrregularPast = wordSetOf("went", "came", "saw", "took", "gave", "got", "made", "said", "told", "sent", "met",
+	"left", "brought", "bought", "sold", "paid", "wrote", "spoke", "found", "kept", "held", "began", "won", "lost",
+	"chose", "felt", "heard", "knew", "thought", "ran", "drove", "flew", "forgot", "stood", "became", "ate", "understood",
+	"built", "caught", "taught", "meant", "spent", "sat", "led", "rang", "broke", "fell", "grew", "threw", "drew", "wore",
+	"fought", "sought", "dealt", "lent", "withdrew", "forgave", "overtook", "woke", "rode", "struck")
+
+// englishOpeners open a sentence before a verb and name nobody.
 var englishOpeners = wordSetOf("the", "a", "an", "my", "your", "our", "his", "her", "its", "their", "no", "every", "each",
-	"all", "some", "any", "please", "kindly")
+	"all", "some", "any", "please", "kindly", "someone", "somebody", "something", "everyone", "everybody", "everything",
+	"nobody", "nothing", "anyone", "anybody", "anything", "none", "both", "many", "few", "most", "several", "another",
+	"others", "one")
 
 // germanDeterminers precede a noun, so the capitalized word after one is no name.
 var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer",
@@ -60,6 +81,14 @@ var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein
 
 // germanPronouns are capitalized by politeness and name nobody.
 var germanPronouns = wordSetOf("sie", "ihnen", "ihr", "ihre", "ihren", "ihrem", "ihrer", "ihres")
+
+// germanAdverbs open a sentence before its verb, as German puts the verb second,
+// and name nobody: "Danach kam Anna".
+var germanAdverbs = wordSetOf("danach", "anschließend", "dann", "gestern", "vorgestern", "heute", "morgen", "jetzt", "nun",
+	"später", "zuerst", "zunächst", "damals", "vorher", "bereits", "schon", "leider", "außerdem", "deshalb", "deswegen",
+	"daher", "trotzdem", "zudem", "inzwischen", "mittlerweile", "seitdem", "zuletzt", "endlich", "gerade", "kürzlich",
+	"neulich", "schließlich", "plötzlich", "daraufhin", "dort", "hier", "da", "so", "auch", "noch", "erst", "bald",
+	"sofort", "gleich", "hoffentlich", "vielleicht", "natürlich", "dabei", "darauf", "dafür", "somit", "also")
 
 var germanNounEndings = []string{"ung", "keit", "heit", "schaft", "tion", "ität", "nis", "ment", "chen", "lein", "ismus", "ion", "tur"}
 
@@ -74,8 +103,8 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence. In English a past tense after it makes it a
-// name too, unless either body also writes it in lower case.
+// capitalized inside a sentence. A past tense after it, or a Vietnamese tense
+// marker, makes it a name too, unless either body also writes it in lower case.
 func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
 	words := strings.Fields(sentence)
 	names := map[string]bool{}
@@ -90,7 +119,7 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 		switch {
 		case i == 0:
 			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words) ||
-				lang == textlang.English && actsInPastTense(lower, words) && !writtenInLowerCase(lower, both)
+				actsAfterOpening(lang, lower, words) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -107,14 +136,13 @@ func isAcronym(runes []rune) bool {
 	return !slices.ContainsFunc(runes, unicode.IsLower)
 }
 
+func hasGermanNounEnding(lower string) bool {
+	return slices.ContainsFunc(germanNounEndings, func(ending string) bool { return strings.HasSuffix(lower, ending) })
+}
+
 func germanNoun(lower string, words []string, at int) bool {
-	if germanPronouns[lower] {
+	if germanPronouns[lower] || hasGermanNounEnding(lower) {
 		return true
-	}
-	for _, ending := range germanNounEndings {
-		if strings.HasSuffix(lower, ending) {
-			return true
-		}
 	}
 	prev := strings.ToLower(strings.TrimFunc(words[at-1], func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }))
 	if prev != "" && unicode.IsDigit([]rune(prev)[0]) || germanDeterminers[prev] {
@@ -141,14 +169,34 @@ func writtenInsideASentence(lower, text string) bool {
 	return false
 }
 
-// actsInPastTense reports an opening word that an English past tense follows,
-// as in "Anna joined the call".
-func actsInPastTense(lower string, words []string) bool {
-	if len(words) < 2 || pronouns[lower] || englishOpeners[lower] {
+// actsAfterOpening reports an opening word that a verb follows, as a subject
+// is: "Anna joined", "Anna meldete sich", "Lan đã gọi". Only forms a language
+// marks are seen, so "Lan gọi" without a marker is not.
+func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
+	if len(words) < 2 || pronouns[lower] {
 		return false
 	}
 	next := strings.TrimFunc(words[1], func(r rune) bool { return !unicode.IsLetter(r) })
-	return len(next) > 3 && strings.HasSuffix(next, "ed") && unicode.IsLower([]rune(next)[0])
+	if next == "" || !unicode.IsLower([]rune(next)[0]) {
+		return false
+	}
+	switch lang {
+	case textlang.English:
+		return !englishOpeners[lower] && (len(next) > 3 && strings.HasSuffix(next, "ed") || englishIrregularPast[next])
+	case textlang.German:
+		return germanActsInPast(lower, next)
+	case textlang.Vietnamese:
+		return vietnameseMarkers[next] && !vietnamesePronouns[lower]
+	}
+	return false
+}
+
+// germanActsInPast reports a German opener that a past form follows, and that
+// is no article, pronoun, adverb or noun by its ending.
+func germanActsInPast(lower, next string) bool {
+	weakPast := len(next) > 3 && strings.HasSuffix(next, "te") && next != "bitte"
+	return (weakPast || germanStrongPast[next]) && !germanDeterminers[lower] && !germanPronouns[lower] &&
+		!germanAdverbs[lower] && !hasGermanNounEnding(lower)
 }
 
 // writtenInLowerCase reports the word written all in lower case in text.
@@ -164,7 +212,8 @@ func writtenInLowerCase(lower, text string) bool {
 // startsWithName reports an opening word that a helper verb, "and" or a
 // possessive follows. A comma after it counts too, as in "Anna, please".
 func startsWithName(raw string, words []string) bool {
-	if pronouns[strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))] {
+	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
+	if pronouns[lower] || englishOpeners[lower] {
 		return false
 	}
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {

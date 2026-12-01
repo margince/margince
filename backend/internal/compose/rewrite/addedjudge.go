@@ -91,7 +91,7 @@ func deadlineLineProblem(line string, lang textlang.Lang, source string) string 
 func addressesUnknown(line, source string) bool {
 	first, _, found := strings.Cut(strings.TrimSpace(line), ",")
 	words := strings.Fields(first)
-	if !found || len(words) == 0 || len(words) > 3 || slices.ContainsFunc(words, func(w string) bool { return !unicode.IsUpper([]rune(w)[0]) }) {
+	if !found || len(words) == 0 || slices.ContainsFunc(words, func(w string) bool { return !unicode.IsUpper([]rune(w)[0]) }) {
 		return false
 	}
 	if _, greets := salutation.Opening(first); greets {

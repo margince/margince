@@ -9,7 +9,8 @@ function captureOf(options?: boolean | EventListenerOptions): boolean {
 
 /**
  * A font set that tracks its listeners as EventTarget keys them, by type,
- * callback and capture, so a test sees one left behind.
+ * callback and capture, so a test sees one left behind. It refuses `once` and
+ * `signal`, which EventTarget removes on its own and this count would miss.
  */
 export class FontSetStandIn extends EventTarget {
   readonly #registered = new Map<
@@ -28,6 +29,11 @@ export class FontSetStandIn extends EventTarget {
     callback: EventListenerOrEventListenerObject | null,
     options?: boolean | AddEventListenerOptions,
   ) {
+    if (typeof options === "object" && (options.once || options.signal)) {
+      throw new Error(
+        "FontSetStandIn does not track a once or signal listener; remove it by hand",
+      );
+    }
     super.addEventListener(type, callback, options);
     if (callback === null) return;
     const keys = this.#registered.get(callback) ?? new Set<string>();

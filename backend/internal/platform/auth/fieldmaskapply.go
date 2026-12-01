@@ -107,8 +107,7 @@ func maskedNamesPerRow[T any](ctx context.Context, tx pgx.Tx, object string,
 
 // writeAuthorityOfPage answers in ONE statement which rows of the page the
 // caller could change. Archived rows stay in the answer, because a mask applies
-// to a record a caller may still read. A field the caller may edit through an
-// open task is one they may read.
+// to a record a caller may still read.
 func writeAuthorityOfPage[T any](ctx context.Context, tx pgx.Tx, object string,
 	rows []T, id func(T) ids.UUID,
 ) (map[ids.UUID]bool, error) {
@@ -116,7 +115,14 @@ func writeAuthorityOfPage[T any](ctx context.Context, tx pgx.Tx, object string,
 	for _, row := range rows {
 		rowIDs = append(rowIDs, id(row))
 	}
-	return WritableSubset(contentWrite(ctx), tx, object, rowIDs)
+	return MaskLiftSubset(ctx, tx, object, rowIDs)
+}
+
+// MaskLiftSubset is WritableSubset as a mask on write authority asks it: the
+// rows on which such a mask lifts. A field the caller may edit through an open
+// task is one they may read, so the task counts.
+func MaskLiftSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
+	return WritableSubset(contentWrite(ctx), tx, table, rowIDs)
 }
 
 // withholdNamed nulls every named field on the row and records the names it

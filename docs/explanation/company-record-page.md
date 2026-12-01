@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/features/records/record360 backend/api/crm.yaml -->
+<!-- describes: backend/internal/compose/company360 backend/internal/compose/companybrief backend/internal/compose/companydossier backend/internal/compose/companyscan backend/internal/compose/jobs_accountscan.go backend/internal/modules/contacts/companylogo.go backend/internal/modules/contacts/companyroster.go backend/internal/modules/contacts/company_counts.go backend/internal/modules/contacts/contact_list.go frontend/src/features/companies frontend/src/features/records/record360 backend/api/crm.yaml -->
 # The company record page: one gated read, text per viewer, named gaps
 
 The account page a rep opens on a company. It shows who works there, what is open, what moved, and what
@@ -356,9 +356,9 @@ the whole time (`companyscan.test.tsx`).
 ## The dossier and the growth fit: stored or written
 
 The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the
-dossier's floor also states the company's own fields (`companydossier/standing.go`). Those are its
-market, description, size and lifecycle, and the contact and open deal counts the reader may see. Its
-stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
+dossier's floor also states the company's own fields. Its market comes from `companydossier/deterministic.go`,
+which reads the company column and profile in its input. Its size, description, lifecycle and visible counts
+come from `companydossier/standing.go`, and its size reads only the company column (`SizeBand`). Its stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
 
 A stored reading answers in well under a second, and
 a missing or stale one is written on the request, in several seconds. The answer says which one it

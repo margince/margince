@@ -40,7 +40,7 @@ func MaskedRowSelects(ctx context.Context, tx pgx.Tx, table string, columns []st
 	}
 	writablePos := 0
 	if rendered {
-		writable, err := auth.WritableSubset(ctx, tx, table, idList)
+		writable, err := auth.MaskLiftSubset(ctx, tx, table, idList)
 		if err != nil {
 			return nil, nil, err
 		}

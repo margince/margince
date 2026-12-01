@@ -55,7 +55,7 @@ func readReviewerSight(
 	if err != nil {
 		return out, err
 	}
-	writable, err := auth.WritableSubset(ctx, tx, dealTable, dealIDs)
+	writable, err := auth.MaskLiftSubset(ctx, tx, dealTable, dealIDs)
 	if err != nil {
 		return out, err
 	}
