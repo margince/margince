@@ -38,7 +38,7 @@ func (s *Store) DeferPostItem(ctx context.Context, link Link, item ids.UUID, rea
 			return err
 		}
 		var retry time.Time
-		if err := tx.QueryRow(ctx, `UPDATE chat_post_item SET last_error=@reason,retry_at=now()+@delay*interval '1 second' WHERE id=@id RETURNING retry_at`, pgx.StrictNamedArgs{"id": item, reasonKey: reason, "delay": delay.Seconds()}).Scan(&retry); err != nil {
+		if err := tx.QueryRow(ctx, `UPDATE chat_post_item SET detail=jsonb_set(`+objectDetail+`,array[@holds::text],to_jsonb(coalesce((detail->>@holds)::int,0)+1)),last_error=@reason,retry_at=now()+@delay*interval '1 second' WHERE id=@id RETURNING retry_at`, pgx.StrictNamedArgs{"id": item, reasonKey: reason, "delay": delay.Seconds(), "holds": holdsKey}).Scan(&retry); err != nil {
 			return err
 		}
 		_, err = storekit.Audit(ctx, tx, "update", "chat_post_item", item, map[string]any{lastErrorKey: beforeReason, retryAtKey: beforeRetry}, map[string]any{"last_error": reason, "retry_at": retry})

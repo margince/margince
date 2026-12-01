@@ -46,6 +46,11 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	}
 	text := chatPostText(record, prepared.text, w.Origin)
 	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text), AudienceHash: prepared.audience.key, Carried: prepared.carried}, func(sendCtx context.Context) (string, error) {
+		// The sources and audience are read once more at the send itself. A
+		// refusal here is known, so the delivery stays free to try again.
+		if err := w.recheckNativeSources(sendCtx, chat, pending.Link, prepared); err != nil {
+			return "", errors.Join(chatwire.ErrRequestRejected, err)
+		}
 		posted, err := writer.PostReviewed(sendCtx, pending.Link.ChannelSlug, text, postID.String(), pending.Link.RootID, prepared.audience.key)
 		return posted.ID, err
 	})
