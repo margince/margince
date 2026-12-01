@@ -318,7 +318,7 @@ The counts on `WorklistFocus` in `backend/api/crm.yaml`:
 | Field | Meaning |
 |---|---|
 | `focus.total` | Eligible cards before the cut; a group counts once |
-| `focus.by_category` | The same eligible cards per category, in ranked order; they add up to `focus.total` |
+| `focus.by_category[].total` | The same eligible cards per category, in ranked order; a category with none is left out, and the totals add up to `focus.total` |
 | `focus.urgent_remaining` | Urgent rows no card names one by one, in the units of `summary.urgent` |
 
 A group card does not prove each member is urgent, so `urgent_remaining` takes off only the rows a card
