@@ -37,6 +37,9 @@ export function ViewHost({
   return <main ref={ref} />;
 }
 
+const BUILD_DOCUMENTS = "node scripts/build-mcp-apps.mjs";
+const MISSING_DOCUMENT = `no built MCP App document; run ${BUILD_DOCUMENTS} in frontend/`;
+
 /**
  * The wrapper the document stories put the REAL built bytes into, and then play
  * the protocol at.
@@ -59,9 +62,6 @@ export function ViewHost({
  *   frontend job down for unrelated changes. A glob that matches nothing is an
  *   empty object, which the missing-document panel below answers.
  */
-const BUILD_DOCUMENTS = "node scripts/build-mcp-apps.mjs";
-const MISSING_DOCUMENT = `no built MCP App document; run ${BUILD_DOCUMENTS} in frontend/`;
-
 export function DocumentHost({
   html,
   theme,

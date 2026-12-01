@@ -73,9 +73,9 @@ const reasons = [
   updated_at: "2026-01-01T00:00:00Z",
 }));
 
-// The session names the viewer, whom the owner picker lists first; the bar's
-// verbs write leads.
-const session = meRoute({ lead: ["read", "update"] });
+// The session names the viewer, whom the owner picker lists first. The bar
+// reads no grant, so the session holds none.
+const session = meRoute({});
 
 function stubBulkRoutes(): void {
   installFetchStub({
