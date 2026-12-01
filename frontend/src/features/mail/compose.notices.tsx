@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { EditAccessRequest } from "../../components/editaccessrequest";
 import { Callout } from "../../design-system/callout";
 import { useT } from "../../i18n";
+import type { ComposeAccess } from "./composeaccess";
 
 // Two things the composer says about the draft in front of the reader, rather
 // than about the message they are writing.
@@ -72,6 +74,32 @@ export function ChannelDraftNotice({
       tone="warning"
       kind="outcome"
       title={t("compose.channelDraftUnavailable")}
+    />
+  );
+}
+
+const READ_ONLY_WORDS = {
+  contact: "compose.readOnly.contact",
+  lead: "compose.readOnly.lead",
+} as const;
+
+/**
+ * The member may not change the contact or lead the window is about. It says
+ * so, with the ask for edit access beside it.
+ */
+export function ReadOnlyRecordNotice({
+  access,
+}: Readonly<{ access: ComposeAccess }>) {
+  const t = useT();
+  const { kind, record } = access;
+  if (kind === null || !access.readOnly) return null;
+  const words = READ_ONLY_WORDS[kind];
+  return (
+    <Callout
+      tone="warning"
+      kind="outcome"
+      title={t(words)}
+      actions={record && <EditAccessRequest kind={kind} record={record} />}
     />
   );
 }

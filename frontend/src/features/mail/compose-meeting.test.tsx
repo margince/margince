@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 /** @vitest-environment happy-dom */
+import { focusManager } from "@tanstack/react-query";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +31,8 @@ const MEETING = "POST /contacts/c-1/consent/qualifying-events";
 
 // A rep who may write the contact, which noting a meeting on it needs.
 const CONTACT_WRITER = {
+  "GET /contacts/c-1": () =>
+    jsonResponse({ id: "c-1", owner_id: "someone", writable: true }),
   "GET /me": () =>
     jsonResponse(
       meFixture({
@@ -133,12 +136,34 @@ describe("we met in person", () => {
     expect(count(sent, MEETING)).toBe(1);
   });
 
-  it("sends nothing when the meeting could not be noted", async () => {
+  it("sends nothing when the meeting could not be noted, and gives the server's reason for a 403", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const sent = stubRoutes({
       ...CONTACT_WRITER,
       [MEETING]: () =>
-        problemResponse({ title: "Forbidden", status: 403 }, 403),
+        problemResponse(
+          { title: "Forbidden", detail: "Approval token missing", status: 403 },
+          403,
+        ),
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "Met in person");
+    await pressSend(user);
+
+    expect(await screen.findByText(/Approval token missing/)).toBeTruthy();
+    expect(screen.queryByText(englishCopy["compose.met.failed"])).toBe(null);
+    expect(screen.queryByText(englishCopy["compose.readOnly.contact"])).toBe(
+      null,
+    );
+    expect(count(sent, "POST /emails")).toBe(0);
+  });
+
+  it("keeps the try-again line for a meeting that failed for another reason", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubRoutes({
+      ...CONTACT_WRITER,
+      [MEETING]: () =>
+        problemResponse({ title: "Unavailable", status: 503 }, 503),
     });
     await openAndWrite(user);
     await pickWhy(user, "Met in person");
@@ -147,7 +172,26 @@ describe("we met in person", () => {
     expect(
       await screen.findByText(englishCopy["compose.met.failed"]),
     ).toBeTruthy();
-    expect(count(sent, "POST /emails")).toBe(0);
+  });
+
+  it("shows the server's own message for a 403 on the send of a contact the member may change", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubRoutes({
+      ...CONTACT_WRITER,
+      "POST /emails": () =>
+        problemResponse(
+          { title: "Forbidden", detail: "Approval token missing", status: 403 },
+          403,
+        ),
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "They asked for it");
+    await pressSend(user);
+
+    expect(await screen.findByText(/Approval token missing/)).toBeTruthy();
+    expect(screen.queryByText(englishCopy["compose.readOnly.contact"])).toBe(
+      null,
+    );
   });
 
   it("is not offered where the composer has no contact to note it on", async () => {
@@ -210,5 +254,77 @@ describe("what each answer does to the message", () => {
       await screen.findByText(englishCopy["compose.whyHint.customer"]),
     ).toBeTruthy();
     expect(screen.queryByText(/Adds an unsubscribe link/)).toBe(null);
+  });
+});
+
+describe("a contact the member may only read", () => {
+  const READ_ONLY = {
+    ...CONTACT_WRITER,
+    "GET /contacts/c-1": () =>
+      jsonResponse({ id: "c-1", owner_id: "u-owner", writable: false }),
+    "GET /users/names": () =>
+      jsonResponse({ data: [{ id: "u-owner", display_name: "Mira Voss" }] }),
+    "GET /records/contact/c-1/edit-access-request": () =>
+      new Response(null, { status: 204 }),
+  };
+
+  it("says so, keeps Send off and offers no meeting", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const sent = stubRoutes(READ_ONLY);
+    await openAndWrite(user);
+
+    expect(
+      await screen.findByText(englishCopy["compose.readOnly.contact"]),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("button", {
+        name: /Ask Mira Voss for edit access/,
+      }),
+    ).toBeTruthy();
+    const send = screen.getByRole("button", { name: /^send/i });
+    expect(send.hasAttribute("disabled")).toBe(true);
+    await user.click(screen.getByRole("combobox", { name: WHY_ASK }));
+    expect(
+      screen.queryByRole("option", { name: englishCopy["compose.why.met"] }),
+    ).toBe(null);
+    expect(count(sent, "POST /emails")).toBe(0);
+  });
+
+  it("shows no read-only line for a contact the member may change", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubRoutes(CONTACT_WRITER);
+    await openAndWrite(user);
+
+    expect(screen.queryByText(englishCopy["compose.readOnly.contact"])).toBe(
+      null,
+    );
+    await user.click(screen.getByRole("combobox", { name: WHY_ASK }));
+    expect(
+      screen.getByRole("option", { name: englishCopy["compose.why.met"] }),
+    ).toBeTruthy();
+  });
+
+  it("turns Send on when the row becomes writable while the window is open", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let writable = false;
+    stubRoutes({
+      ...READ_ONLY,
+      "GET /contacts/c-1": () =>
+        jsonResponse({ id: "c-1", owner_id: "u-owner", writable }),
+    });
+    await openAndWrite(user);
+    await screen.findByText(englishCopy["compose.readOnly.contact"]);
+
+    writable = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    await waitFor(() =>
+      expect(screen.queryByText(englishCopy["compose.readOnly.contact"])).toBe(
+        null,
+      ),
+    );
+    const send = screen.getByRole("button", { name: /^send/i });
+    expect(send.hasAttribute("disabled")).toBe(false);
   });
 });
