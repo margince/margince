@@ -180,7 +180,8 @@ func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
 	best, features := mostReadySetups(cert.Presets)
 	p.WriteString("### Which AI model should I choose for Margince?\n")
 	fmt.Fprintf(p, "For Margince AI, choose a model setup with the most features ready. Today that is %s, "+
-		"with %d of %d features ready. A model setup says which model does which kind of work, and the table "+
+		"with %d of %d features ready. Not every setup was graded by the same AI judge, so a small gap "+
+		"between two setups says little. A model setup says which model does which kind of work, and the table "+
 		"below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.\n",
 		best, cert.Presets[features].Bands.Ready, len(cert.Presets[features].Tasks))
 	p.WriteString("Also called: which model should I use, best model, recommended model, which LLM, " +
