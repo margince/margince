@@ -6,7 +6,9 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 
 ### How do I connect WhatsApp Business?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. Your admin must first complete Meta onboarding. To keep using the Business app, that onboarding must support Coexistence. Enter the account credentials and reader team. Open **Setup guide** in the account's menu for the webhook URL, verification token and remaining checks.
+To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account credentials and choose a reader team. Follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages.
+
+Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
@@ -15,7 +17,9 @@ To connect a Zalo OA, have its administrator authorize the Zalo app. Open **Sett
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?
-To check a business account, send a test message from a customer account and reply in the provider's app. Open that customer's **History** and check that both messages appear once on the correct contact. Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
+To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
+
+Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?
@@ -38,6 +42,15 @@ Also called: WhatsApp photos, Zalo documents, missing attachment.
 ### How does a message find an existing customer?
 A network account already linked to a contact finds that contact again. A phone-based WhatsApp sender can also match one existing contact by phone. If several contacts share that number, Margince creates a separate contact and raises an identity review instead of choosing an owner. Telegram and Zalo account IDs do not give a phone number, and a name alone does not prove two records are the same customer. Review possible duplicates when connecting a new network.
 Also called: duplicate WhatsApp customer, match a Zalo contact.
+
+### Where do I see customer messaging IDs?
+Open **Details** on the customer's contact. Telegram shows the user ID and any handle it sent. WhatsApp shows each ID and its business account scope if the provider sent it. Zalo shows the user ID and the receiving OA. Each ID stays as the provider sent it.
+
+When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
+
+### Where do I pick up a customer reply?
+The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app or complete the task in Margince. The next customer message opens a new task. Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
+
 
 ### Where is the customer's WhatsApp number?
 A WhatsApp phone shown by a customer message fills **Phone** and the WhatsApp chat link. Existing numbers stay. A business-scoped user ID is not a phone number and fills no phone field. A number given only by a colleague does not prove the customer's WhatsApp phone. The contact's sharing controls phone visibility; the message's reader team controls its body.

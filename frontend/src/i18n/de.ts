@@ -2657,6 +2657,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_purge_receipt":
     "Fehlende Löschbelege für E-Mails nachtragen",
   "systemJob.capture_part_slim_worker": "Bereinigung des E-Mail-Speichers",
+  "systemJob.business_chat_reply": "Aufgabe für eine Kundennachricht",
   "systemJob.chat_clarification": "Frage zu weitergeleiteten Nachrichten",
   "systemJob.capture_trace_sweep": "Bereinigung der E-Mail-Spuren",
   "systemJob.capture_which_deal": "Deal-Frage aus E-Mail",
@@ -9412,6 +9413,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erstellt, weil dieser Lead innerhalb seiner Antwortfrist keine Antwort bekam. Antworte dem Lead und markiere die Aufgabe dann als erledigt.",
   "tasks.origin.lead_qualify":
     "Erstellt, weil dieser Lead ohne Entscheidung offen geblieben ist. Qualifiziere den Lead oder schließe ihn.",
+  "tasks.origin.business_chat_reply":
+    "Ein Kunde hat diesem Geschäftskonto eine Nachricht gesendet.",
   "tasks.origin.website_inquiry":
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
@@ -13845,8 +13848,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.webhookUrl": "Webhook-URL",
   "connectors.business.publicUrlMissing":
     "Lass die öffentliche API-Adresse einrichten, bevor du den Webhook abonnierst.",
-  "connectors.business.whatsappSetup":
-    "Richte zuerst Coexistence bei Meta ein, damit die Business-App weiter funktioniert. Abonniere die App für das WhatsApp Business-Konto. Hinterlege Webhook-URL und Bestätigungscode. Abonniere messages und smb_message_echoes.",
+  "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
+  "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
+  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaNavigate":
+    "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp → Configuration → Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp → Configuration.",
+  "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
+  "connectors.business.callbackUrl": "Callback URL",
+  "connectors.business.copyCallback": "Callback-URL kopieren",
+  "connectors.business.copyVerify": "Prüftoken kopieren",
+  "connectors.business.copyRemedy":
+    "Markiere den Wert und kopiere ihn von Hand.",
+  "connectors.business.copiedField": "{field} kopiert",
+  "connectors.business.callbackHelp":
+    "Meta sendet Nachrichtenereignisse an diese Adresse.",
+  "connectors.business.tokenHelp":
+    "Meta prüft die Callback-URL mit diesem Token.",
+  "connectors.business.metaSave": "Klicke in Meta auf Verify and save.",
+  "connectors.business.metaFields": "Nachrichten für den Empfang auswählen",
+  "connectors.business.metaSubscribe":
+    "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
+  "connectors.business.metaConfirmAccount":
+    "Abo für das Konto durch den Meta-App-Admin prüfen lassen",
+  "connectors.business.metaAccountHelp":
+    "Die App muss das WhatsApp Business-Konto abonnieren, zu dem die Nummer gehört.",
+  "connectors.business.metaAdmin": "Anleitung für den Meta-App-Admin",
+  "connectors.business.metaAccountCheck":
+    "Rufe GET /<ID des WhatsApp-Geschäftskontos>/subscribed_apps mit einem berechtigten Zugriffstoken auf. Fehlt die App, sende POST an denselben Pfad und prüfe erneut.",
+  "connectors.business.metaAccountDocs": "Meta-Dokumentation zum Konto-Abo",
+  "connectors.business.metaTest": "Mit einer neuen Nachricht testen",
+  "connectors.business.metaTestHelp":
+    "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloSetup":
     "Erteile der Zalo-App Zugriff auf dieses Zalo-OA-Konto. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Aktualisierungstoken verwenden.",
   "connectors.business.testSetup":
@@ -13869,7 +13901,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
-  "connectors.business.done": "Fertig",
   "connectors.business.intro":
     "Kundennachrichten erscheinen im Verlauf. Antworten erfolgen in der App des Anbieters.",
   "connectors.business.empty":
@@ -13886,9 +13917,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
-  "connectors.business.verifyToken": "Webhook-Prüftoken",
-  "connectors.business.verifyHelp":
-    "Kopiere dieses Token in die Webhook-Einstellungen von Meta. Unter Einrichtungsanleitung lässt es sich erneut abrufen.",
+  "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
   "connectors.business.disconnectTitle": "{name} trennen?",
@@ -25023,6 +25052,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.pause": "Buchungen pausieren",
   "record.details.showEmpty_one": "{count} leeres Feld zeigen",
   "record.details.showEmpty_other": "{count} leere Felder zeigen",
+  "worklist.businessReply.account": "{provider} · {account}",
+  "worklist.businessReply.history": "Unterhaltung im Verlauf öffnen",
+  "worklist.businessReply.native": "In {provider} öffnen",
+  "worklist.businessReply.title": "{customer} antworten",
+  "contact.channel.clearConversation": "Gesamten Verlauf anzeigen",
+  "contact.channel.telegramId": "Telegram-Konto-ID",
+  "contact.channel.telegramUsername": "Telegram-Benutzername",
+  "contact.channel.whatsappId": "WhatsApp-ID",
+  "contact.channel.whatsappScopedId": "WhatsApp-ID im Geschäftskonto",
+  "contact.channel.whatsappAccount": "WhatsApp-Geschäftskonto-ID",
+  "contact.channel.zaloId": "Zalo-ID",
+  "contact.channel.zaloAccount": "Zalo-OA-ID",
   "contact.handles.more_one": "+{count} weitere",
   "contact.handles.more_other": "+{count} weitere",
   "contact.handles.fewer": "Weniger anzeigen",

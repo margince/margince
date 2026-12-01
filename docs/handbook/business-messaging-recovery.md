@@ -6,7 +6,7 @@ A saved business account needs provider setup and a running worker before messag
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. The page shows the webhook URL. For WhatsApp, press **Show verification token** to read its token again. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?

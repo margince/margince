@@ -43743,6 +43743,19 @@ components:
         record_owner_id: { type: [string, 'null'], format: uuid }
         recipient_id: { type: string, format: uuid }
         changes_record_owner: { type: boolean }
+    BusinessReplyWork:
+      type: object
+      additionalProperties: false
+      description: Latest readable inbound message for a connected business conversation.
+      required: [provider, account, received_at, thread_key]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        account: { type: string, description: The receiving business account label. }
+        received_at: { type: string, format: date-time }
+        thread_key: { type: string, description: The contact History conversation key. }
+        preview: { type: string, maxLength: 240 }
+        native_url: { type: string, format: uri, description: A provider link to the exact customer when available. }
+
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -52307,6 +52320,22 @@ components:
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
 
+    ContactChannelIdentity:
+      type: object
+      description: A customer identity recorded by a business messaging provider.
+      required: [provider, customer_id]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        customer_id:
+          type: string
+          description: Opaque customer identifier, kept as a string even when it is numeric.
+        account_scope:
+          type: string
+          description: Provider account that scopes this identifier, when it is account-specific.
+        username:
+          type: string
+          description: Optional display handle. It may change independently of the customer ID.
+
     ContactReachability:
       type: object
       description: |
@@ -53135,6 +53164,11 @@ components:
             on the single-contact read (and so on the 360), never on a list. An employment
             is listed only when the caller may see that employment edge and its company.
           items: { $ref: '#/components/schemas/BoughtField' }
+        channel_identities:
+          type: array
+          readOnly: true
+          description: Live customer identities on a contact detail read, subject to contact field access.
+          items: { $ref: '#/components/schemas/ContactChannelIdentity' }
         reachability:
           type: array
           readOnly: true
@@ -87266,6 +87300,7 @@ components:
       required: [id, source, actions]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         reminder_due:
@@ -89168,6 +89203,7 @@ components:
       required: [id, source, category, level, actions, because, consequence, occurred_precision]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         summary_parts:

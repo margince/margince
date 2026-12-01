@@ -147,6 +147,15 @@ func (c *telegramEnv) assertNothingStored(t *testing.T, m businessMessage) {
 	}
 }
 
+func (c *telegramEnv) assertNativeReplyWork(t *testing.T, done bool) {
+	t.Helper()
+	total := c.count(t, `SELECT count(*) FROM activity WHERE source_system = 'business_chat_reply'`)
+	matching := c.count(t, `SELECT count(*) FROM activity WHERE source_system = 'business_chat_reply' AND is_done = @done`, pgx.StrictNamedArgs{"done": done})
+	if total != 1 || matching != 1 {
+		t.Fatalf("wanted one reply task with done=%t, got %d of %d", done, matching, total)
+	}
+}
+
 func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing.T) {
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
@@ -157,8 +166,10 @@ func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing
 
 	c.deliverMessage(t, sub, in)
 	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	c.assertNativeReplyWork(t, false)
 	c.deliverMessage(t, sub, out)
 	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	c.assertNativeReplyWork(t, true)
 
 	first, ok1 := c.filed(t, in.sourceID(880001))
 	second, ok2 := c.filed(t, out.sourceID(880001))

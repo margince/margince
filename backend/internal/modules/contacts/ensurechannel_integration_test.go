@@ -379,3 +379,31 @@ func TestEnsureChannelCounterpartyRefusesAProvenSeatAddress(t *testing.T) {
 		t.Fatalf("%d contacts for the stranger's address, want 1", n)
 	}
 }
+
+func TestAWhatsAppPhoneAndScopedIdentityStayOnTheExistingContact(t *testing.T) {
+	e := setupDedupe(t)
+	ctx := e.as()
+	scoped := connector.ChannelIdentity{Provider: "whatsapp", AccountScope: "demo-waba", ChannelUserID: "9007199254740993123"}
+	first, err := e.store.EnsureChannelCounterparty(ctx, e.channelEnsureInput(ctx, t, scoped, "Demo Customer"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	phone := connector.ChannelIdentity{Provider: "whatsapp", ChannelUserID: "15550100100", Alias: &scoped}
+	both, err := e.store.EnsureChannelCounterparty(ctx, e.channelEnsureInput(ctx, t, phone, "Demo Customer"))
+	if err != nil || both.ContactID != first.ContactID || both.ContactCreated {
+		t.Fatalf("disclosing the phone created another contact: %+v (%v)", both, err)
+	}
+	phone.Alias = nil
+	later, err := e.store.EnsureChannelCounterparty(ctx, e.channelEnsureInput(ctx, t, phone, "Demo Customer"))
+	if err != nil || later.ContactID != first.ContactID {
+		t.Fatalf("the phone-only message missed the binding: %+v (%v)", later, err)
+	}
+	contact, err := e.store.GetContact(ctx, first.ContactID, storekit.LiveOnly)
+	if err != nil || contact.ChannelIdentities == nil || len(*contact.ChannelIdentities) != 2 {
+		t.Fatalf("wanted both identities: %+v (%v)", contact.ChannelIdentities, err)
+	}
+	opaque := (*contact.ChannelIdentities)[1]
+	if opaque.CustomerId != scoped.ChannelUserID || opaque.AccountScope == nil || *opaque.AccountScope != scoped.AccountScope {
+		t.Fatalf("the API changed the scoped identifier: %+v", opaque)
+	}
+}

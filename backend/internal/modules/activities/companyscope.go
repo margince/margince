@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -133,11 +134,15 @@ func openTaskAssigneeClause(assignee *ids.UserID, asOf *time.Time, identities ma
 
 // Personal queues contain assigned work; taskAssignee owns a human's new task.
 // Automatic unassigned work belongs to unassignedQueueClause.
-func ownQueueClause(reader *ids.UserID, arg func(any) int) string {
+func ownQueueClause(reader *ids.UserID, includeTeamBusinessReplies bool, arg func(any) int) string {
 	if reader == nil {
 		return ""
 	}
-	return sprintf("a.assignee_id = $%d AND a.kind = 'task' AND NOT a.is_done", arg(*reader))
+	assigned := sprintf("a.assignee_id = $%d", arg(*reader))
+	if includeTeamBusinessReplies {
+		assigned = "(" + assigned + " OR a.source_system = '" + provenance.BusinessReplyTaskSource + "')"
+	}
+	return assigned + " AND a.kind = 'task' AND NOT a.is_done"
 }
 
 // unassignedQueueClause is the open tasks nobody answers for.

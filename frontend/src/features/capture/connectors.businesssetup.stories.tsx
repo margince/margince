@@ -22,6 +22,7 @@ type Story = StoryObj<typeof BusinessSetupInstructions>;
 export const WhatsApp: Story = {
   args: {
     provider: "whatsapp",
+    verifyToken: "demo-verification-token",
     webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
   },
 };

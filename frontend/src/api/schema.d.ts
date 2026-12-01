@@ -29286,6 +29286,22 @@ export interface components {
             recipient_id: string;
             changes_record_owner: boolean;
         };
+        /** @description Latest readable inbound message for a connected business conversation. */
+        BusinessReplyWork: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description The receiving business account label. */
+            account: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The contact History conversation key. */
+            thread_key: string;
+            preview?: string;
+            /**
+             * Format: uri
+             * @description A provider link to the exact customer when available.
+             */
+            native_url?: string;
+        };
         /** @description Inquiry facts under the current task and source content permissions. Missing source facts remain unknown. */
         WebsiteInquiryWork: {
             /** Format: date-time */
@@ -36663,6 +36679,16 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
         };
+        /** @description A customer identity recorded by a business messaging provider. */
+        ContactChannelIdentity: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description Opaque customer identifier, kept as a string even when it is numeric. */
+            customer_id: string;
+            /** @description Provider account that scopes this identifier, when it is account-specific. */
+            account_scope?: string;
+            /** @description Optional display handle. It may change independently of the customer ID. */
+            username?: string;
+        };
         /**
          * @description Whether a reply on this channel can currently be delivered (design §6.6) — a live
          *     `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
@@ -37205,6 +37231,8 @@ export interface components {
             phones?: components["schemas"]["ContactPhone"][];
             /** @description Which of this contact's values a data provider's run put there and which still hold what it wrote. A value a colleague has since edited, replaced or archived is not listed, and neither is one "Delete provider data" took back. Sent on the single-contact read (and so on the 360), never on a list. An employment is listed only when the caller may see that employment edge and its company. */
             readonly bought_fields?: components["schemas"]["BoughtField"][];
+            /** @description Live customer identities on a contact detail read, subject to contact field access. */
+            readonly channel_identities?: components["schemas"]["ContactChannelIdentity"][];
             /**
              * @description Per-channel reachability (design §6.6), derived from `contact_channel_identity`.
              *     Exposes `{provider, reachable, since}` only — the channel account id (an opaque
@@ -64383,6 +64411,7 @@ export interface components {
          */
         AttentionItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description Sent as true on a task whose reminder is due for the reader, who is its assignee and reads their own work. Absent otherwise. */
             reminder_due?: boolean;
@@ -66120,6 +66149,7 @@ export interface components {
          */
         WorklistItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description On an approval, its title taken apart, so the row shows the sentence as its title and the proposed values as its supporting line. Absent when the title is a sentence alone. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];

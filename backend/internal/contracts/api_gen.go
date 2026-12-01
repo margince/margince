@@ -39369,6 +39369,9 @@ type AttentionItem struct {
 	// and the row nobody owns — the whole point of that scope — cannot say so.
 	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
 
+	// BusinessReply Latest readable inbound message for a connected business conversation.
+	BusinessReply *BusinessReplyWork `json:"business_reply,omitempty"`
+
 	// CauseLabel What `cause_ref` identifies, in words — the automation's name, the mailbox that
 	// stopped.
 	//
@@ -41250,6 +41253,28 @@ type BulkUndoRequest struct {
 // a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 // `settleConversationClaim` with `outcome: done` does.
 type BulkVerb string
+
+// BusinessReplyWork Latest readable inbound message for a connected business conversation.
+type BusinessReplyWork struct {
+	// Account The receiving business account label.
+	Account string `json:"account"`
+
+	// NativeUrl A provider link to the exact customer when available.
+	NativeUrl *string `json:"native_url,omitempty"`
+	Preview   *string `json:"preview,omitempty"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact — what this binary composed, including
+	// any extension unit present under `extensions/` — so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider   ProviderRef `json:"provider"`
+	ReceivedAt time.Time   `json:"received_at"`
+
+	// ThreadKey The contact History conversation key.
+	ThreadKey string `json:"thread_key"`
+}
 
 // BuyerEngagementNotice defines model for BuyerEngagementNotice.
 type BuyerEngagementNotice struct {
@@ -46646,6 +46671,9 @@ type Contact struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ChannelIdentities Live customer identities on a contact detail read, subject to contact field access.
+	ChannelIdentities *[]ContactChannelIdentity `json:"channel_identities,omitempty"`
+
 	// Consent Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
 	// rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
 	// REMOVED — consent is per-purpose and demonstrable (data-model.md §3.4). Mutate via
@@ -47331,6 +47359,26 @@ type ContactCaseSkippedOwner struct {
 
 // ContactCaseSkippedOwnerReason defines model for ContactCaseSkippedOwner.Reason.
 type ContactCaseSkippedOwnerReason string
+
+// ContactChannelIdentity A customer identity recorded by a business messaging provider.
+type ContactChannelIdentity struct {
+	// AccountScope Provider account that scopes this identifier, when it is account-specific.
+	AccountScope *string `json:"account_scope,omitempty"`
+
+	// CustomerId Opaque customer identifier, kept as a string even when it is numeric.
+	CustomerId string `json:"customer_id"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact — what this binary composed, including
+	// any extension unit present under `extensions/` — so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider ProviderRef `json:"provider"`
+
+	// Username Optional display handle. It may change independently of the customer ID.
+	Username *string `json:"username,omitempty"`
+}
 
 // ContactConfirmedSource The source a reviewer last confirmed for this contact, from the newest confirmed
 // privacy-notice case. Absent when no source was ever confirmed, and withheld with the
@@ -77754,6 +77802,9 @@ type WorklistItem struct {
 	// a gate derives that census from the generated contract.
 	BriefSection *WorklistItemBriefSection `json:"brief_section,omitempty"`
 
+	// BusinessReply Latest readable inbound message for a connected business conversation.
+	BusinessReply *BusinessReplyWork `json:"business_reply,omitempty"`
+
 	// Category The badge, and the filter it answers to. A reader groups by this; the ORDER never does.
 	Category WorklistItemCategory `json:"category"`
 
@@ -92581,6 +92632,14 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["channel_identities"]; found {
+		err = json.Unmarshal(raw, &a.ChannelIdentities)
+		if err != nil {
+			return fmt.Errorf("error reading 'channel_identities': %w", err)
+		}
+		delete(object, "channel_identities")
+	}
+
 	if raw, found := object["consent"]; found {
 		err = json.Unmarshal(raw, &a.Consent)
 		if err != nil {
@@ -92939,6 +92998,13 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ChannelIdentities != nil {
+		object["channel_identities"], err = json.Marshal(a.ChannelIdentities)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'channel_identities': %w", err)
+		}
 	}
 
 	if a.Consent != nil {
