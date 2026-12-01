@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251658,
+    "tool_catalog_bytes": 251647,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64319,
+    "approx_wire_tokens_total": 64316,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
-      "input_schema_bytes": 152733,
+      "input_schema_bytes": 152722,
       "output_schema_bytes": 34671,
-      "description_plus_input_schema_bytes": 205125
+      "description_plus_input_schema_bytes": 205114
     }
   },
   "tools": {
@@ -9756,7 +9756,7 @@
               "type": "string"
             },
             "if_version": {
-              "description": "Optimistic-concurrency guard: the last-seen record version",
+              "description": "Concurrency guard: the record version last read",
               "type": "integer"
             },
             "record_type": {

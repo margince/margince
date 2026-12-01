@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -40,5 +41,17 @@ func TestTheWaitingScanOutsideAReusedSnapshotPlansAtEveryRun(t *testing.T) {
 	}
 	if plain := waitingListArgs(context.Background(), ListActivitiesInput{}, []any{"x"}); len(plain) != 1 {
 		t.Errorf("a list without the waiting filter is planned specially: %v", plain)
+	}
+}
+
+// Whether a plan walks every contact for each message turns on how many pages
+// dead rows spread contacts over. The plan test can miss that; the statement's
+// shape cannot. It reads the message's own links first, then each contact by its key.
+func TestTheLiveContactTestReadsEachLinkedContactByItsKey(t *testing.T) {
+	keyed := regexp.MustCompile(`(?s)FROM activity_link wl\s+WHERE wl\.activity_id = a\.id.*?OFFSET 0\) wl\s+` +
+		`CROSS JOIN LATERAL \(SELECT [^)]*FROM contact liveContact\s+WHERE liveContact\.id = wl\.contact_id OFFSET 0\)`)
+	if !keyed.MatchString(filedUnderALiveContactSQL) {
+		t.Errorf("the live-contact test does not read the message's own links first and each contact by its key:\n%s",
+			filedUnderALiveContactSQL)
 	}
 }

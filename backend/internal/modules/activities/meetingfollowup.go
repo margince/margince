@@ -114,7 +114,7 @@ var meetingFollowUpsSQL = `
 	       a.occurred_precision
 	  FROM activity a
 	  JOIN ` + meetingAttendeeSet + ` recipient_set ON recipient_set.activity_id = a.id
-	  LEFT JOIN activity_link wl ON wl.activity_id = a.id AND (%[3]s)
+	  %[3]s
 	 WHERE a.kind = 'meeting'
 	   AND a.archived_at IS NULL
 	   AND NOT ` + ImportedHistorySQL + `
@@ -151,7 +151,7 @@ var meetingFollowUpsSQL = `
 	                      AND %[7]s
 	                      AND %[15]s
 	                      AND ` + occurredday.BegunSQL("later", "$%[1]d::timestamptz") + `)
-	   AND EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = a.id AND %[10]s)
+	   AND ` + salesLinkSQL("a", "%[10]s") + `
 	   AND NOT ` + readerSetAsideSQL("$%[8]d", "%[9]s") + `
 	 GROUP BY a.id, a.subject, a.occurred_at, a.occurred_precision, recipient_set.recipients
 	 ORDER BY a.occurred_at DESC, a.id DESC

@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.8 KB |
+| Tool catalog | 245.7 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64319 |
+| Approx. wire tokens | 64316 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,7 +34,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 33.9 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 149.2 KB | 60% | Yes, every step |
+| Input schemas | 149.1 KB | 60% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
 | **Description + input schema** | **200.3 KB** | **81%** | **the recurring cost** |
 
@@ -110,7 +110,7 @@ descriptions and input schemas are what each step pays for.
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1482 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
 | [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
-| [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 695 |
+| [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
 | [`whoami`](#whoami) | Who this passport acts for | yes |  | 127 |
 
 ## Resources
@@ -10610,7 +10610,7 @@ Renders its result in [`ui://margince/update.html`](#update_view), visible to `m
       "type": "string"
     },
     "if_version": {
-      "description": "Optimistic-concurrency guard: the last-seen record version",
+      "description": "Concurrency guard: the record version last read",
       "type": "integer"
     },
     "record_type": {
