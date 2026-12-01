@@ -42,10 +42,8 @@ export type MockApiOptions = Readonly<{
   // A refused licence, which raises the shell's licence banner. The default
   // is a valid one, the seat-count world of the Seats page.
   license?: "rejected";
-  // The day's queue holds the two tasks on the called contact instead.
+  // The day's queue holds the task on the called contact instead.
   callTasks?: true;
-  // Qualify holds more deals than one board column reads at a time.
-  busyStage?: true;
 }>;
 
 export type LoggedActivity = {
