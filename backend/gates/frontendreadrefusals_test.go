@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -188,12 +189,12 @@ func withoutTextComments(source string) string {
 var (
 	// A description, a summary or a title holds prose by convention: no tool
 	// resolves a path from one.
-	proseYAMLMember = regexp.MustCompile(`^(\s*)(?:-\s+)?["']?(?:description|summary|title)["']?\s*:`)
+	proseYAMLMember = regexp.MustCompile(`^(\s*(?:-\s+)?)["']?(?:description|summary|title)["']?\s*:\s*(.*)$`)
 	proseJSONMember = regexp.MustCompile(`"(?:description|summary|title)"\s*:\s*"(?:[^"\\]|\\.)*"`)
 )
 
-// withoutProse blanks the value of each prose member, with a YAML value's
-// continuation lines, which sit deeper than its key.
+// withoutProse blanks the value of each prose member. A YAML block scalar or
+// empty value goes on in the lines deeper than its key, which go too.
 func withoutProse(file, text string) string {
 	if path.Ext(file) == ".json" || path.Ext(file) == ".jsonc" {
 		return proseJSONMember.ReplaceAllString(text, "")
@@ -206,11 +207,70 @@ func withoutProse(file, text string) string {
 		case depth >= 0 && (strings.TrimSpace(line) == "" || indent > depth):
 			continue
 		case proseYAMLMember.MatchString(line):
-			depth = len(proseYAMLMember.FindStringSubmatch(line)[1])
+			member := proseYAMLMember.FindStringSubmatch(line)
+			depth = -1
+			if value := strings.TrimSpace(member[2]); value == "" || strings.HasPrefix(value, "|") || strings.HasPrefix(value, ">") {
+				depth = len(member[1])
+			}
+			kept = append(kept, member[1])
 			continue
 		}
 		depth = -1
 		kept = append(kept, line)
 	}
 	return strings.Join(kept, "\n")
+}
+
+// expressionReads are the outside paths a script spells from pieces: a join or
+// resolve call, a list joined with "/", a + chain and a template. Each is a
+// read whatever function it is handed to.
+func (r *tsReader) expressionReads(file string) []string {
+	parsed := r.files[file]
+	if parsed == nil {
+		return nil
+	}
+	tr := parsed.tree
+	var found []string
+	spell := func(at int, expr string) {
+		for _, value := range r.eval(file, at, expr, 0) {
+			switch {
+			case value.anchored && path.Clean(value.path) != ".":
+				found = append(found, r.tree.resolveRead(value.path, []string{"."})...)
+			case !value.anchored:
+				found = append(found, r.tree.literalReads(file, value.path)...)
+			}
+		}
+	}
+	for _, call := range parsed.calls {
+		function, isPath := r.pathFunction(file, call.callee)
+		if isPath && (function == "join" || function == "resolve") || strings.HasSuffix(call.callee, ".join") {
+			_, first := parsed.calleeBefore(call.at)
+			spell(call.at, parsed.text(first, tr.match[call.at]+1))
+		}
+	}
+	for i, token := range tr.tokens {
+		switch {
+		case token.kind == tkTemplate && token.computed:
+			raw := parsed.text(i, i+1)
+			spell(i, raw[:strings.LastIndexByte(raw, '`')+1])
+		case tr.is(i, "+") && (tr.tokens[i-1].kind == tkString || tr.tokens[min(i+1, len(tr.tokens)-1)].kind == tkString):
+			from := parsed.operandStart(i)
+			spell(from, parsed.text(from, parsed.statementEnd(i)))
+		}
+	}
+	return found
+}
+
+// operandStart is the first token of the + chain that holds the "+" at i.
+func (f *jsFile) operandStart(i int) int {
+	tr := f.tree
+	for j := i - 1; j >= 0; j-- {
+		switch {
+		case tr.match[j] >= 0 && tr.match[j] < j:
+			j = tr.match[j]
+		case tr.match[j] > j || slices.Contains([]string{",", ";", "=", ":", "?", "=>", "return"}, tr.tokens[j].text) && tr.tokens[j].kind != tkString:
+			return j + 1
+		}
+	}
+	return 0
 }

@@ -298,6 +298,11 @@ func (r *tsReader) eval(file string, at int, expr string, depth int) []pathValue
 		}
 		return []pathValue{{path: text}}
 	}
+	if joined := slashJoin.FindStringSubmatch(expr); joined != nil {
+		if elements, end := callArgs(joined[1], 0); end == len(joined[1])-1 {
+			return r.evalJoin(file, at, elements, depth+1)
+		}
+	}
 	if strings.HasPrefix(expr, "[") {
 		elements, end := callArgs(expr, 0)
 		if end != len(expr)-1 {
@@ -327,6 +332,8 @@ func (r *tsReader) eval(file string, at int, expr string, depth int) []pathValue
 
 var (
 	processInput = regexp.MustCompile(`^process\s*\.\s*(?:env|argv)\b`)
+	// slashJoin is a list joined with "/", which spells a path as join does.
+	slashJoin    = regexp.MustCompile(`^(\[[\s\S]*\])\.join\(\s*(["'])/["']\s*\)$`)
 	stringRepeat = regexp.MustCompile(`^([\s\S]+)\.repeat\(([^()]*)\)$`)
 )
 

@@ -201,7 +201,7 @@ func sinkReadsOf(ts *tsReader, file, source string) ([]string, []error) {
 func literalNetReads(ts *tsReader, file, source string) []string {
 	switch kind := readerKindOf(file, source); {
 	case kind == scriptReader:
-		return ts.tree.literalReads(file, ts.scriptLiteralText(file))
+		return append(ts.tree.literalReads(file, ts.scriptLiteralText(file)), ts.expressionReads(file)...)
 	case kind == configReader && !strings.HasPrefix(file, ".github/"):
 		return ts.tree.literalReads(file, withoutProse(file, withoutTextComments(source)))
 	case kind == shellReader:

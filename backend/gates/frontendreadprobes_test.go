@@ -94,6 +94,8 @@ func makeProbes() []makeForm {
 			map[string]string{"Makefile": "PAGE != cat docs/reference/copy.md\n" + lint}, root},
 		{formCase{name: "$(eval)", refused: "$(eval)"},
 			map[string]string{"Makefile": "$(eval PAGE := x)\n" + lint}, root},
+		{formCase{name: "a deferred variable no recipe uses", exact: []string{"Makefile"}},
+			map[string]string{"Makefile": "PAGES = $(wildcard docs/handbook/*.md)\n" + lint}, root},
 		{formCase{name: "a $(call) of nothing the Makefile sets", refused: "$(call)"},
 			map[string]string{"Makefile": "PAGE := $(call nowhere,docs/reference/copy.md)\n" + lint}, root},
 	}
@@ -126,5 +128,25 @@ func kindForms() []formCase {
 			source: `{"description": "see backend/internal/a/cases.json", "name": "x"}`},
 		{name: "a JSON member other than prose", reader: "frontend/r.json", read: "backend/internal/a/cases.json",
 			source: `{"title": "x", "input": "backend/internal/a/cases.json"}`},
+		{name: "a key after a prose member of a list item", reader: "frontend/r.yaml", read: copyMD,
+			source: "steps:\n  - title: x\n    run: cat ../docs/reference/copy.md\n"},
+		{name: "an escaped quote before a #", reader: "frontend/r.toml", read: copyMD,
+			source: "page = \"a \\\" # ../docs/reference/copy.md\"\n"},
+	}
+}
+
+// spelledForms are paths a script builds from pieces and hands to a function the
+// census does not know.
+func spelledForms() []formCase {
+	const script = "frontend/scripts/r.ts"
+	return []formCase{
+		{name: "a join handed to an unknown function", reader: script, read: copyMD,
+			source: `load(join("..", "docs", "reference", "copy.md"));`},
+		{name: "a list joined with a slash", reader: script, read: copyMD,
+			source: `load(["..", "docs", "reference", "copy.md"].join("/"));`},
+		{name: "a + chain", reader: script, read: copyMD,
+			source: `load("../do" + "cs/reference/copy.md");`},
+		{name: "a template with a literal part", reader: script, read: copyMD,
+			source: "const part = \"docs\";\nload(`../${part}/reference/copy.md`);"},
 	}
 }

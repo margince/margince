@@ -250,8 +250,6 @@ jobs:
               - 'backend/internal/modules/identity/testdata/redirecturi.json'
               # Built from frontend/ by fe-drift, which alone sees a stale copy.
               - 'backend/internal/modules/agents/previewcatalog_gen.json'
-              # backend/Makefile lists it with $(wildcard) as make loads the file.
-              - 'backend/internal/compose/agentloope2e/scenarios/**'
               # The frontend job runs BOTH SPA lanes (ADR-0120), and the
               # composed one is derived from inputs that live nowhere near
               # frontend/. A unit's api/ fragment is the ONLY thing that changes

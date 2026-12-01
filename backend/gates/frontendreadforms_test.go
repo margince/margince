@@ -483,7 +483,7 @@ func TestAnAbsentOptionalIncludeIsSkipped(t *testing.T) {
 
 func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms()) {
+	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms()) {
 		reads, refused := readPlanted(c)
 		checkForm(t, c, reads, refused)
 	}

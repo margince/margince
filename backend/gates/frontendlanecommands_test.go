@@ -438,6 +438,8 @@ func withoutComment(line string) string {
 	var quote byte
 	for i := 0; i < len(line); i++ {
 		switch c := line[i]; {
+		case quote == '"' && c == '\\':
+			i++
 		case quote != 0:
 			if c == quote {
 				quote = 0
