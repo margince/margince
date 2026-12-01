@@ -197,6 +197,10 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		corpus := made(t, e, "/v1/knowledge/corpora", AnyMap{"name": "Archive fixture corpus", "topic_statement": "How this product is operated."})
 		return byID(corpus, AnyMap{"name": "Edited"})
 	},
+	"archiveConsentPurpose": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture", "label": "Archive fixture purpose"})
+		return byID(purpose, AnyMap{"label": "Edited"})
+	},
 	"deleteAttachment": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		contact := madeContact(t, e)
 		status, raw := apptest.UploadAs(t, e, nil, "contact", contact.ID, []byte("%PDF-1.4 archive fixture"))
