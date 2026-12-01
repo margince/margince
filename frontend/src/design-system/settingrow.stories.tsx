@@ -170,6 +170,7 @@ export const SwitchBesideNameAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the switch sits beside its name at phone width
     const canvas = within(canvasElement);
     const rect = (element: Element) => element.getBoundingClientRect();
     const name = rect(
@@ -216,6 +217,7 @@ export const SwitchWithHintStacksAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, a switch with a hint drops under its name
     const canvas = within(canvasElement);
     const name = canvas
       .getByText("Weekly digest", { selector: ".t-name" })
@@ -408,6 +410,7 @@ export const LongAnswerInNarrowCard: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a long answer wraps its control under the naming
     const [long, short] = canvasElement.querySelectorAll(".settingrow");
     if (long === undefined || short === undefined) {
       throw new Error("the card drew fewer than two setting rows");
@@ -440,6 +443,7 @@ export const LongValueInNarrowPane: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the naming keeps its width beside a long value
     const label = await within(canvasElement).findByText(
       "Projection basis for the quarterly forecast",
     );

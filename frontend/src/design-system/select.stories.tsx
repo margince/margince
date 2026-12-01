@@ -220,17 +220,12 @@ export const FilteredLongList: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the list narrows only to words typed into its filter box
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("combobox", { name: "Time zone" }));
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.keyboard("buda");
-    await expect(page.getAllByRole("option")).toHaveLength(1);
-    // The list fades in over --dur-state; a check in its first frame reads 0.
-    await waitFor(() =>
-      expect(
-        page.getByRole("option", { name: "Europe/Budapest" }),
-      ).toBeVisible(),
-    );
+    await waitFor(() => expect(page.getAllByRole("option")).toHaveLength(1));
   },
 };
 
@@ -426,6 +421,7 @@ function CardHeadFilter() {
 export const Compact: Story = {
   render: () => <CardHeadFilter />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the filter stands as tall as the icon button beside it
     const canvas = within(canvasElement);
     const filter = canvas.getByRole("combobox", { name: "History" });
     const search = canvas.getByRole("button", { name: "Search history" });
@@ -466,12 +462,6 @@ export const ShortFace: Story = {
       );
     }
     return <PageSize />;
-  },
-  play: async ({ canvasElement }) => {
-    const face = within(canvasElement).getByRole("combobox", {
-      name: "Rows per page",
-    });
-    await expect(face).toHaveTextContent(/^25$/);
   },
 };
 

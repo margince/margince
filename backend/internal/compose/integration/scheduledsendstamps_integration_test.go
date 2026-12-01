@@ -19,6 +19,7 @@ import (
 func TestASchedulingAnswersWithTheStampsTheRowHolds(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	type stamps struct {
 		ID        string    `json:"id"`

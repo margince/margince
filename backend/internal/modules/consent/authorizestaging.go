@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
@@ -68,9 +69,9 @@ func (g *Gate) AuthorizeStagingWithDecisionTx(
 // recipient resolves to marketing at staging. The composer asked the same engine
 // first, so this fires only when the record changed in between. Composing
 // again adds the objection route and the unsubscribe link.
-var errAdvertisingDutiesMissing = fmt.Errorf(
-	"a recipient of this message is now read as advertising, and the message was composed without "+
-		"the advertising disclosures and unsubscribe link; send it again so they are added: %w", apperrors.ErrConflict)
+var errAdvertisingDutiesMissing error = httperr.WriteContention(
+	"a recipient of this message is now read as advertising, and the message was composed without " +
+		"the advertising disclosures and unsubscribe link; send it again so they are added")
 
 func (g *Gate) stageDecisions(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID, req commsauthz.Request, directed *directedExecution) (commsauthz.DecisionSet, error) {
 	for _, r := range req.Recipients {

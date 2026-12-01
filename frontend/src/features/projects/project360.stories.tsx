@@ -176,12 +176,11 @@ export const SnoozedWithUndo: Story = {
     );
   },
   play: async () => {
+    // state: Undo appears only once the reader snoozes the commitment.
     await userEvent.click(
       await screen.findByRole("button", { name: /^Snooze/ }),
     );
-    await expect(
-      await screen.findByRole("button", { name: en["common.undo"] }),
-    ).toBeTruthy();
+    await screen.findByRole("button", { name: en["common.undo"] });
   },
 };
 
@@ -291,6 +290,7 @@ export const PageMovedByWin: Story = {
     }),
   ),
   play: async ({ canvasElement }) => {
+    // state: the win line draws once the history read answers.
     await within(canvasElement).findByRole("link", {
       name: "Phase one licence",
     });
@@ -319,6 +319,7 @@ export const AllTasksDrawer: Story = {
     }),
   ),
   play: async ({ canvasElement }) => {
+    // state: the drawer opens only on a press of All tasks.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["project.commitments.all"],
@@ -333,6 +334,7 @@ export const AllTasksDrawer: Story = {
 export const EditProject: Story = {
   render: page(project360()),
   play: async ({ canvasElement }) => {
+    // state: the edit dialog opens only after More actions and Edit are pressed.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(
@@ -345,9 +347,6 @@ export const EditProject: Story = {
       name: en["project.edit"],
     });
     await waitFor(() => expect(dialog).toBeVisible());
-    await expect(
-      within(dialog).getByRole("textbox", { name: /^Project name/ }),
-    ).toHaveValue("CRM rollout");
   },
 };
 

@@ -219,6 +219,7 @@ export const LeadScoreSourcesNamed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the sources open on a press once the activities arrive
     const canvas = within(canvasElement);
     const sources = await canvas.findByRole("button", {
       name: "3 activities",
@@ -453,6 +454,7 @@ export const LeadPromotedAfterMerge: Story = {
 export const LeadPromotedDemoting: Story = {
   render: LeadPromotedAfterMerge.render,
   play: async ({ canvasElement }) => {
+    // state: the demote dialog opens from the overflow menu by presses
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("button", {

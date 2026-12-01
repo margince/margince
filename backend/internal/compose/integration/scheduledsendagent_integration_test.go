@@ -239,6 +239,7 @@ func (p *preflightEnv) storedProvenance(t *testing.T, id ids.UUID) (actorID *str
 func TestARevokedPassportHoldsTheMessageItWasScheduledUnder(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	passport := p.issuePassport(t)
 	agent := principal.Principal{

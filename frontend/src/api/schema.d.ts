@@ -7861,7 +7861,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Withdraw a scheduled message before it fires.
+         * Delete a scheduled message before it fires.
          * @description Nothing is transmitted and nothing reaches the timeline.
          */
         post: operations["cancelScheduledSend"];
@@ -48092,6 +48092,19 @@ export interface components {
             draft_ref?: string | null;
             /**
              * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired or was
+             *     cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+             *     404. A copy the send check refuses is never held for review and accepts nothing, so
+             *     no second message exists and the original stays as it was; the refusal answers 409
+             *     `consent_not_granted` with the refused recipients, and no exception can be recorded
+             *     for it.
+             */
+            replaces_scheduled_send_id?: string | null;
+            /**
+             * Format: uuid
              * @description The caller's saved draft (`PUT /mail-drafts`) this message was composed in. The
              *     send, or the scheduling, discards it in the SAME transaction, so a message that
              *     left the composer leaves no draft behind; a refused send commits nothing and the
@@ -48351,6 +48364,20 @@ export interface components {
              *     `direct_send` sends the held message now on a recorded reason.
              */
             review_actions?: string[];
+            /**
+             * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+             *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+             *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+             * @enum {string|null}
+             */
+            delivery_status?: "in_progress" | "sent" | "parked" | null;
+            /** @description The delivery's own reason, present only when `delivery_status` is `parked`. */
+            delivery_outcome?: string | null;
+            /**
+             * Format: date-time
+             * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
+             */
+            sent_at?: string | null;
             /** Format: int64 */
             version: number;
             /** Format: date-time */
@@ -48936,6 +48963,19 @@ export interface components {
              *     Omit for independently composed mail.
              */
             draft_ref?: string | null;
+            /**
+             * Format: uuid
+             * @description The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+             *     sender edits a waiting or held message and sends or reschedules the edited copy. The
+             *     old message is cancelled in the SAME transaction that accepts this one, so the edited
+             *     copy and its original can never both go out. If the original already fired or was
+             *     cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+             *     404. A copy the send check refuses is never held for review and accepts nothing, so
+             *     no second message exists and the original stays as it was; the refusal answers 409
+             *     `consent_not_granted` with the refused recipients, and no exception can be recorded
+             *     for it.
+             */
+            replaces_scheduled_send_id?: string | null;
             /**
              * Format: uuid
              * @description The caller's saved draft this message was composed in, discarded in the same
@@ -67639,6 +67679,19 @@ export interface components {
             };
         };
         /**
+         * @description The write met concurrent work on the same records and changed nothing
+         *     (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
+         *     request again after the wait.
+         */
+        WriteContention: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description No such file in your company, or out of RBAC scope. A browser tab that opened the file's
          *     link (an `Accept` that prefers `text/html`) reads a short page in the reader's language
          *     instead of the problem; every other caller gets the problem.
@@ -68007,6 +68060,8 @@ export interface components {
          * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
          *     It is held for 24h per caller and tool, not per path: the same key on two records of one
          *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+         *     When the key cannot be recorded, the call is not run and answers
+         *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
          */
         ToolIdempotencyKey: string;
         /**
@@ -73043,6 +73098,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -74983,6 +75040,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -75356,6 +75415,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -79426,6 +79487,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     declineActivityDeal: {
@@ -79458,6 +79520,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             423: components["responses"]["RetentionHeld"];
+            503: components["responses"]["WriteContention"];
         };
     };
     setActivityDealRelevance: {
@@ -79490,6 +79553,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             423: components["responses"]["RetentionHeld"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getActivityProjectFiling: {
@@ -79557,6 +79621,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     relinkThread: {
@@ -80064,6 +80129,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     sendCompanyEmail: {
@@ -80157,6 +80223,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     listScheduledSends: {
@@ -80528,6 +80595,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getPublicRecordPreview: {
@@ -83693,6 +83761,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -94564,6 +94634,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getMagic: {
@@ -94983,6 +95054,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -95028,6 +95101,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -98765,6 +98840,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     listConfirmSubmissions: {
@@ -99206,7 +99282,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The slug already exists in your company, the derived column name is taken platform-wide (the physical column namespace on a shared core table is global), or the target table is busy with concurrent activity — the last is retryable. */
+            /** @description The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -99233,6 +99309,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["WriteContention"];
         };
     };
     renameCustomField: {
@@ -99492,7 +99569,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, a record that holds one is under a retention hold, or the target table is busy with concurrent activity — the last is retryable. */
+            /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -99519,6 +99596,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["WriteContention"];
         };
     };
     listConsentPurposes: {

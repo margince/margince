@@ -17,7 +17,7 @@ func TestTheLinkSuggestionQueueIsServedOnItsRouters(t *testing.T) {
 		"change_activities": {"accept_link_suggestion": "accept_link_suggestion", "reject_link_suggestion": "reject_link_suggestion"},
 	}
 	found := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		actions, routed := want[spec.Name]
 		if !routed {
 			continue

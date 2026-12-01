@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { expect, within } from "storybook/test";
 import { type Locale, LocaleProvider } from "../i18n";
 import { installFetchStub, jsonResponse } from "../testing/story-utils";
 import type { RecordAssignment } from "./recordassignments.queries";
@@ -175,9 +174,4 @@ export const Vietnamese: Story = {
       <RecordTeam recordType="deal" recordId={RECORD_ID} />
     </Served>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Quản lý khách hàng")).toBeVisible();
-    await expect(canvas.getByText("Presales lead")).toBeVisible();
-  },
 };

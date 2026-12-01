@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/webhooks"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type versionedWire struct {
@@ -308,11 +309,13 @@ func TestACatalogRowSavedAsItAlreadyIsChangesNothing(t *testing.T) {
 	e := setupRelationships(t)
 	for _, route := range []string{"/v1/loss-reasons", "/v1/acquisition-sources"} {
 		t.Run(route, func(t *testing.T) {
+			// A label is unique, so a second run in one database needs its own.
+			label := "Trade fair " + ids.NewV7().String()[24:]
 			var row versionedWire
-			if status := e.Call(t, "POST", route, AnyMap{"label": "Trade fair"}, nil, &row); status != http.StatusCreated {
+			if status := e.Call(t, "POST", route, AnyMap{"label": label}, nil, &row); status != http.StatusCreated {
 				t.Fatalf("creating the row -> %d", status)
 			}
-			assertSaveChangesNothing(t, e.AppEnv, "PATCH", route+"/"+row.ID, AnyMap{"label": "Trade fair"}, row.ID, row.Version)
+			assertSaveChangesNothing(t, e.AppEnv, "PATCH", route+"/"+row.ID, AnyMap{"label": label}, row.ID, row.Version)
 			if status := e.Call(t, "PATCH", route+"/"+row.ID, AnyMap{"label": "Fair"},
 				map[string]string{"If-Match": strconv.FormatInt(row.Version+1, 10)}, nil); status != http.StatusConflict &&
 				status != http.StatusPreconditionFailed {

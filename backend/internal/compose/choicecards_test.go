@@ -18,7 +18,7 @@ import (
 
 func TestEveryDeclaredCardIsOfferedByATool(t *testing.T) {
 	offered := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.UI != nil {
 			offered[spec.UI.ResourceURI] = true
 		}

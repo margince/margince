@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -450,13 +451,13 @@ func TestAClaimStoreFailureRefusesTheCallRatherThanRunningItUnprotected(t *testi
 	f.claims.claimErr = errors.New("the claim transaction failed")
 
 	_, err := f.invoke(t, `{"idempotency_key":"k-1"}`)
-	if !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("err = %v, want ErrConflict", err)
+	if fault, known := httperr.Classify(err); !known || !fault.Transient() {
+		t.Fatalf("err = %v, want a refusal a caller sends again unchanged", err)
 	}
 	if f.tool.runs != 0 {
 		t.Fatal("the tool ran under a key the surface could not claim")
 	}
-	// The caller is told to retry, because nothing happened.
+	// The caller is told to send it again, because nothing happened.
 	if !strings.Contains(err.Error(), "was not run") {
 		t.Errorf("the refusal does not say the call did not happen: %v", err)
 	}

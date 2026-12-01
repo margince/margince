@@ -70,6 +70,7 @@ export const UncertainUpdates: Story = {
   args: { channel, recordType: "deal", recordId: record },
   render: renderReview(false),
   play: async ({ canvasElement }) => {
+    // state: the delivery dialog opens only from the history dialog, after two presses
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: englishCopy["channelDelivery.review"],
@@ -94,6 +95,7 @@ export const PausedOverview: Story = {
   ...UncertainUpdates,
   render: renderReview(true),
   play: async ({ canvasElement }) => {
+    // state: the restart dialog opens only on a press of the restart button
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: englishCopy["channelDelivery.restart"],

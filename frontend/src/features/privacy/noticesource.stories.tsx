@@ -59,17 +59,22 @@ type Story = StoryObj<typeof NoticeSourceReview>;
 export const Unconfirmed: Story = {};
 export const AssessmentForm: Story = {
   play: async ({ canvasElement }) => {
+    // state: the form opens only on a press of Review source.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["notice.source.review"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("radio", {
+      name: englishCopy["notice.source.answer.other"],
+    });
   },
 };
 
 /** "Another source" opens the kinds the first list does not name. */
 export const AnotherSource: Story = {
   play: async ({ canvasElement }) => {
+    // state: the free-text answer shows only once the radio is chosen.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["notice.source.review"],
@@ -81,5 +86,9 @@ export const AnotherSource: Story = {
         name: englishCopy["notice.source.answer.other"],
       }),
     );
+    await drawer.findByRole("radio", {
+      name: englishCopy["notice.source.answer.other"],
+      checked: true,
+    });
   },
 };

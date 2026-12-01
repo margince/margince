@@ -198,6 +198,7 @@ describe("AgentAllowancesCard", () => {
     await user.type(calls, "500");
 
     expect(screen.getByText(/Changes 200 → 100/)).toBeTruthy();
+    expect(screen.getByText(/Calls in total 1,000 → 500/)).toBeTruthy();
     await user.click(
       screen.getByRole("button", {
         name: translate("en", "agentAllowances.save"),

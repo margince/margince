@@ -313,6 +313,11 @@ type JobRunnerConfig struct {
 	// ImportTestReadBudget caps one test run's read, counted from its claim.
 	// Zero leaves the job's own timeout, which production runs under.
 	ImportTestReadBudget time.Duration
+	// ImportSliceRows ends a commit or undo slice after that many rows, and
+	// ImportFlushRows writes an import's progress as often. Zero is the
+	// constant of each, which production runs under.
+	ImportSliceRows int
+	ImportFlushRows int
 	// Embedder is the retrieval embed lane (ModelPath.Embedder) both embed
 	// passes re-embed under. The REINDEX workers register even when it is nil.
 	// A human's confirm enqueues a reindex, so a waiting row should fail

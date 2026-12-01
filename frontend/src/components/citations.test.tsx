@@ -536,3 +536,35 @@ describe("two nameless receipted records of one kind", () => {
     expect(sameKey).toBe(false);
   });
 });
+
+describe("a cited email known only by its day", () => {
+  it("names the day and no clock", () => {
+    const email: Cited = {
+      entity_type: "activity",
+      entity_id: "act-1",
+      email_summary: {
+        activity_id: "act-1",
+        subject: "Translation fallback decision",
+        preview: "Could you confirm which locale wins?",
+        occurred_at: "2026-09-03T12:00:00Z",
+        occurred_precision: "day",
+        direction: "inbound",
+        counterparty: "Frédéric de Gombert",
+        attachment_count: 0,
+        move: "needs_reply",
+        display_status: "team",
+        version: 1,
+      },
+    };
+    render(
+      <LocaleProvider initial="en">
+        <Citations evidence={[email]} onOpenEmail={vi.fn()} />
+      </LocaleProvider>,
+    );
+    const chip = screen.getByRole("button", {
+      name: /Translation fallback decision/,
+    });
+    expect(chip.textContent).toContain("2026");
+    expect(chip.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+});

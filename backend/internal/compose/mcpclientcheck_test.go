@@ -39,7 +39,7 @@ func TestTheClientCheckGateWithholdsTheToolWhenTheSwitchCannotBeRead(t *testing.
 // named here, and a new one is argued for in review.
 func TestOnlyTheClientCheckSkipsTheRESTParitySweeps(t *testing.T) {
 	var protocolOnly []string
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.ProtocolOnly {
 			protocolOnly = append(protocolOnly, spec.Name)
 		}

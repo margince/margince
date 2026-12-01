@@ -46,6 +46,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -162,9 +163,7 @@ func (r *Registry) claimFor(ctx context.Context, spec mcp.ToolSpec, res reserved
 		// promise the retry then discovers was never kept.
 		slog.ErrorContext(ctx, "the idempotency claim failed; refusing the call rather than running it unprotected",
 			"tool", spec.Name, "err", err)
-		return false, "", nil, 0, fmt.Errorf(
-			"%s could not be made safe to retry just now, so it was not run; retry the identical call: %w",
-			spec.Name, apperrors.ErrConflict)
+		return false, "", nil, 0, httperr.IdempotencyUnavailable(spec.Name)
 	}
 	switch claim.State {
 	case ClaimFresh:

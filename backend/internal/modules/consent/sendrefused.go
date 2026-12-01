@@ -34,9 +34,15 @@ type SendRefusedError struct {
 	// Review is the review as this caller would GET it, nil when they may not
 	// read it. A client then needs no second request to show the refusal.
 	Review *crmcontracts.CommunicationReview
+	// Unrecorded marks a refusal of a message nothing was accepted for. It has
+	// no review by design, and still names the recipients that stopped it.
+	Unrecorded bool
 }
 
 func (e *SendRefusedError) Error() string {
+	if e.ReviewID.IsZero() {
+		return e.Cause.Error()
+	}
 	return e.Cause.Error() + " (review " + e.ReviewID.String() + ")"
 }
 
@@ -66,6 +72,13 @@ func (g *Gate) Refused(ctx context.Context, review Review, set commsauthz.Decisi
 	return refused
 }
 
+// RefusedUnrecorded is the refusal of a message nothing was accepted for, as a
+// schedule or a replacement. It names the stopped recipients and leaves no
+// review, so no exception can be recorded and nothing waits for a decision.
+func RefusedUnrecorded(set commsauthz.DecisionSet, cause error) *SendRefusedError {
+	return &SendRefusedError{Cause: cause, Refusals: BlockingRefusals(set), Unrecorded: true}
+}
+
 // BlockingRefusals is the refused recipients whose answer actually stopped the
 // send. A deny the rollout mode only records did not stop it, so a sender told
 // about it would hunt for a cause that changed nothing.
@@ -85,7 +98,10 @@ func BlockingRefusals(set commsauthz.DecisionSet) []RefusedRecipient {
 // not a 422 about the caller's input.
 func (e *SendRefusedError) FaultReference() map[string]any {
 	if e.ReviewID.IsZero() {
-		return nil
+		if !e.Unrecorded || len(e.Refusals) == 0 {
+			return nil
+		}
+		return map[string]any{"refusals": refusalReference(e.Refusals)}
 	}
 	reference := map[string]any{
 		fieldReviewID: e.ReviewID.String(),

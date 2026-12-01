@@ -164,6 +164,8 @@ type importSlicer struct {
 	actors   storedActor
 	log      *slog.Logger
 	now      func() time.Time
+	// sliceRows and flushRows are JobRunnerConfig's ImportSliceRows and ImportFlushRows.
+	sliceRows, flushRows int
 }
 
 func newImportSlicer(pool *pgxpool.Pool, log *slog.Logger) importSlicer {
@@ -205,7 +207,7 @@ func (s importSlicer) slice(ctx context.Context, args importJobArgs, work import
 	if err != nil {
 		return s.settle(ctx, system, runs, lease, err)
 	}
-	done, err := work(actorCtx, importSlice{db: db, runs: runs, lease: lease, run: run, budget: importSliceBudgetOn(s.now)})
+	done, err := work(actorCtx, importSlice{db: db, runs: runs, lease: lease, run: run, budget: importSliceBudgetOn(s.now, s.sliceRows, s.flushRows)})
 	if err == nil && !done {
 		return s.yield(system, runs, lease)
 	}
@@ -292,6 +294,7 @@ func (s importSlicer) stop(
 func addImportJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) {
 	slicer := newImportSlicer(pool, log)
 	slicer.features = corefeatures.New(cfg.DisabledCoreFeatures)
+	slicer.sliceRows, slicer.flushRows = cfg.ImportSliceRows, cfg.ImportFlushRows
 	addDeclaredWorker[ImportValidateArgs](reg, &importValidateWorker{slicer: slicer, blobs: cfg.Blobstore, uploadCap: cfg.ImportUploadCap, readBudget: cfg.ImportTestReadBudget})
 	addDeclaredWorker[ImportCommitArgs](reg, &importCommitWorker{slicer: slicer, blobs: cfg.Blobstore, uploadCap: cfg.ImportUploadCap})
 	addDeclaredWorker[ImportUndoArgs](reg, &importUndoWorker{slicer: slicer})

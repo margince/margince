@@ -215,7 +215,7 @@ describe("the deal a message to a contact is about", () => {
     expect(
       (await screen.findByRole("combobox", { name: DEAL_PICK })).textContent,
     ).toContain("Acme Renewal");
-    await pressSend(user);
+    await pressSend(user, "Send now");
     await waitFor(() =>
       expect(linksOf(sent, "POST /emails")).toEqual([
         { entity_type: "contact", entity_id: "c-1" },
@@ -229,7 +229,7 @@ describe("the deal a message to a contact is about", () => {
     const sent = openContactComposer(scheduledEdit("deal-left"));
     await screen.findByRole("combobox", { name: DEAL_PICK });
 
-    await pressSend(user);
+    await pressSend(user, "Send now");
     expect(
       await screen.findByText(englishCopy["compose.missingDeal"]),
     ).toBeTruthy();
@@ -239,6 +239,7 @@ describe("the deal a message to a contact is about", () => {
 
 function scheduledEdit(dealId: string): EditSeed {
   return {
+    replaces: "scheduled-1",
     anchor: { type: "contact", id: "c-1" },
     replyTo: "",
     to: ["anna@acme.test"],

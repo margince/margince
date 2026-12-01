@@ -4,9 +4,11 @@
 package consent
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/messagingpolicy"
@@ -23,29 +25,39 @@ const extensionsRoot = "../../../../extensions"
 // gen-messaging-rules does, keyed by the jurisdiction each pack declares.
 func compiledPolicies(t *testing.T) map[string]messagingpolicy.Policy {
 	t.Helper()
-	folders, err := filepath.Glob(filepath.Join(extensionsRoot, "*", "policy"))
+	policies, err := shippedPolicies()
 	if err != nil {
 		t.Fatal(err)
 	}
+	return policies
+}
+
+// shippedPolicies compiles the packs once per test binary. Every fixture pair
+// asks for them twice, and the sources do not change while the tests run.
+var shippedPolicies = sync.OnceValues(func() (map[string]messagingpolicy.Policy, error) {
+	folders, err := filepath.Glob(filepath.Join(extensionsRoot, "*", "policy"))
+	if err != nil {
+		return nil, err
+	}
 	if len(folders) == 0 {
-		t.Fatalf("no unit under %s has a policy folder; the packs moved", extensionsRoot)
+		return nil, fmt.Errorf("no unit under %s has a policy folder; the packs moved", extensionsRoot)
 	}
 	out := map[string]messagingpolicy.Policy{}
 	for _, folder := range folders {
 		unit, err := messagingpolicy.CompileUnit(os.DirFS(folder))
 		if err != nil {
-			t.Fatalf("%s: %v", folder, err)
+			return nil, fmt.Errorf("%s: %w", folder, err)
 		}
 		for _, policy := range unit.Policies {
 			country := string(policy.Rules.Jurisdiction)
 			if _, twice := out[country]; twice {
-				t.Fatalf("%s declares %s, which another pack already declares", folder, country)
+				return nil, fmt.Errorf("%s declares %s, which another pack already declares", folder, country)
 			}
 			out[country] = policy
 		}
 	}
-	return out
-}
+	return out, nil
+})
 
 // shippedPacks are the rules each shipped pack declares.
 func shippedPacks(t *testing.T) map[string]messagingrules.Rules {

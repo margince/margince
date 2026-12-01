@@ -475,6 +475,9 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     expect(
       screen.getByRole("heading", { name: en["auto.deleteTitle"] }),
     ).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Nudge stalled fleet deals",
+    );
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(0);
   });
 

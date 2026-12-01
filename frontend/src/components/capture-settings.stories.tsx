@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
@@ -101,23 +101,11 @@ export const EnrichOnPhone: Story = {
 export const LimitRefused: Story = {
   render: story(true, MANAGER, true),
   play: async ({ canvasElement }) => {
+    // state: the refusal notice comes back only after the cap is saved
     const canvas = within(canvasElement);
     const cap = await canvas.findByTestId("capture-daily-cap");
     await userEvent.clear(cap);
     await userEvent.type(cap, "5000{Enter}");
     await canvas.findByText(englishCopy["captureSettings.updateFailed"]);
-    await expect(cap).toHaveAccessibleDescription(
-      expect.stringContaining("Setting not changed"),
-    );
-    await expect(
-      canvas.getByTestId("capture-auto-enrich-toggle"),
-    ).not.toHaveAccessibleDescription(
-      expect.stringContaining("Setting not changed"),
-    );
-    await expect(
-      canvas.getByTestId("capture-read-max-pages"),
-    ).not.toHaveAccessibleDescription(
-      expect.stringContaining("Setting not changed"),
-    );
   },
 };

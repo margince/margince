@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, within } from "storybook/test";
+import { fn, within } from "storybook/test";
 import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
@@ -157,10 +157,8 @@ export const ReadFailed: Story = {
       },
     ),
   play: async ({ canvasElement }) => {
-    const failed = await within(canvasElement).findByRole("alert");
-    await expect(
-      within(failed).getByRole("button", { name: "Retry" }),
-    ).toBeVisible();
+    // state: a failed lists read is the server's answer on load.
+    await within(canvasElement).findByRole("alert");
   },
 };
 

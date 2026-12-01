@@ -145,7 +145,9 @@ export const CalmStart: Story = { render: newContactFilter() };
 export const OneIncompleteCondition: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: a row with no value exists only after the reader adds one.
     await addCity(userEvent.setup(), within(canvasElement), "");
+    await within(canvasElement).findByLabelText("Value");
   },
 };
 
@@ -154,6 +156,7 @@ export const OneIncompleteCondition: Story = {
 export const OneCompleteCondition: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the count follows a first complete condition the reader builds.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
@@ -166,6 +169,7 @@ export const OneCompleteCondition: Story = {
 export const CompleteWithFooter: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the footer follows a first complete condition the reader builds.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
@@ -178,26 +182,33 @@ export const CompleteWithFooter: Story = {
 export const SaveModalOpen: Story = {
   render: newContactFilter({ listsOn: true }),
   play: async ({ canvasElement }) => {
+    // state: the save dialog opens only on a press of Save.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
     await user.click(await canvas.findByRole("button", { name: "Save" }));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
 export const TwoConditionsAnd: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the second row joins the first only once the reader adds it.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
     await addCity(user, canvas, "Hamburg");
+    await canvas.findByRole("button", {
+      name: "and: the conditions on both sides must match. Press for or.",
+    });
   },
 };
 
 export const ConnectorFlippedToOr: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the connector flips only on a press.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
@@ -207,6 +218,9 @@ export const ConnectorFlippedToOr: Story = {
         name: "and: the conditions on both sides must match. Press for or.",
       }),
     );
+    await canvas.findByRole("button", {
+      name: "or: a match on either side is enough. Press for and.",
+    });
   },
 };
 
@@ -221,7 +235,11 @@ async function addGroup(user: User, canvasElement: HTMLElement) {
 export const WithAGroup: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: a group exists only after the reader adds one.
     await addGroup(userEvent.setup(), canvasElement);
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["filters.addGroupToGroup"],
+    });
   },
 };
 
@@ -230,14 +248,16 @@ export const WithAGroup: Story = {
 export const EmptyGroup: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the group empties only when its last condition is removed.
     const user = userEvent.setup();
     await addGroup(user, canvasElement);
-    const removes = within(canvasElement).getAllByRole("button", {
-      name: "Remove City condition",
-    });
-    const last = removes.at(-1);
-    if (!last) throw new Error("the filter shows no City condition to remove");
-    await user.click(last);
+    const canvas = within(canvasElement);
+    await user.click(
+      canvas.getByRole("button", {
+        name: englishCopy["filters.removeEmptyClause"],
+      }),
+    );
+    await canvas.findByText(englishCopy["filters.emptyGroup"]);
   },
 };
 
@@ -286,6 +306,7 @@ export const ProposedRowsHandMarked: Story = {
 export const ProposalBarWithFooterCount: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the proposal lands only after the reader describes and sends it.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
@@ -311,12 +332,14 @@ export const ProposalBarWithFooterCount: Story = {
 export const SwitchTypeAsks: Story = {
   render: newContactFilter(),
   play: async ({ canvasElement }) => {
+    // state: the question follows picking another record type over a built filter.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
     await user.click(canvas.getByRole("combobox", { name: "Record type" }));
     const page = within(canvasElement.ownerDocument.body);
     await user.click(await page.findByRole("option", { name: "Companies" }));
+    await page.findByText(/^Switch to /);
   },
 };
 
@@ -325,6 +348,7 @@ export const SwitchTypeAsks: Story = {
 export const ReadSeatRefused: Story = {
   render: newContactFilter({ refused: true }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers the first count the reader asks for.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");
@@ -337,6 +361,7 @@ export const ReadSeatRefused: Story = {
 export const FirstPageOfMany: Story = {
   render: newContactFilter({ matches: 214 }),
   play: async ({ canvasElement }) => {
+    // state: the count follows a first complete condition the reader builds.
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await addCity(user, canvas, "Berlin");

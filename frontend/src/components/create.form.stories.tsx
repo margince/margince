@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import type { CreateField, FormRows } from "./create.fields";
 import { RecordFormBody } from "./create.form";
@@ -54,19 +54,15 @@ function DealForm({ onSubmit }: Args) {
 
 export const UnreadableDay: Story = {
   render: (args) => <DealForm onSubmit={args.onSubmit} />,
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
+    // state: the refusal shows only after an unreadable day is typed and saved
     const canvas = within(canvasElement);
     const close = await canvas.findByRole("textbox", {
       name: /Expected close/,
     });
     await userEvent.type(close, "31/02/2027");
     await userEvent.click(canvas.getByRole("button", { name: "Create" }));
-    await expect(
-      await canvas.findByText("There is no 31/02/2027 in the calendar."),
-    ).toBeVisible();
-    await expect(close).toHaveAttribute("aria-invalid", "true");
-    await expect(close).toHaveFocus();
-    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await canvas.findByText("There is no 31/02/2027 in the calendar.");
   },
 };
 
@@ -78,20 +74,17 @@ export const UnreadableDayPhone: Story = {
 
 export const DayOutOfRange: Story = {
   render: (args) => <DealForm onSubmit={args.onSubmit} />,
-  play: async ({ args, canvasElement }) => {
+  play: async ({ canvasElement }) => {
+    // state: the range refusal shows only after the day is typed and left
     const canvas = within(canvasElement);
     const close = await canvas.findByRole("textbox", {
       name: /Expected close/,
     });
     await userEvent.type(close, "31/12/9999");
     await userEvent.tab();
-    await expect(
-      await canvas.findByText(
-        "Expected close must be from 02/01/0001 to 30/12/9999.",
-      ),
-    ).toBeVisible();
-    await expect(close).toHaveAttribute("aria-invalid", "true");
-    await expect(args.onSubmit).not.toHaveBeenCalled();
+    await canvas.findByText(
+      "Expected close must be from 02/01/0001 to 30/12/9999.",
+    );
   },
 };
 

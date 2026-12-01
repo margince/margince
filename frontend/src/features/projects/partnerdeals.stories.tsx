@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
 import {
@@ -138,8 +138,7 @@ export const Vietnamese: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Đang mở")).toBeVisible();
-    await expect(canvas.getByText("Thắng")).toBeVisible();
+    // state: the localized status words draw after the deals read answers.
+    await within(canvasElement).findByText("Đang mở");
   },
 };

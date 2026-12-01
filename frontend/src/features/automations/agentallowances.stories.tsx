@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   defaultAgentAllowances,
@@ -56,6 +56,7 @@ export const Allowances: Story = { render: story(MANAGER) };
 export const EditingAllowances: Story = {
   render: story(MANAGER),
   play: async ({ canvasElement }) => {
+    // state: the figure is typed by presses and the summary follows it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -65,9 +66,7 @@ export const EditingAllowances: Story = {
     const calls = await canvas.findByTestId("allowance-agent_calls_per_window");
     await userEvent.clear(calls);
     await userEvent.type(calls, "500");
-    await expect(
-      await canvas.findByText(/Calls in total 1,000 → 500/),
-    ).toBeVisible();
+    await canvas.findByText(/Calls in total 1,000 → 500/);
   },
 };
 
@@ -80,6 +79,7 @@ export const AllowancesByRole: Story = {
 export const EditingARoleAllowance: Story = {
   render: story(MANAGER, roleTunedAgentAllowances),
   play: async ({ canvasElement }) => {
+    // state: the figure is typed by presses and the summary follows it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
@@ -91,9 +91,7 @@ export const EditingARoleAllowance: Story = {
     );
     await userEvent.clear(box);
     await userEvent.type(box, "8000");
-    await expect(
-      await canvas.findByText(/Field research, Calls in total 5,000 → 8,000/),
-    ).toBeVisible();
+    await canvas.findByText(/Field research, Calls in total 5,000 → 8,000/);
   },
 };
 

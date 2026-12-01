@@ -16,7 +16,6 @@ src/app/setup-reminder.personal.test.tsx	07c33c6fd4a2e0e6e05c 318d062b79dbbeed0a
 src/app/setup-reminder.stories.tsx	9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632
 src/app/setup-reminder.test.tsx	0a287d1448a614d39c0c 16570717fb2c623a95a6 16570717fb2c623a95a6 1963d007832005198b83 3ee9848210afeb861471 4901bf9636566b142d11 54e289667d40e061afae 54e289667d40e061afae 9d9e9d9515b1dbc97632 b5228af771ab2171083e b5228af771ab2171083e b5228af771ab2171083e bc8ad7adcc3e5fd26bfa cf006aa47358a0108963 e8e8b320d5830ee2128e
 src/app/shelltitle.stories.tsx	3f986ccbcd8b76af5932
-src/components/aboutmargince.stories.tsx	1db57dfdba782d8af35a
 src/components/aboutmargince.test.tsx	5221bc2dbadb41fa965b 57d409a414531281c6c0
 src/components/adddocument.test.tsx	0e83d7c9a6324101e1b1 3189687bde8ce1343b6b 423c7cecc3c8a5116dcc 568c2811446bb4653b4b 5858d58460645129a219 8c2caba26547fc974f60 936c776b7612a8eaa303
 src/components/channelpanel.test.tsx	8f3bb8af63d6f26d3c9b
@@ -24,7 +23,6 @@ src/components/contactcase.test.tsx	78d8f65721b78b601459 e8e1e1f68756339f5068
 src/components/create.fill.test.tsx	4d7c52e6c8d8c38b53ab 5bdfa81720dcbdba613b
 src/components/create.form.stories.tsx	cf22db8055b8229fa5b8 cf22db8055b8229fa5b8
 src/components/latestinbound.test.tsx	6dad0888c2cde76ce328
-src/components/marginchanges.stories.tsx	be0a21485ab3c824d855
 src/components/oauth-app-drawer.test.tsx	5065f32283023cad0fca
 src/components/recordteam.test.tsx	20b15cb7bf22774210e4 2380c6a6214d8c2a301d 35ea3588fd50638420ca 5df5595a0b41858ed724
 src/components/sendpermission.test.tsx	5d83a44be928dc7406a0 68f49627b2786cfcb20d 8b280210cf4940767db5 c3efa3b6dda76d43c7b5 e1051092a22f13386e09
@@ -47,25 +45,21 @@ src/design-system/listpopover.test.tsx	1cfedb6626ac1122e68b 2f22867ea3835a1fb158
 src/design-system/listsearch.stories.tsx	5321e8cd0d09dc3859c2
 src/design-system/modal.stories.tsx	92c9b26b8e354c20157b
 src/design-system/monthinput.test.tsx	17e5fde964cd9b45fe23 43f12ae3a340c02fe400 907cfa2fc104971333e9
-src/design-system/numbersetting.stories.tsx	725a07beea729cf7b444 725a07beea729cf7b444
 src/design-system/numbersetting.test.tsx	5a92a8b886e572364572 725a07beea729cf7b444 f37b44e3d26d7e4479ae
 src/design-system/overflowmenu.close.test.tsx	e59c1e3641f449218709 e91c074918a4cef0d7ae
 src/design-system/overflowmenu.keys.test.tsx	3822d87742fe49890933 40de62fea3e16380d87b c19b0b30184efc8e9704
 src/design-system/overflowmenu.reason.test.tsx	206a0e6bdccbb57b7181
-src/design-system/overflowmenu.stories.tsx	206a0e6bdccbb57b7181 206a0e6bdccbb57b7181 dbdc67ce83ce5b8be45c
-src/design-system/panel.stories.tsx	43527f31509669448bc8 ac9332d0bb82ef574f0e
+src/design-system/overflowmenu.stories.tsx	206a0e6bdccbb57b7181
+src/design-system/panel.stories.tsx	ac9332d0bb82ef574f0e
 src/design-system/pipelineboard.unfold.test.tsx	a1f3942fedde9de8a9c1
 src/design-system/pipelineladder.test.tsx	71a6653401904b4c09cb
-src/design-system/popover.stories.tsx	2b3929616d20d7a9ebd2
 src/design-system/popover.test.tsx	7eee894daeac003b9f3d 7eee894daeac003b9f3d a62e7563bd5dedb8f144 a62e7563bd5dedb8f144 a62e7563bd5dedb8f144 b636dcd2b1836876e9b1 b636dcd2b1836876e9b1
 src/design-system/portalfocus.test.tsx	0f1c8d092d661426f5c2 3bcd2d0889b3129440b9 3bcd2d0889b3129440b9 84910a2ee3409bacbaf8 b1c2aa1b0f38932533a3
 src/design-system/projectlinks.stories.tsx	361d97306f1f6fa037fc
-src/design-system/recorddetails.stories.tsx	f6ae5cbf2b21bfb20330
 src/design-system/recordpicker.test.tsx	a01e5e765d73e4ff4045 a01e5e765d73e4ff4045
 src/design-system/recordview.stories.tsx	ebe2be23386f81628516
-src/design-system/resolvesheet.stories.tsx	39d420d4fec3a90311a5 f3359de7859073ba5dbb
+src/design-system/resolvesheet.stories.tsx	39d420d4fec3a90311a5
 src/design-system/resolvesheet.test.tsx	3f4819b0f980866f47d1 6497f99b55f4e4e3ae0f 67792b2b0a63ed4c6967 94a7fb21fb49ebc7eebd acef9a8e5ba1003814f5
-src/design-system/select.stories.tsx	8462fac301c855210f81
 src/design-system/select.test.tsx	2b1ab537767191c39d46 5e74b586d0f14223b589 c2e11bf57394d8e3e3a0 cf50abc94358047f8d72
 src/design-system/setpicker.test.tsx	050d77fe5e25d604917b 61b97697ceae00c1bde3 ad69e224996073da80c8 be6b10c17f956af5c59d f9592a4fba728b5cd503
 src/design-system/settingrow.stories.tsx	09bb61afb413ccea029d 09bb61afb413ccea029d
@@ -105,7 +99,6 @@ src/features/automations/agent-client-register.test.tsx	36ff3089a66ccc8df49e 61f
 src/features/automations/automations.instances.test.tsx	3ee1fa9dfb592137e56e d764fb889f883965bf1d
 src/features/automations/automations.refusal.test.tsx	08acd36f4452a8aeef6a 08acd36f4452a8aeef6a
 src/features/automations/automations.renewal.test.tsx	261c0c90fc67e4fcbe18
-src/features/automations/automations.stories.tsx	261c0c90fc67e4fcbe18
 src/features/automations/automations.test.tsx	09ddff492df196d50783 35c4b302b2f838996d21 d004cc3978889274073a f0fa48f16ac4504ee4c0
 src/features/automations/extension-access.test.tsx	3b7bbc950af8084d1aee 61d62b4c12e84b5914ad
 src/features/automations/oauth-app.test.tsx	2e0ff564164f5acdc7e7 4ab6629a28d776410925 65ca1d551a71145aca1e 8119b5e328f89d6a8991 b985b265339eb326d841 c989a24fc9671e6f590b db2a732b3f507c2ee30a
@@ -184,7 +177,6 @@ src/features/deals/products.test.tsx	4f03f3d5f1189bc0d908 e7877719f8e79fe222bf
 src/features/deals/reviewtemplateeditor.test.tsx	ea9996b3c19d3889b293
 src/features/deals/reviewtemplates.test.tsx	78132737e1dfac635fe9
 src/features/import/import.progress.test.tsx	4663f3cc0e6b0a40626b
-src/features/leads/leadqualifiedas.stories.tsx	b4a55b57898f8fdebe85
 src/features/leads/leads.columns.test.tsx	5e4275a9ac381ebc5436
 src/features/leads/leads.test.tsx	1b2ac118f05d9b7cdcb1 ae07536cd5b6f54f9d3c eb0c56be7237e8b7354a
 src/features/mail/compose-contact-draft.test.tsx	331ec9e2dfce28ee5216
@@ -233,7 +225,7 @@ src/features/privacy/privacy.deadline.test.tsx	1e99de3804521e038a13 2215ed445f0e
 src/features/privacy/privacy.dsr.test.tsx	22c4054d76625e2ca0cf 42628a4c3a1823d2c707 4b2269900a5e44212896 554ac6067a93886276cd 6b3b66f98d8aa723134c 7651fa3575ca65c77d01 76d5b3bdc94642422507 c0ec8d972eae438e6653 c1c8791ca3fbeea4335c c1d656f3b4f58ad3d3a6 c28d6f006f70c0eb6c27 c3f77a2b8211cc475824 c8e4fe36725f4c135f0a e16694b62241897c5427 e936bcbba8448ca1c1d0 ed52da350ba0c9b898a9 f0f81f9ab9515e97914f ff27ea90eec7d1e69819
 src/features/privacy/privacy.purposes.stories.tsx	3e0a0b27c458fbc83174
 src/features/privacy/privacy.restriction.test.tsx	7ffe99a38b71220afb03
-src/features/privacy/privacy.stories.tsx	a081e814f635bc85beb0 bf2b87e8799d64b8073f
+src/features/privacy/privacy.stories.tsx	a081e814f635bc85beb0
 src/features/privacy/privacy.test.tsx	158f44d0cfbec9ea9645 269f7430925fc3b0aa33 c9e62719484eb27b8b46
 src/features/privacy/publicdeadlinks.test.tsx	56274422ba88d0550d33
 src/features/privacy/retention.stories.tsx	7edfef0f65a28471aeef c1e7dccf3eaab61f9bc2
@@ -245,13 +237,10 @@ src/features/projects/contractform.stories.tsx	fd69ca9455c82485fd82
 src/features/projects/contractlifecycle.stories.tsx	fd69ca9455c82485fd82
 src/features/projects/contractlifecycle.test.tsx	4e9b5618d2ee030bb381 4e9b5618d2ee030bb381 5c0648c2034905603587 7fe7adb9d892b6245549 8f1dadbd0a396dc07b54 fad78431842b0eba8d20
 src/features/projects/partners.test.tsx	3a1410e169fbf933c961 aeb6d912387d19661ff1
-src/features/projects/project360.stories.tsx	a89371e5504edfc126a6
 src/features/projects/project360.test.tsx	338e940c70e86a61db62
 src/features/projects/projectcompanies.test.tsx	e14c9bcdaba89c655c72
 src/features/projects/projectdetails.edit.test.tsx	c78b502cf1db6c465838
-src/features/projects/projectdetails.stories.tsx	a89371e5504edfc126a6
 src/features/projects/projectphasehistory.stories.tsx	2bba25cba5d551b99fb0
-src/features/projects/projects.stories.tsx	6052a81962abeaa2022d
 src/features/projects/projects.test.tsx	44e23c2687fe583ee653
 src/features/records/customfields.auditrail.test.tsx	015a12e7fce00afb9c88 4383478a18c5309db059 b05b09d5b98170377649 b6e826478eefb3883174 ea8e1eed7c14d180a233 f9a77871841373296188
 src/features/records/customfields.builder.test.tsx	9cff816f72600b3b82e9 9cff816f72600b3b82e9 a519d19ff197b21bdb42 b6e90ca173a1e6cd4f86

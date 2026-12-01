@@ -51,6 +51,7 @@ export const Busy: Story = { render: () => <Verb disabled /> };
 export const Open: Story = {
   render: () => <Verb />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the verb
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Create task" }),
     );

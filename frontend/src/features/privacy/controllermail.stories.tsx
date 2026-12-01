@@ -59,6 +59,7 @@ type Story = StoryObj<typeof ControllerMailDialog>;
 export const PrivacyNotice: Story = {
   render: dialog("privacy_notice", answer(mailPreview("privacy_notice"))),
   play: async ({ canvasElement }) => {
+    // state: the notice reads the installation mail language after load.
     const body = within(canvasElement.ownerDocument.body);
     await body.findByText(
       "Informationen zur Verarbeitung Ihrer personenbezogenen Daten",
@@ -88,6 +89,7 @@ export const LanguagePicker: Story = {
     answer(mailPreview("record_confirmation")),
   ),
   play: async ({ canvasElement }) => {
+    // state: the list opens only on a press of the picker.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await body.findByRole("combobox", { name: "Language" }),

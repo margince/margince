@@ -40,11 +40,21 @@ func TestARefusalNamesEachRefusedRecipientWithItsOwnReason(t *testing.T) {
 }
 
 // A refusal that recorded no review carries no reference at all, refusals
-// included: the reasons travel with the review they describe.
+// included: the reasons travel with the review they describe. Only a refusal
+// of a message nothing was accepted for, which has no review by design, names
+// the recipients that stopped it.
 func TestARefusalWithoutAReviewCarriesNoReasons(t *testing.T) {
 	refusal := &SendRefusedError{Refusals: []RefusedRecipient{{Address: "ana@example.test", ReasonCode: commsauthz.ReasonObjection}}}
 	if got := refusal.FaultReference(); got != nil {
 		t.Errorf("reference without a review = %#v, want nil", got)
+	}
+}
+
+func TestAnUnrecordedRefusalNamesItsRecipientsAndNoReview(t *testing.T) {
+	refusal := &SendRefusedError{Unrecorded: true, Refusals: []RefusedRecipient{{Address: "ana@example.test", ReasonCode: commsauthz.ReasonObjection}}}
+	reference := refusal.FaultReference()
+	if _, hasReview := reference["review_id"]; hasReview || reference["refusals"] == nil {
+		t.Errorf("unrecorded refusal reference = %#v, want the refusals and no review id", reference)
 	}
 }
 

@@ -442,6 +442,7 @@ describe("a refusal", () => {
     });
     wait(30_000);
     expect(screen.getByRole("status")).toHaveTextContent("Not hidden.");
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     act(() => toast().dismiss());
     expect(screen.getByRole("status")).toHaveTextContent(
       en["dealfiles.hidden"],

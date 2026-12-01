@@ -5,13 +5,16 @@ package activities
 
 import "fmt"
 
-// BoundActivityPage selects one page of activity ids and joins the rows back
-// by id. Per-row work added after it, such as the content decision, then runs
-// only for the page. It names only the id: activity gains custom-field columns
-// at runtime, so a whole-row subquery is not allowed (gates/runtimeddlwholerow).
-func BoundActivityPage(source, where, orderBy string, limit int) string {
-	return "(SELECT a.id FROM " + source + " WHERE " + where + orderBy +
-		fmt.Sprintf(" LIMIT %d", limit) + ") bounded JOIN activity a ON a.id = bounded.id"
+// BoundActivityPage answers the from item and the where clause that hold one
+// page of activity, named by an id array. Per-row work added after it, such as
+// the content decision, then runs only for the page.
+//
+// The ids are an array because a row-scope clause inflates the cost of a join
+// back to activity. A hash join over the whole table then looks as cheap as the
+// keyed lookup. The subquery names only the id (gates/runtimeddlwholerow).
+func BoundActivityPage(source, where, orderBy string, limit int) (from, bound string) {
+	return "activity a", "a.id = ANY (ARRAY(SELECT a.id FROM " + source + " WHERE " + where + orderBy +
+		fmt.Sprintf(" LIMIT %d", limit) + "))"
 }
 
 // ActivityContentFrom evaluates a content decision once for each source row.

@@ -10711,6 +10711,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/VersionConflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/deal-decline:
     parameters:
@@ -10758,6 +10759,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/deal-relevance:
     parameters:
@@ -10803,6 +10805,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/project-filing:
     parameters:
@@ -10876,6 +10879,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/relink-thread:
     post:
@@ -11360,6 +11364,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /emails:
     post:
@@ -11435,6 +11440,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /scheduled-sends:
     get:
@@ -11529,7 +11535,7 @@ paths:
       tags: [Activities]
       operationId: cancelScheduledSend
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
-      summary: Withdraw a scheduled message before it fires.
+      summary: Delete a scheduled message before it fires.
       description: |
         Nothing is transmitted and nothing reaches the timeline.
       x-mcp-tool: { verb: cancel_scheduled_send, router: change_activities, action: cancel_send, tier: auto_execute, scope: write, served_by: route }
@@ -11710,6 +11716,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /public/record-previews/{record_type}/{id}:
     parameters:
@@ -24288,6 +24295,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
 
   /magic:
@@ -29066,6 +29074,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
   /confirm-submissions:
     get:
       tags: [Compliance]
@@ -29606,9 +29615,8 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409':
           description: >-
-            The slug already exists in your company, the derived column name is taken
-            platform-wide (the physical column namespace on a shared core table is global),
-            or the target table is busy with concurrent activity — the last is retryable.
+            The slug already exists in your company, or the derived column name is taken
+            platform-wide (the physical column namespace on a shared core table is global).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -29629,14 +29637,6 @@ paths:
                     status: 409
                     code: conflict
                     detail: custom-field column "cf_renewal_date" is taken platform-wide; choose another label
-                tableBusy:
-                  summary: The bounded lock wait fired — retry the schema change
-                  value:
-                    type: 'https://errors.gradion.com/conflict'
-                    title: Conflict
-                    status: 409
-                    code: conflict
-                    detail: 'the target table is busy with concurrent activity; retry the schema change: conflict'
         '422':
           description: Field definition failed validation, or is judged structural (`structural_change_refused`).
           content:
@@ -29678,6 +29678,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /custom-fields/{id}:
     parameters:
@@ -29863,7 +29864,7 @@ paths:
           description: >-
             The field is retired (options are frozen — retirement is terminal), a record that
             holds a removed choice belongs to a member who has left and must be handed on
-            first, a record that holds one is under a retention hold, or the target table is busy with concurrent activity — the last is retryable.
+            first, or a record that holds one is under a retention hold.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -29922,6 +29923,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /consent-purposes:
     get:
@@ -42640,6 +42642,8 @@ components:
         The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
         It is held for 24h per caller and tool, not per path: the same key on two records of one
         tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+        When the key cannot be recorded, the call is not run and answers
+        `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
     ApprovalToken:
       name: X-Approval-Token
       in: header
@@ -42762,6 +42766,14 @@ components:
               value: { type: 'https://errors.gradion.com/entity_type_mismatch', title: Entity type mismatch, status: 422, code: entity_type_mismatch, detail: The member's entity type does not match the list's entity_type. }
     WebsiteFormBusy:
       description: The form is being changed. Retry the same request with the same ID.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WriteContention:
+      description: |
+        The write met concurrent work on the same records and changed nothing
+        (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
+        request again after the wait.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -66787,6 +66799,19 @@ components:
             edited-and-sent metadata. Only a guarded, human-authored final edit may become a
             `draft_signal` corpus source. Omit for independently composed mail; no voice-learning
             outcome is inferred without a valid reference.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired or was
+            cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+            404. A copy the send check refuses is never held for review and accepts nothing, so
+            no second message exists and the original stays as it was; the refusal answers 409
+            `consent_not_granted` with the refused recipients, and no exception can be recorded
+            for it.
         mail_draft_id:
           type: [string, 'null']
           format: uuid
@@ -67069,6 +67094,21 @@ components:
             What this caller may do about the review in `review_id`, in the words a refusal's
             `available_actions` uses. Absent or empty when they may only read it.
             `direct_send` sends the held message now on a recorded reason.
+        delivery_status:
+          type: [string, 'null']
+          enum: [in_progress, sent, parked, null]
+          x-extensible-enum: true
+          description: |
+            Where the delivery stands once the message fired, null before. `in_progress`: handed to the
+            delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
+            `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+        delivery_outcome:
+          type: [string, 'null']
+          description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        sent_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
         version: { type: integer, format: int64 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -67796,6 +67836,19 @@ components:
           description: |
             Opaque reference returned by the drafting operation, exactly as on `send_email`.
             Omit for independently composed mail.
+        replaces_scheduled_send_id:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The caller's own scheduled message (`/scheduled-sends`) this one replaces, as when the
+            sender edits a waiting or held message and sends or reschedules the edited copy. The
+            old message is cancelled in the SAME transaction that accepts this one, so the edited
+            copy and its original can never both go out. If the original already fired or was
+            cancelled, nothing is accepted: 409 `version_skew`. Another sender's message answers
+            404. A copy the send check refuses is never held for review and accepts nothing, so
+            no second message exists and the original stays as it was; the refusal answers 409
+            `consent_not_granted` with the refused recipients, and no exception can be recorded
+            for it.
         mail_draft_id:
           type: [string, 'null']
           format: uuid

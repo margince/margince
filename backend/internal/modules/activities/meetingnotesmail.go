@@ -13,7 +13,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/geminiwording"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -60,25 +60,12 @@ type MeetingNotesMailInput struct {
 	Text      string
 }
 
-// notesSubject is Gemini's subject: Notes: "<title>" <date>. The title sits
-// between the first opening quote and the last closing one, straight or curly.
-var notesSubject = regexp.MustCompile(`^\s*Notes:\s*["“”](.+)["“”][^"“”]*$`)
-
-// notesMailTitle is the meeting title a Gemini subject names, with whitespace
-// folded and case dropped. A subject in any other shape names no meeting.
-func notesMailTitle(subject string) (string, bool) {
-	found := notesSubject.FindStringSubmatch(subject)
-	if found == nil {
-		return "", false
-	}
-	title := strings.ToLower(strings.Join(strings.Fields(found[1]), " "))
-	return title, title != ""
-}
-
 // notesMailMeetingSQL lists the live meetings the mailbox owner is on, and may
-// read. Each has the title the subject names, compared whole. Each started
-// within notesMailWindow before the mail. A transcript is not a meeting.
-func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title string) (string, []any, error) {
+// read. Each has the title the subject names, compared whole. A transcript is
+// not a meeting. With a date, a meeting counts when it began on that day in the
+// installation zone and before the mail. Without one, it counts when it began
+// within notesMailWindow before the mail.
+func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title string, day time.Time) (string, []any, error) {
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
@@ -86,14 +73,20 @@ func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title st
 		return "", nil, err
 	}
 	titleArg, ownerArg := "$"+strconv.Itoa(arg(title)), "$"+strconv.Itoa(arg(in.Owner))
-	from := "$" + strconv.Itoa(arg(in.SentAt.Add(-notesMailWindow))) + "::timestamptz"
 	until := "$" + strconv.Itoa(arg(in.SentAt.Add(time.Second))) + "::timestamptz"
+	when := occurredday.StartSQL("a") + " < " + until
+	if day.IsZero() {
+		from := "$" + strconv.Itoa(arg(in.SentAt.Add(-notesMailWindow))) + "::timestamptz"
+		when = occurredday.WithinSQL("a", from, until)
+	} else {
+		when += " AND " + occurredday.StartsOnSQL("a", "$"+strconv.Itoa(arg(day.Format(time.DateOnly)))+"::date")
+	}
 	return `
 	SELECT a.id FROM activity a
 	 WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND a.restricted_at IS NULL
 	   AND a.source_system IS DISTINCT FROM '` + transcriptSourceSystem + `'
 	   AND lower(regexp_replace(btrim(coalesce(a.subject, '')), '\s+', ' ', 'g')) = ` + titleArg + `
-	   AND ` + occurredday.WithinSQL("a", from, until) + `
+	   AND ` + when + `
 	   AND EXISTS (SELECT 1 FROM activity_participant o WHERE o.activity_id = a.id AND o.user_id = ` + ownerArg + `
 	        AND ` + auth.ParticipantStandsSQL("o", "a") + `)
 	   AND ` + scope + `
@@ -101,29 +94,50 @@ func notesMailMeetingSQL(ctx context.Context, in MeetingNotesMailInput, title st
 	 LIMIT 2`, args, nil
 }
 
-// notesMailMeetingTx answers the one meeting a notes mail names. Two candidates
-// name none: the mail cannot say which meeting it is about.
-func notesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput) (ids.ActivityID, bool, error) {
-	title, ok := notesMailTitle(in.Subject)
+// Why a notes mail named no single meeting, for the trace capture keeps of it.
+const (
+	NotesMailSubjectUnread   = "subject_unread"
+	NotesMailNoMeeting       = "no_meeting"
+	NotesMailSeveralMeetings = "several_meetings"
+)
+
+// notesMailMeetingTx answers the one meeting a notes mail names. The subject's
+// date picks among meetings of one title. A subject with no readable date falls
+// back to the window before the mail was sent. Two
+// candidates name none: the mail cannot say which meeting it is about. A
+// meeting found answers an empty miss; otherwise miss is a NotesMail constant.
+func notesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput) (id ids.ActivityID, miss string, err error) {
+	notes, ok := geminiwording.ParseNotes(in.Subject)
 	if !ok {
-		return ids.ActivityID{}, false, nil
+		return ids.ActivityID{}, NotesMailSubjectUnread, nil
 	}
-	query, args, err := notesMailMeetingSQL(ctx, in, title)
+	candidates, err := notesMailCandidatesTx(ctx, tx, in, notes.Title, notes.Date)
 	if err != nil {
-		return ids.ActivityID{}, false, err
+		return ids.ActivityID{}, "", err
+	}
+	switch len(candidates) {
+	case 0:
+		return ids.ActivityID{}, NotesMailNoMeeting, nil
+	case 1:
+		return candidates[0], "", nil
+	}
+	return ids.ActivityID{}, NotesMailSeveralMeetings, nil
+}
+
+func notesMailCandidatesTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, title string, day time.Time) ([]ids.ActivityID, error) {
+	query, args, err := notesMailMeetingSQL(ctx, in, title, day)
+	if err != nil {
+		return nil, err
 	}
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return ids.ActivityID{}, false, fmt.Errorf("activities: finding the meeting a notes mail names: %w", err)
+		return nil, fmt.Errorf("activities: finding the meeting a notes mail names: %w", err)
 	}
 	candidates, err := pgx.CollectRows(rows, pgx.RowTo[ids.ActivityID])
 	if err != nil {
-		return ids.ActivityID{}, false, fmt.Errorf("activities: reading the meetings a notes mail may name: %w", err)
+		return nil, fmt.Errorf("activities: reading the meetings a notes mail may name: %w", err)
 	}
-	if len(candidates) != 1 {
-		return ids.ActivityID{}, false, nil
-	}
-	return candidates[0], true, nil
+	return candidates, nil
 }
 
 // meetingHoldsTranscriptTx reports whether a live transcript already records
@@ -141,36 +155,36 @@ func meetingHoldsTranscriptTx(ctx context.Context, tx pgx.Tx, meeting ids.Activi
 
 // LandMeetingNotesMailTx lands a Gemini notes mail as the transcript of the one
 // meeting it names, and answers whether it landed. Nothing lands when no single
-// meeting matches, the meeting already has a transcript, or the text is unusable.
+// meeting matches, the meeting has a transcript, or the text is unusable. When
+// no single meeting matches, miss says why (the NotesMail constants).
 //
 // The transcript takes the meeting's audience, parties and contact links, as a
-// notes Doc does. The meeting is locked before the transcript check, so two
-// copies of one notes mail land one transcript.
-func (s *Store) LandMeetingNotesMailTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput) (bool, error) {
+// notes Doc does. The meeting is locked before the transcript check.
+func (s *Store) LandMeetingNotesMailTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput) (landed bool, miss string, err error) {
 	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
-		return false, err
+		return false, "", err
 	}
 	body, err := normalizeTranscript(in.Text)
 	if errors.Is(err, ErrBlankTranscript) || errors.As(err, new(oversizedTranscriptError)) {
-		return false, nil
+		return false, "", nil
 	}
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
-	id, found, err := notesMailMeetingTx(ctx, tx, in)
-	if err != nil || !found {
-		return false, err
+	id, miss, err := notesMailMeetingTx(ctx, tx, in)
+	if err != nil || miss != "" {
+		return false, miss, err
 	}
 	key := notesMailKeyPrefix + in.MessageID
-	if free, err := lockNotesMailMeetingTx(ctx, tx, in, id, key); err != nil || !free {
-		return false, err
+	if free, miss, err := lockNotesMailMeetingTx(ctx, tx, in, id, key); err != nil || !free {
+		return false, miss, err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
-		return false, err
+		return false, "", err
 	}
 	meeting, err := readActivityContent(ctx, tx, id, storekit.LiveOnly)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	subject := strings.TrimSpace(in.Subject)
 	transcript := LogActivityInput{
@@ -186,27 +200,27 @@ func (s *Store) LandMeetingNotesMailTx(ctx context.Context, tx pgx.Tx, in Meetin
 		audienceOf: &id,
 	}
 	_, created, err := s.LogActivityTx(ctx, tx, transcript)
-	return created, err
+	return created, "", err
 }
 
 // lockNotesMailMeetingTx takes the locks a landing needs and answers whether it
 // may go on. The attendee lock comes before the row lock. The match was read
 // before the locks, so it is asked again under them. A title, start or guest
 // that changed since no longer names this meeting. A meeting with a transcript
-// takes no second one.
-func lockNotesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, id ids.ActivityID, key string) (bool, error) {
+// takes no second one. A recheck that finds no single meeting returns its miss.
+func lockNotesMailMeetingTx(ctx context.Context, tx pgx.Tx, in MeetingNotesMailInput, id ids.ActivityID, key string) (free bool, miss string, err error) {
 	if err := storekit.LockWriteIdentity(ctx, tx, "activity_source", transcriptSourceSystem+":"+key); err != nil {
-		return false, err
+		return false, "", err
 	}
 	if err := storekit.LockMeetingAttendeeChecks(ctx, tx, id.UUID); err != nil {
-		return false, err
+		return false, "", err
 	}
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
-		return false, err
+		return false, "", err
 	}
-	if again, still, err := notesMailMeetingTx(ctx, tx, in); err != nil || !still || again != id {
-		return false, err
+	if again, miss, err := notesMailMeetingTx(ctx, tx, in); err != nil || miss != "" || again != id {
+		return false, miss, err
 	}
 	held, err := meetingHoldsTranscriptTx(ctx, tx, id)
-	return !held, err
+	return !held, "", err
 }

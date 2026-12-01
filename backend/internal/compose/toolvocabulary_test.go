@@ -25,10 +25,7 @@ import (
 )
 
 func TestEveryToolEnumMatchesTheContractItMirrors(t *testing.T) {
-	doc, err := openapi3.NewLoader().LoadFromFile("../../api/crm.yaml")
-	if err != nil {
-		t.Fatalf("loading the contract: %v", err)
-	}
+	doc := loadContract(t)
 	bodies := requestBodiesByOperation(doc)
 	registry := NewRegistry(nil, SendPath{})
 

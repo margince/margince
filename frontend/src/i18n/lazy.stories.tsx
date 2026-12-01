@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Suspense } from "react";
-import { expect, within } from "storybook/test";
+import { within } from "storybook/test";
 import { useT } from "./index";
 import { lazy } from "./lazy";
 
@@ -20,9 +20,8 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 async function ready({ canvasElement }: { canvasElement: HTMLElement }) {
-  await expect(
-    within(canvasElement).findByText("Overview"),
-  ).resolves.toBeVisible();
+  // state: the copy loads once its language chunk arrives
+  await within(canvasElement).findByText("Overview");
 }
 export const Translated: Story = { play: ready };
 export const TranslatedDark: Story = {

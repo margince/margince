@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function render(ui: ReactNode) {
+function render(ui: ReactNode, locale: Locale = "en") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -33,7 +33,7 @@ function render(ui: ReactNode) {
   );
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial={locale}>{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 }
@@ -135,6 +135,16 @@ describe("the deals a partner brought", () => {
 
     expect(within(panel).getByText("Won")).toBeTruthy();
     expect(within(panel).queryByText("won")).toBeNull();
+  });
+
+  it("names a deal's status in the reader's language", async () => {
+    stubDeals([sourced, { ...sourced, id: "d-5", status: "won" }]);
+
+    render(<PartnerDeals companyId="o-1" />, "vi");
+    const panel = await screen.findByTestId("partner-deals");
+
+    expect(within(panel).getByText("Đang mở")).toBeTruthy();
+    expect(within(panel).getByText("Thắng")).toBeTruthy();
   });
 
   it("shows the deal value and what the partner's part was", async () => {

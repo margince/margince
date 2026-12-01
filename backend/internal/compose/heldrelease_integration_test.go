@@ -143,7 +143,7 @@ func seedHeldDraft(t *testing.T, e *integration.Env, svc *approvals.Service) hel
 	// The same columns the engine's own claim writes (engine_run.go): the
 	// table lost its tenant column to the A136 sweep, so a run row is named by
 	// (handler, idempotency_key) and nothing else.
-	handler := "held_draft_probe_" + ids.NewV7().String()[:8]
+	handler := "held_draft_probe_" + ids.NewV7().String()[24:]
 	e.WsExec(t, `
 		INSERT INTO workflow_run (handler, idempotency_key, trigger_event, planned, status, detail)
 		VALUES ($1, $2, $3, $4, 'requires_approval', $5)`,

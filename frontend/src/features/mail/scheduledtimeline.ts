@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { calendarDay } from "../../format/calendarday";
-import { queueCounts, type ScheduledSend } from "./scheduledqueue";
+import {
+  partitionQueue,
+  queueCounts,
+  type ScheduledSend,
+} from "./scheduledqueue";
 
 // The waiting queue read as a timeline: one block per calendar day on the
 // reader's own wall clock, earliest first. Pure and clock-free; the caller
@@ -53,29 +57,25 @@ export function relativeDay(
 /**
  * The queue cut the way the page reads it, and the message that goes next.
  *
- * `held` is the only status waiting on the sender. It will not send itself.
- * `closed` will not change on its own, and stays so a withdrawn message reads
- * as withdrawn rather than gone.
+ * Only a waiting message can be next: one already handed to delivery has gone.
+ * History reads newest first by the moment a row closed: the delivery's time
+ * for a sent message, else its last change. So the message just sent is the
+ * first row, whatever time it was scheduled for.
  */
-export function readQueue(
-  sends: readonly ScheduledSend[],
-  now: Date,
-  zone: string,
-) {
-  const held = sends.filter((send) => send.status === "held");
-  const waiting = sends.filter((send) => send.status === "scheduled");
-  const closed = sends.filter(
-    (send) => send.status !== "held" && send.status !== "scheduled",
-  );
-  const today = calendarDay(now, zone);
+export function readQueue(sends: readonly ScheduledSend[]) {
+  const { upcoming, attention, history } = partitionQueue(sends);
+  const waiting = upcoming.filter((send) => send.status === "scheduled");
   return {
-    held,
-    waiting,
-    closed,
-    goingToday: waiting.filter(
-      (send) => calendarDay(new Date(send.scheduled_at), zone) === today,
-    ),
-    next: dayGroups(waiting, zone)[0]?.sends[0],
+    upcoming,
+    attention,
+    history: [...history].sort((a, b) => closedAt(b) - closedAt(a)),
+    next: [...waiting].sort(
+      (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
+    )[0],
     counts: queueCounts(sends),
   };
+}
+
+function closedAt(send: ScheduledSend): number {
+  return Date.parse(send.sent_at ?? send.updated_at);
 }

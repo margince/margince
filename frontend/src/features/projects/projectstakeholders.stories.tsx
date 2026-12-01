@@ -51,6 +51,7 @@ export const Add: Story = {
 export const Adding: Story = {
   render: Add.render,
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only on a press of Add.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["project.stakeholders.add"],
@@ -108,6 +109,7 @@ export const RemoveMenuOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press of the row trigger.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Mai Trần",

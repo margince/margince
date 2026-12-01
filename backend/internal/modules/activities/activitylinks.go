@@ -18,7 +18,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -163,6 +165,11 @@ func mayLink(ctx context.Context, tx pgx.Tx, link ActivityLinkInput,
 	// never tells a caller that a record they cannot see exists.
 	if err := probe(ctx, tx, link.EntityType, link.EntityID); err != nil {
 		return err
+	}
+	// A kind the installation switched off takes no new filing. A message
+	// queued before the switch is held when it fires.
+	if !corefeatures.FromContext(ctx).RecordEnabled(link.EntityType) {
+		return fmt.Errorf("this installation has switched off %s records: %w", link.EntityType, apperrors.ErrPermissionDenied)
 	}
 	switch link.EntityType {
 	case linkEntityProject:

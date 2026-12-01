@@ -7,7 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
-import { mostSpecificFirst, RecordLinks } from "./recordlinks";
+import { mostSpecificFirst, RecordLinkChips, RecordLinks } from "./recordlinks";
 
 test("the most specific record leads, as the Worklist names it", () => {
   const filed = mostSpecificFirst([
@@ -87,5 +87,38 @@ test("activity links resolve through one bounded request per populated kind", as
       ?.searchParams.getAll("id"),
   ).toEqual(["ct-1", "ct-2"]);
   view.unmount();
+  client.clear();
+});
+
+test("a chip names its record and opens it", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = new URL(new Request(input, init).url);
+    return Response.json({
+      data: url.searchParams.getAll("id").map((id) => ({
+        id,
+        name: "Weber renewal 2027",
+        archived: false,
+      })),
+    });
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(["me"], meFixture({ allow: READS_RECORDS }));
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <RecordLinkChips
+          links={[{ entity_type: "deal", entity_id: "deal-1" }]}
+        />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+
+  expect(
+    (
+      await screen.findByRole("link", { name: "Weber renewal 2027" })
+    ).getAttribute("href"),
+  ).toContain("deals/deal-1");
   client.clear();
 });

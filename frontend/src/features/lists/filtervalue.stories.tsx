@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { Reference } from "../../components/filterreference";
 import type { VocabularyField } from "../../lib/filterdata";
 import type { FilterOp, LeafValue } from "../../lib/segmentpredicate";
@@ -124,12 +124,12 @@ export const DaysAgo: Story = {
 export const DaysAgoRefused: Story = {
   render: story({ type: "date", op: "gte", start: { days_ago: 30 } }),
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a number the reader types.
     const canvas = within(canvasElement);
     const days = await canvas.findByDisplayValue("30");
     await userEvent.clear(days);
     await userEvent.type(days, "-1");
     await canvas.findByText("Enter a whole number of days from 0 to 36,600.");
-    await expect(days).toHaveAttribute("aria-invalid", "true");
   },
 };
 

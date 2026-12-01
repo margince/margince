@@ -23,6 +23,7 @@ import { RelinkModal } from "./composerelink";
 import { EmailRecordLinks } from "./emailrecords";
 import { EmailDrawerActions, replyAnchor } from "./emailreply";
 import { forwardSubject } from "./replysubject";
+import { ScheduledOrigin } from "./scheduledorigin";
 
 type Activity = components["schemas"]["Activity"];
 type EmailPresentation = components["schemas"]["EmailPresentation"];
@@ -107,16 +108,19 @@ export function OpenEmailDrawer({
         viewerUserId={viewerUserId}
         notice={replied === shown ? t("email.thread.replied") : undefined}
         renderRelated={() => (
-          <SourceCommitmentReview
-            activityId={activityId ?? undefined}
-            open={activityId !== null}
-            zone={zone}
-            given={
-              activity !== undefined && activity.id === activityId
-                ? activity
-                : undefined
-            }
-          />
+          <>
+            <ScheduledOrigin activityId={activityId ?? undefined} zone={zone} />
+            <SourceCommitmentReview
+              activityId={activityId ?? undefined}
+              open={activityId !== null}
+              zone={zone}
+              given={
+                activity !== undefined && activity.id === activityId
+                  ? activity
+                  : undefined
+              }
+            />
+          </>
         )}
         renderAccess={(presentation) => (
           <EmailAccessEditor presentation={presentation} />

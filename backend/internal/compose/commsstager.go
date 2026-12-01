@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -44,6 +45,9 @@ type commsStager struct {
 	// that may see both modules: comms owns the delivery row, consent owns the
 	// decision, and neither may import the other.
 	authority *consent.Gate
+	// actors rebuilds the authority a scheduled message fires under, so the
+	// schedule-time check decides as the fire will.
+	actors storedActor
 }
 
 var (
@@ -51,6 +55,9 @@ var (
 	_ activities.ChannelDeliveryStager = commsStager{}
 	_ activities.HoldRefusalRecorder   = commsStager{}
 	_ activities.UnheldRefusalRecorder = commsStager{}
+	_ activities.SchedulePreflight     = commsStager{}
+	_ activities.UnrecordedRefusal     = commsStager{}
+	_ activities.LiveInstructionLookup = commsStager{}
 )
 
 // DeliveryMachinery is the ONE delivery path in both the shapes a message can be
@@ -73,6 +80,7 @@ func NewDeliveryStager(pool *pgxpool.Pool, runner *jobs.Runner) DeliveryMachiner
 		store:     comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))),
 		runner:    runner,
 		authority: consentGateFor(pool),
+		actors:    storedActor{authority: identity.NewService(pool)},
 	}
 }
 
@@ -181,6 +189,52 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 	}, sendInsertOpts())
 }
 
+// PreflightSend asks the engine what staging would decide about this message,
+// and records nothing. Preview and staging run the same decideOne over the same
+// request, so the fire does not refuse a schedule accepted here unless the
+// record changed.
+func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {
+	if s.authority == nil {
+		return errors.New("compose: no authorization authority is wired on this send path")
+	}
+	set, err := s.authority.PreviewTx(ctx, tx, req)
+	if err != nil {
+		return err
+	}
+	refusal := refuseAtStaging(set)
+	if refusal == nil {
+		return nil
+	}
+	return &pendingReviewError{set: set, cause: refusal}
+}
+
+// HasLiveInstruction reports whether a recorded exception stands over a
+// scheduled message. The fire spends it, and checks it still matches.
+func (s commsStager) HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error) {
+	if s.authority == nil {
+		return false, errors.New("compose: no authorization authority is wired on this send path")
+	}
+	return s.authority.HasLiveInstruction(ctx, intent)
+}
+
+// FireAuthority is ctx acting as the scheduled message's fire will act: the
+// seat, or the agent and passport, with the grants they hold now. It is the
+// rebuild the fire runs, so the check at scheduling and the fire decide alike.
+func (s commsStager) FireAuthority(ctx context.Context, who activities.Scheduler) (context.Context, error) {
+	scheduler := schedulerOf{UserID: who.UserID, Kind: string(principal.PrincipalHuman)}
+	if who.Agent {
+		scheduler = schedulerOf{
+			UserID: who.UserID, Kind: string(principal.PrincipalAgent),
+			AgentActorID: who.AgentActorID, AgentPassport: who.Passport, AgentOnBehalfOf: who.OnBehalfOf,
+		}
+	}
+	rebuilt, err := s.actors.rebuild(ctx, scheduler.storedActor())
+	if err != nil {
+		return nil, err
+	}
+	return principal.WithActor(ctx, rebuilt), nil
+}
+
 // pendingReviewError is a refusal travelling out of the transaction it stopped,
 // carrying what the engine decided, so a review can be recorded after that
 // transaction has unwound and given its connection back.
@@ -217,6 +271,16 @@ func (s commsStager) RecordPendingReview(ctx context.Context, err error, intentI
 		return pending.cause
 	}
 	return s.authority.Refused(ctx, review, pending.set, pending.cause, actionsForRefusal(ctx, review))
+}
+
+// RefuseWithoutReview is the refusal of a schedule or a replacement: the
+// recipients that stopped it, with no review, audit row or footer hold written.
+func (s commsStager) RefuseWithoutReview(err error) error {
+	var pending *pendingReviewError
+	if !errors.As(err, &pending) {
+		return err
+	}
+	return consent.RefusedUnrecorded(pending.set, pending.cause)
 }
 
 // RecordReviewForHoldTx opens RecordPendingReview's review on the hold's

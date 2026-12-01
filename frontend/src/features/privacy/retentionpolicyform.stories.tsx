@@ -84,6 +84,7 @@ const duplicate = form({
 // fix when the commit is renamed. The dialog portals to the document body, so
 // everything after the open is queried where it actually renders.
 const commitAndBeRefused: Story["play"] = async () => {
+  // state: the refusal follows a window the reader types and sends.
   const dialog = within(await screen.findByRole("dialog"));
   await userEvent.type(await dialog.findByLabelText(/window in days/i), "365");
   await userEvent.click(dialog.getByRole("button", { name: /create policy/i }));
@@ -113,11 +114,13 @@ export const AuthoringANewPolicy: Story = {
 export const TheWindowIsNotAWholeNumber: Story = {
   render: form(),
   play: async () => {
+    // state: the field answers a window the reader types.
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(
       await dialog.findByLabelText(/window in days/i),
       "soon",
     );
+    await dialog.findByText(/whole number/i);
   },
 };
 

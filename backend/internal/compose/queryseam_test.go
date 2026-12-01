@@ -101,7 +101,7 @@ func TestAnEmptyResultCrossesAsEmptyListsRatherThanNils(t *testing.T) {
 // change that dropped it would leave every test here passing over a tool no
 // client can call.
 func TestQueryWorkspaceIsOnTheComposedSurface(t *testing.T) {
-	spec, registered := NewRegistry(nil, SendPath{}).Spec("query_workspace")
+	spec, registered := servedSurface(t).Spec("query_workspace")
 	if !registered {
 		t.Fatal("query_workspace is not registered on the composed surface")
 	}

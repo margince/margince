@@ -74,38 +74,63 @@ const lastTouchCompanyAlias = "co"
 func LastTouchFor(
 	ctx context.Context, tx pgx.Tx, companyIDs []ids.CompanyID, now time.Time, opts AssembleOptions,
 ) (map[ids.CompanyID]LastTouch, error) {
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return nil, err
-	}
-	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return nil, err
-	}
 	out := make(map[ids.CompanyID]LastTouch, len(companyIDs))
+	query, args, err := lastTouchQuery(ctx, companyIDs, now, opts)
+	if err != nil {
+		return nil, err
+	}
 	if len(companyIDs) == 0 {
 		return out, nil
+	}
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	return scanLastTouches(rows, out)
+}
+
+// lastTouchActivityColumns are the activity columns the walk's predicates read.
+// They are named because activity gains custom-field columns at runtime, so a
+// whole-row projection would break every cached plan (gates/runtimeddlwholerow).
+// A predicate that reads another column fails the lasttouch tests at once.
+const lastTouchActivityColumns = "id, archived_at, assignee_id, audience, bulk_mail_attested, calendar_method, call_outcome," +
+	" counterparty_email, direction, forwarded_to_self, internal_mail_authorization, kind, meeting_status," +
+	" occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
+	" source_activity_id, source_system"
+
+// lastTouchQuery builds LastTouchFor's statement and its arguments, under the
+// caller's row scope.
+func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Time, opts AssembleOptions) (string, []any, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return "", nil, err
+	}
+	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
+		return "", nil, err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	wantedPos := arg(companyIDs)
 	visible, err := scopeClause(ctx, "company", lastTouchCompanyAlias, arg)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	scope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	// These dates drive one reader's follow-up, so a message counts when this
 	// reader may open it, as on the contact page. One they may only discover
 	// moves no date.
 	readable, err := auth.ContentReadableActivitiesSQL(ctx, "SELECT r.activity_id FROM reach r", arg)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	// The walk starts from the accounts and is aggregated once. Its cost is the
 	// page's own activity, not how far back a quiet account's last message is.
-	touched := "FROM reach JOIN activity a ON a.id = reach.activity_id WHERE a.archived_at IS NULL" +
-		" AND a.id IN (SELECT id FROM readable_activity)" + auth.ReaderlessAudience(ctx, "a")
+	// The LIMIT keeps one keyed row lookup per reached activity. A plain join
+	// could be planned the other way round and reread all of reach each time.
+	touched := "FROM reach CROSS JOIN LATERAL (SELECT " + lastTouchActivityColumns + " FROM activity WHERE id = reach.activity_id LIMIT 1) a WHERE a.archived_at IS NULL" +
+		" AND " + auth.ContentReadableMember("a.id", "readable_activity") + auth.ReaderlessAudience(ctx, "a")
 	if scope != "" {
 		touched += " AND " + scope
 	}
@@ -114,12 +139,12 @@ func LastTouchFor(
 	touched += " AND " + occurredday.HappenedSQL("a", nowAt)
 	roster, err := employeeRoster(ctx, arg)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	// The direction clocks are the roll-up of the employees' own clocks: an
 	// employee wrote it, or it reached one. Activity filed on the account alone
 	// moves only the last contact. Both skip automatic mail (DirectionClockSQL).
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
+	return fmt.Sprintf(`
 		WITH reach AS MATERIALIZED (`+activities.CompanyReachedActivities(wantedPos)+`),
 		readable_activity AS MATERIALIZED (%[11]s), roster AS MATERIALIZED (%[12]s), touched AS (
 		  SELECT reach.company_id, a.id, a.occurred_at, a.occurred_precision, a.kind,
@@ -149,11 +174,7 @@ func LastTouchFor(
 		relstrength.DirectionClockSQL("a", nowAt), relstrength.InteractionCountsSQL("a", nowAt),
 		employeeSQL(relstrength.TheyWroteSQL("emp.contact_id", "a")),
 		employeeSQL(relstrength.WeWroteSQL("a")+" AND "+employeeReachedSQL),
-		occurredday.LatestPrecisionSQL("", "they_wrote"), occurredday.LatestPrecisionSQL("", "we_wrote"), readable, roster), args...)
-	if err != nil {
-		return nil, err
-	}
-	return scanLastTouches(rows, out)
+		occurredday.LatestPrecisionSQL("", "they_wrote"), occurredday.LatestPrecisionSQL("", "we_wrote"), readable, roster), args, nil
 }
 
 // scanLastTouches reads LastTouchFor's rows into out, one company each.

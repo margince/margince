@@ -13,6 +13,8 @@ import type { ScheduledSend } from "./scheduledqueue";
 
 /** What the composer opens with when a scheduled message is edited. */
 export type EditSeed = Readonly<{
+  /** The scheduled message this edit replaces, cancelled by the server in the send that accepts the copy. */
+  replaces: string;
   anchor: Readonly<{ type: RelinkKind; id: string }>;
   /** The email this message answers; empty for a new conversation. */
   replyTo: string;
@@ -93,6 +95,7 @@ export function editSeedOf(
   const idOf = (kind: RelinkKind) =>
     rest.find((link) => link.entity_type === kind)?.entity_id ?? "";
   return {
+    replaces: send.id,
     anchor: { type: anchor.entity_type, id: anchor.entity_id },
     replyTo: send.anchor_activity_id ?? "",
     ...distinctAddressLines({

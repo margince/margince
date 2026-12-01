@@ -52,10 +52,12 @@ export const RenameOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the rename form opens only on a press of Rename.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Rename" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -70,6 +72,7 @@ export const RenameOpenDark: Story = {
 export const RenameTakenName: Story = {
   ...RenameOpen,
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a name the reader types and sends.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Rename" }),
@@ -97,9 +100,11 @@ export const DeleteOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens only on a press of Delete view.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Delete view" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
