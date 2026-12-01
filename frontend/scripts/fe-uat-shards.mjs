@@ -11,13 +11,24 @@ if (!directory) {
   process.exit(2);
 }
 // A missing directory is a run whose shards uploaded nothing: zero manifests.
-const manifests = existsSync(directory)
-  ? readdirSync(directory, { recursive: true })
-      .filter((name) => name.endsWith(".json"))
-      .map((name) => JSON.parse(readFileSync(join(directory, name), "utf8")))
+const names = existsSync(directory)
+  ? readdirSync(directory, { recursive: true }).filter((name) =>
+      name.endsWith(".json"),
+    )
   : [];
+const manifests = [];
+const unreadable = [];
+for (const name of names) {
+  try {
+    manifests.push(JSON.parse(readFileSync(join(directory, name), "utf8")));
+  } catch (error) {
+    unreadable.push(`${name} is no readable manifest: ${error.message}`);
+  }
+}
 
-const { problems, failed } = shardsVerdict(manifests);
+const verdict = shardsVerdict(manifests);
+const { failed } = verdict;
+const problems = [...unreadable, ...verdict.problems];
 for (const story of failed) {
   console.log(`✗ ${story.id} — ${(story.errors ?? []).join("; ")}`);
 }

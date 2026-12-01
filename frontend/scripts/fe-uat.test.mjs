@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { UNROUTED_WARNING } from "../src/testing/unrouted-session.ts";
 import { stable } from "./lib/stable.mjs";
 import { FAILURE_EVENTS, outcomeErrors } from "./lib/story-outcome.mjs";
-import { unroutedHints } from "./lib/uat-page.mjs";
+import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import { startupModules } from "./lib/uat-entry.mjs";
 import {
   baseRefFor,
@@ -565,6 +565,16 @@ describe("shardFor", () => {
     expect(shardFor(["--all-stories"])).toBeNull();
   });
 
+  it("reads --shard=i/n the same as --shard i/n", () => {
+    expect(shardFor(["--all-stories", "--shard=2/6"])).toEqual({
+      index: 2,
+      count: 6,
+    });
+    expect(() => shardFor(["--all-stories", "--shard=7/6"])).toThrow(
+      /takes i\/n/,
+    );
+  });
+
   it("refuses a slice past the count, a zero or a malformed value", () => {
     for (const value of ["7/6", "0/6", "1/0", "2", "a/b", undefined]) {
       const argv = ["--all-stories", "--shard", value].filter(Boolean);
@@ -723,7 +733,7 @@ describe("fe-uat-shards.mjs", () => {
       manifests.forEach((manifest, at) =>
         writeFileSync(
           join(dir, `manifest-${at}.json`),
-          JSON.stringify(manifest),
+          typeof manifest === "string" ? manifest : JSON.stringify(manifest),
         ),
       );
       const run = spawnSync(
@@ -746,7 +756,7 @@ describe("fe-uat-shards.mjs", () => {
     });
   });
 
-  it("exits non-zero and names the problem on a short or doubled census", () => {
+  it("exits non-zero and names the problem on a short, doubled or unreadable census", () => {
     const [first, second, third] = complete();
     const doubled = { ...third, stories: [...third.stories, first.stories[0]] };
     for (const [manifests, problem] of [
@@ -756,11 +766,32 @@ describe("fe-uat-shards.mjs", () => {
         `rendered in two shards: ${first.stories[0].id}`,
       ],
       [[], "no shard left a manifest"],
+      [[first, second, '{"shard":'], "manifest-2.json is no readable manifest"],
     ]) {
       expect(verdictOf(manifests)).toEqual({
         status: 1,
         said: expect.stringContaining(`fe-uat shards FAIL — ${problem}`),
       });
     }
+  });
+});
+
+describe("openPage", () => {
+  it("closes the context of the page it replaces, and only that one", async () => {
+    const closed = [];
+    const pageNamed = (name) => ({
+      once: () => {},
+      context: () => ({
+        close: async () => {
+          closed.push(name);
+        },
+      }),
+    });
+    const pages = [pageNamed("crashed"), pageNamed("fresh")];
+    const browser = { newPage: async () => pages.shift() };
+    const lane = await openPage(browser, {});
+    expect(closed).toEqual([]);
+    await openPage(browser, lane);
+    expect(closed).toEqual(["crashed"]);
   });
 });

@@ -106,6 +106,8 @@ export function unroutedHints(consoleWarnings) {
 // One page a worker captures on. A crash marks the lane so the next story it
 // draws gets a fresh page instead of the dead renderer.
 export async function openPage(browser, lane) {
+  // Each page owns its context, and a crashed one would otherwise stay open.
+  await lane.page?.context().close();
   lane.page = await browser.newPage({
     viewport: viewportFor([]),
     deviceScaleFactor: 2,

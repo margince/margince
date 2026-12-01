@@ -11,8 +11,9 @@ export const SHARD_FLAG = "--shard";
 // A diff run's scope already fits one runner, so only --all-stories splits.
 export function shardFor(argv) {
   const at = argv.indexOf(SHARD_FLAG);
-  if (at === -1) return null;
-  const value = argv[at + 1] ?? "";
+  const joined = argv.find((arg) => arg.startsWith(`${SHARD_FLAG}=`));
+  if (at === -1 && joined === undefined) return null;
+  const value = joined?.slice(SHARD_FLAG.length + 1) ?? argv[at + 1] ?? "";
   const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(value);
   if (!match || Number(match[1]) > Number(match[2])) {
     throw new Error(`${SHARD_FLAG} takes i/n with 1 <= i <= n, got "${value}"`);

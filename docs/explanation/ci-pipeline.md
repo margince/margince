@@ -24,10 +24,11 @@ Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
-`scheduled.yml` also runs the story render gate on every story of `main` once a day (`make fe-uat ARGS=--all-stories`). On a branch,
-`make fe-uat` renders only the stories the diff reaches, so a story that fails on `main` stays hidden until
-some change reaches it. The daily run is too long for one runner, so `--shard` splits it into shards.
-One job checks that the shards rendered each story the build registers once and only once.
+`scheduled.yml` also runs the story render gate on every story of `main` once a day. The run is too long
+for one runner, so it is split into shards, each on a runner of its own.
+`make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
+rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
+stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
