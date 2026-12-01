@@ -40,6 +40,21 @@ func TestTwoUnitsMayDeclareTheSameKindWithoutSharingIt(t *testing.T) {
 	}
 }
 
+func TestAKindIsFoundByTheObjectThatGatesIt(t *testing.T) {
+	Reset()
+	t.Cleanup(Reset)
+	Register("alpha", []extension.RecordKindDeclaration{declared("visit", "ext_alpha_visit")})
+
+	if d, ok := LookupObject("ext_alpha_visit"); !ok || d.Name != "ext:alpha:visit" {
+		t.Errorf("LookupObject = %+v, %v, want ext:alpha:visit", d, ok)
+	}
+	for _, object := range []string{"ext_beta_visit", "ext:alpha:visit", "deal", ""} {
+		if _, ok := LookupObject(object); ok {
+			t.Errorf("LookupObject(%q) found a kind no unit declared under it", object)
+		}
+	}
+}
+
 func TestDeletePolicyDefaultsToArchiveOnly(t *testing.T) {
 	Reset()
 	t.Cleanup(Reset)
