@@ -249,10 +249,10 @@ dash, spelling and `&` rules. Text a program matches, or a reader copies as it
 stands, keeps none of them.
 
 `backend/gates/catalogcopystyle_test.go` holds the published tool catalog,
-`docs/reference/mcp-info.json`, to the English rules as member copy. It leaves
-out what the catalog copies from a `crm.yaml` operation: a routed action's
-summary, body and query in `action_catalog`, and the line a router's action list
-repeats from that summary.
+`docs/reference/mcp-info.json`, to the English rules as member copy. It does not
+read the text the catalog copies from a `crm.yaml` operation. That is the
+summary, body and query of a routed action in `action_catalog`. It is also a
+line in a list of actions that repeats such a summary.
 
 Findings that wait for a rewrite are listed in `stylebaseline.txt` in that
 folder, one rule and sentence a line. The file only gets shorter.
@@ -287,7 +287,7 @@ The check does not reach:
 - a map type that takes its key type as a parameter, used with
   `textlang.Lang` as the key;
 - problem details, which are strings outside a table;
-- the summaries and descriptions of `crm.yaml`, which issue #13562 tracks.
+- the summaries and other text of `crm.yaml`, which issue #13562 tracks.
 
 ## Sources
 
