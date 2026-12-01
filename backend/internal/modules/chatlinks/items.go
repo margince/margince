@@ -50,10 +50,6 @@ type Event struct {
 	Deals      []ids.UUID
 	Projects   []ids.UUID
 	Companies  []ids.UUID
-	// OncePerActivity keeps one live item of this activity per link that posts
-	// Important changes. A later event about the same email, such as its
-	// completion, then cannot post or revive an outcome already judged.
-	OncePerActivity bool
 }
 
 // Item is one pending or posted event of a link.
@@ -64,6 +60,8 @@ type Item struct {
 	Detail        map[string]any
 	CreatedAt     time.Time
 	MessageDetail string
+	// Holds counts the times the item was held for a retry.
+	Holds int
 }
 
 // RecordEvent adds the event to every active link of the records it touches,
@@ -85,11 +83,8 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 		}
 		for _, link := range links {
 			if !link.PostDisabled && admits(link.Verbosity, ev.Tier) {
-				once := ev.OncePerActivity && link.Verbosity == VerbosityImportant
 				if _, err := tx.Exec(ctx, `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
-                SELECT @link,@event,@type,@activity,@detail,@mode
-                WHERE NOT (@once::boolean AND EXISTS (SELECT 1 FROM chat_post_item prior WHERE prior.link_id=@link AND prior.activity_id=@activity AND prior.withdrawn_at IS NULL))
-                ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail, "once": once}); err != nil {
+                VALUES(@link,@event,@type,@activity,@detail,@mode) ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail}); err != nil {
 					return err
 				}
 			}
@@ -195,6 +190,9 @@ func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]It
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Item, error) {
 		var it Item
 		err := row.Scan(&it.ID, &it.EventType, &it.ActivityID, &it.Detail, &it.CreatedAt, &it.MessageDetail)
+		if holds, ok := it.Detail[holdsKey].(float64); ok {
+			it.Holds = int(holds)
+		}
 		return it, err
 	})
 }
@@ -234,8 +232,8 @@ func (s *Store) Withdraw(ctx context.Context, activityID ids.UUID) error {
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `UPDATE chat_post_item SET withdrawn_at = now()
-			WHERE activity_id = $1 AND withdrawn_at IS NULL RETURNING link_id`, activityID)
+		rows, err := tx.Query(ctx, `UPDATE chat_post_item SET withdrawn_at = now(), detail = `+objectDetail+` - $2::text
+			WHERE activity_id = $1 AND withdrawn_at IS NULL RETURNING link_id`, activityID, judgementKey)
 		if err != nil {
 			return err
 		}

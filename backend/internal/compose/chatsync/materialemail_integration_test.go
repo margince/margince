@@ -43,21 +43,34 @@ const (
 // materialModel is the model boundary of the semantic step. It reads only the
 // email text a request carries, as the real model would.
 type materialModel struct {
-	mu       sync.Mutex
-	requests []model.Request
-	fail     error
+	mu          sync.Mutex
+	requests    []model.Request
+	fail        error
+	beforeReply func()
+	// summary replaces the outcome of a material answer when set.
+	summary string
+	// once answers a material email only the first time it is asked.
+	once bool
 }
 
 func (m *materialModel) Complete(_ context.Context, request model.Request) (model.Response, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.requests = append(m.requests, request)
+	if m.beforeReply != nil {
+		m.beforeReply()
+	}
 	if m.fail != nil {
 		return model.Response{}, m.fail
 	}
 	content := request.Messages[0].Content
-	if strings.Contains(content, "proposal deadline") {
-		return model.Response{Text: `{"relevant":true,"reason":"deadline change","title":"Deadline moved","summary":"The customer asks to move the proposal deadline from 1 March to 14 March; legal review is the reason and no one has accepted yet.","decisions":[],"open_questions":[]}`}, nil
+	if strings.Contains(content, "proposal deadline") && !(m.once && len(m.requests) > 1) {
+		summary := "The customer asks to move the proposal deadline from 1 March to 14 March; legal review is the reason and no one has accepted yet."
+		if m.summary != "" {
+			summary = m.summary
+		}
+		encoded, err := json.Marshal(map[string]any{"relevant": true, "reason": "deadline change", "title": "Deadline moved", "summary": summary, "decisions": []string{}, "open_questions": []string{}})
+		return model.Response{Text: string(encoded)}, err
 	}
 	return model.Response{Text: `{"relevant":false,"reason":"logistics","title":"","summary":"","decisions":[],"open_questions":[]}`}, nil
 }
@@ -193,7 +206,16 @@ func (r *materialRig) serve(t *testing.T) func(http.ResponseWriter, *http.Reques
 
 func (r *materialRig) flush(t *testing.T) error {
 	t.Helper()
-	return r.e.flusher.Flush(principal.WithCorrelationID(context.Background(), ids.NewV7()), r.e.link)
+	err := r.e.flusher.Flush(principal.WithCorrelationID(context.Background(), ids.NewV7()), r.e.link)
+	var reasons []string
+	rows, qerr := r.e.owner.Query(context.Background(), `SELECT coalesce(last_error,'') FROM chat_post_item WHERE link_id=$1 AND last_error IS NOT NULL`, r.e.link)
+	if qerr == nil {
+		reasons, _ = pgx.CollectRows(rows, pgx.RowTo[string])
+	}
+	if len(reasons) > 0 {
+		t.Logf("held items: %v", reasons)
+	}
+	return err
 }
 
 func (r *materialRig) updatesAndCard() []string {
@@ -518,4 +540,152 @@ func previewDelivery(t *testing.T, e *flushEnv, lane *materialModel, server *htt
 		t.Fatal(err)
 	}
 	return preview
+}
+
+func TestImportantChangesConsumesAnEmailMovedToAnotherRecord(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	other := r.e.seedDeal(t, "Other deal", nil)
+	moved := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, moved)
+	r.e.exec(t, `UPDATE activity_link SET deal_id=$2 WHERE activity_id=$1`, moved, other)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 0 || r.lane.count() != 0 {
+		t.Fatalf("an email moved to another deal reached the first channel or the model: %q requests=%d", got, r.lane.count())
+	}
+	if total, consumed, _ := r.itemStates(t, moved); total != 1 || consumed != 1 {
+		t.Fatalf("the moved email was not consumed: %d %d", total, consumed)
+	}
+}
+
+func TestImportantChangesPostsNothingWhenTheEmailNarrowsAfterTheJudgement(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	r.lane.beforeReply = func() { r.e.exec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, email) }
+	if err := r.flush(t); err == nil {
+		t.Fatal("a source narrowed after the judgement was not noticed")
+	}
+	r.lane.beforeReply = nil
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 0 {
+		t.Fatalf("a narrowed email posted: %q", got)
+	}
+}
+
+func TestImportantChangesRefusesAnOutcomeThatCarriesEmailText(t *testing.T) {
+	for name, summary := range map[string]string{
+		"address": "The proposal deadline moves to 14 March; write to carla@acme.example.",
+		"phone":   "The proposal deadline moves to 14 March; call +49 30 1234567.",
+		"link":    "The proposal deadline moves to 14 March, see https://evil.example/x.",
+		"copy":    "We need the proposal deadline moved from 1 March to 14 March, because our legal review will not finish earlier.",
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+			r.lane.summary = summary
+			email := r.email(t, "Re: Proposal", deadlineAsk)
+			r.captured(t, email)
+			if err := r.flush(t); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.updatesPosted(); len(got) != 0 {
+				t.Fatalf("an outcome with email text posted: %q", got)
+			}
+			if total, consumed, _ := r.itemStates(t, email); total != 1 || consumed != 1 {
+				t.Fatalf("the rejected outcome was not consumed: %d %d", total, consumed)
+			}
+		})
+	}
+}
+
+func TestImportantChangesNeverPostsTheSubject(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	email := r.email(t, "Re: call +49 30 1234567 at Hauptstrasse 5, Berlin", deadlineAsk)
+	r.captured(t, email)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	got := r.updatesPosted()
+	if len(got) != 1 || strings.Contains(got[0], "1234567") || strings.Contains(got[0], "Hauptstrasse") || !strings.Contains(got[0], "Email update: ") {
+		t.Fatalf("the subject reached the post: %q", got)
+	}
+}
+
+func TestImportantChangesKeepsThePreviewJudgementAtDelivery(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	r.lane.once = true
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	preview := previewDelivery(t, r.e, r.lane, r.server)
+	if preview.PendingUpdates != 1 {
+		t.Fatalf("preview: %+v", preview)
+	}
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], preview.UpdateText) {
+		t.Fatalf("delivery did not keep the previewed judgement: %q vs %q", got, preview.UpdateText)
+	}
+	if r.lane.count() != 1 {
+		t.Fatalf("the model was asked again after the preview: %d", r.lane.count())
+	}
+}
+
+func TestImportantChangesJudgesAgainWhenTheSourceChanges(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	r.lane.once = true
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	previewDelivery(t, r.e, r.lane, r.server)
+	r.e.exec(t, `UPDATE activity SET body=replace(body,'14 March','21 March') WHERE id=$1`, email)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if r.lane.count() != 2 || len(r.updatesPosted()) != 0 {
+		t.Fatalf("a changed source kept its old judgement: requests=%d posts=%q", r.lane.count(), r.updatesPosted())
+	}
+}
+
+func TestImportantChangesGivesUpOnAnEmailItCannotJudge(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	r.e.flusher.Lane = nil
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	r.e.exec(t, `UPDATE chat_post_item SET detail = jsonb_build_object('holds', $2::int) WHERE activity_id=$1`, email, materialAttemptLimit-1)
+	if err := r.flush(t); err != nil {
+		t.Fatalf("giving up must not fail the flush: %v", err)
+	}
+	if total, consumed, waiting := r.itemStates(t, email); total != 1 || consumed != 1 || waiting != 0 {
+		t.Fatalf("the unjudgeable email kept retrying: %d %d %d", total, consumed, waiting)
+	}
+	if got := r.updatesPosted(); len(got) != 0 {
+		t.Fatalf("an unjudged email posted: %q", got)
+	}
+}
+
+func TestImportantChangesRewriteHoldsAnEmailItCannotJudge(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	r.e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	r.e.handle(t, "activity.captured", "activity", r.e.shared, `{"kind":"note"}`)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], "14 March") || !strings.Contains(got[0], "Shared plan") {
+		t.Fatalf("setup: %q", got)
+	}
+	r.e.exec(t, `UPDATE activity SET body=replace(body,'14 March','21 March') WHERE id=$1`, email)
+	r.e.flusher.Lane = nil
+	r.e.exec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, r.e.shared)
+	r.e.handle(t, "activity.updated", "activity", r.e.shared, `{"changed_fields":{"audience":"participants"}}`)
+	if err := r.flush(t); err != nil {
+		t.Fatalf("a rewrite with an unjudgeable email failed: %v", err)
+	}
+	if r.updates < 1 {
+		t.Fatal("the withdrawn note stayed in the posted message")
+	}
 }

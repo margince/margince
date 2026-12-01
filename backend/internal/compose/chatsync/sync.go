@@ -78,7 +78,6 @@ func (s *Sync) HandleEvent(ctx context.Context, env events.Envelope) error {
 			return err
 		}
 		ev.ActivityID = &env.Entity.ID
-		ev.OncePerActivity = shared.kind == emailKind
 		if chatChangedField(env.Payload, "relinked") {
 			ev.Tier = activityTier(shared.kind)
 		}
@@ -164,6 +163,9 @@ type sharedText struct {
 	subject      string
 	body         string
 	sourceSystem string
+	// filed is set only by outboundSource: the activity is filed on the
+	// record of the link it is being posted to.
+	filed bool
 }
 
 // sharedActivity is an activity as a channel may show it, by id.

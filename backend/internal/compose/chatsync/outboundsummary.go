@@ -103,9 +103,6 @@ type outboundLine struct {
 	text   string
 	source sharedText
 	state  outboundLineState
-	// material marks an email judged for Important changes, whatever the
-	// answer: one activity is judged once per batch.
-	material bool
 }
 
 func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, items []chatlinks.Item, budget int) (outboundLines, error) {
@@ -116,19 +113,10 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 	out := outboundLines{audience: audience, sources: map[ids.UUID]sharedText{}}
 	length := 0
 	seenLines := map[string]bool{}
-	decided := map[ids.UUID]bool{}
 	for _, item := range channelTransitions(items) {
-		if item.ActivityID != nil && decided[*item.ActivityID] {
-			// A later event of an activity already judged in this batch.
-			out.carried = append(out.carried, item.ID)
-			continue
-		}
 		line, err := w.nativeLine(ctx, link, record, item, audience, budget)
 		if err != nil {
 			return outboundLines{}, err
-		}
-		if line.material {
-			decided[*item.ActivityID] = true
 		}
 		switch line.state {
 		case lineWithdrawn, lineSkipped:
@@ -164,7 +152,7 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 	var source sharedText
 	if item.ActivityID != nil {
 		var err error
-		source, err = w.outboundSource(ctx, *item.ActivityID, audience)
+		source, err = w.outboundSource(ctx, link, *item.ActivityID, audience)
 		if err != nil {
 			return outboundLine{}, err
 		}
@@ -175,28 +163,16 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 			return outboundLine{state: lineWithdrawn}, nil
 		}
 	}
-	material := postsMaterialEmailsOnly(link, source)
-	shown := item
-	if material {
-		// The outcome is the news, whichever event brought the email here.
-		shown.EventType = eventActivityCaptured
+	if postsMaterialEmailsOnly(link, source) {
+		return w.materialLine(ctx, link, record, item, source, audience, budget)
 	}
-	line := chatItemLine(shown, source)
+	line := chatItemLine(item, source)
 	if item.ActivityID == nil {
 		return outboundLine{text: line, state: lineReady}, nil
 	}
-	var summary string
-	var err error
-	if material {
-		var posts bool
-		if summary, posts, err = w.materialEmailOutcome(ctx, link, record, item, source); err == nil && !posts {
-			return outboundLine{state: lineSkipped, material: true}, nil
-		}
-	} else {
-		summary, err = w.outboundSummary(ctx, link, record, item, source)
-	}
+	summary, err := w.outboundSummary(ctx, link, record, item, source)
 	if err != nil {
-		return outboundLine{state: lineDeferred, material: material}, w.deferSummaryFailure(ctx, link, item.ID, err, budget, material)
+		return outboundLine{state: lineDeferred}, w.deferSummaryFailure(ctx, link, item.ID, err, budget, false)
 	}
 	if summary != "" {
 		if link.Provider != chatlinks.ProviderTeams {
@@ -204,7 +180,7 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 		}
 		line += "\n" + summary
 	}
-	return outboundLine{text: line, source: source, state: lineReady, material: material}, nil
+	return outboundLine{text: line, source: source, state: lineReady}, nil
 }
 
 // deferSummaryFailure holds one item for a retry. A material email is held even
@@ -218,7 +194,7 @@ func (w *Flusher) deferSummaryFailure(ctx context.Context, link chatlinks.Link, 
 	if material && reason == "model_unavailable" {
 		global = false
 	}
-	if material && !global && w.previewOnly {
+	if material && !global && (w.previewOnly || budget <= 0) {
 		return nil
 	}
 	if budget <= 0 || global || w.previewOnly {
@@ -243,7 +219,7 @@ func (w *Flusher) recheckNativeSources(ctx context.Context, chat chatlinks.Chat,
 		return apperrors.ErrConflict
 	}
 	for id, prior := range prepared.sources {
-		live, err := w.outboundSource(ctx, id, current)
+		live, err := w.outboundSource(ctx, link, id, current)
 		if err != nil {
 			return err
 		}
