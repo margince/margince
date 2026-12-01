@@ -78,6 +78,7 @@ func (s *Sync) HandleEvent(ctx context.Context, env events.Envelope) error {
 			return err
 		}
 		ev.ActivityID = &env.Entity.ID
+		ev.OncePerActivity = shared.kind == emailKind
 		if chatChangedField(env.Payload, "relinked") {
 			ev.Tier = activityTier(shared.kind)
 		}
@@ -247,7 +248,7 @@ func chatTier(env events.Envelope) (string, map[string]any, bool) {
 			return chatlinks.TierImportant, map[string]any{detailFields: fields}, true
 		}
 		return chatlinks.TierEverything, map[string]any{detailFields: fields}, true
-	case "activity.captured":
+	case eventActivityCaptured:
 		var captured crmcontracts.PublicEventActivityCaptured
 		if err := json.Unmarshal(env.Payload, &captured); err != nil {
 			return "", nil, false
@@ -273,6 +274,7 @@ func chatTier(env events.Envelope) (string, map[string]any, bool) {
 
 // The event types and changed fields the tiers and the lines both name.
 const (
+	eventActivityCaptured    = "activity.captured"
 	eventDealStageChanged    = "deal.stage_changed"
 	eventProjectPhaseChanged = "project.phase_changed"
 	eventDealUpdated         = "deal.updated"
@@ -327,7 +329,11 @@ var chatImportantFields = map[string][]string{
 }
 
 // chatImportantKinds are the activity kinds the important level posts.
-var chatImportantKinds = map[string]bool{"note": true, "meeting": true, "email": true}
+var chatImportantKinds = map[string]bool{"note": true, "meeting": true, emailKind: true}
+
+// emailKind is the activity kind whose updates Important changes judges by
+// what the sender newly wrote, in materialemail.go.
+const emailKind = "email"
 
 // chatDetail keeps the one fact a milestone line names.
 func chatDetail(env events.Envelope) map[string]any {

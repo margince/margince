@@ -50,6 +50,10 @@ type Event struct {
 	Deals      []ids.UUID
 	Projects   []ids.UUID
 	Companies  []ids.UUID
+	// OncePerActivity keeps one live item of this activity per link that posts
+	// Important changes. A later event about the same email, such as its
+	// completion, then cannot post or revive an outcome already judged.
+	OncePerActivity bool
 }
 
 // Item is one pending or posted event of a link.
@@ -81,8 +85,11 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 		}
 		for _, link := range links {
 			if !link.PostDisabled && admits(link.Verbosity, ev.Tier) {
+				once := ev.OncePerActivity && link.Verbosity == VerbosityImportant
 				if _, err := tx.Exec(ctx, `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
-                VALUES(@link,@event,@type,@activity,@detail,@mode) ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail}); err != nil {
+                SELECT @link,@event,@type,@activity,@detail,@mode
+                WHERE NOT (@once::boolean AND EXISTS (SELECT 1 FROM chat_post_item prior WHERE prior.link_id=@link AND prior.activity_id=@activity AND prior.withdrawn_at IS NULL))
+                ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail, "once": once}); err != nil {
 					return err
 				}
 			}

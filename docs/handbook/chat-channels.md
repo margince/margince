@@ -44,6 +44,19 @@ and an example of what Margince will post. Choose **Important changes** or
 **Overview card only**. Existing posting preferences stay in effect until you change them.
 A changed link or settings version requires a new review.
 
+**Important changes** shares an email only when the new text the sender wrote matters to the team.
+That means a decision, a change in price or terms, a blocker, a request for the team to act, or a promise.
+The post is a short result with a link to the record. It keeps the dates, conditions and "no" answers.
+A request stays a request until the email says yes.
+
+A new meeting time, a short yes, a repeat of old facts, a signature and quoted old mail stay in History.
+Each email posts at most once, so marking it done adds no second post.
+An email Margince cannot read in full, or cannot judge yet, waits and is tried again. Other posts still go out.
+
+An older Dispact link cannot see who is in the channel, so it shares no email in this mode.
+Notes, meetings, stage changes and the overview card work as before.
+The saved **Everything** level posts what it always posted.
+
 Use **Confirm channel** when an older link needs confirmation. The same channel keeps
 its saved History and posting preferences. Review the audience before automatic posts resume.
 
