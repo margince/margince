@@ -184,9 +184,8 @@ func (h Handlers) RenderOffer(w http.ResponseWriter, r *http.Request, id crmcont
 		// own logic inside the transaction, so the transaction rolled back
 		// and pdf_asset_ref still names whatever it named before. Keying this
 		// on version_skew alone covered one refusal and orphaned an object on
-		// the others: an offer archived under the request answers archived,
-		// and the deal's write authority lapsing between the two calls
-		// answers denied.
+		// the others. An offer archived under the request answers archived.
+		// The deal's write authority lapsing between the calls answers denied.
 		//
 		// Anything else is NOT known to have rolled back — a commit whose
 		// acknowledgement is lost returns an error with the row committed —

@@ -18,7 +18,7 @@ import (
 // lockThenEnsureArchivable locks the record before it reads who may archive
 // it. So an owner change that commits meanwhile is read rather than raced, and
 // the archive runs on the authority the row holds when written. It answers
-// true for a record archived already, which a second archive leaves alone; a
+// true for a record archived already, which a second archive leaves alone. A
 // retry that waited on the lock reads the first archive's commit.
 func lockThenEnsureArchivable(ctx context.Context, tx pgx.Tx, table string, rule auth.ArchiveRule, id ids.UUID) (bool, error) {
 	if err := lockArchivedRow(ctx, tx, table, id); err != nil {

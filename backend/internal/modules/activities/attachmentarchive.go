@@ -34,10 +34,10 @@ func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 		if err != nil {
 			return err
 		}
-		// Taken by name before the archived check, the same lock the metadata
-		// edit beside this one takes (documents.go). Two archives of one file
-		// then serialise: the second waits for the first to commit and reads it
-		// as archived, so it writes, audits and emits nothing. Two envelopes
+		// The same lock the metadata edit beside this one takes (documents.go),
+		// taken before the archived check. Two archives of one file serialise.
+		// The second waits for the first to commit and reads it as archived, so
+		// it writes, audits and emits nothing. Two envelopes
 		// would carry different event ids, so consumer dedupe would not
 		// collapse them.
 		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {

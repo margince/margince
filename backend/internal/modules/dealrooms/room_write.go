@@ -466,15 +466,6 @@ func changedFields(p *storekit.Patch) []string {
 	return out
 }
 
-// refuseArchivedRoom answers ErrArchived for an archived room the caller can
-// read, and ErrNotFound for one the caller cannot.
-func refuseArchivedRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) error {
-	if _, err := readRoom(ctx, tx, id); err != nil {
-		return err
-	}
-	return auth.RefuseArchived(ctx, tx, roomObject, id.UUID)
-}
-
 // ensureDealWritable holds the rule that authority over a room follows
 // authority over its deal: reading the room proved the deal is visible, and a
 // mutation additionally needs write authority on it.

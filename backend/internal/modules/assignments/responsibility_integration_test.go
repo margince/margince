@@ -163,7 +163,7 @@ func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
 }
 
 // TestOneColleagueHoldsARoleOncePerCompany holds live uniqueness and the end of
-// a responsibility: the same staffing twice is a conflict, an ended one leaves
+// a responsibility. The same staffing twice is a conflict. An ended one leaves
 // the list, and ending it again is a no-op that keeps the first end.
 // Each staffing, handover and end commits its row, audit and event together.
 func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {

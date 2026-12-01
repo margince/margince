@@ -239,16 +239,11 @@ func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string
 	if !acceptsEntityType(entityType) {
 		return taggableRow{}, &BadInputError{Field: entityTypeField, Reason: "must be " + memberEntityVocabulary}
 	}
-	// UPDATE on the target, not merely read. A tag is part of the record: it
-	// steers who sees it in a filter and what an automation does with it, so
-	// writing one onto a record a caller may only READ would let them change
-	// a record they cannot edit. This is the OBJECT grant only; the ROW gate
-	// is applyTagTx's EnsureWritableLive. It answers not-found for a record
-	// that does not exist or that the caller cannot see, and ErrArchived for
-	// an archived record the caller can see. No owner predicate narrows a
-	// seated actor's read of a taggable table (tableclass.go), but capture
-	// privacy and the buyer bound still can, and both answer not-found rather
-	// than a refusal that would confirm the row.
+	// UPDATE on the target, not merely read. A tag steers filters and
+	// automations, so a caller who may only read a record must not change it
+	// with one. This is the object grant. The row gate is applyTagTx's
+	// EnsureWritableLive: not-found for a record the caller cannot see, and
+	// ErrArchived for an archived record the caller can see.
 	if err := auth.Require(ctx, entityType, principal.ActionUpdate); err != nil {
 		return taggableRow{}, err
 	}
@@ -306,11 +301,10 @@ func applyTagWithRemovalPolicyTx(ctx context.Context, tx pgx.Tx, tagID ids.TagID
 		if err != nil {
 			return err
 		}
-		// Tagging a record CHANGES it: a caller whose only authority over the
-		// row is READ must not be able to re-file it. EnsureWritableLive keeps
-		// the existence-hiding EnsureLinkTarget gave: a record that does not
-		// exist or that the caller cannot see answers not-found, and an
-		// archived record the caller can see answers ErrArchived.
+		// Tagging a record changes it, so a caller who may only read the row
+		// must not re-file it. EnsureWritableLive keeps the existence-hiding
+		// EnsureLinkTarget gave. A record the caller cannot see answers
+		// not-found. An archived record the caller can see answers ErrArchived.
 		if err := holdTagTarget(ctx, tx, entityType, entityID); err != nil {
 			return err
 		}

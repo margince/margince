@@ -238,3 +238,12 @@ func archiveRoomTx(ctx context.Context, tx pgx.Tx, room crmcontracts.DealRoom, i
 	}
 	return nil
 }
+
+// refuseArchivedRoom answers ErrArchived for an archived room the caller can
+// read, and ErrNotFound for one the caller cannot.
+func refuseArchivedRoom(ctx context.Context, tx pgx.Tx, id ids.DealRoomID) error {
+	if _, err := readRoom(ctx, tx, id); err != nil {
+		return err
+	}
+	return auth.RefuseArchived(ctx, tx, roomObject, id.UUID)
+}
