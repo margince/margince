@@ -44,12 +44,23 @@ describe("useLineClamped", () => {
   it("measures again once the web fonts have loaded", () => {
     const scroll = { value: 40 };
     boxHeights(scroll, 40);
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     render(<Note />);
     expect(screen.getByTestId("note")).not.toHaveAttribute("data-clipped");
     scroll.value = 60;
     act(land);
     expect(screen.getByTestId("note")).toHaveAttribute("data-clipped");
+  });
+
+  it("measures nothing once unmounted and a font lands", () => {
+    const { land } = stubFontSet();
+    const { unmount } = render(<Note />);
+    unmount();
+    const scrollRead = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get");
+
+    land();
+
+    expect(scrollRead).not.toHaveBeenCalled();
   });
 
   it("measures again when the box is resized", () => {

@@ -188,7 +188,7 @@ describe("a header's floor", () => {
   });
 
   it("widens a column to a header word a late font draws wider", async () => {
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     let perCharacter = PER_CHARACTER;
     laidOutHeaders(() => perCharacter);
     const word = "Partnerunternehmen";
@@ -208,7 +208,7 @@ describe("a header's floor", () => {
   });
 
   it("reads no header once the table is gone and a font lands", async () => {
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     let reads = 0;
     laidOutHeaders(() => {
       reads += 1;

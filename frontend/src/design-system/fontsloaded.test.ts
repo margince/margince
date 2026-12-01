@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("onFontsLoaded", () => {
   it("calls back each time a face lands", () => {
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     const loaded = vi.fn();
     onFontsLoaded(loaded);
 
@@ -23,7 +23,7 @@ describe("onFontsLoaded", () => {
   });
 
   it("calls back no more once stopped", () => {
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     const loaded = vi.fn();
     const stop = onFontsLoaded(loaded);
 

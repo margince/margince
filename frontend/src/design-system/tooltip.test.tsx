@@ -195,7 +195,7 @@ describe("a string its row can already show in full", () => {
       () => scroll.value,
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(220);
-    const land = stubFontSet();
+    const { land } = stubFontSet();
     render(<Row text="Sontana" />);
     expect(screen.getByText("Sontana")).not.toHaveAttribute("tabindex");
 
@@ -203,6 +203,19 @@ describe("a string its row can already show in full", () => {
     act(land);
 
     expect(screen.getByText("Sontana")).toHaveAttribute("tabindex", "0");
+  });
+
+  // Unmounted, the anchor is null and a stray measure reads nothing, so the
+  // font set's listeners are what show a subscription left behind.
+  it("stops hearing the web fonts once unmounted", () => {
+    stubWidths({ scroll: 220, client: 220 });
+    const { listening } = stubFontSet();
+    const { unmount } = render(<Row text="Sontana" />);
+    expect(listening()).toBeGreaterThan(0);
+
+    unmount();
+
+    expect(listening()).toBe(0);
   });
 
   it("takes no tab stop, so a page of short names adds none", () => {
