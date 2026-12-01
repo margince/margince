@@ -65,6 +65,8 @@ func TestEnglishTextHoldsTheMechanicalRules(t *testing.T) {
 		{"Pick a colour", ruleEnSpelling},
 		{"Meeting cancelled", ruleEnSpelling},
 		{"Pick a color", ""},
+		{"Optimise the forecast", ruleEnSpelling},
+		{"An optimistic forecast", ""},
 		{"Sales & marketing", ruleEnAmpersand},
 		{"Open “R&D” in the other product", ""},
 		{"Moved %[1]s to {us}", ""},
