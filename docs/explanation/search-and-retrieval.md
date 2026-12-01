@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/search backend/internal/compose/embeddriftsweep.go backend/internal/compose/embedreindextransport.go backend/internal/compose/jobs_embedreindex.go backend/internal/compose/embedreadyz.go backend/internal/shared/ports/retrieval backend/internal/shared/kernel/mailquote/owntext.go -->
+<!-- describes: backend/internal/modules/search backend/internal/compose/embeddriftsweep.go backend/internal/compose/embedreindextransport.go backend/internal/compose/jobs_embedreindex.go backend/internal/compose/embedreadyz.go backend/internal/shared/ports/retrieval backend/internal/shared/kernel/mailquote/owntext.go backend/internal/shared/kernel/mailquote/replyheader.go backend/internal/shared/kernel/mailquote/quotedheader.go backend/internal/modules/activities/ownendreread.go -->
 # Search & retrieval: two arms, one row scope, two kinds of stale data
 
 Search is how a typed query becomes a ranked list of records. Behind one more seam, it is also how
@@ -94,8 +94,11 @@ comes from is in [ai-runtime.md](ai-runtime.md); who may see a row is in
   a reply written between the quoted lines keeps every line. When the subject starts with a forward
   prefix (`Fwd:`, `FW:`, `WG:`), the first header block opens the forwarded mail, which stays in the
   text. Outlook writes a forward and a reply with the same block, so only the subject tells them apart.
-- **A header block reads in three languages.** Its labels are English, German or Vietnamese (`Từ:`
-  with `Đã gửi:` or `Ngày:`). A mail stored before this rule is found through its quoted text until the data task
+- **A header block reads in three languages.** Its labels are English, German or Vietnamese, as
+  [`replyheader.go`](../../backend/internal/shared/kernel/mailquote/replyheader.go) and
+  [`quotedheader.go`](../../backend/internal/shared/kernel/mailquote/quotedheader.go) list them. A
+  sender line opens a block only with a sent-date line in the next few lines, so a line of prose that
+  starts with `Từ:` or `Von:` stays text. A mail stored before this rule is found through its quoted text until the data task
   `core/1795596207_mail_search_text` has passed it. A mail stored before the Vietnamese labels keeps
   its earlier end until the data task `core/1796046571_vietnamese_mail_headers` has passed it.
 - **A mail is one hit.** A mail that several mailboxes captured is one activity hit, the reader's
