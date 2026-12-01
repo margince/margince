@@ -278,7 +278,7 @@ func (s *Store) Invitation(ctx context.Context, id ids.UUID) (crmcontracts.Meeti
 
 func invitationSource(ctx context.Context) string {
 	actor, _ := principal.Actor(ctx)
-	if actor.ID == "system:public_booking" {
+	if actor.ID == publicBookingActor {
 		return publicBookingSource
 	}
 	return sourceManual

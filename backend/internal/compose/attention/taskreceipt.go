@@ -41,6 +41,13 @@ func TaskReceiptReason(ctx context.Context, changed activities.TaskCompletion) s
 		return chatReason(changed, locale)
 	}
 	booking := changed.Evidence == activities.EvidenceBooking
+	if changed.Evidence == activities.EvidenceMeeting {
+		contact := changed.Contact
+		if contact == "" {
+			contact = systemtext.Copy(systemtext.TaskClosedContactKey(false), locale)
+		}
+		return fmt.Sprintf(systemtext.Copy(systemtext.TaskMeetingKey, locale), contact)
+	}
 	contact := changed.Contact
 	if contact == "" {
 		contact = systemtext.Copy(systemtext.TaskClosedContactKey(booking), locale)
