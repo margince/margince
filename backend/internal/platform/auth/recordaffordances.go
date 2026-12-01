@@ -65,8 +65,9 @@ func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archi
 	}
 	named := pageRowIDs(rows, id)
 	authority, archived := map[ids.UUID]bool{}, map[ids.UUID]bool{}
+	standing := map[ids.UUID]bool{}
 	if canUpdate || canArchive {
-		if authority, err = rowWriteSubset(ctx, tx, p, table, named); err != nil {
+		if standing, authority, err = rowWriteSubsets(ctx, tx, p, table, named); err != nil {
 			return nil, err
 		}
 		// Read fresh: a previously selected ArchivedAt may predate a concurrent archive.
@@ -88,7 +89,7 @@ func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archi
 	}
 	archivable := map[ids.UUID]bool{}
 	if canArchive {
-		live := maps.Clone(authority)
+		live := maps.Clone(standing)
 		excludeArchived(live, archived)
 		if archivable, err = archivableFromLive(ctx, tx, archive.rule, live, canDelete); err != nil {
 			return nil, err

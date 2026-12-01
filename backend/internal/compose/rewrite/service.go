@@ -62,6 +62,8 @@ type Service struct {
 	admit Admit
 	voice draftvoice.Reader
 	now   func() time.Time
+	// zone is the installation's own, in which Add a deadline counts its days.
+	zone func(context.Context) (*time.Location, error)
 }
 
 // NewService binds the rewrite to the rewrite lane, nil for none, and to
@@ -75,6 +77,26 @@ func NewService(lane ai.Completer, admit Admit) *Service {
 func (s *Service) WithVoice(reader draftvoice.Reader) *Service {
 	s.voice = reader
 	return s
+}
+
+// WithZone binds the lookup of the installation's time zone, so "today" is the
+// day on the installation's calendar and not the server's.
+func (s *Service) WithZone(zone func(context.Context) (*time.Location, error)) *Service {
+	next := *s
+	next.zone = zone
+	return &next
+}
+
+// today is the instant Add a deadline counts from, in the installation's zone.
+func (s *Service) today(ctx context.Context) (time.Time, error) {
+	if s.zone == nil {
+		return s.now(), nil
+	}
+	loc, err := s.zone(ctx)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return s.now().In(loc), nil
 }
 
 // WithClock fixes the date Add a deadline counts from.
@@ -102,7 +124,9 @@ func (s *Service) Rewrite(ctx context.Context, ask Ask) (Result, error) {
 	}
 	in := InputFor(ask)
 	if in.Verb == VerbDeadline {
-		in.Today = s.now()
+		if in.Today, err = s.today(ctx); err != nil {
+			return Result{}, err
+		}
 	}
 	if in.Subject == "" && in.Body == "" {
 		return Result{}, ErrNothingToRewrite

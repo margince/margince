@@ -342,6 +342,9 @@ func (s *Store) logActivityAndReadTranscript(
 		if err := s.askLeadsToQualifyTx(ctx, tx, out); err != nil {
 			return out, created, err
 		}
+		if err := s.passTaskWork(ctx, tx, out); err != nil {
+			return out, created, err
+		}
 	}
 	if in.recordsMeeting != nil && created && in.recordedMeetingWritable && owesOutcome(recorded) {
 		marked, err := markRecordedMeetingHeld(ctx, tx, recorded, out, in)

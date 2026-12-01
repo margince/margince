@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
@@ -153,7 +154,7 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 		return append(none, []int{0}, []int{answers - 1}, []int{0, answers - 1})
 	case VerbDeadline:
-		if _, named := stateddeadline.In(source, stateddeadline.Day{}); named {
+		if answerStillDue(in.Today, source) {
 			return none
 		}
 		for at := range answers {
@@ -161,6 +162,18 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 	}
 	return none
+}
+
+// answerStillDue reports a draft that already asks for an answer by a day that
+// has not passed. Only a day after a deadline word counts, so a meeting date
+// or a past deadline leaves room for the added sentence.
+func answerStillDue(today time.Time, source string) bool {
+	sent := stateddeadline.Day{}
+	if !today.IsZero() {
+		sent = stateddeadline.SentDay(today, today.Location())
+	}
+	due, named := stateddeadline.In(source, sent)
+	return named && (today.IsZero() || due.String() >= sent.String())
 }
 
 func without(sentences []string, removed []int) []string {

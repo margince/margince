@@ -126,10 +126,11 @@ func sameFacts(lang textlang.Lang, a, b string) bool {
 }
 
 // firstUnclaimed lines the sentences up by position and returns the first
-// source sentence its answer sentence does not claim.
+// source sentence its answer sentence does not keep the meaning of.
 func firstUnclaimed(lang textlang.Lang, source, answer []string) (string, bool) {
+	sourceText, answerText := strings.Join(source, "\n"), strings.Join(answer, "\n")
 	for at, sentence := range source {
-		if !claims(lang, answer[at], sentence) {
+		if !keepsMeaning(lang, answer[at], sentence, answerText, sourceText) {
 			return sentence, false
 		}
 	}

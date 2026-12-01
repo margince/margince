@@ -75,3 +75,27 @@ func TestThisWeekEndsOnTheSendersLastWorkingDay(t *testing.T) {
 		t.Fatalf("a six-day week ends %s, %v; want 2026-10-24", got, ok)
 	}
 }
+
+func TestTodayAndTomorrowAfterADeadlineWordCountFromTheSentDay(t *testing.T) {
+	for text, want := range map[string]string{
+		"Please answer by today.":       "2026-10-22",
+		"Please answer by tomorrow.":    "2026-10-23",
+		"Bitte antworten Sie bis heute": "2026-10-22",
+		"Bitte bis morgen antworten":    "2026-10-23",
+		"Hạn hôm nay":                   "2026-10-22",
+		"Hạn ngày mai":                  "2026-10-23",
+	} {
+		got, ok := In(text, sentThursday)
+		if !ok || got.String() != want {
+			t.Errorf("In(%q) = %s, %v; want %s", text, got, ok, want)
+		}
+	}
+	for _, text := range []string{"We spoke today.", "Let us talk tomorrow.", "Morgen sehen wir uns."} {
+		if got, ok := In(text, sentThursday); ok {
+			t.Errorf("In(%q) = %s; want no deadline without a deadline word", text, got)
+		}
+	}
+	if got, ok := In("Please answer by today.", Day{}); ok {
+		t.Errorf("a relative day with no sent day gave %s", got)
+	}
+}
