@@ -57,7 +57,7 @@ func (s *Store) SetItemJudgement(ctx context.Context, link, item ids.UUID, judge
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET detail = `+objectDetail+` || jsonb_build_object(@key::text, @judgement::jsonb)
-			WHERE id=@id AND link_id=@link AND posted_at IS NULL AND withdrawn_at IS NULL`, pgx.StrictNamedArgs{"key": judgementKey, "judgement": judgement, "id": item, linkKey: link})
+			WHERE id=@id AND link_id=@link AND posted_at IS NULL AND withdrawn_at IS NULL`, pgx.StrictNamedArgs{keyKey: judgementKey, "judgement": judgement, "id": item, linkKey: link})
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}

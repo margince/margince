@@ -64,7 +64,7 @@ func (m *materialModel) Complete(_ context.Context, request model.Request) (mode
 		return model.Response{}, m.fail
 	}
 	content := request.Messages[0].Content
-	if strings.Contains(content, "proposal deadline") && !(m.once && len(m.requests) > 1) {
+	if strings.Contains(content, "proposal deadline") && (!m.once || len(m.requests) <= 1) {
 		summary := "The customer asks to move the proposal deadline from 1 March to 14 March; legal review is the reason and no one has accepted yet."
 		if m.summary != "" {
 			summary = m.summary

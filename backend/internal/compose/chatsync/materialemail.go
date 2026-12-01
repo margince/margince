@@ -146,7 +146,7 @@ func digitCount(text string) int {
 func copiesRun(outcome, source string, n int) bool {
 	words := func(text string) []string {
 		return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
-			return !(r >= '0' && r <= '9' || r >= 'a' && r <= 'z' || r > 127)
+			return (r < '0' || r > '9') && (r < 'a' || r > 'z') && r <= 127
 		})
 	}
 	out, from := words(outcome), " "+strings.Join(words(source), " ")+" "
