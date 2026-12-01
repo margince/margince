@@ -173,7 +173,9 @@ func Parse(raw string) (Reply, error) {
 // changed the language the text was written in.
 func Check(in Input, reply Reply) error {
 	// The fact and greeting readers take composed text; a pasted body may not be.
-	added, err := checkAddedLines(in, norm.NFC.String(in.Body), norm.NFC.String(reply.Body))
+	// The length check counts the same composed text, so added lines discount alike.
+	source, answer := norm.NFC.String(in.Body), norm.NFC.String(reply.Body)
+	added, err := checkAddedLines(in, source, answer)
 	if err != nil {
 		return fmt.Errorf("the body changed: %w", err)
 	}
@@ -181,7 +183,8 @@ func Check(in Input, reply Reply) error {
 		name, source, rewritten string
 		added                   readerrendering.Added
 	}{
-		{"subject", in.Subject, reply.Subject, readerrendering.Added{}}, {"body", in.Body, reply.Body, added},
+		{"subject", norm.NFC.String(in.Subject), norm.NFC.String(reply.Subject), readerrendering.Added{}},
+		{"body", source, answer, added},
 	} {
 		if err := readerrendering.CheckSectionAdding(section.source, section.rewritten, section.added); err != nil {
 			return fmt.Errorf("the %s changed: %w", section.name, err)
