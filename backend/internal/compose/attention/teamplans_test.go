@@ -128,6 +128,9 @@ func TestATeammateThePlanStoreRefusedIsReportedUnread(t *testing.T) {
 	if missing != nil {
 		t.Fatalf("a read that worked named the source %+v", missing)
 	}
+	if scoped.planCoverage == nil || len(scoped.planCoverage.Members) != len(theTeam) {
+		t.Fatalf("coverage must name every teammate: %+v", scoped.planCoverage)
+	}
 	for _, member := range scoped.planCoverage.Members {
 		if member.Read != (member.UserId == openapi_types.UUID(theReader)) {
 			t.Errorf("%s: read=%v, but only the reader's own plan was read", member.DisplayName, member.Read)
