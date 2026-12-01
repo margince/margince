@@ -11622,6 +11622,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/{id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn capture off or on for a connected business messaging account.
+         * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+         *     Keeps the account credentials, reader access and filed history. Turning capture
+         *     on resumes with new messages.
+         */
+        patch: operations["updateBusinessChatCapture"];
+        trace?: never;
+    };
     "/channel-connections/{id}/retry": {
         parameters: {
             query?: never;
@@ -34821,8 +34846,13 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        UpdateBusinessChatCaptureRequest: {
+            enabled: boolean;
+        };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -34907,6 +34937,8 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
             readonly canAskColleagues?: boolean | null;
             /**
@@ -34998,6 +35030,8 @@ export interface components {
         };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -87831,6 +87865,44 @@ export interface operations {
                 };
             };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateBusinessChatCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessChatCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Capture setting saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
             503: {
                 headers: {
                     [name: string]: unknown;

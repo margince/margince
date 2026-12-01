@@ -13790,6 +13790,11 @@ export const en = {
     "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
+  "connectors.business.capture": "Capture messages",
+  "connectors.business.captureOff": "Off",
+  "connectors.business.captureOffReason":
+    "While capture is off, new messages stay in the messaging app. History stays available.",
+  "connectors.business.disconnected": "Disconnected",
   "connectors.business.attention": "Needs attention",
   "connectors.business.permissionHelp":
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
@@ -13867,7 +13872,6 @@ export const en = {
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusOff": "Switched off in Telegram",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
   "connectors.tgbiz.offReason":

@@ -13513,6 +13513,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập thông tin xác thực mới cho cùng tài khoản. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
+  "connectors.business.capture": "Ghi nhận tin nhắn",
+  "connectors.business.captureOff": "Tắt",
+  "connectors.business.captureOffReason":
+    "Khi tắt ghi nhận, tin nhắn mới chỉ nằm trong ứng dụng nhắn tin. Lịch sử vẫn khả dụng.",
+  "connectors.business.disconnected": "Đã ngắt kết nối",
   "connectors.business.attention": "Cần xử lý",
   "connectors.business.permissionHelp":
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
@@ -13590,7 +13595,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
-  "connectors.tgbiz.statusOff": "Đã tắt trong Telegram",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
   "connectors.tgbiz.offReason":

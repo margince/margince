@@ -298,8 +298,8 @@ func fileReplyWorkMessage(t *testing.T, r replyWorkEnv, sink *capture.Sink, prov
 		actor.ID = "connector:" + provider
 		ctx = principal.WithActor(ctx, actor)
 	}
-	live, err := capture.FileThroughLiveChatLink(ctx, r.e.Pool, id.String(), ids.Nil, func(link connector.ChatLink) error {
-		binding, msg, err := mappedReplyWorkMessage(provider, link, n, at, outbound)
+	live, err := capture.FileThroughLiveChatLink(ctx, r.e.Pool, id.String(), ids.Nil, func(_ pgx.Tx, link capture.LiveChatLink) error {
+		binding, msg, err := mappedReplyWorkMessage(provider, link.ChatLink, n, at, outbound)
 		if err != nil {
 			return err
 		}

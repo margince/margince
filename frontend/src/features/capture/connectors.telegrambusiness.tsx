@@ -21,6 +21,7 @@ import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { BusinessCaptureSwitch } from "./connectors.businesscapture";
 import {
   businessAccountProgress,
   businessAccountState,
@@ -152,7 +153,15 @@ function BusinessRow({
             </OverflowMenu>
           )
         }
-      />
+      >
+        {connection.status === "connected" && (
+          <BusinessCaptureSwitch
+            id={connection.id}
+            enabled={connection.captureEnabled !== false}
+            queryKey={LIST_KEY}
+          />
+        )}
+      </ProviderRow>
     </div>
   );
 }
@@ -250,6 +259,7 @@ export function TelegramBusinessPanel() {
                   onRetry={
                     canApprove &&
                     connection.status === "connected" &&
+                    connection.captureEnabled !== false &&
                     !retry.isPending
                       ? () => retry.mutate(connection.id)
                       : undefined

@@ -13891,6 +13891,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gib neue Zugangsdaten für dasselbe Konto ein. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
+  "connectors.business.capture": "Nachrichten erfassen",
+  "connectors.business.captureOff": "Aus",
+  "connectors.business.captureOffReason":
+    "Solange die Erfassung aus ist, bleiben neue Nachrichten in der Messaging-App. Der Verlauf bleibt verfügbar.",
+  "connectors.business.disconnected": "Getrennt",
   "connectors.business.attention": "Handlung erforderlich",
   "connectors.business.permissionHelp":
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
@@ -13969,7 +13974,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
-  "connectors.tgbiz.statusOff": "In Telegram ausgeschaltet",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":

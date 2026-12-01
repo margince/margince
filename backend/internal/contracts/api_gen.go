@@ -73024,6 +73024,9 @@ type TelegramBusinessConnection struct {
 	// CanAskColleagues Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince.
 	CanAskColleagues *bool `json:"canAskColleagues,omitempty"`
 
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool `json:"captureEnabled,omitempty"`
+
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time          `json:"connectedAt"`
 	Id          openapi_types.UUID `json:"id"`
@@ -73533,6 +73536,11 @@ type UpdateAutonomyRequest struct {
 
 	// Kind The kind to change. A kind that cannot apply automatically answers `404`.
 	Kind string `json:"kind"`
+}
+
+// UpdateBusinessChatCaptureRequest defines model for UpdateBusinessChatCaptureRequest.
+type UpdateBusinessChatCaptureRequest struct {
+	Enabled bool `json:"enabled"`
 }
 
 // UpdateCaptureSettingsRequest A sparse capture-settings patch (admin/ops).
@@ -76857,7 +76865,9 @@ type WeeklyScorecardLeadBlock struct {
 
 // WhatsAppConnection One WhatsApp Business phone number connected to your company. No secret is part of it.
 type WhatsAppConnection struct {
-	ConnectedAt time.Time `json:"connectedAt"`
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool     `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time `json:"connectedAt"`
 
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
@@ -78898,10 +78908,13 @@ type WrittenBy string
 // ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
 type ZaloOAConnection struct {
 	// AppId The Zalo app that serves the Official Account.
-	AppId       string             `json:"appId"`
-	ConnectedAt time.Time          `json:"connectedAt"`
-	DisplayName string             `json:"displayName"`
-	Id          openapi_types.UUID `json:"id"`
+	AppId string `json:"appId"`
+
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool              `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time          `json:"connectedAt"`
+	DisplayName    string             `json:"displayName"`
+	Id             openapi_types.UUID `json:"id"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
@@ -89360,6 +89373,9 @@ type UpdateZaloOAConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessCon
 
 // ReplaceChannelTokenJSONRequestBody defines body for ReplaceChannelToken for application/json ContentType.
 type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
+
+// UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
+type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
 
 // ReceiveDispactChannelEventJSONRequestBody defines body for ReceiveDispactChannelEvent for application/json ContentType.
 type ReceiveDispactChannelEventJSONRequestBody = DispactChannelEvent
@@ -105335,6 +105351,9 @@ type ServerInterface interface {
 	// Replace a channel connection's bot token in place.
 	// (PATCH /channel-connections/{id})
 	ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id)
+	// Turn capture off or on for a connected business messaging account.
+	// (PATCH /channel-connections/{id}/capture)
+	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
 	// Retry failed chat events whose originals are still retained.
 	// (POST /channel-connections/{id}/retry)
 	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
@@ -109853,6 +109872,12 @@ func (_ Unimplemented) DisconnectChannel(w http.ResponseWriter, r *http.Request,
 // Replace a channel connection's bot token in place.
 // (PATCH /channel-connections/{id})
 func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Turn capture off or on for a connected business messaging account.
+// (PATCH /channel-connections/{id}/capture)
+func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -128410,6 +128435,38 @@ func (siw *ServerInterfaceWrapper) ReplaceChannelToken(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReplaceChannelToken(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateBusinessChatCapture operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateBusinessChatCapture(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169450,6 +169507,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}", wrapper.ReplaceChannelToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)

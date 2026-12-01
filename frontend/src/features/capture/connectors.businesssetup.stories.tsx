@@ -44,6 +44,7 @@ export const SavedAccount: Story = {
         id: "demo",
         name: "Customer desk",
         status: "connected",
+        captureEnabled: true,
         webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
       }}
       onClose={() => undefined}

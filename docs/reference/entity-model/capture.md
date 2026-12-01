@@ -879,7 +879,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-21 columns · primary key `(id)` · referenced by 4 foreign keys
+23 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -888,6 +888,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `address` | `text` |  | The web address of a self-hosted provider's install (Dispact). |
 | `approved_at` | `timestamp with time zone` |  |  |
 | `business_can_reply` | `boolean` |  |  |
+| `capture_enabled` | `boolean`, default `true` | yes |  |
+| `capture_resumed_at` | `timestamp with time zone` |  |  |
 | `channel_id` | `text` | yes |  |
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
@@ -943,7 +945,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## raw_capture
 
-21 columns · primary key `(id)` · referenced by 2 foreign keys
+22 columns · primary key `(id)` · referenced by 2 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -958,6 +960,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ask_next_at` | `timestamp with time zone` |  |  |
 | `ask_sent_at` | `timestamp with time zone` |  |  |
 | `channel_subjects` | `text[]` |  |  |
+| `chat_capture_epoch` | `timestamp with time zone` |  |  |
 | `held_by` | `uuid` |  |  |
 | `held_connection` | `uuid` |  |  |
 | `parts_slim_outcome` | `text` |  | One of `slimmed`, `no_proved_parts`, `unreadable_spelling`, `unrewritable_original`, `nothing_came_out`, `unencodable_result` and 1 more. |

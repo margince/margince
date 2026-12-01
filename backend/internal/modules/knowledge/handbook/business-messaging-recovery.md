@@ -24,7 +24,9 @@ Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
-To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events for another attempt; it cannot fetch a message the provider never sent to it. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
+To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events from the account's current capture period. Turning capture off and back on starts a new period.
+
+Retry cannot fetch a message the provider never sent to Margince. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
 Also called: retry WhatsApp capture, recover a failed Zalo job.
 
 ### Can Margince recover messages missed during an outage?

@@ -2859,6 +2859,8 @@ public.channel_connection.address text gen=- def=-
 public.channel_connection.approved_at timestamp with time zone gen=- def=-
 public.channel_connection.archived_at timestamp with time zone gen=- def=-
 public.channel_connection.business_can_reply boolean gen=- def=-
+public.channel_connection.capture_enabled boolean NOT NULL gen=- def=true
+public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=-
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
@@ -9751,6 +9753,7 @@ public.raw_capture.ask_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.raw_capture.ask_next_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_sent_at timestamp with time zone gen=- def=-
 public.raw_capture.channel_subjects text[] gen=- def=-
+public.raw_capture.chat_capture_epoch timestamp with time zone gen=- def=-
 public.raw_capture.held_by uuid gen=- def=-
 public.raw_capture.held_connection uuid gen=- def=-
 public.raw_capture.id uuid NOT NULL gen=- def=uuidv7()

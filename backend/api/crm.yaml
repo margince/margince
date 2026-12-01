@@ -17942,6 +17942,37 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/capture:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Connectors]
+      operationId: updateBusinessChatCapture
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Turn capture off or on for a connected business messaging account.
+      description: |
+        Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+        Keeps the account credentials, reader access and filed history. Turning capture
+        on resumes with new messages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBusinessChatCaptureRequest' }
+      responses:
+        '204': { description: Capture setting saved. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}/retry:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -50132,11 +50163,19 @@ components:
         version: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    UpdateBusinessChatCaptureRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+
     ZaloOAConnection:
       type: object
       description: One Zalo Official Account connected to your company. No secret is part of it.
-      required: [id, oaId, appId, displayName, status, connectedAt]
+      required: [id, oaId, appId, displayName, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
@@ -50211,8 +50250,9 @@ components:
       description: >-
         One Telegram Business account the owner linked to your company's bot. Nothing from the
         account is stored until an admin approves it.
-      required: [id, accountId, ownerLabel, status, connectedAt]
+      required: [id, accountId, ownerLabel, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         canAskColleagues: { type: [boolean, 'null'], readOnly: true, description: Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent admitted business event. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent successfully processed business event. }
@@ -50279,8 +50319,9 @@ components:
     WhatsAppConnection:
       type: object
       description: One WhatsApp Business phone number connected to your company. No secret is part of it.
-      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt]
+      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
