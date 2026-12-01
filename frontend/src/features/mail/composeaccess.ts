@@ -45,7 +45,7 @@ export function useComposeAccess(
       ),
     enabled: asked && entityType === "lead",
   });
-  const kind =
+  const kind: "contact" | "lead" | null =
     entityType === "contact" || entityType === "lead" ? entityType : null;
   const record = asked ? (contact.data ?? lead.data) : undefined;
   const mayWrite = useCanWriteRecord(kind ?? "contact", record);
