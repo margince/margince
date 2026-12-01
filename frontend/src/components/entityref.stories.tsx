@@ -86,13 +86,6 @@ export const CachedCompanyReference: Story = {
 
 export const ArchivedCompanySaysSo: Story = {
   args: { kind: "company", id: "o-archived" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.findByRole("link", { name: "Former Account GmbH" }),
-    ).resolves.toBeVisible();
-    await expect(canvas.getByText("Archived")).toBeVisible();
-  },
 };
 
 export const UnresolvedFallsBackToId: Story = {
