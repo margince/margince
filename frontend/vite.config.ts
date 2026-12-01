@@ -400,8 +400,9 @@ export default defineConfig({
     // testing the folded header sets its own width.
     environmentOptions: { happyDOM: { width: 1280, height: 900 } },
     // Worker threads rather than child processes. Every test file still gets
-    // its own module graph and its own DOM. The suite has module-level state
-    // that a shared graph breaks (28 failures with `isolate: false`). A
+    // its own module graph and its own test environment. The suite has
+    // module-level state that a shared graph breaks (28 failures with
+    // `isolate: false`). A
     // thread saves the process spawn and the IPC per file: 123s to 108s on the
     // whole suite, same verdict on every test.
     pool: "threads",
