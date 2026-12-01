@@ -104,6 +104,50 @@ func TestTheProvenSenderWalkTestsOnlyEachActivitysOwnLinksWhenLinksLookEmpty(t *
 	assertStepsRunPerCandidate(t, plan, armActivities, provenLinkScan)
 }
 
+// Pages that dead rows from earlier tests' resets and rollbacks leave behind. Planned
+// as empty, contacts and links that span them make a walk of every contact look cheap.
+var armSpreadPages = map[string]int{"contact": 800, "activity_link": 500}
+
+// spreadContactsAndLinks grows each table to its armSpreadPages with rows it rolls
+// back, so the plan does not depend on how much earlier tests left behind.
+func spreadContactsAndLinks(ctx context.Context, t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	spread := map[string]string{
+		"contact": `INSERT INTO contact (id, full_name, source, captured_by)
+		  SELECT gen_random_uuid(), 'Spread', 'manual', 'human:seed' FROM generate_series(1, 5000)`,
+		"activity_link": `INSERT INTO activity_link (activity_id, entity_type, contact_id)
+		  SELECT gen_random_uuid(), 'contact', gen_random_uuid() FROM generate_series(1, 5000)`,
+	}
+	for table, pages := range armSpreadPages {
+		for spreadPages(ctx, t, tx, table) < pages {
+			if _, err := tx.Exec(ctx, "SAVEPOINT arm_spread;\n"+seedReplicaRole+spread[table]); err != nil {
+				t.Fatalf("spreading %s: %v", table, err)
+			}
+			if _, err := tx.Exec(ctx, "ROLLBACK TO SAVEPOINT arm_spread"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+func spreadPages(ctx context.Context, t *testing.T, tx pgx.Tx, table string) int {
+	t.Helper()
+	var pages int
+	if err := tx.QueryRow(ctx, `SELECT pg_relation_size($1::regclass) / current_setting('block_size')::int`, table).Scan(&pages); err != nil {
+		t.Fatal(err)
+	}
+	return pages
+}
+
+// reanalyzeWithoutTheSeed analyzes the tables once the seed is rolled back. ANALYZE
+// writes table sizes in place, past any rollback, so the next test sees the true ones.
+func reanalyzeWithoutTheSeed(ctx context.Context, t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	if _, err := tx.Exec(ctx, "ROLLBACK TO SAVEPOINT arm_seed; ANALYZE"); err != nil {
+		t.Errorf("analyzing the tables without the seed: %v", err)
+	}
+}
+
 // statementQuerier keeps the statement a querier-taking read sends and fails it.
 type statementQuerier struct {
 	pgx.Tx
@@ -134,10 +178,15 @@ func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, p
 			t.Errorf("rolling back the seeded mail: %v", err)
 		}
 	}()
+	if _, err := tx.Exec(ctx, "SAVEPOINT arm_seed"); err != nil {
+		t.Fatal(err)
+	}
+	defer reanalyzeWithoutTheSeed(ctx, t, tx)
 	seedDealMeetingsAmongOtherMail(ctx, t, tx, e.rep, 0, 0)
 	seedSentMailToDeals(ctx, t, tx)
 	seedCustomerQuestions(ctx, t, tx)
 	seedOtherContactsMail(ctx, t, tx)
+	spreadContactsAndLinks(ctx, t, tx)
 	if _, err := tx.Exec(ctx, "SET LOCAL jit = off"); err != nil {
 		t.Fatal(err)
 	}

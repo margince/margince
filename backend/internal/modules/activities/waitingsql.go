@@ -50,9 +50,11 @@ func waitingContactRank(contact string) string {
 // as none counts an archived message.
 const filedUnderALiveContactSQL = `(NOT EXISTS (SELECT 1 FROM activity_link wl
 	         WHERE wl.activity_id = a.id AND wl.contact_id IS NOT NULL AND (%[3]s) OFFSET 0)
-	     OR EXISTS (SELECT 1 FROM activity_link wl
-	         JOIN contact liveContact ON liveContact.id = wl.contact_id
-	        WHERE wl.activity_id = a.id AND liveContact.archived_at IS NULL AND (%[3]s) OFFSET 0))`
+	     OR EXISTS (SELECT 1 FROM (SELECT wl.contact_id FROM activity_link wl
+	                                WHERE wl.activity_id = a.id AND wl.contact_id IS NOT NULL AND (%[3]s) OFFSET 0) wl
+	         CROSS JOIN LATERAL (SELECT liveContact.archived_at FROM contact liveContact
+	                              WHERE liveContact.id = wl.contact_id OFFSET 0) liveContact
+	        WHERE liveContact.archived_at IS NULL))`
 
 // withinWaitingHorizonSQL is whether message a is young enough for the queue.
 // Age retires every wait unless a human kept the request; old mail stays on the
