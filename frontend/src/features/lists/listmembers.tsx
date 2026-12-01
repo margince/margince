@@ -62,6 +62,7 @@ export type MemberRow = Readonly<
 >;
 
 const MEMBER_PAGE = 50;
+const MEMBER_PAGE_ONWARD = 200;
 
 type MemberPage = Readonly<{
   data: readonly MemberRow[];
@@ -92,7 +93,12 @@ async function listedPage(
   listId: string,
   cursor: string | undefined,
 ): Promise<MemberPage> {
-  const page = await memberPage(source, listId, MEMBER_PAGE, cursor);
+  const page = await memberPage(
+    source,
+    listId,
+    cursor ? MEMBER_PAGE_ONWARD : MEMBER_PAGE,
+    cursor,
+  );
   const listed = await listMembersAmong(
     listId,
     page.data.map((row) => row.id),

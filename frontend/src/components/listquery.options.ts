@@ -49,7 +49,10 @@ export function listInfiniteOptions<Row>(
 ) {
   return infiniteQueryOptions({
     queryKey: [key, readerScope, query],
-    queryFn: ({ pageParam, signal }) => fetchPage(query, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      pageParam === FIRST_PAGE
+        ? fetchPage(query, pageParam, signal)
+        : fetchPage(query, pageParam, signal, { onward: true }),
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (last: ListPage<Row>) =>
       last.page.has_more && last.page.next_cursor

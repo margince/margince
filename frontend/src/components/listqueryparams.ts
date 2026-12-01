@@ -413,6 +413,8 @@ export type ListReach = Readonly<{
   offset?: number;
   /** A read at or past `LIST_OFFSET_CAP`, which walks in the widest reads. */
   pastCap?: boolean;
+  /** Any read after a list's first, which asks the widest read the server takes. */
+  onward?: boolean;
 }>;
 
 /**
@@ -424,7 +426,7 @@ export type ListReach = Readonly<{
  * the size the footer names.
  */
 export function listFetchLimit(perPage: number, reach?: ListReach): number {
-  if (reach?.pastCap) {
+  if (reach?.pastCap || reach?.onward) {
     return MAX_ROWS_PER_READ;
   }
   const pages = Math.min(
