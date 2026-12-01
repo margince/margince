@@ -2515,6 +2515,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Bỏ qua",
   "trust.save": "Lưu",
   "trust.typedByYou": "Do bạn nhập",
+  "trust.enteredBy": "Nhập bởi",
   "trust.typedByHuman": "Nhập thủ công",
   "trust.typedByBuyer": "Do người mua nhập",
   "trust.typedByPrefix": "Người nhập",
