@@ -276,3 +276,60 @@ test("keeps a picked deal that failed for another reason than closing", async ()
   ).not.toBeNull();
   expect(asked).toEqual(["", "d-retrofit"]);
 });
+
+// The server's own choice was read before the picked deal closed, so its
+// cached answer may still name that deal. Its writes wait for a fresh one.
+test("writes nothing to a closed deal while the server's choice is read again", async () => {
+  const user = userEvent.setup();
+  let closed = false;
+  let release: () => void = () => {};
+  const proposed: string[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const url = new URL(new Request(input).url);
+    if (url.pathname.endsWith("/role-proposals")) {
+      proposed.push(url.pathname);
+      return Promise.resolve(Response.json({ written: [], skipped: 0 }));
+    }
+    const named = url.searchParams.get("deal_id");
+    if (named === "d-fleet") {
+      return Promise.resolve(Response.json(committeeOf("d-fleet")));
+    }
+    if (named === "d-retrofit") {
+      closed = true;
+      return Promise.resolve(
+        Response.json({ title: "Not found", status: 404 }, { status: 404 }),
+      );
+    }
+    if (!closed) {
+      return Promise.resolve(Response.json(committeeOf("d-retrofit")));
+    }
+    return new Promise<Response>((resolve) => {
+      release = () =>
+        resolve(Response.json({ ...committeeOf("d-fleet"), deals: DEALS }));
+    });
+  });
+  renderBand();
+  await screen.findByText("Buying committee · Retrofit 2026");
+  const picker = () =>
+    screen.getByRole("combobox", { name: en["co.contacts.board.deal"] });
+  await pickOption(user, picker(), "Fleet 2027");
+  await screen.findByText("Buying committee · Fleet 2027");
+  await pickOption(user, picker(), "Retrofit 2026");
+  await waitFor(() => expect(closed).toBe(true));
+
+  const suggest = screen.queryByRole("button", {
+    name: en["co.contacts.board.suggest"],
+  });
+  if (suggest) {
+    await user.click(suggest);
+  }
+  expect(proposed).toEqual([]);
+  release();
+  await screen.findByText("Buying committee · Fleet 2027");
+  await user.click(
+    screen.getByRole("button", { name: en["co.contacts.board.suggest"] }),
+  );
+  await waitFor(() =>
+    expect(proposed).toEqual(["/v1/deals/d-fleet/role-proposals"]),
+  );
+});

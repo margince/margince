@@ -52,15 +52,23 @@ var vietnamesePronouns = wordSetOf("họ", "anh", "chị", "em", "ông", "bà", 
 	"đây", "đó", "này")
 
 // vietnameseMarkers mark tense or aspect, and follow the subject they open with.
-var vietnameseMarkers = wordSetOf("đã", "sẽ", "đang", "vừa", "mới", "chưa")
+var vietnameseMarkers = wordSetOf("đã", "sẽ", "đang", "vừa", "mới", "chưa", "từng", "sắp")
 
 // germanStrongPast are common strong past forms, which take no "-te" ending.
 var germanStrongPast = wordSetOf("kam", "ging", "rief", "schrieb", "bat", "sprach", "sah", "gab", "nahm", "fand", "blieb",
-	"traf", "las")
+	"traf", "las", "fuhr", "flog", "lief", "stand", "saß", "hielt", "trug", "bekam", "erhielt", "verlor", "gewann",
+	"entschied", "unterschrieb", "verließ", "begann", "half", "lag", "zog", "bot", "schlug", "wusste")
+
+// englishIrregularPast are common past forms that take no "-ed" ending.
+var englishIrregularPast = wordSetOf("went", "came", "saw", "took", "gave", "got", "made", "said", "told", "sent", "met",
+	"left", "brought", "bought", "sold", "paid", "wrote", "spoke", "found", "kept", "held", "began", "won", "lost",
+	"chose", "felt", "heard", "knew", "thought", "ran", "drove", "flew", "forgot", "stood", "became")
 
 // englishOpeners open a sentence before a past tense and name nobody.
 var englishOpeners = wordSetOf("the", "a", "an", "my", "your", "our", "his", "her", "its", "their", "no", "every", "each",
-	"all", "some", "any", "please", "kindly")
+	"all", "some", "any", "please", "kindly", "someone", "somebody", "something", "everyone", "everybody", "everything",
+	"nobody", "nothing", "anyone", "anybody", "anything", "none", "both", "many", "few", "most", "several", "another",
+	"others", "one")
 
 // germanDeterminers precede a noun, so the capitalized word after one is no name.
 var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer",
@@ -164,7 +172,7 @@ func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
 	}
 	switch lang {
 	case textlang.English:
-		return !englishOpeners[lower] && len(next) > 3 && strings.HasSuffix(next, "ed")
+		return !englishOpeners[lower] && (len(next) > 3 && strings.HasSuffix(next, "ed") || englishIrregularPast[next])
 	case textlang.German:
 		return germanActsInPast(lower, next)
 	case textlang.Vietnamese:

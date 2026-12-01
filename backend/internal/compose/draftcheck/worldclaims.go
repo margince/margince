@@ -57,13 +57,30 @@ func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) {
+				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) && !metNobody(clause[end:]) {
 					return true
 				}
 			}
 		}
 	}
 	return false
+}
+
+// nobodyObjects are the words that, as a frame's object, say nobody was met.
+var nobodyObjects = []string{"nobody", "no one", "noone", "none", "niemand", "niemanden", "không ai"}
+
+// objectReach is how many words after a frame can still be its object, with a
+// preposition between: "we spoke to no one".
+const objectReach = 3
+
+// metNobody reports a frame whose object, in the words right after it, is
+// nobody. "We met no one" names no meeting, though its negation follows the frame.
+func metNobody(after string) bool {
+	words := strings.Fields(after)
+	near := " " + strings.Join(words[:min(len(words), objectReach)], " ") + " "
+	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
+		return strings.Contains(near, " "+object+" ")
+	})
 }
 
 // encounterFrame are the ways an intent says the rep and the recipient have

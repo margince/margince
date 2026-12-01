@@ -144,7 +144,7 @@ sourced_libraries() { # file
       }
       return length(s) + 1
     }
-    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]" }
+    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]>=|&;]" }
     {
       if (heredoc != "") {
         line = $0
@@ -157,7 +157,7 @@ sourced_libraries() { # file
       if (match(line, /\\+$/) && RLENGTH % 2 == 1) { joined = substr(line, 1, length(line) - 1); next }
       joined = ""
       if (stack !~ /[sd]$/ && line ~ /^[[:space:]]*#/) { if (index(line, "source-ok:")) waive = 1; next }
-      held = waive || index(line, "source-ok:")
+      held = waive || line ~ /(^|[[:space:]])#[[:space:]]*source-ok:/
       waive = 0
       # A source inside $( ) runs under pipefail too, but its file is not one the
       # scan can follow, so it is refused rather than read.

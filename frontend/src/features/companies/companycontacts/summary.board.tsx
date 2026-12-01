@@ -81,10 +81,29 @@ export function CommitteeBoard({
   // Who is reading, so the picture never offers them an introduction from
   // themselves: the endpoint refuses one whose introducer is the caller.
   const viewerId = useViewerId();
-  const model = useMemo(
-    () => mapModelFromCoverage(coverage, accountName, mapCopy(t), viewerId),
-    [coverage, accountName, t, viewerId],
-  );
+  // While the committee settles, its writes are off, so the map's actions are
+  // drawn off as the board's buttons are.
+  const model = useMemo(() => {
+    const drawn = mapModelFromCoverage(
+      coverage,
+      accountName,
+      mapCopy(t),
+      viewerId,
+    );
+    if (!settling) {
+      return drawn;
+    }
+    return {
+      ...drawn,
+      nodes: drawn.nodes.map((node) => ({
+        ...node,
+        actions: node.actions?.map((action) => ({
+          ...action,
+          disabled: true,
+        })),
+      })),
+    };
+  }, [coverage, accountName, t, viewerId, settling]);
   const committee = coverage.committee;
   if (!committee) {
     return null;

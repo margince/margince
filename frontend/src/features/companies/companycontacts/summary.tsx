@@ -1,4 +1,8 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -24,9 +28,15 @@ export type Seat = components["schemas"]["CompanyCoverageSeat"];
 
 // `dealId` picks whose committee to read; null is the server's choice, the
 // open deal changed last. Keyed under the account, so its writes refresh both.
+const coverageKey = (companyId: string, dealId: string | null) => [
+  "company-coverage",
+  companyId,
+  dealId,
+];
+
 export function useCompanyCoverage(companyId: string, dealId: string | null) {
   return useQuery({
-    queryKey: ["company-coverage", companyId, dealId],
+    queryKey: coverageKey(companyId, dealId),
     queryFn: async () => {
       const { data, error } = await api.GET("/companies/{id}/coverage", {
         params: {
@@ -61,11 +71,18 @@ export function CoverageBand({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const client = useQueryClient();
   const [dealId, setDealId] = useState<string | null>(null);
   const query = useCompanyCoverage(companyId, dealId);
   // A picked deal that has since closed answers 404; the band falls back to
   // the server's own choice. Any other failure stays a failure of that deal.
+  // The cached choice may name the closed deal, so it is dropped: the board
+  // then settles, with its writes off, until a fresh choice lands.
   if (query.isError && dealId !== null && isGone(query.error)) {
+    client.removeQueries({
+      queryKey: coverageKey(companyId, null),
+      exact: true,
+    });
     setDealId(null);
   }
   // A band that could not load is absent, not an error banner: the list below

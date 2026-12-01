@@ -95,4 +95,18 @@ describe("the font set stand-in", () => {
 
     expect(fonts.listeners()).toBe(0);
   });
+
+  it("refuses a listener that EventTarget would remove on its own", () => {
+    const fonts = new FontSetStandIn();
+    const heard = () => undefined;
+
+    expect(() =>
+      fonts.addEventListener("loadingdone", heard, { once: true }),
+    ).toThrow(/once or signal/);
+    expect(() =>
+      fonts.addEventListener("loadingdone", heard, {
+        signal: new AbortController().signal,
+      }),
+    ).toThrow(/once or signal/);
+  });
 });

@@ -142,6 +142,8 @@ describe("entryModule", () => {
     for (const tag of [
       "<script type=module src=/src/main.tsx></script>",
       "<script src='/src/main.tsx' type=\"module\"></script>",
+      '<script type="module" src="./src/main.tsx"></script>',
+      '<script type="module" src="src/main.tsx"></script>',
     ]) {
       const root = treeWith(tag);
       expect(entryModule(root)).toBe("frontend/src/main.tsx");
@@ -160,6 +162,8 @@ describe("entryModule", () => {
       '<script type="module" src="/"></script>',
       '<script type="module" src="/../outside.tsx"></script>',
       '<script type="module" src="/src/link.tsx"></script>',
+      '<script type="module" src="../outside.tsx"></script>',
+      '<script type="module" src="https://cdn.example/src/main.tsx"></script>',
     ]) {
       const root = treeWith(html);
       expect(entryModule(root)).toBeNull();
