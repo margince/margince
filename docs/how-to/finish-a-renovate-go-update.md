@@ -41,14 +41,14 @@ branch.
 
 Renovate merges its own pull requests, but it stops rebasing a branch that someone else pushed to. A
 finished Go update that waits falls behind `main` and gets no help from Renovate. If it falls behind
-anyway, bring it level from the same detached checkout, then go back to step 6:
+anyway, bring it level from the same detached checkout:
 
 ```sh
 git fetch origin main
 git merge origin/main
 make install
-git commit go.work.sum -m 'Update go.work.sum'
-git push origin 'HEAD:renovate/go-dependencies-(non-major)'
+make go-work-sum
 ```
 
-Leave out the commit when `make install` changed nothing.
+The merge can bring code that uses a changed library in a new way, so repeat steps 3 to 5 before you
+push. If those checks change no file, skip step 4 and push the merge. Then go back to step 6.

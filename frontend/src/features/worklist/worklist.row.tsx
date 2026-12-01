@@ -24,7 +24,6 @@ import {
   reasonText,
   rowHref,
   saysReadOnly,
-  sentenceTitled,
   subjectHref,
   whenText,
 } from "../../lib/worklistcopy";
@@ -32,6 +31,10 @@ import { emailNamesRow } from "../../lib/worklistemailrow";
 import { conditionOf, eyebrowKeyFor } from "../../lib/worklisteyebrow";
 import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
+import {
+  BusinessReplyLine,
+  businessReplyTitle,
+} from "./worklist.businessreply";
 import { DepartedOwnerCaption } from "./worklist.departedowner";
 import {
   OneRowWrite,
@@ -197,7 +200,7 @@ export function WorklistRow({
   // A queue row says who and when as Home's cards do: in the chip line.
   const chipped = density !== "compact" && !framed;
   const name = framedName(
-    readerTask(sentenceTitled(item), viewer, t),
+    readerTask(businessReplyTitle(item, t), viewer, t),
     t,
     locale,
     framed,
@@ -340,6 +343,7 @@ export function WorklistRow({
               chipped={chipped}
             />
           )}
+          <BusinessReplyLine item={item} href={href} density={density} />
           <PromiseEmailLine item={item} onOpen={onOpenEmail} />
           <RowAsk item={item} framed={framed} />
           <PreparationNote item={item} />

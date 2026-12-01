@@ -51,6 +51,7 @@ export const Readers: Story = {
           id: "wa-demo",
           name: "Sales desk",
           status: "connected",
+          captureEnabled: true,
           readerTeamId: readerTeam.id,
           mailVisibility: "held",
         }}
@@ -70,6 +71,7 @@ export const ReplaceCredentials: Story = {
           id: "wa-demo",
           name: "Sales desk",
           status: "reauth_required",
+          captureEnabled: true,
         }}
         onClose={() => undefined}
         onDone={() => undefined}

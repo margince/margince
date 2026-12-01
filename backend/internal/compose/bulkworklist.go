@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // worklistBulkTarget is the Worklist's share of a bulk change.
@@ -43,6 +44,9 @@ type worklistItem struct {
 func (t worklistBulkTarget) lockItem(ctx context.Context, tx pgx.Tx, id ids.UUID) (worklistItem, error) {
 	task, err := t.tasks.LockTaskForBulkTx(ctx, tx, ids.From[ids.ActivityKind](id))
 	if err == nil {
+		if task.SourceSystem != nil && *task.SourceSystem == provenance.BusinessReplyTaskSource {
+			return worklistItem{}, apperrors.ErrNotFound
+		}
 		return worklistItem{row: bulkRow{label: task.Subject, version: task.Version}, done: task.Done}, nil
 	}
 	if !errors.Is(err, apperrors.ErrNotFound) {

@@ -39,6 +39,7 @@ var memberReferences = map[string]memberReference{
 	"app_user.merged_into_user_id":             {disposition: referenceRetain},
 	"activity.assignee_id":                     {disposition: referenceHandover, live: `archived_at IS NULL AND kind = 'task' AND NOT is_done`},
 	"activity.host_user_id":                    {disposition: referenceRetain},
+	"activity_link.work_given_by":              {disposition: referenceRetain},
 	"activity.invitation_sender":               {disposition: referenceRetain},
 	"activity.sent_by_colleague":               {disposition: referenceRetain},
 	"activity_reminder_delivery.delivered_to":  {disposition: referenceRetain},

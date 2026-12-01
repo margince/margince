@@ -127,7 +127,13 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 		visible := st.probe(table, live)
 		write := -1
 		if !Unbounded(p) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
-			write = st.probe(table, writeAuthorityPredicate(p, table, st.arg))
+			standing := writeAuthorityPredicate(p, table, st.arg)
+			if taskWorkAdmitted(ctx) {
+				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg); err != nil {
+					return nil, err
+				}
+			}
+			write = st.probe(table, standing)
 		}
 		return func(answers []bool) error {
 			if err := notFoundUnless(answers[visible]); err != nil {

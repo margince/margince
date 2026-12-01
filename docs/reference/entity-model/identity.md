@@ -6,7 +6,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## app_user
 
-52 columns · primary key `(id)` · referenced by 154 foreign keys
+52 columns · primary key `(id)` · referenced by 155 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -122,6 +122,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `app_user_ends_work_right`: `AFTER UPDATE OF status, archived_at, is_agent, seat_type FOR EACH ROW WHEN ((((new.status <> 'active') OR (new.archived_at IS NOT NULL) OR new.is_agent OR (new.seat_type = 'read')) AND ((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.is_agent IS DISTINCT FROM new.is_agent) OR (old.seat_type IS DISTINCT FROM new.seat_type)))) EXECUTE FUNCTION app_user_ends_work_right()`
 - `app_user_forget_weekly_plan_responses`: `BEFORE DELETE FOR EACH ROW EXECUTE FUNCTION weekly_plan_commitment_forget_manager()`
 - `app_user_service_never_deleted`: `BEFORE DELETE FOR EACH ROW EXECUTE FUNCTION refuse_service_member_delete()`
 - `home_read_fence_identity`: `AFTER UPDATE OF merged_into_user_id, email_domain_folded FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`

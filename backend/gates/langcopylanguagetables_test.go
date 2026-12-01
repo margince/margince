@@ -37,6 +37,9 @@ var unstyledLanguageTables = map[string]map[string]string{
 		"scheduledArrangement": draftMatcher, "directedIntroduction": draftMatcher,
 		"introductionEvent": draftMatcher, "firstTouchSubjects": draftMatcher,
 	},
+	"internal/shared/kernel/specifics": {
+		"negationWords": "the negation words a rewrite check counts in a mail, matched and never shown",
+	},
 	"internal/compose/claims": {
 		"writerSubjects": "the pronouns a claim's writer uses for themselves, matched in their mail and never shown",
 	},

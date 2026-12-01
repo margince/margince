@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -76,11 +77,39 @@ func deadlineLineProblem(line string, lang textlang.Lang, source string) string 
 		return fmt.Sprintf("states %d facts; name exactly one date and nothing else", len(facts))
 	}
 	// The date's own month word, as in "by December 4", is no name.
-	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) {
+	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) || addressesUnknown(line, source) {
 		return "names someone the words do not name"
 	}
 	return ""
 }
+
+// addressesUnknown reports a deadline sentence that opens by speaking to a
+// name the words do not hold: "Mallory, please reply by …". Every word of a
+// capitalized run before the comma is judged, so "Mallory Smith" fails when the
+// words hold only Smith. A deadline asks; it has no closing whose first word a
+// comma would also follow.
+func addressesUnknown(line, source string) bool {
+	first, _, found := strings.Cut(strings.TrimSpace(line), ",")
+	words := strings.Fields(first)
+	if !found || len(words) == 0 || len(words) > 3 || slices.ContainsFunc(words, func(w string) bool { return !unicode.IsUpper([]rune(w)[0]) }) {
+		return false
+	}
+	if _, greets := salutation.Opening(first); greets {
+		return false
+	}
+	if len(words) == 1 && discourseOpeners[strings.ToLower(first)] {
+		return false
+	}
+	known := knownNames(source)
+	return slices.ContainsFunc(words, func(w string) bool {
+		w = strings.TrimRight(w, ".")
+		return !known[salutation.FoldName(w)] && !salutation.IsAddressForm(w)
+	})
+}
+
+// discourseOpeners lead a sentence in with a comma and speak to nobody.
+var discourseOpeners = wordSetOf("certainly", "ideally", "finally", "also", "lastly", "otherwise", "meanwhile", "however",
+	"please", "kindly", "sure", "so", "now", "then", "bitte", "gerne", "idealerweise", "abschließend", "außerdem", "übrigens")
 
 // finished reports one sentence that ends in a full stop, an exclamation or a
 // question mark, which a closing quote or bracket may follow.
@@ -106,17 +135,14 @@ func inventsName(line string, lang textlang.Lang, source string) bool {
 	if lang == textlang.German {
 		return false
 	}
-	known := map[string]bool{}
-	for _, word := range strings.FieldsFunc(strings.ToLower(source), func(r rune) bool { return !unicode.IsLetter(r) }) {
-		known[word] = true
-	}
+	known := knownNames(source)
 	for i, word := range strings.Fields(line) {
 		word = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
 		first := []rune(word)
 		if i == 0 || len(first) < 2 || !unicode.IsUpper(first[0]) {
 			continue
 		}
-		if !known[strings.ToLower(word)] {
+		if !known[salutation.FoldName(word)] {
 			return true
 		}
 	}

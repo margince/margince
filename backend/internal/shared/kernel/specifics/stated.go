@@ -17,6 +17,10 @@ var (
 	LinkPattern  = regexp.MustCompile(`(?:https?://|www\.)[^\s<>"')\]]+`)
 )
 
+// TrimSpan drops the sentence mark that LinkPattern takes after a link, so
+// "see https://example.com/a!" and "see https://example.com/a." hold one link.
+func TrimSpan(span string) string { return strings.TrimRight(span, ".,;:!?") }
+
 // QuantityPrefix starts the key of a vague amount such as "a few" or "ein paar".
 const QuantityPrefix = "qty:"
 
@@ -36,7 +40,7 @@ func Stated(text string, lang textlang.Lang) []Specific {
 	}{{LinkPattern, "url:"}, {EmailPattern, "email:"}} {
 		for _, span := range kind.pattern.FindAllString(rest, -1) {
 			// A link's path is case-sensitive; an address is not.
-			key := kind.prefix + strings.TrimRight(span, ".,;:!?")
+			key := kind.prefix + TrimSpan(span)
 			if kind.prefix == "email:" {
 				key = strings.ToLower(key)
 			}
@@ -52,10 +56,10 @@ func Stated(text string, lang textlang.Lang) []Specific {
 }
 
 // "may" and "jan" are also a verb and a first name. Each is a month only
-// after a word that makes it one ("in May", "by Jan") or beside a day ("May 3").
+// after a word that makes it one ("in May", "every May", "im Jan") or beside a day ("May 3").
 var (
 	monthOrName  = regexp.MustCompile(`(?i)\b(?:may|jan)\b`)
-	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|since|during|early|late|mid|next|last)\s+$`)
+	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|through|since|during|early|late|mid|next|last|every|each|im|bis|seit|ab|anfang|mitte|ende)\s+$`)
 	dayBefore    = regexp.MustCompile(`\d\.?\s+$`)
 	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
 )

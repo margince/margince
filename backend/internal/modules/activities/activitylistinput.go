@@ -103,7 +103,8 @@ type ListActivitiesInput struct {
 	// Distinct from AssigneeID, which means exact assignment on any kind and is
 	// what the task screen filters by; this one is the day's queue and carries
 	// open-ness with it.
-	OwnQueueOf *ids.UserID
+	OwnQueueOf                 *ids.UserID
+	IncludeTeamBusinessReplies bool
 	// UnassignedQueue narrows to the open tasks nobody answers for.
 	//
 	// A scope of its own rather than an arm of OwnQueueOf: unowned work is

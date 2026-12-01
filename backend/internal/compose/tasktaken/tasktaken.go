@@ -103,14 +103,20 @@ func linkedRecordsOf(ctx context.Context, tx pgx.Tx, task ids.UUID) ([]linkedRec
 	return out, rows.Err()
 }
 
-// mayBeTold is whether the owner holds a seat that can hold work. It also asks
-// the task's content gate as that owner would read it.
-func mayBeTold(ctx context.Context, tx pgx.Tx, owner, task ids.UUID) (bool, error) {
-	err := auth.EnsureAssignee(ctx, tx, owner)
+// holdsWork is whether the member holds a seat that can hold work: a live
+// human seat that writes. Only such a colleague is told about a record's work.
+func holdsWork(ctx context.Context, tx pgx.Tx, member ids.UUID) (bool, error) {
+	err := auth.EnsureAssignee(ctx, tx, member)
 	if errors.As(err, new(*auth.AssigneeNotAllowedError)) {
 		return false, nil
 	}
-	if err != nil {
+	return err == nil, err
+}
+
+// mayBeTold is whether the owner holds a seat that can hold work. It also asks
+// the task's content gate as that owner would read it.
+func mayBeTold(ctx context.Context, tx pgx.Tx, owner, task ids.UUID) (bool, error) {
+	if colleague, err := holdsWork(ctx, tx, owner); err != nil || !colleague {
 		return false, err
 	}
 	members, err := identity.MemberPrincipalsTx(ctx, tx, []ids.UUID{owner})

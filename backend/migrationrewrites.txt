@@ -17,6 +17,8 @@
 1792779054_a_vendor_verdict_waits_for_a_colleague.up.sql | company_domain_disposition | only domains a site read settled as a mail or hosting vendor are moved, one row each; a workspace corresponds with few such vendors, so the set is a handful of rows
 1792779054_a_vendor_verdict_waits_for_a_colleague.down.sql | company_domain_disposition | only the open vendor questions this migration created are moved back, the same handful of rows
 1792779055_a_vendor_verdict_check_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796111300_a_task_carries_its_givers_right_to_its_records.up.sql | * | the procedural bodies are trigger functions that run when one task, link or member changes; the migration adds one empty column and changes no existing row
+1796128219_a_task_givers_right_ends_with_their_full_human_seat.down.sql | * | the procedural body is a trigger function that runs when one link or member changes; the down migration changes no existing row
 1792781565_a_settlement_names_the_evidence_it_read.up.sql | * | the procedural bodies are trigger functions that take advisory locks and write no row; the migration adds two empty columns and changes no existing row
 1792842045_an_introduction_can_be_recorded_after_the_fact.down.sql | intro_request | only recorded introductions are deleted, each typed by hand by a colleague, so the set is a handful of rows per contact
 1792842046_a_recorded_introduction_check_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
@@ -388,3 +390,4 @@
 1795999100_the_retired_erase_events_leave_stored_subscriptions.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1796032536_a_bulk_link_write_moves_each_clock_once.up.sql | * | the procedural statements define clock triggers and adjust existing function lock modes; they change no domain row
 1796032536_a_bulk_link_write_moves_each_clock_once.down.sql | * | restores row-level clock triggers and parent-lock modes without changing a domain row
+1796111301_a_task_givers_key_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing

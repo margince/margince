@@ -39,6 +39,24 @@ var months = map[string]int{
 // so "juni" is not matched as "jun" with a stray "i" left behind.
 var monthAlternatives = alternation(months)
 
+// monthBeforeDay is a month written before its day. Only a short form takes a
+// period, so "in June. 3 came" is no June 3.
+var monthBeforeDay = `(?:` + alternation(abbreviations(months)) + `)\.|` + monthAlternatives
+
+// abbreviations are the spellings of three or four letters that start a longer
+// spelling of the same month: "jan", "sept", but not "mai".
+func abbreviations(vocabulary map[string]int) map[string]int {
+	short := map[string]int{}
+	for word, month := range vocabulary {
+		for longer, same := range vocabulary {
+			if len(word) <= 4 && same == month && len(longer) > len(word) && strings.HasPrefix(longer, word) {
+				short[word] = month
+			}
+		}
+	}
+	return short
+}
+
 func alternation(vocabulary map[string]int) string {
 	words := make([]string, 0, len(vocabulary))
 	for word := range vocabulary {
@@ -60,7 +78,7 @@ func alternation(vocabulary map[string]int) string {
 // parse like any other — empty when the word is not one, which their own guard
 // then refuses.
 func monthNumber(word string) string {
-	number, ok := months[strings.ToLower(word)]
+	number, ok := months[strings.ToLower(strings.TrimSuffix(word, "."))]
 	if !ok {
 		return ""
 	}

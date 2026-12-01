@@ -106,9 +106,9 @@ func maskedNamesPerRow[T any](ctx context.Context, tx pgx.Tx, object string,
 }
 
 // writeAuthorityOfPage answers in ONE statement which rows of the page the
-// caller could change. Archived rows stay in the answer: a mask applies to a
-// record a caller may still READ, and StampWritable's edit affordance is the
-// flag that owes the liveness question.
+// caller could change. Archived rows stay in the answer, because a mask applies
+// to a record a caller may still read. A field the caller may edit through an
+// open task is one they may read.
 func writeAuthorityOfPage[T any](ctx context.Context, tx pgx.Tx, object string,
 	rows []T, id func(T) ids.UUID,
 ) (map[ids.UUID]bool, error) {
@@ -116,7 +116,7 @@ func writeAuthorityOfPage[T any](ctx context.Context, tx pgx.Tx, object string,
 	for _, row := range rows {
 		rowIDs = append(rowIDs, id(row))
 	}
-	return WritableSubset(ctx, tx, object, rowIDs)
+	return WritableSubset(contentWrite(ctx), tx, object, rowIDs)
 }
 
 // withholdNamed nulls every named field on the row and records the names it

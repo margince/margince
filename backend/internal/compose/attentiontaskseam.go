@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // attentionTasks reads open tasks through the activities store. A task is an
@@ -70,12 +71,10 @@ func openTasksDueBy(
 			// to prevent.
 			return activities.ListActivitiesInput{}, false
 		}
-		// Exactly theirs. A task they wrote themselves carries their name from
-		// the moment it is written, so this needs no unassigned arm — and the
-		// arm it used to have is what put an automation's follow-up on every
-		// colleague's queue.
+		// A shared business conversation is work for the account's live readers.
 		assignee := ids.From[ids.UserKind](actor.UserID)
 		in.OwnQueueOf = &assignee
+		in.IncludeTeamBusinessReplies = true
 	case attention.TasksUnassigned:
 		in.UnassignedQueue = true
 	case attention.TasksOwnedBy:
@@ -129,7 +128,9 @@ func (t attentionTasks) PlannedForViewer(ctx context.Context, ask attention.Plan
 	pick := func(rows []crmcontracts.Activity) []attention.Task {
 		tasks := make([]attention.Task, 0, len(rows))
 		for _, row := range rows {
-			tasks = append(tasks, byID[ids.UUID(row.Id)])
+			if task, ok := byID[ids.UUID(row.Id)]; ok {
+				tasks = append(tasks, task)
+			}
 		}
 		return tasks
 	}
@@ -172,11 +173,27 @@ func (t attentionTasks) taskRows(
 			return nil, err
 		}
 	}
+	replies, err := t.store.BusinessReplyBriefs(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	tasks := make([]attention.Task, 0, len(rows))
 	reader := reminderReaderFor(ctx, scope)
 	for _, row := range rows {
 		task := taskFromActivity(row, reader, asOf)
 		task.Inquiry = inquiryFacts[ids.UUID(row.Id)]
+		if row.SourceSystem != nil && *row.SourceSystem == provenance.BusinessReplyTaskSource {
+			reply := replies[ids.UUID(row.Id)]
+			if reply == nil {
+				continue
+			}
+			task.BusinessReply = &reply.Work
+			if !reply.ClaimCurrent {
+				row.AssigneeId = nil
+				task.AssigneeID = nil
+				task.Takeable = activities.TakeableTask(row)
+			}
+		}
 		tasks = append(tasks, task)
 	}
 	return tasks, nil
@@ -240,11 +257,22 @@ func (t attentionTasks) TasksAfter(
 	if err != nil {
 		return nil, false, err
 	}
+	return positionedTasks(rows, positions, tasks), page.HasMore, nil
+}
+
+// positionedTasks gives each task the position of its own row. asTasks drops a
+// reply task whose brief the reader may not see, so the two lists need not line
+// up by index.
+func positionedTasks(rows []crmcontracts.Activity, positions []string, tasks []attention.Task) []attention.Positioned[attention.Task] {
+	after := make(map[ids.UUID]string, len(rows))
+	for i, row := range rows {
+		after[ids.UUID(row.Id)] = positions[i]
+	}
 	out := make([]attention.Positioned[attention.Task], len(tasks))
 	for i, task := range tasks {
-		out[i] = attention.Positioned[attention.Task]{Row: task, After: positions[i]}
+		out[i] = attention.Positioned[attention.Task]{Row: task, After: after[task.ID]}
 	}
-	return out, page.HasMore, nil
+	return out
 }
 
 // TasksOnDeals reads every open task of the window filed under any of these
@@ -378,6 +406,9 @@ func (t attentionTasks) markReadOnly(ctx context.Context, tasks []attention.Task
 		mayTake := activities.MayTakeTasks(ctx) == nil
 		for i := range tasks {
 			tasks[i].ReadOnly = !writable[tasks[i].ID]
+			if tasks[i].BusinessReply != nil {
+				tasks[i].ReadOnly = !mayTake
+			}
 			tasks[i].Takeable = tasks[i].Takeable && mayTake
 			inquiry := tasks[i].Inquiry
 			if inquiry != nil && inquiry.CanTake != nil && *inquiry.CanTake && tasks[i].ReadOnly && (tasks[i].LinkType != entityLead || inquiry.RecordOwnerId != nil) {

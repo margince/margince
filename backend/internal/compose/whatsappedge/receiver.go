@@ -104,7 +104,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, err)
 	}
 	if dropped > 0 {
-		r.Log.InfoContext(ctx, "whatsapp: items of erased customers or of a number no longer connected were not stored", "items", dropped)
+		r.Log.InfoContext(ctx, "whatsapp: items outside the account’s capture scope were skipped", "items", dropped)
 	}
 	return crmcontracts.WhatsAppWebhookReceipt{
 		Stored:  stored,
@@ -138,7 +138,7 @@ func (r *Receiver) store(ctx context.Context, items []whatsapp.Item, trusted map
 	messages := make([]chatedge.Message, 0, len(items))
 	for _, item := range items {
 		messages = append(messages, chatedge.Message{
-			Connection: trusted[item.PhoneNumberID].connection, Customers: customers(item),
+			Connection: trusted[item.PhoneNumberID].connection, OccurredAt: item.OccurredAt, Customers: customers(item),
 			SourceSystem: whatsapp.Provider, SourceID: whatsapp.RawSourceID(item.PhoneNumberID, item.Key), Payload: item.Body,
 		})
 	}

@@ -963,3 +963,24 @@ func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
 		}
 	})
 }
+
+func TestAHeldForwardFiledOnANewCustomerQueuesTheSameNameForReview(t *testing.T) {
+	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
+		store := contacts.NewStore(compose.InstallationDB(c.e.Pool))
+		if _, err := store.CreateContact(c.e.AsFullUser(), contacts.CreateContactInput{FullName: c.n.card.DisplayName, Source: "manual"}); err != nil {
+			t.Fatal(err)
+		}
+		a := c.forward("f1", "price for 20 seats?")
+		c.settle(a)
+		c.sweep()
+		if err := c.reply("r1", c.n.askID(1), "[contacts]", c.n.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
+			t.Fatalf("filing the answer = %v, want it consumed", err)
+		}
+		if !c.filedOnCustomer(a) {
+			t.Fatal("the forward is not filed on the customer the colleague named")
+		}
+		if n := wsCount(t, c.e, `SELECT count(*) FROM dedupe_candidate WHERE entity_type = 'contact' AND disposition = 'open'`); n != 1 {
+			t.Fatalf("%d open review pairs for two contacts named %q, want 1", n, c.n.card.DisplayName)
+		}
+	})
+}

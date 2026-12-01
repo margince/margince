@@ -9,6 +9,11 @@ import (
 )
 
 var definitions = map[string]Definition{
+	"task.reply_to_business_chat": {Words: langcopy.Phrase{
+		En: "Reply to customer message",
+		De: "Kundennachricht beantworten",
+		Vi: "Trả lời tin nhắn của khách hàng",
+	}},
 	"capture.which_deal_subject": {Words: langcopy.Phrase{
 		En: "Which deal is this about?",
 		De: "Um welchen Deal geht es hier?",

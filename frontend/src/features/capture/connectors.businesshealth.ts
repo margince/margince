@@ -7,6 +7,7 @@ import type { MessageKey } from "../../i18n/en";
 
 type BusinessHealth = Readonly<{
   status: string;
+  captureEnabled?: boolean;
   lastReceivedAt?: string | null;
   lastProcessedAt?: string | null;
   lastErrorClass?: string | null;
@@ -20,13 +21,15 @@ export function businessAccountState(account: BusinessHealth): {
   if (account.status === "pending_approval")
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
-    return { tone: "default", label: "connectors.tgbiz.statusOff" };
+    return { tone: "default", label: "connectors.business.disconnected" };
   if (
     account.status !== "connected" ||
     account.lastErrorClass ||
     account.canAskColleagues === false
   )
     return { tone: "warning", label: "connectors.business.attention" };
+  if (account.captureEnabled === false)
+    return { tone: "default", label: "connectors.business.captureOff" };
   return {
     tone: "default",
     label: account.lastReceivedAt
@@ -41,7 +44,8 @@ export function businessAccountProgress(
   date: (instant: string) => string,
 ): string {
   if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
-  let explanation: MessageKey;
+  const paused = account.captureEnabled === false;
+  let explanation: MessageKey | undefined;
   if (account.canAskColleagues === false) {
     explanation = "connectors.tgbiz.replyPermissionMissing";
   } else if (account.status === "pending_approval") {
@@ -52,11 +56,12 @@ export function businessAccountProgress(
     explanation = "connectors.business.permissionHelp";
   } else if (account.lastErrorClass) {
     explanation = "connectors.business.processingError";
-  } else {
+  } else if (!paused) {
     explanation = "connectors.business.testSetup";
   }
   return [
-    t(explanation),
+    paused ? t("connectors.business.captureOffReason") : null,
+    explanation ? t(explanation) : null,
     account.lastReceivedAt
       ? t("connectors.business.lastReceived", {
           date: date(account.lastReceivedAt),

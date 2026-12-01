@@ -42,3 +42,9 @@
   align-items: center;
   gap: var(--gapActions);
 }
+
+.business-setup-steps {
+  list-style: decimal;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
