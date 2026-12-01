@@ -5,6 +5,7 @@ import { loadLocale } from "./src/i18n/catalogs";
 import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
+import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
   quietEmptyListAnswers,
@@ -18,8 +19,11 @@ await Promise.all([loadLocale("en"), loadLocale("de"), loadLocale("vi")]);
 quietEmptyListAnswers();
 
 // A case's LocaleProvider sets the language a translator without its own locale
-// reads. Each case starts with none, so no sibling's language leaks into it.
-beforeEach(forgetEffectiveLocale);
+// reads, and a pick also stores it. Each case starts with neither.
+beforeEach(() => {
+  forgetEffectiveLocale();
+  removeStored(STORAGE_KEYS.locale);
+});
 
 // A test renders one surface at a time; none waits on Home's first paint.
 settleFirstScreen();
