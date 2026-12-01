@@ -208,7 +208,7 @@ const (
 	// Raised by 38 for seeds copied past the waiting and task caps, each with
 	// its census, which replace writing every row through the writers.
 	// Raised by 1 for the decisions test's check that its census stops at depth.
-	composeRootTestLines = 364_404
+	composeRootTestLines = 364_405
 )
 
 // A read under these floors stopped early or read the wrong place, and would

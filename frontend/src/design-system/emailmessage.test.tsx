@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { formatActivityWhen } from "../format/activitywhen";
+import { UTC_ZONE } from "../format/timezone";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { presentation } from "../testing/emailpresentation.fixtures";
+import { EmailEnvelope } from "./emailmessage";
+
+afterEach(cleanup);
+
+function when(shown: ReturnType<typeof presentation>) {
+  render(
+    <LocaleProvider initial="en">
+      <EmailEnvelope
+        presentation={shown}
+        formatWhen={(at, precision) =>
+          formatActivityWhen(at, precision, "en", UTC_ZONE)
+        }
+      />
+    </LocaleProvider>,
+  );
+  return screen.getByText(en["email.detail.when"]).closest("p");
+}
+
+describe("the email envelope's date line", () => {
+  it("names a message logged with only its day by that day, with no clock", () => {
+    const line = when(
+      presentation({
+        occurred_at: "2026-09-01T12:00:00Z",
+        occurred_precision: "day",
+      }),
+    );
+
+    expect(line).toHaveTextContent("2026");
+    expect(line?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("shows the clock of a message sent at a time", () => {
+    const line = when(presentation());
+
+    expect(line?.textContent).toMatch(/\d{1,2}:\d{2}/);
+  });
+});

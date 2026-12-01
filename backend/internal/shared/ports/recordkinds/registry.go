@@ -108,6 +108,20 @@ func LookupTable(table string) (Declared, bool) {
 	return Declared{}, false
 }
 
+// LookupObject answers the kind an RBAC object gates, and false for an object
+// no unit declared a kind under. It turns a stored `ext_<unit>_<kind>` back into
+// the kind, so a reader can show the wire name again.
+func LookupObject(object string) (Declared, bool) {
+	mu.RLock()
+	defer mu.RUnlock()
+	for _, d := range byName {
+		if d.Object == object {
+			return d, true
+		}
+	}
+	return Declared{}, false
+}
+
 // DeclaredBy reports whether the unit declared the kind. A kind another unit
 // declared, or none did, answers false.
 func DeclaredBy(unit string, name string) bool {

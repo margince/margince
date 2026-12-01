@@ -102,11 +102,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const openPopover: Story["play"] = async ({ canvasElement }) => {
+  // state: only a press pins the popover open; no prop opens it.
   const chip = await within(canvasElement).findByRole("button", {
     name: /Active model and cost/,
   });
   await userEvent.click(chip);
-  await expect(chip).toHaveAttribute("aria-expanded", "true");
+  await waitFor(() => expect(chip).toHaveAttribute("aria-expanded", "true"));
 };
 
 export const AwaitingFirstCall: Story = {};
@@ -148,11 +149,16 @@ export const PhoneLargeText: Story = {
     ),
   ],
   play: async (context) => {
+    // browser: layout, the popover stops above the foot and scrolls inside
     await openPopover?.(context);
     const region = await within(context.canvasElement).findByRole("region", {
       name: LABELS.answering,
     });
-    // The popover fades in, so it is visible once the entrance has run.
-    await waitFor(() => expect(region).toBeVisible());
+    await waitFor(() => {
+      expect(region.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        window.innerHeight,
+      );
+      expect(region.scrollHeight).toBeGreaterThan(region.clientHeight);
+    });
   },
 };

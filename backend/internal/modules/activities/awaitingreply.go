@@ -150,18 +150,6 @@ func mayReadAll(ctx context.Context, objects ...string) (bool, error) {
 	return true, nil
 }
 
-// salesLinkSQL tests arms against the links of the activity under alias activity,
-// as sales. OFFSET 0 keeps the activity filter ahead of the arms when links look empty.
-func salesLinkSQL(activity, arms string) string {
-	return `EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = ` + activity + `.id AND ` + arms + ` OFFSET 0)`
-}
-
-// contactLinksSQL is the activities filed under contact, named alias. OFFSET 0
-// keeps the lookup by the contact's key when the links look empty.
-func contactLinksSQL(contact, alias string) string {
-	return `(SELECT contact_link.activity_id FROM activity_link contact_link WHERE contact_link.contact_id = ` + contact + ` OFFSET 0) ` + alias
-}
-
 // A follow-up statement first names its candidates, then gates every activity
 // it reads once, as followUpReadable. Postgres plans each copy of the content
 // gate, and a pooled connection keeps that memory, so each alias tests
@@ -195,20 +183,6 @@ func followUpGatesFor(ctx context.Context, arg func(any) int, need string) (foll
 	}
 	g.customer, err = customerArms(ctx, liveRecord(openDealPredicate, "d"), liveRecord(workingLeadPredicate, "ld"))
 	return g, err
-}
-
-// readableLinksJoinSQL joins the activity under alias a to the links the reader
-// may see, as wl, testing visibility only on that activity's own links.
-func readableLinksJoinSQL(ctx context.Context, arg func(any) int) (string, error) {
-	visible, err := auth.LinkTargetReadableClause(ctx, "wl", arg)
-	if err != nil {
-		return "", err
-	}
-	if visible == "" {
-		visible = scopeUnbounded
-	}
-	return `LEFT JOIN LATERAL (SELECT wl.contact_id, wl.company_id, wl.deal_id FROM activity_link wl
-	   WHERE wl.activity_id = a.id AND (` + visible + `) OFFSET 0) wl ON true`, nil
 }
 
 func followUpReadableSQL(alias string) string { return InGatedSetSQL(followUpReadable, alias) }
@@ -295,6 +269,13 @@ const (
 // thread key is chosen by the sender, so a later message counts only when
 // filed under the same record. Id order only picks which of our two mails waits.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
+	// A chat message statement gates its later rows inline, so a second use of
+	// that gate would plan it twice. A meeting answers mail, not a chat.
+	answeredByMeeting := ""
+	if kinds == mailKinds {
+		answeredByMeeting = `
+	   AND NOT ` + acceptedMeetingAnswerSQL(laterContent)
+	}
 	return `(a.kind IN (` + kinds + `)
 	   AND a.direction = 'outbound'
 	   AND a.archived_at IS NULL
@@ -318,7 +299,58 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                                    JOIN (SELECT sent.contact_id, sent.company_id FROM activity_link sent
 	                                           WHERE sent.activity_id = a.id OFFSET 0) sent
 	                                      ON heard.contact_id = sent.contact_id
-	                                      OR heard.company_id = sent.company_id)))`
+	                                      OR heard.company_id = sent.company_id))` + answeredByMeeting + `)`
+}
+
+// acceptedMeetingAnswerSQL is true when every contact the mail on alias a was
+// addressed to has accepted a later meeting that is not called off. Accepting
+// answers the mail as a reply does, so the mail badge and the Worklist clear
+// together. A chat message's move does not take this test. An addressee is a
+// contact the To line or counterparty names. Captured mail is linked under
+// every participant, so a contact only copied in answers nothing. The mail
+// keeps waiting while any addressee has not accepted.
+func acceptedMeetingAnswerSQL(laterContent string) string {
+	return `(EXISTS (SELECT 1 FROM activity_link sent
+	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
+	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + ` OFFSET 0)
+	  AND NOT EXISTS (SELECT 1 FROM activity_link sent
+	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
+	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + `
+	      AND NOT ` + contactAcceptedMeetingSQL("sent.contact_id", laterContent) + ` OFFSET 0))`
+}
+
+// contactAcceptedMeetingSQL is true when the contact accepted a meeting that
+// is not called off and comes after the mail on alias a. laterContent gates the
+// meeting's content.
+func contactAcceptedMeetingSQL(contact, laterContent string) string {
+	return `EXISTS (SELECT 1 FROM activity_participant guest
+	    JOIN activity later ON later.id = guest.activity_id
+	   WHERE guest.contact_id = ` + contact + ` AND guest.role = 'attendee' AND guest.response = 'accepted'
+	     AND later.kind = 'meeting' AND later.archived_at IS NULL
+	     AND ` + relstrength.MeetingNotCalledOffSQL("later") + `
+	     AND ` + auth.ParticipantStandsSQL("guest", "later") + `
+	     AND (later.occurred_at, later.id) > (a.occurred_at, a.id)
+	     AND ` + laterContent + `)`
+}
+
+// answerNeedSQL names the activities a waiting-for-them statement reads: the
+// candidates, their threads and the meetings their contacts accepted. A
+// contact's meetings are read once, from its earliest candidate, as in
+// awaitingNeedSQL.
+func answerNeedSQL(candidates string) string {
+	return threadNeedSQL(candidates) + `
+	 UNION SELECT later.id FROM (
+	        SELECT sent.contact_id, min(mail.occurred_at) AS since
+	          FROM ` + candidates + ` c
+	          JOIN activity mail ON mail.id = c.id
+	          CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
+	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
+	         GROUP BY 1) addressee
+	   JOIN activity_participant guest ON guest.contact_id = addressee.contact_id
+	    AND guest.role = 'attendee' AND guest.response = 'accepted'
+	   JOIN activity later ON later.id = guest.activity_id AND later.kind = 'meeting'
+	    AND later.occurred_at >= addressee.since -- occurred_at raw: contactAcceptedMeetingSQL's own after-the-mail order, which this set may not narrow
+`
 }
 
 // sentByReaderSQL is true when the reader sent the mail on alias a. Sent and
@@ -353,9 +385,9 @@ func awaitingCandidatesSQL(asOf, sentByReader, window string) string {
 // Each arm keeps only terms the statement's own test also holds. A contact's
 // history is read once, from its earliest candidate, not once per mail.
 func awaitingNeedSQL() string {
-	// The sent fence repeats in awaitingHeardSinceSQL. Not a shared fragment:
+	// The sent fence repeats in answerNeedSQL and awaitingHeardSinceSQL. Not a shared fragment:
 	// the row-scope census counts a fragment's columns as returned to its caller.
-	return threadNeedSQL(followUpCandidates) + `
+	return answerNeedSQL(followUpCandidates) + `
 	 UNION SELECT later.id FROM (
 	        SELECT sent.contact_id, min(c.occurred_at) AS since
 	          FROM ` + followUpCandidates + ` c CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
