@@ -85,6 +85,14 @@ sourced_libraries() { # file
   local dir n written found name lib
   dir="$(dirname "$1")"
   while IFS=$'\t' read -r n written; do
+    if [[ "$n" == end ]]; then
+      printf 'miss\t%s: ends inside a quote or heredoc the scan could not close, so it may have missed a source line\n' "$1"
+      continue
+    fi
+    if [[ "$n" == sub:* ]]; then
+      printf 'miss\t%s:%s: sources a file the gate cannot follow; move the source out of the substitution or mark # source-ok: <reason>\n' "$1" "${n#sub:}"
+      continue
+    fi
     found="$(locate "$dir" "$written")"
     name="$(tr -d "\"'" <<<"$written")"
     name="${name%%[[:space:]]*}"
@@ -92,9 +100,7 @@ sourced_libraries() { # file
     if [[ -z "$found" && "$written" == *'$'* && "$name" == *.sh && "$name" != *'$'* ]]; then
       found="$(git ls-files -- "$name" "*/$name")"
     fi
-    if [[ "$n" == end ]]; then
-      printf 'miss\t%s: ends inside a quote or heredoc the scan could not close, so it may have missed a source line\n' "$1"
-    elif [[ -z "$found" ]]; then
+    if [[ -z "$found" ]]; then
       printf 'miss\t%s:%s: sources %s, which the scan cannot find\n' "$1" "$n" "$written"
     else
       while IFS= read -r lib; do printf 'lib\t%s\n' "$lib"; done <<<"$found"
@@ -111,7 +117,12 @@ sourced_libraries() { # file
         top = substr(stack, length(stack))
         if (top == "s") { if (c == "\047") pop(); continue }
         if (c == "\\") { i++; continue }
-        if (c == "$" && substr(s, i + 1, 1) == "(") { stack = stack "c"; i++; continue }
+        if (c == "$" && substr(s, i + 1, 1) == "(") {
+          if (match(substr(s, i + 2), command)) inner = 1
+          stack = stack "c"
+          i++
+          continue
+        }
         if (top == "d") { if (c == "\"") pop(); continue }
         if (c == "<" && substr(s, i, 3) ~ /^<<[^<]/ && substr(s, i - 1, 1) != "<" &&
             match(substr(s, i + 2), /^-?[[:space:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
@@ -124,32 +135,45 @@ sourced_libraries() { # file
         if (c == "\047") { stack = stack "s"; continue }
         if (c == "\"") { stack = stack "d"; continue }
         if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) return length(s) + 1
-        if (top == "c") { if (c == ")") pop(); continue }
+        if (top == "c") {
+          if (c ~ /[;&|(]/ && match(substr(s, i + 1), command)) inner = 1
+          if (c == ")") pop()
+          continue
+        }
         if (c ~ /[;&|)]/) return i
       }
       return length(s) + 1
     }
-    heredoc != "" {
-      line = $0
-      if (dash) sub(/^\t+/, "", line)
-      if (line == heredoc) heredoc = ""
-      next
-    }
-    stack == "" && /^[[:space:]]*#/ { if (index($0, "source-ok:")) waive = 1; next }
+    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]" }
     {
-      held = waive || index($0, "source-ok:")
+      if (heredoc != "") {
+        line = $0
+        if (dash) sub(/^\t+/, "", line)
+        if (line == heredoc) heredoc = ""
+        next
+      }
+      if (joined == "") at = NR
+      line = joined $0
+      if (match(line, /\\+$/) && RLENGTH % 2 == 1) { joined = substr(line, 1, length(line) - 1); next }
+      joined = ""
+      if (stack !~ /[sd]$/ && line ~ /^[[:space:]]*#/) { if (index(line, "source-ok:")) waive = 1; next }
+      held = waive || index(line, "source-ok:")
       waive = 0
-      rest = $0
+      # A source inside $( ) runs under pipefail too, but its file is not one the
+      # scan can follow, so it is refused rather than read.
+      inner = stack ~ /c$/ && match(line, command)
+      rest = line
       while (rest != "") {
-        if (stack == "" && match(rest, /^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/)) {
+        if (stack == "" && match(rest, command)) {
           rest = substr(rest, RLENGTH)
           end = walk(rest)
-          if (!held) print NR "\t" substr(rest, 1, end - 1)
+          if (!held) print at "\t" substr(rest, 1, end - 1)
         } else {
           end = walk(rest)
         }
         rest = substr(rest, end + 1)
       }
+      if (inner && !held) print "sub:" at "\t"
       heredoc = pending
       pending = ""
     }

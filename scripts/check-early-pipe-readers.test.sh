@@ -87,6 +87,12 @@ verdict pass dot-in-a-string 'echo "(see the notes). Then go on"'
 verdict pass dot-in-a-heredoc "$(printf 'cat <<EOF\nIt ends here). A line\nEOF')"
 verdict fail sourced-after-a-heredoc "$(printf 'cat <<EOF\ntext\nEOF\n. lib-early.sh')"
 verdict fail quote-never-closed 'echo "never closed'
+verdict fail sourced-in-substitution 'v="$(. lib-clean.sh; echo x)"'
+verdict fail sourced-later-in-substitution 'v="$(true; source lib-clean.sh)"'
+verdict fail sourced-on-a-substitution-line "$(printf 'v="$(\n  . lib-clean.sh\n)"')"
+verdict pass sourced-in-substitution-waived 'v="$(. "$state")" # source-ok: assignments only'
+verdict pass sourced-on-continued-line "$(printf '. \\\n  lib-clean.sh')"
+verdict fail sourced-on-continued-line-bad "$(printf 'source \\\n  lib-early.sh')"
 verdict pass sourced-two-named '. lib-clean.sh; source "$(dirname "$0")/lib-clean.sh"'
 
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
