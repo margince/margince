@@ -371,8 +371,7 @@ BEGIN
        OR NEW.deal_id IS DISTINCT FROM OLD.deal_id
        OR NEW.lead_id IS DISTINCT FROM OLD.lead_id
        OR NEW.project_id IS DISTINCT FROM OLD.project_id
-       OR NEW.activity_id IS DISTINCT FROM OLD.activity_id)
-     AND NEW.work_given_by IS NOT DISTINCT FROM OLD.work_given_by THEN
+       OR NEW.activity_id IS DISTINCT FROM OLD.activity_id) THEN
     NEW.work_given_by := NULL;
   END IF;
   RETURN NEW;
@@ -1442,7 +1441,7 @@ public.app_user.app_user_delivery_hour_check CHECK (((delivery_hour_local IS NUL
 public.app_user.app_user_does_not_merge_into_itself CHECK (((merged_into_user_id IS NULL) OR (merged_into_user_id <> id)))
 public.app_user.app_user_email_is_canonical CHECK ((email = lower(btrim(email))))
 public.app_user.app_user_email_one_spelling CHECK (is_identifier_text(email))
-public.app_user.app_user_ends_work_right CREATE TRIGGER app_user_ends_work_right AFTER UPDATE OF status, archived_at ON public.app_user FOR EACH ROW WHEN ((((new.status <> 'active'::text) OR (new.archived_at IS NOT NULL)) AND ((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at)))) EXECUTE FUNCTION app_user_ends_work_right()
+public.app_user.app_user_ends_work_right CREATE TRIGGER app_user_ends_work_right AFTER UPDATE OF status, archived_at, is_agent, seat_type ON public.app_user FOR EACH ROW WHEN ((((new.status <> 'active'::text) OR (new.archived_at IS NOT NULL) OR new.is_agent OR (new.seat_type = 'read'::text)) AND ((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.is_agent IS DISTINCT FROM new.is_agent) OR (old.seat_type IS DISTINCT FROM new.seat_type)))) EXECUTE FUNCTION app_user_ends_work_right()
 public.app_user.app_user_failed_login_count_check CHECK ((failed_login_count >= 0))
 public.app_user.app_user_forced_rotation_needs_a_password CHECK ((NOT (must_change_password AND (password_hash IS NULL))))
 public.app_user.app_user_forget_weekly_plan_responses CREATE TRIGGER app_user_forget_weekly_plan_responses BEFORE DELETE ON public.app_user FOR EACH ROW EXECUTE FUNCTION weekly_plan_commitment_forget_manager()

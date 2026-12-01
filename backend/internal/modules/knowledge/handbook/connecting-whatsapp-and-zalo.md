@@ -44,7 +44,7 @@ A network account already linked to a contact finds that contact again. A phone-
 Also called: duplicate WhatsApp customer, match a Zalo contact.
 
 ### Where do I see customer messaging IDs?
-Open **Details** on the customer's contact. Telegram shows the user ID and any handle it sent. WhatsApp shows each ID and its business account scope if the provider sent it. Zalo shows the user ID and the receiving OA. Each ID stays as the provider sent it.
+Open **Details** on the customer's contact. Telegram shows the user ID and any handle it sent. WhatsApp shows each ID and its business account scope if the provider sent it. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. Zalo shows the user ID and the receiving OA. Each ID stays as the provider sent it.
 
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 

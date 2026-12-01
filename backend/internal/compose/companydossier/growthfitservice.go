@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -293,20 +294,19 @@ func (g storedGrowthFit) mayStandIn(found bool, fingerprint string, now time.Tim
 }
 
 // growthFitFingerprint covers everything that could change the assessment: the
-// company's facts, the assembly rules, the model routing version, and whether
-// this workspace has confirmed its own offering.
-//
-// The offering is what differs from the dossier's fingerprint. Confirming it
-// moves the band cap and editing it moves the fit. The chosen entity id is a
-// component too, so a switch to identical text still re-keys.
+// company's facts, the assembly rules, the model routing version and the
+// offering. It covers the cap reason's words too, which a stored assessment
+// carries. Confirming the offering moves the cap, editing it moves the fit, and
+// its entity id re-keys a switch to identical text.
 func growthFitFingerprint(in Input, routingVersion string, offering Offering, lang string) (string, error) {
 	encoded, err := json.Marshal(in)
 	if err != nil {
 		return "", fmt.Errorf("fingerprint the growth-fit input: %w", err)
 	}
-	sum := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s\x00%s\x00%t\x00%s\x00%s\x00%s\x00%s",
+	sum := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s\x00%s\x00%t\x00%s\x00%s\x00%s\x00%s\x00%s",
 		growthFitAssemblyVersion, growthFitPromptVersion, routingVersion,
-		offering.Confirmed, offering.Fingerprint, in.AssessAgainst, lang, encoded))
+		offering.Confirmed, offering.Fingerprint, in.AssessAgainst, lang,
+		langcopy.For(lang).Say(unconfirmedOfferingCap), encoded))
 	return hex.EncodeToString(sum[:]), nil
 }
 

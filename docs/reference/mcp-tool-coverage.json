@@ -13051,7 +13051,7 @@
     },
     {
       "name": "update_record",
-      "tokens": 695,
+      "tokens": 692,
       "agents": [],
       "required_by_cases": [
         "case33_two_cards_for_one_company"

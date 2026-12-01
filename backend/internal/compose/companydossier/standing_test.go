@@ -6,6 +6,7 @@ package companydossier
 import (
 	"context"
 	"reflect"
+	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -60,6 +61,16 @@ func TestACompanyWithNothingRecordedStillReadsAsEmpty(t *testing.T) {
 	}
 	if got := floorTexts(in, "en"); len(got) != 0 {
 		t.Errorf("a company with none of the core fields got %v, want no section", got)
+	}
+}
+
+func TestADescriptionOfPunctuationOnlyIsNotStated(t *testing.T) {
+	in := recordedCompany()
+	in.Standing.Description = " . "
+	for _, text := range floorTexts(in, "en")[sectionSummary] {
+		if strings.HasPrefix(text, "What they do") {
+			t.Errorf("a description of punctuation only was stated: %q", text)
+		}
 	}
 }
 

@@ -772,6 +772,23 @@ done
 exec 9>&-
 wait "$tagger" 2>/dev/null || true
 check yes "$arrived" "the line is in the log before the pipe that carried it closes"
+
+# A version text longer than a pipe holds: a check that stops reading at mawk's
+# name kills the rest of the write, which pipefail reads as some other awk.
+mkdir "$boot_dir/mawk"
+cat >"$boot_dir/mawk/awk" <<STUB
+#!/usr/bin/env bash
+if [[ "\$*" == "-W version" ]]; then
+    echo "mawk 1.3.4"
+    printf '%0300000d\n' 0 >&2
+    exit 0
+fi
+printf '%s\n' "\$*" >"$boot_dir/mawk/args"
+STUB
+chmod +x "$boot_dir/mawk/awk"
+PATH="$boot_dir/mawk:$PATH" devlog_awk -v role=api '{ print }' </dev/null
+check "-W interactive -v role=api { print }" "$(cat "$boot_dir/mawk/args")" \
+      "mawk is told to read line by line however much its version text says"
 rm -rf "$boot_dir"
 
 echo "dev.sh: infrastructure that does not come up is reported on the console"

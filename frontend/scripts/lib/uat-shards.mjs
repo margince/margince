@@ -52,7 +52,7 @@ export function storiesOfShard(stories, shard) {
 
 // A manifest cut short reads as one with no stories, never as a TypeError.
 // A record with no id is no story; recordProblems names it.
-const isStory = (story) => typeof story?.id === "string";
+const isStory = (story) => typeof story?.id === "string" && story.id.length > 0;
 const storiesOf = (m) =>
   (Array.isArray(m.stories) ? m.stories : []).filter(isStory);
 
@@ -83,6 +83,8 @@ function partitionProblems(manifests) {
     );
   if (manifests.some((m) => m.shard?.count !== count || !count)) {
     problems.push("the shards do not agree on how many shards there are");
+  } else if (!Number.isInteger(count) || count < 1) {
+    problems.push(`the shard count ${count} is not a whole number of shards`);
   }
   if (manifests.some((m) => !census || m.census?.digest !== census.digest)) {
     problems.push("the shards split different story indexes");

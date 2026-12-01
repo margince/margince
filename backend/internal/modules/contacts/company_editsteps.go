@@ -25,7 +25,7 @@ import (
 func readCompanyToEdit(
 	ctx context.Context, tx pgx.Tx, id ids.CompanyID, in UpdateCompanyInput, active []fieldcatalog.Column,
 ) (crmcontracts.Company, error) {
-	if err := auth.EnsureChangeable(admitTaskWork(ctx, in.OwnerID), tx, "company", id.UUID); err != nil {
+	if err := auth.EnsureChangeable(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, "company", id.UUID); err != nil {
 		return crmcontracts.Company{}, err
 	}
 	if err := lockCompanyNameWritesForEdit(ctx, tx, in); err != nil {

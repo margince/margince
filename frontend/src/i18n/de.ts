@@ -3554,8 +3554,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} offener Deal bleibt in der Pipeline offen.",
   "co.archiveConfirm.deals_other":
     "{count} offene Deals bleiben in der Pipeline offen.",
-  "co.archiveConfirm.unknown":
-    "Die Kontakte bleiben erhalten, zeigen dieses Unternehmen aber nicht mehr als Arbeitgeber. Offene Deals bleiben offen.",
+  "co.archiveConfirm.contactsUnknown":
+    "Die Kontakte bleiben erhalten, zeigen dieses Unternehmen aber nicht mehr als Arbeitgeber.",
+  "co.archiveConfirm.dealsUnknown": "Offene Deals bleiben offen.",
   "co.archiveConfirm.restore":
     "Über den Verlauf kannst du das Unternehmen zurückholen.",
   "record.archived": "Archiviert",

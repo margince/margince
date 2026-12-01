@@ -68,6 +68,10 @@ var addressForms = foldedSet(
 	"anh", "chị", "em", "ông", "bà", "cô", "chú", "bạn", "quý", "vị", "và", "mọi", "người",
 )
 
+// IsAddressForm reports a word that speaks to someone without naming them:
+// "Team", "Mr", "Alle".
+func IsAddressForm(word string) bool { return addressForms[FoldName(word)] }
+
 // messageWords start the message, never a greeting: a pronoun addresses
 // nobody. "Hallo Herr Müller Ihr Angebot" greets Müller, and "Ihr" is the
 // capitalised first word of the message.

@@ -449,7 +449,7 @@ const KINDS: readonly (readonly [RegExp, Kind])[] = [
 
 type Token = { text: string; kind: Kind; pseudo?: Call };
 
-function tokensOf(selector: string): Token[] {
+export function tokensOf(selector: string): Token[] {
   const tokens: Token[] = [];
   for (let at = 0; at < selector.length; ) {
     const rest = selector.slice(at);

@@ -17,9 +17,10 @@ import (
 // negates the same number of times. sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
+	both := answerText + "\n" + sourceText
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
-		sameNames(nameStems(lang, answer, answerText), nameStems(lang, source, sourceText))
+		sameNames(nameStems(lang, answer, answerText, both), nameStems(lang, source, sourceText, both))
 }
 
 func sameNames(a, b map[string]bool) bool {
@@ -46,6 +47,29 @@ var nameFollowers = wordSetOf("will", "would", "can", "could", "shall", "should"
 	"has", "had", "does", "did", "and", "und", "&", "wird", "will", "kann", "hat", "ist", "muss", "soll", "war", "wurde",
 	"'s", "\u2019s")
 
+// vietnamesePronouns open a sentence before a tense marker and name nobody.
+var vietnamesePronouns = wordSetOf("họ", "anh", "chị", "em", "ông", "bà", "cô", "chú", "bạn", "mình", "nó", "ai", "ta",
+	"đây", "đó", "này")
+
+// vietnameseMarkers mark tense or aspect, and follow the subject they open with.
+var vietnameseMarkers = wordSetOf("đã", "sẽ", "đang", "vừa", "mới", "chưa", "từng", "sắp")
+
+// germanStrongPast are common strong past forms, which take no "-te" ending.
+var germanStrongPast = wordSetOf("kam", "ging", "rief", "schrieb", "bat", "sprach", "sah", "gab", "nahm", "fand", "blieb",
+	"traf", "las", "fuhr", "flog", "lief", "stand", "saß", "hielt", "trug", "bekam", "erhielt", "verlor", "gewann",
+	"entschied", "unterschrieb", "verließ", "begann", "half", "lag", "zog", "bot", "schlug", "wusste")
+
+// englishIrregularPast are common past forms that take no "-ed" ending.
+var englishIrregularPast = wordSetOf("went", "came", "saw", "took", "gave", "got", "made", "said", "told", "sent", "met",
+	"left", "brought", "bought", "sold", "paid", "wrote", "spoke", "found", "kept", "held", "began", "won", "lost",
+	"chose", "felt", "heard", "knew", "thought", "ran", "drove", "flew", "forgot", "stood", "became")
+
+// englishOpeners open a sentence before a past tense and name nobody.
+var englishOpeners = wordSetOf("the", "a", "an", "my", "your", "our", "his", "her", "its", "their", "no", "every", "each",
+	"all", "some", "any", "please", "kindly", "someone", "somebody", "something", "everyone", "everybody", "everything",
+	"nobody", "nothing", "anyone", "anybody", "anything", "none", "both", "many", "few", "most", "several", "another",
+	"others", "one")
+
 // germanDeterminers precede a noun, so the capitalized word after one is no name.
 var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer",
 	"eines", "mein", "meine", "meinen", "meinem", "meiner", "dein", "deine", "deinen", "deinem", "deiner", "unser",
@@ -69,8 +93,9 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence.
-func nameStems(lang textlang.Lang, sentence, text string) map[string]bool {
+// capitalized inside a sentence. A past tense after it, or a Vietnamese tense
+// marker, makes it a name too, unless either body also writes it in lower case.
+func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
 	words := strings.Fields(sentence)
 	names := map[string]bool{}
 	for i, raw := range words {
@@ -83,7 +108,8 @@ func nameStems(lang textlang.Lang, sentence, text string) map[string]bool {
 		isName := false
 		switch {
 		case i == 0:
-			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words)
+			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words) ||
+				actsAfterOpening(lang, lower, words) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -100,14 +126,13 @@ func isAcronym(runes []rune) bool {
 	return !slices.ContainsFunc(runes, unicode.IsLower)
 }
 
+func hasGermanNounEnding(lower string) bool {
+	return slices.ContainsFunc(germanNounEndings, func(ending string) bool { return strings.HasSuffix(lower, ending) })
+}
+
 func germanNoun(lower string, words []string, at int) bool {
-	if germanPronouns[lower] {
+	if germanPronouns[lower] || hasGermanNounEnding(lower) {
 		return true
-	}
-	for _, ending := range germanNounEndings {
-		if strings.HasSuffix(lower, ending) {
-			return true
-		}
 	}
 	prev := strings.ToLower(strings.TrimFunc(words[at-1], func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }))
 	if prev != "" && unicode.IsDigit([]rune(prev)[0]) || germanDeterminers[prev] {
@@ -129,6 +154,46 @@ func writtenInsideASentence(lower, text string) bool {
 			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && strings.ToLower(word) == lower {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// actsAfterOpening reports an opening word that a verb follows, as a subject
+// is: "Anna joined", "Anna meldete sich", "Lan đã gọi". Only forms a language
+// marks are seen, so "Lan gọi" without a marker is not.
+func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
+	if len(words) < 2 || pronouns[lower] {
+		return false
+	}
+	next := strings.TrimFunc(words[1], func(r rune) bool { return !unicode.IsLetter(r) })
+	if next == "" || !unicode.IsLower([]rune(next)[0]) {
+		return false
+	}
+	switch lang {
+	case textlang.English:
+		return !englishOpeners[lower] && (len(next) > 3 && strings.HasSuffix(next, "ed") || englishIrregularPast[next])
+	case textlang.German:
+		return germanActsInPast(lower, next)
+	case textlang.Vietnamese:
+		return vietnameseMarkers[next] && !vietnamesePronouns[lower]
+	}
+	return false
+}
+
+// germanActsInPast reports a German opener that a past form follows, and that
+// is no article, pronoun or noun by its ending.
+func germanActsInPast(lower, next string) bool {
+	weakPast := len(next) > 3 && strings.HasSuffix(next, "te")
+	return (weakPast || germanStrongPast[next]) && !germanDeterminers[lower] && !germanPronouns[lower] &&
+		!hasGermanNounEnding(lower)
+}
+
+// writtenInLowerCase reports the word written all in lower case in text.
+func writtenInLowerCase(lower, text string) bool {
+	for raw := range strings.FieldsSeq(text) {
+		if strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }) == lower {
+			return true
 		}
 	}
 	return false

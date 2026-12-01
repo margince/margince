@@ -14,6 +14,7 @@ package companydossier
 
 import (
 	"strings"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/claims"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -140,9 +141,7 @@ func fieldSentence(field crmcontracts.CompanyProfileField, lang string) (claims.
 	if value == "" || field.Id == nil {
 		return claims.Sentence{}, false
 	}
-	// A stored value of nothing but punctuation reduces to nothing, and a
-	// sentence reading "Label: " is worse than no sentence.
-	value = claims.TerminateSentence(value)
+	value = statedValue(value)
 	if value == "" {
 		return claims.Sentence{}, false
 	}
@@ -186,4 +185,13 @@ func orderedSections(bySection map[string][]claims.Sentence) []Section {
 		out = append(out, Section{Kind: kind, Sentences: sentences})
 	}
 	return out
+}
+
+// statedValue is a stored value ended as a sentence, or "" when it holds no
+// letter or digit: "Label: ." is worse than no sentence.
+func statedValue(value string) string {
+	if !strings.ContainsFunc(value, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) {
+		return ""
+	}
+	return claims.TerminateSentence(value)
 }

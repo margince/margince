@@ -77,4 +77,14 @@ describe("companyArchiveConfirm", () => {
         "Its open deals stay open. You can bring it back from its history.",
     );
   });
+
+  it("keeps the contact count when only the deal count is unknown", () => {
+    const view = viewWith(3, 0);
+    const partial = { ...view, state_strip: undefined };
+    expect(companyArchiveConfirm(t, plural, "en", company, partial)).toBe(
+      `Archive ${company.display_name}? ` +
+        "Its 3 contacts stay, but no longer show this company as employer. " +
+        "Its open deals stay open. You can bring it back from its history.",
+    );
+  });
 });

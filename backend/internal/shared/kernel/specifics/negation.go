@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // negationWords are the words that turn a statement around, folded. Vietnamese
@@ -63,8 +64,10 @@ func withoutAnswerWord(sentence string) string {
 
 func negationsIn(sentence string, lists []map[string]bool) int {
 	count := 0
-	for _, token := range strings.FieldsFunc(sentence, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' }) {
-		token = strings.Trim(token, "'")
+	// A word typed with combining marks keeps them and is composed, so a
+	// Vietnamese negation counts however its keyboard spelled it.
+	for _, token := range strings.FieldsFunc(sentence, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.Mn, r) && r != '\'' }) {
+		token = values.IdentifierText(strings.Trim(token, "'"))
 		if strings.HasSuffix(token, "n't") || accentedNegations[token] {
 			count++
 			continue

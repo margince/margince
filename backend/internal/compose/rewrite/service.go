@@ -123,11 +123,6 @@ func (s *Service) Rewrite(ctx context.Context, ask Ask) (Result, error) {
 		return Result{}, ErrVerbNotOffered
 	}
 	in := InputFor(ask)
-	if in.Verb == VerbDeadline {
-		if in.Today, err = s.today(ctx); err != nil {
-			return Result{}, err
-		}
-	}
 	if in.Subject == "" && in.Body == "" {
 		return Result{}, ErrNothingToRewrite
 	}
@@ -136,6 +131,11 @@ func (s *Service) Rewrite(ctx context.Context, ask Ask) (Result, error) {
 	}
 	if s.lane == nil {
 		return Result{}, ErrNoModel
+	}
+	if in.Verb == VerbDeadline {
+		if in.Today, err = s.today(ctx); err != nil {
+			return Result{}, err
+		}
 	}
 	var voice draftvoice.Context
 	if in.Envelope == EnvelopeEmail {

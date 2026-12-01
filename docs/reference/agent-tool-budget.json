@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54165,
+    "tokens": 54162,
     "median_tool_tokens": 807,
-    "mean_tool_tokens": 1128
+    "mean_tool_tokens": 1127
   },
   "agents": [
     {
@@ -180,7 +180,7 @@
     },
     {
       "name": "update_record",
-      "tokens": 695
+      "tokens": 692
     },
     {
       "name": "change_tags",

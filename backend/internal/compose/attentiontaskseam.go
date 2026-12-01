@@ -257,11 +257,22 @@ func (t attentionTasks) TasksAfter(
 	if err != nil {
 		return nil, false, err
 	}
+	return positionedTasks(rows, positions, tasks), page.HasMore, nil
+}
+
+// positionedTasks gives each task the position of its own row. asTasks drops a
+// reply task whose brief the reader may not see, so the two lists need not line
+// up by index.
+func positionedTasks(rows []crmcontracts.Activity, positions []string, tasks []attention.Task) []attention.Positioned[attention.Task] {
+	after := make(map[ids.UUID]string, len(rows))
+	for i, row := range rows {
+		after[ids.UUID(row.Id)] = positions[i]
+	}
 	out := make([]attention.Positioned[attention.Task], len(tasks))
 	for i, task := range tasks {
-		out[i] = attention.Positioned[attention.Task]{Row: task, After: positions[i]}
+		out[i] = attention.Positioned[attention.Task]{Row: task, After: after[task.ID]}
 	}
-	return out, page.HasMore, nil
+	return out
 }
 
 // TasksOnDeals reads every open task of the window filed under any of these

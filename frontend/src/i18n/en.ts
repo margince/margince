@@ -3450,8 +3450,9 @@ export const en = {
     "Its {count} open deal stays open in the pipeline.",
   "co.archiveConfirm.deals_other":
     "Its {count} open deals stay open in the pipeline.",
-  "co.archiveConfirm.unknown":
-    "Its contacts stay, but no longer show this company as employer. Its open deals stay open.",
+  "co.archiveConfirm.contactsUnknown":
+    "Its contacts stay, but no longer show this company as employer.",
+  "co.archiveConfirm.dealsUnknown": "Its open deals stay open.",
   "co.archiveConfirm.restore": "You can bring it back from its history.",
   "record.archived": "Archived",
   "record.archivedReadOnly": "This company is archived and takes no changes.",

@@ -352,6 +352,7 @@ func (s *Sink) fileAnswered(ctx context.Context, binding connector.ChatBinding, 
 		}
 		if _, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
 			Identity: identity, DisplayName: name, ActivityID: m.activity, Source: m.source, CapturedBy: m.capturedBy, RequireHeld: true,
+			ReviewNameCollision: true,
 		}); err != nil && !errors.Is(err, ErrHeldForwardGone) {
 			return fmt.Errorf("capture: filing a held forward on the customer the member named: %w", err)
 		}

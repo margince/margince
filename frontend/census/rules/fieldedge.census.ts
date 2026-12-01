@@ -24,6 +24,7 @@ import { classVariants } from "../../src/testing/classnames";
 import {
   type CensusFile,
   type CensusRule,
+  type CensusTree,
   frontendRoot,
   isAppSheet,
   sheetRules,
@@ -39,6 +40,22 @@ const ENTRY_TAGS = new Set(["input", "textarea", "select"]);
 const TOGGLE_TYPES = ["checkbox", "radio", "range", "file", "color", "hidden"];
 const TOGGLE = new RegExp(`\\[type=["']?(?:${TOGGLE_TYPES.join("|")})`);
 const ENTRY_ELEMENT = /^(?:input|textarea|select)(?![\w-])/;
+const ATTRIBUTE =
+  /\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\s\]]+)\s*(?:[is]\s*)?)?\]/gi;
+
+// A box that takes typing by its attribute: `contenteditable` but for "false",
+// or the `textbox` role. The name and value are read whole.
+function editableAttribute(compound: string): boolean {
+  for (const [, name, operator, quoted] of compound.matchAll(ATTRIBUTE)) {
+    const value = quoted?.replace(/^["']|["']$/g, "").toLowerCase();
+    const attribute = name.toLowerCase();
+    if (attribute === "contenteditable" && operator === undefined) return true;
+    if (operator !== "=") continue;
+    if (attribute === "contenteditable" && value !== "false") return true;
+    if (attribute === "role" && value === "textbox") return true;
+  }
+  return false;
+}
 // `:focus` and `:focus-within` light a field whenever the caret is in it.
 // A rule that answers only `:focus-visible` is a control taking the keyboard.
 const CARET_FOCUS = /:focus(?:-within)?(?![\w-])/;
@@ -139,22 +156,30 @@ function isEntry(element: ts.JsxOpeningLikeElement): boolean {
 const BRANCHES = 256;
 
 // Classes written on a box that takes typing, and on no other element: such a
-// class names a field wherever a sheet draws it.
-function entryClasses(modules: readonly CensusFile[]): Set<string> {
+// class names a field wherever a sheet draws it. `tags` keeps the elements each
+// class is written on where that element takes typing.
+function entryClasses(modules: readonly CensusFile[]) {
   const onEntry = new Set<string>();
   const elsewhere = new Set<string>();
+  const tags = new Map<string, Set<string>>();
   const visit = (source: ts.SourceFile, node: ts.Node) => {
     if (ts.isJsxAttribute(node) && node.name.getText() === "className") {
       const element = node.parent.parent;
       const value = node.initializer;
       const read =
         value && ts.isJsxExpression(value) ? value.expression : value;
-      const entry =
-        (ts.isJsxOpeningElement(element) ||
-          ts.isJsxSelfClosingElement(element)) &&
-        isEntry(element);
+      const opening =
+        ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
+          ? element
+          : undefined;
+      const entry = opening !== undefined && isEntry(opening);
       for (const name of classVariants(source, read, BRANCHES).flat()) {
-        if (!name.includes("*")) (entry ? onEntry : elsewhere).add(name);
+        if (name.includes("*")) continue;
+        (entry ? onEntry : elsewhere).add(name);
+        if (opening && entry) {
+          const tag = opening.tagName.getText().toLowerCase();
+          tags.set(name, new Set([...(tags.get(name) ?? []), tag]));
+        }
       }
     }
     ts.forEachChild(node, (child) => visit(source, child));
@@ -162,7 +187,10 @@ function entryClasses(modules: readonly CensusFile[]): Set<string> {
   for (const module of modules) {
     if (module.source) visit(module.source, module.source);
   }
-  return new Set([...onEntry].filter((name) => !elsewhere.has(name)));
+  return {
+    names: new Set([...onEntry].filter((name) => !elsewhere.has(name))),
+    tags,
+  };
 }
 
 // A box whose hover and focus-within draw one edge is a tile the pointer
@@ -445,22 +473,34 @@ function ruledRows(rules: readonly Rule[]) {
   return new Set([...rests].filter(seated).map(([run]) => run));
 }
 
+/** Whether a selector alternative paints a text field: by its element, by a
+ * field class, or in a context where a focus rule lights it. */
+export function fieldPainter({ fields, framed }: Omit<Frames, "rows">) {
+  const litInContext = new Set([...framed].map(loose));
+  return (alternative: string) => {
+    const subject = subjectOf(alternative);
+    const written = subject.replace(NEGATED, "");
+    return (
+      ((ENTRY_ELEMENT.test(written) || editableAttribute(written)) &&
+        !TOGGLE.test(written)) ||
+      ownClasses(subject).some((name) => fields.has(name)) ||
+      litInContext.has(loose(wholeRun(alternative)))
+    );
+  };
+}
+
 // A field's rest rule that draws its edge in anything but --borderControl.
 function weakEdges(
   rules: readonly Rule[],
   { fields, framed }: Omit<Frames, "rows">,
 ) {
   const frames = { fields, framed, rows: ruledRows(rules) };
-  const litInContext = new Set([...framed].map(loose));
+  const paintsField = fieldPainter({ fields, framed });
   const bases = basesOf(rules);
   return rules.flatMap((rule) =>
     alternativesOf(rule.selector).flatMap((alternative) => {
       const subject = subjectOf(alternative);
-      const field =
-        (ENTRY_ELEMENT.test(subject) && !TOGGLE.test(subject)) ||
-        ownClasses(subject).some((name) => fields.has(name)) ||
-        litInContext.has(loose(wholeRun(alternative)));
-      if (!field || !atRest(subject)) return [];
+      if (!paintsField(alternative) || !atRest(subject)) return [];
       return findingsOf(
         rule,
         alternative,
@@ -478,26 +518,27 @@ const isAppModule = (file: CensusFile) =>
 
 const readFields = (corpus: readonly CensusFile[]) => {
   const rules = sheetRules(corpus.filter(isAppSheet));
-  return {
-    rules,
-    ...fieldClasses(rules, entryClasses(corpus.filter(isAppModule))),
-  };
+  const { names, tags } = entryClasses(corpus.filter(isAppModule));
+  return { rules, tags, ...fieldClasses(rules, names) };
 };
 // The floors and the findings read one corpus, so its fields are read once.
 const readings = new WeakMap<
   readonly CensusFile[],
   ReturnType<typeof readFields>
 >();
-const fieldsOf = (corpus: readonly CensusFile[]) => {
+export const fieldsOf = (corpus: readonly CensusFile[]) => {
   const known = readings.get(corpus) ?? readFields(corpus);
   readings.set(corpus, known);
   return known;
 };
 
+/** The app's sheets and the modules whose markup says which boxes take typing. */
+export const fieldCorpus = (tree: CensusTree) =>
+  tree.files.filter((file) => isAppSheet(file) || isAppModule(file));
+
 export const rule: CensusRule = {
   name: "fieldedge",
-  corpus: (tree) =>
-    tree.files.filter((file) => isAppSheet(file) || isAppModule(file)),
+  corpus: fieldCorpus,
   // `token-box` is written on an <input> and no sheet focuses it, so only the
   // markup reading can find it.
   floors: (corpus) => {

@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { onFontsLoaded } from "./fontsloaded";
 import type { MeasureText } from "./relationshipmap.layout";
 
 /** Each kind of word on the map, measured in the type its own element draws. */
@@ -42,22 +43,14 @@ export function useMapTextMeasures(
   });
   // A face that lands changes the metrics but not the font names, so it bumps
   // the key. Subscribed in the commit, so no face lands unheard before it.
-  useLayoutEffect(() => {
-    const fonts = globalThis.document?.fonts;
-    if (!fonts?.addEventListener) {
-      return;
-    }
-    const resample = () => {
-      landed.current += 1;
-      setKey(keyOf(scope.current, landed.current));
-    };
-    fonts.addEventListener("loadingdone", resample);
-    fonts.addEventListener("loadingerror", resample);
-    return () => {
-      fonts.removeEventListener("loadingdone", resample);
-      fonts.removeEventListener("loadingerror", resample);
-    };
-  }, [scope]);
+  useLayoutEffect(
+    () =>
+      onFontsLoaded(() => {
+        landed.current += 1;
+        setKey(keyOf(scope.current, landed.current));
+      }),
+    [scope],
+  );
   return useMemo(() => {
     const [, name, sub, pill, lane, more] = key.split("\n");
     return {

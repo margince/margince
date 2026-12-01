@@ -3443,8 +3443,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.archiveConfirm.deals_one": "{count} deal đang mở vẫn mở trong pipeline.",
   "co.archiveConfirm.deals_other":
     "{count} deal đang mở vẫn mở trong pipeline.",
-  "co.archiveConfirm.unknown":
-    "Các liên hệ vẫn được giữ, nhưng không còn hiện công ty này là nơi làm việc. Các deal đang mở vẫn mở.",
+  "co.archiveConfirm.contactsUnknown":
+    "Các liên hệ vẫn được giữ, nhưng không còn hiện công ty này là nơi làm việc.",
+  "co.archiveConfirm.dealsUnknown": "Các deal đang mở vẫn mở.",
   "co.archiveConfirm.restore": "Có thể khôi phục công ty từ lịch sử của nó.",
   "record.archived": "Trong kho lưu trữ",
   "record.archivedReadOnly":

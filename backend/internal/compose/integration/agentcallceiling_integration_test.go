@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/redistest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -27,7 +28,9 @@ import (
 // a test can put the window into the state it is about.
 func boundedApp(t *testing.T, slug string, limit int) (*apptest.AppEnv, *agentvolume.Meter) {
 	t.Helper()
-	meter := agentvolume.New(redistest.Client(t), agentvolume.Limits{Calls: limit}, time.Hour).WithCompany(agentvolume.FixedCompany(ids.UUID{1}))
+	at := clocktest.Now(t)
+	meter := agentvolume.NewWithClock(redistest.Client(t), agentvolume.Limits{Calls: limit}, time.Hour,
+		func() time.Time { return at }).WithCompany(agentvolume.FixedCompany(ids.UUID{1}))
 	e := apptest.SetupAppWithOptions(t, compose.WithAgentVolume(meter))
 	apptest.BootstrapWorkspaceSession(t, e, "Call Ceiling", slug+"@fable.test", "Admin")
 	return e, meter
@@ -58,7 +61,17 @@ func spendWindow(t *testing.T, e *apptest.AppEnv, meter *agentvolume.Meter, pass
 // callsCharged is what the window has actually observed against one passport.
 func callsCharged(t *testing.T, e *apptest.AppEnv, meter *agentvolume.Meter, passport ids.UUID) int {
 	t.Helper()
-	return meter.Read(asPassport(t, e, passport), agentvolume.Calls).Observed
+	return observed(asPassport(t, e, passport), t, meter, agentvolume.Calls)
+}
+
+// observed fails the test on a counter the meter could not read, which reads as zero, so a delta would take it for no charge.
+func observed(ctx context.Context, t *testing.T, meter *agentvolume.Meter, c agentvolume.Counter) int {
+	t.Helper()
+	reading := meter.Read(ctx, c)
+	if reading.Unanswered {
+		t.Fatalf("the meter could not read the %s counter", c)
+	}
+	return reading.Observed
 }
 
 // A passport that has spent its window is refused on the REST door too. Before
@@ -163,12 +176,12 @@ func TestEveryCounterTheRestDoorRefusesOnIsChargedOnIt(t *testing.T) {
 		counters := []agentvolume.Counter{agentvolume.Writes, agentvolume.Calls}
 		was := map[agentvolume.Counter]int{}
 		for _, c := range counters {
-			was[c] = meter.Read(ctx, c).Observed
+			was[c] = observed(ctx, t, meter, c)
 		}
 		during()
 		moved := map[agentvolume.Counter]int{}
 		for _, c := range counters {
-			moved[c] = meter.Read(ctx, c).Observed - was[c]
+			moved[c] = observed(ctx, t, meter, c) - was[c]
 		}
 		return moved
 	}

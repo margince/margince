@@ -302,7 +302,7 @@ func ensureWriteAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.U
 }
 
 // ensureAuthority is ensureWriteAuthority, with or without the right an open
-// task brings. Only a write admitted as work on content takes it (ContentWrite).
+// task brings. Only a write admitted as work on content takes it (ContentEdit).
 func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, viaTask bool) error {
 	// An extension kind has no owner or share to narrow by: the kind's update
 	// right is the whole of the write authority.

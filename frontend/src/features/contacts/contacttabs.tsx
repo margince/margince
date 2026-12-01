@@ -173,6 +173,9 @@ export function ContactTimelineTab({
   // answer, never a second rendering of what another cut already shows.
   const [params, setParams] = useUrlParams();
   const conversation = params.get(HISTORY_CONVERSATION_PARAM) ?? undefined;
+  // One conversation narrows the read as the filters do, so it counts for the
+  // filtered empty sentence and the narrowed wait too.
+  const narrowedRead: TimelineFilters = { ...read, thread_key: conversation };
   const List =
     filter === "conversations" ? ConversationList : GroupedTimelineList;
   // Withheld on the 360 is withheld on every cut.
@@ -181,7 +184,7 @@ export function ContactTimelineTab({
   // The 360's own page seeds the list; older pages and every narrowed read
   // come from the activity list itself.
   const timeline = useRecordTimeline("contact", contactId, {
-    filters: { ...read, thread_key: conversation },
+    filters: narrowedRead,
     firstPage: view?.activities,
     enabled: !withheld,
   });
@@ -276,10 +279,10 @@ export function ContactTimelineTab({
               view,
               chronology,
               timeline,
-              hasTimelineFilters(read) && !withheld,
+              hasTimelineFilters(narrowedRead) && !withheld,
               loading,
             )}
-            emptyLabel={t(contactTimelineEmptyKey(filter, read))}
+            emptyLabel={t(contactTimelineEmptyKey(filter, narrowedRead))}
           >
             <List
               groups={groupChronology(chronology.entries, timeline.hasNextPage)}
