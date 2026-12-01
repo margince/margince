@@ -14,6 +14,7 @@ import {
 import { api, FIRST_PAGE } from "../../api/client";
 import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { BulkVerbs } from "../../components/bulkverbs";
+import { MAX_ROWS_PER_READ } from "../../components/listqueryparams";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
 import {
@@ -62,7 +63,6 @@ export type MemberRow = Readonly<
 >;
 
 const MEMBER_PAGE = 50;
-const MEMBER_PAGE_ONWARD = 200;
 
 type MemberPage = Readonly<{
   data: readonly MemberRow[];
@@ -96,7 +96,7 @@ async function listedPage(
   const page = await memberPage(
     source,
     listId,
-    cursor ? MEMBER_PAGE_ONWARD : MEMBER_PAGE,
+    cursor ? MAX_ROWS_PER_READ : MEMBER_PAGE,
     cursor,
   );
   const listed = await listMembersAmong(

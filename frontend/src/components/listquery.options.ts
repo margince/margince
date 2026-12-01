@@ -10,7 +10,7 @@ import {
   type ListReach,
 } from "./listqueryparams";
 
-/** One read; `reach` is set for a page opened at an offset rather than by cursor. */
+/** One read; `reach` sets an offset for a jump, and `onward` for a cursor read after the first. */
 export type ListFetchPage<Row> = (
   query: ListQuery,
   cursor: string | null,

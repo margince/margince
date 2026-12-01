@@ -194,12 +194,29 @@ export async function listMembersAmong(
   if (recordIds.length === 0) {
     return new Map();
   }
+  const reads: Promise<readonly ListMember[]>[] = [];
+  for (let at = 0; at < recordIds.length; at += MEMBER_IDS_PER_READ) {
+    reads.push(
+      readMembersAmong(listId, recordIds.slice(at, at + MEMBER_IDS_PER_READ)),
+    );
+  }
+  const members = (await Promise.all(reads)).flat();
+  return new Map(members.map((member) => [member.entity_id, member]));
+}
+
+// Ids ride the query string, and a proxy's default request-line limit is 8 KB.
+const MEMBER_IDS_PER_READ = 100;
+
+async function readMembersAmong(
+  listId: string,
+  recordIds: readonly string[],
+): Promise<readonly ListMember[]> {
   const data = unwrap(
     await api.GET("/lists/{id}/members", {
       params: { path: { id: listId }, query: { entity_id: [...recordIds] } },
     }),
   );
-  return new Map(data.data.map((member) => [member.entity_id, member]));
+  return data.data;
 }
 
 /** The record types a record page offers lists on. */

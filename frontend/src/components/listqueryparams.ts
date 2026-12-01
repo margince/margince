@@ -396,7 +396,7 @@ export function arrivalParams(
 }
 
 /** The most rows one list read may ask for (the contract's CAP-PAGE ceiling). */
-const MAX_ROWS_PER_READ = 200;
+export const MAX_ROWS_PER_READ = 200;
 
 /** The rendered pages one read carries: the one shown and the one Next opens. */
 const PAGES_PER_READ = 2;
@@ -423,7 +423,7 @@ export type ListReach = Readonly<{
  * pages further on are read when the reader steps onto them.
  *
  * Whole multiples, because a remainder would leave a last page shorter than
- * the size the footer names.
+ * the size the footer names. `onward` and `pastCap` read the widest page.
  */
 export function listFetchLimit(perPage: number, reach?: ListReach): number {
   if (reach?.pastCap || reach?.onward) {

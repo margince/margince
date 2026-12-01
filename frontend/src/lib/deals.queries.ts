@@ -159,9 +159,9 @@ export function nextCursorOf(page: DealListPage): string | undefined {
 }
 
 /**
- * The deals as one keyset walk over every stage, `limit` rows a read. A table
- * passes the size its pager slices (`listFetchLimit`); the default suits a
- * picker that lists them all.
+ * The deals as one keyset walk over every stage: `limit` rows the first read,
+ * `onwardLimit` each after. A table passes the sizes its pager slices
+ * (`listFetchLimit`); the default suits a picker that lists them all.
  */
 export function useDeals(
   f: DealFilters,
@@ -196,7 +196,7 @@ export function dealsListKey(
   f: DealFilters,
   closeDay: DayRange | undefined,
   limit: number,
-  onwardLimit: number = limit,
+  onwardLimit = limit,
 ) {
   // The days, not the dial's word: a list opened after the quarter turns
   // never reuses the old quarter's cached page. Today is read at mount.
