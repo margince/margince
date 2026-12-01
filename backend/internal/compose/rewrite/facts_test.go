@@ -134,6 +134,8 @@ func TestAWarmerAnswerGreetsAndNamesOnlyWhomTheWordsName(t *testing.T) {
 		{"a first name swapped in the greeting", emailInput(VerbWarmer, "Anna Smith,\n\nSend the signed offer."), "Dana Smith,\n\nCould you send the signed offer?", false},
 		{"a name put in front of the greeting", emailInput(VerbWarmer, ask), "Peter Anna,\n\nCould you send the customer the signed offer?", false},
 		{"a greeting word swapped", emailInput(VerbWarmer, "Hi Anna,\n\nSend the signed offer."), "Dear Anna,\n\nCould you send the signed offer?", true},
+		{"a hyphenated name", emailInput(VerbWarmer, "Anna-Lena,\n\nSend the signed offer."), "Hi Anna-Lena,\n\nCould you send the signed offer?", true},
+		{"a name with an apostrophe", emailInput(VerbWarmer, "O'Brien,\n\nSend the signed offer."), "Hi O'Brien,\n\nCould you send the signed offer?", true},
 		{"a name inside a longer word", emailInput(VerbWarmer, ask), "Hi Anna,\n\nCould you send the customer the signed offer?\n\nPlease say hello to Tom for me.", false},
 		{"the greeted name in the closing", emailInput(VerbWarmer, "Hi Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you send me the signed offer?\n\nThank you so much, Anna.", true},
 		{

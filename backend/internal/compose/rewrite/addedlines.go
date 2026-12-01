@@ -220,9 +220,14 @@ func greetsKnownNames(source, answer string) bool {
 	if !ok {
 		return false
 	}
+	// A hyphen or apostrophe stays inside a name, as salutation reads it, so
+	// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
 	known := map[string]bool{}
-	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) }) {
+	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) && !nameJoiner(r) }) {
 		known[salutation.FoldName(word)] = true
+		for _, part := range strings.FieldsFunc(word, nameJoiner) {
+			known[salutation.FoldName(part)] = true
+		}
 	}
 	for _, name := range opening.Names {
 		if !known[name] {
@@ -231,6 +236,8 @@ func greetsKnownNames(source, answer string) bool {
 	}
 	return true
 }
+
+func nameJoiner(r rune) bool { return r == '-' || r == '\'' || r == '’' }
 
 // checkForce refuses an answer that dropped a word that gives an opt-out, a
 // consent or a deadline its force, or that softened the ask.
