@@ -241,6 +241,7 @@ export const ArchivedAccount: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the account's archived state arrives from its own async read
     await within(canvasElement).findByText("Archived");
   },
 };

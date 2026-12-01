@@ -58,6 +58,18 @@ describe("companyArchiveConfirm", () => {
     );
   });
 
+  it("counts the contacts the reader cannot see, since the archive reaches them too", () => {
+    const view = {
+      ...viewWith(1, 0),
+      contacts_hidden: { count: 2, holders: [] },
+    };
+    expect(companyArchiveConfirm(t, plural, "en", company, view)).toBe(
+      `Archive ${company.display_name}? ` +
+        "Its 3 contacts stay, but no longer show this company as employer. " +
+        "You can bring it back from its history.",
+    );
+  });
+
   it("names no number it could not count", () => {
     expect(companyArchiveConfirm(t, plural, "en", company, undefined)).toBe(
       `Archive ${company.display_name}? ` +

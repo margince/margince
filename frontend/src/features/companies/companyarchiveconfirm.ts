@@ -20,7 +20,13 @@ export function companyArchiveConfirm(
   company: Pick<Company, "display_name">,
   view: Company360View | undefined,
 ): string {
-  const contacts = view?.contacts?.page.total ?? wholeCount(view?.contacts);
+  const visible = view?.contacts?.page.total ?? wholeCount(view?.contacts);
+  // The archive retires every employment, also those of contacts this reader
+  // cannot see, so the withheld ones are counted too.
+  const contacts =
+    visible === undefined
+      ? undefined
+      : visible + (view?.contacts_hidden?.count ?? 0);
   const openDeals = view?.state_strip?.commercial?.open_count;
   const parts = [t("co.archiveConfirm.ask", { name: company.display_name })];
   if (contacts === undefined || openDeals === undefined) {

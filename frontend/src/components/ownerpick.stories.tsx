@@ -142,6 +142,7 @@ export const Default: Story = { render: () => <Picker /> };
 export const WithUnassigned: Story = {
   render: () => <Picker queue />,
   play: async ({ canvasElement }) => {
+    // state: the list opens only on a press of the trigger
     const list = await openList(canvasElement);
     await list.findByRole("option", { name: "Unassigned" });
   },

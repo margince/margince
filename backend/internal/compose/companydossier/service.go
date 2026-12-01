@@ -175,7 +175,12 @@ func (s *Service) read(ctx context.Context, companyID ids.CompanyID, lang string
 		return Input{}, "", err
 	}
 	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
-	return in, fingerprint, err
+	if err != nil {
+		return Input{}, "", err
+	}
+	// The standing is left out of the input's JSON, so it is folded in here,
+	// where the read and the save both take their fingerprint.
+	return in, standingFingerprint(fingerprint, in.Standing), nil
 }
 
 // Get serves the dossier, reassembling first when the cache no longer describes
@@ -199,12 +204,6 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	if err != nil {
 		return zero, err
 	}
-	if s.lane == nil {
-		// Only the floor states the standing, so only the floor's cache turns
-		// over when a count or the lifecycle moves.
-		fingerprint = floorFingerprint(fingerprint, in.Standing)
-	}
-
 	cached, found, err := s.cached(ctx, userID, companyID)
 	if err != nil {
 		return zero, err
@@ -302,8 +301,8 @@ func Fingerprint(in Input, routingVersion, lang string) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// floorFingerprint folds the standing the floor states into a fingerprint.
-func floorFingerprint(fingerprint string, standing Standing) string {
+// standingFingerprint folds the company's standing into a fingerprint.
+func standingFingerprint(fingerprint string, standing Standing) string {
 	sum := sha256.Sum256([]byte(fingerprint + "\x00" + claims.Source(standing)))
 	return hex.EncodeToString(sum[:])
 }
