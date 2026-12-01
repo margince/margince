@@ -208,6 +208,9 @@ func (s *Store) openBusinessChatTask(ctx context.Context, tx pgx.Tx, msg busines
 func moveBusinessChatEvidence(ctx context.Context, tx pgx.Tx, task businessChatTask, message ids.UUID) error {
 	patch := storekit.NewPatch()
 	patch.Set(filterSourceActivityID, task.source, message)
+	if patch.Empty() {
+		return nil
+	}
 	if err := patch.ApplyGuarded(ctx, tx, "activity", task.id, &task.version); err != nil {
 		return err
 	}
