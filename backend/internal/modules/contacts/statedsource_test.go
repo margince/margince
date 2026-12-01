@@ -4,9 +4,12 @@
 package contacts
 
 import (
+	"context"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAStatedSourceIsCheckedBeforeTheContactIsWritten(t *testing.T) {
@@ -49,9 +52,25 @@ func TestAStatedSourceSetsTheKindNobodyElseSet(t *testing.T) {
 		{name: "a declared kind", in: CreateContactInput{Acquisition: Acquisition{Kind: AcquiredEventOrForm, StatedSource: "referral"}}, want: AcquiredEventOrForm},
 		{name: "a carried-over contact", in: CreateContactInput{SourceSystem: &imported, Acquisition: Acquisition{StatedSource: "referral"}}, want: AcquiredCRMMigration},
 	}
+	rep := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: ids.NewV7()})
 	for _, tc := range cases {
-		if got := normalizedAcquisition(acquisitionForCreate(tc.in)).Kind; got != tc.want {
+		if got := normalizedAcquisition(acquisitionForCreate(rep, tc.in)).Kind; got != tc.want {
 			t.Errorf("%s: kind %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// Only a person can say they met someone, so an agent's stated source leaves the
+// kind unknown and the source review opens.
+func TestAnAgentsStatedSourceLeavesTheKindToTheReview(t *testing.T) {
+	agent := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalAgent, PassportID: ids.NewV7(), OnBehalfOf: ids.NewV7(),
+	})
+	for _, stated := range []string{"met_in_person", "business_card", "referral", "website"} {
+		in := CreateContactInput{Acquisition: Acquisition{StatedSource: stated}}
+		got := normalizedAcquisition(acquisitionForCreate(agent, in))
+		if got.Kind != AcquiredUnknownLegacy || got.StatedSource != stated {
+			t.Errorf("%s from an agent: %+v, want unknown_legacy with the stated source kept", stated, got)
 		}
 	}
 }

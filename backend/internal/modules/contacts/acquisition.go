@@ -220,13 +220,15 @@ var statedSourceKinds = map[crmcontracts.ContactStatedSource]string{
 // caller declared wins. Next comes the reserved import namespace, which only a
 // declared importer may write: a contact carried over from the CRM used before.
 // Last, the source the creator stated sets it.
-func acquisitionForCreate(in CreateContactInput) Acquisition {
+func acquisitionForCreate(ctx context.Context, in CreateContactInput) Acquisition {
 	out := in.Acquisition
 	switch {
 	case out.Kind != "":
 	case in.SourceSystem != nil && provenance.ReservedSourceSystem(*in.SourceSystem):
 		out.Kind = AcquiredCRMMigration
-	default:
+	// Only a person can say they met someone. An agent's or a bulk write's stated
+	// source is kept for the review, which still opens.
+	case claimedByHuman(ctx):
 		out.Kind = statedSourceKinds[crmcontracts.ContactStatedSource(out.StatedSource)]
 	}
 	return out
