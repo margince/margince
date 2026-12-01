@@ -123,6 +123,12 @@ on:
         description: "Also run the read-plan bench (`make bench-plans`, reads at volume)"
         type: boolean
         default: false
+      # Every other job reads it, so a check of the story render alone costs
+      # no backend lane and deletes no cache.
+      stories_only:
+        description: "Run only the every-story render (its shards and their verdict), and skip every other job"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -146,7 +152,7 @@ jobs:
     # every trigger the workflow has, so the weekly perf cron would otherwise
     # run this a second time on Mondays — a second 45-minute gate, and a
     # second "still failing" comment on every issue the 01:00 run just filed.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: govulncheck (main)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -173,7 +179,7 @@ jobs:
     # every trigger the workflow has, so the weekly perf cron would otherwise
     # run this a second time on Mondays — a second 45-minute gate, and a
     # second "still failing" comment on every issue the 01:00 run just filed.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: sonarcloud quality gate (main)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -249,7 +255,7 @@ jobs:
     # every trigger the workflow has, so the weekly perf cron would otherwise
     # run this a second time on Mondays — a second 45-minute gate, and a
     # second "still failing" comment on every issue the 01:00 run just filed.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: renovate liveness (main)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -293,7 +299,7 @@ jobs:
   backend-clock-drift-slices:
     # The DAILY cadence, spelled per job: a job with no `if` runs on every
     # trigger the workflow has, so the weekly perf cron would run this too.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: backend clock drift slices (main)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -402,7 +408,7 @@ jobs:
     needs: [backend-clock-drift-slices, backend-clock-drift-slice]
     if: >-
       !cancelled()
-      && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *')
+      && (github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only))
     name: backend clock drift (main, +200 days)
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -447,7 +453,7 @@ jobs:
     name: perf budgets (PERF-3/PERF-7, SMB tier)
     outputs:
       outcome: ${{ steps.bench.outputs.outcome }}
-    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.perf)
+    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.perf && !inputs.stories_only)
     runs-on: ubuntu-latest
     # The SMB tier measures in under a minute on a fast machine; 30 leaves room
     # for a slow runner and for the seed, without letting a hung one sit until
@@ -532,7 +538,7 @@ jobs:
     name: perf budgets (PERF-3/PERF-7, mid-market tier, run ${{ matrix.run }})
     outputs:
       outcome: ${{ steps.bench.outputs.outcome }}
-    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && (inputs.perf || inputs.perf_measure))
+    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && (inputs.perf || inputs.perf_measure) && !inputs.stories_only)
     runs-on: ubuntu-latest
     # The go test budget (45m) sits inside this, with room for checkout, the cache
     # restore and `db-up`, for the reason given on perf-budgets.
@@ -621,7 +627,7 @@ jobs:
     # The same weekly cadence and the same dispatch input as perf-budgets: both
     # are the perf lane, and a reader turning "the budgets" on by hand means
     # both halves of the published page rather than whichever one they recalled.
-    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.perf)
+    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.perf && !inputs.stories_only)
     runs-on: ubuntu-latest
     # DERIVED from the measurement rather than picked: 20 samples over a link
     # throttled to Fast-3G is what the spec's own 300s per-test bound covers,
@@ -701,7 +707,7 @@ jobs:
   # the JSON for next week. It fails only when it cannot measure.
   slop-trend:
     name: slop trend (weekly)
-    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.trend)
+    if: github.event.schedule == '0 2 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.trend && !inputs.stories_only)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -764,6 +770,7 @@ jobs:
           retention-days: 90
 
   fe-clock-drift:
+    if: ${{ !inputs.stories_only }}
     name: fe clock drift (main, +200 days)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -787,7 +794,7 @@ jobs:
       - run: make fe-clock-drift
 
   fe-secondary-browsers:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: smoke flows in WebKit and Firefox (main)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -946,7 +953,7 @@ jobs:
     # every trigger the workflow has, so the weekly perf cron would otherwise
     # run this a second time on Mondays — a second 45-minute gate, and a
     # second "still failing" comment on every issue the 01:00 run just filed.
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only)
     name: reap superseded build caches
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -978,7 +985,7 @@ jobs:
     # must not spend the vendor key or file issues about main.
     if: >-
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *')
+      && (github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.stories_only))
     name: vendor live check (Surfe credits)
     outputs:
       outcome: ${{ steps.funded.outputs.outcome || steps.live.outputs.outcome }}
@@ -1095,7 +1102,7 @@ jobs:
     name: MCP role sweep (weekly)
     if: >-
       github.event.schedule == '0 2 * * 1'
-        || (github.event_name == 'workflow_dispatch' && inputs.roles)
+        || (github.event_name == 'workflow_dispatch' && inputs.roles && !inputs.stories_only)
     runs-on: ubuntu-latest
     # The make target's own go-test timeout is 45 minutes; this leaves room for
     # the stack to start.
@@ -1129,7 +1136,7 @@ jobs:
     name: home growth bench (nightly)
     outputs:
       outcome: ${{ steps.bench.outputs.outcome }}
-    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && inputs.growth)
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && inputs.growth && !inputs.stories_only)
     runs-on: ubuntu-latest
     # The target's go-test timeout is 45 minutes; this leaves room for setup.
     timeout-minutes: 60
@@ -1176,7 +1183,7 @@ jobs:
     name: read-plan bench (nightly)
     outputs:
       outcome: ${{ steps.bench.outputs.outcome }}
-    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && inputs.plans)
+    if: github.event.schedule == '0 1 * * *' || (github.event_name == 'workflow_dispatch' && inputs.plans && !inputs.stories_only)
     runs-on: ubuntu-latest
     # The target gives each of its two packages a 15-minute go-test timeout.
     timeout-minutes: 45
