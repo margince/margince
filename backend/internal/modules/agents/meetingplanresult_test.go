@@ -15,8 +15,8 @@ import (
 // The evidence list names what a tool call reached. A plan field Citations
 // does not walk is records read without evidence, so this walks the struct.
 func TestCitationsReachesEveryFieldThatCanCarryEvidence(t *testing.T) {
-	// One citation planted in every place the struct can hold one, each with
-	// its own record id, so a field Citations skips is an id that never arrives.
+	// Each planted citation has its own record id. A field Citations skips is
+	// an id that never arrives.
 	var planted []ids.UUID
 	var plan MeetingPlanResult
 	plantCitations(reflect.ValueOf(&plan).Elem(), func() []MeetingBriefCite {
