@@ -15,22 +15,22 @@ AI works with Margince in two ways. **Margince AI** is the AI inside the product
 | How we test it | Each feature, on the product's real prompts, many tries | Everyday jobs, done from start to end, several tries |
 
 ### Which AI model should I choose for Margince?
-For Margince AI, choose the model setup with the most features ready. Today that is **Anthropic Claude**, with 34 of its 38 features ready. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
+For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini**, **Google Gemini in the EU, through Vertex AI** or **Anthropic Claude**, with 31 of 38 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
 Also called: which model should I use, best model, recommended model, which LLM, which provider, model tiers.
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |
 |---|---|---:|---:|---:|---:|
-| Google Gemini | global cloud | 28 | 9 | 1 | 0 |
-| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 28 | 9 | 1 | 0 |
-| Anthropic Claude | global cloud | 34 | 3 | 0 | 1 |
+| Google Gemini | global cloud | 31 | 6 | 1 | 0 |
+| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
+| Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI GPT-6, through OpenRouter | global cloud | 19 | 3 | 3 | 13 |
 | Open models from OpenAI and Mistral, through OpenRouter | global cloud | 12 | 8 | 15 | 3 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 22 | 7 | 8 | 1 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 7 | 3 | 0 |
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 11 | 2 | 12 | 13 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 | Qwen3 on your own server, through vLLM | your own servers | 0 | 0 | 0 | 38 |
 
-[96 of these 235 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[65 of these 237 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.

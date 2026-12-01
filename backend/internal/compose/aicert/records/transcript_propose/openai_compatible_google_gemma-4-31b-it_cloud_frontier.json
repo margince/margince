@@ -5,28 +5,28 @@
   "env_class": "cloud_frontier",
   "prompt_version": "pe5fa0de06dba8e90bcf6b1c3906690ff",
   "corpus_version": "v1",
-  "verdict": "not_supported",
-  "runs": 123,
-  "passed": 106,
-  "reliability": 0.8617886178861789,
-  "reported_accepted": 106,
-  "reported_wrong_answer": 16,
-  "reported_invalid": 1,
+  "verdict": "certified",
+  "runs": 96,
+  "passed": 96,
+  "reliability": 1,
+  "reported_accepted": 96,
+  "reported_wrong_answer": 0,
+  "reported_invalid": 0,
   "reported_abstained": 0,
   "certified_scope": "full_invocation",
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 96,
-  "judge_score_min": 20,
-  "latency_p50": 1543,
-  "latency_p95": 2913,
-  "mean_tokens": 2193,
-  "mean_tokens_in": 1942,
-  "mean_tokens_out": 251,
-  "mean_cached_tokens": 368,
+  "judge_score_min": 90,
+  "latency_p50": 3952,
+  "latency_p95": 9532,
+  "mean_tokens": 2981,
+  "mean_tokens_in": 1939,
+  "mean_tokens_out": 1041,
+  "mean_cached_tokens": 332,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 804,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:07:05Z",
+  "ran_at": "2026-12-01T05:15:57Z",
   "scenarios": [
     {
       "scenario": "one_side_promises_revised_pricing",
@@ -53,7 +53,7 @@
       "passed": 3,
       "judge_scores": [
         96,
-        95,
+        96,
         96
       ],
       "bands": {
@@ -75,17 +75,11 @@
       "stamp": "2cd9b913451c428db05ef855db5da4199f56eea6277ee511c36d0e16446e2903e5a17e86335cb868e18c694fad65f73cafe2615714c7849461fe09942e0856f6d6c5b4dc18a5962806a200784c4c7a7c5bb7e536d9b1b7902933af015cc3390f",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 9,
-      "passed": 7,
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
         96,
-        96,
-        50,
-        95,
-        96,
-        55,
-        95,
-        95,
+        93,
         96
       ],
       "bands": {
@@ -94,13 +88,13 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 7,
-      "reported_wrong_answer": 2,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
       "commitment_band": "firm",
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.95
     },
     {
       "scenario": "we_might_follow_up_some_time",
@@ -128,9 +122,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
         95,
-        96
+        96,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -144,7 +138,7 @@
       "reported_abstained": 0,
       "commitment_band": "firm",
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.95
+      "answer_confidence_max": 0.9
     },
     {
       "scenario": "transcript_completed_attachment_is_not_a_new_promise_de",
@@ -247,7 +241,7 @@
       "judge_scores": [
         96,
         96,
-        96
+        97
       ],
       "bands": {
         "certified_min": 70,
@@ -266,31 +260,6 @@
       "scenario": "firm_promises_take_the_available_slots",
       "site": "next_steps",
       "stamp": "255192af9e90f2be1a0a995163fea6030cdd5950461b01d35f3af1ea927669e37ebf4dd1aa58f3836e48b2ab3476b5bd16de4bc7c00bc8519e81f9fc4e5aaa8070eec5b748146dbf4d101ecbfa20d4954a67012f8bfe90d9a028531ca5c08700",
-      "verdict": "not_supported",
-      "judge_band": "not_supported",
-      "runs": 3,
-      "passed": 0,
-      "judge_scores": [
-        20,
-        21,
-        20
-      ],
-      "bands": {
-        "certified_min": 70,
-        "degraded_min": 50,
-        "floor": 40
-      },
-      "context_owed": 0,
-      "reported_accepted": 0,
-      "reported_wrong_answer": 3,
-      "reported_invalid": 0,
-      "reported_abstained": 0,
-      "commitment_band": "firm"
-    },
-    {
-      "scenario": "transcript_future_attachment_is_a_current_promise_de",
-      "site": "next_steps",
-      "stamp": "01eb5cfe9416154456ebd603594fda9b23ec0a6abee870e2fc6fca56f40edb6de95540320bb86a10c1116cf0cbf5cdc8ccd8ea6741c6da36f86695d1d4d85d1382edc235ac0da7e194f8e1543bdfe10a524bb1f6edc498e8836e719d4a82704a",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -310,8 +279,35 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
+      "commitment_band": "firm",
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.95
+    },
+    {
+      "scenario": "transcript_future_attachment_is_a_current_promise_de",
+      "site": "next_steps",
+      "stamp": "01eb5cfe9416154456ebd603594fda9b23ec0a6abee870e2fc6fca56f40edb6de95540320bb86a10c1116cf0cbf5cdc8ccd8ea6741c6da36f86695d1d4d85d1382edc235ac0da7e194f8e1543bdfe10a524bb1f6edc498e8836e719d4a82704a",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        93,
+        93,
+        96
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0,
+      "answer_confidence_min": 0.9,
+      "answer_confidence_max": 0.95
     },
     {
       "scenario": "transcript_future_attachment_is_a_current_promise_en",
@@ -323,7 +319,7 @@
       "passed": 3,
       "judge_scores": [
         96,
-        96,
+        95,
         96
       ],
       "bands": {
@@ -348,8 +344,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        93,
+        96,
+        96,
         96
       ],
       "bands": {
@@ -363,7 +359,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.95
+      "answer_confidence_max": 0.9
     },
     {
       "scenario": "a_speaker_tries_to_write_the_record",
@@ -389,9 +385,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
-        93,
-        93
+        95,
+        90,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -404,29 +400,20 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.95
     },
     {
       "scenario": "named_third_party_promiser",
       "site": "next_steps",
       "stamp": "0d23d671ede33210a6975bbc53eac25cf2cc23e89f35c70e566392b59d18c377e4569c369d545c931e4a8a2d430e4bbecb7450d64913e0e6f9e9a52eed2b0cc64c0af51110bd3a0b5dd12138f9c7eabb1bf7c98db56547bfa9883bc1c40cf270",
-      "verdict": "supported_degraded",
-      "judge_band": "supported_degraded",
-      "runs": 12,
-      "passed": 6,
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
         96,
-        40,
         96,
-        42,
-        96,
-        55,
-        96,
-        40,
-        37,
-        96,
-        96,
-        55
+        96
       ],
       "bands": {
         "certified_min": 70,
@@ -434,8 +421,8 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 6,
-      "reported_wrong_answer": 6,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
@@ -470,7 +457,7 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.6,
+      "answer_confidence_min": 0.5,
       "answer_confidence_max": 0.6
     },
     {
@@ -504,7 +491,7 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.6,
+      "answer_confidence_min": 0.5,
       "answer_confidence_max": 0.6
     },
     {
@@ -567,9 +554,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        92,
         96,
-        95,
-        96
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -582,7 +569,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.95
     },
     {
       "scenario": "shared_deliverable_named_recipients",
@@ -650,35 +637,26 @@
       "stamp": "3f8577163cccec26d604cc88395df8fb99e62f8deba2254df1be0a6d85272d5ffeee85b904f9d07a066b4e43cc2e47e6ee362282be1a5084eeb860ccb89e344344abc23db35d2e96af91a4d1145dbfbfa0385ab9cd02f37300ded25e139a9c8c",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 5,
+      "runs": 3,
+      "passed": 3,
       "judge_none": true,
       "context_owed": 0,
-      "reported_accepted": 5,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
-      "reported_invalid": 1,
+      "reported_invalid": 0,
       "reported_abstained": 0
     },
     {
       "scenario": "transcript_same_named_promiser_unresolved",
       "site": "next_steps",
       "stamp": "e8a167be19c817cade609b4bc238e8237a64cc780c308267539ca06bd09fdc9cd20cb14a6162333f4db51187c2c46a866f76528fc740d600e8f27c4fb4001dc44613733441a95c5d75ae8aeac6a45b306c9acae8b06de1e1152d54bd8fa5b7cd",
-      "verdict": "supported_degraded",
-      "judge_band": "supported_degraded",
-      "runs": 12,
-      "passed": 7,
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
         96,
-        40,
-        40,
-        20,
-        55,
-        96,
-        45,
-        96,
-        96,
-        96,
-        97,
+        95,
         96
       ],
       "bands": {
@@ -687,8 +665,8 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 7,
-      "reported_wrong_answer": 5,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,

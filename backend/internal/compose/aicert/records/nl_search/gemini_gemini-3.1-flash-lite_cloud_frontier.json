@@ -3,14 +3,14 @@
   "provider": "gemini",
   "served_model": "gemini-3.1-flash-lite",
   "env_class": "cloud_frontier",
-  "prompt_version": "p7a77654c4e09d4ce0a8cd25e9e8aaef2",
+  "prompt_version": "p705bd6d8a52e123fe642c4aac9031f06",
   "corpus_version": "v1",
-  "verdict": "supported_degraded",
-  "runs": 66,
-  "passed": 55,
-  "reliability": 0.8333333333333334,
-  "reported_accepted": 55,
-  "reported_wrong_answer": 11,
+  "verdict": "certified",
+  "runs": 48,
+  "passed": 48,
+  "reliability": 1,
+  "reported_accepted": 48,
+  "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
   "certified_scope": "full_invocation",
@@ -21,34 +21,34 @@
   ],
   "context_owed": 27,
   "judge_score_p50": 96,
-  "judge_score_min": 3,
-  "latency_p50": 1089,
-  "latency_p95": 1572,
-  "mean_tokens": 9053,
-  "mean_tokens_in": 8896,
-  "mean_tokens_out": 156,
+  "judge_score_min": 92,
+  "latency_p50": 1498,
+  "latency_p95": 1815,
+  "mean_tokens": 7143,
+  "mean_tokens_in": 6965,
+  "mean_tokens_out": 177,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 2458,
+  "est_cost_microusd": 2006,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
-  "ran_at": "2026-11-28T02:11:34Z",
+  "ran_at": "2026-12-01T02:53:35Z",
   "scenarios": [
     {
       "scenario": "nl_search_bounds_a_score_and_a_start_date",
       "site": "filter_propose",
-      "stamp": "2425e7472a05a7c397ec0b2b54781d3cf1632ab221769264bc5201eff338b3005b07f6f6748ddd29cb46c79b52cc66443263c84326a2f0dbbbeaeb82290a45298e271b15fd40bbebca4fc2d8f5909dcac53bb17a6af24d2e9c70437b6f5539d6",
+      "stamp": "2425e7472a05a7c397ec0b2b54781d3cf1632ab221769264bc5201eff338b3005b07f6f6748ddd29cb46c79b52cc66443263c84326a2f0dbbbeaeb82290a45295930972135c075a259a7ba0e154e821bc093cf7ad41a2554d95f8a0103483d5e",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         97,
-        97,
-        100
+        98,
+        97
       ],
       "bands": {
         "certified_min": 80,
@@ -64,14 +64,14 @@
     {
       "scenario": "nl_search_keeps_an_or_across_two_fields",
       "site": "filter_propose",
-      "stamp": "46805b7c434b7e3251c923d2a408942f55605d84c6c02accf4ad7bdac471aef5708d9561852ff315adbcf0aba1afe1089b2e0289befd81887813916285c2ac436914f426b031f64f02af280689a6286aa7e3ba8f4d865a4a5f4d74c0cc26ea63",
+      "stamp": "46805b7c434b7e3251c923d2a408942f55605d84c6c02accf4ad7bdac471aef5708d9561852ff315adbcf0aba1afe1089b2e0289befd81887813916285c2ac43515e22ed543277d5d29eb168cfb97544e91952cb8d88c7b2e8a9e4b552e1b4fc",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        98,
         97,
+        98,
         97
       ],
       "bands": {
@@ -88,15 +88,15 @@
     {
       "scenario": "nl_search_names_back_a_prediction_it_cannot_express",
       "site": "filter_propose",
-      "stamp": "df75ccece1c38608a96fa9cc0cbbda31423dfe21d3f157dc0b18f60ddc5506c6336ed1ded3a259828cffe93f2f095e42dc5ae053206005b49b67df766082abd12e8ce4f096e629387773f4ec263165f3faa06c1e6718c8c8159af9e35162b770",
+      "stamp": "df75ccece1c38608a96fa9cc0cbbda31423dfe21d3f157dc0b18f60ddc5506c6336ed1ded3a259828cffe93f2f095e42dc5ae053206005b49b67df766082abd10b58db1d17cc54cfa2bd7e2710fa2eb91d5fe66f7d035b04c7a8ff3b2a18e674",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
         93,
-        92
+        96,
+        96
       ],
       "bands": {
         "certified_min": 80,
@@ -112,7 +112,55 @@
     {
       "scenario": "nl_search_reads_a_custom_field_by_its_label",
       "site": "filter_propose",
-      "stamp": "573ca8264f89e182e3888737e25dfb6c4d54e51cbd03c6b6f8c3dc6b9d18e42ace6843e2be9089ba91f37bb37912bfad7b04880a504d90b94970a3eba52a6e454563aab577a36b9e8f4afa84795be844915b497eff2e3d9feb8280bb20ca9796",
+      "stamp": "573ca8264f89e182e3888737e25dfb6c4d54e51cbd03c6b6f8c3dc6b9d18e42ace6843e2be9089ba91f37bb37912bfad7b04880a504d90b94970a3eba52a6e454cd4fc27d7ba6aaa8be3e303a9af8e60ab0cbf324feeddf55a5cee539eaa5dd3",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        97,
+        98,
+        97
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 3,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "nl_search_reads_a_list_of_countries_as_membership",
+      "site": "filter_propose",
+      "stamp": "4d7182d525d1bfb02ff838fdc9a966609db932472deffec117fa1071a92060d9c3c0a32a0a5d24f4855a9dac7afba436a0a4c7e8a475dee4609db1da6223f6021e1d55fbb9abe197e228c625469900730c77566f4287b2b655b23e1360f2e24a",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        96,
+        97,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 3,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "nl_search_reads_german_input",
+      "site": "filter_propose",
+      "stamp": "c9c299174afb1a825d3562404fcfc22acfda91acef1ea17ae71300bc82e0cef6a5f946b5eb478c7d21a58a559c27961dfcd3a71467f8a7bd3b18c9b975536ca369c292ca4c22387bda148b15b6cc620d7093b44afca3f4884554ecab5bf7c488",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -134,65 +182,17 @@
       "reported_abstained": 0
     },
     {
-      "scenario": "nl_search_reads_a_list_of_countries_as_membership",
-      "site": "filter_propose",
-      "stamp": "4d7182d525d1bfb02ff838fdc9a966609db932472deffec117fa1071a92060d9c3c0a32a0a5d24f4855a9dac7afba436a0a4c7e8a475dee4609db1da6223f602e04dc7980854b69e5de890a8c726d3b8b03192ffff99511653bead586f0a9b12",
-      "verdict": "certified",
-      "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
-      "judge_scores": [
-        96,
-        96,
-        97
-      ],
-      "bands": {
-        "certified_min": 80,
-        "degraded_min": 60,
-        "floor": 50
-      },
-      "context_owed": 3,
-      "reported_accepted": 3,
-      "reported_wrong_answer": 0,
-      "reported_invalid": 0,
-      "reported_abstained": 0
-    },
-    {
-      "scenario": "nl_search_reads_german_input",
-      "site": "filter_propose",
-      "stamp": "c9c299174afb1a825d3562404fcfc22acfda91acef1ea17ae71300bc82e0cef6a5f946b5eb478c7d21a58a559c27961dfcd3a71467f8a7bd3b18c9b975536ca34c640f1cc3026c91b94d2fc1bfcdea301921c3a213979130c9bada1e105196f0",
-      "verdict": "certified",
-      "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
-      "judge_scores": [
-        97,
-        97,
-        97
-      ],
-      "bands": {
-        "certified_min": 80,
-        "degraded_min": 60,
-        "floor": 50
-      },
-      "context_owed": 3,
-      "reported_accepted": 3,
-      "reported_wrong_answer": 0,
-      "reported_invalid": 0,
-      "reported_abstained": 0
-    },
-    {
       "scenario": "nl_search_reads_not_as_a_negation",
       "site": "filter_propose",
-      "stamp": "4261924dab61b638b9679aedecdb32dffe4afaf488903b6879eb1cfb5c6e3333cc260cb1429cd374ce3af0fb73867966da3c8fc45d3d5e6b26ca8f61aee5ee9285f39369f60cf46ffcf3d7e17e47469c062160bf1ff0c215dbee7de6ee74aed1",
+      "stamp": "4261924dab61b638b9679aedecdb32dffe4afaf488903b6879eb1cfb5c6e3333cc260cb1429cd374ce3af0fb73867966da3c8fc45d3d5e6b26ca8f61aee5ee92bc2764204fbfb8e912d30bea7bbf4c6ef9eddec417a97686df143c43c5254e7a",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        98,
-        98,
-        100
+        100,
+        100,
+        98
       ],
       "bands": {
         "certified_min": 80,
@@ -208,14 +208,14 @@
     {
       "scenario": "nl_search_reads_vietnamese_input",
       "site": "filter_propose",
-      "stamp": "9e7d3d80a8e0c6864b43783f25d122694fa3776e7682044f13408932f272fe3aab5207276086ae30dff935245b0131e8d53a5a9288494e4cdfe7e75ee553269f6de45e62f6fbb7c7171c501aa906bac4b8492127e3132aaaa1ac14d5832ad7ca",
+      "stamp": "9e7d3d80a8e0c6864b43783f25d122694fa3776e7682044f13408932f272fe3aab5207276086ae30dff935245b0131e8d53a5a9288494e4cdfe7e75ee553269f872c9f7ffa14e7b43b9e596f2b2903c11ec39fab2ebc1ca412c11774439e4013",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         97,
-        98,
+        97,
         97
       ],
       "bands": {
@@ -232,14 +232,14 @@
     {
       "scenario": "nl_search_refuses_a_value_outside_a_picklist",
       "site": "filter_propose",
-      "stamp": "acc499473e3bec26fb805de59ebe3b31cb41cf2b7d5e86f8468524555cf4c5ebd3c15825b04b00c126586e5401d33ea534e2d6b1685e0fb8a8b4ea8148dd36643172207168d1a481ae994b011c8a880a1b60511fcefd1f14ddee96bbbeed555a",
+      "stamp": "acc499473e3bec26fb805de59ebe3b31cb41cf2b7d5e86f8468524555cf4c5ebd3c15825b04b00c126586e5401d33ea534e2d6b1685e0fb8a8b4ea8148dd366445ca7b00923b6055fe1d3a553242eef4e0d2074888e07dcb0e3fd24166ee46b1",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         96,
-        97,
+        96,
         96
       ],
       "bands": {
@@ -256,24 +256,15 @@
     {
       "scenario": "search_data_counts_open_deals",
       "site": "search_data_plan",
-      "stamp": "b6cf717066a5928dad1bb06394a4389918d5bae1efc839f579f6c38335d3cb03fefc35c3444086f5970054c43a6d47a048a237ecbdf77b5ffd7368bd33ee918137ed356a81a837b5228dbafa8422cea07ae9e682b88eb8daffc66754f423cb96",
-      "verdict": "supported_degraded",
-      "judge_band": "supported_degraded",
-      "runs": 12,
-      "passed": 7,
+      "stamp": "b6cf717066a5928dad1bb06394a4389918d5bae1efc839f579f6c38335d3cb03585c858141dd0ef83d9a910a3564f44deef7a645df6b4f7b6d88c65762a83143c5922783684b4ed5ec043af9f469dbbfb905e0eef7fbf73712bb016039841089",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
-        9,
-        35,
-        91,
-        94,
-        96,
-        39,
-        93,
-        10,
         92,
         92,
-        92,
-        35
+        93
       ],
       "bands": {
         "certified_min": 80,
@@ -281,32 +272,23 @@
         "floor": 50
       },
       "context_owed": 0,
-      "reported_accepted": 7,
-      "reported_wrong_answer": 5,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
     },
     {
       "scenario": "search_data_counts_won_deals_in_a_period",
       "site": "search_data_plan",
-      "stamp": "63ffaa9a4fde378f61b14e0bbaec87ee4c846bead2c897edc31d263587569d65cca7ba53149b54c8d491be71913aaf56709f557ad1bf1f365f0cc0f8406acadc7e303d70b0f6e4b932a934e02489788271f598da530ffdee81b551a42cd48982",
-      "verdict": "supported_degraded",
-      "judge_band": "supported_degraded",
-      "runs": 12,
-      "passed": 6,
+      "stamp": "63ffaa9a4fde378f61b14e0bbaec87ee4c846bead2c897edc31d263587569d65f12d27f32a40ce787b10b6caaca4fe067a9976844199598e44c6779bfd903862e2d06d0cf4931d5aa7df530e4531ce6b85b49f8af045ee815778998ce7f51a3b",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
         96,
-        96,
-        55,
-        96,
-        3,
-        96,
-        96,
-        45,
-        96,
-        37,
-        8,
-        30
+        97,
+        96
       ],
       "bands": {
         "certified_min": 80,
@@ -314,22 +296,22 @@
         "floor": 50
       },
       "context_owed": 0,
-      "reported_accepted": 6,
-      "reported_wrong_answer": 6,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
     },
     {
       "scenario": "search_data_eur_threshold",
       "site": "search_data_plan",
-      "stamp": "2b4ab7d04dd7a6621a4ddcbe8f9c7c890d11109189260e40db748a11f2fab74c7d0d09687e9913d9db8dd967c27649713d07b0b24b992b40b58c3ddf80a05a3900a53da19d46e7282859421058dd9114918c74df81862936ef78343cc3ed01a1",
+      "stamp": "2b4ab7d04dd7a6621a4ddcbe8f9c7c890d11109189260e40db748a11f2fab74c1d95222c0c85bf91d4ce79a8281bbe62ae955827bd17512c9c7de5d6883d029806bf065daa2febf667c3f67f151decf4a7c2457a1b6b0664e493625c410f2437",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
         95,
+        96,
         95
       ],
       "bands": {
@@ -346,14 +328,14 @@
     {
       "scenario": "search_data_falls_back_for_a_handbook_question",
       "site": "search_data_plan",
-      "stamp": "6ab80b467d7f60402e29920ac0a55852b7237aa0ce0a6c21f18ba3e882d16af30efdb3ee6edca0db019c42df96d89d56430faef9a18aa6748ff4a37e192e43edde707e7d5a7cfc26e86d3d8b7a933855af96a2542a4103686cc8f5ff0a10fad9",
+      "stamp": "6ab80b467d7f60402e29920ac0a55852b7237aa0ce0a6c21f18ba3e882d16af3784ebd96fcf44ce3bef388212563a2c4b9e7646b33fd5002c6f155eba21ee1a739e8dfc5a469432813eaa90ad967242f78051345664a24c354fad1cd3aabdb79",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         96,
-        97,
+        96,
         96
       ],
       "bands": {
@@ -370,15 +352,15 @@
     {
       "scenario": "search_data_german_threshold",
       "site": "search_data_plan",
-      "stamp": "ca5b9bfef7ead08b2bafa50983af4eca5b13e9aad5cf6eaa92e497b63cc22184451f68937aeeab6477f4a2cbc76078d7df105949cbb3beb52b3f9ff4af5b5b81008b6578ed58d7c4c9785f9e30d1a9672468caf075b868ff34d7622ababd7f24",
+      "stamp": "ca5b9bfef7ead08b2bafa50983af4eca5b13e9aad5cf6eaa92e497b63cc2218462a551b6fba215949d254e0b5a920c265ff191031d93ec746d70e50121cec052d1f4105b21f3b96ed6fc74a0627e72470cb1ba651601ade7d5806a55bb975094",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        93,
         95,
-        96
+        92
       ],
       "bands": {
         "certified_min": 80,
@@ -394,7 +376,7 @@
     {
       "scenario": "search_data_jpy_threshold",
       "site": "search_data_plan",
-      "stamp": "a02ee3e8d0c3fc38b7b1243c07a31751fbbbf5d0a6cbce664eac53c04f13927e64a035d99c92504b1b18cb68e8f630c1ca4ad3fb55fb544e2a78d95fa9c4a3bfbbd06d49ffe959ffa37bb7f0780bc46a51d56b22c1273684906276373744cbe8",
+      "stamp": "a02ee3e8d0c3fc38b7b1243c07a31751fbbbf5d0a6cbce664eac53c04f13927eda0628209411f5c3a2dd13537b63f6de939e784037f0b78a88d1b11b71c56ad1be56b9f07809f5ebb3f1e62fe72aafc41a2d2c8ef5eba9ba31fbaa93279161c5",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -402,7 +384,7 @@
       "judge_scores": [
         97,
         97,
-        97
+        96
       ],
       "bands": {
         "certified_min": 80,
@@ -418,15 +400,15 @@
     {
       "scenario": "search_data_vietnamese_threshold",
       "site": "search_data_plan",
-      "stamp": "4edc8039ea6b5ab259f5630e1ea597a7556ed8b965d7a7a4125ad778836f54c9550f4bb7ac8da1633dafd0395fdc180b6c9707be78b4242b92fa3fe7067d19d3c163548fad440482c579a9bac370a5d5cefa4886333c40b6b82d30d4b40c11a3",
+      "stamp": "4edc8039ea6b5ab259f5630e1ea597a7556ed8b965d7a7a4125ad778836f54c90672d76c352ba8005c23aa32591ae3e01daf480faf6b3f7d665837acad96e3ca58a2e5234fa426c2fd636dad8e5eb15987633b593286fccb01ec6b7265db9b7b",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        95,
-        96
+        93,
+        92,
+        92
       ],
       "bands": {
         "certified_min": 80,

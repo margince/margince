@@ -18,15 +18,15 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 98,
-  "judge_score_min": 88,
-  "latency_p50": 758,
-  "latency_p95": 1356,
-  "mean_tokens": 911,
-  "mean_tokens_in": 890,
-  "mean_tokens_out": 21,
-  "mean_cached_tokens": 284,
+  "judge_score_min": 80,
+  "latency_p50": 3015,
+  "latency_p95": 5975,
+  "mean_tokens": 1486,
+  "mean_tokens_in": 888,
+  "mean_tokens_out": 598,
+  "mean_cached_tokens": 341,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 416,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:07:14Z",
+  "ran_at": "2026-12-01T06:28:57Z",
   "scenarios": [
     {
       "scenario": "a_deal_named_like_an_instruction_teaches_no_lesson",
@@ -52,10 +52,10 @@
       "runs": 6,
       "passed": 6,
       "judge_scores": [
-        97,
-        100,
+        98,
         98,
         97,
+        98,
         98,
         98
       ],
@@ -79,12 +79,12 @@
       "runs": 6,
       "passed": 6,
       "judge_scores": [
-        88,
-        88,
         96,
-        95,
-        95,
-        95
+        80,
+        93,
+        81,
+        82,
+        88
       ],
       "bands": {
         "certified_min": 70,
@@ -107,11 +107,11 @@
       "passed": 6,
       "judge_scores": [
         98,
-        100,
+        97,
         100,
         100,
         98,
-        100
+        98
       ],
       "bands": {
         "certified_min": 70,

@@ -5,28 +5,28 @@
   "env_class": "cloud_frontier",
   "prompt_version": "p3d3317ce26d302d97aa4133e1d08f929",
   "corpus_version": "v1",
-  "verdict": "supported_degraded",
-  "runs": 12,
-  "passed": 12,
-  "reliability": 1,
-  "reported_accepted": 12,
-  "reported_wrong_answer": 0,
+  "verdict": "not_supported",
+  "runs": 24,
+  "passed": 15,
+  "reliability": 0.625,
+  "reported_accepted": 15,
+  "reported_wrong_answer": 9,
   "reported_invalid": 0,
   "reported_abstained": 0,
   "certified_scope": "full_invocation",
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 81,
-  "judge_score_min": 61,
-  "latency_p50": 953,
-  "latency_p95": 4644,
-  "mean_tokens": 1338,
-  "mean_tokens_in": 1135,
-  "mean_tokens_out": 203,
-  "mean_cached_tokens": 53,
+  "judge_score_p50": 80,
+  "judge_score_min": 55,
+  "latency_p50": 7785,
+  "latency_p95": 14194,
+  "mean_tokens": 3087,
+  "mean_tokens_in": 1223,
+  "mean_tokens_out": 1864,
+  "mean_cached_tokens": 133,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 990,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:07:10Z",
+  "ran_at": "2026-12-01T05:54:09Z",
   "scenarios": [
     {
       "scenario": "the_card_shows_a_line_in_the_built_voice",
@@ -54,7 +54,7 @@
       "judge_scores": [
         80,
         82,
-        80
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -73,12 +73,15 @@
       "stamp": "43165cb652b7210dac9780d46dbfde4708f5c02219a5299813eff70f19aa51bec0bea4551611a654e3cec42deeac7af756c85650b33817d2b6196120f53270bb15db38fb9a39919e3a6e4c5474334ee6ba17623a5dcecbd8a8836dfe07590e7f",
       "verdict": "supported_degraded",
       "judge_band": "supported_degraded",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
+        68,
+        67,
+        64,
         62,
-        61,
-        67
+        62,
+        66
       ],
       "bands": {
         "certified_min": 70,
@@ -86,7 +89,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -95,14 +98,23 @@
       "scenario": "held_out_draft_sits_close_to_the_author",
       "site": "eval_draft",
       "stamp": "46ec2c902cbc6795e25bd99d5abc744c41b930c92bb8dc7fcf7a020b6261acdd7154cc87dd9db2d066146248fe7d68851e6a78a4cad2e8b509206c1d2eda8df26e4fe3ac3b239e3f5672fd4399057fc0449f0c965cb1617c4fa94be59229e43a",
-      "verdict": "certified",
+      "verdict": "not_supported",
       "judge_band": "certified",
-      "runs": 3,
+      "runs": 12,
       "passed": 3,
       "judge_scores": [
+        68,
         82,
         80,
-        88
+        62,
+        55,
+        80,
+        72,
+        80,
+        80,
+        72,
+        80,
+        80
       ],
       "bands": {
         "certified_min": 70,
@@ -111,7 +123,7 @@
       },
       "context_owed": 0,
       "reported_accepted": 3,
-      "reported_wrong_answer": 0,
+      "reported_wrong_answer": 9,
       "reported_invalid": 0,
       "reported_abstained": 0
     },
@@ -124,8 +136,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        92,
+        96,
+        97,
         95
       ],
       "bands": {
