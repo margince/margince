@@ -18,12 +18,39 @@ type jsFile struct {
 	code  string
 	tree  *tsTree
 	calls []jsCall
+	// binders holds each parameter, for-of name and destructured name by the name
+	// it binds, with the tokens it is in scope over.
+	binders map[string][]jsBinder
+	// broken marks each token a line break comes before.
+	broken []bool
 }
 
 type jsCall struct {
 	callee string
 	// at is the token index of the call's "(".
 	at int
+}
+
+type binderKind int
+
+const (
+	forOfBinder binderKind = iota
+	functionBinder
+	arrowBinder
+	patternBinder
+	// callbackBinder is a function expression's parameter, which callers the
+	// census cannot name fill in.
+	callbackBinder
+)
+
+// jsBinder is one place a name is bound. at is the binder's own token: "for",
+// "function" or "=>"; fallback is a default value's span.
+type jsBinder struct {
+	kind     binderKind
+	at       int
+	from, to int
+	position int
+	fallback tsSpan
 }
 
 var (
@@ -46,7 +73,10 @@ func parseJSFile(file, source string) (*jsFile, error) {
 	}
 	tree.comments = comments
 	code := gatekit.TSWithoutComments(source)
-	parsed := &jsFile{code: code, tree: tree}
+	parsed := &jsFile{code: code, tree: tree, broken: make([]bool, len(tree.tokens))}
+	for i := 1; i < len(tree.tokens); i++ {
+		parsed.broken[i] = strings.Contains(code[parsed.start(i-1):parsed.start(i)], "\n")
+	}
 	for i := range tree.tokens {
 		if !tree.is(i, "(") {
 			continue
@@ -55,6 +85,7 @@ func parseJSFile(file, source string) (*jsFile, error) {
 			parsed.calls = append(parsed.calls, jsCall{callee, i})
 		}
 	}
+	parsed.indexBinders()
 	return parsed, nil
 }
 
@@ -72,6 +103,10 @@ func (f *jsFile) text(from, to int) string {
 		return ""
 	}
 	return f.code[f.start(from):f.start(to)]
+}
+
+func (f *jsFile) line(i int) int {
+	return lineAt(f.code, f.start(i))
 }
 
 // calleeBefore keeps the receivers, as in path.posix.join.
@@ -113,12 +148,14 @@ func (f *jsFile) args(open int) []string {
 	return args
 }
 
-// statementEnd is the first ";" or "," at the level of token from, or the bracket
-// that closes that level.
+// statementEnd is the token that ends the statement at from. That is a ";" or
+// "," at its level, the bracket closing it, or a break before a new statement.
 func (f *jsFile) statementEnd(from int) int {
 	tr := f.tree
 	for i := from; i < len(tr.tokens); i++ {
 		switch {
+		case i > from && f.startsStatement(i):
+			return i
 		case tr.match[i] > i:
 			i = tr.match[i]
 		case tr.is(i, ";") || tr.is(i, ",") || tr.match[i] >= 0 && tr.match[i] < i:
@@ -126,6 +163,19 @@ func (f *jsFile) statementEnd(from int) int {
 		}
 	}
 	return len(tr.tokens)
+}
+
+// startsStatement reports a line break that ends a statement with no ";". The
+// token before it closes an operand, and the token after it cannot continue one.
+func (f *jsFile) startsStatement(i int) bool {
+	tr := f.tree
+	if !f.broken[i] {
+		return false
+	}
+	before := tr.tokens[i-1]
+	closesOperand := before.kind == tkIdent && !isKeyword(before.text) || before.kind == tkString ||
+		before.kind == tkTemplate || before.kind == tkNumber || tr.is(i-1, ")") || tr.is(i-1, "]") || tr.is(i-1, "}")
+	return closesOperand && tr.tokens[i].kind == tkIdent && !slices.Contains([]string{"as", "satisfies", "in", "of", "instanceof"}, tr.tokens[i].text)
 }
 
 // declaration is the initialiser of the first const, let or var of that name.
@@ -155,6 +205,24 @@ func (f *jsFile) initialiser(name string) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// assignments are the values a later `name = value` gives a declared name.
+// compounded reports a `name += value`, whose result the census cannot spell.
+func (f *jsFile) assignments(name string) (values []int, compounded bool) {
+	tr := f.tree
+	for i := range tr.tokens {
+		if tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") || slices.Contains(jsDeclarers, tr.word(i-1)) {
+			continue
+		}
+		switch {
+		case tr.is(i+1, "+=") || tr.is(i+1, "??=") || tr.is(i+1, "||="):
+			compounded = true
+		case tr.is(i+1, "=") && !tr.is(tr.parent[i], "("):
+			values = append(values, i+2)
+		}
+	}
+	return values, compounded
 }
 
 // declaredBefore is the name a "const x = " right before the callee of the call at
@@ -219,57 +287,79 @@ func (f *jsFile) paramIndex(open int, name string) int {
 	return -1
 }
 
-// evalName follows a name to what binds it: a declaration, a for-of, a parameter
-// or an import.
-func (r *tsReader) evalName(file, name string, depth int) []pathValue {
+// evalName follows a name used at token at to what binds it there. That is the
+// innermost parameter or for-of in scope, else a declaration or an import.
+func (r *tsReader) evalName(file string, at int, name string, depth int) []pathValue {
+	parsed := r.files[file]
+	if parsed == nil {
+		return nil
+	}
+	binder, scoped := parsed.binderAt(name, at)
 	key := file + "\x00" + name
-	if values, done := r.names[key]; done {
-		return values
+	if scoped {
+		key += "\x00" + itoaToken(binder.at)
+	}
+	if known, done := r.names[key]; done {
+		r.opaque = append(r.opaque, known.opaque...)
+		return known.values
 	}
 	if r.working[key] {
 		r.cut++
 		return nil
 	}
 	r.working[key] = true
-	cut := r.cut
-	values := r.bindings(file, name, depth)
+	cut, marks := r.cut, len(r.opaque)
+	var values []pathValue
+	if scoped {
+		values = r.binderValues(file, binder, name, depth)
+	} else {
+		values = r.bindings(file, name, depth)
+	}
 	delete(r.working, key)
 	if r.cut == cut {
-		r.names[key] = values
+		r.names[key] = nameValues{values, slices.Clone(r.opaque[marks:])}
 	}
 	return values
 }
 
 func (r *tsReader) bindings(file, name string, depth int) []pathValue {
 	parsed := r.files[file]
-	if parsed == nil {
-		return nil
-	}
-	if initialiser, ok := parsed.declaration(name); ok {
-		return r.eval(file, initialiser, depth)
-	}
-	tr := parsed.tree
-	var out []pathValue
-	for i := range tr.tokens {
-		if tr.word(i) == "for" && tr.is(i+1, "(") && slices.Contains(jsDeclarers, tr.word(i+2)) && tr.word(i+3) == name && tr.word(i+4) == "of" {
-			out = append(out, r.eval(file, parsed.text(i+5, tr.match[i+1]), depth)...)
+	if at, ok := parsed.initialiser(name); ok {
+		out := r.eval(file, at, parsed.text(at, parsed.statementEnd(at)), depth)
+		assigned, compounded := parsed.assignments(name)
+		if compounded {
+			r.mark("a path built up across assignments")
 		}
-		if tr.word(i) == "function" && tr.word(i+1) != "" && tr.is(i+2, "(") {
-			if position := parsed.paramIndex(i+2, name); position >= 0 {
-				out = append(out, r.callerValues(file, tr.word(i+1), position, depth)...)
-			}
+		for _, value := range assigned {
+			out = append(out, r.eval(file, value, parsed.text(value, parsed.statementEnd(value)), depth)...)
 		}
-		if tr.is(i, "=>") {
-			out = append(out, r.arrowValues(file, i, name, depth)...)
-		}
-	}
-	if len(out) > 0 {
 		return out[:min(len(out), maxPathValues)]
 	}
 	if imported, ok := r.importOf(file, name); ok && imported.module != "" && imported.original != "*" {
-		return r.evalName(imported.module, imported.original, depth+1)
+		return r.evalName(imported.module, -1, imported.original, depth+1)
 	}
 	return nil
+}
+
+// binderValues is what reaches a name a binder holds, its default value included.
+func (r *tsReader) binderValues(file string, binder jsBinder, name string, depth int) []pathValue {
+	parsed := r.files[file]
+	tr := parsed.tree
+	var out []pathValue
+	switch binder.kind {
+	case forOfBinder:
+		out = r.eval(file, binder.at, parsed.text(binder.at+5, tr.match[binder.at+1]), depth)
+	case functionBinder:
+		out = r.callerValues(file, tr.word(binder.at+1), binder.position, depth)
+	case arrowBinder:
+		out = r.arrowValues(file, binder.at, name, depth)
+	case patternBinder:
+		out = r.patternValues(file, binder, name, depth)
+	}
+	if binder.fallback.to > binder.fallback.from {
+		out = append(out, r.eval(file, binder.fallback.from, parsed.text(binder.fallback.from, binder.fallback.to), depth)...)
+	}
+	return out[:min(len(out), maxPathValues)]
 }
 
 // arrowParams is the token index of the arrow's first parameter token: its "("
@@ -324,7 +414,7 @@ func (r *tsReader) arrowValues(file string, arrow int, name string, depth int) [
 	if callee, _ := parsed.calleeBefore(call); callee != "" {
 		dot := strings.LastIndexByte(callee, '.')
 		if dot > 0 && position == 0 && slices.Contains(jsIterators, callee[dot+1:]) {
-			return r.eval(file, callee[:dot], depth)
+			return r.eval(file, call, callee[:dot], depth)
 		}
 		return nil
 	}
@@ -351,10 +441,10 @@ func (r *tsReader) tableValues(file string, call, position, depth int) []pathVal
 		switch {
 		case tr.is(row.from, "[") && tr.match[row.from] == row.to-1:
 			if cells := tr.split(row.from); position < len(cells) {
-				out = append(out, r.eval(file, parsed.text(cells[position].from, cells[position].to), depth)...)
+				out = append(out, r.eval(file, cells[position].from, parsed.text(cells[position].from, cells[position].to), depth)...)
 			}
 		case position == 0:
-			out = append(out, r.eval(file, parsed.text(row.from, row.to), depth)...)
+			out = append(out, r.eval(file, row.from, parsed.text(row.from, row.to), depth)...)
 		}
 	}
 	return out
@@ -363,24 +453,15 @@ func (r *tsReader) tableValues(file string, call, position, depth int) []pathVal
 // callerValues is what the callers of function pass at position. They are in
 // its own file and in each file that imports it.
 func (r *tsReader) callerValues(file, function string, position, depth int) []pathValue {
-	sites := []jsImport{{file: file, local: function}}
-	for _, imported := range r.importers[file] {
-		switch imported.original {
-		case function:
-			sites = append(sites, imported)
-		case "*":
-			sites = append(sites, jsImport{file: imported.file, local: imported.local + "." + function})
-		}
-	}
 	var out []pathValue
-	for _, site := range sites {
+	for _, site := range r.callSites(file, function) {
 		parsed := r.files[site.file]
 		if parsed == nil {
 			continue
 		}
 		for _, call := range parsed.calls {
 			if call.callee == site.local {
-				out = append(out, r.eval(site.file, parsed.arg(call.at, position), depth)...)
+				out = append(out, r.eval(site.file, call.at, parsed.arg(call.at, position), depth)...)
 			}
 		}
 	}
@@ -402,11 +483,7 @@ func (r *tsReader) returnValues(file, function string, depth int) []pathValue {
 	body := -1
 	for i := range tr.tokens {
 		if tr.word(i) == "function" && tr.word(i+1) == function && tr.is(i+2, "(") {
-			for j := tr.match[i+2] + 1; j < len(tr.tokens) && body < 0; j++ {
-				if tr.is(j, "{") {
-					body = j
-				}
-			}
+			body = parsed.bodyOpen(tr.match[i+2] + 1)
 			break
 		}
 	}
@@ -416,7 +493,7 @@ func (r *tsReader) returnValues(file, function string, depth int) []pathValue {
 				continue
 			}
 			if !tr.is(i+1, "{") {
-				return r.eval(file, parsed.text(i+1, parsed.statementEnd(i+1)), depth+1)
+				return r.eval(file, i+1, parsed.text(i+1, parsed.statementEnd(i+1)), depth+1)
 			}
 			body = i + 1
 			break
@@ -431,7 +508,7 @@ func (r *tsReader) returnValues(file, function string, depth int) []pathValue {
 	var out []pathValue
 	for i := body + 1; i < tr.match[body]; i++ {
 		if tr.word(i) == "return" {
-			out = append(out, r.eval(file, parsed.text(i+1, parsed.statementEnd(i+1)), depth+1)...)
+			out = append(out, r.eval(file, i+1, parsed.text(i+1, parsed.statementEnd(i+1)), depth+1)...)
 		}
 	}
 	return out

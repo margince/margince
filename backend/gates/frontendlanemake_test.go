@@ -1,0 +1,307 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build !integration
+
+package gates
+
+import (
+	"fmt"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
+)
+
+var (
+	includeLine = regexp.MustCompile(`(?m)^(-|s)?include\s+(.+)$`)
+	// fallbackRule is a match-anything rule or .DEFAULT, which make runs for a
+	// target no rule names. Its recipe is inline after ";" or on tab lines.
+	fallbackRule = regexp.MustCompile(`(?m)^(?:%|\.DEFAULT)\s*:[^;\n]*(?:;(.*))?\n((?:\t.*\n?)*)`)
+	// makefileNames are the names make looks for in a directory, in its order.
+	makefileNames = []string{"GNUmakefile", "makefile", "Makefile"}
+)
+
+// makefile is one directory's Makefile with the files it includes folded in.
+type makefile struct {
+	files   []string
+	targets map[string]*recipeTarget
+	vars    map[string]string
+	// fallback is the recipe make runs for a target no rule names.
+	fallback []string
+}
+
+func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefile, error) {
+	t.Helper()
+	main := ""
+	for _, name := range makefileNames {
+		if candidate := path.Join(dir, name); main == "" && tree.files[candidate] {
+			main = candidate
+		}
+	}
+	if main == "" {
+		return makefile{}, fmt.Errorf("make runs in %s, which holds no Makefile", dir)
+	}
+	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}}
+	files, err := makefileClosure(root, dir, main, func(file string) bool { return tree.files[file] })
+	if err != nil {
+		return loaded, err
+	}
+	for _, file := range files {
+		targets, vars := parseRecipes(t, filepath.Join(root, file))
+		for name, target := range targets {
+			if loaded.targets[name] == nil {
+				loaded.targets[name] = &recipeTarget{}
+			}
+			loaded.targets[name].pulls = append(loaded.targets[name].pulls, target.pulls...)
+			loaded.targets[name].recipes = append(loaded.targets[name].recipes, target.recipes...)
+		}
+		for name, value := range vars {
+			loaded.vars[name] = value
+		}
+		body, err := gatekit.ReadFile(filepath.Join(root, file))
+		if err != nil {
+			return loaded, err
+		}
+		for _, rule := range fallbackRule.FindAllStringSubmatch(string(body), -1) {
+			if inline := strings.TrimSpace(rule[1]); inline != "" {
+				loaded.fallback = append(loaded.fallback, inline)
+			}
+			if tabbed := strings.TrimRight(rule[2], "\n"); tabbed != "" {
+				loaded.fallback = append(loaded.fallback, strings.Split(tabbed, "\n")...)
+			}
+		}
+	}
+	loaded.files = files
+	return loaded, nil
+}
+
+// makefileClosure is main and every file it includes, at any depth. Make reads
+// each include relative to the directory it runs in.
+func makefileClosure(root, dir, main string, exists func(string) bool) ([]string, error) {
+	files := []string{main}
+	for i := 0; i < len(files); i++ {
+		body, err := gatekit.ReadFile(filepath.Join(root, files[i]))
+		if err != nil {
+			return nil, err
+		}
+		included, err := makefileIncludes(dir, files[i], string(body), exists)
+		if err != nil {
+			return nil, err
+		}
+		for _, file := range included {
+			if !slices.Contains(files, file) {
+				files = append(files, file)
+			}
+		}
+	}
+	return files, nil
+}
+
+type makeCall struct {
+	dir, target string
+}
+
+// GNU Make skips an absent -include or sinclude file and fails on an absent plain
+// include. A comment ends the list of names.
+func makefileIncludes(dir, file, body string, exists func(string) bool) ([]string, error) {
+	var files []string
+	for _, include := range includeLine.FindAllStringSubmatch(body, -1) {
+		names, _, _ := strings.Cut(include[2], "#")
+		for _, word := range strings.Fields(names) {
+			included := path.Join(dir, word)
+			switch {
+			case strings.ContainsAny(word, "$*?["):
+				return nil, fmt.Errorf("%s includes %s, a name the census cannot spell out to tell absent from present", file, word)
+			case exists(included):
+				files = append(files, included)
+			case include[1] == "":
+				return nil, fmt.Errorf("%s includes %s, which is not in the tree", file, included)
+			}
+		}
+	}
+	return files, nil
+}
+
+// makeCalls reads both make and $(MAKE), and -C moves the directory a call runs in.
+func makeCalls(dir, line string) ([]makeCall, error) {
+	var calls []makeCall
+	for _, command := range simpleCommands(strings.TrimLeft(line, " \t@+-")) {
+		words := strings.Fields(strings.Trim(strings.TrimSpace(command), "()"))
+		for len(words) > 0 && environmentAssignment.MatchString(words[0]) {
+			words = words[1:]
+		}
+		if len(words) == 0 || words[0] != "make" && words[0] != "$(MAKE)" {
+			continue
+		}
+		spelled, err := makeOptions(words[1:])
+		if err != nil {
+			return nil, err
+		}
+		for _, sub := range subMakes("$(MAKE) " + strings.Join(spelled, " ")) {
+			for _, target := range sub.targets {
+				calls = append(calls, makeCall{path.Join(dir, sub.dir), target})
+			}
+		}
+	}
+	return calls, nil
+}
+
+// makeOptions spells the directory of a make call as one -C, whichever way it is
+// written, and drops each option's argument, which names no target. A makefile
+// named with -f is one the census does not load, so it refuses the call.
+func makeOptions(words []string) ([]string, error) {
+	var dirs, kept []string
+	for i := 0; i < len(words); i++ {
+		word := words[i]
+		name, value, attached := strings.Cut(strings.TrimPrefix(word, "--"), "=")
+		switch {
+		case word == "--":
+			kept = append(kept, words[i+1:]...)
+			i = len(words)
+		case strings.HasPrefix(word, "--") && longMakeOption(name, "file", "makefile"):
+			return nil, fmt.Errorf("make %s names a makefile the census does not load", word)
+		case strings.HasPrefix(word, "--") && longMakeOption(name, "directory"):
+			if !attached && i+1 < len(words) {
+				i, value = i+1, words[i+1]
+			}
+			dirs = append(dirs, value)
+		case strings.HasPrefix(word, "--") && longMakeOption(name, "include-dir", "old-file", "assume-old", "new-file", "assume-new", "what-if") && !attached:
+			i++
+		case strings.HasPrefix(word, "-") && !strings.HasPrefix(word, "--") && len(word) > 1:
+			cluster, takes := makeCluster(word[1:])
+			if takes == 'f' {
+				return nil, fmt.Errorf("make %s names a makefile the census does not load", word)
+			}
+			argument := ""
+			if takes != 0 {
+				argument = word[strings.IndexByte(word, takes)+1:]
+				if argument == "" && i+1 < len(words) {
+					i, argument = i+1, words[i+1]
+				}
+			}
+			if takes == 'C' {
+				dirs = append(dirs, argument)
+			}
+			if cluster != "" {
+				kept = append(kept, "-"+cluster)
+			}
+		default:
+			kept = append(kept, word)
+		}
+	}
+	if len(dirs) > 0 {
+		kept = append([]string{"-C", path.Join(dirs...)}, kept...)
+	}
+	return kept, nil
+}
+
+// makeCluster is a short-option cluster up to the first option that takes an
+// argument, and that option.
+func makeCluster(cluster string) (flags string, takes byte) {
+	if i := strings.IndexAny(cluster, "CfIoW"); i >= 0 {
+		return cluster[:i], cluster[i]
+	}
+	return cluster, 0
+}
+
+// longMakeOption reports a long option make takes for one of names: getopt
+// accepts any start of the name.
+func longMakeOption(given string, names ...string) bool {
+	for _, name := range names {
+		if len(given) >= 2 && strings.HasPrefix(name, given) {
+			return true
+		}
+	}
+	return false
+}
+
+// reads names each read by the target whose recipe reads it, and lines holds each
+// recipe line walked. subMakes counts the reads of recipes outside the root Makefile.
+type recipeWalk struct {
+	reads    []laneRead
+	lines    []string
+	subMakes int
+	refused  []error
+}
+
+// laneRecipes walks the targets the frontend-scoped jobs make, through their
+// prerequisites, $(MAKE) delegations and $(MAKE) -C into another Makefile.
+func laneRecipes(t *testing.T, root string, tree repoTree, starts []makeCall) recipeWalk {
+	t.Helper()
+	makefiles := map[string]makefile{}
+	var walked recipeWalk
+	seen := map[string]bool{}
+	var walk func(dir, name string)
+	walk = func(dir, name string) {
+		key := dir + "\x00" + name
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		if _, loaded := makefiles[dir]; !loaded {
+			loaded, err := loadMakefile(t, root, tree, dir)
+			if err != nil {
+				walked.refused = append(walked.refused, err)
+			}
+			makefiles[dir] = loaded
+			for _, file := range loaded.files {
+				walked.reads = append(walked.reads, laneRead{"make", file})
+			}
+		}
+		reader := "make " + name
+		if dir != "." {
+			reader = "make -C " + dir + " " + name
+		}
+		recipes := makefiles[dir].fallback
+		if target := makefiles[dir].targets[name]; target != nil {
+			for _, pulled := range target.pulls {
+				if strings.HasPrefix(pulled, "#") {
+					break
+				}
+				walk(dir, pulled)
+			}
+			recipes = target.recipes
+		} else if len(recipes) == 0 {
+			walked.walkFile(tree, reader, path.Join(dir, name))
+			return
+		}
+		for _, recipe := range commandLines(recipes) {
+			command := strings.ReplaceAll(expandRefs(recipe, makefiles[dir].vars), "$@", name)
+			walked.lines = append(walked.lines, command)
+			reads, calls, _, err := shellLine(tree, dir, dir, command)
+			if err != nil {
+				walked.refused = append(walked.refused, fmt.Errorf("%s: %w", reader, err))
+			}
+			for _, read := range reads {
+				walked.reads = append(walked.reads, laneRead{reader, read})
+				if dir != "." {
+					walked.subMakes++
+				}
+			}
+			for _, call := range calls {
+				walk(call.dir, call.target)
+			}
+		}
+	}
+	for _, start := range starts {
+		walk(start.dir, start.target)
+	}
+	return walked
+}
+
+// walkFile is a target no rule names: make reads it as a file the tree holds, or
+// fails on it.
+func (walked *recipeWalk) walkFile(tree repoTree, reader, file string) {
+	if found := tree.resolveRead(file, []string{"."}); len(found) > 0 {
+		walked.reads = append(walked.reads, laneRead{reader, found[0]})
+		return
+	}
+	if !tree.files[file] && !tree.dirs[file] {
+		walked.refused = append(walked.refused, fmt.Errorf("%s: no rule the census reads makes %s", reader, file))
+	}
+}

@@ -260,6 +260,10 @@ jobs:
               # mode the composed lane exists to catch.
               - 'go.mod'
               - 'go.work'
+              # The go-module-cache action keys the frontend job's module cache
+              # on every tracked go.sum and on go.work.sum.
+              - '**/go.sum'
+              - 'go.work.sum'
               - 'instance/**'
               - 'extensions/**'
               - 'fixtures/**'

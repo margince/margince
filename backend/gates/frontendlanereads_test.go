@@ -9,11 +9,8 @@ package gates
 
 // The frontend lane runs on a change to every path outside frontend/ it reads.
 //
-// Readers: the frontend trees, the frontend-scoped jobs' workflows and actions,
-// scripts those run or source, and recipes they make. A read is a path built from
-// literals, imports, parameters and the module's own location. It reaches an fs
-// call, an import, a glob, a subprocess, a config escape, a markup reference or a
-// command. wholeTreeReaders declares what a regular expression keeps from a listing.
+// A reader in a form the census cannot read fails it. Passing would judge a
+// smaller census than the lane reads.
 
 import (
 	"fmt"
@@ -83,25 +80,26 @@ func staticPrefix(p string) string {
 	return p
 }
 
-// A reading inside frontend/ wins, because the lane's own tree already triggers it.
-func (tree repoTree) resolveRead(rel string, anchors []string) (string, bool) {
+// resolveRead answers each tracked path outside frontend/ that rel names from one
+// of anchors. A reading inside frontend/ hides none: the reader may run from any.
+func (tree repoTree) resolveRead(rel string, anchors []string) []string {
+	rel, fileOnly := strings.CutSuffix(rel, bareFile)
 	rel = staticPrefix(rel)
-	outside := ""
+	var outside []string
 	for _, anchor := range anchors {
 		joined := path.Join(anchor, rel)
 		if joined == "." || joined == ".git" || joined == ".." || strings.HasPrefix(joined, "../") || strings.HasPrefix(joined, ".git/") {
 			continue
 		}
 		found, ok := tree.tracked(joined)
-		switch {
-		case !ok:
-		case insideFrontend(found):
-			return "", false
-		case outside == "":
-			outside = found
+		if fileOnly {
+			found, ok = joined, tree.files[joined]
+		}
+		if ok && !insideFrontend(found) && !slices.Contains(outside, found) {
+			outside = append(outside, found)
 		}
 	}
-	return outside, outside != ""
+	return outside
 }
 
 func ancestors(reader string) []string {
@@ -121,7 +119,7 @@ const (
 	scriptReader    readerKind = "TypeScript and JavaScript"
 	configReader    readerKind = "JSON and YAML config"
 	shellReader     readerKind = "shell"
-	markupReader    readerKind = "CSS, HTML and MDX"
+	markupReader    readerKind = "stylesheet, HTML and MDX"
 	recipeReader    readerKind = "Makefile recipe"
 	subMakeReads    readerKind = "sub-Makefile recipe"
 	subprocessReads readerKind = "subprocess"
@@ -133,7 +131,8 @@ var readerKinds = map[string]readerKind{
 	".js": scriptReader, ".jsx": scriptReader, ".mjs": scriptReader, ".cjs": scriptReader,
 	".json": configReader, ".yaml": configReader, ".yml": configReader,
 	".sh":  shellReader,
-	".css": markupReader, ".html": markupReader, ".mdx": markupReader,
+	".css": markupReader, ".scss": markupReader, ".sass": markupReader, ".less": markupReader,
+	".html": markupReader, ".mdx": markupReader,
 }
 
 // readerKindOf reads a file with no ending by its shebang.
@@ -153,18 +152,20 @@ func readerKindOf(file, source string) readerKind {
 	return notAReader
 }
 
-func readsOf(ts *tsReader, file, source string) []string {
+// readsOf answers a reader's reads, and each place it uses a form the census
+// cannot read.
+func readsOf(ts *tsReader, file, source string) ([]string, []error) {
 	switch readerKindOf(file, source) {
 	case scriptReader:
 		return ts.scriptReads(file)
 	case configReader:
-		return configReads(ts.tree, file, source)
+		return configReads(ts.tree, file, source), nil
 	case shellReader:
 		return shellReads(ts.tree, file, source)
 	case markupReader:
-		return markupReads(ts.tree, file, source)
+		return markupReads(ts.tree, file, source), nil
 	}
-	return nil
+	return nil, nil
 }
 
 var frontendGuard = regexp.MustCompile(`outputs\s*(?:\.\s*frontend\b|\[\s*['"]frontend['"]\s*\])`)
@@ -316,9 +317,13 @@ func TestAWholeTreeReaderNamesEachOfItsExpressions(t *testing.T) {
 
 var laneReaderTree = regexp.MustCompile(`^(frontend|extensions/(.+/)?frontend)/`)
 
+// laneCensus is every outside read of the lane, the count by reader kind, and
+// each place a reader uses a form the census cannot read.
 type laneCensus struct {
-	reads  []laneRead
-	byKind map[readerKind]int
+	tree    repoTree
+	reads   []laneRead
+	byKind  map[readerKind]int
+	refused []error
 }
 
 func frontendLaneReads(t *testing.T, workflow workflowFile) laneCensus {
@@ -332,10 +337,10 @@ func frontendLaneReads(t *testing.T, workflow workflowFile) laneCensus {
 	tree := newRepoTree(paths)
 	lanes := frontendLanes(t, workflow)
 	jobs := readLaneJobs(t, tree, lanes)
-	recipes := laneRecipes(t, tree, jobs.makes)
-	census := laneCensus{byKind: map[readerKind]int{
+	recipes := laneRecipes(t, repoRoot, tree, jobs.makes)
+	census := laneCensus{tree: tree, byKind: map[readerKind]int{
 		workflowReads: len(jobs.reads), recipeReader: len(recipes.reads), subMakeReads: recipes.subMakes,
-	}}
+	}, refused: slices.Concat(jobs.refused, recipes.refused)}
 	census.reads = slices.Concat(jobs.reads, recipes.reads)
 	queue := laneQueue{tree: tree, open: openTracked, sources: map[string]string{}}
 	for _, file := range paths {
@@ -359,10 +364,17 @@ func frontendLaneReads(t *testing.T, workflow workflowFile) laneCensus {
 	}
 	ts, err := newTSReader(tree, scripts, openTracked)
 	if err != nil {
-		t.Error(err)
+		census.refused = append(census.refused, err)
 	}
 	laneText := slices.Concat(recipes.lines, jobs.runs, queue.drain(t, ts, &census))
-	census.byKind[subprocessReads] = ts.spawned
+	for generated, generator := range laneGeneratedTrees {
+		if !tree.dirs[generator] && !tree.files[generator] || !strings.Contains(strings.Join(laneText, "\n"), generated) {
+			t.Errorf("laneGeneratedTrees names %s, written by %s: no lane command reaches it, or the tree holds no such generator. Remove it.", generated, generator)
+		}
+	}
+	for _, count := range ts.spawned {
+		census.byKind[subprocessReads] += count
+	}
 	census.reads = narrowWholeTree(t, tree, ts, strings.Join(laneText, "\n"), census.reads)
 	slices.SortFunc(census.reads, func(a, b laneRead) int {
 		return strings.Compare(a.reader+"\x00"+a.path, b.reader+"\x00"+b.path)
@@ -386,7 +398,7 @@ type laneQueue struct {
 
 func (q *laneQueue) enqueue(t *testing.T, file string) {
 	t.Helper()
-	if _, read := q.sources[file]; read || !q.tree.files[file] {
+	if _, read := q.sources[file]; read || !q.tree.files[file] || readerKinds[path.Ext(file)] == notAReader && path.Ext(file) != "" {
 		return
 	}
 	source, err := q.open(file)
@@ -399,37 +411,98 @@ func (q *laneQueue) enqueue(t *testing.T, file string) {
 	}
 }
 
-// drain reads each queued reader into census, and answers the shell text the lane
-// runs. A read that is itself a reader joins the queue.
+type scriptCensus struct {
+	reads   []string
+	refused []error
+}
+
+// drain reads each queued reader and answers the shell text the lane runs. A
+// script is read again when a later importer fills its parameters.
 func (q *laneQueue) drain(t *testing.T, ts *tsReader, census *laneCensus) (shellText []string) {
 	t.Helper()
-	for len(q.files) > 0 {
-		file := q.files[0]
-		q.files = q.files[1:]
-		kind := readerKindOf(file, q.sources[file])
-		if _, added := ts.files[file]; !added && kind == scriptReader {
-			if err := ts.add(file, q.sources[file]); err != nil {
-				t.Errorf("the census cannot read %s, so it cannot see its reads: %v", file, err)
+	scripts := map[string]scriptCensus{}
+	var fresh []string
+	for {
+		for len(q.files) > 0 {
+			file := q.files[0]
+			q.files = q.files[1:]
+			kind := readerKindOf(file, q.sources[file])
+			if kind == scriptReader {
+				if _, added := ts.files[file]; !added {
+					if err := ts.add(file, q.sources[file]); err != nil {
+						census.refused = append(census.refused, fmt.Errorf("the census cannot read %s, so it cannot see its reads: %w", file, err))
+					}
+				}
+				fresh = append(fresh, file)
+				continue
 			}
-		}
-		if kind == shellReader {
-			shellText = append(shellText, q.sources[file])
-		}
-		for _, read := range readsOf(ts, file, q.sources[file]) {
-			census.reads = append(census.reads, laneRead{file, read})
-			census.byKind[kind]++
-			if kind := readerKinds[path.Ext(read)]; kind == scriptReader || kind == shellReader || kind == configReader {
+			if kind == shellReader {
+				shellText = append(shellText, q.sources[file])
+			}
+			reads, refused := readsOf(ts, file, q.sources[file])
+			census.refused = append(census.refused, refused...)
+			for _, read := range reads {
+				census.reads = append(census.reads, laneRead{file, read})
+				census.byKind[kind]++
 				q.enqueue(t, read)
 			}
+		}
+		if len(fresh) == 0 {
+			break
+		}
+		ts.names = map[string]nameValues{}
+		for _, file := range ts.importClosure(fresh) {
+			if _, reader := q.sources[file]; reader {
+				reads, refused := ts.scriptReads(file)
+				scripts[file] = scriptCensus{reads, refused}
+				for _, read := range reads {
+					q.enqueue(t, read)
+				}
+			}
+		}
+		fresh = nil
+	}
+	for _, file := range sortedKeys(scripts) {
+		census.refused = append(census.refused, scripts[file].refused...)
+		for _, read := range scripts[file].reads {
+			census.reads = append(census.reads, laneRead{file, read})
+			census.byKind[scriptReader]++
 		}
 	}
 	return shellText
 }
 
-func uncoveredReads(reads []laneRead, scope []string) []laneRead {
+func (r *tsReader) importClosure(files []string) []string {
+	seen := map[string]bool{}
+	queue := slices.Clone(files)
+	for len(queue) > 0 {
+		file := queue[0]
+		queue = queue[1:]
+		if seen[file] {
+			continue
+		}
+		seen[file] = true
+		for _, imported := range r.imports[file] {
+			if imported.module != "" {
+				queue = append(queue, imported.module)
+			}
+		}
+	}
+	return sortedKeys(seen)
+}
+
+// unseenChild stands for a file a directory read lists that the tree does not
+// hold yet: a scope that covers the directory's subtree claims it.
+const unseenChild = "/a-file-added-later/x.new"
+
+func uncoveredReads(tree repoTree, reads []laneRead, scope []string) []laneRead {
 	var missing []laneRead
 	for _, read := range reads {
-		if !scopeClaims(read.path, scope) {
+		claimed := scopeClaims(read.path, scope)
+		if tree.dirs[read.path] {
+			claimed = scopeClaims(read.path+unseenChild, scope)
+		}
+		if !claimed {
 			missing = append(missing, read)
 		}
 	}
@@ -450,13 +523,17 @@ func TestTheFrontendLaneRunsOnAChangeToEveryPathItReads(t *testing.T) {
 		t.Fatalf("%s declares no %q paths-filter scope; this census has nothing to judge against", classifierWorkflow, frontendTree)
 	}
 	census := frontendLaneReads(t, workflow)
+	for _, refusal := range census.refused {
+		t.Errorf("%v.\nThe census cannot tell what the reader reads there, so a change to that path could skip the frontend lane.\n"+
+			"Spell the read in a form the census reads, or teach the census the form.", refusal)
+	}
 	for kind, floor := range readFloors {
 		if census.byKind[kind] < floor {
 			t.Errorf("the census found %d outside read(s) by %s readers and expects at least %d: it has stopped recognising them",
 				census.byKind[kind], kind, floor)
 		}
 	}
-	for _, read := range uncoveredReads(census.reads, scope) {
+	for _, read := range uncoveredReads(census.tree, census.reads, scope) {
 		if read.path == "." {
 			t.Errorf("%s lists the whole repository. Name the regular expressions it keeps from the listing in wholeTreeReaders.", read.reader)
 			continue
@@ -478,14 +555,18 @@ func TestAReadTheFrontendScopeMissesIsReported(t *testing.T) {
 		t.Fatal(err)
 	}
 	var reads []laneRead
-	for _, read := range readsOf(ts, reader, source) {
+	found, refused := readsOf(ts, reader, source)
+	for _, read := range found {
 		reads = append(reads, laneRead{reader, read})
 	}
+	if len(refused) > 0 {
+		t.Fatalf("the planted reader was refused: %v", refused)
+	}
 	scope := []string{"frontend/**", "backend/api/**"}
-	if missing := uncoveredReads(reads, scope); len(missing) != 1 || missing[0].path != "docs/reference/copy.md" {
+	if missing := uncoveredReads(plantedTree(), reads, scope); len(missing) != 1 || missing[0].path != "docs/reference/copy.md" {
 		t.Fatalf("a read of docs/reference/copy.md against %v reported %v, want that one read", scope, missing)
 	}
-	if missing := uncoveredReads(reads, append(scope, "docs/reference/*.md")); len(missing) != 0 {
+	if missing := uncoveredReads(plantedTree(), reads, append(scope, "docs/reference/*.md")); len(missing) != 0 {
 		t.Errorf("a scope covering docs/reference/*.md still reports %v", missing)
 	}
 }

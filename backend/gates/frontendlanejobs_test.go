@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build !integration
+
+package gates
+
+import (
+	"cmp"
+	"fmt"
+	"path"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
+)
+
+type laneStep struct {
+	Uses             string            `yaml:"uses"`
+	Run              string            `yaml:"run"`
+	Shell            string            `yaml:"shell"`
+	WorkingDirectory string            `yaml:"working-directory"`
+	With             map[string]string `yaml:"with"`
+}
+
+type laneDefaults struct {
+	Run struct {
+		WorkingDirectory string `yaml:"working-directory"`
+		Shell            string `yaml:"shell"`
+	} `yaml:"run"`
+}
+
+type laneWorkflowFile struct {
+	Defaults laneDefaults `yaml:"defaults"`
+	Jobs     map[string]struct {
+		Uses     string       `yaml:"uses"`
+		Defaults laneDefaults `yaml:"defaults"`
+		Steps    []laneStep   `yaml:"steps"`
+	} `yaml:"jobs"`
+}
+
+type laneAction struct {
+	Runs struct {
+		Steps []laneStep `yaml:"steps"`
+	} `yaml:"runs"`
+}
+
+// laneJobs is what the frontend-scoped jobs read as CI. That is the workflow files
+// that hold them, each local action they use, and the paths their steps run.
+type laneJobs struct {
+	reads   []laneRead
+	makes   []makeCall
+	runs    []string
+	refused []error
+}
+
+func readLaneJobs(t *testing.T, tree repoTree, lanes []filteredLane) laneJobs {
+	t.Helper()
+	var jobs laneJobs
+	caller := strings.TrimPrefix(classifierWorkflow, "../")
+	for _, lane := range lanes {
+		jobs.walkJob(t, tree, caller, lane.name, ".")
+	}
+	return jobs
+}
+
+func readYAMLFile[T laneWorkflowFile | laneAction](t *testing.T, file string) T {
+	t.Helper()
+	var parsed T
+	body, err := gatekit.ReadFile(filepath.Join(repoRoot, file))
+	if err != nil {
+		t.Fatalf("reading %s: %v", file, err)
+	}
+	if err := unmarshalYAML(body, &parsed); err != nil {
+		t.Fatalf("parsing %s: %v", file, err)
+	}
+	return parsed
+}
+
+func (jobs *laneJobs) walkJob(t *testing.T, tree repoTree, file, name, workdir string) {
+	t.Helper()
+	workflow := readYAMLFile[laneWorkflowFile](t, file)
+	jobs.reads = append(jobs.reads, laneRead{"job " + name, file})
+	job := workflow.Jobs[name]
+	if called, ok := strings.CutPrefix(job.Uses, "./"); ok {
+		lane := readYAMLFile[laneWorkflowFile](t, called)
+		for inner := range lane.Jobs {
+			jobs.walkJob(t, tree, called, inner, ".")
+		}
+		return
+	}
+	dir := cmp.Or(job.Defaults.Run.WorkingDirectory, workflow.Defaults.Run.WorkingDirectory, workdir)
+	shell := cmp.Or(job.Defaults.Run.Shell, workflow.Defaults.Run.Shell)
+	steps := slices.Clone(job.Steps)
+	for i := range steps {
+		steps[i].Shell = cmp.Or(steps[i].Shell, shell)
+	}
+	jobs.walkSteps(t, tree, "job "+name, steps, dir)
+}
+
+var (
+	// runShells are the shells a run: block may name for the census to read it.
+	runShells   = regexp.MustCompile(`^(?:bash|sh)\b`)
+	hashedFiles = regexp.MustCompile(`hashFiles\(([^)]*)\)`)
+	// workflowExpression is a value Actions fills in before the shell runs.
+	workflowExpression = regexp.MustCompile(`\$\{\{[^}]*\}\}`)
+	hashedPattern      = regexp.MustCompile(`'([^']*)'|"([^"]*)"`)
+)
+
+func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, steps []laneStep, dir string) {
+	t.Helper()
+	for _, step := range steps {
+		if action, ok := strings.CutPrefix(step.Uses, "./"); ok {
+			jobs.reads = append(jobs.reads, laneRead{reader, action})
+			var composite laneAction
+			for _, name := range []string{"action.yml", "action.yaml"} {
+				if tree.files[path.Join(action, name)] {
+					composite = readYAMLFile[laneAction](t, path.Join(action, name))
+				}
+			}
+			jobs.walkSteps(t, tree, reader, composite.Runs.Steps, ".")
+		}
+		for _, read := range stepInputReads(tree, step.With) {
+			jobs.reads = append(jobs.reads, laneRead{reader, read})
+		}
+		if step.Run != "" && step.Shell != "" && !runShells.MatchString(step.Shell) {
+			jobs.refused = append(jobs.refused, fmt.Errorf("%s: a run: block in %q, which the census reads only as shell", reader, step.Shell))
+			continue
+		}
+		jobs.walkRun(tree, reader, step, dir)
+	}
+}
+
+// One run: block is one shell, so a cd holds until the step ends.
+func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir string) {
+	workdir := cmp.Or(step.WorkingDirectory, dir)
+	cwd := workdir
+	run := workflowExpression.ReplaceAllString(step.Run, "_")
+	for _, line := range commandLines(shellBody(strings.Split(run, "\n"))) {
+		jobs.runs = append(jobs.runs, line)
+		var reads []string
+		var calls []makeCall
+		var err error
+		if reads, calls, cwd, err = shellLine(tree, workdir, cwd, line); err != nil {
+			jobs.refused = append(jobs.refused, fmt.Errorf("%s: %w", reader, err))
+			return
+		}
+		for _, read := range reads {
+			jobs.reads = append(jobs.reads, laneRead{reader, read})
+		}
+		jobs.makes = append(jobs.makes, calls...)
+	}
+}
+
+// stepInputReads are the paths a step's inputs name: a path an action reads or
+// writes, and each pattern a hashFiles expression hashes. They resolve against
+// the workspace root.
+func stepInputReads(tree repoTree, with map[string]string) []string {
+	var found []string
+	for _, key := range sortedKeys(with) {
+		value := with[key]
+		for _, hashed := range hashedFiles.FindAllStringSubmatch(value, -1) {
+			for _, quoted := range hashedPattern.FindAllStringSubmatch(hashed[1], -1) {
+				found = append(found, tree.resolveRead(strings.TrimPrefix(quoted[1]+quoted[2], "!"), []string{"."})...)
+			}
+		}
+		for _, word := range strings.Fields(hashedFiles.ReplaceAllString(value, "")) {
+			found = append(found, tree.resolveRead(strings.TrimPrefix(word, "!"), []string{"."})...)
+		}
+	}
+	return found
+}
