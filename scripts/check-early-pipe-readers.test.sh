@@ -97,6 +97,8 @@ verdict pass sourced-two-named '. lib-clean.sh; source "$(dirname "$0")/lib-clea
 verdict fail sourced-process-substitution 'source <(producer)'
 verdict fail sourced-process-substitution-dot '. <(producer)'
 verdict fail source-ok-only-in-a-string "printf 'source-ok:'; . lib-early.sh"
+verdict fail source-ok-marker-in-a-string "printf ' # source-ok: example'; . lib-early.sh"
+verdict pass source-ok-after-a-separator '. "$state";# source-ok: assignments only'
 
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
 if bash "$gate" "$work/no-pipefail.sh" >/dev/null 2>&1; then

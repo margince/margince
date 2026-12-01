@@ -11,7 +11,7 @@ import { ReadingsGrid } from "../../../design-system/readingsgrid";
 import { formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY } from "../../../lib/entity";
-import { isGone, throwProblem } from "../../../lib/problem";
+import { isGone, ProblemError } from "../../../lib/problem";
 import { routeHash } from "../../../lib/router";
 import { ENGAGEMENT_LABELS } from "./contacts";
 import "./companycontacts.css";
@@ -35,6 +35,7 @@ const coverageKey = (companyId: string, dealId: string | null) => [
 ];
 
 export function useCompanyCoverage(companyId: string, dealId: string | null) {
+  const client = useQueryClient();
   return useQuery({
     queryKey: coverageKey(companyId, dealId),
     queryFn: async () => {
@@ -45,7 +46,16 @@ export function useCompanyCoverage(companyId: string, dealId: string | null) {
         },
       });
       if (error || !data) {
-        return throwProblem(error);
+        const problem = new ProblemError(error);
+        // A picked deal that has closed answers 404, and the server's cached
+        // choice may name it: dropped here, outside render, so it is read again.
+        if (dealId !== null && isGone(problem)) {
+          client.removeQueries({
+            queryKey: coverageKey(companyId, null),
+            exact: true,
+          });
+        }
+        throw problem;
       }
       return data;
     },
@@ -71,18 +81,13 @@ export function CoverageBand({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const client = useQueryClient();
   const [dealId, setDealId] = useState<string | null>(null);
   const query = useCompanyCoverage(companyId, dealId);
   // A picked deal that has since closed answers 404; the band falls back to
-  // the server's own choice. Any other failure stays a failure of that deal.
-  // The cached choice may name the closed deal, so it is dropped: the board
-  // then settles, with its writes off, until a fresh choice lands.
+  // the server's own choice, which the failed read dropped from the cache. The
+  // board settles, with its writes off, until a fresh choice lands. Any other
+  // failure stays a failure of that deal.
   if (query.isError && dealId !== null && isGone(query.error)) {
-    client.removeQueries({
-      queryKey: coverageKey(companyId, null),
-      exact: true,
-    });
     setDealId(null);
   }
   // A band that could not load is absent, not an error banner: the list below

@@ -32,6 +32,8 @@ const NAMED: DataSubjectRequest = {
   due_at: "2026-08-01T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-07-01T00:00:00Z",
 };
 
@@ -493,12 +495,13 @@ describe("a request retired while its drawer is open", () => {
   it("sends no answer drafted before the retirement", async () => {
     const patched: Patched[] = [];
     stub(undefined, patched);
+    const user = userEvent.setup();
     const retire = renderRetiring();
     expect(await answerBox()).toHaveValue(DRAFTED.resolution);
 
     retire();
     expect(await answerBox()).toHaveValue("");
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["privacy.inProgress"] }),
     );
 
@@ -558,6 +561,7 @@ describe("a request retired while its drawer is open", () => {
   ])("shows a newer answer %s", async (_case, before) => {
     const patched: Patched[] = [];
     stub(undefined, patched);
+    const user = userEvent.setup();
     const refresh = renderRetiring();
     await answerBox();
 
@@ -568,7 +572,7 @@ describe("a request retired while its drawer is open", () => {
       resolution_removed: false,
     });
     expect(await answerBox()).toHaveValue("Nothing held.");
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["privacy.inProgress"] }),
     );
 

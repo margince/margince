@@ -15,6 +15,7 @@ package draftcheck
 import (
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -57,7 +58,8 @@ func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) && !metNobody(clause[end:]) {
+				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) &&
+					!namesNobody(strings.Fields(clause[:end])) && !metNobody(clause[end:]) {
 					return true
 				}
 			}
@@ -67,19 +69,38 @@ func IntentNamesMeeting(intent string) bool {
 }
 
 // nobodyObjects are the words that, as a frame's object, say nobody was met.
-var nobodyObjects = []string{"nobody", "no one", "noone", "none", "niemand", "niemanden", "không ai"}
+var nobodyObjects = []string{"nobody", "no one", "noone", "none", "niemand", "niemanden", "niemandem", "không ai"}
 
 // objectReach is how many words after a frame can still be its object, with a
 // preposition between: "we spoke to no one".
 const objectReach = 3
 
-// metNobody reports a frame whose object, in the words right after it, is
-// nobody. "We met no one" names no meeting, though its negation follows the frame.
+// metNobody reports a frame whose object, in the words right after it and
+// before a comma, is nobody. "We met no one" names no meeting, though its
+// negation follows the frame; "we met yesterday, nobody called" names one.
 func metNobody(after string) bool {
-	words := strings.Fields(after)
-	near := " " + strings.Join(words[:min(len(words), objectReach)], " ") + " "
+	object, _, _ := strings.Cut(after, ",")
+	words := strings.Fields(object)
+	return namesNobody(words[:min(len(words), objectReach)])
+}
+
+// nobodyExceptions follow a nobody object and name who was met after all:
+// "we met no one except you".
+var nobodyExceptions = []string{"except", "besides", "außer", "ausser", "ngoài", "trừ"}
+
+// namesNobody reports nobody among words, punctuation aside, unless an
+// exception follows it. A German object stands before its participle: "wir
+// haben uns mit niemandem getroffen".
+func namesNobody(words []string) bool {
+	bare := make([]string, len(words))
+	for i, word := range words {
+		bare[i] = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
+	}
+	near := " " + strings.Join(bare, " ") + " "
 	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
-		return strings.Contains(near, " "+object+" ")
+		_, rest, found := strings.Cut(near, " "+object+" ")
+		next, _, _ := strings.Cut(rest, " ")
+		return found && !slices.Contains(nobodyExceptions, next)
 	})
 }
 

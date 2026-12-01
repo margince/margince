@@ -84,7 +84,7 @@ var dossierLabels = map[crmcontracts.CompanyProfileFieldField]phrase{
 var unconfirmedOfferingCap = phrase{
 	En: "the offering this fit is measured against is not confirmed yet, so a stronger fit than moderate cannot be justified",
 	De: "eine bessere Passung als teilweise lässt sich nicht begründen, weil das Angebot, an dem diese Passung gemessen wird, noch nicht bestätigt ist",
-	Vi: "sản phẩm dùng để đánh giá mức phù hợp này chưa được xác nhận, nên không thể khẳng định mức phù hợp cao hơn mức vừa",
+	Vi: "sản phẩm hoặc dịch vụ dùng để đánh giá mức phù hợp này chưa được xác nhận, nên không thể khẳng định mức phù hợp cao hơn mức vừa",
 }
 
 // standingLabels names what the floor states from the company record itself.

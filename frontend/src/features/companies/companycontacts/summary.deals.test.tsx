@@ -282,6 +282,7 @@ test("keeps a picked deal that failed for another reason than closing", async ()
 test("writes nothing to a closed deal while the server's choice is read again", async () => {
   const user = userEvent.setup();
   let closed = false;
+  let fallbackAsked = false;
   let release: () => void = () => {};
   const proposed: string[] = [];
   vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
@@ -306,6 +307,7 @@ test("writes nothing to a closed deal while the server's choice is read again", 
     return new Promise<Response>((resolve) => {
       release = () =>
         resolve(Response.json({ ...committeeOf("d-fleet"), deals: DEALS }));
+      fallbackAsked = true;
     });
   });
   renderBand();
@@ -315,7 +317,8 @@ test("writes nothing to a closed deal while the server's choice is read again", 
   await pickOption(user, picker(), "Fleet 2027");
   await screen.findByText("Buying committee · Fleet 2027");
   await pickOption(user, picker(), "Retrofit 2026");
-  await waitFor(() => expect(closed).toBe(true));
+  // The server's choice is pending again, so release is the fallback's own.
+  await waitFor(() => expect(fallbackAsked).toBe(true));
 
   const suggest = screen.queryByRole("button", {
     name: en["co.contacts.board.suggest"],

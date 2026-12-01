@@ -29,8 +29,9 @@ for one runner, so it is split into shards, each on a runner of its own.
 `make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
-On a ready pull request into a base other than `develop` that reaches the `frontend` scope,
-`story-plays` runs each `play` (`make fe-plays`).
+
+`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` that reaches
+the `frontend` scope. It runs the `play` of each story the diff reaches.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull

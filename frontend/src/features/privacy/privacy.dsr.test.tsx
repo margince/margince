@@ -476,7 +476,7 @@ describe("fulfilling an erasure", () => {
     expect(
       within(drawer).queryByText(en["privacy.erasureAnswer.erased"]),
     ).toBeNull();
-    expect(screen.queryByText(new RegExp(placeholder))).toBeNull();
+    expect(document.body.textContent).not.toContain(placeholder);
   });
 
   // An open case the erasure retired starts with no answer, never the placeholder.

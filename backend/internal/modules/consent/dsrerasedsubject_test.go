@@ -48,10 +48,10 @@ func TestARetiredRequestSaysItsSubjectAndAnswerWereRemoved(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := wireDSR(tc.row, resolvedContact)
-			if got.SubjectErased == nil || *got.SubjectErased != tc.erased {
+			if got.SubjectErased != tc.erased {
 				t.Errorf("subject_erased = %v, want %v", got.SubjectErased, tc.erased)
 			}
-			if got.ResolutionRemoved == nil || *got.ResolutionRemoved != tc.removed {
+			if got.ResolutionRemoved != tc.removed {
 				t.Errorf("resolution_removed = %v, want %v", got.ResolutionRemoved, tc.removed)
 			}
 			if tc.erased && (got.SubjectLabel != nil || got.SubjectKind != nil) {

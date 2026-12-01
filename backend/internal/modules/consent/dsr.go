@@ -379,8 +379,8 @@ func wireDSR(d dsrRow, subjects map[ids.UUID]dsrSubject) crmcontracts.DataSubjec
 		out.AssigneeId = &assignee
 	}
 	erased := subjectErased(d)
-	out.SubjectErased = &erased
-	out.ResolutionRemoved = new(erased && d.Resolution != nil && *d.Resolution == erasedResolution)
+	out.SubjectErased = erased
+	out.ResolutionRemoved = erased && d.Resolution != nil && *d.Resolution == erasedResolution
 	// An open retired case keeps its contact link, which names a record the
 	// erasure has already anonymised.
 	if erased {

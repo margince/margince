@@ -46,8 +46,11 @@ func (s *Store) CreatePurpose(ctx context.Context, key, label string, requiresDO
 	}
 	key = normalizedPurposeKey(key)
 	label = strings.TrimSpace(label)
-	if key == "" || label == "" {
-		return Purpose{}, &ValidationError{Field: fieldKey, Reason: "key and label are required"}
+	if key == "" {
+		return Purpose{}, &ValidationError{Field: fieldKey, Reason: "a key is required"}
+	}
+	if label == "" {
+		return Purpose{}, &ValidationError{Field: fieldLabel, Reason: "a label is required"}
 	}
 	if !commsauthz.PurposeKeyPattern.MatchString(key) {
 		return Purpose{}, &ValidationError{Field: fieldKey, Reason: "use only the letters a to z, the digits 0 to 9 and underscores, such as marketing_email"}

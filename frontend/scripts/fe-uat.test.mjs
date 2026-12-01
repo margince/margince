@@ -144,6 +144,7 @@ describe("entryModule", () => {
       "<script src='/src/main.tsx' type=\"module\"></script>",
       '<script type="module" src="./src/main.tsx"></script>',
       '<script type="module" src="src/main.tsx"></script>',
+      '<script type="module" src="/src/main.tsx#boot"></script>',
     ]) {
       const root = treeWith(tag);
       expect(entryModule(root)).toBe("frontend/src/main.tsx");

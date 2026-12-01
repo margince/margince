@@ -34,6 +34,8 @@ const ASSIGNED: DataSubjectRequest = {
   due_at: "2026-08-01T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-07-01T00:00:00Z",
 };
 
@@ -47,6 +49,8 @@ const EXTERNAL: DataSubjectRequest = {
   due_at: "2099-10-01T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-08-01T00:00:00Z",
 };
 
@@ -76,6 +80,8 @@ const CLOSED: DataSubjectRequest = {
   due_at: "2026-08-20T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-07-20T00:00:00Z",
 };
 

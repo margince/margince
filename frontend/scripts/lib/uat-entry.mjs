@@ -65,7 +65,8 @@ export function entryModule(repoRoot) {
       return found ? (found[1] ?? found[2] ?? found[3]).trim() : null;
     };
     if (read("type")?.toLowerCase() !== "module") continue;
-    const src = read("src") ?? "";
+    // A fragment names no part of the file, so the path ends before it.
+    const src = (read("src") ?? "").split("#")[0];
     // Only a file under frontend/ counts: a URL with a scheme, a
     // protocol-relative URL, a path with a query, a directory or a path that
     // climbs out names none. A relative src resolves against index.html, which

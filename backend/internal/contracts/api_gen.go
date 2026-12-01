@@ -50531,13 +50531,13 @@ type DataSubjectRequest struct {
 
 	// ResolutionRemoved True when the answer recorded on the request was removed with its subject, and `resolution`
 	// holds the placeholder left in its place rather than an answer anyone wrote.
-	ResolutionRemoved *bool                    `json:"resolution_removed,omitempty"`
+	ResolutionRemoved bool                     `json:"resolution_removed"`
 	Status            DataSubjectRequestStatus `json:"status"`
 
 	// SubjectErased True when the request no longer names its subject: an erasure of that subject, or the end of
 	// the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
 	// record that is not available, never the placeholder.
-	SubjectErased *bool `json:"subject_erased,omitempty"`
+	SubjectErased bool `json:"subject_erased"`
 
 	// SubjectKind Which kind of record `subject_label` was read from. Null when nothing resolved: an
 	// external identifier, an erased subject, or one the caller may not read.
