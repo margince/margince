@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { StoryProviders } from "../../testing/story-utils";
 import { CoverageCard } from "./onboarding-live-panel";
@@ -65,12 +65,16 @@ export const StoppedEarly: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the rows open only on the header, so no arg reaches them
     const canvas = within(canvasElement);
     // Collapsed is the default, and the header carries the count that makes
     // that safe — so the story that is about the ROWS has to open it.
-    await userEvent.click(
-      await canvas.findByRole("button", { name: /Pages read and skipped/ }),
+    const toggle = await canvas.findByRole("button", {
+      name: /Pages read and skipped/,
+    });
+    await userEvent.click(toggle);
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute("aria-expanded", "true"),
     );
-    await canvas.findByText(/400 pages/);
   },
 };

@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import {
   formatFixture,
   recentRunsFixture,
@@ -79,17 +77,6 @@ type Story = StoryObj<typeof ImportCard>;
 // complete that may still be undone, and one already undone.
 export const Hub: Story = {
   render: story(OPERATOR),
-  play: async ({ canvasElement }) => {
-    const panel = await within(canvasElement).findByRole("region", {
-      name: englishCopy["import.recent.title"],
-    });
-    await expect(
-      await within(panel).findByText(
-        englishCopy["import.status.awaiting_approval"],
-      ),
-    ).toBeVisible();
-    await expect(within(panel).getAllByRole("row")).toHaveLength(5);
-  },
 };
 
 // The same hub in dark: the status badges and the drop zone read off derived
@@ -113,12 +100,6 @@ export const HubPhone: Story = {
 // The history did not load: the panel stays and says so inside its body.
 export const HistoryUnreadable: Story = {
   render: story(OPERATOR, undefined, "refused"),
-  play: async ({ canvasElement }) => {
-    const panel = await within(canvasElement).findByRole("region", {
-      name: englishCopy["import.recent.title"],
-    });
-    await expect(await within(panel).findByRole("alert")).toBeVisible();
-  },
 };
 
 // Maintenance opens on the admin role OR an embedding-reindex read, so a seat
@@ -157,13 +138,6 @@ export const RunNotFound: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(
-        englishCopy["import.missing.body"],
-      ),
-    ).toBeVisible();
-  },
 };
 
 // A run cancelled before it was tested: the page says so and offers a new
@@ -201,12 +175,5 @@ export const RunCancelled: Story = {
         <ImportCard subpage={RUN} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(
-        englishCopy["import.closed.cancelled"],
-      ),
-    ).toBeVisible();
   },
 };

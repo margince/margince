@@ -346,10 +346,14 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 		Why:            task.Why,
 		SystemDisplay:  task.SystemDisplay,
 		WebsiteInquiry: task.Inquiry,
+		BusinessReply:  task.BusinessReply,
 		Subject:        subjectOf(task.LinkType, task.LinkID), MayBeDone: task.MayBeDone,
 		RequestCheck: task.RequestCheck,
 		TaskType:     task.TaskType,
 		Actions:      taskActions(task),
+	}
+	if task.BusinessReply != nil {
+		item.OccurredAt = &task.BusinessReply.ReceivedAt
 	}
 	if task.WebsiteInquiry {
 		item.Kind = new(provenance.WebsiteInquirySource)

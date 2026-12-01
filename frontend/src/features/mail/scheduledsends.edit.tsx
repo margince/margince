@@ -62,8 +62,9 @@ function useEditRead(send: ScheduledSend | null, opened: boolean) {
 }
 
 /**
- * The composer over a scheduled message, opened from its own read. The old
- * message is withdrawn only once the new one is accepted.
+ * The composer over a scheduled message, opened from its own read. Send now
+ * and Reschedule both name the original in the send. The server cancels it in
+ * the transaction that accepts the copy.
  */
 export function EditComposer({
   send,
@@ -72,7 +73,7 @@ export function EditComposer({
 }: Readonly<{
   send: ScheduledSend | null;
   onClose: () => void;
-  onReplaced: (id: string) => void;
+  onReplaced: () => void;
 }>) {
   const t = useT();
   const toast = useToast();
@@ -120,7 +121,7 @@ export function EditComposer({
       entityType={seed.anchor.type}
       entityId={seed.anchor.id}
       onClose={onClose}
-      onSent={() => onReplaced(send.id)}
+      onSent={onReplaced}
     />
   );
 }

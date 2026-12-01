@@ -57,3 +57,36 @@ func TestCIWorkflow_externalPRsHitTheGateJobs(t *testing.T) {
 		t.Error("ci.yml pull_request trigger must include ready_for_review")
 	}
 }
+
+// The draft rule holds only while ci.yml skips its gate jobs on a draft and cancels
+// a ready PR's run on the next push. So the texts and the workflow fail together.
+func TestDraftRule_isStatedWhereAuthorsShipAndHeldByCI(t *testing.T) {
+	t.Parallel()
+	yml := readRepoFile(t, filepath.Join(repoRoot, ".github/workflows/ci.yml"))
+	for _, premise := range []string{
+		"github.event.pull_request.draft == false",
+		"cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+	} {
+		if !strings.Contains(yml, premise) {
+			t.Errorf("ci.yml no longer holds %q, so the draft rule in AGENTS.md states a false reason", premise)
+		}
+	}
+	rules := readRepoFile(t, filepath.Join(repoRoot, "AGENTS.md"))
+	texts := map[string]string{
+		"AGENTS.md Shipping a change":         section(t, rules, "## Shipping a change"),
+		".github/PULL_REQUEST_TEMPLATE.md":    readRepoFile(t, filepath.Join(repoRoot, ".github/PULL_REQUEST_TEMPLATE.md")),
+		"docs/how-to/land-through-develop.md": readRepoFile(t, filepath.Join(repoRoot, "docs/how-to/land-through-develop.md")),
+	}
+	for name, text := range texts {
+		if !strings.Contains(text, "draft") || !strings.Contains(text, "ready") || !strings.Contains(text, "make check") {
+			t.Errorf("%s must tell authors to work in draft and mark ready after `make check`", name)
+		}
+		// A started run costs a full gate, so offering one turns the draft back into a per-push loop.
+		if strings.Contains(text, "workflow run ci.yml") {
+			t.Errorf("%s offers `gh workflow run ci.yml` to check a draft; say to run `make check` locally instead", name)
+		}
+	}
+	if !strings.Contains(texts["docs/how-to/land-through-develop.md"], "gh pr create --draft") {
+		t.Error("docs/how-to/land-through-develop.md must open the pull request as a draft")
+	}
+}

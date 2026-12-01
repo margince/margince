@@ -29,7 +29,7 @@ func (e *cimdEnv) actorWith(t *testing.T, grant principal.ObjectGrant) Identity 
 		wsID   ids.WorkspaceID
 	)
 	err := database.WithTx(e.ctx, e.svc.db.Pool(), func(tx pgx.Tx) error {
-		if err := tx.QueryRow(e.ctx, `SELECT id FROM workspace LIMIT 1`).Scan(&wsID); err != nil {
+		if err := tx.QueryRow(e.ctx, `SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'`).Scan(&wsID); err != nil {
 			return err
 		}
 		return tx.QueryRow(e.ctx, `SELECT id FROM app_user WHERE email = $1`, e.adminEmail).Scan(&userID)

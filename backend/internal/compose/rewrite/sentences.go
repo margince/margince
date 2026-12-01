@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package rewrite
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+var (
+	sentenceBreak = regexp.MustCompile(`[.!?]+(?:\s+|$)`)
+	titleDot      = regexp.MustCompile(`\b(?:Mr|Mrs|Ms|Dr|Prof|Hr|Fr)\.`)
+)
+
+// sentencesOf splits text into sentences, one per line at least, keeping dots
+// inside numbers, links and addresses.
+func sentencesOf(text string) []string {
+	var sentences []string
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.TrimSpace(line)
+		masked := maskDots(line)
+		start := 0
+		for _, end := range sentenceBreak.FindAllStringIndex(masked, -1) {
+			sentences = append(sentences, strings.TrimSpace(line[start:end[1]]))
+			start = end[1]
+		}
+		if rest := strings.TrimSpace(line[start:]); rest != "" {
+			sentences = append(sentences, rest)
+		}
+	}
+	return slices.DeleteFunc(sentences, func(s string) bool { return s == "" })
+}
+
+// maskDots returns a copy of the same length without the dots that end no
+// sentence. Those are the dots inside a number, a link or an address, and
+// after a title.
+func maskDots(line string) string {
+	masked := []byte(titleDot.ReplaceAllStringFunc(line, func(s string) string { return s[:len(s)-1] + "_" }))
+	for i := 1; i+1 < len(masked); i++ {
+		if masked[i] == '.' && masked[i-1] != ' ' && masked[i+1] != ' ' {
+			masked[i] = '_'
+		}
+	}
+	return string(masked)
+}
+
+var stopWords = map[string]bool{
+	"the": true, "and": true, "you": true, "for": true, "that": true, "this": true, "with": true, "have": true,
+	"are": true, "was": true, "not": true, "can": true, "our": true, "your": true, "und": true, "der": true,
+	"die": true, "das": true, "ich": true, "sie": true, "wir": true, "mit": true, "für": true, "eine": true,
+	"nicht": true, "ist": true, "của": true, "cho": true, "tôi": true,
+	"could": true, "would": true, "please": true, "kindly": true, "möchte": true,
+}
+
+// stems are the first five letters of each word of three or more, a key that
+// survives "unsubscribe" becoming "unsubscribing".
+func stems(sentence string) map[string]bool {
+	out := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(sentence), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if utf8.RuneCountInString(word) >= 3 && !stopWords[word] {
+			out[textcut.Runes(word, 5)] = true
+		}
+	}
+	return out
+}
+
+// claims reports whether the answer sentence says what the source sentence
+// says. More than half of the shorter one's content stems must be in the other.
+// One stem is enough only when both sentences state the same facts. So "The
+// offer is cancelled" does not claim "The offer is signed".
+func claims(lang textlang.Lang, answer, source string) bool {
+	a, s := stems(answer), stems(source)
+	shorter := min(len(a), len(s))
+	if shorter == 0 {
+		return true
+	}
+	common := 0
+	for stem := range s {
+		if a[stem] {
+			common++
+		}
+	}
+	return 2*common > shorter || common > 0 && sameFacts(lang, answer, source)
+}
+
+// sameFacts reports two sentences that state the same, non-empty facts.
+func sameFacts(lang textlang.Lang, a, b string) bool {
+	wanted := exact(specifics.Stated(b, lang))
+	return len(wanted) > 0 && factsDiffer(wanted, exact(specifics.Stated(a, lang))) == nil
+}
+
+// firstUnclaimed lines the sentences up by position and returns the first
+// source sentence its answer sentence does not claim.
+func firstUnclaimed(lang textlang.Lang, source, answer []string) (string, bool) {
+	for at, sentence := range source {
+		if !claims(lang, answer[at], sentence) {
+			return sentence, false
+		}
+	}
+	return "", true
+}

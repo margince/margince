@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ContactLink } from "../../design-system/contactlink";
 import { StoryProviders } from "../../testing/story-utils";
 import { type BoughtField, BoughtMark, BoughtText } from "./boughtmarks";
@@ -54,10 +54,18 @@ export const Resting: Story = { render: () => <Marks /> };
 export const ReceiptOpen: Story = {
   render: () => <Marks />,
   play: async ({ canvasElement }) => {
+    // state: the receipt opens from the bought mark, which no prop presses
     await userEvent.click(
       within(canvasElement).getByRole("button", {
         name: "bought: where “+4915112345678” came from",
       }),
+    );
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole("button", {
+          name: "bought: where “+4915112345678” came from",
+        }),
+      ).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };

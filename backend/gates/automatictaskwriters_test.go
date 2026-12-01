@@ -55,6 +55,7 @@ var declaredWithoutFamily = []string{writesNoTask, writesCallerSource, writesFor
 
 // taskSourceWriters is each writer's declaration, keyed by file:function.
 var taskSourceWriters = map[string][]string{
+	"modules/activities/businesschatwork.go:openBusinessChatTask":         {provenance.BusinessReplyTaskSource},
 	"compose/assurancebundletask.go:mintBundleTask":                       {provenance.AssuranceTaskSource},
 	"compose/decisionseam.go:Record":                                      {provenance.AnalyticsDecisionSource},
 	"compose/leadsla.go:Plan":                                             {provenance.LeadSLATaskSource},
@@ -126,6 +127,7 @@ var taskSourceWriters = map[string][]string{
 // storekit.CurrentTaskClause itself, with why.
 // gatekit:fixture the declared readers of another population, checked both ways below
 var openTaskReadersElsewhere = map[string]string{
+	"modules/activities/businesschatwork.go:loadBusinessChatTasks":    "Locks a conversation's reply tasks to settle provider messages and consolidate aliases. It serves no queue.",
 	"modules/activities/dealactions.go:DealActionsBetweenTx":          "Lists tasks that were finished inside a window, never open ones, so the forecast movement can name the work done on a deal. It surfaces no open work.",
 	"modules/activities/systemtaskopen.go:lockOpenSystemTask":         "Finds the record's open task of one source, current or stale, so an arrival keeps or repoints it instead of filing a second. It surfaces no open work.",
 	"modules/activities/duplicatesystemtasks.go:duplicateLeadTaskSQL": "Duplicate repair compares all open source tasks, current or stale, to preserve one newest task per lead. It returns no worklist rows.",
@@ -134,7 +136,8 @@ var openTaskReadersElsewhere = map[string]string{
 	"modules/activities/taskansweredbatch.go:CompleteAnsweredTasksTx":     "Pages the same rule over open contact tasks once, to close those stored mail already answered. It creates and surfaces no open work.",
 	"modules/activities/taskansweredbatch.go:CountAnsweredTaskCandidates": "Counts the open contact tasks the one-time batch will inspect, for its progress estimate. It surfaces no open work.",
 	"modules/activities/taskanswered.go:answerableTaskSQL":                "The task side the booking and chat doors share: the holder's open tasks a user made on the evidence's records, current or dormant. It creates and surfaces no open work.",
-	"modules/activities/taskbooked.go:answeredByCalledOffMeetingSQL":      "Reopens only the tasks a called-off booking closed itself, found by their completion evidence. It surfaces no list.",
+	"modules/activities/taskbooked.go:answeredByLapsedMeetingSQL":         "Reopens only the tasks a meeting closed itself and no longer answers, found by their completion evidence. It surfaces no list.",
+	"modules/activities/taskbooked.go:CloseTaskAnsweredByMeetings":        "Finds the meetings on one new task's own contact or lead, then runs the answer rule for that task alone. It surfaces no list of tasks.",
 	"modules/activities/taskanswered.go:RecentTaskCompletions":            "Reads the tasks a mail, booking or chat completed, and the open tasks a chat moved, from audit evidence for Done for you. It assigns and lists no open work.",
 	"modules/activities/memberhandover.go:ConsolidateMemberTasksTx":       "moves every open task during an admitted identity merge, including tasks no longer current, so none can be left on a hidden account",
 	"compose/automaticworksql.go:automaticItemsSQL":                       "lists what Margince did, done or not, for Done for you; it reports work, it assigns none",

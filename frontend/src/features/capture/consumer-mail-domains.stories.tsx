@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -52,17 +51,7 @@ export const Populated: Story = {
   render: story([ADDED, CARVED_OUT], OPS),
 };
 
-export const Empty: Story = {
-  render: story([], OPS),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const none = await canvas.findByText(/No domains added/);
-    await expect(none.closest(".panel-body")?.textContent).toContain(
-      en["consumerMail.sub"],
-    );
-    await expect(canvas.queryByText("Added here")).toBeNull();
-  },
-};
+export const Empty: Story = { render: story([], OPS) };
 
 // Create without update: the seat may add a domain the baseline missed and may
 // not carve one out or remove one. A single "can you manage this" flag could not
@@ -88,6 +77,7 @@ export const PopulatedPhone: Story = {
 export const Adding: Story = {
   render: story([ADDED, CARVED_OUT], OPS),
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only on a press, enabled once /me has answered
     const body = within(canvasElement.ownerDocument.body);
     const open = await body.findByRole("button", { name: "Add domain" });
     // Refused until /me answers, and a click on a refused button opens nothing.

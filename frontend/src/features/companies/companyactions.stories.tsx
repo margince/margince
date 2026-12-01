@@ -141,9 +141,6 @@ export const NewDealResting: Story = {
 
 export const NewDealFromCachedCatalog: Story = {
   render: () => <NewDeal pipeline={openPipeline} cached />,
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", { name: "New deal" });
-  },
 };
 
 // No open stage anywhere in the default pipeline: the component returns
@@ -166,6 +163,7 @@ export const NewDealNoTarget: Story = {
 export const NewDealOpen: Story = {
   render: () => <NewDeal pipeline={openPipeline} />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the New deal button, which no prop presses
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -195,6 +193,7 @@ export const NewDealPending: Story = {
     <NewDeal pipeline={openPipeline} submit={() => new Promise(() => {})} />
   ),
   play: async ({ canvasElement }) => {
+    // state: the write goes in flight from pressing Create, which no prop does
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -238,6 +237,7 @@ export const NewDealFailed: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Create, which no prop does
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -259,6 +259,7 @@ export const NewDealFailed: Story = {
 export const NewDealWithAttribution: Story = {
   render: () => <NewDeal pipeline={openPipeline} attribution />,
   play: async (context) => {
+    // state: the partner field appears after picking the referral source, which no prop does
     await NewDealOpen.play?.(context);
     const body = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(

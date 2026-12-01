@@ -11,6 +11,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
@@ -28,6 +29,8 @@ import { activityTimeline } from "./activitytimeline";
 import { TimelineRow } from "./timeline";
 
 type Activity = components["schemas"]["Activity"];
+type UnavailableReason =
+  components["schemas"]["ChatSourceAccess"]["unavailable_reason"];
 
 function note(fields: Partial<Activity>): Activity {
   return {
@@ -49,10 +52,15 @@ function note(fields: Partial<Activity>): Activity {
 }
 
 const me = meFixture({ allow: { activity: ["read"] } });
-function sourceStub(available = true, user = me.user.id) {
+function sourceStub(
+  available = true,
+  user = me.user.id,
+  reason?: UnavailableReason,
+) {
   const source = vi.fn(() =>
     jsonResponse({
       available,
+      unavailable_reason: reason,
       user_id: user,
       url: available ? "https://chat.example.test/verified-root" : undefined,
       valid_until: "2099-01-01T00:00:00Z",
@@ -115,14 +123,18 @@ describe("a note the AI summarised from a chat channel", () => {
     expect(screen.getByText(/Berlin pilot/)).toBeVisible();
     expect(screen.getByText(/3 messages, until/)).toBeVisible();
     expect(source).not.toHaveBeenCalled();
-    expect(screen.queryByRole("link", { name: /Open in Dispact/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Open original message in Dispact/ }),
+    ).toBeNull();
     const check = screen.getByRole("button", {
       name: en["timeline.chatSummary.sourceCheck"],
     });
     await waitFor(() => expect(check).toBeEnabled());
     fireEvent.click(check);
     expect(
-      await screen.findByRole("link", { name: /Open in Dispact/ }),
+      await screen.findByRole("link", {
+        name: /Open original message in Dispact/,
+      }),
     ).toHaveAttribute("href", "https://chat.example.test/verified-root");
     expect(source).toHaveBeenCalledTimes(1);
   });
@@ -144,7 +156,9 @@ describe("a note the AI summarised from a chat channel", () => {
   it("shows none of it on a note with no chat talk behind it", () => {
     renderRow(note({ source_system: null }));
     expect(screen.queryByText(en["timeline.chatSummary.badge"])).toBeNull();
-    expect(screen.queryByRole("link", { name: /Open in Dispact/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /Open original message in Dispact/ }),
+    ).toBeNull();
   });
 
   it("shows none of it when the reader may not read the note", () => {
@@ -170,6 +184,30 @@ describe("a note the AI summarised from a chat channel", () => {
         ).toBeVisible();
       else await waitFor(() => expect(check).toBeEnabled());
       expect(screen.queryByRole("link")).toBeNull();
+    },
+  );
+  it.each([
+    ["access_lost", en["timeline.chatSummary.sourceNoAccess"]],
+    ["missing_source", en["timeline.chatSummary.sourceMissing"]],
+    ["source_changed", en["timeline.chatSummary.sourceChanged"]],
+    ["connect_account", en["timeline.chatSummary.connectSource"]],
+  ] as const)(
+    "explains why the source cannot open when %s",
+    async (reason, label) => {
+      sourceStub(false, me.user.id, reason);
+      renderRow(note({ chat_episode: episode }));
+      const check = screen.getByRole("button", {
+        name: en["timeline.chatSummary.sourceCheck"],
+      });
+      await waitFor(() => expect(check).toBeEnabled());
+      fireEvent.click(check);
+      const status = await screen.findByRole("status");
+      expect(within(status).getByText(label)).toBeVisible();
+      expect(
+        screen.queryByRole("link", {
+          name: en["timeline.chatSummary.connectSource"],
+        }) !== null,
+      ).toBe(reason === "connect_account");
     },
   );
 });

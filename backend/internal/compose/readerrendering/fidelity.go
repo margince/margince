@@ -37,6 +37,18 @@ var (
 // address, a link or an open question. It also refuses one that grew or shrank
 // past a rewording.
 func CheckSection(source, rendered string) error {
+	return CheckSectionAdding(source, rendered, Added{})
+}
+
+// Added is what a rewrite wrote beyond the source when the ask allows lines of
+// its own, such as an opening and a closing line. It counts sentences and
+// characters.
+type Added struct{ Sentences, Runes int }
+
+// CheckSectionAdding is CheckSection for such a rewrite. The added lines do
+// not count toward the length or the sentence-count bound, so a short draft
+// can take both; every other check still holds.
+func CheckSectionAdding(source, rendered string, added Added) error {
 	source, rendered = strings.TrimSpace(source), strings.TrimSpace(rendered)
 	if (source == "") != (rendered == "") {
 		return errors.New("keep each section present or absent as in the original")
@@ -52,10 +64,16 @@ func CheckSection(source, rendered string) error {
 	// Native phrasing varies across languages; allow threefold expansion or
 	// contraction and a short greeting's fixed overhead, but reject summaries.
 	sourceLength, renderedLength := utf8.RuneCountInString(source), utf8.RuneCountInString(rendered)
+	if renderedLength > added.Runes {
+		renderedLength -= added.Runes
+	}
 	if sourceLength > 3*renderedLength+12 || renderedLength > 3*sourceLength+12 {
 		return errors.New("the length differs too much; render the whole section without adding text")
 	}
 	sourceSentences, renderedSentences := sentenceCount(source), sentenceCount(rendered)
+	if renderedSentences > added.Sentences {
+		renderedSentences -= added.Sentences
+	}
 	if sourceSentences > 2*renderedSentences || renderedSentences > 2*sourceSentences {
 		return errors.New("the sentence count differs too much; keep every statement and request")
 	}

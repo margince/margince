@@ -92,10 +92,11 @@ function wired(children: ReactNode) {
 // Pressing the list's own verb, so the published sentence is one the list
 // really sent rather than one the story wrote.
 const selectAll: NonNullable<Story["play"]> = async ({ canvasElement }) => {
-  const verb = await within(canvasElement).findByRole("button", {
-    name: "Select all",
-  });
+  // state: the published sentence exists only after the list's own verb is pressed
+  const canvas = within(canvasElement);
+  const verb = await canvas.findByRole("button", { name: "Select all" });
   await userEvent.setup().click(verb);
+  await canvas.findByText(/ selected$/);
 };
 
 const meta: Meta<typeof AttentionProvider> = {

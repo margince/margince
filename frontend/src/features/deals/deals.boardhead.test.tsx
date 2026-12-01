@@ -8,7 +8,13 @@ import { en as englishCopy } from "../../i18n/en";
 import type { StageColumnRead } from "./dealboard.queries";
 import { DealsScreen } from "./deals";
 import { StageColumnFoot } from "./deals.board";
-import { deal, jsonResponse, render, stubBackend } from "./deals.testkit";
+import {
+  backendWith,
+  deal,
+  jsonResponse,
+  render,
+  stubBackend,
+} from "./deals.testkit";
 
 afterEach(() => {
   cleanup();
@@ -26,23 +32,6 @@ const reportRows = [
   { stage_id: "s1", deals: 250 },
   { stage_id: "s2", deals: 10 },
 ];
-
-// The deals backend, with the requests `waits` names answered only once it
-// lets them through.
-function backendWith(
-  base: ReturnType<typeof stubBackend>,
-  waits: (
-    url: URL,
-    method: string,
-  ) => Promise<Response | undefined> | undefined,
-) {
-  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = input instanceof Request ? input : null;
-    const url = new URL(request ? request.url : String(input), "https://t.l");
-    const method = request ? request.method : (init?.method ?? "GET");
-    return (await waits(url, method)) ?? base(input, init);
-  });
-}
 
 // The surface's own count, not a column's spoken one.
 const headCount = (text: string) =>
@@ -249,6 +238,33 @@ describe("the deals board's counts", () => {
   });
 });
 
+describe("a board whose stages read apart", () => {
+  it("shows the failed stage its alert and Retry while the next stage still offers Load more", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendWith(
+        stubBackend(twoDeals, {
+          nextPage: [deal({ id: "c", name: "Fleet three", stage_id: "s2" })],
+        }),
+        (url) =>
+          url.searchParams.get("stage_id") === "s1"
+            ? Promise.resolve(jsonResponse({ code: "internal" }, 500))
+            : undefined,
+      ),
+    );
+    render(<DealsScreen />);
+
+    expect(await screen.findByText("Fleet two")).toBeTruthy();
+    const failed = within(column("s1"));
+    expect(await failed.findByRole("alert")).toBeTruthy();
+    expect(failed.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(failed.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(
+      within(column("s2")).getByRole("button", { name: "Load more" }),
+    ).toBeTruthy();
+  });
+});
+
 describe("a board column's foot", () => {
   const failedRefetch = (more: boolean) => ({
     deals: [],
@@ -270,6 +286,32 @@ describe("a board column's foot", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(read.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Load more on a column with a page left and Retry on one whose own read failed", () => {
+    const read = (over: Partial<StageColumnRead>): StageColumnRead => ({
+      ...failedRefetch(false),
+      loadMoreError: null,
+      ...over,
+    });
+    const { unmount } = render(
+      <StageColumnFoot read={read({ hasNextPage: true })} />,
+    );
+    expect(screen.getByRole("button", { name: "Load more" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount();
+
+    render(
+      <StageColumnFoot
+        read={read({
+          isError: true,
+          error: new Error("The server could not answer."),
+        })}
+      />,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
   it("leaves the retry to Load more while the column has a page left", () => {

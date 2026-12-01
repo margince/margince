@@ -107,13 +107,11 @@ func (h Handlers) OpenMessengerConversation(w http.ResponseWriter, r *http.Reque
 		writeErr(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
-	var out MessengerContext
-	var err error
 	if in.Members != nil {
-		out, err = h.store.MessengerOpenMembers(r.Context(), string(kind), ids.UUID(id), string(provider), *in.Members)
-	} else {
-		out, err = h.store.MessengerConversation(r.Context(), string(kind), ids.UUID(id), string(provider), *in.ConversationId)
+		writeErr(w, r, apperrors.ErrInvalidArgument)
+		return
 	}
+	out, err := h.store.MessengerConversation(r.Context(), string(kind), ids.UUID(id), string(provider), *in.ConversationId)
 	if err != nil {
 		writeErr(w, r, err)
 		return

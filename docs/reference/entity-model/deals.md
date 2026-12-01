@@ -76,7 +76,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal
 
-53 columns · primary key `(id)` · referenced by 31 foreign keys
+53 columns · primary key `(id)` · referenced by 32 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -191,7 +191,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_acquisition_source`: `btree (acquisition_source) WHERE ((archived_at IS NULL) AND (acquisition_source IS NOT NULL))`
 - `idx_deal_close`: `btree (expected_close_date) WHERE ((status = 'open') AND (archived_at IS NULL))`
 - `idx_deal_commercial_motion`: `btree (commercial_motion) WHERE ((archived_at IS NULL) AND (commercial_motion IS NOT NULL))`
-- `idx_deal_company`: `btree (company_id) WHERE ((company_id IS NOT NULL) AND (archived_at IS NULL))`
+- `idx_deal_company`: `btree (company_id) WHERE (company_id IS NOT NULL)`
 - `idx_deal_live_newest`: `btree (created_at DESC, id DESC) WHERE (archived_at IS NULL)`
 - `idx_deal_lost_reason_code`: `btree (lost_reason_code) WHERE (lost_reason_code IS NOT NULL)`
 - `idx_deal_lost_reason_note_key`: `btree (md5(lower(btrim(lost_reason)))) WHERE (lost_reason IS NOT NULL)`

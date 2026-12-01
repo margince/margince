@@ -3,6 +3,7 @@ public.activity.audience document
 public.activity.audience_reason note
 public.activity.body exempt complete captured or authored source content must retain its original text
 public.activity.body_completeness document
+public.activity.business_chat_customer_keys exempt core capture writes only fixed-size hashes from a provider identity and its account scope
 public.activity.calendar_method document
 public.activity.calendar_uid document
 public.activity.call_outcome document
@@ -16,6 +17,7 @@ public.activity.direction document
 public.activity.due_zone document
 public.activity.kind document
 public.activity.language document
+public.activity.meeting_notes document
 public.activity.meeting_status document
 public.activity.meeting_zone document
 public.activity.occurred_precision document
@@ -415,6 +417,7 @@ public.chat_send_attempt.provider_message_id document
 public.chat_send_attempt.record_type label
 public.chat_send_attempt.root_id document
 public.chat_send_attempt.state label
+public.chat_service.provider exempt closed enum is bounded by chat_service_provider_check
 public.chat_team_installation.app_id document
 public.chat_team_installation.bot_member_id document
 public.chat_team_installation.native_team_id document
@@ -608,7 +611,6 @@ public.consent_qualifying_event.source_entity_type document
 public.consent_text_version.body exempt complete captured or authored source content must retain its original text
 public.consent_text_version.channel document
 public.consent_text_version.content_hash document
-public.consent_text_version.jurisdiction document
 public.consent_text_version.key document
 public.consent_text_version.locale document
 public.consent_text_version.subject_line document
@@ -643,7 +645,6 @@ public.contact.visibility document
 public.contact_acquisition_evidence.captured_by document
 public.contact_acquisition_evidence.kind document
 public.contact_acquisition_evidence.note note
-public.contact_acquisition_evidence.purpose_claimed document
 public.contact_acquisition_evidence.recorded_for_addresses document
 public.contact_acquisition_evidence.request_retracted_by document
 public.contact_acquisition_evidence.source_entity_type document

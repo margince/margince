@@ -40,23 +40,17 @@ func dbExists(ctx context.Context, conn *pgx.Conn, name string, stdout io.Writer
 	return nil
 }
 
-// workspaceExists answers whether this installation holds an active workspace —
-// whether it is provisioned. The workspace is the TENANT, not a company record,
-// which is why this probe kept its own word through the rename: it counts rows
-// in `workspace`, and calling it company-exists would have been the same defect
-// that rename removed, pointed the other way.
+// workspaceExists answers whether this installation holds a company, which is
+// whether it is provisioned.
 //
 // A deployment asks before the api boots, to know whether a bootstrap credential
 // is still needed at all (ADR-0061 §2: bootstrap values are consumed exactly
 // once, and the section may be deleted once the workspace exists).
 //
-// The predicate is the one the api itself applies when it counts workspaces
-// at boot — archived_at IS NULL — rather than a second spelling of "active" that
-// could drift from it.
+// It asks the lookup the api itself uses, so the two answer alike.
 func workspaceExists(ctx context.Context, conn *pgx.Conn, stdout io.Writer) error {
-	var exists bool
-	if err := conn.QueryRow(ctx,
-		`SELECT EXISTS (SELECT 1 FROM workspace WHERE archived_at IS NULL)`).Scan(&exists); err != nil {
+	_, exists, err := database.LiveWorkspaceOn(ctx, conn)
+	if err != nil {
 		return fmt.Errorf("migrate workspace-exists: probing for a workspace: %w", err)
 	}
 	if _, err := fmt.Fprintf(stdout, "%t\n", exists); err != nil {

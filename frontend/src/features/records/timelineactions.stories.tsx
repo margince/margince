@@ -122,6 +122,7 @@ export const AudienceOpen: Story = {
     activity: { ...BASE, kind: "call", subject: "Rückfragen zum Angebot" },
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's menu.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Rückfragen zum Angebot",
@@ -150,6 +151,7 @@ export const ChatThreadAudienceOpen: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's menu.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Angebot Q4 — Rückfragen",
@@ -182,6 +184,7 @@ export const NotAboutThisDeal: Story = {
     },
   },
   play: async ({ canvasElement }) => {
+    // state: the menu opens only from the row's own button.
     await within(canvasElement).findByText(en["dealDecline.action"]);
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
@@ -262,30 +265,36 @@ const NOTE: Activity = {
   archivable: true,
 };
 
-async function openArchive(canvasElement: HTMLElement, confirm: boolean) {
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", {
-      name: "More actions for Spoke on LinkedIn",
-    }),
-  );
-  const archive = await screen.findByRole("button", { name: "Archive" });
-  if (confirm) await userEvent.click(archive);
-}
+const openArchive =
+  (confirm: boolean): Story["play"] =>
+  async ({ canvasElement }) => {
+    // state: the menu and the confirm open only from the row's own buttons.
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "More actions for Spoke on LinkedIn",
+      }),
+    );
+    const archive = await screen.findByRole("button", { name: "Archive" });
+    if (confirm) {
+      await userEvent.click(archive);
+      await screen.findByRole("dialog");
+    }
+  };
 
 /** The author's own note: Archive is offered in the menu. */
 export const ArchiveOffered: Story = {
   args: { activity: NOTE },
-  play: ({ canvasElement }) => openArchive(canvasElement, false),
+  play: openArchive(false),
 };
 /** A note the reader did not write: Archive is disabled with the reason. */
 export const ArchiveRefused: Story = {
   args: { activity: { ...NOTE, archivable: false } },
-  play: ({ canvasElement }) => openArchive(canvasElement, false),
+  play: openArchive(false),
 };
 /** The confirm step before anything leaves the History. */
 export const ArchiveConfirm: Story = {
   args: { activity: NOTE },
-  play: ({ canvasElement }) => openArchive(canvasElement, true),
+  play: openArchive(true),
 };
 export const ArchiveOfferedDark: Story = {
   ...ArchiveOffered,

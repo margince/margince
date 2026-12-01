@@ -37,6 +37,15 @@ func ContentReadableActivitiesSQL(ctx context.Context, need string, arg func(any
 	return "SELECT readable.id FROM activity readable WHERE readable.id = ANY(ARRAY(" + need + ")) AND " + gate, nil
 }
 
+// ContentReadableMember tests id against the CTE that ContentReadableActivitiesSQL
+// filled. The boolean test keeps it a per-row lookup in a hash built once.
+// A bare IN is pulled up into a join. Under a generic plan the planner prices
+// that join at a handful of rows. It may then nest the CTE inside a loop.
+// The loop rereads the whole CTE for every row of the other side.
+func ContentReadableMember(id, readableCTE string) string {
+	return "(" + id + " IN (SELECT id FROM " + readableCTE + ")) IS TRUE"
+}
+
 // contentAudienceArm is the audience half of the content gate, with audience
 // testing the row itself. Source availability is independent of the task's
 // audience: a reminder cannot grant access to evidence the reader can no

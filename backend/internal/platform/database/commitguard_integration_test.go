@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // A COMMIT that has started finishes when its caller's context ends during it.
@@ -78,7 +77,7 @@ func TestACommitThatHasStartedFinishesWhenItsContextEnds(t *testing.T) {
 // COMMIT, and answers the table and the lock key.
 func commitProbe(t *testing.T, pool *pgxpool.Pool) (string, int64) {
 	t.Helper()
-	name := "commit_probe_" + ids.NewV7().String()[:8]
+	name := "commit_probe_" + ids.NewV7().String()[24:]
 	table, fn := pgx.Identifier{name}.Sanitize(), pgx.Identifier{name + "_wait"}.Sanitize()
 	key := rand.Int64()
 	setup := []string{
@@ -138,7 +137,7 @@ func TestARollbackOnAnEndedContextKeepsTheConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	selectOne := func(tx pgx.Tx) error { _, err := tx.Exec(ctx, `SELECT 1`); return err }
 	if err := database.WithTx(ctx, pool, selectOne); err != nil {
 		t.Fatal(err)

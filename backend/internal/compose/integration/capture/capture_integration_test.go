@@ -240,7 +240,7 @@ func TestCaptureScopeIntersectionRefusesOverScopedConnector(t *testing.T) {
 	}
 }
 
-func TestReconnectUnarchivesTheConnection(t *testing.T) {
+func TestReconnectRevivesTheDisconnectedRow(t *testing.T) {
 	e := integration.SetupSearch(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&mailFake{})
@@ -250,34 +250,18 @@ func TestReconnectUnarchivesTheConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Archive the row: the per-user unique key spans archived rows, so a
-	// reconnect must resurrect this exact row, not be blocked by it.
-	if err := database.WithTx(grantCtx, e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), `UPDATE capture_connection SET archived_at = now() WHERE id = $1`, connID)
-		return err
-	}); err != nil {
+	// The per-user unique key spans disconnected rows, so a reconnect must
+	// revive this exact row, not be blocked by it.
+	if err := registry.Disconnect(grantCtx, capturemod.ProviderMailbox("graph")); err != nil {
 		t.Fatal(err)
 	}
-	if views, err := registry.Connections(grantCtx); err != nil || len(views) != 0 {
-		t.Fatalf("archived connection still listed: %+v err=%v", views, err)
-	}
 
-	// Reconnect the same provider for the same human.
 	if _, err := registry.Connect(grantCtx, "graph", connector.Auth("token")); err != nil {
 		t.Fatalf("reconnect: %v", err)
 	}
 	views, err := registry.Connections(grantCtx)
-	if err != nil || len(views) != 1 || views[0].Status != "connected" {
-		t.Fatalf("after reconnect Connections = %+v err=%v, want one connected (archived_at cleared)", views, err)
-	}
-	var archivedAt *time.Time
-	if err := database.WithTx(grantCtx, e.Pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(context.Background(), `SELECT archived_at FROM capture_connection WHERE id = $1`, connID).Scan(&archivedAt)
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if archivedAt != nil {
-		t.Errorf("reconnect left archived_at set (%v); the row stays invisible to the poller", archivedAt)
+	if err != nil || len(views) != 1 || views[0].ID != connID || views[0].Status != "connected" {
+		t.Fatalf("after reconnect Connections = %+v err=%v, want row %s connected", views, err, connID)
 	}
 }
 
@@ -319,7 +303,7 @@ func humanWithScopes(e *integration.SearchEnv, user ids.UUID, scopes []principal
 	for _, s := range scopes {
 		scopeSet[s] = struct{}{}
 	}
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -341,7 +325,7 @@ func humanWithScopes(e *integration.SearchEnv, user ids.UUID, scopes []principal
 // for every human (the resolver-integration line is compose's).
 type fakeAuthority struct{}
 
-func (fakeAuthority) EffectiveRBAC(context.Context, ids.UUID, ids.UUID) (authz.RBAC, error) {
+func (fakeAuthority) EffectiveRBAC(context.Context, ids.UUID) (authz.RBAC, error) {
 	return authz.RBAC{Permissions: principal.Permissions{
 		Objects: map[string]principal.ObjectGrant{
 			"activity": {Create: true, Read: true},
@@ -352,7 +336,7 @@ func (fakeAuthority) EffectiveRBAC(context.Context, ids.UUID, ids.UUID) (authz.R
 	}}, nil
 }
 
-func (fakeAuthority) SeatType(context.Context, ids.UUID, ids.UUID) (principal.SeatType, error) {
+func (fakeAuthority) SeatType(context.Context, ids.UUID) (principal.SeatType, error) {
 	return principal.SeatFull, nil
 }
 
@@ -372,6 +356,6 @@ func newTestCaptureRegistry(e *integration.SearchEnv, vault keyvault.Vault) *cap
 
 // AdmittedAuthority delegates to this fixture's own two reads; see
 // authztest.AdmittedFromPair for why the body is not written out here.
-func (r fakeAuthority) AdmittedAuthority(ctx context.Context, ws, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
-	return authztest.AdmittedFromPair(ctx, ws, human, r.EffectiveRBAC, r.SeatType)
+func (r fakeAuthority) AdmittedAuthority(ctx context.Context, human, _ ids.UUID) (authz.RBAC, principal.SeatType, error) {
+	return authztest.AdmittedFromPair(ctx, human, r.EffectiveRBAC, r.SeatType)
 }

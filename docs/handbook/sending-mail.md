@@ -140,7 +140,7 @@ A saved draft also keeps the deal and project you chose. Margince checks that yo
 
 ### The rewrites
 
-The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
+The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
 
 If you added a link or a format, or the message is too long, the rewrites are greyed out and the line says why.
 
@@ -249,45 +249,45 @@ To schedule an email in Margince, open the arrow beside **Send** (**Other ways t
 You see "Email scheduled. It has not been sent yet." with a link to **Scheduled messages**. The dialog says what happens next:
 
 > The email is sent at the selected time, and the consent and mailbox checks run
-> again then. Until then it can be moved or canceled from Scheduled messages.
+> again then. Until then it can be moved or deleted from Scheduled messages.
+
+Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
 Also called: send later, delayed send, timed email.
 
-### How do I cancel or reschedule a scheduled email?
-To cancel or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Withdraw** on the message.
-1. Press the clock, **Scheduled messages**. Its number counts waiting and held messages, and it changes colour when one is held.
-2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day, type a time and press **Move message**. A toast offers **Undo**. Reschedule changes only the time.
-3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Schedule send** to replace it. The old message is withdrawn once the new one is accepted. A reply stays in its thread. A message sent for a marketing purpose has no **Edit**; withdraw it and write it again.
-4. To cancel it, press **Withdraw**, then **Withdraw message** in "Withdraw this message?".
-Also called: unschedule, delete a scheduled email, change send time.
+### How do I delete or reschedule a scheduled email?
+To delete or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Delete** on the message.
+1. Press the clock, **Scheduled messages**. Its number counts waiting messages and those that need attention, and it changes colour when one needs attention.
+2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
+3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
+4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
+Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
 The **Scheduled messages** page lists the messages you set for later. Only you can see them.
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
 The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
-Waiting messages sit on a timeline, one block for each day. A line above them
-counts down to the next one. **All**, **Held** and **Today** narrow the list.
-Held messages come first, under **Held for your action**. Messages already sent
-or withdrawn wait behind **Sent or withdrawn**.
+Three tabs split the page. The number on each tab is the number of rows under it.
+- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
+- **Needs attention** holds held messages and failed deliveries, with the reason.
+- **History** holds sent and deleted messages, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 
-**Reschedule** changes the time only. Margince checked the text itself, so to
-change the text, press **Edit**. A message without **Edit** has to be withdrawn
-and written again. **Withdraw** warns
-that the message will not be sent, nothing reaches the timeline, and sending it
-later means writing it again.
+**Reschedule** changes the time only. Margince checked the text itself, so to change the text, press **Edit**. A message without **Edit** has to be deleted and written again. **Delete** warns that the message will not be sent, nothing reaches the timeline, and sending it later means writing it again.
 
 ### Held
 
-A scheduled message is **Held** when a check refused it, or when a recipient answered first. The
+A scheduled message is **Held** (under **Needs attention**) when a check refused it, or when a recipient answered first. The
 reason says which, and what to do:
 
 - **A recipient withdrew their consent** after you set the send.
 - **A recipient stopped marketing** after you scheduled a marketing message. It is held at once.
 - **New mail came in from a recipient** after you scheduled a deal follow-up or a quote. Read it first.
 - **Your seat or mailbox changed**, so it cannot be sent as you.
-- **Its send time passed** while the system was not running, and it is now too late to send. Reschedule or withdraw it.
+- **Its send time passed** while the system was not running, and it is now too late to send. Reschedule or delete it.
 - **The send job ran out of attempts.** Reschedule it to try again.
 - **A check blocked it when it was due.** Nothing was sent. This includes a "Send anyway" approval that no longer matches the message because the recipients, the wording or the checks changed. Open the review and approve the message again.
+
+Rescheduling a held message only runs the same check again. The problem the row names still needs fixing, or the message is held again.
 
 When a check blocked a held message and you may still send it, the row offers **Send with a recorded exception**. The dialog asks when to send. **Send now** sends it at once. **At a later time** records your decision now and keeps the message waiting for the date and time you pick. The checks run again then, and your decision is used once.
 

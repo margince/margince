@@ -56,9 +56,6 @@ export const Open: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await screen.findByRole("textbox", { name: "Valid until" });
-  },
 };
 
 /** An installation with two legal entities picks which one issues the offer. */
@@ -93,6 +90,7 @@ export const TwoLegalEntities: Story = {
     );
   },
   play: async () => {
+    // state: the entities arrive from the stubbed read
     await screen.findByRole("combobox", { name: "Issued by" });
   },
 };
@@ -101,8 +99,10 @@ export const TwoLegalEntities: Story = {
 export const PickingValidUntil: Story = {
   ...Open,
   play: async () => {
-    await screen.findByRole("textbox", { name: "Valid until" });
-    await userEvent.click(screen.getByRole("button", { name: /^Choose date/ }));
+    // state: the calendar opens on a press
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Choose date/ }),
+    );
     await screen.findByRole("dialog", { name: /^Choose date/ });
   },
 };
@@ -111,6 +111,7 @@ export const PickingValidUntil: Story = {
 export const ValidUntilOutOfRange: Story = {
   ...Open,
   play: async () => {
+    // state: the day is typed and the field left by presses
     const day = await screen.findByRole("textbox", { name: "Valid until" });
     await userEvent.clear(day);
     await userEvent.type(day, "31/12/9999");

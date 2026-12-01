@@ -47,9 +47,11 @@ func (p *preflightEnv) scheduledOnTheWire(t *testing.T, id ids.UUID) scheduledOn
 func TestAScheduledAccountSendReadsBackWhatItWillAskTheEngine(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 
 	var scheduled struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Detail string `json:"detail"`
 	}
 	status := p.Call(t, "POST", "/v1/emails", AnyMap{
 		"subject": "Your quote", "body": "As discussed.",
@@ -57,13 +59,14 @@ func TestAScheduledAccountSendReadsBackWhatItWillAskTheEngine(t *testing.T) {
 		"consent_purpose": "transactional",
 		"links": []AnyMap{
 			{"entity_type": "contact", "entity_id": p.contactID},
+			{"entity_type": "deal", "entity_id": p.dealID},
 		},
 		"evidence":     AnyMap{"activity_id": p.activityID},
 		"scheduled_at": time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339),
 		"scheduled_tz": "Europe/Berlin",
 	}, nil, &scheduled)
 	if status != http.StatusCreated {
-		t.Fatalf("scheduling an account send → %d, want 201", status)
+		t.Fatalf("scheduling an account send → %d (%s), want 201", status, scheduled.Detail)
 	}
 	id, err := ids.Parse(scheduled.ID)
 	if err != nil {
@@ -71,8 +74,9 @@ func TestAScheduledAccountSendReadsBackWhatItWillAskTheEngine(t *testing.T) {
 	}
 
 	got := p.scheduledOnTheWire(t, id)
-	if len(got.Links) != 1 || got.Links[0].EntityType != "contact" || got.Links[0].EntityID != p.contactID {
-		t.Errorf("the records the send named came back as %+v, want the one contact it was filed under: "+
+	if len(got.Links) != 2 || got.Links[0].EntityType != "contact" || got.Links[0].EntityID != p.contactID ||
+		got.Links[1].EntityType != "deal" || got.Links[1].EntityID != p.dealID {
+		t.Errorf("the records the send named came back as %+v, want the contact and the deal it was filed under: "+
 			"the account-send preview refuses a message naming no records, so a row without them "+
 			"cannot be asked about", got.Links)
 	}

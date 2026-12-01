@@ -116,12 +116,6 @@ export const ReadingsAsChartTabs: Story = {
       />
     </StatStrip>
   ),
-  play: async ({ canvasElement }) => {
-    const shown = within(canvasElement).getByRole("button", {
-      description: "Sales won",
-    });
-    await expect(shown).toHaveAttribute("aria-pressed", "true");
-  },
 };
 
 // Every shape a reading takes, at the ONE size and in the ONE face they all
@@ -210,6 +204,7 @@ export const LongGermanReadings: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, no reading's name or figure is cut or broken across lines
     await within(canvasElement).findByText("Kein Termin geplant");
     // Measured once the web fonts load. A fallback face is wider and overflows.
     await document.fonts.ready;

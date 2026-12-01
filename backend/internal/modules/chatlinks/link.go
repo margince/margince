@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -137,6 +138,9 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 		return State{}, err
 	}
 	facts, err := s.precheckLink(ctx, kind, id)
+	if errors.Is(err, ErrRecordAlreadyLinked) && req.Mode == ModeExisting && req.Provider == ProviderDispact {
+		return s.confirmDispactLink(ctx, kind, id, req.Channel)
+	}
 	if err != nil {
 		return State{}, err
 	}
@@ -147,7 +151,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 	var participant messaging.Client
 	_, canonical := session.Chat.(chatwire.RootReader)
 	if req.Provider != ProviderDispact || canonical {
-		grant, client, err := s.OpenMember(ctx, req.Provider)
+		grant, client, err := s.openMemberAs(ctx, req.Provider, memberOrItsAgent)
 		if err != nil {
 			return State{}, err
 		}
@@ -288,7 +292,7 @@ func (s *Store) LinkableProviderChannels(ctx context.Context, kind string, id id
 	}
 	out := make([]chatwire.Channel, 0, len(channels))
 	for _, ch := range channels {
-		if ch.IsPrivate && ch.BotIsMember && !ch.IsArchived && !linked[ch.Slug] {
+		if (ch.IsPrivate || ch.PostingAllowed != nil && !*ch.PostingAllowed) && ch.BotIsMember && !ch.IsArchived && !linked[ch.Slug] {
 			out = append(out, ch)
 		}
 	}
@@ -366,8 +370,7 @@ func linkActor(ctx context.Context) (ids.UUID, error) {
 	return ids.Nil, fmt.Errorf("a channel link records the member who made it: %w", apperrors.ErrPermissionDenied)
 }
 
-// resolveChannel creates the record's channel, or checks the named one: it
-// must exist, be private, and have the bot in it.
+// Public channels are accepted only when the provider explicitly disables outgoing sharing.
 func resolveChannel(ctx context.Context, chat Chat, kind string, id ids.UUID, name string, req LinkRequest) (chatwire.Channel, error) {
 	if req.Mode == ModeCreate {
 		return createChannel(ctx, chat, kind, id, name)
@@ -377,7 +380,7 @@ func resolveChannel(ctx context.Context, chat Chat, kind string, id ids.UUID, na
 		return chatwire.Channel{}, ChatFailure(err)
 	}
 	switch {
-	case !ch.IsPrivate:
+	case !ch.IsPrivate && (ch.PostingAllowed == nil || *ch.PostingAllowed):
 		return chatwire.Channel{}, ErrChannelNotPrivate
 	case !ch.BotIsMember:
 		return chatwire.Channel{}, ErrBotNotMember
@@ -459,7 +462,7 @@ func invitees(viewers []Viewer, owner *ids.UUID, actor ids.UUID) ([]string, int)
 	seen := map[string]bool{}
 	skipped := 0
 	for _, v := range ordered {
-		key := strings.ToLower(strings.TrimSpace(v.Email))
+		key := correspondence.Fold(v.Email)
 		switch {
 		case key == "" || seen[key]:
 		case len(emails) == inviteCap:

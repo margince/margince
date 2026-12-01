@@ -15,7 +15,7 @@ this installation goes, so an operator must choose it; it is never inherited.
 | [`anthropic_cloud.yaml`](anthropic_cloud.yaml) | `local_small` and `cheap_cloud` to `claude-haiku-5-5`, `premium` and `frontier` to `claude-sonnet-5-5`, embeddings to `gemini-embedding-001`. Not yet measured | `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` |
 | [`openrouter_cloud.yaml`](openrouter_cloud.yaml) | every tier to an OpenRouter-brokered model | `OPENAI_COMPATIBLE_API_KEY` |
 | [`openrouter_openai.yaml`](openrouter_openai.yaml) | every tier to a GPT-6 model (`gpt-6-luna`, `gpt-6-sol`, `gpt-6.1-sol`) through OpenRouter, embeddings to `text-embedding-3-large` at 1024 | `OPENAI_COMPATIBLE_API_KEY` |
-| [`consumer_class_brokered.yaml`](consumer_class_brokered.yaml) | every tier to a Gemma 4 an operator could self-host, brokered at fp8 | `OPENAI_COMPATIBLE_API_KEY` |
+| [`consumer_class_brokered.yaml`](consumer_class_brokered.yaml) | every tier to a Gemma 4 an operator could self-host, brokered, host left to the broker | `OPENAI_COMPATIBLE_API_KEY` |
 | [`openrouter_cloud_eu.yaml`](openrouter_cloud_eu.yaml) | every lane, embeddings included, to Mistral's EU-region endpoint (`only: [mistral/eu]`) | `OPENAI_COMPATIBLE_API_KEY` |
 | [`gemma4_local_ollama.yaml`](gemma4_local_ollama.yaml) | every tier to `gemma4:12b` on loopback Ollama, embeddings to `bge-m3`; zero egress. Not yet measured | Ollama with both models pulled, nothing else |
 | [`qwen3_local_vllm.yaml`](qwen3_local_vllm.yaml) | every tier to Qwen3-14B (MLX 4-bit) on loopback vLLM, embeddings to `bge-m3` on a second vLLM; zero egress. Not yet measured | two vLLM servers started with the flags in the file's header |
@@ -25,14 +25,15 @@ this installation goes, so an operator must choose it; it is never inherited.
 binding, because that file is the dev posture and has to stand alone. A test fails when the two
 differ.
 
-**A preset may reorder one task's rungs.** `task_ladders` names a task and the order its own rungs
-are walked in, and leaves every other task in its contract order.
+**A preset may reorder or omit rungs.** Each `task_ladders` entry lists at least one of that task's
+own rungs. Other tasks keep their contract ladders.
 
-Both Gemini presets walk `agent_loop`, `nl_search` and `voice_build` on the `premium` tier
-first. On Flash all three certify, and on Flash-Lite none does: there a line planted in a CRM
-record reached a scheduled agent's findings. Each of those calls pays for `premium` tokens.
-`draft_reply` keeps its contract order: Flash-Lite drafts read `supported_degraded`, and on Flash the
-account drafts fail two privacy cases.
+The Gemini presets put Flash first on the tasks they list. Flash-Lite reads `not_supported` for
+`agent_loop`, `voice_build`, `rewrite`, `draft_reply` and `summarize`, so those ladders end at Flash.
+`nl_search` and `growth_fit` still list Flash-Lite second. The bands are on the certification page.
+
+A data task updates saved bindings that still match the old preset. An operator can apply the
+preset to other saved bindings. The token budget can still choose a lower tier.
 
 `gemini_vertex_eu.yaml` binds the models of `gemini_cloud.yaml` at their thinking levels, on
 Vertex AI at an EU location, under `eu_hosted`. Frontier stays on Flash, because Vertex serves no
@@ -67,9 +68,11 @@ is `mistral-small-2603`, so the fallback of `premium` reaches some other upstrea
 lane, embeddings included, names an EU-region endpoint in `only:`. An unpinned lane, or a `routing:
 {}`, lets the broker serve the model from any region.
 
-`openrouter_cloud.yaml` cannot serve `document_extract`. That task sends a PDF, and the wire that is
-compatible with OpenAI can declare only text and image. A full certification run under it fails that
-one task by design. If you need it, bind its tier to a provider whose wire carries PDFs.
+No wire that is compatible with OpenAI, and not the Ollama wire, carries a PDF file. A model on one of
+them gets the text Margince reads out of the PDF instead. That holds in `document_extract`, in an
+extension's request and in a certification run alike. A PDF with no text layer, such as a page scanned
+as an image, is refused with that reason. To read scans like these, bind the tier to a provider whose
+wire carries PDFs.
 
 `consumer_class_brokered.yaml` is a **stand-in for a posture**. The weights are ones a customer could
 run on a single 24GB card, and the host that runs the model belongs to a third party. It files under
@@ -78,8 +81,8 @@ the product before anyone buys a GPU.
 
 The sovereign Ollama binding of the same weights is
 [`gemma4_local_ollama.yaml`](gemma4_local_ollama.yaml). It is a separate measurement under a separate
-profile, and the two must not share a record file name. It cannot serve `document_extract` either,
-for the reason given above for `openrouter_cloud.yaml`.
+profile, and the two must not share a record file name. Its PDFs reach the model as their text, for
+the reason given above.
 
 `gemma4_local_ollama.yaml` and `qwen3_local_vllm.yaml` are `sovereign`. A certification run holds
 the candidate to that profile. The judge is exempt: it is the lane's own grader, and it gets only the

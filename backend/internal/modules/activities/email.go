@@ -14,12 +14,12 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryrepeat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -130,6 +130,10 @@ type SendEmailInput struct {
 	// discarded in the transaction that sends or schedules it. Never frozen
 	// into a scheduled payload: the draft is gone once the schedule commits.
 	MailDraftID ids.UUID
+	// Replaces names the caller's own scheduled message this send stands in
+	// for, cancelled in the transaction that accepts this one. Zero on every
+	// ordinary send.
+	Replaces ids.UUID
 	// ResentFrom names the bounced delivery this message repeats, zero on every
 	// other send. bounceresend.Service sets it when it resends a bounce, and it
 	// reaches the delivery row so a bounce cannot be sent again twice.
@@ -379,7 +383,7 @@ func ToRecipients(recipients, cc, bcc []string) []string {
 }
 
 func normalizeAddress(addr string) string {
-	return strings.ToLower(strings.TrimSpace(addr))
+	return correspondence.Fold(addr)
 }
 
 // primaryCounterparty picks the one address `activity.counterparty_email`

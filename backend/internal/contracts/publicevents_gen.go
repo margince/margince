@@ -645,7 +645,6 @@ const (
 	CommsDeliveryBounced                  SubscribableEventType = "comms.delivery_bounced"
 	CompanyArchived                       SubscribableEventType = "company.archived"
 	CompanyCreated                        SubscribableEventType = "company.created"
-	CompanyErased                         SubscribableEventType = "company.erased"
 	CompanyMerged                         SubscribableEventType = "company.merged"
 	CompanyRestored                       SubscribableEventType = "company.restored"
 	CompanyUpdated                        SubscribableEventType = "company.updated"
@@ -667,7 +666,6 @@ const (
 	ConversationClaimChanged              SubscribableEventType = "conversation_claim.changed"
 	DealArchived                          SubscribableEventType = "deal.archived"
 	DealCreated                           SubscribableEventType = "deal.created"
-	DealErased                            SubscribableEventType = "deal.erased"
 	DealMerged                            SubscribableEventType = "deal.merged"
 	DealOwnerChanged                      SubscribableEventType = "deal.owner_changed"
 	DealRestored                          SubscribableEventType = "deal.restored"
@@ -828,8 +826,6 @@ func (e SubscribableEventType) Valid() bool {
 		return true
 	case CompanyCreated:
 		return true
-	case CompanyErased:
-		return true
 	case CompanyMerged:
 		return true
 	case CompanyRestored:
@@ -871,8 +867,6 @@ func (e SubscribableEventType) Valid() bool {
 	case DealArchived:
 		return true
 	case DealCreated:
-		return true
-	case DealErased:
 		return true
 	case DealMerged:
 		return true
@@ -1186,6 +1180,9 @@ type PublicEventActivityChangedFields struct {
 
 	// IsDone The activity's new completion state (absent when this update did not touch it).
 	IsDone *bool `json:"is_done,omitempty"`
+
+	// MeetingNotes Internal meeting notes changed; the text is available only through the meeting's content access gate.
+	MeetingNotes *bool `json:"meeting_notes,omitempty"`
 
 	// MeetingRecapBecameReady The stored meeting changed from lacking Held status or usable notes to having both. Consumers recheck current content and access before drafting.
 	MeetingRecapBecameReady *bool `json:"meeting_recap_became_ready,omitempty"`
@@ -1573,9 +1570,6 @@ type PublicEventCompanyCreated struct {
 	SourceUrl *string `json:"source_url,omitempty"`
 }
 
-// PublicEventCompanyErased Payload for company.erased: a company was erased for good, not archived. The event's entity is the erased company. Carries no data, so no name or other personal field travels with it.
-type PublicEventCompanyErased struct{}
-
 // PublicEventCompanyMerged Payload for company.merged — two company records collapsed into one (the §1.3 merge); neither company.updated nor company.archived can say this, so it is its own verb.
 type PublicEventCompanyMerged struct {
 	// MergedFromId The merged-away (source) company, retired but still fetchable by id.
@@ -1778,9 +1772,6 @@ type PublicEventDealCreated struct {
 	// Name The deal's name at creation.
 	Name string `json:"name"`
 }
-
-// PublicEventDealErased Payload for deal.erased: a deal was erased for good, not archived. The event's entity is the erased deal. Carries no data, so no name or other personal field travels with it.
-type PublicEventDealErased struct{}
 
 // PublicEventDealMerged Payload for deal.merged: two deals collapsed into one. Neither deal.updated nor deal.archived can say this, so it is its own verb. The event's entity is the merged-away deal. References only.
 type PublicEventDealMerged struct {
@@ -3230,10 +3221,6 @@ func (PublicEventCompanyCreated) EventType() string { return "company.created" }
 
 func (PublicEventCompanyCreated) EntityType() string { return "company" }
 
-func (PublicEventCompanyErased) EventType() string { return "company.erased" }
-
-func (PublicEventCompanyErased) EntityType() string { return "company" }
-
 func (PublicEventCompanyMerged) EventType() string { return "company.merged" }
 
 func (PublicEventCompanyMerged) EntityType() string { return "company" }
@@ -3317,10 +3304,6 @@ func (PublicEventDealArchived) EntityType() string { return "deal" }
 func (PublicEventDealCreated) EventType() string { return "deal.created" }
 
 func (PublicEventDealCreated) EntityType() string { return "deal" }
-
-func (PublicEventDealErased) EventType() string { return "deal.erased" }
-
-func (PublicEventDealErased) EntityType() string { return "deal" }
 
 func (PublicEventDealMerged) EventType() string { return "deal.merged" }
 
@@ -3783,7 +3766,6 @@ var PublicEventVersions = map[string]int{
 	"comms.delivery_bounced":                    1,
 	"company.archived":                          1,
 	"company.created":                           1,
-	"company.erased":                            1,
 	"company.merged":                            1,
 	"company.restored":                          1,
 	"company.updated":                           1,
@@ -3805,7 +3787,6 @@ var PublicEventVersions = map[string]int{
 	"conversation_claim.changed":                1,
 	"deal.archived":                             1,
 	"deal.created":                              1,
-	"deal.erased":                               1,
 	"deal.merged":                               1,
 	"deal.owner_changed":                        1,
 	"deal.restored":                             1,
@@ -3923,7 +3904,7 @@ var PublicEventSamples = map[string]string{
 	"activity.link_suggestion_changed":          "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\",\"suggestion_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_type\":\"Sample target type\"}",
 	"activity.marked_handled":                   "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"activity.readiness_recorded":               "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"preparation_revision\":\"Sample preparation revision\",\"state\":\"ready\"}",
-	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
+	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
 	"approval.decided":                          "{\"decided_by\":\"0190a7f2-0000-7000-8000-000000000010\",\"decided_by_system\":true,\"diff_hash\":\"Sample diff hash\",\"edited\":true,\"edited_change\":{},\"kind\":\"Sample kind\",\"verdict\":\"approved\"}",
 	"approval.failure_acknowledged":             "{\"failed_at\":\"2026-10-14T09:12:00Z\",\"kind\":\"Sample kind\"}",
 	"approval.preference_changed":               "{\"kind\":\"Sample kind\"}",
@@ -3941,7 +3922,6 @@ var PublicEventSamples = map[string]string{
 	"comms.delivery_bounced":                    "{\"kind\":\"hard\",\"message_id\":\"Sample message id\",\"reason\":\"Sample reason\"}",
 	"company.archived":                          "{}",
 	"company.created":                           "{\"anchor\":true,\"captured_by\":\"Sample captured by\",\"delta\":{},\"display_name\":\"Sample display name\",\"primary_domain\":\"Sample primary domain\",\"site_read_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"source\":\"Sample source\",\"source_url\":\"Sample source url\"}",
-	"company.erased":                            "{}",
 	"company.merged":                            "{\"merged_from_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"merged_into_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"company.restored":                          "{}",
 	"company.updated":                           "{\"changed_fields\":{}}",
@@ -3963,7 +3943,6 @@ var PublicEventSamples = map[string]string{
 	"conversation_claim.changed":                "{\"claim_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\"}",
 	"deal.archived":                             "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true}",
 	"deal.created":                              "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"name\":\"Sample name\"}",
-	"deal.erased":                               "{}",
 	"deal.merged":                               "{\"merged_from_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"merged_into_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal.owner_changed":                        "{\"from_owner_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"to_owner_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"deal.restored":                             "{\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true}",

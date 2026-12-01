@@ -35,7 +35,7 @@ func TestADeclaredBindingReachesTheDatabaseThroughTheRealBootstrap(t *testing.T)
 	ctx := context.Background()
 	// An empty installation: the harness has already provisioned one, and
 	// bootstrap only runs when there is none to find.
-	if _, err := e.Owner.Exec(ctx, `UPDATE workspace SET archived_at = now() WHERE archived_at IS NULL`); err != nil {
+	if _, err := e.Owner.Exec(ctx, `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
 		t.Fatalf("emptying the installation: %v", err)
 	}
 	// password_file rather than the newer `password:` reference form, which

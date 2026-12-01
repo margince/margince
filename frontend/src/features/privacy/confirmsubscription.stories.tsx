@@ -114,6 +114,7 @@ export const ConfirmingTheSubscription: Story = {
     return <SubscriptionConfirm token={TOKEN} card={card({})} />;
   },
   play: async () => {
+    // state: the second answer follows a press of Confirm on the page.
     await userEvent.click(
       await screen.findByRole("button", {
         name: englishCopy["confirm.subscription.confirm"],

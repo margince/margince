@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
@@ -106,6 +106,7 @@ export const Ready: Story = {
 export const MappingAClaim: Story = {
   render: Ready.render,
   play: async () => {
+    // state: the field is mapped from the picker, which no prop presses
     const dialog = await screen.findByRole("dialog");
     const user = userEvent.setup();
     const [picker] = await within(dialog).findAllByRole("combobox", {
@@ -114,6 +115,7 @@ export const MappingAClaim: Story = {
     if (!picker) throw new Error("the drawer shows no Profile field picker");
     await user.click(picker);
     await user.click(await screen.findByRole("option", { name: "Role" }));
+    await waitFor(() => expect(picker).toHaveTextContent("Role"));
   },
 };
 

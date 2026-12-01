@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import { MessengerStory } from "./messenger.stories.testkit";
 import { messengerScope } from "./messenger.testkit";
@@ -9,8 +9,11 @@ const meta = {
   title: "Records/Team chat/Messenger",
   component: RecordMessenger,
   decorators: [
-    (Story) => (
-      <MessengerStory>
+    (Story, context) => (
+      <MessengerStory
+        linked
+        provider={context.name === "Account Consent" ? "dispact" : "slack"}
+      >
         <Story />
       </MessengerStory>
     ),
@@ -28,44 +31,40 @@ export const RecordAction: Story = {
 export const AccountConsent: Story = {
   ...RecordAction,
   play: async ({ canvasElement }) => {
+    // state: the consent text appears only after the Messenger verb is pressed
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Messenger" }),
     );
-    await expect(
-      within(document.body).findByText(englishCopy["messenger.dispactConsent"]),
-    ).resolves.toBeVisible();
+    await within(document.body).findByText(
+      englishCopy["messenger.dispactConsent"],
+    );
   },
 };
 
-export const PrivateTeamConversation: Story = {
+export const LinkedChannel: Story = {
   ...RecordAction,
   play: async ({ canvasElement }) => {
+    // browser: layout
     const page = within(document.body);
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: "Messenger" }),
     );
-    await userEvent.click(
-      await page.findByRole("combobox", {
-        name: englishCopy["messenger.provider"],
-      }),
-    );
-    await userEvent.click(await page.findByRole("option", { name: "Slack" }));
-    await userEvent.click(
-      await page.findByRole("button", {
-        name: englishCopy["messenger.messageTeam"],
-      }),
-    );
     await expect(
-      page.findByRole("textbox", { name: "Message Jordan Lee" }),
+      page.findByRole("textbox", { name: "Message Pilot rollout" }),
     ).resolves.toBeVisible();
-    await expect(page.getByText("Opened from Pilot rollout")).toBeVisible();
-    await expect(
-      page.getByText(englishCopy["messenger.private"]),
-    ).toBeVisible();
+    const dock = page.getByRole("dialog", { name: "Pilot rollout" });
+    const transcript = await waitFor(() => {
+      const transcript = dock.querySelector(".messenger-transcript");
+      if (!transcript) throw new Error("Missing transcript");
+      return transcript;
+    });
+    expect(transcript.getBoundingClientRect().height).toBeGreaterThan(
+      dock.getBoundingClientRect().height / 2,
+    );
   },
 };
 
-export const PrivateTeamPhone: Story = {
-  ...PrivateTeamConversation,
+export const LinkedChannelPhone: Story = {
+  ...LinkedChannel,
   tags: ["uat-phone"],
 };

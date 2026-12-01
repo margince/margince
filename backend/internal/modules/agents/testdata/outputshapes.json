@@ -12909,6 +12909,26 @@
           "kind": {
             "type": "string"
           },
+          "merge_alternative": {
+            "type": "object",
+            "properties": {
+              "contact_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "contact_name": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "contact_id",
+              "contact_name",
+              "note"
+            ]
+          },
           "on_behalf_of": {
             "type": "object",
             "properties": {

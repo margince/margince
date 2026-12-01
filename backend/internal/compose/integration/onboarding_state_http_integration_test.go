@@ -6,8 +6,11 @@
 package integration
 
 import (
+	"context"
 	"net/http"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -40,6 +43,27 @@ func onboardingHeaders(key string) map[string]string {
 	return map[string]string{"Idempotency-Key": key}
 }
 
+// assertOnboardingWriteReadsBack reads the newest onboarding.state_changed whose
+// audit row is an action on the wizard state. That state row must share their transaction.
+func assertOnboardingWriteReadsBack(t *testing.T, owner *pgx.Conn, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact string
+	if err := owner.QueryRow(context.Background(), `
+		SELECT w.xmin::text, a.xmin::text, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN onboarding_wizard_state w ON w.id = a.entity_id
+		 WHERE o.envelope->>'type' = 'onboarding.state_changed' AND o.envelope #>> '{entity,id}' = w.id::text
+		   AND a.entity_type = 'onboarding_wizard_state' AND a.action = $1
+		 ORDER BY o.seq DESC LIMIT 1`, action).Scan(&rowXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the onboarding %s with its audit row: %v", action, err)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("onboarding %s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			action, rowXact, auditXact, eventXact)
+	}
+}
+
 func TestOnboardingStateResumesAndRejectsStaleTabs(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
@@ -57,6 +81,7 @@ func TestOnboardingStateResumesAndRejectsStaleTabs(t *testing.T) {
 	if created.Path != "creator" || created.Step != "read" || created.Version != 1 {
 		t.Fatalf("created state = %+v, want creator/read/v1", created)
 	}
+	assertOnboardingWriteReadsBack(t, e.Owner, "create")
 
 	var resumed onboardingStateDTO
 	if status := e.Call(t, http.MethodGet, "/v1/onboarding/state", nil, nil, &resumed); status != http.StatusOK {
@@ -83,6 +108,7 @@ func TestOnboardingStateResumesAndRejectsStaleTabs(t *testing.T) {
 	if status != http.StatusOK || advanced.Path != "creator" || advanced.Version != 2 {
 		t.Fatalf("advanced state = %d %+v, want creator/v2", status, advanced)
 	}
+	assertOnboardingWriteReadsBack(t, e.Owner, "update")
 
 	var stale AnyMap
 	status = e.Call(t, http.MethodPut, "/v1/onboarding/state",

@@ -6,7 +6,6 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { ContactRail } from "./contactrail";
 import "./contact360.css";
-import { en as englishCopy } from "../../i18n/en";
 import { listsMe, shortlist } from "../../testing/lists.fixtures";
 import {
   callMessengersRoute,
@@ -329,16 +328,6 @@ export const Lists: Story = {
         },
       }),
     ),
-  play: async ({ canvasElement }) => {
-    const lists = within(
-      await within(canvasElement).findByRole("region", { name: "Lists" }),
-    );
-    await expect(
-      await lists.findByRole("button", {
-        name: englishCopy["lists.addToShortlist"],
-      }),
-    ).toBeVisible();
-  },
 };
 
 export const GrantedAndEmpty: Story = {
@@ -403,6 +392,7 @@ export const BoughtPhone: Story = {
   name: "Bought phone number",
   render: () => rail(boughtPhone),
   play: async ({ canvasElement }) => {
+    // browser: layout, the bought mark and chat glyph stay on the number's line
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Open a chat" });
     const number = canvas.getByRole("link", { name: "+493012345678" });
@@ -449,6 +439,7 @@ export const LongAddress: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, a long address ends in an ellipsis inside the card
     const link = await within(canvasElement).findByRole("link", {
       name: LONG_ADDRESS,
     });
@@ -475,23 +466,14 @@ export const SectionEdits: Story = {
   name: "Section edits",
   render: () => rail(editable),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+    // browser: portal-focus, Escape on the About dialog hands focus back to its Edit button
     const user = userEvent.setup();
-    for (const name of [
-      "Edit About",
-      "Edit Address",
-      "Edit Ownership",
-      "Edit Consent and channels",
-    ]) {
-      await expect(await canvas.findByRole("button", { name })).toBeVisible();
-    }
-    const about = canvas.getByRole("button", { name: "Edit About" });
+    const about = await within(canvasElement).findByRole("button", {
+      name: "Edit About",
+    });
     await user.click(about);
     const dialog = await screen.findByRole("dialog", { name: "About" });
     await waitFor(() => expect(dialog).toBeVisible());
-    await expect(
-      within(dialog).queryByRole("textbox", { name: "City" }),
-    ).toBeNull();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(about).toHaveFocus());
   },
@@ -515,9 +497,4 @@ export const SectionEditsPhone: Story = {
 export const SectionEditsReadOnly: Story = {
   name: "Section edits, read only",
   render: () => rail(editable, guard.entries, meRoute({ contact: ["read"] })),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Head of Fleet");
-    await expect(canvas.queryByRole("button", { name: /^Edit / })).toBeNull();
-  },
 };

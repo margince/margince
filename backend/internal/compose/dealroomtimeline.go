@@ -21,11 +21,11 @@ package compose
 // retitled after the fact; the payload carries what was true at the moment
 // being recorded, which is what a timeline entry means.
 //
-// Replay is handled by the activity writer, not here: the note is keyed on
+// Replay is handled by the activity writer, not here. The note is keyed on
 // (source_system, source_id) = (deal_room, the event id), and LogActivity is
-// idempotent on that pair, so a redelivered event returns the existing note
-// instead of writing a second one. The events.Dedupe wrapper in front is a
-// cache, never the guarantee — it marks AFTER the effect runs, so a crash in
+// idempotent on that pair. A redelivered event returns the existing note
+// instead of writing a second one. The subscriber's dedupe in front is a
+// cache, never the guarantee. It marks after the effect runs, so a crash in
 // that window replays.
 
 import (
@@ -211,12 +211,11 @@ func (w *DealRoomTimeline) write(ctx context.Context, env events.Envelope, note 
 	return nil
 }
 
-// noteContext binds the workspace, the trace and the system actor this consumer
+// noteContext binds the trace and the system actor this consumer
 // runs as. A subscriber carries none of them: without this the governed write
 // would fail for want of an actor, and the note would carry no correlation back
 // to what happened in the room.
 func (w *DealRoomTimeline) noteContext(ctx context.Context, env events.Envelope, ws ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithCorrelationID(ctx, env.Trace.CorrelationID)
 	// The note's own event names what caused it, so a reader can walk from the
 	// timeline entry back to the comment or release that produced it.

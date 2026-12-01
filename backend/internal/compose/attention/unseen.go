@@ -37,9 +37,9 @@ import (
 // `TestEveryBoundedLaneReportsItsTruncation` fails when a new one does not.
 // The bounds of the lanes whose limit lives behind their seam, where this
 // package cannot reach it. They are MIRRORS: `compose.slippingScanLimit` and
-// `compose.decayCandidateCap` are the real numbers, and
-// `backend/gates/worklistbounds_test.go` fails in both directions when either
-// side moves, because a mirror nobody checks is a wrong number waiting.
+// `compose.decayLaneCap` are the real numbers. `backend/gates/worklistbounds_test.go`
+// fails in both directions when either side moves, because a mirror nobody
+// checks is a wrong number waiting.
 //
 // The waiting source held a third mirror and no longer does. A mirror exists to
 // be compared against a ROW COUNT, and for that source the row count is the

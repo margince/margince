@@ -92,7 +92,7 @@ func captureWithTakeOver(
 	// files no cross-door identity, so a test that omitted it would prove the
 	// take-over and nothing about the deduplication it depends on.
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -129,7 +129,7 @@ func TestAConnectorWithoutUpdateCannotTakeOverItsOwnImport(t *testing.T) {
 		messageID, "Angebot", "the import's own rendering"))
 
 	// The same seat's mailbox, on a passport that may ingest but not update.
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail",
@@ -149,7 +149,7 @@ func TestAConnectorWithoutUpdateCannotTakeOverItsOwnImport(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -216,7 +216,7 @@ func TestAnErasureRacingTheTakeOverSkipsInsteadOfStalling(t *testing.T) {
 			ctx, tx, activityID, subject, body, wasCapturedBy, capturedBy, senderIsMachine)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(racing).
+		WithAssertedTakeOver(racing, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -292,7 +292,7 @@ func TestASentMessageIsNotRewrittenByAColleaguesMailbox(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -494,7 +494,7 @@ func importThrough(
 // makes the imported row an ASSERTION rather than an observation.
 func seatCtx(t *testing.T, e *integration.Env, seat ids.UUID) context.Context {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(),

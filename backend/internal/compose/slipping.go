@@ -88,6 +88,12 @@ func quietDealScan(
 }
 
 func quietDealScanWithClock(pool *pgxpool.Pool, quietForDays int, clock func() time.Time) func(context.Context, *storekit.OwnerSet) ([]agents.SlippingDeal, bool, error) {
+	return quietDealScanCapped(pool, quietForDays, clock, slippingScanLimit)
+}
+
+// quietDealScanCapped bounds each sweep at bound, which the feed's lane takes
+// from laneScanCaps; every other surface sweeps at slippingScanLimit.
+func quietDealScanCapped(pool *pgxpool.Pool, quietForDays int, clock func() time.Time, bound int) func(context.Context, *storekit.OwnerSet) ([]agents.SlippingDeal, bool, error) {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
 	return func(ctx context.Context, owners *storekit.OwnerSet) ([]agents.SlippingDeal, bool, error) {
 		zone, err := dayrule.ZoneForOwners(ctx, pool, owners)
@@ -95,7 +101,7 @@ func quietDealScanWithClock(pool *pgxpool.Pool, quietForDays int, clock func() t
 			return nil, false, err
 		}
 		now := clock().UTC()
-		limit := slippingScanLimit
+		limit := bound // per read, since each list input holds its address
 		// Each sweep reads one arm of the module's at-risk rule at this instant.
 		// The quiet one keeps the list's newest-first order.
 		quietIn := atRiskList(quietForDays, now, zone, owners, deals.AtRiskQuiet)
@@ -113,7 +119,7 @@ func quietDealScanWithClock(pool *pgxpool.Pool, quietForDays int, clock func() t
 		// EITHER sweep at its bound means deals may sit past it. Asked of what
 		// was READ, before anything is filtered, which is the whole reason this
 		// question cannot be answered from the returned rows.
-		cut := len(quiet) >= slippingScanLimit || len(open) >= slippingScanLimit
+		cut := len(quiet) >= bound || len(open) >= bound
 
 		// The quiet sweep already applied the window, so its rows are admitted
 		// on that ground alone. candidate.Stalled is the row's flag at

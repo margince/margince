@@ -195,14 +195,14 @@ func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 	return newAttentionService(pool, svc, now)
 }
 
-// newAttentionService binds every lane to the module that owns what it shows.
+// newAttentionServiceCapped binds every lane to the module that owns what it shows.
 //
 // Separate from the handler above so a test can assemble the day through the
 // SAME wiring the route serves. A test that arranged these seams itself would
 // keep passing while the shipped feed lost one — which is the failure the feed's
 // stub-driven unit tests already have, and the reason its producers went so long
 // without a test that reads them end to end.
-func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock) *attention.Service {
+func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps) *attention.Service {
 	db := InstallationDB(pool)
 	cards := newDealStatusService(pool, now)
 	waiting := attentionWaiting{
@@ -212,7 +212,7 @@ func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 		contacts: newContactsStore(db),
 	}
 	atRisk := attentionAtRisk{
-		lister: quietDealScanWithClock(pool, deals.QuietThresholdDays, now),
+		lister: quietDealScanCapped(pool, deals.QuietThresholdDays, now, caps.slippingLimit()),
 		tail:   quietDealTail(pool, deals.QuietThresholdDays),
 		among:  quietDealsAmong(pool, deals.QuietThresholdDays), pool: pool, now: now,
 	}
@@ -229,7 +229,7 @@ func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 		},
 		nil, // Assigned promises are tasks; taskless claims name no personal owner.
 		atRisk,
-		attentionDecay{pool: pool, store: newContactsStore(db), now: now},
+		attentionDecay{pool: pool, store: newContactsStore(db), now: now, caps: caps},
 		attentionMeetings{store: activities.NewStore(db)},
 		attentionFailedEffects{svc: svc},
 		attentionDSRs{store: consent.NewStore(db)},
@@ -241,10 +241,10 @@ func newAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 		newAttentionNames(db),
 		now,
 		attention.WithZones(attentionZone(pool), dayrule.ActingReaderZone(pool)),
-		attention.WithMeetingsAwaitingOutcome(
-			attentionMeetingsAwaitingOutcome{store: activities.NewStore(db)}),
+		attention.WithMeetingsAwaitingOutcome(attentionMeetingsAwaitingOutcome{store: activities.NewStore(db)}),
 		attention.WithNoticeCases(attentionNoticeCases{store: consent.NewStore(db)}),
 		attention.WithContactCases(attentionContactCases{store: newContactsStore(db)}),
+		attention.WithDecisionCensus(caps.decisionCensus),
 	).WithWaiting(waiting).
 		WithWaitingBacklog(waiting).
 		WithRiskBacklog(atRisk).WithApprovalBacklog(attentionApprovals{svc: svc}).

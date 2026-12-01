@@ -14,6 +14,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// ErrSourceAccountDisconnected distinguishes missing consent from source access.
+var ErrSourceAccountDisconnected = errors.New("chat source: the member is not connected")
+
 // VerifySource resolves a source URL only after current participant access is verified.
 func (s *Store) VerifySource(ctx context.Context, provider string, connection ids.UUID, channel, root string) (string, error) {
 	if _, err := memberActor(ctx); err != nil {
@@ -37,6 +40,13 @@ func (s *Store) VerifySource(ctx context.Context, provider string, connection id
 		return "", messaging.ErrUnavailable
 	}
 	workspace, err = sourceWorkspace(provider, workspace)
+	if err != nil {
+		return "", err
+	}
+	own, err := s.MemberGrant(ctx, provider)
+	if errors.Is(err, messaging.ErrUnauthorized) || err == nil && own.Status != MemberConnected {
+		return "", ErrSourceAccountDisconnected
+	}
 	if err != nil {
 		return "", err
 	}

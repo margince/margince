@@ -173,6 +173,8 @@ export const TasksTabOnPhone: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the folded table hides its headings and breaks no word in a title
+
     // A folded table hides its headings, so an unfolded one fails here first.
     const head = canvasElement.querySelector("thead")?.getBoundingClientRect();
     await expect(head?.height).toBeLessThanOrEqual(1);

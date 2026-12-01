@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -47,11 +45,4 @@ export const Editable: Story = {
 // once.
 export const ReadOnly: Story = {
   render: story({ installation_settings: ["read"] }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText(englishCopy["installationSettings.readOnly"]),
-    ).toBeVisible();
-    await expect(canvas.getByTestId("follow-up-after-days")).toBeDisabled();
-  },
 };

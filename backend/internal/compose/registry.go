@@ -47,9 +47,8 @@ func NewRegistry(pool *pgxpool.Pool, send SendPath) *agents.Registry {
 
 // NewRegistryFor is NewRegistry over a handle whose workspace is already
 // decided. A server resolves the installation's singleton, which is what
-// NewRegistry does for it; a harness that seeds a second workspace on purpose
-// has no singleton to resolve and names the one it means instead. Same wiring,
-// same gate — only where the tenant comes from differs (ADR-0091 §9 step 3).
+// NewRegistry does for it. A harness that has seeded no company row names the
+// id it means instead. The wiring and the gate are the same.
 func NewRegistryFor(db *database.DB, send SendPath) *agents.Registry {
 	// The gate resolves seats through identity, and identity binds the same
 	// handle: a registry built for a named workspace must not admit through a
@@ -122,7 +121,7 @@ func registryWithGate(db *database.DB, gate *auth.Gate, drafter activities.Email
 	agents.RegisterBulkTool(registry, bulkChangeSeam{engine: newBulkEngine(db, gate).withListsIf(features.lists)})
 	agents.RegisterEnrichTool(registry, provider, enricher)
 	agents.RegisterPipelineTool(registry, pipelineLister(pool))
-	agents.RegisterApprovalTools(registry, approvalQueue(approvalsSvc))
+	agents.RegisterApprovalTools(registry, approvalQueue(approvalsSvc, newContactsStore(db)))
 	agents.RegisterReportTool(registry, reportToolRunner(newReportEngine(pool)), reportToolCatalog(features.coreFeatures), reportPlanVocabulary())
 	agents.RegisterReportVocabularyTool(registry, agents.NewReportVocabularyResource(reportToolCatalog(features.coreFeatures)))
 	agents.RegisterReportingTool(registry, reportingReader(pool))

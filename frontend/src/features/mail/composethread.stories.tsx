@@ -123,6 +123,7 @@ export const DraftedBesideThread: StoryObj = {
     return <SelectedReplyComposer />;
   },
   play: async () => {
+    // browser: layout, the body keeps its height and no control leaves the window beside the AI band
     const frame = await screen.findByRole("dialog");
     const dialog = within(frame);
     await userEvent.click(

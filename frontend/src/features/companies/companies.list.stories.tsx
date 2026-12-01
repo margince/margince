@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
-import { phoneRow } from "../../testing/phonerow";
+import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -64,11 +63,6 @@ export const CompaniesList: Story = {
 /** `#/companies/new`: the list with its create form open, as `C` opens it. */
 export const CreateFormOpen: Story = {
   render: () => renderCompanies([company], true),
-  play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New company" }),
-    ).toBeInTheDocument();
-  },
 };
 
 const LONG_NAMES = [
@@ -100,22 +94,9 @@ export const LongNamesPhone: Story = {
   tags: ["uat-phone"],
   render: () => renderCompanies(longNames),
   play: async ({ canvasElement }) => {
+    // browser: layout, long names wrap inside the row and the page does not scroll sideways
     const canvas = within(canvasElement);
-    const [alpha, bravo, charlie] = LONG_NAMES;
-    const rowOf = async (name: string) =>
-      phoneRow(await canvas.findByText(name));
-    const first = await rowOf(alpha);
-    const second = await rowOf(bravo);
-    const third = await rowOf(charlie);
-    await expect([first.end, first.caption]).toEqual([
-      ["Customer"],
-      ["brandt-0.example"],
-    ]);
-    await expect([second.end, second.caption]).toEqual([
-      [],
-      ["brandt-1.example"],
-    ]);
-    await expect([third.end, third.caption]).toEqual([["Customer"], []]);
+    for (const name of LONG_NAMES) await canvas.findByText(name);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     );

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ComponentProps } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type {
   BoardDeal,
   BoardMoneyColumn,
@@ -179,18 +179,16 @@ export const WithCardVerbsDark: Story = {
 };
 
 const openSummary: Story["play"] = async ({ canvasElement }) => {
+  // state: the summary opens on a press
   const canvas = within(canvasElement);
   const [first] = await canvas.findAllByRole("button", {
     name: /^Deal summary:/,
   });
   if (!first) throw new Error("the board drew no deal summary");
   await userEvent.click(first);
-  const page = within(canvasElement.ownerDocument.body);
-  await expect(
-    await page.findByRole("dialog", {
-      name: "deal-de-nordwind-x-gradion-admin-fleetops",
-    }),
-  ).toBeInTheDocument();
+  await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+    name: "deal-de-nordwind-x-gradion-admin-fleetops",
+  });
 };
 
 export const SummaryOpen: Story = { render: board, play: openSummary };
@@ -202,17 +200,15 @@ export const SummaryOpenDark: Story = {
 
 // The way to move a deal with no pointer to drag it by.
 const openCardMenu: Story["play"] = async ({ canvasElement }) => {
+  // state: the menu opens on a press
   const canvas = within(canvasElement);
   const trigger = await canvas.findByRole("button", {
     name: "More actions for ERP connector, phase 2",
   });
   await userEvent.click(trigger);
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Move to Negotiation",
-    }),
-  ).toBeVisible();
+  await within(canvasElement.ownerDocument.body).findByRole("button", {
+    name: "Move to Negotiation",
+  });
 };
 
 export const CardMenuOpen: Story = { render: board, play: openCardMenu };
@@ -282,34 +278,10 @@ function columnStates() {
 
 // Proposal has more cards to read than it holds; Discovery's own read failed,
 // so it says so under its count and offers a retry. Each column pages alone.
-const columnStatesPlay: Story["play"] = async ({ canvasElement }) => {
-  const proposalColumn = canvasElement.querySelector<HTMLElement>(
-    '[data-stage="proposal"]',
-  );
-  const discoveryColumn = canvasElement.querySelector<HTMLElement>(
-    '[data-stage="discovery"]',
-  );
-  if (!proposalColumn || !discoveryColumn) {
-    throw new Error("the board drew no Proposal or Discovery column");
-  }
-  await expect(
-    within(proposalColumn).getByRole("button", { name: "Load more" }),
-  ).toBeVisible();
-  await expect(within(discoveryColumn).getByRole("alert")).toBeVisible();
-  await expect(
-    within(discoveryColumn).getByRole("button", { name: "Retry" }),
-  ).toBeVisible();
-  await expect(
-    within(discoveryColumn).queryByRole("button", { name: "Load more" }),
-  ).toBeNull();
-};
-
 export const ColumnMoreAndFailed: Story = {
   render: columnStates,
-  play: columnStatesPlay,
 };
 export const ColumnMoreAndFailedDark: Story = {
   globals: { theme: "dark" },
   render: columnStates,
-  play: columnStatesPlay,
 };

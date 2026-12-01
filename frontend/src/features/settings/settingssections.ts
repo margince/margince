@@ -35,6 +35,7 @@ export const SETTINGS_SECTIONS = {
     "settings.displayName",
     "settings.greetingName",
     "settings.signature",
+    "account.chatGroup",
     "account.chatWhatsapp",
     "account.chatTelegram",
     "account.chatZalo",
@@ -128,6 +129,11 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
+    messenger: [
+      "messenger.verb",
+      "messenger.signInTitle",
+      "messenger.setupDetails",
+    ],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
@@ -278,12 +284,16 @@ export const SETTINGS_SECTIONS = {
     webhooks: ["settings.part.integrations.webhooks", "webhooks.title"],
     telegram: [
       "settings.part.integrations.telegram",
-      "messenger.myAccounts",
+      "messenger.serviceTitle",
+      "messenger.serviceChoice",
+      "messenger.customerGroup",
       "messenger.apps",
       "messenger.setupDetails",
       "channelProfile.distribution",
       "channelInstall.title",
       "connectors.telegramTitle",
+      "connectors.business.whatsapp",
+      "connectors.business.zalo",
       "connectors.bot.dispactTitle",
     ],
     "shared-mailboxes": [
@@ -471,30 +481,3 @@ export function settingsSectionTab(
     tabKeys(page, entry).includes(key),
   )?.[0];
 }
-
-// The company-context card's names, drawn where `companyContextShown` says.
-export const COMPANY_CONTEXT_SECTIONS: readonly MessageKey[] = [
-  "settings.brandTitle",
-  "settings.companyContextTitle",
-  "settings.companySourceTitle",
-  "ob.field.display_name",
-  "ob.field.offer_summary",
-  "ob.field.icp",
-  "settings.companyPositioning",
-  "ob.field.value_proposition",
-  "ob.field.usp",
-  "ob.field.customer_pains",
-  "ob.field.desired_outcomes",
-  "ob.field.buying_center",
-  "ob.field.buying_intents",
-  "ob.field.common_objections",
-  "ob.field.sales_motion",
-  "settings.companyIdentity",
-  "ob.field.legal_name",
-  "ob.field.registered_address",
-  "ob.field.register_vat",
-  "ob.field.industry",
-  "ob.field.history",
-  "settings.companyWebsite",
-  "settings.companyRefreshRow",
-];

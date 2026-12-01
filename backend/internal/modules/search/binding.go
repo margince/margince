@@ -289,7 +289,6 @@ const systemPrincipalID = "system"
 // pass (EmbedGen, pendingStats, ReembedWorkspace) reads and writes as the
 // system actor instead.
 func systemWorkspaceContext(ctx context.Context, wsID ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, wsID)
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: systemPrincipalID})
 }
 
@@ -314,13 +313,9 @@ func (s *Store) anyWorkspace(ctx context.Context) (ids.WorkspaceID, error) {
 }
 
 func (s *Store) fleetWorkspaceIDs(ctx context.Context) ([]ids.WorkspaceID, error) {
-	live, err := database.LiveWorkspaces(ctx, s.db.Pool())
-	if err != nil {
+	live, ok, err := database.LiveWorkspace(ctx, s.db.Pool())
+	if err != nil || !ok {
 		return nil, err
 	}
-	workspaces := make([]ids.WorkspaceID, len(live))
-	for i, id := range live {
-		workspaces[i] = ids.From[ids.WorkspaceKind](id)
-	}
-	return workspaces, nil
+	return []ids.WorkspaceID{ids.From[ids.WorkspaceKind](live)}, nil
 }

@@ -30,6 +30,10 @@ function offenders(
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
 }
 
+// The delete confirmation's sentence was worded by the product owner, with the
+// contraction, as the one line a sender reads before an email is removed.
+const KEPT_AS_WORDED = { deleteBody: "sched.deleteBody" } as const;
+
 // The privacy notice is the data controller addressing the data subject, and
 // in law the controller speaks as "we".
 const CONTROLLER_SPEAKS_PREFIX = "privacynotice.";
@@ -146,7 +150,12 @@ describe("en copy style", () => {
   it("uses no contraction", () => {
     const contraction =
       /\b(?:can|won|don|isn|aren|didn|doesn|couldn|wasn|hasn|haven)['’]t\b|\b(?:it|that|there|let)['’]s\b|\b(?:you|we|they)['’]re\b|\byou['’]ve\b/i;
-    expect(offenders(contraction, { text: prose })).toEqual([]);
+    expect(
+      offenders(contraction, {
+        text: prose,
+        exempt: (key) => key === KEPT_AS_WORDED.deleteBody,
+      }),
+    ).toEqual([]);
   });
 
   // Margince is software; it has no opinions, intentions or feelings to own.

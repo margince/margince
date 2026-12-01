@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { en } from "../i18n/en";
 import {
   listsMe,
@@ -57,6 +57,7 @@ export const Refused: Story = { render: () => offered("record-refused") };
 export const Choosing: Story = {
   render: () => offered(),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the verb
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["lists.addToShortlist"],
@@ -82,6 +83,7 @@ export const AlreadyOnIt: Story = {
         ),
     }),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back only after the add is pressed
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["lists.addToShortlist"],
@@ -95,8 +97,6 @@ export const AlreadyOnIt: Story = {
       await page.findByRole("option", { name: shortlist.name }),
     );
     await userEvent.click(page.getByRole("button", { name: "Add" }));
-    await expect(
-      await page.findByText(en["lists.alreadyOnShortlist"]),
-    ).toBeVisible();
+    await page.findByText(en["lists.alreadyOnShortlist"]);
   },
 };

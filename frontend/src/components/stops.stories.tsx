@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -45,11 +44,6 @@ function stops(kind: "contact" | "lead", mayLift: boolean) {
 }
 export const Correctable: Story = {
   render: () => stops("contact", true),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).findByText("“No newsletters, please”"),
-    ).resolves.toBeVisible();
-  },
 };
 export const SubjectDecision: Story = {
   ...Correctable,

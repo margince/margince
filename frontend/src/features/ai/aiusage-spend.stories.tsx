@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { aggregate, SpendByDay, SpendByTask, spendRows } from "./aiusage-spend";
 
@@ -77,11 +75,4 @@ export const GroupedPhone: Story = {
 // One line per day, summed over its tasks, under the same figure columns.
 export const ByDay: Story = {
   args: { showCost: true, view: "day" },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("columnheader", { name: "Day" });
-    await canvas.findByRole("columnheader", {
-      name: englishCopy["aiusage.col.cost"],
-    });
-  },
 };

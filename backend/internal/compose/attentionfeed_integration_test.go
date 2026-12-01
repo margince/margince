@@ -75,7 +75,7 @@ func titlesOn(items []crmcontracts.AttentionItem) []string {
 // through the real completion path rather than inserting a done row — a task is
 // logged open and finished by an update, and a test that wrote the end state
 // directly would prove nothing about how a task actually leaves the lane.
-func logTask(t *testing.T, e *integration.Env, subject string, due time.Time, done bool) {
+func logTask(t *testing.T, e *integration.Env, subject string, due time.Time, done bool) ids.ActivityID {
 	t.Helper()
 	row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: &due, Source: "manual",
@@ -90,6 +90,7 @@ func logTask(t *testing.T, e *integration.Env, subject string, due time.Time, do
 			t.Fatalf("completing task %q: %v", subject, err)
 		}
 	}
+	return ids.From[ids.ActivityKind](ids.UUID(row.Id))
 }
 
 // A staged proposal is what the decision lane exists for. This drives the real
@@ -200,9 +201,18 @@ func TestAPileOfFinishedTasksDoesNotHideAnOverdueOne(t *testing.T) {
 	now := time.Now().UTC()
 	// The overdue one is written FIRST so every finished task is newer, which
 	// is the order the store returns and therefore the order that buries it.
+	// One finished task goes through the writers; its copies are each newer.
 	logTask(t, e, "The promise that slipped", now.Add(-48*time.Hour), false)
-	for i := 1; i <= 140; i++ {
-		logTask(t, e, fmt.Sprintf("Finished %d", i), now.Add(-time.Duration(i)*time.Minute), true)
+	finished := logTask(t, e, "Finished 1", now.Add(-time.Minute), true)
+	e.CloneActivity(t, finished, 139, map[string]string{
+		"source_id":    "r.source_id || '-' || n.ord",
+		"identity_key": "r.identity_key || '-' || n.ord",
+		"subject":      "'Finished ' || (n.ord + 1)",
+		"due_at":       "r.due_at - n.ord * interval '1 minute'",
+		"created_at":   "r.created_at + n.ord * interval '1 millisecond'",
+	})
+	if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE kind = 'task' AND is_done`); n != 140 {
+		t.Fatalf("seeded %d finished tasks, want 140", n)
 	}
 
 	day := assembleFeed(e.Admin(), t, e, now)

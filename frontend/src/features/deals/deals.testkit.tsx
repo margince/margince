@@ -441,3 +441,18 @@ export function stubBackend(
     return jsonResponse({ data: [], page: { next_cursor: null } });
   });
 }
+
+// The deals backend, with the requests `waits` names answered only once it
+// lets them through.
+export function backendWith(
+  base: ReturnType<typeof stubBackend>,
+  waits: (
+    url: URL,
+    method: string,
+  ) => Promise<Response | undefined> | undefined,
+) {
+  return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const { url, method } = new Request(input, init);
+    return (await waits(new URL(url), method)) ?? base(input, init);
+  });
+}

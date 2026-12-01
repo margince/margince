@@ -182,10 +182,12 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 		t.Fatalf("customer message → %d", status)
 	}
 	awaitZalo(t, sub)
+	c.assertNativeReplyWork(t, false)
 	if status := c.deliverZalo(t, oa, zaloOutbound(oa.oaID, "msg-out-1", "Yes, shipping Monday.")); status != http.StatusOK {
 		t.Fatalf("OA Admin reply → %d", status)
 	}
 	awaitZalo(t, sub)
+	c.assertNativeReplyWork(t, true)
 
 	in, ok1 := c.zaloFiled(t, "msg-in-1")
 	out, ok2 := c.zaloFiled(t, "msg-out-1")

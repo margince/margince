@@ -264,6 +264,7 @@ func TestOfferLifecycleSendAcceptRegenerate(t *testing.T) {
 	}, nil, &empty); status != http.StatusCreated {
 		t.Fatalf("create empty offer → %d", status)
 	}
+	assertOfferWriteShape(t, e, "offer.created", empty.ID, "create", empty.ID)
 	if status := e.Call(t, "POST", "/v1/offers/"+empty.ID+"/send", nil, nil, nil); status != http.StatusUnprocessableEntity {
 		t.Fatalf("send empty offer → %d, want 422", status)
 	}
@@ -285,6 +286,7 @@ func TestOfferLifecycleSendAcceptRegenerate(t *testing.T) {
 	}
 
 	assertAcceptSyncsDealAmount(t, e, dealID, usd.ID)
+	assertOfferWriteShape(t, e, "offer.accepted", usd.ID, "update", usd.ID)
 
 	// Reject: a second sent offer takes the decline (with reason).
 	eur := createOfferInCurrency(t, e, dealID, "EUR")
@@ -295,6 +297,7 @@ func TestOfferLifecycleSendAcceptRegenerate(t *testing.T) {
 	if status := e.Call(t, "POST", "/v1/offers/"+eur.ID+"/reject", AnyMap{"reason": "budget cut"}, nil, &rejected); status != http.StatusOK || rejected.Status != "rejected" {
 		t.Fatalf("reject → %d %q", status, rejected.Status)
 	}
+	assertOfferWriteShape(t, e, "offer.rejected", eur.ID, "update", eur.ID)
 
 	// Regenerate: a third sent offer mints revision 2 as a fresh draft
 	// and the original becomes superseded — never mutated in place.
@@ -319,8 +322,38 @@ func TestOfferLifecycleSendAcceptRegenerate(t *testing.T) {
 	if status := e.Call(t, "GET", "/v1/offers/"+third.ID, nil, nil, &prior); status != http.StatusOK || prior.Status != "superseded" {
 		t.Fatalf("prior revision after regenerate = %d %q, want superseded", 200, prior.Status)
 	}
+	// One audit row records the new revision, and both events of the
+	// regeneration name it.
+	assertOfferWriteShape(t, e, "offer.superseded", third.ID, "create", nextRev.ID)
+	assertOfferWriteShape(t, e, "offer.created", nextRev.ID, "create", nextRev.ID)
 
 	assertOfferEventTrail(t, e)
+}
+
+// assertOfferWriteShape reads the offer's newest event of one type, the audit
+// row its trace names and the offer row. One transaction wrote all three, and
+// the audit row records the act on auditedOffer.
+func assertOfferWriteShape(t *testing.T, e *apptest.AppEnv, eventType, offerID, action, auditedOffer string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, auditEntity string
+	if err := e.Owner.QueryRow(context.Background(), `
+		SELECT f.xmin::text, a.xmin::text, a.action, a.entity_type || ':' || a.entity_id, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN offer f ON f.id::text = o.envelope #>> '{entity,id}'
+		 WHERE o.envelope->>'type' = $1 AND f.id = $2
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, offerID).Scan(
+		&rowXact, &auditXact, &auditAction, &auditEntity, &eventXact); err != nil {
+		t.Fatalf("reading the %s event of offer %s with its audit row and the offer: %v", eventType, offerID, err)
+	}
+	if auditAction != action || auditEntity != "offer:"+auditedOffer {
+		t.Errorf("the audit row beside %s records %q on %s, want %q on offer:%s",
+			eventType, auditAction, auditEntity, action, auditedOffer)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the offer, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
 }
 
 // createOfferInCurrency creates a one-line Retainer offer on the deal in
@@ -485,6 +518,7 @@ func TestEachDraftEditStagesOneOfferUpdated(t *testing.T) {
 	if status := e.Call(t, "PATCH", "/v1/offers/"+offer.ID, AnyMap{"intro_text": "For the fleet renewal"}, nil, nil); status != http.StatusOK {
 		t.Fatalf("edit the intro → %d", status)
 	}
+	assertOfferWriteShape(t, e, "offer.updated", offer.ID, "update", offer.ID)
 	var withLine offerBody
 	if status := e.Call(t, "POST", "/v1/offers/"+offer.ID+"/line-items", AnyMap{
 		"description": "Support", "quantity": 1, "unit_price_minor": 20000, "tax_rate": 19.0,

@@ -249,7 +249,7 @@ account the erase list never named.
 
 ## 4. The verdict engine
 
-The rows that T3 and T4 wrote are processed every 10 minutes, in one pass that walks every workspace.
+The rows that T3 and T4 wrote are processed every 10 minutes, in one pass over the installation.
 
 **How the work is claimed.** Workers claim rows 8 at a time with a token and a time limit. So many workers
 can run at once, and a worker that fails before it ends leaves no row claimed for good. Each decision

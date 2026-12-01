@@ -82,6 +82,7 @@ type Story = StoryObj<typeof SourceReviewDialog>;
 export const Assessment: Story = {};
 export const SelectedSourcePreview: Story = {
   play: async ({ canvasElement }) => {
+    // state: the preview shows only after a source is picked, answered and dated
     const panel = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await panel.findByRole("radio", { name: /Original booking/ }),
@@ -102,6 +103,7 @@ export const SelectedSourcePreview: Story = {
 export const SubjectAlreadyReachedOut: Story = {
   parameters: { subjectReachedOut: true },
   play: async ({ canvasElement }) => {
+    // state: the preview shows only after a source is picked, answered and dated
     const panel = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await panel.findByRole("radio", { name: /Original booking/ }),

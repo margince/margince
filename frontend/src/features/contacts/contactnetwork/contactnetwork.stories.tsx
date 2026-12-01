@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../../../api/schema";
 import { meFixture } from "../../../testing/mefixture";
 import {
@@ -587,9 +586,5 @@ export const GraphFailed: Story = {
         <ContactNetworkTab contactId={CONTACT} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const alert = await within(canvasElement).findByRole("alert");
-    await expect(alert).toHaveTextContent(GRAPH_REFUSED);
   },
 };

@@ -141,6 +141,7 @@ export const AlreadyInTheRoom: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the file is picked and added by presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("combobox", { name: /^File/ }),

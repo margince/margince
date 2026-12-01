@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54142,
+    "tokens": 54160,
     "median_tool_tokens": 807,
     "mean_tool_tokens": 1127
   },
@@ -116,7 +116,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1925
+      "tokens": 1920
     },
     {
       "name": "change_attention",
@@ -203,12 +203,12 @@
       "tokens": 523
     },
     {
-      "name": "list_approvals",
-      "tokens": 475
+      "name": "decide_approvals",
+      "tokens": 486
     },
     {
-      "name": "decide_approvals",
-      "tokens": 464
+      "name": "list_approvals",
+      "tokens": 475
     },
     {
       "name": "enrich",

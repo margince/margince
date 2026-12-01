@@ -11,6 +11,11 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
+// holdsLadderWhenDegraded names the tasks that keep their own ladder while the
+// budget is degraded. The scheduled agent reads record text nobody reviews, and
+// on the cheap tier a line planted in a record reached its findings.
+var holdsLadderWhenDegraded = map[Task]bool{TaskAgentLoop: true}
+
 func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier, bool, error) {
 	switch band {
 	case BandQueued:
@@ -20,6 +25,9 @@ func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier,
 		}
 		return []Tier{TierLocalSmall}, true, nil
 	case BandDegraded:
+		if holdsLadderWhenDegraded[task] {
+			return ladder, false, nil
+		}
 		out := make([]Tier, 0, len(ladder))
 		for _, tier := range ladder {
 			demoted := degradeTo[tier]

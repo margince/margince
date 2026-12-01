@@ -88,14 +88,12 @@ seeds:
             # bound for its quality.
             quantizations: [fp16, bf16, fp32]
             require_parameters: true
-    # KNOWN GAP: this preset cannot serve document_extract, which sends a PDF.
-    # On the OpenAI-compatible wire the carriage is the operator's `input:`
-    # declaration, and that vocabulary is text and image only — there is no way
-    # to declare application/pdf, so the adapter refuses the attachment rather
-    # than dropping it. A full certification run under this preset therefore
-    # fails that one task, loudly and correctly. Bind document_extract's tier to
-    # a provider whose wire carries PDFs (gemini does, and is what the committed
-    # record for that task uses) if a deployment needs it.
+    # A PDF reaches these models as the text this product reads out of it: the
+    # `input:` vocabulary on this wire is text and image only, with no way to
+    # declare application/pdf. A PDF with no text layer, such as a page scanned
+    # as an image, is refused with that reason. Bind document_extract's tier to
+    # a provider whose wire carries PDFs (gemini does) if a deployment must read
+    # scans.
     #
     # The embed lane takes no serving preferences — the parser refuses them. An
     # embedding is a single forward pass, so it has no latency tail to bound, and

@@ -57,6 +57,10 @@ type replayEvidence struct {
 	// GraderDigest is the canonical digest of the request the judge graded,
 	// empty when no judge was asked.
 	GraderDigest string `json:"grader_digest,omitempty"`
+	// Carriage is what the binding said it takes, kept when the case asked. A
+	// replay gives the case the same answer, so it takes the live run's lane.
+	Carriage      []string `json:"carriage,omitempty"`
+	AskedCarriage bool     `json:"asked_carriage,omitempty"`
 }
 
 // replayedCall is one candidate call: the shape of what was asked, and the answer.
@@ -67,12 +71,14 @@ type replayedCall struct {
 
 // recordingCompleter passes a live run's calls through and keeps each answer.
 type recordingCompleter struct {
-	next      aitasks.Completer
+	next      aitasks.Carrier
 	mu        sync.Mutex
 	exchanges []exchange
 	// failed marks a call that errored. A case that carried on past it cannot be
 	// replayed, because the journal has no faithful form for an error.
-	failed bool
+	failed        bool
+	carriage      []string
+	askedCarriage bool
 }
 
 type exchange struct {
@@ -90,6 +96,15 @@ func (c *recordingCompleter) Complete(ctx context.Context, req model.Request) (m
 	}
 	c.exchanges = append(c.exchanges, exchange{request: req, response: resp})
 	return resp, nil
+}
+
+// AttachmentMIMEs passes the binding's answer through and keeps it for the journal.
+func (c *recordingCompleter) AttachmentMIMEs() []string {
+	carried := c.next.AttachmentMIMEs()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.carriage, c.askedCarriage = carried, true
+	return carried
 }
 
 // replayable says the run's calls all answered, so the journal can hold them.
@@ -113,6 +128,7 @@ func (c *recordingCompleter) evidence(pooled runCalls) (*replayEvidence, error) 
 		ev.Calls = append(ev.Calls, replayedCall{Shape: shape, Response: x.response})
 	}
 	ev.IDs = table.ids
+	ev.Carriage, ev.AskedCarriage = c.carriage, c.askedCarriage
 	return ev, nil
 }
 
@@ -148,6 +164,23 @@ func (c *replayCompleter) Complete(_ context.Context, req model.Request) (model.
 	resp.Text = perCallID.ReplaceAllStringFunc(resp.Text, c.rename)
 	return resp, nil
 }
+
+// forCase is what a replayed case is driven with. It answers what the binding
+// carries only when the live case asked. A journal from before a site asked
+// then replays on the fixture's own lane, as it ran.
+//
+//nolint:ireturn // the case takes the Completer seam; whether it may also ask carriage is the point of the choice.
+func (c *replayCompleter) forCase() aitasks.Completer {
+	if c.evidence.AskedCarriage {
+		return carryingReplay{c}
+	}
+	return c
+}
+
+// carryingReplay is a replay whose live run told the case what it carried.
+type carryingReplay struct{ *replayCompleter }
+
+func (r carryingReplay) AttachmentMIMEs() []string { return r.evidence.Carriage }
 
 // rename maps an id the journaled run minted to the one this preparation
 // minted in the same place. An id no request carried is the model's own and stays.
@@ -197,7 +230,7 @@ func reevaluate(ctx context.Context, census *aitasks.Registry, task ai.Task, sc 
 		return runOutcome{}, err
 	}
 	replay := &replayCompleter{evidence: ev}
-	caseTrace, runErr := bound.prepared.Run(ctx, replay)
+	caseTrace, runErr := bound.prepared.Run(ctx, replay.forCase())
 	if err := replay.finished(runErr); err != nil {
 		return runOutcome{}, err
 	}

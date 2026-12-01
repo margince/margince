@@ -30,7 +30,7 @@ import (
 // tool that is renamed or retired fails here instead of at 02:00 in a sweep.
 func TestEveryAgentSpecNamesRegisteredTools(t *testing.T) {
 	registered := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		registered[spec.Name] = true
 	}
 	for _, spec := range mustScheduledAgents() {
@@ -216,7 +216,7 @@ var runnerPackagePath = reflect.TypeFor[runner.Job]().PkgPath()
 // needs is a strict subset of what its scopes admit, and the gap is the verbs
 // nothing but the entry can withhold.
 func TestTheShippedAgentsAreNarrowerThanTheirScopesAllow(t *testing.T) {
-	specs := NewRegistry(nil, SendPath{}).Specs()
+	specs := servedSurface(t).Specs()
 	byName := map[string]string{}
 	for _, spec := range specs {
 		byName[spec.Name] = string(spec.RequiredScope)
@@ -262,7 +262,7 @@ func containsName(names []string, want string) bool {
 // confirmation_required, so a dynamic tool is a tool that can suspend a run.
 func TestEveryScheduledAgentsToolsAreAutoExecute(t *testing.T) {
 	tiers := map[string]mcp.RiskTier{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		tiers[spec.Name] = spec.Tier
 	}
 	for _, spec := range mustScheduledAgents() {

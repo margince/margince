@@ -67,6 +67,7 @@ function Terms() {
 export const Filled: Story = {
   render: () => <Terms />,
   play: async () => {
+    // state: the dialog portals to the body after mount, so the frame waits for it.
     await screen.findByRole("dialog");
   },
 };

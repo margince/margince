@@ -103,6 +103,7 @@ func (r *callRuntime) Models() extension.Models {
 		Trace: func(ctx context.Context, task ai.Task) error {
 			return extcapability.Trace(ctx, r.deps.pool, r.unit, task)
 		},
+		PDF: processPDFReader,
 	}
 }
 

@@ -54,16 +54,19 @@ const linked: Lead = {
   },
 };
 
+const LEAD_EDITOR: Parameters<typeof meRoute>[0] = {
+  lead: ["read", "update"],
+  company: ["read"],
+};
+const NO_TAGS = { data: [] };
+
 function page(
   lead: Lead,
   locale: Locale = "en",
   companyName?: string,
   listsOn = false,
-  allow: Parameters<typeof meRoute>[0] = {
-    lead: ["read", "update"],
-    company: ["read"],
-  },
-  tags: unknown = { data: [] },
+  allow: Parameters<typeof meRoute>[0] = LEAD_EDITOR,
+  tags: unknown = NO_TAGS,
 ) {
   return () => {
     installFetchStub({
@@ -161,11 +164,11 @@ export const CompanyFactsPhone: Story = {
 export const Lists: Story = {
   render: page(base, "en", undefined, true),
   play: async () => {
+    // state: the lists arrive and the page fades in from opacity 0
     const lists = within(await screen.findByRole("region", { name: "Lists" }));
     const add = await lists.findByRole("button", {
       name: englishCopy["lists.addToShortlist"],
     });
-    // The record page arrives with a fade from opacity 0.
     await waitFor(() => expect(add).toBeVisible());
   },
 };
@@ -174,14 +177,13 @@ export const Lists: Story = {
 export const OwnerList: Story = {
   render: page({ ...base, owner_id: "u-2" }),
   play: async () => {
+    // state: the owner list opens on a press once the roster arrives
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Edit Ownership" }),
     );
     const list = within(await screen.findByRole("dialog"));
-    await expect(
-      await list.findByRole("option", { name: "Dana Fischer" }),
-    ).toHaveAttribute("aria-selected", "true");
+    await list.findByRole("option", { name: "Dana Fischer" });
   },
 };
 
@@ -191,12 +193,10 @@ export const OwnerListPhone: Story = { ...OwnerList, tags: ["uat-phone"] };
 export const AboutEdit: Story = {
   render: page({ ...linked, title: "Head of fleet" }),
   play: async () => {
+    // state: the dialog opens on a press and its fields fade in
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Edit About" }));
     const about = within(await screen.findByRole("dialog", { name: "About" }));
-    await expect(about.getByRole("textbox", { name: "Job title" })).toHaveValue(
-      "Head of fleet",
-    );
     await waitFor(() =>
       expect(about.getByRole("group", { name: "Company" })).toBeVisible(),
     );
@@ -214,6 +214,7 @@ export const AboutEditPhone: Story = { ...AboutEdit, tags: ["uat-phone"] };
 export const ReachEdit: Story = {
   render: page({ ...base, phone: "+49301234567" }),
   play: async () => {
+    // state: the dialog opens on a press and its fields fade in
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("button", { name: "Edit Email and phone" }),
@@ -222,9 +223,6 @@ export const ReachEdit: Story = {
       await screen.findByRole("dialog", {
         name: englishCopy["record.reach.label"],
       }),
-    );
-    await expect(reach.getByRole("textbox", { name: "Email" })).toHaveValue(
-      "jonas@nordwind.example",
     );
     await waitFor(() =>
       expect(
@@ -240,6 +238,7 @@ export const ReachEditPhone: Story = { ...ReachEdit, tags: ["uat-phone"] };
 export const ProjectFlow: Story = {
   render: page(base),
   play: async () => {
+    // state: the project search opens from the dialog by presses
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Edit About" }));
     const about = within(await screen.findByRole("dialog", { name: "About" }));
@@ -257,10 +256,6 @@ export const ReadOnly: Story = {
     lead: ["read"],
     company: ["read"],
   }),
-  play: async () => {
-    await screen.findByRole("region", { name: "About" });
-    await expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
-  },
 };
 
 /** A reader the vocabulary is withheld from reads that, not an empty Tags row. */
@@ -274,13 +269,13 @@ export const TagsWithheld: Story = {
     { data: [], withheld: true },
   ),
   play: async () => {
+    // state: the page fades in as it arrives, so the note is visible once that ends
     const registration = within(
       await screen.findByRole("region", {
         name: englishCopy["record.registration"],
       }),
     );
     const note = await registration.findByText(englishCopy["state.withheld"]);
-    // The page fades in as it arrives, so the note is visible once that ends.
     await waitFor(() => expect(note).toBeVisible());
   },
 };

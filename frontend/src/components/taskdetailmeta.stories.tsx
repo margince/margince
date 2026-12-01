@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import {
@@ -72,13 +72,16 @@ function draw(task: components["schemas"]["Activity"], canAct: boolean) {
 export const Writable: Story = {
   render: () => draw(TASK, true),
   play: async ({ canvasElement }) => {
+    // state: the snooze menu opens only on a press of the due chip
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: /^Due / }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      page.getByRole("button", { name: en["tasks.snooze"] }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        page.getByRole("button", { name: en["tasks.snooze"] }),
+      ).toBeVisible(),
+    );
   },
 };
 

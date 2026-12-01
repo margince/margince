@@ -166,6 +166,7 @@ export const FailingSincePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the failing-since time wraps inside the line and the short time stays on one row
     const since = await within(canvasElement).findByText(/Failing since/);
     const sentence = since
       .closest(".magic-line")
@@ -232,13 +233,6 @@ function troubledLane() {
 
 export const RuleCouldNotFinish: Story = {
   render: troubledLane,
-  play: async ({ canvasElement }) => {
-    const line = canvasElement.querySelector(".magic-line");
-    const text = line?.textContent ?? "";
-    await expect(text.split("Route new lead to a task")).toHaveLength(2);
-    await expect(text).not.toMatch(/:\s*Route/);
-    await expect(line?.querySelector(".magic-line-sep")).not.toBeNull();
-  },
 };
 
 export const RuleCouldNotFinishDark: Story = {

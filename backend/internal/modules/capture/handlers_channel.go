@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -31,7 +32,9 @@ import (
 // RBAC gate, the connect ordering, and the write shape; this layer only decodes,
 // maps and writes.
 type ChannelHandlers struct {
-	store *ChannelStore
+	store          *ChannelStore
+	webhookBaseURL string
+	chatRetry      ChatRetry
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers
@@ -246,4 +249,18 @@ func (h ChannelHandlers) ConnectBot(ctx context.Context, req ConnectRequest) (Ch
 		}
 	}
 	return h.store.Connect(ctx, req)
+}
+
+// WithWebhookBaseURL uses the configured origin so webhook addresses cannot come from request headers.
+func (h ChannelHandlers) WithWebhookBaseURL(base string) ChannelHandlers {
+	h.webhookBaseURL = strings.TrimRight(base, "/")
+	return h
+}
+
+func (h ChannelHandlers) webhookURL(path string) *string {
+	if h.webhookBaseURL == "" {
+		return nil
+	}
+	value := h.webhookBaseURL + path
+	return &value
 }

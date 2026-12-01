@@ -213,7 +213,7 @@ func NewCaptureRegistry(pool *pgxpool.Pool, vault keyvault.Vault, cfg CaptureCon
 	// drop-everything behaviour, because there is no database to record into.
 	standingIMAP := imap.NewStanding()
 	if pool != nil {
-		standingIMAP = standingIMAP.WithBounceSink(newBounceSink(pool))
+		standingIMAP = standingIMAP.WithBounceSink(newBounceSink(pool, cfg.Blob))
 	}
 	r.Register(standingIMAP)
 	// Telegram is registered on the same terms and for the same reason: a bot
@@ -327,6 +327,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// contract — one adapter serving two seams, so the two ensures cannot
 		// drift onto different dedupe implementations.
 		WithChannelEnsurer(ensurer).
+		WithBusinessChatWork(activities.NewStore(InstallationDB(pool))).
 		// The project attribution ladder's subject-key rung, answered by the
 		// module that owns the project table — composed here for the same
 		// reason the counterparty resolver is: capture must not import a
@@ -390,7 +391,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// round twice over: an exporting CRM keeps its own stripped rendering,
 		// and a row planted under a guessed Message-ID would make the real
 		// message unreachable.
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, activities.AssertedMailTakenOverTx).
 		WithOwnSentMailClaim(activities.ClaimOwnSentMailTx).
 		// The identity both ingestion doors agree on. Without it each door
 		// files under its own natural key, those keys never meet, and a

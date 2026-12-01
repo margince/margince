@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // postTexts are the texts the bot posted, oldest first.
@@ -89,7 +88,7 @@ func setupFlush(t *testing.T) *flushEnv {
 		t.Fatal(err)
 	}
 	e := &flushEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), deal: ids.NewV7(), shared: ids.NewV7(), private: ids.NewV7()}
-	e.exec(t, `INSERT INTO workspace (id) VALUES ($1)`, e.ws)
+	e.exec(t, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws)
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'rep@chat.test', 'Rita Rep')`, e.rep)
 	pipeline, stage := ids.NewV7(), ids.NewV7()
 	e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, 'Chat')`, pipeline)
@@ -139,7 +138,7 @@ func (e *flushEnv) handle(t *testing.T, eventType, entity string, id ids.UUID, p
 
 func (e *flushEnv) flush(t *testing.T) {
 	t.Helper()
-	if err := e.flusher.Flush(principal.WithWorkspaceID(context.Background(), e.ws), e.link); err != nil {
+	if err := e.flusher.Flush(context.Background(), e.link); err != nil {
 		t.Fatalf("flush: %v", err)
 	}
 }

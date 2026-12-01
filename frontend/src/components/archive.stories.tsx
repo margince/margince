@@ -42,6 +42,7 @@ export const ConfirmOpen: Story = {
     onArchived: () => undefined,
   },
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens only on a press of the trigger
     const canvas = within(canvasElement);
     const trigger = await canvas.findByTestId("archive-record");
     await waitFor(() => expect(trigger).toBeEnabled());

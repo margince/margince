@@ -28,9 +28,9 @@
 // here in about a millisecond, and a bomb that did get past the parser would
 // exhaust the module's memory rather than the process's.
 //
-// Unlike licensecheck, which builds a wazero runtime per verdict, the module is
-// compiled ONCE and pooled: it is 5 MB and costs about a second to compile,
-// against about two milliseconds to read a document.
+// As in licensecheck, the module is compiled once, and here its instances are
+// pooled too. It is 5 MB and costs about a second to compile, against about two
+// milliseconds to read a document.
 package pdftext
 
 import (
@@ -135,12 +135,19 @@ func (r *Reader) Close() error {
 // shows would have its whole reading refused for quoting the document
 // correctly.
 func (r *Reader) Read(ctx context.Context, raw []byte, maxChars int) (string, error) {
+	text, _, err := r.readCounted(ctx, raw, maxChars)
+	return text, err
+}
+
+// readCounted is Read that also reports whether every page was read. A reading can
+// stop past the bound and still shrink under normalisation to fit it.
+func (r *Reader) readCounted(ctx context.Context, raw []byte, maxChars int) (string, bool, error) {
 	if maxChars <= 0 {
-		return "", fmt.Errorf("pdftext: maxChars must be positive, got %d", maxChars)
+		return "", false, fmt.Errorf("pdftext: maxChars must be positive, got %d", maxChars)
 	}
-	text, err := r.readPages(ctx, raw, maxChars)
+	text, complete, err := r.readPages(ctx, raw, maxChars)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	// Trimmed and normalised BEFORE the bound is applied. A page's text opens
 	// with the whitespace that positioned its first line, and a ligature is one
@@ -148,9 +155,9 @@ func (r *Reader) Read(ctx context.Context, raw []byte, maxChars int) (string, er
 	// caller a different number of characters than it asked for.
 	text = norm.NFKC.String(strings.TrimSpace(text))
 	if text == "" {
-		return "", ErrNoTextLayer
+		return "", false, ErrNoTextLayer
 	}
-	return textcut.Runes(text, maxChars+1), nil
+	return textcut.Runes(text, maxChars+1), complete, nil
 }
 
 // readPages opens the document and walks it until the caller's budget is met.
@@ -158,9 +165,9 @@ func (r *Reader) Read(ctx context.Context, raw []byte, maxChars int) (string, er
 // The engine validates the file before a page is reachable, so a document that
 // opens is one whose structure pdfium accepted — which is what makes the page
 // count below a fact about the file rather than a number the file chose.
-func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (string, error) {
+func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (string, bool, error) {
 	if err := r.started(); err != nil {
-		return "", err
+		return "", false, err
 	}
 	// Under the CALLER's context, not a bare timeout. A bare one waits its full
 	// length even for a reading whose caller has already given up — so a
@@ -170,7 +177,7 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 	defer release()
 	instance, err := r.pool.GetInstanceWithContext(queued)
 	if err != nil {
-		return "", fmt.Errorf("pdftext: no engine instance free: %w", err)
+		return "", false, fmt.Errorf("pdftext: no engine instance free: %w", err)
 	}
 	//craft:ignore swallowed-errors returning the instance to the pool cannot change the reading already in hand
 	defer func() { _ = instance.Close() }()
@@ -181,7 +188,7 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 		// xref, a password. One sentinel for all of them: the caller shows a rep
 		// "this could not be opened", and which internal reason it was is not
 		// something they can act on.
-		return "", fmt.Errorf("%w: %w", ErrUnreadable, err)
+		return "", false, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 	//craft:ignore swallowed-errors the document's own bytes are already read; a close failure cannot change them
 	defer func() {
@@ -190,7 +197,7 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 
 	count, err := instance.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: doc.Document})
 	if err != nil {
-		return "", fmt.Errorf("%w: %w", ErrUnreadable, err)
+		return "", false, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
 
 	var out strings.Builder
@@ -202,13 +209,13 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 		// broken file — the job runtime classifies a timeout as retryable and a
 		// malformed document as not.
 		if err := ctx.Err(); err != nil {
-			return "", fmt.Errorf("%w: the reading did not finish in time: %w", ErrUnreadable, err)
+			return "", false, fmt.Errorf("%w: the reading did not finish in time: %w", ErrUnreadable, err)
 		}
 		text, err := instance.GetPageText(&requests.GetPageText{
 			Page: requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: page}},
 		})
 		if err != nil {
-			return "", fmt.Errorf("%w: %w", ErrUnreadable, err)
+			return "", false, fmt.Errorf("%w: %w", ErrUnreadable, err)
 		}
 		out.WriteString(text.Text)
 		// Stopped as soon as the budget is MET, so a thousand-page contract
@@ -223,8 +230,8 @@ func (r *Reader) readPages(ctx context.Context, raw []byte, maxChars int) (strin
 		// not of this one — measured, rather than guarded against speculatively.
 		held += utf8.RuneCountInString(text.Text)
 		if held > maxChars {
-			break
+			return out.String(), page == count.PageCount-1, nil
 		}
 	}
-	return out.String(), nil
+	return out.String(), true, nil
 }

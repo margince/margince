@@ -4,10 +4,12 @@
 package compose
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
 func TestClassifyKindSeparatesLegalIdentityFromLegalProductsAndPolicies(t *testing.T) {
@@ -205,5 +207,52 @@ func TestLegalIdentityPathKnowsOtherLanguagesNotMarketingPages(t *testing.T) {
 		if legalIdentityPath(url) {
 			t.Errorf("%s is not a legal notice, and treating it as one lets an address come off a marketing page", url)
 		}
+	}
+}
+
+func TestSitemapNudgeReordersOnlyURLsThePathCannotPlace(t *testing.T) {
+	opaque, team := seedURL+"/10428", seedURL+"/team"
+	if candidatePriority(crawlCandidate{url: opaque, sitemapNudge: 5}) <= candidatePriority(crawlCandidate{url: opaque}) ||
+		candidatePriority(crawlCandidate{url: team, sitemapNudge: -5}) != candidatePriority(crawlCandidate{url: team}) {
+		t.Error("a nudge must reorder opaque URLs and leave path-classified ones alone")
+	}
+}
+
+// Each pair is read first-before-second: the path rank decides, a recognized
+// page leads within its rank, and the nudge orders opaque URLs of one rank.
+func TestSitemapNudgeNeverCrossesAPathRank(t *testing.T) {
+	ordered := []struct {
+		name          string
+		first, second string
+		firstNudge    int
+		secondNudge   int
+	}{
+		{"a deep services page leads a nudged opaque one", "/services/a/b/c/d", "/10428", 0, 5},
+		{"a floored products page leads a floored opaque one", "/products/a/b/c/d/e/f", "/p/catalog/1", 0, 7},
+		{"a shallower opaque page leads a deeper one whatever the nudges", "/10428", "/p/1", -7, 7},
+		{"a three-segment opaque page rises with its nudge", "/p/catalog/1", "/p/catalog/2", 5, 0},
+		{"a three-segment opaque page falls with its nudge", "/p/catalog/2", "/p/catalog/3", 0, -5},
+		{"a two-segment opaque page rises with its nudge", "/p/2", "/p/1", 3, 0},
+		{"the lowest nudge still leads boilerplate", "/p/catalog/3", "/blog/post", -99, 0},
+	}
+	for _, tc := range ordered {
+		first := candidatePriority(crawlCandidate{url: seedURL + tc.first, sitemapNudge: tc.firstNudge})
+		second := candidatePriority(crawlCandidate{url: seedURL + tc.second, sitemapNudge: tc.secondNudge})
+		if first <= second {
+			t.Errorf("%s: %s ranks %d, %s ranks %d", tc.name, tc.first, first, tc.second, second)
+		}
+	}
+}
+
+func TestCrawlSpendsItsLastPageOnTheSitemapsPrioritizedURL(t *testing.T) {
+	listed, prioritized := seedURL+"/p/1", seedURL+"/p/2"
+	site := &fakeSite{pages: seedOnly(), sitemapEntries: []webread.SitemapEntry{{Loc: listed, Priority: 0.5}, {Loc: prioritized, Priority: 1}}}
+	site.pages[listed] = fakeSitePage{text: readable("Listed first")}
+	site.pages[prioritized] = fakeSitePage{text: readable("Prioritized")}
+	crawler := testSiteCrawler(site)
+	crawler.maxPages = 2
+	crawl, err := crawler.Crawl(context.Background(), seedURL)
+	if err != nil || len(crawl.Pages) != 2 || crawl.Pages[1].URL != prioritized {
+		t.Fatalf("pages = %v, err = %v, want the seed then %s", crawl.Pages, err, prioritized)
 	}
 }

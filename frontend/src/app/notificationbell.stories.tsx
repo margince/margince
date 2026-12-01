@@ -81,10 +81,14 @@ function story(notices: Notice[]) {
 }
 
 const openIt = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+  // state: the centre opens only by a press on the bell
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", { name: /notifications/i }),
   );
+  await within(document.body).findByRole("heading", {
+    name: englishCopy["notifications.centre"],
+  });
 };
 
 const meta: Meta<typeof NotificationBell> = {
@@ -188,6 +192,7 @@ export const NothingEverRaisedPhone: Story = {
   tags: ["uat-phone"],
   render: story([]),
   play: async (context) => {
+    // browser: layout, the empty sentence stands on the heading's inset with no box
     await openIt(context);
     const body = within(document.body);
     const empty = await body.findByText(/Nothing has come in yet/);

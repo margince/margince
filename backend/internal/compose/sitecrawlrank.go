@@ -62,23 +62,33 @@ func pathDepth(rawURL string) int {
 	return depth
 }
 
+// sitemapNudgeSpan bounds a sitemap nudge, and rankStride spaces the path ranks
+// far enough apart that no nudge reaches from one rank into the next.
+const (
+	sitemapNudgeSpan = 8
+	rankStride       = 2 * sitemapNudgeSpan
+)
+
 func candidatePriority(cand crawlCandidate) int {
 	if cand.probe {
-		return priProbe
+		return priProbe * rankStride
 	}
 	if boilerplatePath(cand.url) {
-		return priBoilerplate
+		return priBoilerplate * rankStride
 	}
-	pri, ok := kindPriority[classifyKind(cand.url)]
-	if !ok {
+	pri, classified := kindPriority[classifyKind(cand.url)]
+	if !classified {
 		pri = priOther
-	}
-	if demoted := pri - (pathDepth(cand.url)-1)*depthDemotion; demoted > priBoilerplate {
-		return demoted
 	}
 	// A deep page still outranks a blog archive: boilerplate is the only
 	// band below everything, and depth alone never demotes into it.
-	return priBoilerplate + 1
+	pri = max(pri-(pathDepth(cand.url)-1)*depthDemotion, priBoilerplate+1)
+	// The path rank decides first, and within one rank a recognized page leads;
+	// the nudge only orders the opaque URLs that share a rank.
+	if classified {
+		return pri*rankStride + sitemapNudgeSpan
+	}
+	return pri*rankStride + min(max(cand.sitemapNudge, 1-sitemapNudgeSpan), sitemapNudgeSpan-1)
 }
 
 // legalIdentityPath recognizes pages that can plausibly state the
@@ -227,6 +237,12 @@ func normalizeCandidate(rawURL string) (string, bool) {
 		return "", false
 	}
 	parsed.Fragment = ""
+	// A host-only URL and the same host with "/" name one document. A sitemap
+	// lists the root with the slash and a typed seed leaves it off, so without
+	// this the landing page is read twice.
+	if parsed.Path == "" {
+		parsed.Path = "/"
+	}
 	if parsed.RawQuery != "" {
 		query := parsed.Query()
 		stripped := false

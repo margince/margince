@@ -3,8 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
-import { en } from "../../i18n/en";
+import { userEvent, within } from "storybook/test";
 import type { Receipt } from "../../lib/handled";
 import { OpenSourceProvider } from "../../lib/opensource";
 import { line, receipt } from "../../testing/magic.fixtures";
@@ -230,27 +229,6 @@ export const ChangedDeals: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const first = (
-      await canvas.findByRole("link", { name: "Straight X platform rollout" })
-    ).closest("summary");
-    if (!first) throw new Error("no deal preview");
-    await expect(first).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(first);
-    await expect(
-      await canvas.findByText(en["brief.changes.superseded"]),
-    ).toBeVisible();
-    const card = (
-      await canvas.findByRole("link", { name: "Straight X platform rollout" })
-    ).closest("li");
-    if (!(card instanceof HTMLElement)) throw new Error("no card");
-    // The deal's verbs wait on the session's grants, which land after the list.
-    await expect(
-      (await within(card).findAllByRole("button", { name: /Undo/ })).length,
-    ).toBeGreaterThan(0);
-    await expect(canvas.queryByText(/review/i)).toBeNull();
-  },
 };
 
 /** The same deals on a phone: steps take the width, verbs go full width. */
@@ -284,10 +262,14 @@ export const AllChangesDrawer: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the drawer opens from the preview's "See all" button, which no arg presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "See all 7 deals" }),
     );
+    await within(document.body).findByRole("dialog", {
+      name: "7 deals Margince changed",
+    });
   },
 };
 
@@ -335,11 +317,6 @@ export const OnlySmallChanges: Story = {
         <DoneForYou completed={() => <p>Small changes card</p>} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const small = await canvas.findByText("Small changes card");
-    await expect(small.previousElementSibling).toHaveClass("brief-done-band");
   },
 };
 

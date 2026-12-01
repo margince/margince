@@ -132,18 +132,8 @@ func lockWaitBoundedStore(t *testing.T, ws ids.UUID) *Store {
 	return NewStore(database.BindTo(pool, ids.From[ids.WorkspaceKind](ws))).WithSenderStamp(noSenderStamp)
 }
 
-// An Art. 17 erasure holds the subject's account lock from its purge until its
-// suppression row commits, so the ensure has to take that same lock before it
-// reads the suppression list. Without it the ensure runs at READ COMMITTED: it
-// probes, sees nothing, and binds a LIVE identity to a brand-new contact while
-// the erasure is destroying the old one — and that rival is not covered by the
-// erasure's own contact-scoped writes, so it survives with the erased human's
-// name and account, reachable by any rep.
-//
-// The state seeded here is the one that makes a rival possible at all: the
-// subject is archived, so their binding is archived too (contacts/contact.go), and
-// uq_contact_channel_identity is partial on archived_at IS NULL — the account is
-// free for a second live binding.
+// An archived binding permits a rival while erasure is still in flight.
+// The shared subject lock must protect the probe through suppression commit.
 func TestEnsureRefusesToCreateARivalDuringErasure(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.asChannelConnector()

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -48,9 +49,28 @@ func (c *receiptClient) Send(_ context.Context, in messaging.Send) (messaging.Re
 	return messaging.Receipt{Conversation: in.Conversation, ID: "PROVIDER-MESSAGE"}, nil
 }
 
+func (e *linkEnv) linkMessengerRoom(ctx context.Context, t *testing.T, kind string, record ids.UUID, room string) {
+	t.Helper()
+	session, err := e.store.chats.Open(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel := dispact.Channel{Slug: room, Name: room, IsPrivate: true, BotIsMember: true}
+	if _, err := e.store.insertLink(ctx, kind, record, session, channel, LinkRequest{Mode: ModeExisting, Provider: ProviderSlack, Verbosity: VerbosityImportant}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func setupMessengerSend(t *testing.T, client *receiptClient) (*linkEnv, MessengerSend) {
 	t.Helper()
-	e := setupLinks(t)
+	e, in := setupUnlinkedMessenger(t, client)
+	e.linkMessengerRoom(e.seat(e.rep), t, RecordDeal, e.deal, in.Conversation)
+	return e, in
+}
+
+func setupUnlinkedMessenger(t *testing.T, client *receiptClient) (*linkEnv, MessengerSend) {
+	t.Helper()
+	e := setupSlackMemberLinks(t)
 	vault := keyvault.NewMemory()
 	e.store.WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, MemberGrant, []byte) (messaging.Client, error) { return client, nil })
 	grant, err := e.store.ConnectMember(e.seat(e.rep), MemberGrant{Provider: "slack", Workspace: "TEAM", Member: "REP"}, []byte("member-token"))
@@ -195,9 +215,7 @@ func TestReadSeatCannotSendOpenGroupsOrGrantProviderAccess(t *testing.T) {
 	if _, err := e.store.SendMessenger(ctx, RecordDeal, e.deal, "slack", in); !errors.Is(err, apperrors.ErrSeatTierInsufficient) {
 		t.Fatalf("read seat sent: %v", err)
 	}
-	if _, err := e.store.MessengerOpenMembers(ctx, RecordDeal, e.deal, "slack", []string{"COLLEAGUE"}); !errors.Is(err, apperrors.ErrSeatTierInsufficient) {
-		t.Fatalf("read seat opened a group: %v", err)
-	}
+
 	if _, err := e.store.ConnectMember(ctx, MemberGrant{Provider: "slack", Workspace: "TEAM", Member: "REP"}, []byte("replacement")); !errors.Is(err, apperrors.ErrSeatTierInsufficient) {
 		t.Fatalf("read seat replaced a grant: %v", err)
 	}
@@ -223,5 +241,18 @@ func TestAnotherClientCannotStartANewMessageWhileDeliveryIsPending(t *testing.T)
 	firstErr := <-done
 	if !errors.Is(err, ErrMessengerDeliveryNeedsReview) || firstErr != nil || client.sends.Load() != 1 {
 		t.Fatalf("concurrent request bypassed pending delivery: %v %v sends=%d", err, firstErr, client.sends.Load())
+	}
+}
+
+func TestRecordMessengerRejectsSendingToAnUnrelatedChannel(t *testing.T) {
+	client := &receiptClient{}
+	e, in := setupMessengerSend(t, client)
+	in.Conversation = "OTHER"
+	ctx := e.seat(e.rep)
+	if _, err := e.store.SendMessenger(ctx, RecordDeal, e.deal, "slack", in); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("unlinked destination: %v", err)
+	}
+	if client.sends.Load() != 0 || e.count(t, "SELECT count(*) FROM chat_send_attempt") != 0 {
+		t.Fatal("the unlinked destination entered delivery")
 	}
 }

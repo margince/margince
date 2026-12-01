@@ -127,6 +127,7 @@ export const RowAction: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the Files dialog opens only from the row's own button.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: en["files.title"],

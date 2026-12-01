@@ -94,8 +94,8 @@ func (r *ProviderRecovery) eachWorkspace(
 		return ParkedWork{}, err
 	}
 	var total ParkedWork
-	err := runPerWorkspace(ctx, r.pool, func(ctx context.Context, ws ids.UUID) error {
-		wsCtx := principal.SystemActing(principal.WithWorkspaceID(ctx, ws), "system:provider_recovery")
+	err := runInstallationPass(ctx, r.pool, func(ctx context.Context, ws ids.UUID) error {
+		wsCtx := principal.SystemActing(ctx, "system:provider_recovery")
 		got, err := stage(wsCtx)
 		total.Counterparties += got.Counterparties
 		total.Enrichments += got.Enrichments

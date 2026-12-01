@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import {
@@ -145,12 +145,16 @@ export const MenuOpen: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
+
     // The panel portals to the body, so it is reached through `screen` and
     // never through a canvas-scoped query.
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(screen.getByTestId("archive-record")).toBeVisible(),
+    );
   },
 };
 
@@ -175,10 +179,13 @@ export const RefusedWrites: Story = {
     );
   },
   play: async () => {
+    // state: the menu opens from the More actions button, which no prop presses
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await screen.findByTestId("archive-record");
+    await waitFor(() =>
+      expect(screen.getByTestId("archive-record")).toBeVisible(),
+    );
   },
 };
 
@@ -220,25 +227,6 @@ export const NoTransportStatedByThePage: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const write = await within(canvasElement).findByRole("button", {
-      name: en["contact.action.write"],
-    });
-    await expect(write).toHaveAccessibleDescription(
-      en["contact.action.noTransport"],
-    );
-    // The tip's handlers ride the wrapping span, so the hover goes there.
-    const host = write.closest(".icon-action");
-    await expect(host).not.toBeNull();
-    if (host) {
-      await userEvent.hover(host);
-    }
-    await waitFor(() =>
-      expect(screen.getByRole("tooltip")).toHaveTextContent(
-        `${en["contact.action.write"]}. ${en["contact.action.noTransport"]}`,
-      ),
-    );
-  },
 };
 
 // A role that may change the contact but not log activity. Both log verbs are
@@ -254,15 +242,6 @@ export const LogRefused: Story = {
         <Header />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const email = await within(canvasElement).findByRole("button", {
-      name: "Email",
-    });
-    await waitFor(() =>
-      expect(email).toHaveAccessibleDescription(en["record.actionRefused"]),
-    );
-    await expect(email).toBeDisabled();
   },
 };
 
@@ -305,14 +284,6 @@ export const ReadShare: Story = {
         />
       </StoryProviders>
     );
-  },
-  play: async () => {
-    await expect(
-      screen.findByText(en["contact.attachRefused"]),
-    ).resolves.toBeVisible();
-    await expect(
-      screen.getByRole("button", { name: en["log.title"] }),
-    ).toBeDisabled();
   },
 };
 

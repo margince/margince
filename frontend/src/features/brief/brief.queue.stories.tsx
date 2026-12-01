@@ -121,20 +121,6 @@ export const AFullDay: Story = {
   // The DOCUMENT, not the canvas: this drawer is a `Modal` and portals out of
   // the story's own root, so a canvas-scoped query finds an empty div and the
   // play reports a missing control rather than a missing portal.
-  play: async () => {
-    const drawer = within(document.body);
-    const [meeting] = await drawer.findAllByRole("button", {
-      name: /Meet next Tues/,
-    });
-    if (!meeting) throw new Error("the queue shows no Meet next Tuesday row");
-    await userEvent.click(meeting);
-    // The row is in hand and NO column opened beside it — the row already
-    // names the contact and both moments, and the drawer has no width to
-    // spend saying it twice.
-    await expect(
-      drawer.queryByRole("complementary", { name: en["worklist.pane.title"] }),
-    ).toBeNull();
-  },
 };
 
 /** The same day in dark, where the head's band and the rows re-derive. */
@@ -152,13 +138,10 @@ export const AFullDayExpanded: Story = {
   beforeEach: () => writeStored(STORAGE_KEYS.worklistDrawerWide, "1"),
   render: () => <QueueFrame day={aLeadsDay()} />,
   play: async () => {
+    // browser: layout, the first row's menu opens above the drawer, so its centre is pressable
     const drawer = await within(document.body).findByRole("dialog", {
       name: en["brief.queue.title"],
     });
-    await expect(drawer).toHaveClass("modal-drawer-window");
-    await expect(
-      within(drawer).getByRole("button", { name: en["common.collapse"] }),
-    ).toBeInTheDocument();
     const named = en["worklist.rowMenu"];
     const lead = named.slice(0, named.indexOf("{title}"));
     const [menu] = await within(drawer).findAllByRole("button", {

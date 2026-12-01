@@ -131,6 +131,30 @@ describe("HealthChecks", () => {
     expect(within(passing).getAllByRole("listitem")).toHaveLength(5);
   });
 
+  it("lists an information check under its own heading, never under Passing", () => {
+    render(
+      <LocaleProvider initial="en">
+        <HealthChecks
+          groups={healthGroups(
+            informationReport.sources,
+            informationReport.findings,
+          )}
+        />
+      </LocaleProvider>,
+    );
+    const information = screen.getByRole("list", {
+      name: englishCopy["health.group.information"],
+    });
+    expect(
+      within(information).getByText(englishCopy["health.source.unplaced"]),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole("list", { name: "Passing" })).queryByText(
+        englishCopy["health.source.unplaced"],
+      ),
+    ).toBeNull();
+  });
+
   it("keeps a failed read red even for an information check", () => {
     render(
       <LocaleProvider initial="en">

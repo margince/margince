@@ -42,11 +42,11 @@ func TestRescheduleReleasesAHeldMessageOnlyForWhoMaySendIt(t *testing.T) {
 	writeOnly.Scopes = principal.NewScopeSet(principal.ScopeWrite)
 	later := SendSchedule{At: draftClock.Add(48 * time.Hour), TZ: "Europe/Berlin"}
 
-	_, err = store.RescheduleScheduledSend(principal.WithActor(human, writeOnly), id, later, held.Version, &recordingTimer{})
+	_, err = store.RescheduleScheduledSend(principal.WithActor(human, writeOnly), id, later, held.Version, &recordingTimer{}, stubConsentGate{}, &recordingStager{})
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("write-only agent reschedule = %v, want ErrPermissionDenied", err)
 	}
-	moved, err := store.RescheduleScheduledSend(human, id, later, held.Version, &recordingTimer{})
+	moved, err := store.RescheduleScheduledSend(human, id, later, held.Version, &recordingTimer{}, stubConsentGate{}, &recordingStager{})
 	if err != nil || moved.Status != ScheduledStatusScheduled {
 		t.Fatalf("the rep's reschedule = %+v, %v; want it scheduled again", moved, err)
 	}

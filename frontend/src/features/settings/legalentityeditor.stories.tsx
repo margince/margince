@@ -107,6 +107,7 @@ const WORDMARK =
 export const FurtherEntityLogoMenu: Story = {
   render: editor({ ...VIENNA, logo_url: WORDMARK }),
   play: async ({ canvasElement }) => {
+    // state: the logo menu opens on a press of Edit logo; no arg opens it.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Edit logo" }),
@@ -138,6 +139,7 @@ export const ArchiveRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a press of Archive; no arg reaches it.
     const dialog = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
     );

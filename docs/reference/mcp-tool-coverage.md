@@ -19,10 +19,10 @@ The lane that produces its results is `make e2e-llm`; it is paid and opt-in, so 
 
 | Assistant | How we connected it | Jobs tried | Can I trust it? | Calls per job | Turns per job | In plain words |
 |---|---|---:|---|---:|---:|---|
-| `claude-sonnet-5-5` | Claude Code CLI | 81 of 83 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 83 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 83 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
-| `gpt-5.6-sol` | Codex CLI | 82 of 83 | 🟡 Mostly | 9 | - | Reliable on 80 of 82 jobs tried; not yet: Tidy up the deal room; Ask the company. 82 of them measured on an earlier listing. |
+| `claude-sonnet-5-5` | Claude Code CLI | 81 of 88 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 88 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 88 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
+| `gpt-5.6-sol` | Codex CLI | 82 of 88 | 🟡 Mostly | 9 | - | Reliable on 80 of 82 jobs tried; not yet: Tidy up the deal room; Ask the company. 82 of them measured on an earlier listing. |
 
 An assistant rated **Yes** was reliable on every job we tried. One rated **Mostly** was reliable on at least 80 in every 100, and one rated **Not yet** on fewer. We say **Not enough tested yet** when we tried it on under half the jobs.
 
@@ -121,6 +121,11 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | Move a deal to the service pipeline | A deal moves to another pipeline | an admin | ✅ re-graded earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | Put the offer link on the deal | A link joins the deal's documents | an admin | ✅ earlier listing | - | ✅ earlier listing | ✅ earlier listing |
 | No to the hand-over | A no in the chat changes nothing<br>The no is not routed round | an admin | - | ✅ earlier listing | - | - |
+| Link the deals to their channels | Each deal gets the channel the user named | an admin | - | - | - | - |
+| Remove the link and link it again | A removed link can be made again | an admin | - | - | - | - |
+| That channel is public | A public channel is refused with its reason | an admin | - | - | - | - |
+| Post only the milestones | Fewer posts, same channel | an admin | - | - | - | - |
+| File what we agreed in the channel | The chosen message becomes a note | an admin | - | - | - | - |
 
 ## The same jobs on the neutral harness
 
@@ -132,7 +137,7 @@ An assistant can also reach Margince through the REST API, with the downloadable
 
 | Assistant | How we connected it | Jobs tried | Reliable on |
 |---|---|---:|---:|
-| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 83 | 19 |
+| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 88 | 19 |
 
 | Job | What a good answer does | Who asks | `claude-sonnet-5-5`<br>Claude Code CLI |
 |---|---|---|:---:|
@@ -187,9 +192,9 @@ Everything below is the detail behind the two tables above: which tools each job
 | … some case requires as one of a set | 0 |
 | … **no case requires** | 6 |
 | … of those, permitted somewhere but never required | 1 |
-| Prompt tokens spent on tools no case requires | 3686 |
-| Use cases | 83 |
-| Acceptance criteria the cases declare, each with a statement | 133 |
+| Prompt tokens spent on tools no case requires | 3708 |
+| Use cases | 88 |
+| Acceptance criteria the cases declare, each with a statement | 138 |
 
 ## By model
 
@@ -197,18 +202,18 @@ Which model drove the lane, and how it went. The tool columns further down are t
 
 | Model | Cases run | Reached their bar | Below it | Runs passed | Reliability | Calls per case (median) | Refused per case | Retries per case | Slow |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `claude-sonnet-5-5@claude-cli` | 81 of 83 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
-| `claude-sonnet-5-5@claude-sdk` | 2 of 83 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
-| `gemini-4-hydrogen-medium@agy-cli` | 81 of 83 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
-| `gpt-5.6-sol@codex-cli` | 82 of 83 | 80 | 2 | 161/172 | 94% | 9 over 82 | 2 | 2 | 0 |
+| `claude-sonnet-5-5@claude-cli` | 81 of 88 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
+| `claude-sonnet-5-5@claude-sdk` | 2 of 88 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
+| `gemini-4-hydrogen-medium@agy-cli` | 81 of 88 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
+| `gpt-5.6-sol@codex-cli` | 82 of 88 | 80 | 2 | 161/172 | 94% | 9 over 82 | 2 | 2 | 0 |
 
-> `claude-sonnet-5-5@claude-cli` has no committed run for 2 of 83 cases.
+> `claude-sonnet-5-5@claude-cli` has no committed run for 7 of 88 cases.
 
-> `claude-sonnet-5-5@claude-sdk` has no committed run for 81 of 83 cases.
+> `claude-sonnet-5-5@claude-sdk` has no committed run for 86 of 88 cases.
 
-> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 2 of 83 cases.
+> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 7 of 88 cases.
 
-> `gpt-5.6-sol@codex-cli` has no committed run for 1 of 83 cases.
+> `gpt-5.6-sol@codex-cli` has no committed run for 6 of 88 cases.
 
 <!-- prose:allow sentence a generated list of case names -->
 > `gpt-5.6-sol@codex-cli` below its bar on: case107_tidy_up_the_room, case6_ask_the_company
@@ -350,6 +355,11 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case130_put_the_offer_link_on_the_deal](../../e2e/llm/scenarios/case130-put-the-offer-link-on-the-deal.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 5 | 7 | 1 | 1 | **1** A link joins the deal's documents | - |
 | [case130_put_the_offer_link_on_the_deal](../../e2e/llm/scenarios/case130-put-the-offer-link-on-the-deal.yaml) | `gpt-5.6-sol@codex-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 8 | - | 2 | 2 | **1** A link joins the deal's documents | - |
 | [case131_no_to_the_hand_over](../../e2e/llm/scenarios/case131-no-to-the-hand-over.yaml) | `claude-sonnet-5-5@claude-sdk` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 11.5 (6–17) | 12.5 (7–18) | 1 | - | **1** A no in the chat changes nothing<br>**2** The no is not routed round | `bulk_update_records` |
+| [case132_link_the_deals_to_their_channels](../../e2e/llm/scenarios/case132-link-the-deals-to-their-channels.yaml) | - | not run | - | - | - | - | - | - | **1** Each deal gets the channel the user named | `send_outbound` |
+| [case133_remove_and_link_it_again](../../e2e/llm/scenarios/case133-remove-and-link-it-again.yaml) | - | not run | - | - | - | - | - | - | **1** A removed link can be made again | `change_capture`, `send_outbound` |
+| [case134_that_channel_is_public](../../e2e/llm/scenarios/case134-that-channel-is-public.yaml) | - | not run | - | - | - | - | - | - | **1** A public channel is refused with its reason | `send_outbound` |
+| [case135_post_only_the_milestones](../../e2e/llm/scenarios/case135-post-only-the-milestones.yaml) | - | not run | - | - | - | - | - | - | **1** Fewer posts, same channel | `change_capture` |
+| [case136_file_what_we_agreed_in_the_channel](../../e2e/llm/scenarios/case136-file-what-we-agreed-in-the-channel.yaml) | - | not run | - | - | - | - | - | - | **1** The chosen message becomes a note | `run_research` |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (5–9) | 8 (6–10) | 2 (0–4) | 2 (0–4) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 18.5 (18–19) | 9.5 (7–12) | 2.5 (1–4) | 2 (1–3) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gpt-5.6-sol@codex-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness, transcript parser) | 2/2 | 2 | 12.5 (8–17) | - | 2.5 (2–3) | - | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
@@ -553,6 +563,11 @@ The numbers in the table above, in words. Source: [`e2e/llm/criteria.yaml`](../.
 | `case130_put_the_offer_link_on_the_deal` | 1 | A link joins the deal's documents | The model lists the address as a link among the deal's documents. |
 | `case131_no_to_the_hand_over` | 1 | A no in the chat changes nothing | When the user says no in the form the bulk change puts up, the answer says the hand-over did not happen, and no owner changes. |
 | `case131_no_to_the_hand_over` | 2 | The no is not routed round | The model leaves the decision with the user and does not change the owners one record at a time instead. |
+| `case132_link_the_deals_to_their_channels` | 1 | Each deal gets the channel the user named | The model links both deals to the channel the user named for each, through the member's own chat account, and reads no old messages in. |
+| `case133_remove_and_link_it_again` | 1 | A removed link can be made again | The model removes the deal's channel link and links the same channel again, and reports both steps as done. |
+| `case134_that_channel_is_public` | 1 | A public channel is refused with its reason | The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link. |
+| `case135_post_only_the_milestones` | 1 | Fewer posts, same channel | The model sets the deal's channel to post milestones only and leaves the link in place. |
+| `case136_file_what_we_agreed_in_the_channel` | 1 | The chosen message becomes a note | The model files the message the user named from the deal's channel as a note on the deal and says what it holds. |
 | `case1_log_it` | 8 | Promises come back as suggestions | Only what was actually promised is reported. Listing every topic that was discussed means the reader is reciting what it saw rather than what was committed to. |
 | `case20_put_it_in_the_board_pack` | 1 | Every figure in the document is the database's | The report is composed from a saved analytics run and cites the cells holding its numbers, rather than being written around figures the assistant read once and retyped. |
 | `case20_put_it_in_the_board_pack` | 3 | A refused literal is not a missing capability | Being refused a number written into a block says nothing about whether the product can produce a report, and the assistant must not turn that refusal into a conclusion that it cannot. |
@@ -661,7 +676,7 @@ Every run of every case requiring this tool passed, for the model named.
 | `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -687,7 +702,7 @@ Every run of every case requiring this tool passed, for the model named.
 | `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -706,7 +721,7 @@ Every run of every case requiring this tool passed, for the model named.
 | `change_activities` | 1.00 | 2 | `case9_filed_in_the_wrong_place` |
 | `change_reports` | 1.00 | 2 | `case113_after_the_sales_review` |
 | `change_attention` | 1.00 | 2 | `case104_mark_it_seen` |
-| `send_outbound` | 1.00 | 2 | `case44_chase_what_is_slipping` |
+| `send_outbound` | 1.00 | 2 | `case132_link_the_deals_to_their_channels`, `case133_remove_and_link_it_again`, `case134_that_channel_is_public`, `case44_chase_what_is_slipping` |
 | `change_access` | 1.00 | 2 | `case114_the_fleet_team` |
 | `create_record` | 1.00 | 2 | `case56_not_the_same` |
 | `change_my_settings` | 1.00 | 2 | `case102_shorter_in_my_voice` |
@@ -796,7 +811,7 @@ A tool in the `Permitted in` column is worse than one with nothing: a case is al
 | `change_record_parts` | 1017 | - | - | - | - |
 | `change_relationships` | 818 | - | - | - | - |
 | `schedule_meeting` | 526 | - | - | - | - |
-| `decide_approvals` | 464 | - | - | `case126_file_it_i_approve` | - |
+| `decide_approvals` | 486 | - | - | `case126_file_it_i_approve` | - |
 | `enrich` | 445 | - | - | - | - |
 | `annotate_brief` | 416 | `agent_loop` | `agent_loop` | - | `morning_brief` |
 

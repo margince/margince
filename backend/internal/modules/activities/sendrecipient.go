@@ -11,9 +11,10 @@ package activities
 import (
 	"context"
 	"strconv"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 )
 
 // RecipientDirectory answers whether an address belongs to a contact or lead
@@ -66,9 +67,27 @@ func (s *Store) fileTypedRecipients(ctx context.Context, origin SendOrigin, reci
 		return nil
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		_, err := s.recipientFiler.FileTypedRecipientsTx(ctx, tx, recipients)
-		return err
+		return s.fileTypedRecipientsTx(ctx, tx, origin, recipients)
 	})
+}
+
+// fileTypedRecipientsTx files the new addresses on the caller's transaction,
+// so a message that is then refused leaves no contact behind.
+func (s *Store) fileTypedRecipientsTx(ctx context.Context, tx pgx.Tx, origin SendOrigin, recipients []string) error {
+	if origin.isReply() || s.recipientFiler == nil {
+		return nil
+	}
+	_, err := s.recipientFiler.FileTypedRecipientsTx(ctx, tx, recipients)
+	return err
+}
+
+// withoutFiling is the store with its typed-address filing off. A schedule or
+// replacement is prepared on it, and files the addresses in the transaction
+// that accepts the message, so a refusal leaves no contact.
+func (s *Store) withoutFiling() *Store {
+	clone := *s
+	clone.recipientFiler = nil
+	return &clone
 }
 
 // UnresolvedRecipientError refuses an account-started send that names an
@@ -134,7 +153,7 @@ func (s *Store) resolveRecipients(ctx context.Context, tx pgx.Tx, origin SendOri
 	var first string
 	unresolved := 0
 	for _, addr := range recipients {
-		if normalized := strings.ToLower(strings.TrimSpace(addr)); !visible[normalized] {
+		if normalized := correspondence.Fold(addr); !visible[normalized] {
 			if first == "" {
 				first = addr
 			}

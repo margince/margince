@@ -180,6 +180,11 @@ describe("ContactsScreen (B-EP09.10a)", () => {
       }),
     );
 
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["contactLink.emailCopied"],
+      }),
+    ).toBeTruthy();
     expect(clipboard.written).toEqual(["anna.weber@brandt.example"]);
     expect(writeTo).not.toHaveBeenCalled();
     expect(window.location.hash).toBe(listed);

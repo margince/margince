@@ -4,9 +4,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { AccountMenu } from "../../app/account";
-import { pickOption } from "../../design-system/select-testing";
-import { LOCALES, localeNameKey, translate } from "../../i18n";
+import { translate } from "../../i18n";
 import { SETTINGS_PAGES, type SettingsPageId } from "../../lib/settingscatalog";
 import { settingsHref } from "../../lib/settingsrouting";
 import { allowance } from "../../testing/ai-admin.testkit";
@@ -16,6 +14,8 @@ import {
   IDLE_JOB_HEALTH,
   jsonResponse,
   keyedEnvelope,
+  pressProfileSave,
+  profileSave,
   render,
   renderSettings,
   settingsBackend,
@@ -28,14 +28,11 @@ import { healthReport } from "./systemhealth.fixtures";
 import "./systemhealthdiagnostics";
 import { en } from "../../i18n/en";
 
-// What a principal is SERVED once an entry opens: the identity and locale
-// surfaces on Account, the rows that read as WITHHELD rather than absent, and
-// the merged entries carrying the surfaces their parts brought with them.
-//
-// The rest of this screen's coverage sits beside it, one subject per file —
-// `settings-nav` (which entries a principal is offered at all),
-// `settings-agents`, `settings-integrations`, `settings-pipelines`,
-// `settings-maintenance` and `settings-audit`. The shared fixtures are in
+// What a principal is served once an entry opens: identity on Account, rows
+// that read as withheld rather than absent, and the merged entries.
+// Each other subject has a file of its own beside this one, such as
+// `settings.account` (appearance and language) and `settings-nav` (which
+// entries a principal is offered). The shared fixtures are in
 // `settings.testkit.tsx`.
 
 // The settings identity + passport surfaces through the RBAC primitives:
@@ -45,21 +42,6 @@ import { en } from "../../i18n/en";
 // the field as if none existed.
 
 type MeResponse = components["schemas"]["MeResponse"];
-
-// The page's save bar Save, which exists only while a name differs from what
-// was saved.
-function profileSave(): HTMLElement | null {
-  const bar = screen.queryByRole("region", {
-    name: en["saveBar.unsaved"],
-  });
-  return bar && within(bar).queryByRole("button", { name: "Save" });
-}
-
-function pressProfileSave(): HTMLElement {
-  const save = profileSave();
-  if (save === null) throw new Error("the page offers no Save");
-  return save;
-}
 
 beforeEach(() => {
   globalThis.localStorage.setItem("margince.workspaceSlug", "acme");
@@ -116,55 +98,6 @@ describe("SettingsScreen RBAC surfaces", () => {
     expect(screen.getByText("field_marketing")).toBeTruthy();
     // the seeded key never leaks raw once a label exists
     expect(screen.queryByText("admin")).toBeNull();
-  });
-
-  // Appearance is chosen from Settings AND from the account menu. The menu keeps
-  // its shortcut — it is the setting a reader changes most often and from
-  // wherever they are standing — and this is where somebody who came looking for
-  // it in Settings finds it.
-  it("offers the appearance choice on the Account tab", async () => {
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    expect(screen.getByRole("combobox", { name: "Language" })).toBeTruthy();
-    // A segmented choice, so every option is on screen without opening it.
-    expect(
-      within(screen.getByRole("group", { name: "Appearance" }))
-        .getAllByRole("button")
-        .map((option) => option.textContent),
-    ).toEqual(["Light", "Dark", "System"]);
-  });
-
-  // ONE state, two faces, and BOTH of them are on screen for this.
-  //
-  // Asserting localStorage alone would pass for a row that writes the key and
-  // never notifies anybody — the menu would sit there stale, which is the exact
-  // failure "one state" is supposed to rule out. So the real account menu is
-  // mounted beside the settings screen, and the assertion is that it followed.
-  it("shares the clicked theme with the account menu, with no Save", async () => {
-    const user = userEvent.setup();
-    render(
-      <>
-        <SettingsScreen route={settingsHref("account")} />
-        <AccountMenu />
-      </>,
-    );
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    await user.click(
-      within(screen.getByRole("group", { name: "Appearance" })).getByRole(
-        "button",
-        { name: "Dark" },
-      ),
-    );
-    expect(profileSave()).toBeNull();
-
-    // The menu's own radio, read through the menu rather than through the store
-    // underneath it. `setThemeChoice` publishes to `useSyncExternalStore`
-    // subscribers, and this is one of them.
-    await user.click(screen.getByRole("button", { name: /account$/i }));
-    await user.click(await screen.findByRole("menuitem", { name: "Theme" }));
-    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
   });
 
   // One card per job: who colleagues see, how you sign in, the language that
@@ -485,53 +418,8 @@ describe("SettingsScreen RBAC surfaces", () => {
     expect(sent[0]).toEqual({ greeting_name: null });
   });
 
-  it("switches the language from the Account tab once the page is saved", async () => {
-    const user = userEvent.setup();
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-
-    await pickOption(
-      user,
-      screen.getByRole("combobox", { name: "Language" }),
-      "Deutsch",
-    );
-    // A pick is a draft: the page stays in its language until Save.
-    expect(screen.getByRole("heading", { name: "Sign-in" })).toBeTruthy();
-    await user.click(pressProfileSave());
-    // The choice reaches the chrome around the control, not just the control's
-    // own face — which is the whole point of changing a language here.
-    expect(
-      await screen.findByRole("combobox", { name: "Sprache" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Anmeldung" })).toBeTruthy();
-  });
-
-  // WCAG 2.2 AA 3.1.2. This is the one picker in the product where every option
-  // is deliberately in a language other than the page's, so a screen reader has
-  // to be told which. Derived from LOCALES rather than listed, the way the login
-  // footer's own coverage is: a hardcoded pair keeps passing after a fourth
-  // language is added without one.
-  it("declares each language name's own language, on the options and on the face", async () => {
-    const user = userEvent.setup();
-    render(<SettingsScreen route={settingsHref("account")} />);
-    await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
-    const trigger = screen.getByRole("combobox", { name: "Language" });
-
-    expect(trigger.querySelector(".select-face")?.getAttribute("lang")).toBe(
-      "en",
-    );
-    await user.click(trigger);
-
-    for (const locale of LOCALES) {
-      const name = translate("en", localeNameKey(locale));
-      const option = screen.getByRole("option", { name });
-      expect(
-        option.querySelector(".select-option-label")?.getAttribute("lang"),
-      ).toBe(locale);
-    }
-  });
-
   it("never re-discloses a passport's token on the Agents tab", async () => {
+    await SETTINGS_PAGE_VIEWS.agents.drawn({ tab: "" });
     render(<SettingsScreen route={settingsHref("agents")} />);
     await waitFor(() => expect(screen.getByText("Scout")).toBeTruthy());
     expect(screen.queryByText(/mgp_/)).toBeNull();
@@ -774,6 +662,7 @@ describe("SettingsScreen restructured pages", () => {
         },
       }),
     );
+    await SETTINGS_PAGE_VIEWS.privacy.drawn({ tab: "" });
     renderSettings("privacy");
     await waitFor(() =>
       expect(

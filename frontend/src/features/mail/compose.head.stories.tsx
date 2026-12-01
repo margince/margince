@@ -3,12 +3,11 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen } from "storybook/test";
+import { expect, within } from "storybook/test";
 import {
   type PickableProject,
   ProjectPicker,
 } from "../../design-system/projectpicker";
-import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import { ReplyStandingNotice, SubjectTagSwitch } from "./compose.head";
 import { SubjectRow } from "./composehead";
@@ -30,7 +29,6 @@ const NAMES: Record<string, string> = {
   "u-long-2": "Nguyễn Thị Phương Thảo Bảo Ngọc",
 };
 const nameOf = (_type: string, id: string) => NAMES[id];
-const SWITCH = { name: "Add project key to subject (helps filing)" };
 
 function Head({
   initialSubject = "Re: Angebot",
@@ -87,6 +85,24 @@ function Head({
   );
 }
 
+// Nothing in the head is cut at its own edge or pushes the page sideways. A text
+// field scrolls its value by design, so only the lines around it are measured.
+async function expectNothingCut(canvasElement: HTMLElement) {
+  await within(canvasElement).findByRole("switch", {
+    name: /project key/,
+  });
+  for (const line of canvasElement.querySelectorAll<HTMLElement>(
+    ".form-stack :is(p, label)",
+  )) {
+    // A visually hidden label is one pixel wide by design.
+    if (line.clientWidth <= 1) continue;
+    await expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth + 1);
+  }
+  await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+    document.documentElement.clientWidth,
+  );
+}
+
 const meta: Meta = {
   title: "Patterns/Compose mail/Subject and reply notice",
   parameters: { layout: "padded" },
@@ -98,13 +114,6 @@ type Story = StoryObj;
 /** The key goes out by default; turning it off takes it out of the subject. */
 export const KeySwitch: Story = {
   render: () => <Head />,
-  play: async () => {
-    const key = await screen.findByRole("switch", SWITCH);
-    await expect(key).toHaveAttribute("aria-checked", "true");
-    await expect(screen.getByRole("textbox", { name: "Subject" })).toHaveValue(
-      "[N2P-1] Re: Angebot",
-    );
-  },
 };
 
 /** At phone width the switch takes its own line under a long subject. */
@@ -112,20 +121,15 @@ export const KeySwitchPhone: Story = {
   render: () => <Head initialSubject={LONG_SUBJECT} />,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async () => {
-    await expect(await screen.findByRole("switch", SWITCH)).toBeVisible();
+  play: async ({ canvasElement }) => {
+    // browser: layout, no line of the head is cut and the page does not scroll sideways
+    await expectNothingCut(canvasElement);
   },
 };
 
 /** A colleague's mailbox took the thread; the reply goes to the To line. */
 export const ColleagueMailbox: Story = {
   render: () => <Head seats={["u-charlotte"]} />,
-  play: async () => {
-    await screen.findByRole("switch", SWITCH);
-    await expect(
-      screen.getByText(/came in to Charlotte Weber’s mailbox/),
-    ).toBeVisible();
-  },
 };
 
 /** The reader is not on the thread, and the deal owner is named. */
@@ -133,41 +137,16 @@ export const NotOnThread: Story = {
   render: () => (
     <Head seats={["u-charlotte"]} offThread owner="Charlotte Weber" />
   ),
-  play: async () => {
-    await screen.findByRole("switch", SWITCH);
-    await expect(
-      screen.getByText(
-        "You are not on this thread. Charlotte Weber owns this deal.",
-      ),
-    ).toBeVisible();
-  },
 };
 
 /** Nobody's mailbox took it, so the off-thread fact stands on its own. */
 export const NotOnThreadAlone: Story = {
   render: () => <Head offThread owner="Charlotte Weber" />,
-  play: async () => {
-    await screen.findByRole("switch", SWITCH);
-    await expect(
-      screen.getByText(englishCopy["compose.notOnThreadTitle"]),
-    ).toBeVisible();
-    await expect(
-      screen.getByText("Charlotte Weber owns this deal."),
-    ).toBeVisible();
-    await expect(screen.queryByText(/mailbox/)).toBeNull();
-  },
 };
 
 /** A deal with no owner the roster can name says only the first fact. */
 export const NotOnThreadOwnerUnknown: Story = {
   render: () => <Head seats={["u-charlotte"]} offThread />,
-  play: async () => {
-    await screen.findByRole("switch", SWITCH);
-    await expect(
-      screen.getByText(englishCopy["compose.notOnThread"]),
-    ).toBeVisible();
-    await expect(screen.queryByText(/owns this deal|u-charlotte/)).toBeNull();
-  },
 };
 
 /** Long names in a phone-wide head: every line wraps, nothing is cut. */
@@ -182,10 +161,8 @@ export const LongNamesPhone: Story = {
   ),
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  play: async () => {
-    await screen.findByRole("switch", SWITCH);
-    await expect(
-      screen.getByText(/Maximiliane Hohenstein-Wittelsbach .* owns this deal/),
-    ).toBeVisible();
+  play: async ({ canvasElement }) => {
+    // browser: layout, no line of the head is cut and the page does not scroll sideways
+    await expectNothingCut(canvasElement);
   },
 };

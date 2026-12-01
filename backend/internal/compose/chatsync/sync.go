@@ -107,7 +107,6 @@ func (s *Sync) HandleEvent(ctx context.Context, env events.Envelope) error {
 // systemContext runs the consumer as its own system actor in the
 // installation's workspace, traced to the event that caused it.
 func systemContext(ctx context.Context, ws ids.UUID, env events.Envelope) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, ws)
 	ctx = principal.WithCorrelationID(ctx, env.Trace.CorrelationID)
 	ctx = principal.WithCausationEvent(ctx, env.EventID)
 	return principal.WithActor(ctx, chatLinksPrincipal)
@@ -274,13 +273,15 @@ func chatTier(env events.Envelope) (string, map[string]any, bool) {
 
 // The event types and changed fields the tiers and the lines both name.
 const (
-	eventDealUpdated     = "deal.updated"
-	eventDealArchived    = "deal.archived"
-	eventProjectArchived = "project.archived"
-	eventProjectUpdated  = "project.updated"
-	detailFields         = "fields"
-	fieldCurrency        = "currency"
-	fieldName            = "name"
+	eventDealStageChanged    = "deal.stage_changed"
+	eventProjectPhaseChanged = "project.phase_changed"
+	eventDealUpdated         = "deal.updated"
+	eventDealArchived        = "deal.archived"
+	eventProjectArchived     = "project.archived"
+	eventProjectUpdated      = "project.updated"
+	detailFields             = "fields"
+	fieldCurrency            = "currency"
+	fieldName                = "name"
 )
 
 // chatReleasingEvents may leave a deal or project archived. A retention
@@ -289,7 +290,7 @@ var chatReleasingEvents = map[string]bool{"company.archived": true, eventDealArc
 
 // chatMilestones are the steps every level but silent posts.
 var chatMilestones = map[string]string{
-	"deal.stage_changed":      chatlinks.TierMilestone,
+	eventDealStageChanged:     chatlinks.TierMilestone,
 	eventDealArchived:         chatlinks.TierMilestone,
 	"deal.restored":           chatlinks.TierMilestone,
 	"offer.sent":              chatlinks.TierMilestone,
@@ -298,7 +299,7 @@ var chatMilestones = map[string]string{
 	"contract.created":        chatlinks.TierMilestone,
 	"contract.status_changed": chatlinks.TierMilestone,
 	"contract.archived":       chatlinks.TierMilestone,
-	"project.phase_changed":   chatlinks.TierMilestone,
+	eventProjectPhaseChanged:  chatlinks.TierMilestone,
 	"deal.owner_changed":      chatlinks.TierImportant,
 	"offer.created":           chatlinks.TierImportant,
 }
@@ -308,7 +309,6 @@ var chatMilestones = map[string]string{
 var chatIgnoredEvents = map[string]bool{
 	"deal.created":                     true,
 	"deal.merged":                      true,
-	"deal.erased":                      true,
 	"project.created":                  true,
 	"project.health_assessed":          true,
 	"activity.archived":                true,
@@ -336,7 +336,7 @@ func chatDetail(env events.Envelope) map[string]any {
 		return nil
 	}
 	detail := map[string]any{}
-	for _, key := range []string{"to_stage_name", "to_status", "to_phase", "status"} {
+	for _, key := range []string{"from_stage_name", "to_stage_name", "to_status", "from_phase", "to_phase", "status"} {
 		if value, ok := payload[key].(string); ok && value != "" {
 			detail[key] = value
 		}

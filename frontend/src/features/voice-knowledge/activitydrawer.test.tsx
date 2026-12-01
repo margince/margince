@@ -271,6 +271,7 @@ it("labels each guest's answer, and counts the guests a crowd leaves out", async
   expect(line?.textContent).toContain("Ana Declined");
   expect(line?.textContent).toContain("Ben Maybe");
   expect(line?.textContent).toContain("Cleo No answer");
+  expect(line?.textContent).not.toContain("Accepted");
   expect(line?.textContent).toContain("Dan, Eve");
   expect(line?.textContent).toContain("and 50 more guests not listed");
 });
@@ -321,6 +322,72 @@ it("shows a website form's fields under their labels instead of the note's text"
   expect(term("Page")).toBe("javascript:alert(1)");
   expect(screen.queryByRole("link", { name: /javascript/ })).toBeNull();
   expect(screen.queryByText(/Consent: not ticked/)).toBeNull();
+});
+
+it("shows a ticked website form consent as agreed, with its policy and the page as a link", async () => {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /activities/form": () =>
+      jsonResponse({
+        id: "form",
+        kind: "note",
+        subject: "Website form: Website quote request",
+        body: "> Second send, right after Back",
+        occurred_at: "2026-10-28T13:33:00Z",
+        content_state: "available",
+        source_system: "web_form",
+        links: [],
+        web_form: {
+          message: "Second send, right after Back",
+          extra: [],
+          page_url: "https://www.example.com/quote",
+          campaign: [],
+          consent: {
+            ticked: true,
+            wording: "I agree that Brandt Automotive may contact me.",
+            policy_version: "2026-10",
+          },
+        },
+      }),
+  });
+  renderWithQueryClient(
+    <OpenActivityDrawer
+      activityId="form"
+      zone={browserZone()}
+      onClose={() => {}}
+    />,
+  );
+  expect(await screen.findByText("Agreed")).toBeTruthy();
+  expect(screen.getByText("Policy 2026-10")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "www.example.com/quote" }),
+  ).toBeTruthy();
+});
+
+it("names a meeting logged by its day with the date alone, never a clock time", async () => {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /activities/day": () =>
+      jsonResponse({
+        id: "day",
+        kind: "meeting",
+        subject: "Site visit",
+        occurred_at: "2024-10-18T10:00:00Z",
+        occurred_precision: "day",
+        content_state: "available",
+        links: [],
+      }),
+  });
+  renderWithQueryClient(
+    <OpenActivityDrawer
+      activityId="day"
+      zone={browserZone()}
+      onClose={() => {}}
+    />,
+  );
+  const when = (await screen.findByText("When")).parentElement;
+  expect(when?.textContent).toMatch(/18\/10\/2024/);
+  expect(when?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
 it.each([

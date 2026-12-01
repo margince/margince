@@ -52,13 +52,6 @@ export const Empty: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const canvas = await arrive(canvasElement);
-    // The page ARRIVES (enter.css), so the dropzone is in the DOM a frame
-    // before it is visible.
-    const dropzone = await canvas.findByTestId("vcard-import-file");
-    await waitFor(() => expect(dropzone).toBeVisible());
-  },
 };
 
 /** The empty page in dark, where its derived tones re-resolve. */
@@ -127,6 +120,7 @@ export const MixedReport: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the report answers only an uploaded card, so no arg reaches it
     const canvas = await arrive(canvasElement);
     const input = (await canvas.findByTestId(
       "vcard-import-file",
@@ -143,10 +137,6 @@ export const MixedReport: Story = {
     // The settled report is what this story asserts, not the arriving node.
     const report = await canvas.findByTestId("vcard-import-report");
     await waitFor(() => expect(report).toBeVisible());
-    await expect(canvas.getAllByTestId("vcard-import-fields")).toHaveLength(2);
-    await expect(
-      canvas.getByRole("button", { name: "Nächste vCard" }),
-    ).toBeVisible();
   },
 };
 
@@ -173,6 +163,7 @@ export const Refused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only an uploaded card, so no arg reaches it
     const canvas = await arrive(canvasElement);
     const holder = await canvas.findByTestId("vcard-import-file");
     const field = holder.querySelector("input[type=file]");

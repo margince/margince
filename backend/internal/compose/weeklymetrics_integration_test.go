@@ -123,7 +123,7 @@ func testWeeklyReportingPrivacy(t *testing.T, anonymize bool) {
 		t.Fatal(err)
 	}
 	worker := &reportScheduleSweepWorker{pool: e.Pool, now: func() time.Time { return at }}
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	completed, err := service.GetExecution(human, ids.UUID(run.Id))
@@ -199,6 +199,6 @@ func anonymizeWeeklyReportingSubject(t *testing.T, e *forecastEnv, contact ids.U
 		t.Fatal(err)
 	}
 	retention := NewRetentionServiceFor(InstallationDB(e.Pool), nil, slog.New(slog.DiscardHandler))
-	system := principal.SystemActing(principal.WithWorkspaceID(ctx, e.WS), "system:privacy-retention")
+	system := principal.SystemActing(ctx, "system:privacy-retention")
 	return retention.EvaluateInstallation(system)
 }

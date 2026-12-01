@@ -110,6 +110,7 @@ export const Archived: Story = {
 export const EditingTheHeader: Story = {
   ...Draft,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Edit header" }),
     );
@@ -187,6 +188,7 @@ export const Sent: Story = {
 export const Rejecting: Story = {
   ...Sent,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Reject" }),
     );

@@ -90,5 +90,7 @@ func principalKind(p principal.Principal) string {
 	if p.Type == principal.PrincipalHuman {
 		return "human"
 	}
-	return "agent"
+	return principalKindAgent
 }
+
+const principalKindAgent = "agent"

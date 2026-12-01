@@ -56,6 +56,7 @@ type Story = StoryObj<typeof PurgeDialog>;
 export const AsItOpens: Story = { render: story() };
 
 async function checkFirst({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the counted preview arrives once Check first is pressed
   const body = within(canvasElement.ownerDocument.body);
   await body.findByRole("dialog");
   await userEvent.click(

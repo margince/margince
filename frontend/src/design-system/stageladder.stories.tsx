@@ -275,7 +275,10 @@ export const NineStagesAt1280: Story = {
       <StageLadder label="Stage" steps={nineStages(NINE_STAGES)} />
     </div>
   ),
-  play: async ({ canvasElement }) => pageToTheEnd(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the buttons page a clipped run to its end
+    await pageToTheEnd(canvasElement);
+  },
 };
 
 /** The same pipeline in a 1500px frame, the width the clipping was seen at. */
@@ -285,7 +288,10 @@ export const NineStagesAt1500: Story = {
       <StageLadder label="Stage" steps={nineStages(NINE_STAGES)} />
     </div>
   ),
-  play: async ({ canvasElement }) => pageToTheEnd(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the buttons page a clipped run to its end
+    await pageToTheEnd(canvasElement);
+  },
 };
 
 /** Nine short names that fit a 1500px frame: no fade and no button. */
@@ -309,6 +315,7 @@ export const NineStagesThatFit: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a run that fits draws no fade and no button
     const { run, later, earlier } = await pagersMatchOverflow(canvasElement);
     expect(run.scrollWidth - run.clientWidth).toBeLessThanOrEqual(1);
     expect(later()).toBeNull();
@@ -359,6 +366,7 @@ export const BarsNineStagesAt1280: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, every bar keeps its name and the buttons page the run
     await barsRestWhole(canvasElement);
     await pageToTheEnd(canvasElement);
   },
@@ -372,6 +380,7 @@ export const BarsNineStagesAt1500: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, every bar keeps its name and the buttons page the run
     await barsRestWhole(canvasElement);
     await pageToTheEnd(canvasElement);
   },
@@ -404,6 +413,7 @@ export const BarsTwelveStagesPhone: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, every bar keeps its name and the buttons page the run
     await barsRestWhole(canvasElement);
     await pageToTheEnd(canvasElement);
   },

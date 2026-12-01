@@ -69,7 +69,7 @@ func setupIntro(t *testing.T) *introEnv {
 		requester: ids.NewV7(), introducer: ids.NewV7(), stranger: ids.NewV7(),
 		contact: ids.NewV7(), unseen: ids.NewV7(),
 	}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []ids.UUID{e.requester, e.introducer, e.stranger} {
@@ -109,7 +109,7 @@ func setupIntro(t *testing.T) *introEnv {
 // admits them to the surface; which PARTY they are on a given ask is the row's
 // own check, which is the thing most of this file is about.
 func (e *introEnv) asUser(u ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + u.String(), UserID: u,
 		Permissions: principal.Permissions{
@@ -241,9 +241,11 @@ func TestCompletingANameDropRecordsANameDrop(t *testing.T) {
 		e.asUser(e.introducer), id, StatusNameDropApproved, "", nil, 1); err != nil {
 		t.Fatalf("Decide: %v", err)
 	}
+	e.assertIntroWriteReadsBack(t, id, "intro_request.decided", "update")
 	if err := e.store.Complete(e.asUser(e.requester), id, nil, 2); err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
+	e.assertIntroWriteReadsBack(t, id, "intro_request.completed", "update")
 
 	var status string
 	var introducedAt, nameDroppedAt *time.Time
@@ -406,7 +408,7 @@ func TestAnAskCannotNameAContactThatIsGoneOrErased(t *testing.T) {
 // design, because an ask between two colleagues is not readable by anybody the
 // consumer could pretend to be.
 func (e *introEnv) asCapture() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	return principal.SystemActing(ctx, "system:intro-advance")
 }
 

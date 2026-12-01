@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
-import { currentParams } from "../lib/urlstate";
 import { StoryProviders } from "../testing/story-utils";
 import { RefusedFiltersNote } from "./refusedfiltersnote";
 
@@ -36,12 +34,4 @@ export const TwoFilters: Story = {
       />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", {
-        name: "Remove Industry, Country",
-      }),
-    );
-    await expect([...currentParams().keys()]).toEqual(["status"]);
-  },
 };

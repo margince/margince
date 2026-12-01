@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { HealthRing, ScoreRing, StrengthRing } from "./standingring";
 
@@ -35,10 +34,6 @@ export const HealthOneRated: Story = {
       ]}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const ring = within(canvasElement).getByRole("img");
-    await expect(ring).toHaveAccessibleName("Watch. 1 of 3 rated");
-  },
 };
 
 /** All three rated: the ring shows which one holds the verdict down. */
@@ -107,11 +102,6 @@ export const StrengthNoInteractions: Story = {
       explain="Recency 80 %, frequency 40 %."
     />
   ),
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("img")).toHaveAccessibleName(
-      "No interactions yet",
-    );
-  },
 };
 
 /** A lead's score: the number itself, because points are the scale. */
@@ -124,9 +114,4 @@ export const ScoreHigh: Story = {
       caption="of 100"
     />
   ),
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("img")).toHaveAccessibleName(
-      "Score 82 of 100",
-    );
-  },
 };

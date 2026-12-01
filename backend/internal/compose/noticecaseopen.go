@@ -17,10 +17,10 @@ package compose
 //
 // IDEMPOTENCY IS THE UNIQUE INDEX, not this handler and not the dedupe cache.
 // privacy_notice_case carries one row per acquisition_id and the writer says
-// ON CONFLICT DO NOTHING, so a redelivered contact.created finds the duty
-// already recorded and does nothing. events.Dedupe sits in front of that as a
-// cache, never as the guarantee — it marks AFTER the effect, so a crash in that
-// window replays, and replay has to be free.
+// ON CONFLICT DO NOTHING. A redelivered contact.created finds the duty
+// already recorded and does nothing. The subscriber's dedupe sits in front of
+// that as a cache, never as the guarantee. It marks after the effect, so a
+// crash in that window replays, and replay has to be free.
 
 import (
 	"context"
@@ -95,7 +95,7 @@ func (n *NoticeCaseOpen) HandleEvent(ctx context.Context, env events.Envelope) e
 		return nil
 	}
 	db := InstallationDB(n.pool)
-	ws, err := db.Workspace(ctx)
+	_, err := db.Workspace(ctx)
 	if err != nil {
 		return err
 	}
@@ -103,7 +103,6 @@ func (n *NoticeCaseOpen) HandleEvent(ctx context.Context, env events.Envelope) e
 	// actor the audited write below has nobody to name; without the correlation
 	// id the audit row has no link back to the contact.created that caused it,
 	// so a redelivery cannot be told from a second real event.
-	ctx = principal.WithWorkspaceID(ctx, ws.UUID)
 	ctx = principal.WithCorrelationID(ctx, env.Trace.CorrelationID)
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem,

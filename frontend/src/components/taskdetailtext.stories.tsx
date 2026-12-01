@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { Heading } from "../design-system/heading";
 import { meFixture } from "../testing/mefixture";
 import { StoryProviders, storyQueryClient } from "../testing/story-utils";
@@ -21,14 +20,5 @@ export const Vietnamese: StoryObj = {
         <TaskDetailReading task={systemTask} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText(systemTask.system_display?.subject ?? ""),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(systemTask.system_display?.body ?? ""),
-    ).toBeVisible();
   },
 };

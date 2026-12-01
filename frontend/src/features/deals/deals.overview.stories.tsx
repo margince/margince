@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { Locale } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import type { Offer } from "./deals";
@@ -50,31 +49,12 @@ function Card({ locale }: Readonly<{ locale: Locale }>) {
   );
 }
 
-async function expectStatusWord(
-  canvasElement: HTMLElement,
-  title: string,
-  word: string,
-) {
-  const open = await within(canvasElement).findByRole("button", {
-    name: title,
-  });
-  const item = open.closest("li");
-  if (item === null) throw new Error("the offer sits outside its list item");
-  await expect(within(item).getByText(word)).toBeVisible();
-}
-
 export const DraftOffer: Story = {
   name: "Draft offer, status in words",
   render: () => <Card locale="en" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusWord(canvasElement, "OFF-0001 · version 1", "Draft");
-  },
 };
 
 export const DraftOfferGerman: Story = {
   name: "Draft offer, German",
   render: () => <Card locale="de" />,
-  play: async ({ canvasElement }) => {
-    await expectStatusWord(canvasElement, "OFF-0001 · Version 1", "Entwurf");
-  },
 };

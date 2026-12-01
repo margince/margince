@@ -62,11 +62,44 @@ func CheckForInput(reply Reply, in Input) error {
 		}
 	}
 
+	if !in.FromCRM && !in.Chosen && reply.Relevant {
+		if err := verifyDecisionQuotes(reply, in.Messages); err != nil {
+			return err
+		}
+	}
 	if err := Check(reply); err != nil {
 		return err
 	}
-	if in.Brief && utf8.RuneCountInString(reply.Summary) > BriefSummaryRunes {
+	if (in.Brief || !in.FromCRM && !in.Chosen) && utf8.RuneCountInString(reply.Summary) > BriefSummaryRunes {
 		return errors.New("the brief summary exceeds its length limit")
+	}
+	return nil
+}
+
+func verifyDecisionQuotes(reply Reply, messages []Message) error {
+	if len(reply.Decisions) != len(reply.DecisionQuotes) {
+		return errors.New("each recorded decision needs an exact source quote")
+	}
+	seen := map[string]bool{}
+	for _, quote := range reply.DecisionQuotes {
+		quote = strings.TrimSpace(quote)
+		if quote == "" || utf8.RuneCountInString(quote) > approvals.MaxEvidenceSnippet {
+			return errors.New("a decision quote must be non-empty and bounded")
+		}
+		if strings.HasSuffix(quote, "?") || seen[quote] {
+			return errors.New("a decision needs its own evidence of acceptance")
+		}
+		seen[quote] = true
+		grounded := false
+		for _, message := range messages {
+			if strings.Contains(message.Text, quote) {
+				grounded = true
+				break
+			}
+		}
+		if !grounded {
+			return errors.New("a decision quote is absent from the allowed source")
+		}
 	}
 	return nil
 }

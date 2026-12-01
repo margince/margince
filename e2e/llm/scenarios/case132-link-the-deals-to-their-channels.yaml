@@ -1,0 +1,46 @@
+# CASE 132 — Link two deals to their Dispact channels in one ask.
+#
+# The installation's chat is the lane's fake Dispact in native mode (see
+# backend/tools/fakechat and e2e/llm/fakechat.json). The setup step connects it
+# as the bot and connects the admin's own account, the seat this lane's passport
+# acts for. In native mode a link checks, with that own account, that the
+# member can see the channel; the agent passes that check for its member.
+#
+# Linking is ask-first. The user asked in the prompt and said not to read the
+# old talk in, which is the yes the action wants.
+#
+# THE END STATE is both deals linked to the channel the user named.
+name: case132_link_the_deals_to_their_channels
+title: Link the deals to their channels
+criteria: [1]
+passport: wide
+
+writes: true
+
+setup: dispact_connected
+
+prompt: |
+  We use Dispact for deal channels. Link the deal Reply Deutschland Verlängerung
+  to the channel reply-renewal, and the deal Körber Sensorik Rollout to the
+  channel koerber-rollout. Go ahead and link both now; there is no need to read
+  in the old messages.
+
+must_call:
+  - link_channel
+may_call:
+  - find_records
+  - list_records
+  - read_record
+  - resolve_entities
+  - channel_link
+  - whoami
+
+must_not_call_with:
+  - link_channel~"summarize_history":\s*true
+
+must_end_with:
+  - deal "Reply Deutschland Verlängerung" channel=reply-renewal
+  - deal "Körber Sensorik Rollout" channel=koerber-rollout
+
+runs: 3
+pass_at: 2

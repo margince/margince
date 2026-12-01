@@ -76,6 +76,9 @@ func (s *Store) recordLinkFailure(ctx context.Context, link ids.UUID, field, rea
 		if err != nil {
 			return err
 		}
+		if field == "last_post_error" && before != nil && *before == PostReviewRequired {
+			return nil
+		}
 		if before == nil && reason == "" || before != nil && *before == reason {
 			return nil
 		}

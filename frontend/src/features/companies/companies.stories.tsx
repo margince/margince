@@ -547,6 +547,7 @@ export const CompanyFullHistory: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the full-history dialog opens from the record menu, which no prop opens
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: englishCopy["record.moreActions"],

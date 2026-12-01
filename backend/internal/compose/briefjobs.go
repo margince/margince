@@ -59,7 +59,7 @@ type briefGenerateWorker struct {
 }
 
 func (w *briefGenerateWorker) Work(ctx context.Context, _ *river.Job[BriefGenerateArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.assembleOneWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.assembleOneWorkspace))
 }
 
 func (w *briefGenerateWorker) assembleOneWorkspace(ctx context.Context, workspace ids.UUID) error {
@@ -67,7 +67,7 @@ func (w *briefGenerateWorker) assembleOneWorkspace(ctx context.Context, workspac
 	if clock == nil {
 		clock = time.Now
 	}
-	return w.assembleWorkspace(principal.WithWorkspaceID(ctx, workspace), workspace, clock().UTC())
+	return w.assembleWorkspace(ctx, workspace, clock().UTC())
 }
 
 // assembleWorkspace snapshots a run for every rep in this workspace whose
@@ -161,7 +161,7 @@ func (w *briefGenerateWorker) mailTheMorning(
 func (w *briefGenerateWorker) repContext(
 	ctx context.Context, wsID, userID ids.UUID,
 ) (context.Context, bool, error) {
-	return seatContext(ctx, w.users, wsID, userID)
+	return seatContext(ctx, w.users, userID)
 }
 
 // assembleFor snapshots one rep's run under that rep's OWN authority.

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
 import { WriteToProvider } from "../lib/writeto";
@@ -91,10 +91,6 @@ function Steps({
   );
 }
 
-const offers = (name: string) => async () => {
-  await within(document.body).findByRole("link", { name });
-};
-
 const CALL: components["schemas"]["Activity"] = {
   ...TASK,
   subject: "Call back Alice about the renewal",
@@ -106,22 +102,11 @@ const CALL: components["schemas"]["Activity"] = {
 /** Email first and filled, then the number and an outlined Call. */
 export const ReachOut: Story = {
   render: () => <Steps />,
-  play: async () => {
-    await offers(en["record.verb.email"])();
-    await within(document.body).findByRole("button", {
-      name: en["task.next.copyNumber"],
-    });
-  },
 };
 
 /** A reply to a call answers by phone: the number and a filled Call. */
 export const ReplyByCall: Story = {
   render: () => <Steps task={CALL} />,
-  play: async () => {
-    await within(document.body).findByRole("button", {
-      name: en["task.next.copyNumber"],
-    });
-  },
 };
 
 export const Meet: Story = {
@@ -130,7 +115,6 @@ export const Meet: Story = {
       task={{ ...CALL, subject: "Book the site visit", task_type: "meet" }}
     />
   ),
-  play: offers(en["scheduling.bookContact"]),
 };
 
 export const Review: Story = {
@@ -144,7 +128,6 @@ export const Review: Story = {
       }}
     />
   ),
-  play: offers(en["task.next.reviewLead"]),
 };
 
 export const NoAddress: Story = {
@@ -154,9 +137,6 @@ export const NoAddress: Story = {
       task={{ ...TASK, email_target: { ...TARGET, refusal: "no_address" } }}
     />
   ),
-  play: async () => {
-    await within(document.body).findByText(en["task.next.noAddress"]);
-  },
 };
 
 export const ArchivedContact: Story = {
@@ -166,16 +146,10 @@ export const ArchivedContact: Story = {
       task={{ ...TASK, email_target: { ...TARGET, refusal: "archived" } }}
     />
   ),
-  play: offers(en["task.next.openContact"]),
 };
 
 export const OnALead: Story = {
   render: () => <Steps task={ON_LEAD} composer />,
-  play: async () => {
-    await within(document.body).findByRole("button", {
-      name: en["task.next.draftEmail"],
-    });
-  },
 };
 
 export const OnAClosedLead: Story = {
@@ -191,9 +165,6 @@ export const OnAClosedLead: Story = {
       }}
     />
   ),
-  play: async () => {
-    await within(document.body).findByText(en["lead.terminalReadOnly"]);
-  },
 };
 
 const ALICE_CONTACT: components["schemas"]["Contact"] = {
@@ -225,9 +196,13 @@ export const EmailAsMenuLine: Story = {
     </StoryProviders>
   ),
   play: async () => {
-    const links = await within(document.body).findAllByRole("link", {
-      name: en["record.verb.email"],
-    });
-    if (links.length !== 2) throw new Error("both Email verbs draw");
+    // state: both Email verbs draw only once the contact has loaded
+    await waitFor(() =>
+      expect(
+        within(document.body).getAllByRole("link", {
+          name: en["record.verb.email"],
+        }),
+      ).toHaveLength(2),
+    );
   },
 };

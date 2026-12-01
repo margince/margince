@@ -71,6 +71,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -291,7 +292,7 @@ func holdOrReuseTx(
 // decided it may not go to these recipients, and somebody has to decide what
 // happens next. That is the one case with something to resume.
 func (s *Store) holdRefusedSend(ctx context.Context, origin SendOrigin, in SendEmailInput, cause error) heldMessage {
-	if !errors.Is(cause, apperrors.ErrConsentNotGranted) {
+	if !errors.Is(cause, apperrors.ErrConsentNotGranted) || !in.Replaces.IsZero() {
 		return heldMessage{}
 	}
 	return s.holdForReview(ctx, origin, in)
@@ -374,7 +375,7 @@ func loweredRecipients(in SendEmailInput) []string {
 	for _, group := range [][]string{in.Recipients, in.Cc, in.Bcc} {
 		for _, address := range group {
 			if trimmed := strings.TrimSpace(address); trimmed != "" {
-				out = append(out, strings.ToLower(trimmed))
+				out = append(out, correspondence.Fold(trimmed))
 			}
 		}
 	}

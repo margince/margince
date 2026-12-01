@@ -22,7 +22,7 @@ import (
 //
 // A link with no seat is a conflict, since approval makes the seat. A member's
 // own account has no team seat, so it is not found here.
-func (s *ChannelStore) ChangeBusinessVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool) (BusinessConnection, error) {
+func (s *ChannelStore) ChangeBusinessVisibility(ctx context.Context, id ids.UUID, posture string, confirmed bool, readerTeam ids.UUID) (BusinessConnection, error) {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return BusinessConnection{}, err
 	}
@@ -38,7 +38,7 @@ func (s *ChannelStore) ChangeBusinessVisibility(ctx context.Context, id ids.UUID
 		if err != nil {
 			return err
 		}
-		if err := changeSeatPostureTx(ctx, tx, link.SeatID, posture); err != nil {
+		if err := changeSeatPostureTx(ctx, tx, link.SeatID, posture, readerTeam); err != nil {
 			return err
 		}
 		out, _, err = lockBusinessConnection(ctx, tx, id)
@@ -53,17 +53,23 @@ func (s *ChannelStore) ChangeBusinessVisibility(ctx context.Context, id ids.UUID
 // changeSeatPostureTx moves the chat seat of an approved account to posture, the
 // change a shared mailbox's PATCH makes. Both networks' visibility routes call it.
 // An account with no seat is a conflict, since approval makes the seat.
-func changeSeatPostureTx(ctx context.Context, tx pgx.Tx, seatID *ids.UUID, posture string) error {
+func changeSeatPostureTx(ctx context.Context, tx pgx.Tx, seatID *ids.UUID, posture string, readerTeam ids.UUID) error {
 	if seatID == nil {
 		return fmt.Errorf("approve this business connection before changing its visibility: %w", apperrors.ErrConflict)
 	}
 	seat, err := scanSharedMailbox(tx.QueryRow(ctx, `SELECT `+sharedMailboxColumns+` FROM capture_connection
-	  WHERE id = $1 AND user_id IS NULL AND archived_at IS NULL FOR UPDATE`, *seatID))
+	  WHERE id = $1 AND user_id IS NULL FOR UPDATE`, *seatID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apperrors.ErrNotFound
 	}
 	if err != nil {
 		return err
+	}
+	if !readerTeam.IsZero() && readerTeam != seat.ReaderTeam {
+		seat, err = moveSharedReadersTx(ctx, tx, seat, readerTeam)
+		if err != nil {
+			return err
+		}
 	}
 	if seat.Posture == posture {
 		return nil

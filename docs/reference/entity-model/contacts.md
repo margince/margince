@@ -6,7 +6,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## company
 
-46 columns · primary key `(id)` · referenced by 50 foreign keys
+46 columns · primary key `(id)` · referenced by 51 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -581,7 +581,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## contact
 
-50 columns · primary key `(id)` · referenced by 50 foreign keys
+50 columns · primary key `(id)` · referenced by 51 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -706,7 +706,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## contact_acquisition_evidence
 
-15 columns · primary key `(id)` · referenced by 1 foreign key
+14 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -717,7 +717,6 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
 | `note` | `text` |  |  |
 | `occurred_at` | `timestamp with time zone` |  |  |
-| `purpose_claimed` | `text` |  |  |
 | `recorded_for_addresses` | `text[]` |  |  |
 | `request_retracted_at` | `timestamp with time zone` |  |  |
 | `request_retracted_by` | `text` |  |  |
@@ -730,7 +729,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 | Columns | Table | When the parent goes |
 |---|---|---|
-| `contact_id` | `contact` | deleting the parent deletes this row |
+| `contact_id` | `contact` | the parent cannot be deleted while this row points at it |
 | `legal_entity_id` | `legal_entity` | the parent cannot be deleted while this row points at it |
 
 **Rules**
@@ -747,8 +746,8 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "purpose_claimed": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"purpose_claimed":20000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "purpose_claimed": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"purpose_claimed":20000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"kind": 20000, "note": 2000, "captured_by": 20000, "stated_source": 20000, "source_entity_type": 20000, "request_retracted_by": 20000, "recorded_for_addresses": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"kind":20000,"note":2000,"recorded_for_addresses":20000,"request_retracted_by":20000,"source_entity_type":20000,"stated_source":20000}')`
 
 ## contact_address_country
 
@@ -786,14 +785,14 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
-| `account_scope` | `text`, default `''::text` | yes |  |
+| `account_scope` | `text`, default `''::text` | yes | Provider account that scopes this identifier, when it is account-specific. |
 | `blocked_at` | `timestamp with time zone` |  |  |
 | `channel_user_id` | `text` | yes |  |
 | `contact_id` | `uuid` | yes | Points at `contact.id`. |
 | `membership_bot_id` | `text` |  |  |
 | `membership_update_id` | `bigint` |  |  |
 | `provider` | `text` | yes | Points at `channel_provider.provider`. |
-| `username` | `text` |  |  |
+| `username` | `text` |  | Optional display handle. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `captured_by` | `text` | yes | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
@@ -816,7 +815,6 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 - `contact_channel_identity_pkey`: `unique, btree (id)`
 - `idx_contact_channel_identity_contact`: `btree (contact_id)`
-- `uq_contact_channel_identity`: `unique, btree (provider, channel_user_id) WHERE (archived_at IS NULL)`
 - `uq_contact_channel_identity_scoped`: `unique, btree (provider, account_scope, channel_user_id) WHERE (archived_at IS NULL)`
 
 **Triggers**
@@ -1107,7 +1105,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## conversation_claim
 
-20 columns · primary key `(id)` · referenced by 0 foreign keys
+19 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1115,7 +1113,6 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `body` | `text` | yes | What the claim says, in the reader's language. |
 | `contact_id` | `uuid` | yes | Points at `contact.id`. |
 | `corrected_at` | `timestamp with time zone` |  | When a human typed over the machine. |
-| `corrected_by_user_id` | `uuid` |  | Points at `app_user.id`. |
 | `due_at` | `timestamp with time zone` |  |  |
 | `evidence_fingerprint` | `text` | yes |  |
 | `kind` | `text` | yes | One of `commitment_ours`, `commitment_theirs`, `open_question`, `decision`, `priority`, `objection` and 2 more. |
@@ -1138,7 +1135,6 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 |---|---|---|
 | `source_activity_id` | `activity` | deleting the parent deletes this row |
 | `contact_id` | `contact` | deleting the parent deletes this row |
-| `corrected_by_user_id` | `app_user` | deleting the parent keeps this row and clears the link |
 | `taken_by_user_id` | `app_user` | deleting the parent keeps this row and clears the link |
 | `task_activity_id` | `activity` | deleting the parent keeps this row and clears the link |
 
@@ -1413,7 +1409,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## lead
 
-51 columns · primary key `(id)` · referenced by 20 foreign keys
+51 columns · primary key `(id)` · referenced by 21 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

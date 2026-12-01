@@ -1,9 +1,9 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../../i18n";
+import { LocaleProvider, translate } from "../../../i18n";
 import type { ReviewTemplate } from "../outcomereview.queries";
 import { OutcomeReviewModal } from "./outcomereviewmodal";
 
@@ -128,4 +128,51 @@ it("says each empty required answer is required on Save, and sends nothing", asy
     screen.getByRole("textbox", { name: /^Why did it close/ }),
   );
   expect(fetched).not.toHaveBeenCalled();
+});
+
+it("asks a built-in question in the reader's language", () => {
+  const template: ReviewTemplate = {
+    id: "template",
+    key: "win_review",
+    label: "Win review",
+    label_key: "reviewTemplates.builtin.win_review",
+    outcome: "won",
+    version: 1,
+    active: true,
+    system: true,
+    created_at: "2026-09-01T00:00:00Z",
+    updated_at: "2026-09-01T00:00:00Z",
+    questions: [
+      {
+        key: "why_we_won",
+        label: "Why did we win?",
+        label_key: "reviewTemplates.builtin.question.why_we_won",
+        type: "text",
+        required: true,
+      },
+    ],
+  };
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LocaleProvider initial="vi">
+        <OutcomeReviewModal
+          open
+          onClose={() => undefined}
+          dealId="deal"
+          closingOccurrenceId="close"
+          template={template}
+        />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+
+  const modal = screen.getByRole("dialog", {
+    name: translate("vi", "reviewTemplates.builtin.win_review"),
+  });
+  expect(
+    within(modal).getByText(
+      translate("vi", "reviewTemplates.builtin.question.why_we_won"),
+      { exact: false },
+    ),
+  ).toBeTruthy();
 });

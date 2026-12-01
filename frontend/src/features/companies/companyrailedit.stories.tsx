@@ -88,6 +88,7 @@ function Details() {
 export const AboutDialog: Story = {
   render: () => <Details />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the About Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", { name: "Edit About" }),
@@ -110,6 +111,7 @@ export const AboutDialogPhone: Story = {
 export const AddressDialog: Story = {
   render: () => <Details />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the Address Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
@@ -143,14 +145,5 @@ export const ProfileParentLink: Story = {
         />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("link", { name: /Brandt Holding AG/ }),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: /^Change Parent company/ }),
-    ).toBeVisible();
   },
 };

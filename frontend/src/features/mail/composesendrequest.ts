@@ -39,6 +39,9 @@ export type SendRequest = {
     scheduled_at?: string;
     scheduled_tz?: string;
     scheduled_intent?: components["schemas"]["IntentTime"];
+    // The scheduled message an edit replaces; the server cancels it with the
+    // transaction that accepts this copy.
+    replaces_scheduled_send_id?: string;
   };
   channelBody: {
     body: string;
@@ -63,6 +66,7 @@ export function sendRequest(
     evidence?: components["schemas"]["CommunicationEvidence"];
     links: Link[];
     answerAtSend: Preview | undefined;
+    replaces?: string;
   }>,
 ): SendRequest {
   const { to, cc, bcc, subject, body, html } = fields;
@@ -92,6 +96,7 @@ export function sendRequest(
         ...bcc,
       ]),
       ...scheduleFields(fields.sendAt, fields.sendSchedule),
+      replaces_scheduled_send_id: where.replaces,
     },
     channelBody: {
       body,
@@ -143,4 +148,15 @@ function messageOf(request: SendRequest): string {
     answerAtSend: undefined,
     mail: { ...request.mail, draft_ref: undefined, mail_draft_id: undefined },
   });
+}
+
+/** The same message sent now: the moment the sender chose is left out. */
+export function withoutSchedule(request: SendRequest): SendRequest {
+  const {
+    scheduled_at: _at,
+    scheduled_tz: _tz,
+    scheduled_intent: _intent,
+    ...mail
+  } = request.mail;
+  return { ...request, mail };
 }

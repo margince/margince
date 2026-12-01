@@ -13,16 +13,18 @@ import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor, valueFor } from "../../lib/labelfor";
+import { useOpenSource } from "../../lib/opensource";
 import { logUnexpectedError } from "../../lib/problem";
 import { useSendPermission } from "../../lib/usesendpermission";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DirectSendAction } from "./directsendaction";
 import { directSendOutcomeKey } from "./directsendmodal";
+import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
 import { messageZone } from "./scheduledmoment";
 import type { ScheduledSend, Status } from "./scheduledqueue";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
-import { heldSendReview } from "./sendreview";
+import { heldSendReview, isCommunicationReview } from "./sendreview";
 
 // What each status says, in the five-state vocabulary. `scheduled` is work
 // still in flight, `sent` is the favourable outcome, `held` needs a human
@@ -66,7 +68,7 @@ const HELD_REASON_LABEL: Record<
   recipient_replied: "sched.held.recipientReplied",
 };
 
-// Which statuses the server will still let a rep move or withdraw. It mirrors
+// Which statuses the server will still let a rep move or delete. It mirrors
 // the store's own `status IN ('scheduled','held')` predicate, and it is spelled
 // here so a row cannot offer a verb the write is about to refuse.
 const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
@@ -117,7 +119,14 @@ function Moment({
   send,
   readerZone,
   timeOnly,
-}: Readonly<{ send: ScheduledSend; readerZone: string; timeOnly: boolean }>) {
+  labelled,
+}: Readonly<{
+  send: ScheduledSend;
+  readerZone: string;
+  timeOnly: boolean;
+  /** Says what the time is, for a row that is no longer waiting for it. */
+  labelled: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = renderZone(send.scheduled_tz, readerZone);
@@ -127,7 +136,7 @@ function Moment({
       : formatDateTime(send.scheduled_at, locale, zone);
   return (
     <span className="scheduledsends-moment">
-      {when}
+      {labelled ? t("sched.scheduledFor", { when }) : when}
       {zone !== readerZone && (
         <span className="t-caption">
           {t("sched.inZone", {
@@ -236,6 +245,66 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
   );
 }
 
+/**
+ * What a held message needs, said once. The sentence is the hold's own reason.
+ * Under it, when a review stands over the refusal, come the recipients, the
+ * consent basis and the missing footer details. The exception dialog draws the
+ * same review the same way, so the row and the dialog name the same recipients.
+ */
+function HeldExplanation({
+  send,
+  reasonKey,
+}: Readonly<{ send: ScheduledSend; reasonKey: MessageKey | undefined }>) {
+  const t = useT();
+  const review = useHeldReview(send.review_id);
+  return (
+    <>
+      {reasonKey && <p className="scheduledsends-held">{t(reasonKey)}</p>}
+      {review.data && isCommunicationReview(review.data) && (
+        <ReviewRefusals review={review.data} />
+      )}
+    </>
+  );
+}
+
+/** Where a message that already fired stands: sent, on its way, or not delivered. */
+function DeliveryLine({
+  send,
+  readerZone,
+}: Readonly<{ send: ScheduledSend; readerZone: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const openSource = useOpenSource();
+  const zone = renderZone(send.scheduled_tz, readerZone);
+  const copyId = send.activity_id;
+  return (
+    <>
+      {send.sent_at && (
+        <p className="t-caption">
+          {t("sched.sentAt", {
+            when: formatDateTime(send.sent_at, locale, zone),
+          })}
+        </p>
+      )}
+      {send.status === "released" && send.delivery_status === "in_progress" && (
+        <p className="t-caption">{t("sched.sending")}</p>
+      )}
+      {send.delivery_status === "parked" && (
+        <p className="scheduledsends-held">
+          {send.delivery_outcome
+            ? t("sched.parked", { outcome: send.delivery_outcome })
+            : t("sched.parkedNoReason")}
+        </p>
+      )}
+      {copyId && openSource && (
+        <Button variant="ghost" onClick={() => openSource(copyId)}>
+          {t("sched.openSent")}
+        </Button>
+      )}
+    </>
+  );
+}
+
 /** The first line of a message, for a row that says what the message is. */
 function previewOf(body: string | undefined): string | null {
   const line = body
@@ -243,6 +312,65 @@ function previewOf(body: string | undefined): string | null {
     .split("\n")
     .map((part) => part.trim())[0];
   return line ? line : null;
+}
+
+/** The badge and the verbs a row offers, which depend on whether it still waits for the sender. */
+function RowSide({
+  send,
+  now,
+  isNext,
+  movePending,
+  refusalId,
+  onMove,
+  onEdit,
+  onDelete,
+}: Readonly<{
+  send: ScheduledSend;
+  now: Date;
+  isNext: boolean;
+  movePending: boolean;
+  refusalId: string;
+  onMove: (move: Move) => void;
+  onEdit: (send: ScheduledSend) => void;
+  onDelete: (send: ScheduledSend) => void;
+}>) {
+  const t = useT();
+  const notDelivered = send.delivery_status === "parked";
+  return (
+    <div className="scheduledsends-side">
+      {isNext ? (
+        <Badge tone="accent">{t("sched.nextBadge")}</Badge>
+      ) : (
+        send.status !== "scheduled" && (
+          <Badge tone={notDelivered ? "warning" : STATUS_TONE[send.status]}>
+            {notDelivered
+              ? t("sched.status.parked")
+              : t(labelFor(STATUS_LABEL, send.status))}
+          </Badge>
+        )
+      )}
+      {STILL_MOVABLE.has(send.status) && (
+        <div className="scheduledsends-verbs">
+          <RescheduleMenu
+            send={send}
+            now={now}
+            pending={movePending}
+            onMove={onMove}
+          />
+          <EditVerb send={send} refusalId={refusalId} onEdit={onEdit} />
+          {send.status === "held" && (
+            <span className="t-caption">{t("sched.retryNote")}</span>
+          )}
+          <Button variant="danger" onClick={() => onDelete(send)}>
+            <span aria-hidden>{t("sched.delete")}</span>
+            <span className="sr-only">
+              {t("sched.deleteFor", { subject: send.subject })}
+            </span>
+          </Button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SendRow({
@@ -254,7 +382,7 @@ export function SendRow({
   movePending,
   onMove,
   onEdit,
-  onWithdraw,
+  onDelete,
 }: Readonly<{
   send: ScheduledSend;
   readerZone: string;
@@ -264,12 +392,14 @@ export function SendRow({
   movePending: boolean;
   onMove: (move: Move) => void;
   onEdit: (send: ScheduledSend) => void;
-  onWithdraw: (send: ScheduledSend) => void;
+  onDelete: (send: ScheduledSend) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const refusalId = useId();
   const actionable = STILL_MOVABLE.has(send.status);
+  const held = send.status === "held";
+  const fired = !actionable;
   const heldReasonKey = send.held_reason
     ? valueFor(HELD_REASON_LABEL, send.held_reason, undefined)
     : undefined;
@@ -287,13 +417,14 @@ export function SendRow({
     marketingPurpose: send.marketing_purpose,
     consentPurpose: send.consent_purpose,
     evidence: send.evidence,
+    recipientCountries: send.recipient_countries,
     draft: {
       subject: send.subject,
       body: send.body,
       htmlBody: send.html_body,
       attachmentIds: send.attachments?.map((file) => file.id),
     },
-    enabled: actionable,
+    enabled: actionable && !held,
   });
   return (
     <Card
@@ -306,28 +437,31 @@ export function SendRow({
         .filter(Boolean)
         .join(" ")}
     >
-      <Moment send={send} readerZone={readerZone} timeOnly={timeOnly} />
+      <Moment
+        send={send}
+        readerZone={readerZone}
+        timeOnly={timeOnly}
+        labelled={held || fired}
+      />
       <div className="scheduledsends-summary">
         <strong>{send.subject}</strong>
         <span className="t-caption">{recipientLine(send, t, locale)}</span>
         {preview && (
           <span className="scheduledsends-preview t-caption">{preview}</span>
         )}
-        {/* A held message says why on the row rather than in a tooltip. It is the
-            only thing that tells the rep whether to move it or to give up on it,
-            and a reason a rep has to hover for is a reason they do not read. An
-            unmapped token prints nothing rather than the token, since a reason
-            nobody can act on is worse than the sentence above it standing alone. */}
-        {heldReasonKey && (
-          <p className="scheduledsends-held">{t(heldReasonKey)}</p>
-        )}
-        <HeldReview send={send} />
+        {/* A held message says why on the row rather than in a tooltip, once:
+            the hold's reason, then what the review under it names. The live
+            permission preview is not drawn beside it, because it is asked
+            about the message as it stands now and can say something else. */}
+        {held && <HeldExplanation send={send} reasonKey={heldReasonKey} />}
+        {held && <HeldReview send={send} />}
+        {fired && <DeliveryLine send={send} readerZone={readerZone} />}
         {actionable && <EditRefusalLine send={send} id={refusalId} />}
-        {/* The held reason above says a gate stopped it; this says WHOSE decision
-            that was and whether anybody may change it, in the same words the
-            composer uses. Read-only: the queue moves or withdraws a message, and
-            an override belongs where the message is written. */}
-        {actionable && (
+        {/* What the engine says about a waiting message now: whose decision
+            a stop would be, in the words the composer uses. Read-only: the
+            queue moves or deletes a message, and an override belongs where the
+            message is written. */}
+        {actionable && !held && (
           <SendPermission
             preview={permission.preview}
             asking={permission.asking}
@@ -336,34 +470,16 @@ export function SendRow({
           />
         )}
       </div>
-      <div className="scheduledsends-side">
-        {isNext ? (
-          <Badge tone="accent">{t("sched.nextBadge")}</Badge>
-        ) : (
-          send.status !== "scheduled" && (
-            <Badge tone={STATUS_TONE[send.status]}>
-              {t(labelFor(STATUS_LABEL, send.status))}
-            </Badge>
-          )
-        )}
-        {actionable && (
-          <div className="scheduledsends-verbs">
-            <RescheduleMenu
-              send={send}
-              now={now}
-              pending={movePending}
-              onMove={onMove}
-            />
-            <EditVerb send={send} refusalId={refusalId} onEdit={onEdit} />
-            <Button variant="danger" onClick={() => onWithdraw(send)}>
-              <span aria-hidden>{t("sched.withdraw")}</span>
-              <span className="sr-only">
-                {t("sched.withdrawFor", { subject: send.subject })}
-              </span>
-            </Button>
-          </div>
-        )}
-      </div>
+      <RowSide
+        send={send}
+        now={now}
+        isNext={isNext}
+        movePending={movePending}
+        refusalId={refusalId}
+        onMove={onMove}
+        onEdit={onEdit}
+        onDelete={onDelete}
+      />
     </Card>
   );
 }
