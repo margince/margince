@@ -244,7 +244,7 @@ func catalogActions(catalog any) map[string][]map[string]any {
 func (w *catalogCopyWalk) ownLines(text string) string {
 	summaries := w.contract[w.tool]
 	var kept []string
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		action, said, _ := strings.Cut(line, ": ")
 		if does, routed := summaries[action]; routed && said == leadSentence(does) {
 			continue
