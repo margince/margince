@@ -276,15 +276,19 @@ func (s *Store) RestoreLegalEntity(ctx context.Context, id ids.LegalEntityID, if
 	}
 	var out LegalEntity
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if _, err := storekit.LockRow(ctx, tx, legalEntityTable, id.UUID, storekit.IncludeArchived); err != nil {
+		// The company's name is checked below, so a rename must not land between.
+		if err := lockCompanyNameWrites(ctx, tx); err != nil {
 			return err
 		}
-		if err := storekit.EnsureIfMatchIn(ctx, tx, legalEntityTable, id.UUID, ifVersion, storekit.IncludeArchived); err != nil {
+		if _, err := storekit.LockRow(ctx, tx, legalEntityTable, id.UUID, storekit.IncludeArchived); err != nil {
 			return err
 		}
 		before, err := readLegalEntity(ctx, tx, id)
 		if err != nil || before.ArchivedAt == nil {
 			out = before
+			return err
+		}
+		if err := storekit.EnsureIfMatchIn(ctx, tx, legalEntityTable, id.UUID, ifVersion, storekit.IncludeArchived); err != nil {
 			return err
 		}
 		if err := refuseTheDefaultsName(ctx, tx, &before.DisplayName); errors.Is(err, errNameTaken) {

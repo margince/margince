@@ -53,8 +53,10 @@ func TestARestoredEntityIsLiveAgainWithItsAuditAndEvent(t *testing.T) {
 		t.Errorf("the restored event traces audit action %q (%v), want %q", traced, err, actionRestore)
 	}
 
-	// A retry after a lost answer finds the entity live and writes nothing.
-	again, err := e.store.RestoreLegalEntity(admin, archived.ID, nil)
+	// A retry after a lost answer sends the first call's version, finds the entity
+	// live and writes nothing.
+	sent := archived.Version
+	again, err := e.store.RestoreLegalEntity(admin, archived.ID, &sent)
 	if err != nil || again.Version != restored.Version {
 		t.Errorf("restoring a live entity answered version %d and %v, want %d unchanged", again.Version, err, restored.Version)
 	}
