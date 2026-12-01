@@ -97,7 +97,7 @@ export function ReadOnlyRecordNotice({
   return (
     <Callout
       tone="warning"
-      kind="outcome"
+      kind="standing"
       title={t(words)}
       actions={record && <EditAccessRequest kind={kind} record={record} />}
     />

@@ -68,6 +68,9 @@ func CheckSectionAdding(source, rendered string, added Added) error {
 		renderedLength -= added.Runes
 	}
 	if sourceLength > 3*renderedLength+12 || renderedLength > 3*sourceLength+12 {
+		if added != (Added{}) {
+			return errors.New("the length differs too much; keep the length close to the original apart from the lines the ask allows")
+		}
 		return errors.New("the length differs too much; render the whole section without adding text")
 	}
 	sourceSentences, renderedSentences := sentenceCount(source), sentenceCount(rendered)

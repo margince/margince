@@ -81,8 +81,12 @@ export function ComposeWhy({
           />
         )}
       </Field>
-      {meeting.failed && <ErrorLine>{t("compose.met.failed")}</ErrorLine>}
-      {meeting.refusal !== null && <ErrorLine error={meeting.refusal} />}
+      {meeting.on && meeting.failed && (
+        <ErrorLine>{t("compose.met.failed")}</ErrorLine>
+      )}
+      {meeting.on && meeting.refusal !== null && (
+        <ErrorLine error={meeting.refusal} />
+      )}
     </div>
   );
 }

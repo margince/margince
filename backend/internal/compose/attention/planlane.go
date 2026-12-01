@@ -31,8 +31,9 @@ type PlanWork struct {
 type WeeklyPlans interface {
 	DuePlan(context.Context, ids.UUID, time.Time) ([]PlanWork, error)
 	// DuePlans reads the named owners' plans together, so a team read costs
-	// the same statements for six members as for one. An owner the reader may
-	// not read, or with no open plan, is absent.
+	// the same statements for six members as for one. An owner the reader read
+	// is present, with no work when no open plan is due; one it may not read
+	// is absent.
 	DuePlans(context.Context, []ids.UUID, time.Time) (map[ids.UUID][]PlanWork, error)
 }
 
@@ -87,11 +88,13 @@ func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service
 		Members: make([]crmcontracts.WorklistPlanCoverageMember, 0, len(roster)), Truncated: cut,
 	}
 	for _, member := range roster {
+		work, read := plans[member.UserID]
+		read = read && refusal == nil
 		coverage.Members = append(coverage.Members, crmcontracts.WorklistPlanCoverageMember{
-			UserId: openapi_types.UUID(member.UserID), DisplayName: member.DisplayName, Read: refusal == nil,
+			UserId: openapi_types.UUID(member.UserID), DisplayName: member.DisplayName, Read: read,
 		})
-		if refusal == nil {
-			scoped.planRows = append(scoped.planRows, planRowsOf(plans[member.UserID], now)...)
+		if read {
+			scoped.planRows = append(scoped.planRows, planRowsOf(work, now)...)
 		}
 	}
 	scoped.planCoverage = &coverage

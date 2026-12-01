@@ -20,7 +20,7 @@ var (
 // QuantityPrefix starts the key of a vague amount such as "a few" or "ein paar".
 const QuantityPrefix = "qty:"
 
-// Stated returns every fact a text states in the given language. That is what
+// Stated returns every fact a composed (NFC) text states in the given language. That is what
 // In returns, plus every figure and spelled-out count, email address,
 // link, relative day ("tomorrow", "next week") and time of day ("noon").
 //
@@ -35,15 +35,23 @@ func Stated(text string, lang textlang.Lang) []Specific {
 		prefix  string
 	}{{LinkPattern, "url:"}, {EmailPattern, "email:"}} {
 		for _, span := range kind.pattern.FindAllString(rest, -1) {
-			key := kind.prefix + strings.ToLower(strings.TrimRight(span, ".,;:!?"))
+			// A link's path is case-sensitive; an address is not.
+			key := kind.prefix + strings.TrimRight(span, ".,;:!?")
+			if kind.prefix == "email:" {
+				key = strings.ToLower(key)
+			}
 			found = append(found, Specific{Text: span, Keys: []string{key}})
 		}
 		rest = kind.pattern.ReplaceAllString(rest, " ")
 	}
+	named := len(namedMonth.FindAllString(rest, -1))
 	dates, rest := datesIn(rest)
 	for _, date := range dates {
 		if bareModal(date.Text) {
-			continue
+			if named == 0 {
+				continue
+			}
+			named--
 		}
 		found = append(found, date)
 	}
@@ -51,6 +59,10 @@ func Stated(text string, lang textlang.Lang) []Specific {
 	found = append(found, spelledCounts(rest, lang)...)
 	return append(found, worded(rest)...)
 }
+
+// namedMonth is "May" or "Jan" with no day, after a word that makes it the
+// month: "in May", "by Jan". "This may" and "with Jan" stay a verb and a name.
+var namedMonth = regexp.MustCompile(`(?i)\b(?:in|by|until|till|since|during|early|late|mid|next|last)\s+(?:may|jan)\b(?:\s*$|\s*[^\s\d])`)
 
 // bareModal reports a month word that is also a verb or a first name and
 // stands with no day beside it.

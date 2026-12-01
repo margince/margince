@@ -6,6 +6,8 @@ package rewrite
 import (
 	"testing"
 
+	"golang.org/x/text/unicode/norm"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -123,5 +125,33 @@ func TestAddADeadlineAddsOneSentenceWithOneDateAndNothingElse(t *testing.T) {
 		{"a month and day", in, body + " Please answer by May 3.", true},
 		{"an ISO date", in, body + " Please answer by 2026-12-04.", true},
 		{"nothing but the source", in, body, true},
+	})
+}
+
+func TestAWarmerAnswerGreetsAndNamesOnlyWhomTheWordsName(t *testing.T) {
+	ask := "Anna,\n\nSend the customer the signed offer."
+	runVerdicts(t, []verdict{
+		{"a first name swapped in the greeting", emailInput(VerbWarmer, "Anna Smith,\n\nSend the signed offer."), "Dana Smith,\n\nCould you send the signed offer?", false},
+		{"a name put in front of the greeting", emailInput(VerbWarmer, ask), "Peter Anna,\n\nCould you send the customer the signed offer?", false},
+		{"a greeting word swapped", emailInput(VerbWarmer, "Hi Anna,\n\nSend the signed offer."), "Dear Anna,\n\nCould you send the signed offer?", true},
+		{"a name inside a longer word", emailInput(VerbWarmer, ask), "Hi Anna,\n\nCould you send the customer the signed offer?\n\nPlease say hello to Tom for me.", false},
+		{"the greeted name in the closing", emailInput(VerbWarmer, "Hi Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you send me the signed offer?\n\nThank you so much, Anna.", true},
+		{
+			"a title in the greeting", emailInput(VerbWarmer, "Dr. Müller,\n\nSend me the signed offer."),
+			"Hello Dr. Müller,\n\nI hope you are well. Could you send me the signed offer?\n\nLooking forward to hearing from you.", true,
+		},
+	})
+}
+
+func TestAWarmerLineIsJudgedByWhatItSaysInEveryShippedLanguage(t *testing.T) {
+	vi := warmerIn(textlang.Vietnamese, "Chị Lan,\n\nem gửi anh hợp đồng.")
+	de := warmerIn(textlang.German, "Anna,\n\nschick mir bitte das Angebot.")
+	runVerdicts(t, []verdict{
+		{"a Vietnamese promise", vi, "Chào chị Lan,\n\nem gửi anh hợp đồng nhé?\n\nEm sẽ gọi lại cho chị.", false},
+		{"a decomposed Vietnamese body", warmerIn(textlang.Vietnamese, norm.NFD.String("Chị Lan,\n\nem gửi anh mười một hóa đơn.")), "Chào chị Lan,\n\nem gửi anh mười một hóa đơn nhé?", true},
+		{"a Vietnamese Mrs is no number", warmerIn(textlang.Vietnamese, "Lan,\n\nem gửi bà hợp đồng."), "Chào bà Lan,\n\nem gửi bà hợp đồng nhé?", true},
+		{"a German article in the closing", de, "Hallo Anna,\n\nkönntest du mir bitte das Angebot schicken?\n\nIch wünsche dir einen schönen Tag.", true},
+		{"a closing with a comma and no name", emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you send me the signed offer?\n\nThanks, talk soon.", true},
+		{"a sentence replaced by one that says nothing", emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you please do that?", false},
 	})
 }

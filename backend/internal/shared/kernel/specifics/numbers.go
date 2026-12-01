@@ -56,6 +56,11 @@ func numbersIn(text string, marked bool) []Specific {
 		found = append(found, Specific{Text: match[1], Keys: []string{"cur:" + code}})
 	}
 	for _, match := range figure.FindAllStringSubmatch(text, -1) {
+		for _, mark := range []string{match[1], match[4]} {
+			if figureMarks[strings.ToLower(mark)] {
+				found = append(found, Specific{Text: mark, Keys: []string{"cur:" + currencyCode(mark)}})
+			}
+		}
 		values := numberKeys(match[2])
 		if len(values) == 0 {
 			continue

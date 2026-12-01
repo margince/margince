@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"golang.org/x/text/unicode/norm"
+
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
@@ -170,7 +172,8 @@ func Parse(raw string) (Reply, error) {
 // It also refuses one that wrote a line the verb does not allow, and one that
 // changed the language the text was written in.
 func Check(in Input, reply Reply) error {
-	added, err := checkAddedLines(in, in.Body, reply.Body)
+	// The fact and greeting readers take composed text; a pasted body may not be.
+	added, err := checkAddedLines(in, norm.NFC.String(in.Body), norm.NFC.String(reply.Body))
 	if err != nil {
 		return fmt.Errorf("the body changed: %w", err)
 	}

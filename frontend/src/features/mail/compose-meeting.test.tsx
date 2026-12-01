@@ -158,6 +158,25 @@ describe("we met in person", () => {
     expect(count(sent, "POST /emails")).toBe(0);
   });
 
+  it("drops the server's reason once the rep picks another reason", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    stubRoutes({
+      ...CONTACT_WRITER,
+      [MEETING]: () =>
+        problemResponse(
+          { title: "Forbidden", detail: "Approval token missing", status: 403 },
+          403,
+        ),
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "Met in person");
+    await pressSend(user);
+    await screen.findByText(/Approval token missing/);
+
+    await pickWhy(user, "They asked for it");
+    expect(screen.queryByText(/Approval token missing/)).toBe(null);
+  });
+
   it("keeps the try-again line for a meeting that failed for another reason", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubRoutes({
@@ -273,9 +292,10 @@ describe("a contact the member may only read", () => {
     const sent = stubRoutes(READ_ONLY);
     await openAndWrite(user);
 
-    expect(
-      await screen.findByText(englishCopy["compose.readOnly.contact"]),
-    ).toBeTruthy();
+    const notice = await screen.findByText(
+      englishCopy["compose.readOnly.contact"],
+    );
+    expect(notice.closest('[role="status"]')).toBe(null);
     expect(
       await screen.findByRole("button", {
         name: /Ask Mira Voss for edit access/,
@@ -326,5 +346,29 @@ describe("a contact the member may only read", () => {
     );
     const send = screen.getByRole("button", { name: /^send/i });
     expect(send.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("trusts no row once a re-read fails", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let failing = false;
+    stubRoutes({
+      ...READ_ONLY,
+      "GET /contacts/c-1": () =>
+        failing
+          ? problemResponse({ title: "Unavailable", status: 503 }, 503)
+          : jsonResponse({ id: "c-1", owner_id: "u-owner", writable: false }),
+    });
+    await openAndWrite(user);
+    await screen.findByText(englishCopy["compose.readOnly.contact"]);
+
+    failing = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    await waitFor(() =>
+      expect(screen.queryByText(englishCopy["compose.readOnly.contact"])).toBe(
+        null,
+      ),
+    );
   });
 });

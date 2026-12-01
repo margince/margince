@@ -4,7 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useCanWriteRecord } from "../../lib/capability";
-import { contactQuery } from "../../lib/contact.queries";
+import { confirmedContactRow, contactQuery } from "../../lib/contact.queries";
 import { leadKey } from "../../lib/leadkeys";
 import { unwrap } from "../../lib/problem";
 
@@ -14,8 +14,9 @@ const ACCESS_REFRESH_MS = 60_000;
  * Whether this member may change the contact or lead the mail window is
  * about. The row's own `writable` flag answers it, as on the record page.
  * `readOnly` is the row's explicit "no", so a row not yet read does not shut
- * Send. Mail may go out on a contact the role cannot edit, so a role gap is
- * left to the server's refusal.
+ * Send. A failed re-read is no answer either, and only the query for this
+ * record's kind counts. Mail may go out on a contact the role cannot edit, so
+ * a role gap is left to the server's refusal.
  */
 export function useComposeAccess(
   open: boolean,
@@ -47,7 +48,11 @@ export function useComposeAccess(
   });
   const kind: "contact" | "lead" | null =
     entityType === "contact" || entityType === "lead" ? entityType : null;
-  const record = asked ? (contact.data ?? lead.data) : undefined;
+  const contactRow =
+    asked && kind === "contact" ? confirmedContactRow(contact) : undefined;
+  const leadRow =
+    asked && kind === "lead" ? confirmedContactRow(lead) : undefined;
+  const record = contactRow ?? leadRow;
   const mayWrite = useCanWriteRecord(kind ?? "contact", record);
   return {
     kind,

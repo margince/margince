@@ -75,13 +75,17 @@ func stems(sentence string) map[string]bool {
 // claims reports whether the answer sentence says what the source sentence
 // says. More than half of the shorter one's content stems must be in the other.
 // One stem is enough only when both sentences state the same facts. So "The
-// offer is cancelled" does not claim "The offer is signed".
+// offer is cancelled" does not claim "The offer is signed". A source sentence
+// with no content stem is claimed by any; an answer with none claims nothing.
 func claims(lang textlang.Lang, answer, source string) bool {
 	a, s := stems(answer), stems(source)
-	shorter := min(len(a), len(s))
-	if shorter == 0 {
+	if len(s) == 0 {
 		return true
 	}
+	if len(a) == 0 {
+		return false
+	}
+	shorter := min(len(a), len(s))
 	common := 0
 	for stem := range s {
 		if a[stem] {

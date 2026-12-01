@@ -51,22 +51,26 @@ func TestStatedReadsDaysTimesLinksAndAddresses(t *testing.T) {
 	for _, tc := range []struct {
 		text string
 		lang textlang.Lang
-		want string
+		want []string
 	}{
-		{"call me tomorrow", textlang.English, "day:tomorrow"},
-		{"see you next week", textlang.English, "day:next week"},
-		{"Wir sprechen kommende Woche", textlang.German, "day:kommende woche"},
-		{"bis zur nächsten Woche", textlang.German, "day:nachsten woche"},
-		{"Hẹn tuần sau", textlang.Vietnamese, "day:tuan sau"},
-		{"Hen tuan sau", textlang.Vietnamese, "day:tuan sau"},
-		{"at noon", textlang.English, "time:noon"},
-		{"see https://example.com/a for it", textlang.English, "url:https://example.com/a"},
-		{"write to Lars@Example.com now", textlang.English, "email:lars@example.com"},
-		{"a couple of days", textlang.English, "qty:couple"},
-		{"costs 5 euros", textlang.English, "cur:EUR"},
+		{"call me tomorrow", textlang.English, []string{"day:tomorrow"}},
+		{"see you next week", textlang.English, []string{"day:next week"}},
+		{"Wir sprechen kommende Woche", textlang.German, []string{"day:kommende woche"}},
+		{"bis zur nächsten Woche", textlang.German, []string{"day:nachsten woche"}},
+		{"Hẹn tuần sau", textlang.Vietnamese, []string{"day:tuan sau"}},
+		{"Hen tuan sau", textlang.Vietnamese, []string{"day:tuan sau"}},
+		{"at noon", textlang.English, []string{"time:noon"}},
+		{"see https://example.com/a for it", textlang.English, []string{"url:https://example.com/a"}},
+		{"see https://example.com/Offer-A for it", textlang.English, []string{"url:https://example.com/Offer-A"}},
+		{"write to Lars@Example.com now", textlang.English, []string{"email:lars@example.com"}},
+		{"a couple of days", textlang.English, []string{"qty:couple"}},
+		{"costs 5 euros", textlang.English, []string{"cur:EUR", "num:5"}},
+		{"costs 500.000 đồng", textlang.Vietnamese, []string{"cur:VND", "num:500", "num:500000"}},
+		{"we meet in May", textlang.English, []string{"date:05"}},
+		{"by May 3 or I may call", textlang.English, []string{"date:05-03"}},
 	} {
-		if !slices.Contains(keysOf(tc.text, tc.lang), tc.want) {
-			t.Errorf("%q does not state %s: %v", tc.text, tc.want, keysOf(tc.text, tc.lang))
+		if got := keysOf(tc.text, tc.lang); !slices.Equal(got, tc.want) {
+			t.Errorf("%q states %v, want %v", tc.text, got, tc.want)
 		}
 	}
 }
@@ -81,6 +85,9 @@ func TestStatedStatesNothingForGreetingsAndWordsThatLookLikeFacts(t *testing.T) 
 		{"I hope your week is going well", textlang.English},
 		{"We love working in Europe", textlang.English},
 		{"I may call you", textlang.English},
+		{"This may take a while", textlang.English},
+		{"Chào bà Lan, em làm tạm ở trạm.", textlang.Vietnamese},
+		{"Em đồng ý gửi hợp đồng.", textlang.Vietnamese},
 	} {
 		if got := keysOf(tc.text, tc.lang); got != nil {
 			t.Errorf("%q states %v, want nothing", tc.text, got)

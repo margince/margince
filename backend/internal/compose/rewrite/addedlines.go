@@ -9,8 +9,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -46,7 +48,8 @@ var wordLists = map[textlang.Lang]languageWords{
 		force:     regexp.MustCompile(`abmeld|austrag|widerruf|einwilligung|dsgvo|nicht kontaktieren|\bstopp\b|sofort|umgehend|dringend|\bfrist\b|spätestens|unverzüglich`),
 	},
 	textlang.Vietnamese: {
-		promise:   regexp.MustCompile(`\bsẽ\b|\bhứa\b|đảm bảo|cam kết`),
+		// \b knows only ASCII letters, so it never closes after the ẽ of "sẽ".
+		promise:   regexp.MustCompile(`(?:^|\P{L})sẽ(?:\P{L}|$)|\bhứa\b|đảm bảo|cam kết`),
 		softeners: regexp.MustCompile(`khi tiện|khi rảnh|không vội|khi nào`),
 		force:     regexp.MustCompile(`hủy đăng ký|huỷ đăng ký|ngừng|rút lại|ngay lập tức|\bgấp\b|khẩn|hạn chót|chậm nhất|\bxóa\b|\bxoá\b`),
 	},
@@ -83,7 +86,7 @@ func checkAddedLines(in Input, source, answer string) (readerrendering.Added, er
 			return readerrendering.Added{}, err
 		}
 	}
-	return alignAndJudge(in, sourceRest, sentencesOf(sourceRest), sentencesOf(answerRest))
+	return alignAndJudge(in, source, sentencesOf(sourceRest), sentencesOf(answerRest))
 }
 
 // alignAndJudge finds the way of reading the answer that fits the verb. Each
@@ -176,14 +179,15 @@ func splitGreeting(text string) (greeting, rest string) {
 	text = strings.TrimSpace(text)
 	line, rest, _ := strings.Cut(text, "\n")
 	line = strings.TrimSpace(line)
-	if !strings.HasSuffix(line, ",") || len(strings.Fields(line)) > 4 || strings.ContainsAny(line, ".!?") {
+	if !strings.HasSuffix(line, ",") || len(strings.Fields(line)) > 4 || strings.ContainsAny(titleDot.ReplaceAllString(line, ""), ".!?") {
 		return "", text
 	}
 	return line, rest
 }
 
 // checkGreeting allows up to two greeting words in front of the name, or a
-// swap of the first word. It allows nothing else on the line.
+// swap of the first word. It allows nothing else on the line, and the answer
+// greets no name the rep's greeting does not hold.
 func checkGreeting(lang textlang.Lang, source, answer string) error {
 	if answer == "" {
 		return errors.New("keep the greeting line on its own line")
@@ -203,7 +207,29 @@ func checkGreeting(lang textlang.Lang, source, answer string) error {
 	if facts := specifics.Stated(strings.Join(written, " "), lang); len(facts) > 0 {
 		return fmt.Errorf("the greeting %q states %s; a greeting word states no fact", answer, specifics.Texts(facts))
 	}
+	if !greetsKnownNames(source, answer) {
+		return fmt.Errorf("the greeting %q greets someone %q does not; open with a greeting word and keep the name", answer, source)
+	}
 	return nil
+}
+
+// greetsKnownNames reports an answer greeting that opens with a greeting word
+// and greets only names the source greeting holds.
+func greetsKnownNames(source, answer string) bool {
+	opening, ok := salutation.Opening(answer)
+	if !ok {
+		return false
+	}
+	known := map[string]bool{}
+	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) }) {
+		known[salutation.FoldName(word)] = true
+	}
+	for _, name := range opening.Names {
+		if !known[name] {
+			return false
+		}
+	}
+	return true
 }
 
 // checkForce refuses an answer that dropped a word that gives an opt-out, a
