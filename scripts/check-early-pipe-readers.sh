@@ -51,22 +51,29 @@ sourced_libraries() { # file
     fi
   done < <(awk '
     /^[[:space:]]*#/ { if (index($0, "source-ok:")) waive = 1; next }
+    # Each command on a line is held to its own span, up to the next command, so
+    # a second `source "$var"` beside a named library is still a miss.
     {
       held = waive || index($0, "source-ok:")
       waive = 0
       if (held) next
-      if ($0 !~ /^[[:space:]]*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/ &&
-          $0 !~ /([;&|{(]|then|do|else)[[:space:]]*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/) next
-      rest = $0
-      named = 0
-      while (match(rest, /[A-Za-z0-9_.-]+\.sh([^A-Za-z0-9_]|$)/)) {
-        name = substr(rest, RSTART, RLENGTH)
-        sub(/[^A-Za-z0-9_]$/, "", name)
-        print NR "\t" name
-        named = 1
-        rest = substr(rest, RSTART + RLENGTH)
-      }
-      if (!named) print NR "\t"
+      command = "([;&|{(]|then|do|else)[[:space:]]*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]"
+      rest = ";" $0
+      if (!match(rest, command)) next
+      do {
+        rest = substr(rest, RSTART + RLENGTH - 1)
+        more = match(rest, command)
+        span = more ? substr(rest, 1, RSTART - 1) : rest
+        named = 0
+        while (match(span, /[A-Za-z0-9_.-]+\.sh([^A-Za-z0-9_]|$)/)) {
+          name = substr(span, RSTART, RLENGTH)
+          sub(/[^A-Za-z0-9_]$/, "", name)
+          print NR "\t" name
+          named = 1
+          span = substr(span, RSTART + RLENGTH)
+        }
+        if (!named) print NR "\t"
+      } while (more && match(rest, command))
     }' "$1")
 }
 

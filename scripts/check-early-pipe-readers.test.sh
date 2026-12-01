@@ -63,6 +63,9 @@ verdict pass sourced-data-waived '. "$state" # source-ok: assignments only'
 printf 'v="$(producer | sed -n 1p)"\n' >"$work/lib-clean.sh"
 verdict pass sourced-clean-library 'source "$(dirname "$0")/lib-clean.sh"'
 verdict pass sourced-clean-after-test '[[ -f x ]] && . lib-clean.sh'
+verdict fail sourced-second-by-variable '. "$root/lib-clean.sh"; . "$lib"'
+verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
+verdict pass sourced-two-named '. lib-clean.sh; source "$(dirname "$0")/lib-clean.sh"'
 
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
 if bash "$gate" "$work/no-pipefail.sh" >/dev/null 2>&1; then
