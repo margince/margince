@@ -155,6 +155,7 @@ export const WrappingLongWord: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the word breaks across lines and none of it is cut
     const label = await within(canvasElement).findByText(
       "Handelsregisternummer",
     );

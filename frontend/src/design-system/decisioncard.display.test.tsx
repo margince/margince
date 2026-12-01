@@ -10,6 +10,7 @@ import {
   type DecisionApproval,
   DecisionCard,
   type DecisionCardLabels,
+  DecisionProposal,
 } from "./decisioncard";
 import type { DecisionDisplay } from "./decisioncard.payload";
 
@@ -181,3 +182,30 @@ it.each(["https://source.example.test/about", "javascript:alert(1)"])(
     }
   },
 );
+
+it("draws a proposal's declared fields under their labels, with no verbs of the card", () => {
+  render(
+    <LocaleProvider initial="de">
+      <DecisionProposal
+        approval={{
+          ...commitment,
+          kind: "deal_follow_up",
+          proposed_change: { subject: "Follow up on the pilot" },
+        }}
+        labels={LABELS}
+        display={[
+          { field: "subject", label: "Task", value: "Follow up on the pilot" },
+          { field: "due_date", label: "Due", value: "12 Nov 2026" },
+        ]}
+      />
+    </LocaleProvider>,
+  );
+
+  expect(screen.getByText("Task")).toBeVisible();
+  expect(screen.getByText("Follow up on the pilot")).toBeVisible();
+  expect(screen.getByText("Due")).toBeVisible();
+  expect(screen.getByText("12 Nov 2026")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: LABELS.accept }),
+  ).not.toBeInTheDocument();
+});

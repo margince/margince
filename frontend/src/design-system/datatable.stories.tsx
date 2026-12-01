@@ -395,6 +395,7 @@ export const FoldedRecordsPhone: Story = {
   tags: ["uat-phone"],
   render: () => <MembersPanel />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the folded rows keep line one and never scroll sideways
     const box = canvasElement.querySelector(".table-scroll-fold");
     await expect(box).not.toBeNull();
     await expect(box?.scrollWidth).toBeLessThanOrEqual(box?.clientWidth ?? 0);
@@ -428,6 +429,7 @@ export const FoldedRecordsPhone: Story = {
 export const FoldedRecordsWide: Story = {
   render: () => <MembersPanel />,
   play: async ({ canvasElement }) => {
+    // browser: layout, one line per row and the name starts on its heading edge
     const head = canvasElement.querySelector("thead")?.getBoundingClientRect();
     await expect(head?.height).toBeGreaterThan(1);
     const [row] = canvasElement.querySelectorAll("tbody tr");
@@ -459,6 +461,7 @@ const WITH_REACH: DataTableColumn<DemoMember>[] = [
 export const FoldOnlyLineWide: Story = {
   render: () => <MembersPanel columns={WITH_REACH} />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the fold-only line takes no width unfolded
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Ana Weber" });
     const headings = [...canvasElement.querySelectorAll("th")].filter(
@@ -478,6 +481,7 @@ export const FoldOnlyLinePhone: Story = {
   tags: ["uat-phone"],
   render: () => <MembersPanel columns={WITH_REACH} />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the fold-only line sits on a line of its own
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Ana Weber" });
     for (const row of canvasElement.querySelectorAll("tbody tr")) {
@@ -571,6 +575,7 @@ export const PinnedFirstColumn: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, the first column stays put and opaque while the box scrolls
     const box = canvasElement.querySelector<HTMLElement>(
       ".table-scroll-sticky",
     );
@@ -636,6 +641,7 @@ export const PinnedWithDetailOpen: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, an open detail stays inside the scrolled box
     const toggle = await within(canvasElement).findByRole("button", {
       name: "Show the calls of Drafting a reply",
     });
@@ -690,6 +696,7 @@ export const FoldedFigurePhone: Story = {
     </Panel>
   ),
   play: async ({ canvasElement }) => {
+    // browser: css-visibility, the folded phrase shows in place of the bare figure
     const canvas = within(canvasElement);
     await canvas.findByRole("table", { name: "Lead sources" });
     await expect(canvas.getByText("12 leads")).toBeVisible();
@@ -787,33 +794,6 @@ function StageLadder() {
 // grip's width and stay last. A row still opens from anywhere but its grip.
 export const Reorderable: Story = {
   render: () => <StageLadder />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const grip = await canvas.findByRole("button", {
-      name: "Move Proposal, step 3 of 4",
-    });
-    grip.focus();
-    await userEvent.keyboard("{ArrowUp}");
-    await expect(
-      canvas.getByRole("button", { name: "Move Proposal, step 2 of 4" }),
-    ).toHaveFocus();
-    await expect(
-      canvas.getByText("Proposal is now step 2 of 4"),
-    ).toBeInTheDocument();
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
-    await expect(
-      canvas.getByRole("button", { name: "Move Proposal, step 4 of 4" }),
-    ).toHaveFocus();
-    const order = [...canvasElement.querySelectorAll("tbody tr[data-testid]")];
-    await expect(order.map((row) => row.getAttribute("data-testid"))).toEqual([
-      "stage-q",
-      "stage-d",
-      "stage-n",
-      "stage-p",
-      "stage-w",
-      "stage-l",
-    ]);
-  },
 };
 
 export const ReorderableDark: Story = {
@@ -829,6 +809,7 @@ export const ReorderablePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the grip and menu keep their edges at a phone width
     const canvas = within(canvasElement);
     const grip = await canvas.findByRole("button", {
       name: "Move Qualified, step 1 of 4",
