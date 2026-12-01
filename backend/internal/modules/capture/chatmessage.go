@@ -10,10 +10,14 @@ package capture
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -67,7 +71,13 @@ func FileChatMessage(
 		return datasource.EntityRef{}, err
 	}
 	ref, err := sink.Upsert(ctx, rec)
-	if err != nil || !route.held {
+	if err != nil {
+		return ref, err
+	}
+	if !route.held {
+		if settler, ok := sink.(businessChatSettler); ok && isBusinessReplyMessage(binding, route.msg) {
+			err = settler.SettleBusinessChat(ctx, binding.Connection, ref.ID)
+		}
 		return ref, err
 	}
 	// The question about a held message is asked later. So the colleague and the
@@ -105,6 +115,12 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			Alias:         chatAlias(binding.Provider, msg.Counterparty.Alias),
 		},
 	}.WithDeclaredEmailMerge(msg.Counterparty.EmailMayMatch).WithChosenSubject(msg.ChosenSubject)
+	var businessLink ids.UUID
+	var businessCustomerKeys []string
+	if isBusinessReplyMessage(binding, msg) {
+		businessLink = binding.Connection
+		businessCustomerKeys = businessChatCustomerKeys(counterparty.ChannelIdentity)
+	}
 	return connector.NormalizedRecord{
 		EntityType: datasource.EntityActivity,
 		NaturalKey: connector.NaturalKey{
@@ -115,18 +131,20 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			SourceIDNamesAContact: keys.SourceIDNamesAContact,
 		},
 		Fields: ActivityFields{
-			Kind:              ChatMessageKind,
-			ChannelProvider:   binding.Provider,
-			ProviderPrivate:   msg.ProviderPrivate,
-			Subject:           msg.Subject,
-			Body:              msg.Body,
-			OccurredAt:        msg.OccurredAt,
-			DateOnly:          msg.OccurredDay,
-			Direction:         msg.Direction,
-			memberOwned:       binding.Ownership == connector.ChatOwnedByMember,
-			pinnedPosture:     binding.PinnedPosture,
-			sourceRevision:    msg.Revision,
-			sourceRevisionSeq: msg.RevisionSeq,
+			Kind:                     ChatMessageKind,
+			ChannelProvider:          binding.Provider,
+			ProviderPrivate:          msg.ProviderPrivate,
+			Subject:                  msg.Subject,
+			Body:                     msg.Body,
+			OccurredAt:               msg.OccurredAt,
+			DateOnly:                 msg.OccurredDay,
+			Direction:                msg.Direction,
+			memberOwned:              binding.Ownership == connector.ChatOwnedByMember,
+			pinnedPosture:            binding.PinnedPosture,
+			businessChatLink:         businessLink,
+			businessChatCustomerKeys: businessCustomerKeys,
+			sourceRevision:           msg.Revision,
+			sourceRevisionSeq:        msg.RevisionSeq,
 		},
 		Source:         source,
 		CapturedBy:     binding.CapturedBy,
@@ -279,4 +297,22 @@ func chatSourceSystem(binding connector.ChatBinding) string {
 		return binding.Provider
 	}
 	return binding.SourceSystem
+}
+
+// A forward can file on a customer's History without asking staff to reply.
+func isBusinessReplyMessage(binding connector.ChatBinding, msg connector.ChatMessage) bool {
+	return binding.Ownership == connector.ChatOwnedByWorkspace &&
+		!binding.Connection.IsZero() && !binding.SeatID.IsZero() &&
+		binding.SourceSystem == "" && msg.Forward == nil && msg.ChosenSubject == nil &&
+		msg.Keys == nil && msg.Revision.IsZero() && msg.RevisionSeq == 0 && connector.IsCaptureOnlyThread(binding.Provider, chatKeys(binding, msg).ThreadKey)
+}
+
+func businessChatCustomerKeys(party connector.ChannelIdentity) []string {
+	keys := make([]string, 0, 2)
+	for _, key := range party.All() {
+		subject := storekit.ChannelRawSubjectKey(key.Provider, key.AccountScope, key.ChannelUserID)
+		sum := sha256.Sum256([]byte(subject))
+		keys = append(keys, hex.EncodeToString(sum[:]))
+	}
+	return keys
 }

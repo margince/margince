@@ -43,7 +43,7 @@ seam or lane cuts after reading.
 
 | Source | Owning store | Bound | Scope narrowing |
 |---|---|---|---|
-| `task` | `modules/activities` `Store.ListActivities`, through `compose/attentiontaskseam.go` | Due by end of today: `plannedCap` = 12 (SQL). Due in the next `upcomingHorizonDays` = 14: `upcomingCap` = 6 (SQL). Due reminders: every page of `reminderPage` = 200. Overdue tasks age out after `worklistAgeOutDays` = 30 (`modules/activities/worklistageout.go`), unless a human reopened the task, the reader pinned it, or its reminder is due | `mine` and a named owner: `assignee_id` in SQL. `unassigned`: `assignee_id IS NULL`. `team`: the roster's seats and nobody (`TeamQueueOf`) in SQL. `all`: row scope only |
+| `task` | `modules/activities` `Store.ListActivities`, through `compose/attentiontaskseam.go` | Due by end of today: `plannedCap` = 12 (SQL). Due in the next `upcomingHorizonDays` = 14: `upcomingCap` = 6 (SQL). Due reminders: every page of `reminderPage` = 200. Overdue tasks age out after `worklistAgeOutDays` = 30 (`modules/activities/worklistageout.go`), unless a human reopened the task, the reader pinned it, or its reminder is due | `mine`: `assignee_id` and business reply tasks for accounts whose reader team includes the caller. A named owner: `assignee_id` in SQL. `unassigned`: `assignee_id IS NULL`. `team`: the roster's seats and nobody (`TeamQueueOf`) in SQL. `all`: row scope only |
 | `meeting` | `activities` `ListActivities` through `attentionMeetings.Today` (`compose/attentionmeetingseam.go`) Two reads, timed and all-day, each of `plannedCap` + 1 = 13 rows (SQL) and cut to 12 in Go, so at most 24, from now to end of today. Meetings still to confirm are kept past the cut | `mine`: meeting responsibility. Named owner: host. `unassigned`: no host. `team` and `all`: row scope only |
 | `meeting_outcome` | `activities` `ListActivities` through `attentionMeetingsAwaitingOutcome` | `plannedCap` (SQL), oldest first, back `unansweredLookbackDays` = 14 | As `meeting` |
 | `brief_item` | `compose/briefs` latest run, through `compose/attentionbriefingseam.go` | `briefQueueTarget` = 7 when the run is built (Go) | The reader's own run only; dropped on a named owner's page |
@@ -61,6 +61,11 @@ seam or lane cuts after reading.
 | `domain_question` | `contacts` `OpenDomainQuestionsForOwner` | `DomainQuestionLimit` = 100 (SQL) | The reader decides the question |
 | `introduction_request` | `modules/introductions` `AwaitingMyAnswer` | `doneCap` = 8 (SQL) | The reader is the introducer |
 | `failed_approval`, `dsr`, `notice_case`, `capture_health`, `booking_health`, `ai_work_health`, `automation_run`, `bounce`, `undelivered`, `notice` | See [System sources](#system-sources) | `doneCap` = 8 (SQL), except `capture_health` and `booking_health`, which have none | See [System sources](#system-sources) |
+
+Business reply tasks use the task lane and are due without a date. The activity read gate requires a business
+account in `connected` or `reauth_required` status, current reader-team membership and readable message evidence. The task keeps a link to its
+latest inbound message so its preview follows the source's audience and retention. Taking or finishing the task
+changes the same row for all readers. Capture starts the lane with newly filed messages.
 
 The decision lane cuts its producers together: `interleave` in `suggestionlane.go` takes `batchScanDepth` rows across
 cases, pairs, approvals and both suggestion kinds.

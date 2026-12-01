@@ -109,7 +109,7 @@ func trailingMarkNamesCurrency(figure, rest string) bool {
 			digits++
 		}
 	}
-	next := strings.TrimLeft(rest, " ")
+	next := strings.TrimLeftFunc(rest, unicode.IsSpace)
 	return digits >= 4 || next == "" || !unicode.IsLetter([]rune(next)[0])
 }
 

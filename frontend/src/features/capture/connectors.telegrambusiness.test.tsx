@@ -47,6 +47,7 @@ const pending: BusinessConnection = {
   accountId: "9001",
   ownerLabel: "Mira Keller",
   status: "pending_approval",
+  captureEnabled: true,
   connectedAt: "2026-03-02T10:00:00Z",
 };
 const live: BusinessConnection = {
@@ -109,6 +110,15 @@ function stubApi(opts: StubOpts) {
       calls.push(key);
       if (key === "GET /telegram-business") {
         return jsonResponse({ data: opts.accounts ?? [] });
+      }
+      if (key.endsWith("/capture")) {
+        const enabled = (await request.json()).enabled === true;
+        opts.accounts = opts.accounts?.map((account) =>
+          key === `PATCH /${account.id}/capture`
+            ? { ...account, captureEnabled: enabled }
+            : account,
+        );
+        return new Response(null, { status: 204 });
       }
       if (key.endsWith("/retry"))
         return jsonResponse({ retried: opts.retryCount ?? 0 });
@@ -237,7 +247,9 @@ describe("the Telegram Business panel", () => {
     ).toBeVisible();
 
     expect(
-      within(rows[2]).getByText(englishCopy["connectors.tgbiz.statusOff"]),
+      within(rows[2]).getByText(
+        englishCopy["connectors.business.disconnected"],
+      ),
     ).toBeVisible();
     expect(within(rows[2]).getByText(/switched this link off/)).toBeVisible();
     expect(
@@ -255,6 +267,41 @@ describe("the Telegram Business panel", () => {
     );
     return screen.findByRole("dialog");
   }
+
+  it("turns capture off and back on for only the selected approved account", async () => {
+    const other = { ...live, id: "other-business", ownerLabel: "Other owner" };
+    const calls = stubApi({ accounts: [pending, live, other, off] });
+    const user = userEvent.setup();
+    render();
+
+    const rows = await screen.findAllByTestId("telegram-business-connection");
+    const label = englishCopy["connectors.business.capture"];
+    const capture = within(rows[1]).getByRole("switch", { name: label });
+    const otherCapture = within(rows[2]).getByRole("switch", { name: label });
+    expect(capture).toBeChecked();
+    expect(within(rows[0]).queryByRole("switch")).toBeNull();
+    expect(within(rows[3]).queryByRole("switch")).toBeNull();
+
+    await user.click(capture);
+    expect(
+      await within(rows[1]).findByText(
+        englishCopy["connectors.business.captureOff"],
+      ),
+    ).toBeVisible();
+    expect(calls.bodies[`PATCH /${live.id}/capture`]).toEqual({
+      enabled: false,
+    });
+    expect(capture).not.toBeChecked();
+    expect(otherCapture).toBeChecked();
+    expect(within(rows[1]).getByText(new RegExp(team.name))).toBeVisible();
+
+    await user.click(capture);
+    await waitFor(() => expect(capture).toBeChecked());
+    expect(calls.bodies[`PATCH /${live.id}/capture`]).toEqual({
+      enabled: true,
+    });
+    expect(otherCapture).toBeChecked();
+  });
 
   it("needs a reader team, then posts the approval with it and reloads the list", async () => {
     const calls = stubApi({ accounts: [pending] });

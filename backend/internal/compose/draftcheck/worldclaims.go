@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -49,18 +50,14 @@ type Grounds struct {
 //
 // Every language at once, because the intent is typed in whatever the rep
 // writes in, not the draft's language. A clause counts when it carries an
-// encounter frame and no negation: the frame keeps "propose a meeting" and the
-// idiom "eine Entscheidung getroffen" out, the negation check keeps "we have
-// not met yet" out, and either one read as met grounds the invention the rule
-// refuses.
+// encounter frame and no negation up to the frame's end. The frame keeps
+// "propose a meeting" and "eine Entscheidung getroffen" out. The negation keeps
+// "we have not met yet" out; one after the frame denies something else.
 func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
-		if negated(clause) {
-			continue
-		}
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if inOrder(clause, frame) {
+				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) {
 					return true
 				}
 			}
@@ -114,11 +111,6 @@ var encounterFrame = map[textlang.Lang][][]string{
 	},
 }
 
-// negation are the words that turn an encounter frame into its denial.
-var negation = []string{
-	"not", "never", "nicht", "nie", "niemals", "kein", "keine", "noch nie", "chưa", "không",
-}
-
 // clauseJoiners split one sentence into the clauses a negation binds to, so
 // "we met at the fair and have not spoken since" still names the meeting.
 var clauseJoiners = []string{"and", "but", "und", "aber", "sondern", "và", "nhưng"}
@@ -131,32 +123,24 @@ func clauses(lowered string) []string {
 	return strings.FieldsFunc(lowered, func(r rune) bool { return strings.ContainsRune(".;!?\n", r) })
 }
 
-// negated reports a clause that denies what it says. "n't" is matched inside
-// the word, where "haven't" carries it.
+// negated reports a clause that denies what it says, by the one negation list
+// of the specifics package.
 func negated(clause string) bool {
-	if strings.Contains(clause, "n't") || strings.Contains(clause, "n\u2019t") {
-		return true
-	}
-	for _, word := range negation {
-		if contains(clause, word) {
-			return true
-		}
-	}
-	return false
+	return specifics.Negations(clause, textlang.Unknown) > 0
 }
 
-// inOrder reports whether clause holds every part of frame as whole words, in
-// order.
-func inOrder(clause string, frame []string) bool {
-	rest := clause
+// frameEnd reports whether clause holds every part of frame as whole words, in
+// order, and the byte offset where the last part ends.
+func frameEnd(clause string, frame []string) (int, bool) {
+	end := 0
 	for _, part := range frame {
-		i := wordIndex(rest, part)
+		i := wordIndex(clause[end:], part)
 		if i < 0 {
-			return false
+			return 0, false
 		}
-		rest = rest[i+len(part):]
+		end += i + len(part)
 	}
-	return true
+	return end, true
 }
 
 // inventedConversation is the claim that a conversation took place, where

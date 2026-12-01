@@ -159,3 +159,31 @@ describe("the Threads cut", () => {
     expect(reads).toEqual([]);
   });
 });
+
+describe("one conversation", () => {
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  it("says the narrowing found nothing, not that the contact has no history", async () => {
+    stubWithSession(
+      {
+        "GET /activities": () =>
+          jsonResponse({
+            data: [],
+            page: { has_more: false, next_cursor: null },
+          }),
+      },
+      {},
+    );
+    window.location.hash = "#/contacts/p-1?conversation=thread-gone";
+    draw();
+
+    expect(
+      await screen.findByText(englishCopy["chronology.filteredEmpty"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["contact.timeline.empty"]),
+    ).toBeNull();
+  });
+});

@@ -2061,6 +2061,7 @@
     "updateAutoApplyInstallation": "agent_limits",
     "updateAutomation": "automations",
     "updateAutonomy": "agent_limits",
+    "updateBusinessChatCapture": "connectors",
     "updateCaptureSettings": "capture_rules",
     "updateCompany": "companies",
     "updateCompanyFact": "companies",

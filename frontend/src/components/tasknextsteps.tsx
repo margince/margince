@@ -86,7 +86,7 @@ export function useTaskNextSteps(
 ): Steps {
   const { contact, pending } = useTaskContact(task);
   const writeTo = useWriteTo();
-  if (!task) return NO_STEP;
+  if (!task || task.source_system === "business_chat_reply") return NO_STEP;
   const ways = taskWays(task, {
     contact,
     pending,

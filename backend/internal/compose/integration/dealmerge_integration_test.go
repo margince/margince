@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/recordmerge"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -338,6 +339,36 @@ func TestAMergeIntoAMissingTargetAnswersLikeOneUnseen(t *testing.T) {
 	_, err := e.Contacts.MergeContact(e.Admin(), ContactIDOf(one), ids.New[ids.ContactKind](), nil)
 	if !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("contact merge into a missing target → %v, want the same conflict", err)
+	}
+}
+
+// A merge archives its source for good, so a write share on a colleague's deal
+// merges it no more than it archives it. Once the rep owns it, the same merge
+// goes through.
+func TestAWriteShareDoesNotMergeAColleaguesDealAway(t *testing.T) {
+	e := Setup(t)
+	_, source, target := twoDealsOnOneCompany(t, e)
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, source, e.Rep3)
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, target, e.Rep1)
+	e.WsExec(t, `INSERT INTO record_grant (record_type, record_id, subject_type, subject_id, access, granted_by)
+		VALUES ('deal', $1, 'user', $2, 'write', $3)`, source, e.Rep1, e.Rep3)
+	rep := e.As(e.Rep1, nil, principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},
+		RowScope: principal.RowScopeOwn,
+	})
+
+	_, err := e.Deals.MergeDeal(rep, source, target, nil)
+	fault, ok := httperr.Classify(err)
+	if !ok || !errors.Is(err, apperrors.ErrPermissionDenied) || fault.Code != "archive_owner_required" {
+		t.Fatalf("merging a colleague's shared deal away → %v (%+v), want archive_owner_required", err, fault)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM deal WHERE id = $1 AND archived_at IS NULL AND merged_into_id IS NULL`, source); n != 1 {
+		t.Fatal("the refused merge archived the colleague's deal")
+	}
+
+	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, source, e.Rep1)
+	if _, err := e.Deals.MergeDeal(rep, source, target, nil); err != nil {
+		t.Fatalf("merging the rep's own deal into another of theirs: %v", err)
 	}
 }
 

@@ -366,6 +366,12 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "create.addressErased",
   ],
   vi: [
+    // A provider's account holder or sender is distinct from the contact record.
+    "connectors.business.metaTestHelp",
+    "contact.channel.telegramId",
+    "contact.channel.telegramUsername",
+    "contact.channel.whatsappScopedId",
+    "contact.channel.zaloId",
     "tools.name.run_research",
     "changes.check.ownerOnly",
     "webForms.field.notifyOwnerHint",

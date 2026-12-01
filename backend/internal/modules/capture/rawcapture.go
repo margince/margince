@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -41,6 +42,8 @@ type RawRecord struct {
 	// Erasure and access requests select a raw row by them, so they never need to
 	// read a provider's payload. A network that knows its subjects must state them.
 	Subjects []string
+	// ChatCaptureEpoch is the account's resume boundary when it admitted the event.
+	ChatCaptureEpoch *time.Time
 }
 
 // InsertRawCaptureTx is the ONLY sanctioned way for another package to
@@ -81,13 +84,13 @@ func InsertRawCaptureTx(ctx context.Context, tx pgx.Tx, rec RawRecord) (ids.UUID
 	}
 	var id ids.UUID
 	err = tx.QueryRow(ctx, `
-		INSERT INTO raw_capture (source_system, source_id, payload, payload_object, payload_offload_checked_at, channel_subjects)
-		VALUES (@system, @source, @payload, @object::jsonb, now(), @subjects::text[])
+		INSERT INTO raw_capture (source_system, source_id, payload, payload_object, payload_offload_checked_at, channel_subjects, chat_capture_epoch)
+		VALUES (@system, @source, @payload, @object::jsonb, now(), @subjects::text[], @chat_epoch)
 		ON CONFLICT (source_system, source_id) DO UPDATE
 		SET payload = EXCLUDED.payload, payload_object = EXCLUDED.payload_object,
- payload_offload_checked_at = now(), received_at = now(), channel_subjects = EXCLUDED.channel_subjects
+ payload_offload_checked_at = now(), received_at = now(), channel_subjects = EXCLUDED.channel_subjects, chat_capture_epoch = EXCLUDED.chat_capture_epoch
 		RETURNING id`,
-		pgx.NamedArgs{sqlArgSystem: rec.SourceSystem, sqlArgSource: rec.SourceID, sqlArgPayload: inline, sqlArgObject: ref, "subjects": rec.Subjects}).Scan(&id)
+		pgx.NamedArgs{sqlArgSystem: rec.SourceSystem, sqlArgSource: rec.SourceID, sqlArgPayload: inline, sqlArgObject: ref, "subjects": rec.Subjects, "chat_epoch": rec.ChatCaptureEpoch}).Scan(&id)
 	if err != nil {
 		return ids.Nil, fmt.Errorf("capture: raw store: %w", err)
 	}

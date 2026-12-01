@@ -42,6 +42,7 @@ var runtimeTypedAuditWriters = map[string]func(t *testing.T) []string{
 	"backend/internal/platform/database/storekit/sourcechanges.go:auditSourceChange": sourceAuditTypes,
 	"backend/internal/modules/identity/grants.go:createRecordGrantInTx":              recordTypeNames,
 	"backend/internal/modules/identity/grants.go:RevokeRecordGrant":                  recordTypeNames,
+	"backend/internal/modules/activities/taskwork.go:auditTaskWork":                  recordTypeNames,
 	"backend/internal/modules/identity/grantmerge.go:moveGrant":                      recordTypeNames,
 	"backend/internal/modules/identity/grantmerge.go:foldGrant":                      recordTypeNames,
 	"backend/internal/modules/identity/grantmerge.go:auditUnshareByMerge":            recordTypeNames,

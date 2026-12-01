@@ -879,7 +879,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## channel_connection
 
-21 columns · primary key `(id)` · referenced by 3 foreign keys
+23 columns · primary key `(id)` · referenced by 4 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -888,6 +888,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `address` | `text` |  | The web address of a self-hosted provider's install (Dispact). |
 | `approved_at` | `timestamp with time zone` |  |  |
 | `business_can_reply` | `boolean` |  |  |
+| `capture_enabled` | `boolean`, default `true` | yes |  |
+| `capture_resumed_at` | `timestamp with time zone` |  |  |
 | `channel_id` | `text` | yes |  |
 | `channel_label` | `text` | yes |  |
 | `connected_by` | `uuid` | yes | Points at `app_user.id`. |
@@ -936,13 +938,14 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
+- `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `trg_channel_connection_updated`: `BEFORE UPDATE FOR EACH ROW WHEN (((to_jsonb(old.*) - 'poll_offset') IS DISTINCT FROM (to_jsonb(new.*) - 'poll_offset'))) EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## raw_capture
 
-21 columns · primary key `(id)` · referenced by 2 foreign keys
+22 columns · primary key `(id)` · referenced by 2 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -957,6 +960,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `ask_next_at` | `timestamp with time zone` |  |  |
 | `ask_sent_at` | `timestamp with time zone` |  |  |
 | `channel_subjects` | `text[]` |  |  |
+| `chat_capture_epoch` | `timestamp with time zone` |  |  |
 | `held_by` | `uuid` |  |  |
 | `held_connection` | `uuid` |  |  |
 | `parts_slim_outcome` | `text` |  | One of `slimmed`, `no_proved_parts`, `unreadable_spelling`, `unrewritable_original`, `nothing_came_out`, `unencodable_result` and 1 more. |

@@ -37,6 +37,7 @@ function completesInBulk(item: WorklistItem): boolean {
   return (
     BULK_DONE_SOURCES.has(item.source) &&
     item.category !== "system" &&
+    !item.business_reply &&
     item.actions.includes("complete") &&
     item.version !== undefined
   );

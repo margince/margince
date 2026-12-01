@@ -192,6 +192,16 @@ func TestTheCapAppliesToTheModelsBandAsWell(t *testing.T) {
 	}
 }
 
+func TestTheCapSaysWhyInTheReadersLanguage(t *testing.T) {
+	in := sevenOfSeven()
+
+	got, _, _ := WriteGrowthFit(context.Background(), scriptedLane{reply: citing("strong", in)}, in, false, at, string(textlang.German))
+
+	if got.CappedReason != unconfirmedOfferingCap.De {
+		t.Errorf("capped reason = %q, want the German %q", got.CappedReason, unconfirmedOfferingCap.De)
+	}
+}
+
 // DOSS-AC-6: our own offering reaches the model as context and must never come
 // back as evidence about them. The known set holds target-side records only, so
 // a claim citing anything else has nowhere to land.

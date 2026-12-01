@@ -785,14 +785,14 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
-| `account_scope` | `text`, default `''::text` | yes |  |
+| `account_scope` | `text`, default `''::text` | yes | Provider account that scopes this identifier, when it is account-specific. |
 | `blocked_at` | `timestamp with time zone` |  |  |
 | `channel_user_id` | `text` | yes |  |
 | `contact_id` | `uuid` | yes | Points at `contact.id`. |
 | `membership_bot_id` | `text` |  |  |
 | `membership_update_id` | `bigint` |  |  |
 | `provider` | `text` | yes | Points at `channel_provider.provider`. |
-| `username` | `text` |  |  |
+| `username` | `text` |  | Optional display handle. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `captured_by` | `text` | yes | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |

@@ -2561,6 +2561,7 @@ export const en = {
   "systemJob.capture_personal_purge": "Personal mail removal",
   "systemJob.capture_purge_receipt": "Mail removal receipt",
   "systemJob.capture_part_slim_worker": "Mail storage cleanup",
+  "systemJob.business_chat_reply": "Business message reply task",
   "systemJob.chat_clarification": "Question about forwarded messages",
   "systemJob.capture_trace_sweep": "Mail trace cleanup",
   "systemJob.capture_which_deal": "Deal question from mail",
@@ -3440,6 +3441,19 @@ export const en = {
   "record.disqualify": "Disqualify",
   "record.archiveConfirm":
     "Archive this record? You can bring it back from its history.",
+  "co.archiveConfirm.ask": "Archive {name}?",
+  "co.archiveConfirm.contacts_one":
+    "Its {count} contact stays, but no longer shows this company as employer.",
+  "co.archiveConfirm.contacts_other":
+    "Its {count} contacts stay, but no longer show this company as employer.",
+  "co.archiveConfirm.deals_one":
+    "Its {count} open deal stays open in the pipeline.",
+  "co.archiveConfirm.deals_other":
+    "Its {count} open deals stay open in the pipeline.",
+  "co.archiveConfirm.contactsUnknown":
+    "Its contacts stay, but no longer show this company as employer.",
+  "co.archiveConfirm.dealsUnknown": "Its open deals stay open.",
+  "co.archiveConfirm.restore": "You can bring it back from its history.",
   "record.archived": "Archived",
   "record.archivedReadOnly": "This company is archived and takes no changes.",
   "record.notYoursToChange":
@@ -3860,6 +3874,7 @@ export const en = {
   "ownerPick.change": "Change owner",
   "ownerPick.search": "Search colleagues",
   "ownerPick.done": "Assigned to {name}",
+  "ownerPick.cleared": "Returned to the unassigned queue",
   "ref.notInRoster": "Currently assigned (no longer in the user list)",
 
   // A record search that ANSWERED and found nothing. Distinct from a search
@@ -4053,7 +4068,11 @@ export const en = {
   "list.viewMine": "Mine",
   "list.viewCustomers": "Customers",
   "list.viewProspects": "Prospects",
-  "company.filterLifecycleAll": "Any stage",
+  "company.filterLifecycleAll": "Any lifecycle",
+  "company.filterLifecycleDelivering": "Onboarding, live or customer",
+  "company.filterIndustryAll": "Any industry",
+  "company.industry": "Industry",
+  "company.employees": "Employees",
   "company.filterRelTypeAll": "Any type",
   "company.filterSizeBandAll": "Any number of employees",
   "company.filterDormancyAll": "Any activity",
@@ -5886,6 +5905,8 @@ export const en = {
   "co.contacts.band.noWayIn": "None",
   "co.contacts.band.noWayInWhy": "Contacted · no replies",
   "co.contacts.band.committee": "Buying committee",
+  "co.contacts.band.committeeOf": "Buying committee · {deal}",
+  "co.contacts.board.deal": "Deal whose buying committee to show",
   "co.contacts.band.missing": "No {role}",
   "co.contacts.band.committeeComplete": "Complete",
   "co.contacts.band.committeeUnread": "Restricted",
@@ -6377,6 +6398,7 @@ export const en = {
   "lead.bulkOwner": "New owner",
   "lead.bulkOwnerPick": "Choose owner",
   "lead.bulkAssign": "Assign",
+  "lead.bulkReturn": "Return to queue",
   "lead.bulkDisqualify": "Disqualify",
   "lead.bulkDisqualifyTitle_one": "Disqualify this lead?",
   "lead.bulkDisqualifyTitle_other": "Disqualify {count} leads?",
@@ -6388,6 +6410,15 @@ export const en = {
   "lead.bulkDisqualifiedDone_other": "{count} leads disqualified.",
   "lead.bulkAssignTitle_one": "Assign this lead to {owner}?",
   "lead.bulkAssignTitle_other": "Assign {count} leads to {owner}?",
+  "lead.bulkUnassignTitle_one": "Return this lead to the unassigned queue?",
+  "lead.bulkUnassignTitle_other":
+    "Return {count} leads to the unassigned queue?",
+  "lead.bulkUnassignedDone_one":
+    "{count} lead returned to the unassigned queue.",
+  "lead.bulkUnassignedDone_other":
+    "{count} leads returned to the unassigned queue.",
+  "lead.unassignedAway":
+    "{names} returned to the unassigned queue. No longer in Mine.",
   "lead.bulkFailed": "{count} not applied:",
   "lead.bulkFailedRow": "not saved",
   "lead.bulkOutcomeConflict": "changed by someone else in the meantime",
@@ -9368,6 +9399,8 @@ export const en = {
     "Created because this lead had no answer within its response time. Answer the lead, then mark the task done.",
   "tasks.origin.lead_qualify":
     "Created because this lead stayed open without a decision. Qualify the lead or close it.",
+  "tasks.origin.business_chat_reply":
+    "A customer sent a message to this business account.",
   "tasks.origin.website_inquiry": "This task follows a website inquiry.",
   "tasks.origin.lead_for_contact":
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
@@ -13745,8 +13778,36 @@ export const en = {
   "connectors.business.webhookUrl": "Webhook URL",
   "connectors.business.publicUrlMissing":
     "Ask your operator to configure the public API address before subscribing the webhook.",
-  "connectors.business.whatsappSetup":
-    "First complete Meta Coexistence onboarding to keep using the Business app. In Meta, subscribe this app to the WhatsApp Business Account, configure the webhook URL and verification token, and subscribe messages and smb_message_echoes.",
+  "connectors.business.metaTitle": "Finish WhatsApp setup in Meta",
+  "connectors.business.metaOpen": "Open the webhook settings in Meta",
+  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaNavigate":
+    "Select the app for this WhatsApp number. Open WhatsApp → Configuration → Webhook. In the use-case layout, open Connect on WhatsApp → Configuration.",
+  "connectors.business.metaPaste": "Paste these two values into Meta",
+  "connectors.business.callbackUrl": "Callback URL",
+  "connectors.business.copyCallback": "Copy callback URL",
+  "connectors.business.copyVerify": "Copy verify token",
+  "connectors.business.copyRemedy": "Select the value and copy it manually.",
+  "connectors.business.copiedField": "Copied {field}",
+  "connectors.business.callbackHelp":
+    "Meta sends message events to this address.",
+  "connectors.business.tokenHelp":
+    "Meta uses this token to verify the callback.",
+  "connectors.business.metaSave": "Click Verify and save in Meta.",
+  "connectors.business.metaFields": "Choose the messages to receive",
+  "connectors.business.metaSubscribe":
+    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
+  "connectors.business.metaConfirmAccount":
+    "Ask the Meta app admin to confirm the account subscription",
+  "connectors.business.metaAccountHelp":
+    "The app must subscribe to the WhatsApp Business Account that owns this number.",
+  "connectors.business.metaAdmin": "Instructions for the Meta app admin",
+  "connectors.business.metaAccountCheck":
+    "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",
+  "connectors.business.metaAccountDocs": "Meta account subscription reference",
+  "connectors.business.metaTest": "Test with a new message",
+  "connectors.business.metaTestHelp":
+    "From a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
   "connectors.business.zaloSetup":
     "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
   "connectors.business.testSetup":
@@ -13759,6 +13820,11 @@ export const en = {
     "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
+  "connectors.business.capture": "Capture messages",
+  "connectors.business.captureOff": "Off",
+  "connectors.business.captureOffReason":
+    "While capture is off, new messages stay in the messaging app. History stays available.",
+  "connectors.business.disconnected": "Disconnected",
   "connectors.business.attention": "Needs attention",
   "connectors.business.permissionHelp":
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
@@ -13769,7 +13835,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.done": "Done",
   "connectors.business.intro":
     "Customer messages appear in History. Replies stay in the provider’s app.",
   "connectors.business.empty":
@@ -13786,9 +13851,7 @@ export const en = {
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
   "connectors.business.oaSecretKey": "Official Account secret key",
-  "connectors.business.verifyToken": "Webhook verification token",
-  "connectors.business.verifyHelp":
-    "Copy this token into Meta’s webhook settings. You can retrieve it again from Setup guide.",
+  "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
@@ -13839,7 +13902,6 @@ export const en = {
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusOff": "Switched off in Telegram",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
   "connectors.tgbiz.offReason":
@@ -24616,6 +24678,18 @@ export const en = {
   "scheduling.pause": "Pause bookings",
   "record.details.showEmpty_one": "Show {count} empty field",
   "record.details.showEmpty_other": "Show {count} empty fields",
+  "worklist.businessReply.account": "{provider} · {account}",
+  "worklist.businessReply.history": "Open conversation in History",
+  "worklist.businessReply.native": "Open in {provider}",
+  "worklist.businessReply.title": "Reply to {customer}",
+  "contact.channel.clearConversation": "Show all History",
+  "contact.channel.telegramId": "Telegram user ID",
+  "contact.channel.telegramUsername": "Telegram username",
+  "contact.channel.whatsappId": "WhatsApp ID",
+  "contact.channel.whatsappScopedId": "WhatsApp business-scoped user ID",
+  "contact.channel.whatsappAccount": "WhatsApp Business Account ID",
+  "contact.channel.zaloId": "Zalo user ID",
+  "contact.channel.zaloAccount": "Zalo Official Account ID",
   "contact.handles.more_one": "+{count} more",
   "contact.handles.more_other": "+{count} more",
   "contact.handles.fewer": "Show fewer",

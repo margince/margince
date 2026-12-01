@@ -41,6 +41,7 @@ import { useRecordCarriesTags } from "../../lib/tags.queries";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BoughtMark, boughtFields } from "./boughtmarks";
 import { BoughtAttributes } from "./contactboughtattributes";
+import { channelIdentityRows } from "./contactdetails.channels";
 import { useContactEdit } from "./contactedit";
 import { ContactSource } from "./contactfacts";
 import { ContactReach } from "./contacthandles";
@@ -95,6 +96,7 @@ export function useContactAboutSections(
       : []),
     ...(email ? [] : [field("email", t("create.email"), undefined)]),
     ...(phone ? [] : [field("phone", t("create.phone"), undefined)]),
+    ...channelIdentityRows(contact, t),
   ];
   const sections: DetailSection[] = [
     {

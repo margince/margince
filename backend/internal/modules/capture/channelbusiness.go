@@ -66,7 +66,7 @@ var businessConnectionColumns = `id, account_id, channel_label, status, version,
 func scanBusinessConnection(r pgx.Row) (BusinessConnection, error) {
 	var c BusinessConnection
 	err := r.Scan(&c.ID, &c.AccountID, &c.OwnerLabel, &c.Status, &c.Version, &c.ConnectedAt, &c.ApprovedAt,
-		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+		&c.SeatID, &c.ReaderTeam, &c.Visibility, &c.Owner, &c.CanAskColleagues, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
 	return c, err
 }
 
@@ -117,7 +117,7 @@ func recordTelegramBusinessConnection(ctx context.Context, tx pgx.Tx, botConnect
 		 WHERE provider = $1 AND account_id = $2 AND archived_at IS NULL FOR UPDATE`,
 		telegram.BusinessProvider, bc.OwnerID).
 		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &storedID)
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &storedID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if !bc.Enabled {
 			return nil
@@ -366,7 +366,7 @@ func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (Busine
 		SELECT `+businessConnectionColumns+`, parent_connection_id FROM channel_connection
 		 WHERE id = $1 AND archived_at IS NULL AND `+businessConnectionRow+` FOR UPDATE`, id).
 		Scan(&current.ID, &current.AccountID, &current.OwnerLabel, &current.Status, &current.Version,
-			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &parent)
+			&current.ConnectedAt, &current.ApprovedAt, &current.SeatID, &current.ReaderTeam, &current.Visibility, &current.Owner, &current.CanAskColleagues, &current.CaptureEnabled, &current.LastReceivedAt, &current.LastProcessedAt, &current.LastErrorClass, &parent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessConnection{}, ids.Nil, apperrors.ErrNotFound
 	}

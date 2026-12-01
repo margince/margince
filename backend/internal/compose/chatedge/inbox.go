@@ -5,6 +5,7 @@ package chatedge
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
@@ -25,6 +26,8 @@ type TxInserter interface {
 type Message struct {
 	// Connection is the live connection the message was delivered to.
 	Connection ids.UUID
+	// OccurredAt lets intake skip events the provider held while capture was off.
+	OccurredAt time.Time
 	// Customers are the identities the message names for the customer. An erasure
 	// of any of them drops the message.
 	Customers []connector.ChannelIdentity
@@ -71,17 +74,20 @@ func (in *Inbox) Store(ctx context.Context, messages []Message) (stored, dropped
 			return err
 		}
 		for _, m := range messages {
-			erased := false
-			if live[m.Connection] {
-				if erased, err = suppressed(ctx, tx, m); err != nil {
-					return err
-				}
-			}
-			if !live[m.Connection] || erased {
+			link, found := live[m.Connection]
+			if !found || !link.Allows(m.OccurredAt) {
 				dropped++
 				continue
 			}
-			if err := in.insert(ctx, tx, ws, m); err != nil {
+			erased, err := suppressed(ctx, tx, m)
+			if err != nil {
+				return err
+			}
+			if erased {
+				dropped++
+				continue
+			}
+			if err := in.insert(ctx, tx, ws, m, link.ResumedAt); err != nil {
 				return err
 			}
 			stored++
@@ -91,9 +97,9 @@ func (in *Inbox) Store(ctx context.Context, messages []Message) (stored, dropped
 	return stored, dropped, err
 }
 
-func (in *Inbox) insert(ctx context.Context, tx pgx.Tx, ws ids.UUID, m Message) error {
+func (in *Inbox) insert(ctx context.Context, tx pgx.Tx, ws ids.UUID, m Message, epoch *time.Time) error {
 	raw, err := capture.InsertRawCaptureTx(ctx, tx, capture.RawRecord{
-		SourceSystem: m.SourceSystem, SourceID: m.SourceID, Payload: m.Payload, Subjects: subjectKeys(m),
+		SourceSystem: m.SourceSystem, SourceID: m.SourceID, Payload: m.Payload, Subjects: subjectKeys(m), ChatCaptureEpoch: epoch,
 	})
 	if err != nil {
 		return err
@@ -108,17 +114,21 @@ func (in *Inbox) insert(ctx context.Context, tx pgx.Tx, ws ids.UUID, m Message) 
 }
 
 // lockLive locks each message's connection and reports which are still live.
-func lockLive(ctx context.Context, tx pgx.Tx, messages []Message) (map[ids.UUID]bool, error) {
-	live := map[ids.UUID]bool{}
+func lockLive(ctx context.Context, tx pgx.Tx, messages []Message) (map[ids.UUID]capture.LiveChatLink, error) {
+	live := map[ids.UUID]capture.LiveChatLink{}
+	seen := map[ids.UUID]bool{}
 	for _, m := range messages {
-		if _, seen := live[m.Connection]; seen {
+		if seen[m.Connection] {
 			continue
 		}
-		_, isLive, err := capture.LockLiveChatLinkTx(ctx, tx, m.Connection)
+		seen[m.Connection] = true
+		link, isLive, err := capture.LockLiveChatLinkTx(ctx, tx, m.Connection)
 		if err != nil {
 			return nil, err
 		}
-		live[m.Connection] = isLive
+		if isLive {
+			live[m.Connection] = link
+		}
 	}
 	return live, nil
 }

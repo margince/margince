@@ -399,8 +399,7 @@ func Assess(in Input, proposed crmcontracts.GrowthFitBand, selfConfirmed bool,
 	}
 	if !selfConfirmed && bandRank[proposed] > bandRank[crmcontracts.GrowthFitBandModerate] {
 		out.Band = crmcontracts.GrowthFitBandModerate
-		out.CappedReason = "we have not confirmed what this workspace itself sells, " +
-			"so a stronger fit than moderate cannot be justified"
+		out.CappedReason = unconfirmedOfferingCap.En
 	}
 	if !selfConfirmed {
 		out.NextStep = crmcontracts.GrowthFitNextStepConfirmOffering

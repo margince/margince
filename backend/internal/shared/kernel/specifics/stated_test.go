@@ -70,10 +70,17 @@ func TestStatedReadsDaysTimesLinksAndAddresses(t *testing.T) {
 		{"costs 5 euros", textlang.English, []string{"cur:EUR", "num:5"}},
 		{"costs 500.000 đồng", textlang.Vietnamese, []string{"cur:VND", "num:500", "num:500000"}},
 		{"Em gửi cho 3 đồng nghiệp.", textlang.Vietnamese, []string{"num:3"}},
+		{"Em gửi cho 3 đồng\u00a0nghiệp.", textlang.Vietnamese, []string{"num:3"}},
+		{"Em gửi cho 3 đồng\tnghiệp.", textlang.Vietnamese, []string{"num:3"}},
 		{"we meet in May", textlang.English, []string{"date:05"}},
 		{"by May 3 or I may call", textlang.English, []string{"date:05-03"}},
 		{"I may visit in Jan.", textlang.English, []string{"date:01"}},
 		{"Jan may come in May", textlang.English, []string{"date:05"}},
+		{"We meet every May.", textlang.English, []string{"date:05"}},
+		{"Wir treffen uns im Jan.", textlang.German, []string{"date:01"}},
+		{"Please answer by Jan. 3", textlang.English, []string{"date:01-03"}},
+		{"Signed on Sept. 3, 2026", textlang.English, []string{"date:2026-09-03"}},
+		{"We met in June. 3 of them signed.", textlang.English, []string{"date:06", "num:3"}},
 	} {
 		if got := keysOf(tc.text, tc.lang); !slices.Equal(got, tc.want) {
 			t.Errorf("%q states %v, want %v", tc.text, got, tc.want)
@@ -123,6 +130,32 @@ func TestTheVietnameseNumberWordsWithAndWithoutMarksAreOneList(t *testing.T) {
 	for unmarked := range vietnameseAtoms {
 		if !spelled[unmarked] {
 			t.Errorf("%q has no spelling with its marks in vietnameseMarked", unmarked)
+		}
+	}
+}
+
+func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
+	for _, tc := range []struct {
+		text string
+		lang textlang.Lang
+		want int
+	}{
+		{"We don't accept it, and we won’t.", textlang.English, 2},
+		{"Nobody has anything. Neither of us.", textlang.English, 2},
+		{"We accept the offer.", textlang.English, 0},
+		{"Wir nehmen das nicht an, ohne keinen Grund.", textlang.German, 3},
+		{"Chúng tôi không biết, chưa gửi. Đừng gọi.", textlang.Vietnamese, 3},
+		{"khong chua chang", textlang.Vietnamese, 3},
+		{"Chúng tôi kho\u0302ng biết. Đu\u031b\u0300ng gọi. Đ\u01b0\u0300ng nói.", textlang.Vietnamese, 3},
+		{"Gửi cho tôi", textlang.Vietnamese, 0},
+		{"nicht", textlang.Unknown, 1},
+		{"No, we accept it.", textlang.English, 0},
+		{"Nein, wir nehmen an. Không, tôi đồng ý.", textlang.Unknown, 0},
+		{"No, we do not accept it.", textlang.English, 1},
+		{"I cannot say we met.", textlang.English, 1},
+	} {
+		if got := Negations(tc.text, tc.lang); got != tc.want {
+			t.Errorf("Negations(%q, %q) = %d, want %d", tc.text, tc.lang, got, tc.want)
 		}
 	}
 }

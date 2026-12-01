@@ -125,6 +125,14 @@ func TestAddADeadlineAddsOneSentenceWithOneDateAndNothingElse(t *testing.T) {
 		{"a month and day", in, body + " Please answer by May 3.", true},
 		{"a month word beside the day", in, body + " Please answer by December 4.", true},
 		{"a name the words do not hold", in, body + " Could you reply to Mallory by 2026-12-04?", false},
+		{"a name the sentence speaks to", in, body + " Mallory, please answer by 2026-12-04.", false},
+		{"a name the words hold only as a prefix", in, body + " Ann, please answer by 2026-12-04.", false},
+		{"an invented first name before a known surname", emailInput(VerbDeadline, "Hi Mr Smith,\n\nCan you send the offer back?"), "Hi Mr Smith,\n\nCan you send the offer back? Mallory Smith, please answer by 2026-12-04.", false},
+		{"the named reader spoken to by full name", emailInput(VerbDeadline, "Hi Anna Smith,\n\nCan you send the offer back?"), "Hi Anna Smith,\n\nCan you send the offer back? Anna Smith, please answer by 2026-12-04.", true},
+		{"a discourse opener", in, body + " Certainly, please answer by 2026-12-04.", true},
+		{"a word that speaks to a group", in, body + " Team, please answer by 2026-12-04.", true},
+		{"the named reader spoken to", in, body + " Anna, please answer by 2026-12-04.", true},
+		{"a greeting word in front", in, body + " Hello, please answer by 2026-12-04.", true},
 		{"an ISO date", in, body + " Please answer by 2026-12-04.", true},
 		{"nothing but the source", in, body, true},
 	})
@@ -138,6 +146,8 @@ func TestAWarmerAnswerGreetsAndNamesOnlyWhomTheWordsName(t *testing.T) {
 		{"a greeting word swapped", emailInput(VerbWarmer, "Hi Anna,\n\nSend the signed offer."), "Dear Anna,\n\nCould you send the signed offer?", true},
 		{"a hyphenated name", emailInput(VerbWarmer, "Anna-Lena,\n\nSend the signed offer."), "Hi Anna-Lena,\n\nCould you send the signed offer?", true},
 		{"a name with an apostrophe", emailInput(VerbWarmer, "O'Brien,\n\nSend the signed offer."), "Hi O'Brien,\n\nCould you send the signed offer?", true},
+		{"a hyphenated name in the closing", emailInput(VerbWarmer, "Anna-Lena,\n\nSend the signed offer."), "Hi Anna-Lena,\n\nCould you send the signed offer?\n\nThank you so much, dear Anna-Lena.", true},
+		{"a name with an apostrophe in the closing", emailInput(VerbWarmer, "Hi Anna,\n\nSend Mr O'Brien the signed offer."), "Hi Anna,\n\nCould you send Mr O'Brien the signed offer?\n\nI hope O'Brien likes the offer.", true},
 		{"a name inside a longer word", emailInput(VerbWarmer, ask), "Hi Anna,\n\nCould you send the customer the signed offer?\n\nPlease say hello to Tom for me.", false},
 		{"the greeted name in the closing", emailInput(VerbWarmer, "Hi Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you send me the signed offer?\n\nThank you so much, Anna.", true},
 		{

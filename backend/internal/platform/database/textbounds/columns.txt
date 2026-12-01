@@ -3,6 +3,7 @@ public.activity.audience document
 public.activity.audience_reason note
 public.activity.body exempt complete captured or authored source content must retain its original text
 public.activity.body_completeness document
+public.activity.business_chat_customer_keys exempt core capture writes only fixed-size hashes from a provider identity and its account scope
 public.activity.calendar_method document
 public.activity.calendar_uid document
 public.activity.call_outcome document

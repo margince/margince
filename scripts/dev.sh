@@ -94,6 +94,7 @@ read_env_local() {
     # A clean shell parses the file, so a name this script uses for itself is
     # never overwritten; only upper-case names come back.
     assignments="$(env -i "$BASH" -c '
+        # source-ok: .env.local holds assignments, not a script
         set -a; . ./.env.local; set +a
         for name in $(compgen -e); do
             [[ "$name" =~ ^[A-Z][A-Z0-9_]*$ && "$name" != PWD && "$name" != OLDPWD && "$name" != SHLVL ]] || continue
@@ -294,6 +295,7 @@ stack_already_up() {
     BACKEND_PID=''
     FE_PID=''
     WORKER_PID=''
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     [[ -f "$(dev_state_dir "$slug")/env" ]] && . "$(dev_state_dir "$slug")/env"
     printf '%s %s %s' "${BACKEND_PID:-}" "${FE_PID:-}" "${WORKER_PID:-}"
@@ -326,6 +328,7 @@ stack_victims() {
     API_PORT=''
     FE_PORT=''
     REDIS_DB=''
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     [[ -f "$state" ]] && . "$state"
     local p q
@@ -409,7 +412,7 @@ release_unconfirmed_stack() {
   # shellcheck disable=SC1090
   [[ -f "$(dev_state_dir "$slug")/env" ]] && owner=$(
     STARTER_PID=''
-    . "$(dev_state_dir "$slug")/env"
+    . "$(dev_state_dir "$slug")/env" # source-ok: a recorded stack state file, assignments only
     printf '%s' "${STARTER_PID:-}"
   )
   [[ -n "$owner" && "$owner" != "$$" ]] && return 0
@@ -425,6 +428,7 @@ release_unconfirmed_stack() {
     BACKEND_PID=''
     FE_PID=''
     WORKER_PID=''
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     [[ -f "$(dev_state_dir "$slug")/env" ]] && . "$(dev_state_dir "$slug")/env"
     printf '%s %s %s' "${BACKEND_PID:-}" "${FE_PID:-}" "${WORKER_PID:-}"
@@ -597,6 +601,7 @@ read_registry() { # slug
     [[ -f "$state_file" ]] || continue
     other="$(basename "$(dirname "$state_file")")"
     REDIS_DB=''; FE_PORT=''
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     . "$state_file"
     if [[ "$other" == "$want" ]]; then
@@ -714,6 +719,7 @@ claim_stack() { # slug → "<redis_db> <fe_port>"
   if [[ -f "${root}/${want}/env" ]]; then
     holder=$(
       STARTER_PID=''
+      # source-ok: a recorded stack state file, assignments only
       # shellcheck disable=SC1090
       . "${root}/${want}/env"
       printf '%s' "${STARTER_PID:-}"
@@ -1033,6 +1039,7 @@ sweep_stacks() { # kill every margince dev stack: recorded, orphaned, or foreign
   for state_file in "$(dev_state_root)"/*/env; do
     [[ -f "$state_file" ]] || continue
     SLUG=''; BACKEND_PID=''; FE_PID=''; WORKER_PID=''; API_PORT=''; FE_PORT=''
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     . "$state_file"
     # THIS ENTRY'S database, not the invocation's. Every recorded stack has its
@@ -1581,6 +1588,7 @@ up)
 stop)
   # This worktree's stack, and only it. `dev-sweep` is what clears the machine.
   if [[ -f "$state" ]]; then
+    # source-ok: a recorded stack state file, assignments only
     # shellcheck disable=SC1090
     . "$state"
     # The same three places a restart looks in — stack_victims says why each one

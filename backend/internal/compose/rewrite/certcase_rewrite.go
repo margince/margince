@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
@@ -26,6 +27,10 @@ import (
 )
 
 const certSite = "rewrite/rewrite"
+
+// certToday is the day Add a deadline counts from in certification, so the
+// request and the check read the same date on every run.
+var certToday = time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC)
 
 // certFixture is one press of a rewrite verb: the rep's words and the reader.
 type certFixture struct {
@@ -75,6 +80,9 @@ func (CertCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	in := InputFor(Ask{
 		Envelope: Envelope(f.Envelope), Verb: Verb(f.Verb), Subject: f.Subject, Body: f.Body, Reader: textlang.Lang(f.Reader),
 	})
+	if in.Verb == VerbDeadline {
+		in.Today = certToday
+	}
 	if in.Subject+in.Body == "" {
 		return nil, fmt.Errorf("%s: the fixture has no words the envelope rewrites; the endpoint refuses that", certSite)
 	}
@@ -132,13 +140,14 @@ func (c *certCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 
 // wordSequence is the text's words, composed and case-folded, with punctuation
 // and zero-width marks left out. A change of case, punctuation or Unicode form
-// alone leaves it the same.
+// alone leaves it the same. The marks go first, since one between a letter and
+// its accent stops the two composing.
 func wordSequence(text string) []string {
-	clean := strings.Map(func(r rune) rune {
+	clean := norm.NFC.String(strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Cf, r) {
 			return -1
 		}
 		return r
-	}, norm.NFC.String(text))
+	}, text))
 	return strings.FieldsFunc(strings.ToLower(clean), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }

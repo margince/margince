@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-94 columns · primary key `(id)` · referenced by 53 foreign keys
+96 columns · primary key `(id)` · referenced by 53 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -21,6 +21,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `body_own_end` | `integer` |  |  |
 | `booking_interval_exact` | `boolean`, default `false` | yes |  |
 | `bulk_mail_attested` | `boolean`, default `false` | yes | This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. |
+| `business_chat_customer_keys` | `text[]` |  |  |
+| `business_chat_link_id` | `uuid` |  | Points at `channel_connection.id`. |
 | `calendar_event` | `jsonb` |  |  |
 | `calendar_method` | `text` |  | One of `PUBLISH`, `REQUEST`, `REPLY`, `ADD`, `CANCEL`, `REFRESH` and 2 more. |
 | `calendar_uid` | `text` |  |  |
@@ -110,6 +112,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `assignee_id` | `app_user` | deleting the parent keeps this row and clears the link |
+| `business_chat_link_id` | `channel_connection` | deleting the parent keeps this row and clears the link |
 | `channel_provider` | `channel_provider` | the parent cannot be deleted while this row points at it |
 | `host_user_id` | `app_user` | deleting the parent keeps this row and clears the link |
 | `invitation_sender` | `app_user` | deleting the parent keeps this row and clears the link |
@@ -173,6 +176,10 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Indexes**
 
+- `activity_business_chat_connection`: `btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)`
+- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_messages`: `btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_tasks`: `btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task') AND (archived_at IS NULL))`
 - `activity_meeting_no_overlap`: `gist (host_user_id, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)')) WHERE ((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'))`
 - `activity_pkey`: `unique, btree (id)`
 - `idx_activity_answer_mail_subject`: `btree (counterparty_email, kind, lower(btrim(regexp_replace(regexp_replace(COALESCE(subject, ''), '^(\s*(re|aw|antw)\s*:)+\s*', '', 'i'), '\s+', ' ', 'g'))), occurred_at) WHERE ((direction = 'outbound') AND counterparty_outbound_attested AND (restricted_at IS NULL) AND (audience = 'workspace') AND (archived_at IS NULL))`
@@ -211,6 +218,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_clears_negative_duration`: `BEFORE UPDATE FOR EACH ROW WHEN (((old.duration_seconds < 0) AND (NOT (new.duration_seconds IS DISTINCT FROM old.duration_seconds)))) EXECUTE FUNCTION activity_clears_negative_duration()`
 - `activity_clears_reply_settled`: `AFTER UPDATE OF thread_key, kind, channel_provider, direction, archived_at, occurred_at, occurred_precision, counterparty_email FOR EACH ROW EXECUTE FUNCTION activity_clears_reply_settled()`
 - `activity_due_time_follows_due_at`: `BEFORE INSERT OR UPDATE OF due_at, due_has_time FOR EACH ROW EXECUTE FUNCTION activity_due_time_follows_due_at()`
+- `activity_ends_work_right`: `AFTER UPDATE OF assignee_id, is_done, archived_at FOR EACH ROW WHEN (((old.assignee_id IS DISTINCT FROM new.assignee_id) OR (old.is_done IS DISTINCT FROM new.is_done) OR (old.archived_at IS DISTINCT FROM new.archived_at))) EXECUTE FUNCTION activity_ends_work_right()`
 - `activity_intent_insert`: `BEFORE INSERT FOR EACH ROW WHEN (((new.due_wall IS NOT NULL) OR (new.remind_wall IS NOT NULL))) EXECUTE FUNCTION maintain_intent_times('due_wall', 'due_zone', 'due_at', 'remind_wall', 'remind_zone', 'remind_at')`
 - `activity_intent_update`: `BEFORE UPDATE OF due_wall, due_zone, due_at, remind_wall, remind_zone, remind_at FOR EACH ROW WHEN (((new.due_wall IS NOT NULL) OR (new.remind_wall IS NOT NULL) OR (old.due_wall IS NOT NULL) OR (old.remind_wall IS NOT NULL))) EXECUTE FUNCTION maintain_intent_times('due_wall', 'due_zone', 'due_at', 'remind_wall', 'remind_zone', 'remind_at')`
 - `activity_last_activity`: `AFTER UPDATE REFERENCING OLD TABLE AS clock_before NEW TABLE AS clock_after FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_last_activity()`
@@ -377,7 +385,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity_link
 
-11 columns · primary key `(id)` · referenced by 0 foreign keys
+12 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -391,6 +399,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `lead_id` | `uuid` |  | Points at `lead.id`. |
 | `project_id` | `uuid` |  | Points at `project.id`. |
 | `relevance_source` | `text` |  | Who set `deal_relevance`. |
+| `work_given_by` | `uuid` |  | Points at `app_user.id`. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 
 **Points at**
@@ -403,6 +412,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `deal_id` | `deal` | deleting the parent deletes this row |
 | `lead_id` | `lead` | deleting the parent deletes this row |
 | `project_id` | `project` | deleting the parent deletes this row |
+| `work_given_by` | `app_user` | deleting the parent keeps this row and clears the link |
 
 **Rules**
 
@@ -420,12 +430,14 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `idx_alink_deal`: `btree (deal_id) WHERE (deal_id IS NOT NULL)`
 - `idx_alink_lead`: `btree (lead_id) WHERE (lead_id IS NOT NULL)`
 - `idx_alink_project`: `btree (project_id) WHERE (project_id IS NOT NULL)`
+- `idx_alink_work_given_by`: `btree (work_given_by) WHERE (work_given_by IS NOT NULL)`
 - `uq_activity_link`: `unique, btree (activity_id, entity_type, COALESCE(contact_id, company_id, deal_id, lead_id, project_id))`
 - `uq_activity_link_project`: `unique, btree (activity_id) WHERE (entity_type = 'project')`
 
 **Triggers**
 
 - `activity_link_ceiling`: `BEFORE INSERT FOR EACH ROW EXECUTE FUNCTION activity_link_refuses_past_the_ceiling()`
+- `activity_link_drops_work_right_on_retarget`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION activity_link_drops_work_right_on_retarget()`
 - `activity_link_last_activity_added`: `AFTER INSERT REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_added()`
 - `activity_link_last_activity_moved`: `AFTER UPDATE REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_moved()`
 - `activity_link_last_activity_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_last_activity_removed()`
