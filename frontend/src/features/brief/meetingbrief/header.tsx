@@ -6,7 +6,8 @@
 
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/atoms";
-import { usePlural, useT } from "../../../i18n";
+import { formatNumber } from "../../../format/format";
+import { useLocale, usePlural, useT } from "../../../i18n";
 import { WrittenBy } from "../../records/record360";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -38,6 +39,7 @@ export function BriefHeader({
 }>) {
   const t = useT();
   const plural = usePlural();
+  const { locale } = useLocale();
   const minutes =
     brief?.duration_seconds != null && brief.duration_seconds > 0
       ? Math.round(brief.duration_seconds / 60)
@@ -73,12 +75,14 @@ export function BriefHeader({
         </div>
       )}
       {when && (
-        <p className="mb-when t-sub">
+        <p className="t-sub">
           <time dateTime={brief?.starts_at}>{when}</time>
           {minutes != null && (
             <span>
               {" · "}
-              {plural("scheduling.minutes", minutes, { count: minutes })}
+              {plural("scheduling.minutes", minutes, {
+                count: formatNumber(minutes, locale),
+              })}
             </span>
           )}
         </p>
