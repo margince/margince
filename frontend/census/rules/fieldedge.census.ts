@@ -24,6 +24,7 @@ import { classVariants } from "../../src/testing/classnames";
 import {
   type CensusFile,
   type CensusRule,
+  type CensusTree,
   frontendRoot,
   isAppSheet,
   sheetRules,
@@ -84,7 +85,7 @@ const atRest = (subject: string) =>
 
 // Every run of a selector's compounds that ends at compound `end`, written
 // back with its combinators, to match against a frame's whole selector.
-const runsEndingAt = (selector: string, end: number) => {
+export const runsEndingAt = (selector: string, end: number) => {
   const { compounds: parts, combinators: links } = chain(selector);
   return parts.slice(0, end + 1).map((_, start) =>
     joined({
@@ -97,7 +98,7 @@ const wholeRun = (selector: string) =>
   runsEndingAt(selector, compounds(selector).length - 1)[0];
 // A run read with child steps as descendant steps. Only the run side is
 // loosened, so a frame lit for a child step never excuses a descendant.
-const loose = (selector: string) => selector.replaceAll(" > ", " ");
+export const loose = (selector: string) => selector.replaceAll(" > ", " ");
 
 type Frames = {
   /** Classes a field carries wherever it is written. */
@@ -445,22 +446,32 @@ function ruledRows(rules: readonly Rule[]) {
   return new Set([...rests].filter(seated).map(([run]) => run));
 }
 
+/** Whether a selector alternative paints a text field: by its element, by a
+ * field class, or in a context where a focus rule lights it. */
+export function fieldPainter({ fields, framed }: Omit<Frames, "rows">) {
+  const litInContext = new Set([...framed].map(loose));
+  return (alternative: string) => {
+    const subject = subjectOf(alternative);
+    return (
+      (ENTRY_ELEMENT.test(subject) && !TOGGLE.test(subject)) ||
+      ownClasses(subject).some((name) => fields.has(name)) ||
+      litInContext.has(loose(wholeRun(alternative)))
+    );
+  };
+}
+
 // A field's rest rule that draws its edge in anything but --borderControl.
 function weakEdges(
   rules: readonly Rule[],
   { fields, framed }: Omit<Frames, "rows">,
 ) {
   const frames = { fields, framed, rows: ruledRows(rules) };
-  const litInContext = new Set([...framed].map(loose));
+  const paintsField = fieldPainter({ fields, framed });
   const bases = basesOf(rules);
   return rules.flatMap((rule) =>
     alternativesOf(rule.selector).flatMap((alternative) => {
       const subject = subjectOf(alternative);
-      const field =
-        (ENTRY_ELEMENT.test(subject) && !TOGGLE.test(subject)) ||
-        ownClasses(subject).some((name) => fields.has(name)) ||
-        litInContext.has(loose(wholeRun(alternative)));
-      if (!field || !atRest(subject)) return [];
+      if (!paintsField(alternative) || !atRest(subject)) return [];
       return findingsOf(
         rule,
         alternative,
@@ -488,16 +499,19 @@ const readings = new WeakMap<
   readonly CensusFile[],
   ReturnType<typeof readFields>
 >();
-const fieldsOf = (corpus: readonly CensusFile[]) => {
+export const fieldsOf = (corpus: readonly CensusFile[]) => {
   const known = readings.get(corpus) ?? readFields(corpus);
   readings.set(corpus, known);
   return known;
 };
 
+/** The app's sheets and the modules whose markup says which boxes take typing. */
+export const fieldCorpus = (tree: CensusTree) =>
+  tree.files.filter((file) => isAppSheet(file) || isAppModule(file));
+
 export const rule: CensusRule = {
   name: "fieldedge",
-  corpus: (tree) =>
-    tree.files.filter((file) => isAppSheet(file) || isAppModule(file)),
+  corpus: fieldCorpus,
   // `token-box` is written on an <input> and no sheet focuses it, so only the
   // markup reading can find it.
   floors: (corpus) => {

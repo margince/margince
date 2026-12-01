@@ -1390,6 +1390,7 @@ span.error-line {
 /* The glow REPLACES the well rather than joining it: nothing in this product
    stacks a shadow under a shadow. */
 .input:focus {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }
@@ -1456,6 +1457,7 @@ span.error-line {
     color var(--dur-state) var(--ease-out);
 }
 .field-shell:focus-within {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }
@@ -1506,6 +1508,7 @@ span.error-line {
   box-shadow: none;
 }
 .field-shell > .input:focus {
+  outline: none;
   box-shadow: none;
 }
 .field-shell-icon {
@@ -1652,7 +1655,6 @@ span.error-line {
 }
 .input-icon-flush .input:focus,
 .input-icon-flush .input:focus-visible {
-  outline: none;
   box-shadow: none;
 }
 
@@ -1691,6 +1693,7 @@ span.error-line {
   resize: vertical;
 }
 .textarea:focus {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }

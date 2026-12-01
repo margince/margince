@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { type Area, plantedFindings, srcDir, treeOf } from "../tree";
+import { rule } from "./fieldfocus.census";
+
+const area: Area = "src";
+const at = (name: string) => join(srcDir, "features", name);
+const SHEET = "src/features/planted.css";
+const MARKUP = [
+  "export const F = () => (",
+  "  <>",
+  '    <input className="box" />',
+  '    <div className="frame"><input className="inner" /></div>',
+  '    <div contentEditable className="editor" />',
+  '    <input type="checkbox" className="tick" />',
+  '    <div className="tile" />',
+  "  </>",
+  ");",
+].join("\n");
+
+const planted = (css: readonly string[]) => [
+  { path: at("planted.tsx"), area, text: MARKUP },
+  { path: at("planted.css"), area, text: css.join("\n") },
+];
+const findings = (css: readonly string[]) =>
+  plantedFindings(rule, planted(css));
+const unanswered = (line: number, selector: string) =>
+  `${SHEET}:${line}: \`${selector}\` turns a text field's outline off and nothing draws one on its focus`;
+const GLOW = "box-shadow: var(--focus-field);";
+const RING = "outline: var(--focus-ring-forced);";
+
+describe("a text field's focus in forced-colors mode", () => {
+  it("reports a field that turns its outline off and answers focus with a glow alone", () => {
+    expect(
+      findings([".box { outline: none; }", `.box:focus { ${GLOW} }`]),
+    ).toEqual([unanswered(1, ".box")]);
+    expect(
+      findings([".box { outline: 0; }", `.box:focus { ${GLOW} }`]),
+    ).toEqual([unanswered(1, ".box")]);
+  });
+
+  it("passes a field whose own focus rule draws a ring token", () => {
+    expect(
+      findings([".box { outline: none; }", `.box:focus { ${RING} ${GLOW} }`]),
+    ).toEqual([]);
+    expect(
+      findings([
+        ".box { outline: none; }",
+        ".box:focus-visible { outline: var(--focus-ring); }",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("passes a field whose frame, named in its selector, draws the ring from within", () => {
+    expect(
+      findings([
+        ".frame .inner { outline: none; }",
+        `.frame:focus-within { ${RING} ${GLOW} }`,
+      ]),
+    ).toEqual([]);
+  });
+
+  it("reports a frame's ring that the field's selector does not name", () => {
+    expect(
+      findings([
+        ".inner { outline: none; }",
+        `.frame:focus-within { ${RING} }`,
+      ]),
+    ).toEqual([unanswered(1, ".inner")]);
+  });
+
+  it("reports a field that turns the ring off again on focus, past its own focus rule", () => {
+    const css = [
+      ".box { outline: none; }",
+      `.box:focus { ${RING} }`,
+      ".frame > .box:focus { outline: none; }",
+    ];
+    expect(findings(css)).toEqual([unanswered(3, ".frame > .box:focus")]);
+    expect(findings([...css, `.frame:focus-within { ${RING} }`])).toEqual([]);
+  });
+
+  it("reports a ring that ties the rule turning it off and comes first", () => {
+    expect(
+      findings([`.box:focus { ${RING} }`, ".box:focus { outline: none; }"]),
+    ).toEqual([unanswered(2, ".box:focus")]);
+  });
+
+  it("counts a ring under a condition only where the field's rule holds it too", () => {
+    expect(
+      findings([
+        ".box { outline: none; }",
+        `@media (pointer: coarse) { .box:focus { ${RING} } }`,
+      ]),
+    ).toEqual([unanswered(1, ".box")]);
+    expect(
+      findings([
+        ".box { outline: none; }",
+        `@media (forced-colors: active) { .box:focus { ${RING} } }`,
+      ]),
+    ).toEqual([]);
+  });
+
+  it("reads each selector of a list as its own field", () => {
+    expect(
+      findings([
+        ".row input, .row textarea { outline: 0; }",
+        `.row textarea:focus { ${RING} }`,
+      ]),
+    ).toEqual([unanswered(1, ".row input")]);
+  });
+
+  it("reads a field by its element and by an editable box, and passes other boxes", () => {
+    expect(
+      findings([
+        ".row textarea { outline: 0; }",
+        ".editor { outline-style: none; }",
+        ".tick { outline: none; }",
+        ".tile { outline: none; }",
+      ]),
+    ).toEqual([unanswered(1, ".row textarea"), unanswered(2, ".editor")]);
+  });
+
+  it("fails its floor on a tree with too few fields to read", () => {
+    const tree = treeOf(planted([".box { outline: none; }"]));
+    expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([
+      "fewer than 5 text fields that turn their outline off were read",
+    ]);
+  });
+});
