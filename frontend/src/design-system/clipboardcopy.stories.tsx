@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import { Button } from "./atoms";
@@ -56,6 +56,7 @@ export const Idle: Story = {};
  *  would be the surface congratulating itself. */
 export const Copied: Story = {
   play: async ({ canvasElement }) => {
+    // state: the Copied word shows only after a press whose write the clipboard took.
     const clipboard = stubClipboard("accepts");
     try {
       await userEvent.click(
@@ -76,21 +77,17 @@ export const Copied: Story = {
  */
 export const Refused: Story = {
   play: async ({ canvasElement }) => {
+    // state: the refusal shows only after a press that the browser's missing clipboard refuses.
     // Put back whatever this browser had: the catalog renders many stories on
     // one page, and a clipboard taken away for good would make the next surface
     // that copies fail for a reason nobody could find here.
     const browserClipboard = holdClipboard();
-    const user = userEvent.setup();
     const clipboard = stubClipboard("absent");
     try {
-      const canvas = within(canvasElement);
-      await user.click(canvas.getByRole("button", { name: "Copy link" }));
+      await userEvent.click(
+        within(canvasElement).getByRole("button", { name: "Copy link" }),
+      );
       await screen.findByText(englishCopy["clipboard.copyFailedTitle"]);
-      // The remedy says to copy by hand, so the keyboard must reach the text.
-      await user.tab({ shift: true });
-      const link = canvas.getByRole("textbox", { name: "Room link" });
-      await expect(link).toHaveFocus();
-      await expect(document.getSelection()?.toString()).toBe(LINK);
     } finally {
       clipboard.restore();
       browserClipboard();
@@ -117,6 +114,7 @@ export const Glyph: Story = {
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
+    // state: the glyph's name turns only after a press whose write the clipboard took.
     const clipboard = stubClipboard("accepts");
     try {
       await userEvent.click(

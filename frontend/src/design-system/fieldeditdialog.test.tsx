@@ -318,6 +318,18 @@ describe("FieldEditDialog", () => {
     ).toHaveValue("Software");
   });
 
+  it("marks Save busy while the write is out", async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn(() => new Promise<void>(() => {}));
+    await user.click(renderEdited({ onSave }));
+    const box = await screen.findByRole("textbox", { name: "Industry" });
+    await user.type(box, "s");
+    await user.click(screen.getByRole("button", { name: en["record.save"] }));
+    expect(
+      screen.getByRole("button", { name: en["record.save"] }),
+    ).toHaveAttribute("aria-busy", "true");
+  });
+
   it("sends one write for a double Enter and holds every way out while it is out", async () => {
     const user = userEvent.setup();
     let release = () => {};

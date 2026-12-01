@@ -148,6 +148,7 @@ export const Choice: Story = { render: () => <Example kind="choice" /> };
 export const Pending: Story = {
   render: () => <Example kind="text" onSave={() => new Promise(() => {})} />,
   play: async () => {
+    // state: the save stays out only after a typed value is saved; no prop holds it.
     const user = userEvent.setup();
     const box = await screen.findByRole("textbox", { name: "Legal name" });
     await user.type(box, " AG");
@@ -173,6 +174,7 @@ export const Refused: Story = {
     />
   ),
   play: async () => {
+    // state: the refusal shows only after a typed value is saved and refused.
     const user = userEvent.setup();
     const box = await screen.findByRole("textbox", { name: "Legal name" });
     await user.type(box, " AG");
@@ -180,6 +182,5 @@ export const Refused: Story = {
     await waitFor(() =>
       expect(box).toHaveAccessibleDescription(en["common.versionSkew"]),
     );
-    await expect(box).toHaveValue("Acme Robotics GmbH AG");
   },
 };

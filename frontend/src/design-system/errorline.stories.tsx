@@ -170,6 +170,7 @@ export const InAPhoneSheet: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async () => {
+    // browser: layout, the refusal stops above a sticky action row that wraps
     const dialog = await screen.findByRole("dialog", {
       name: "Postfach verbinden",
     });

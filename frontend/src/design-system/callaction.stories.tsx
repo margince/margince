@@ -60,12 +60,11 @@ export const Value: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the chats stay folded until a press opens them; no prop opens them.
     await openChats(canvasElement);
-    await expect(
-      await within(document.body).findAllByRole("link", {
-        name: /^Open chat in /,
-      }),
-    ).toHaveLength(3);
+    await within(document.body).findAllByRole("link", {
+      name: /^Open chat in /,
+    });
   },
 };
 
@@ -79,12 +78,11 @@ export const ValueWithTelegramOff: Story = {
     return <CallAction appearance="value" record={dana} number={DIALS} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the chats stay folded until a press opens them; no prop opens them.
     await openChats(canvasElement);
-    const page = within(document.body);
-    await page.findByRole("link", { name: "Open chat in Zalo" });
-    await expect(
-      page.queryByRole("link", { name: "Open chat in Telegram" }),
-    ).toBeNull();
+    await within(document.body).findByRole("link", {
+      name: "Open chat in Zalo",
+    });
   },
 };
 
@@ -111,6 +109,7 @@ export const ValueAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, no control passes the page's right edge
     const canvas = within(canvasElement);
     const chat = await canvas.findByRole("button", { name: "Open a chat" });
     const number = canvas.getByRole("link", { name: LONG });

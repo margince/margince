@@ -62,7 +62,7 @@ function sourceStub(
       available,
       unavailable_reason: reason,
       user_id: user,
-      url: available ? "https://chat.example.test/verified-root" : undefined,
+      url: "https://chat.example.test/verified-root",
       valid_until: "2099-01-01T00:00:00Z",
     }),
   );

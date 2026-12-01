@@ -89,6 +89,22 @@ describe("the stage totals at the head of a board column", () => {
     expect(screen.getAllByText("Partial")).toHaveLength(2);
   });
 
+  it("writes the exchange-rate note under the total, not only in its tip", () => {
+    board([
+      stage("a", 26_500_000, {
+        coverage: {
+          partial: true,
+          noValue: 0,
+          noRate: 6,
+          rateCurrencies: ["JPY"],
+        },
+      }),
+    ]);
+    expect(
+      screen.getByText("6 deals have no exchange rate (JPY)"),
+    ).not.toBeNull();
+  });
+
   // The figures are rounded, so the exact amounts must be one focus away.
   it("spells out the exact amounts and the notes in the total's tip", () => {
     board([
