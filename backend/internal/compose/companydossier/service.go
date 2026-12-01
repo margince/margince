@@ -171,8 +171,16 @@ func (s *Service) read(ctx context.Context, companyID ids.CompanyID, lang string
 	if err != nil {
 		return Input{}, "", err
 	}
+	if in.Standing, err = readStanding(ctx, s.facts, companyID); err != nil {
+		return Input{}, "", err
+	}
 	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
-	return in, fingerprint, err
+	if err != nil {
+		return Input{}, "", err
+	}
+	// The standing is left out of the input's JSON, so it is folded in here,
+	// where the read and the save both take their fingerprint.
+	return in, standingFingerprint(fingerprint, in.Standing), nil
 }
 
 // Get serves the dossier, reassembling first when the cache no longer describes
@@ -196,7 +204,6 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	if err != nil {
 		return zero, err
 	}
-
 	cached, found, err := s.cached(ctx, userID, companyID)
 	if err != nil {
 		return zero, err
@@ -252,7 +259,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 // cites a row it did not supply, the surface would render it as though it had
 // been verified.
 func keepGrounded(sections []Section, in Input) []Section {
-	known := KnownRecords(in)
+	known := floorRecords(in)
 	out := make([]Section, 0, len(sections))
 	for _, section := range sections {
 		kept := claims.Keep(section.Sentences, known, knownNature, natureFact)
@@ -292,6 +299,12 @@ func Fingerprint(in Input, routingVersion, lang string) (string, error) {
 	}
 	sum := sha256.Sum256([]byte(assemblyVersion + "\x00" + promptVersion + "\x00" + routingVersion + "\x00" + lang + "\x00" + string(encoded)))
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// standingFingerprint folds the company's standing into a fingerprint.
+func standingFingerprint(fingerprint string, standing Standing) string {
+	sum := sha256.Sum256([]byte(fingerprint + "\x00" + claims.Source(standing)))
+	return hex.EncodeToString(sum[:])
 }
 
 func (d stored) wire(companyID ids.CompanyID, now time.Time, from crmcontracts.AssemblyServedFrom) crmcontracts.CompanyDossier {
