@@ -79,7 +79,7 @@ func (w *Flusher) materialEmailOutcome(ctx context.Context, link chatlinks.Link,
 		return "", false, nil
 	}
 	fingerprint := judgementFingerprint(source.subject, written, audience.key)
-	if kept, ok := chatlinks.JudgementOf(item.Detail); ok && kept.Fingerprint == fingerprint {
+	if kept, ok := chatlinks.JudgementOf(item.Detail); ok && kept.Fingerprint == fingerprint && (!kept.Post || kept.Outcome != "") {
 		return kept.Outcome, kept.Post, nil
 	}
 	// The text is read again right before it goes to the model.

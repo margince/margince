@@ -205,8 +205,9 @@ func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, message
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL
- WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items})
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL,
+ detail=CASE WHEN jsonb_typeof(detail)='object' AND jsonb_exists(detail, @judgement::text) THEN jsonb_set(detail,array[@judgement::text],(detail->@judgement::text) - 'outcome') ELSE detail END
+ WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items, "judgement": judgementKey})
 		return err
 	})
 }

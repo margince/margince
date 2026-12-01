@@ -689,3 +689,58 @@ func TestImportantChangesRewriteHoldsAnEmailItCannotJudge(t *testing.T) {
 		t.Fatal("the withdrawn note stayed in the posted message")
 	}
 }
+
+func (r *materialRig) judgement(t *testing.T, activity ids.UUID) (detail string, hasJudgement bool) {
+	t.Helper()
+	if err := r.e.owner.QueryRow(context.Background(), `SELECT detail::text, jsonb_typeof(detail)='object' AND jsonb_exists(detail,'judgement') FROM chat_post_item WHERE link_id=$1 AND activity_id=$2`, r.e.link, activity).Scan(&detail, &hasJudgement); err != nil {
+		t.Fatal(err)
+	}
+	return detail, hasJudgement
+}
+
+func TestImportantChangesKeepsNoOutcomeTextOnAPostedItem(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	previewDelivery(t, r.e, r.lane, r.server)
+	if detail, has := r.judgement(t, email); !has || !strings.Contains(detail, "14 March") {
+		t.Fatalf("the previewed outcome was not kept for delivery: %s", detail)
+	}
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 {
+		t.Fatalf("setup: %q", got)
+	}
+	detail, has := r.judgement(t, email)
+	if !has || strings.Contains(detail, "14 March") || strings.Contains(detail, "outcome") || !strings.Contains(detail, `"post": true`) {
+		t.Fatalf("a posted item must keep the decision and no outcome text: %s", detail)
+	}
+}
+
+func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	previewDelivery(t, r.e, r.lane, r.server)
+	if _, has := r.judgement(t, email); !has {
+		t.Fatal("setup: no judgement kept")
+	}
+	r.e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+		VALUES ($1, 'controller_pin', now(), 'Privacy desk', 'erasure request')`, email)
+	r.e.exec(t, `UPDATE activity SET restricted_at = now(), archived_at = now(), restricted_reason = 'erasure request',
+		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
+		WHERE id = $1`, email)
+	restricted := crmcontracts.PublicEventRetentionRestricted{}
+	r.e.handle(t, restricted.EventType(), restricted.EntityType(), email, `{"action":"restrict"}`)
+	detail, has := r.judgement(t, email)
+	if has || strings.Contains(detail, "14 March") {
+		t.Fatalf("an erased email left its outcome on the item: %s", detail)
+	}
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 0 {
+		t.Fatalf("an erased email posted: %q", got)
+	}
+}
