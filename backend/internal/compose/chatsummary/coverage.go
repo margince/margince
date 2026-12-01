@@ -16,6 +16,8 @@ const (
 	maxMessages       = 1000
 	maxInputRunes     = 120000
 	BriefSummaryRunes = 1200
+	// MaterialSummaryRunes bounds the outcome a material email posts.
+	MaterialSummaryRunes = 400
 )
 
 // ErrIncompleteInput prevents a partial source from being presented as a complete recap.
@@ -69,6 +71,9 @@ func CheckForInput(reply Reply, in Input) error {
 	}
 	if err := Check(reply); err != nil {
 		return err
+	}
+	if in.Material && utf8.RuneCountInString(reply.Summary) > MaterialSummaryRunes {
+		return errors.New("the material email outcome exceeds its length limit")
 	}
 	if (in.Brief || !in.FromCRM && !in.Chosen) && utf8.RuneCountInString(reply.Summary) > BriefSummaryRunes {
 		return errors.New("the brief summary exceeds its length limit")

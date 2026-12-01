@@ -76,6 +76,7 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:BeginChannelWatchAttempt":       chatLinksAuditOnly,
 	"internal/modules/chatlinks:resetNativeLinkCoverage":        chatLinksAuditOnly,
 	"internal/modules/chatlinks:DeferPostItem":                  chatLinksAuditOnly,
+	"internal/modules/chatlinks:SetItemJudgement":               chatLinksAuditOnly,
 	"internal/modules/chatlinks:RecordRootFailure":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:recordLinkFailure":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:RecordTeamInstallation":         chatLinksAuditOnly,
