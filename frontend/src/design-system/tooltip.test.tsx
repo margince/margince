@@ -12,6 +12,7 @@ import {
   waitForElementToBeRemoved,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubFontSet } from "./fontsloaded-testing";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
@@ -201,6 +202,31 @@ describe("a string its row can already show in full", () => {
 
     scroll.value = 480;
     act(land);
+
+    expect(screen.getByText("Sontana")).toHaveAttribute("tabindex", "0");
+  });
+
+  it("takes a tab stop for a font that landed before it listened", () => {
+    const scroll = { value: 220 };
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(
+      () => scroll.value,
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(220);
+    stubFontSet();
+    // Its layout effect runs after the row's and before any passive effect.
+    function FontLands() {
+      useLayoutEffect(() => {
+        scroll.value = 480;
+      });
+      return null;
+    }
+
+    render(
+      <>
+        <Row text="Sontana" />
+        <FontLands />
+      </>,
+    );
 
     expect(screen.getByText("Sontana")).toHaveAttribute("tabindex", "0");
   });

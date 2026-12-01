@@ -316,8 +316,10 @@ function useTip<T extends HTMLElement>(
       return;
     }
     const measure = () => setReachable(worthShowing(anchor.current));
-    // A late web font can rewrap the text with no resize and no render.
+    // A late web font can rewrap the text with no resize and no render. One that
+    // landed after the layout effect measured, before this subscribed, is read now.
     const stopFonts = onFontsLoaded(measure);
+    measure();
     globalThis.addEventListener("resize", measure);
     // A narrower column or a folded rail resizes the box with no render here:
     // a list table's rows do not re-render on a width change.

@@ -4,7 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onFontsLoaded } from "./fontsloaded";
-import { stubFontSet } from "./fontsloaded-testing";
+import { FontSetStandIn, stubFontSet } from "./fontsloaded-testing";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,5 +62,37 @@ describe("onFontsLoaded", () => {
     const stop = onFontsLoaded(vi.fn());
 
     expect(stop()).toBeUndefined();
+  });
+});
+
+describe("the font set stand-in", () => {
+  it("counts a callback added twice as one listener", () => {
+    const fonts = new FontSetStandIn();
+    const heard = () => undefined;
+    fonts.addEventListener("loadingdone", heard);
+    fonts.addEventListener("loadingdone", heard);
+
+    expect(fonts.listeners()).toBe(1);
+  });
+
+  it("keeps a capture listener a bubbling removal does not match", () => {
+    const fonts = new FontSetStandIn();
+    const heard = () => undefined;
+    fonts.addEventListener("loadingdone", heard, true);
+
+    fonts.removeEventListener("loadingdone", heard, { capture: false });
+    expect(fonts.listeners()).toBe(1);
+
+    fonts.removeEventListener("loadingdone", heard, { capture: true });
+    expect(fonts.listeners()).toBe(0);
+  });
+
+  it("counts no null callback and no removal of one never added", () => {
+    const fonts = new FontSetStandIn();
+    fonts.addEventListener("loadingdone", null);
+    fonts.removeEventListener("loadingdone", null);
+    fonts.removeEventListener("loadingdone", () => undefined);
+
+    expect(fonts.listeners()).toBe(0);
   });
 });

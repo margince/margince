@@ -3,22 +3,46 @@
 
 import { onTestFinished } from "vitest";
 
-/** A font set that counts its listeners, so a test sees one left behind. */
-class FontSetStandIn extends EventTarget {
-  listeners = 0;
+function captureOf(options?: boolean | EventListenerOptions): boolean {
+  return typeof options === "boolean" ? options : options?.capture === true;
+}
+
+/**
+ * A font set that tracks its listeners as EventTarget keys them, by type,
+ * callback and capture, so a test sees one left behind.
+ */
+export class FontSetStandIn extends EventTarget {
+  readonly #registered = new Map<
+    EventListenerOrEventListenerObject,
+    Set<string>
+  >();
+
+  listeners(): number {
+    let count = 0;
+    for (const keys of this.#registered.values()) count += keys.size;
+    return count;
+  }
 
   override addEventListener(
-    ...args: Parameters<EventTarget["addEventListener"]>
+    type: string,
+    callback: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions,
   ) {
-    this.listeners += 1;
-    super.addEventListener(...args);
+    super.addEventListener(type, callback, options);
+    if (callback === null) return;
+    const keys = this.#registered.get(callback) ?? new Set<string>();
+    keys.add(`${type} ${captureOf(options)}`);
+    this.#registered.set(callback, keys);
   }
 
   override removeEventListener(
-    ...args: Parameters<EventTarget["removeEventListener"]>
+    type: string,
+    callback: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
   ) {
-    this.listeners -= 1;
-    super.removeEventListener(...args);
+    super.removeEventListener(type, callback, options);
+    if (callback === null) return;
+    this.#registered.get(callback)?.delete(`${type} ${captureOf(options)}`);
   }
 }
 
@@ -37,6 +61,6 @@ export function stubFontSet() {
   });
   return {
     land: () => fonts.dispatchEvent(new Event("loadingdone")),
-    listening: () => fonts.listeners,
+    listening: () => fonts.listeners(),
   };
 }
