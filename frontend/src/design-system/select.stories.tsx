@@ -447,22 +447,21 @@ const PAGE_SIZE_OPTIONS: readonly SelectOption[] = [25, 50, 100].map(
   }),
 );
 
+function PageSizeSelect() {
+  const [value, setValue] = useState("25");
+  return (
+    <Select
+      aria-label="Rows per page"
+      value={value}
+      onChange={setValue}
+      options={PAGE_SIZE_OPTIONS}
+    />
+  );
+}
+
 /** A face shorter than the label: `faceLabel` on each option. */
 export const ShortFace: Story = {
-  render: () => {
-    function PageSize() {
-      const [value, setValue] = useState("25");
-      return (
-        <Select
-          aria-label="Rows per page"
-          value={value}
-          onChange={setValue}
-          options={PAGE_SIZE_OPTIONS}
-        />
-      );
-    }
-    return <PageSize />;
-  },
+  render: PageSizeSelect,
 };
 
 /**

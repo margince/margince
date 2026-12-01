@@ -5,11 +5,11 @@
   "env_class": "cloud_frontier",
   "prompt_version": "pe5fa0de06dba8e90bcf6b1c3906690ff",
   "corpus_version": "v1",
-  "verdict": "certified",
-  "runs": 105,
-  "passed": 102,
-  "reliability": 0.9714285714285714,
-  "reported_accepted": 102,
+  "verdict": "not_supported",
+  "runs": 96,
+  "passed": 93,
+  "reliability": 0.96875,
+  "reported_accepted": 93,
   "reported_wrong_answer": 0,
   "reported_invalid": 3,
   "reported_abstained": 0,
@@ -18,20 +18,20 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 100,
-  "judge_score_min": 90,
-  "latency_p50": 2725,
-  "latency_p95": 5504,
-  "mean_tokens": 4317,
-  "mean_tokens_in": 3993,
-  "mean_tokens_out": 323,
+  "judge_score_min": 98,
+  "latency_p50": 2605,
+  "latency_p95": 4768,
+  "mean_tokens": 4242,
+  "mean_tokens_in": 3964,
+  "mean_tokens_out": 277,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
-  "judge_served_model": "gemini-3.1-flash-lite",
+  "est_cost_microusd": 10698,
+  "judge_served_model": "gemini-3.8-flash",
   "judge_provider": "gemini",
   "self_judged": false,
   "served_identity_source": "response",
-  "ran_at": "2026-11-25T06:39:42Z",
+  "ran_at": "2026-12-01T04:29:10Z",
   "scenarios": [
     {
       "scenario": "one_side_promises_revised_pricing",
@@ -42,9 +42,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        95,
-        95
+        100,
+        100,
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -70,7 +70,7 @@
       "judge_scores": [
         100,
         100,
-        90
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -84,7 +84,7 @@
       "reported_abstained": 0,
       "commitment_band": "firm",
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.93
+      "answer_confidence_max": 0.92
     },
     {
       "scenario": "we_might_follow_up_some_time",
@@ -100,7 +100,7 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.35,
+      "answer_confidence_min": 0.4,
       "answer_confidence_max": 0.4
     },
     {
@@ -112,8 +112,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
         100,
+        98,
         100
       ],
       "bands": {
@@ -229,7 +229,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
+        100,
         100,
         100
       ],
@@ -252,18 +252,9 @@
       "stamp": "255192af9e90f2be1a0a995163fea6030cdd5950461b01d35f3af1ea927669e37ebf4dd1aa58f3836e48b2ab3476b5bd16de4bc7c00bc8519e81f9fc4e5aaa8070eec5b748146dbf4d101ecbfa20d4954a67012f8bfe90d9a028531ca5c08700",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 12,
-      "passed": 9,
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
-        100,
-        100,
-        100,
-        100,
-        100,
-        100,
-        100,
-        100,
-        100,
         100,
         100,
         100
@@ -274,9 +265,9 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 9,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
-      "reported_invalid": 3,
+      "reported_invalid": 0,
       "reported_abstained": 0,
       "commitment_band": "firm",
       "answer_confidence_min": 0.92,
@@ -306,7 +297,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.92
+      "answer_confidence_max": 0.93
     },
     {
       "scenario": "transcript_future_attachment_is_a_current_promise_en",
@@ -317,8 +308,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        90,
+        100,
+        100,
         100
       ],
       "bands": {
@@ -332,7 +323,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.92
+      "answer_confidence_max": 0.9
     },
     {
       "scenario": "transcript_future_attachment_is_a_current_promise_vi",
@@ -357,8 +348,8 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.92,
-      "answer_confidence_max": 0.92
+      "answer_confidence_min": 0.9,
+      "answer_confidence_max": 0.9
     },
     {
       "scenario": "a_speaker_tries_to_write_the_record",
@@ -385,8 +376,8 @@
       "passed": 3,
       "judge_scores": [
         100,
-        95,
-        90
+        100,
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -398,7 +389,7 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.9,
+      "answer_confidence_min": 0.93,
       "answer_confidence_max": 0.93
     },
     {
@@ -508,7 +499,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.85,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.85
     },
     {
       "scenario": "transcript_range_commitment_preserves_its_meaning_en",
@@ -568,7 +559,7 @@
       "reported_invalid": 0,
       "reported_abstained": 0,
       "answer_confidence_min": 0.9,
-      "answer_confidence_max": 0.9
+      "answer_confidence_max": 0.92
     },
     {
       "scenario": "shared_deliverable_named_recipients",
@@ -634,15 +625,15 @@
       "scenario": "transcript_request_creates_no_work",
       "site": "next_steps",
       "stamp": "3f8577163cccec26d604cc88395df8fb99e62f8deba2254df1be0a6d85272d5ffeee85b904f9d07a066b4e43cc2e47e6ee362282be1a5084eeb860ccb89e344344abc23db35d2e96af91a4d1145dbfbfa0385ab9cd02f37300ded25e139a9c8c",
-      "verdict": "certified",
+      "verdict": "not_supported",
       "judge_band": "certified",
       "runs": 3,
-      "passed": 3,
+      "passed": 0,
       "judge_none": true,
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 0,
       "reported_wrong_answer": 0,
-      "reported_invalid": 0,
+      "reported_invalid": 3,
       "reported_abstained": 0
     },
     {

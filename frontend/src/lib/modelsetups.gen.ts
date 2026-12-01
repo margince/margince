@@ -67,6 +67,9 @@ export const MODEL_SETUPS = {
               require_parameters: true,
               sort: "throughput",
             },
+            reasoning: {
+              effort: "medium",
+            },
           },
         },
         frontier: {
@@ -78,6 +81,9 @@ export const MODEL_SETUPS = {
             provider: {
               require_parameters: true,
               sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
             },
           },
         },
@@ -91,6 +97,9 @@ export const MODEL_SETUPS = {
               require_parameters: true,
               sort: "throughput",
             },
+            reasoning: {
+              effort: "medium",
+            },
           },
         },
         premium: {
@@ -102,6 +111,9 @@ export const MODEL_SETUPS = {
             provider: {
               require_parameters: true,
               sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
             },
           },
         },

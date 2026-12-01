@@ -49,24 +49,29 @@ const LOCATIONS = {
   ],
 };
 
+function VertexLocationStory({
+  body,
+  initial,
+}: Readonly<{ body: unknown; initial: string }>) {
+  installFetchStub({
+    "GET /ai/provider-locations/gemini_vertex": () => jsonResponse(body),
+  });
+  const [value, setValue] = useState(initial);
+  return (
+    <StoryProviders>
+      <div style={{ maxWidth: "480px" }}>
+        <VertexLocationField
+          value={value}
+          disabled={false}
+          onChange={setValue}
+        />
+      </div>
+    </StoryProviders>
+  );
+}
+
 function story(body: unknown = LOCATIONS, initial = "eu") {
-  return function Render() {
-    installFetchStub({
-      "GET /ai/provider-locations/gemini_vertex": () => jsonResponse(body),
-    });
-    const [value, setValue] = useState(initial);
-    return (
-      <StoryProviders>
-        <div style={{ maxWidth: "480px" }}>
-          <VertexLocationField
-            value={value}
-            disabled={false}
-            onChange={setValue}
-          />
-        </div>
-      </StoryProviders>
-    );
-  };
+  return () => <VertexLocationStory body={body} initial={initial} />;
 }
 
 const meta: Meta<typeof VertexLocationField> = {

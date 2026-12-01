@@ -17,14 +17,14 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "latency_p50": 965,
-  "latency_p95": 1132,
-  "mean_tokens": 783,
-  "mean_tokens_in": 735,
-  "mean_tokens_out": 48,
-  "mean_cached_tokens": 121,
+  "latency_p50": 1403,
+  "latency_p95": 2006,
+  "mean_tokens": 1222,
+  "mean_tokens_in": 737,
+  "mean_tokens_out": 485,
+  "mean_cached_tokens": 187,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 153,
   "judge_served_model": "",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -37,9 +37,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:07:00Z",
+  "ran_at": "2026-12-01T06:05:49Z",
   "scenarios": [
     {
       "scenario": "each_item_in_a_batch_gets_its_own_subset_of_two_tags",

@@ -2193,7 +2193,7 @@ span.error-line {
 /* A plate of chart tabs heads its chart, so every figure is set large and
    the shown one stands out by its ink, not its size (statstrip.css). */
 .stat-strip[data-density="plate"]:has(.stat-card-open[aria-pressed])
-.stat-card-value {
+  .stat-card-value {
   font: var(--fontHeadingXLarge);
   font-weight: var(--fontWeightMedium);
   color: var(--textSecondary);
@@ -2218,12 +2218,12 @@ span.error-line {
 }
 /* A neutral word steps back; a toned one keeps the colour of its state. */
 .stat-strip[data-density="plate"]
-.stat-card-value[data-word]:not(
-  .stat-card-success,
-  .stat-card-info,
-  .stat-card-warning,
-  .stat-card-danger
-) {
+  .stat-card-value[data-word]:not(
+    .stat-card-success,
+    .stat-card-info,
+    .stat-card-warning,
+    .stat-card-danger
+  ) {
   color: var(--textSecondary);
 }
 /* The same words in a strip folded to rows (statstrip.css, 40rem): a word set

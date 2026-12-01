@@ -168,3 +168,85 @@ func TestALaneThatFailsBeforeItRunsLeavesTheSnapshotUsable(t *testing.T) {
 		}
 	})
 }
+
+func TestACancelledBatchKeepsItsFailureAndClosesItsTransaction(t *testing.T) {
+	t.Parallel()
+
+	for name, begin := range map[string]bool{"ordinary": false, "begins transaction": true} {
+		t.Run(name, func(t *testing.T) {
+			meteredSnapshot(t, func(ctx context.Context, tx pgx.Tx) {
+				err := database.WithDegradableRead(ctx, time.Second, func(ctx context.Context) error {
+					cancelled, cancel := context.WithCancel(ctx)
+					cancel()
+					batch := &pgx.Batch{}
+					if begin {
+						batch.BeginTx(pgx.TxOptions{})
+					}
+					batch.Queue(`SELECT 1`)
+					results := tx.SendBatch(cancelled, batch)
+					if _, err := results.Exec(); !errors.Is(err, context.Canceled) {
+						t.Errorf("Exec answered %v, want cancellation", err)
+					}
+					rows, err := results.Query()
+					if rows != nil {
+						rows.Close()
+					}
+					if !errors.Is(err, context.Canceled) {
+						t.Errorf("Query answered %v, want cancellation", err)
+					}
+					var one int
+					if err := results.QueryRow().Scan(&one); !errors.Is(err, context.Canceled) {
+						t.Errorf("QueryRow answered %v, want cancellation", err)
+					}
+					batchTx := results.Tx()
+					if begin {
+						if batchTx == nil {
+							t.Fatal("a cancelled transaction batch has no transaction")
+						}
+						if _, err := batchTx.Exec(ctx, `SELECT 1`); !errors.Is(err, pgx.ErrTxClosed) {
+							t.Errorf("the cancelled batch transaction answered %v, want closed", err)
+						}
+					} else if batchTx != nil {
+						t.Error("an ordinary batch opened a transaction")
+					}
+					return results.Close()
+				})
+				if !errors.Is(err, context.Canceled) {
+					t.Errorf("the batch lane answered %v, want cancellation", err)
+				}
+				selectOne(ctx, t, tx)
+			})
+		})
+	}
+}
+
+func TestABatchKeepsItsTransactionOptionsAfterALane(t *testing.T) {
+	t.Parallel()
+
+	meteredSnapshot(t, func(ctx context.Context, tx pgx.Tx) {
+		page := statementTimeout(ctx, t, tx)
+		if err := database.WithDegradableRead(ctx, time.Second, func(ctx context.Context) error {
+			selectOne(ctx, t, tx)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		batch := &pgx.Batch{}
+		batch.BeginTx(pgx.TxOptions{})
+		batch.Queue(`SELECT 1`)
+		results := tx.SendBatch(ctx, batch)
+		if err := results.Close(); err == nil {
+			t.Fatal("a transaction batch was accepted inside an existing transaction")
+		}
+		batchTx := results.Tx()
+		if batchTx == nil {
+			t.Fatal("the rejected transaction batch has no closed transaction")
+		}
+		if _, err := batchTx.Exec(ctx, `SELECT 1`); !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("the rejected batch transaction answered %v, want closed", err)
+		}
+		if after := statementTimeout(ctx, t, tx); after != page {
+			t.Errorf("after the rejected batch the timeout is %q, want the page's %q", after, page)
+		}
+	})
+}

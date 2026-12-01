@@ -17,14 +17,14 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "latency_p50": 801,
-  "latency_p95": 841,
-  "mean_tokens": 630,
-  "mean_tokens_in": 595,
-  "mean_tokens_out": 35,
-  "mean_cached_tokens": 74,
+  "latency_p50": 1361,
+  "latency_p95": 2301,
+  "mean_tokens": 783,
+  "mean_tokens_in": 600,
+  "mean_tokens_out": 183,
+  "mean_cached_tokens": 85,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 193,
   "judge_served_model": "",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -37,9 +37,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:05:01Z",
+  "ran_at": "2026-12-01T06:11:02Z",
   "scenarios": [
     {
       "scenario": "grades_a_well_grounded_answer_highly",

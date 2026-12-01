@@ -18,9 +18,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"go/ast"
 	"go/format"
+	"go/parser"
+	"go/token"
 	"log"
 	"math"
 	"os"
@@ -150,24 +154,31 @@ func restampBanner(body, pkg string) string {
 	return banner + "\n" + body
 }
 
-// structifyEmptyEventPayloads rewrites a nil-payload event's generated type
-// from oapi-codegen's universal fallback for a zero-property object —
-// `type X = map[string]interface{}` — into a real empty struct. That fallback
-// fires regardless of `additionalProperties: false` (oapi-codegen only
-// special-cases additionalProperties when the schema ALSO has properties),
-// so every nil-payload event (deal.archived and its many `{}`-payload
-// siblings) would otherwise generate as a type ALIAS to a builtin map type.
-// Go forbids attaching a method to such an alias (the receiver base type
-// must be a type defined in this package, and an alias to a foreign/builtin
-// type has no such identity), so EventType()/EntityType() below would fail
-// to compile the instant a nil-payload schema carried the event extensions —
-// exactly the case this generator exists to catch at compile time, not
-// silently miscompile itself. Only schemas that are BOTH event-tagged AND
-// genuinely empty (no properties) are rewritten; every other schema's
-// map/struct choice is left exactly as oapi-codegen decided.
+// Event methods need a defined type rather than a map alias. Other empty
+// objects keep their generated maps so they can retain caller-defined keys.
 func structifyEmptyEventPayloads(body string, spec *openapi3.T) (string, error) {
 	if spec.Components == nil {
 		return body, nil
+	}
+	positions := token.NewFileSet()
+	file, err := parser.ParseFile(positions, "payloads.go", body, parser.ParseComments)
+	if err != nil {
+		return "", fmt.Errorf("parsing generated payloads: %w", err)
+	}
+	declarations := map[string][]*ast.TypeSpec{}
+	for _, node := range file.Decls {
+		group, ok := node.(*ast.GenDecl)
+		if !ok || group.Tok != token.TYPE {
+			continue
+		}
+		for _, node := range group.Specs {
+			declaration, ok := node.(*ast.TypeSpec)
+			if !ok {
+				continue
+			}
+			name := declaration.Name.Name
+			declarations[name] = append(declarations[name], declaration)
+		}
 	}
 	names := make([]string, 0, len(spec.Components.Schemas))
 	for name := range spec.Components.Schemas {
@@ -186,14 +197,45 @@ func structifyEmptyEventPayloads(body string, spec *openapi3.T) (string, error) 
 		if len(ref.Value.Properties) != 0 {
 			continue
 		}
-		from := "type " + name + " = map[string]interface{}"
-		to := "type " + name + " struct{}"
-		if !strings.Contains(body, from) {
-			return "", fmt.Errorf("structifying %q: expected generated alias %q not found (oapi-codegen's empty-object output shape may have changed)", name, from)
+		matches := declarations[name]
+		if len(matches) != 1 || !emptyMapAlias(matches[0]) {
+			return "", fmt.Errorf("structifying %q: expected one generated alias to a string-keyed empty object", name)
 		}
-		body = strings.Replace(body, from, to, 1)
+		position := matches[0].Type.Pos()
+		matches[0].Assign = token.NoPos
+		// Synthetic fields share a source line so empty payloads stay compact.
+		matches[0].Type = &ast.StructType{
+			Struct: position,
+			Fields: &ast.FieldList{Opening: position, Closing: position + 1},
+		}
 	}
-	return body, nil
+	var out bytes.Buffer
+	if err := format.Node(&out, positions, file); err != nil {
+		return "", fmt.Errorf("formatting payload declarations: %w", err)
+	}
+	return out.String(), nil
+}
+
+func emptyMapAlias(declaration *ast.TypeSpec) bool {
+	if !declaration.Assign.IsValid() || declaration.TypeParams != nil {
+		return false
+	}
+	object, ok := declaration.Type.(*ast.MapType)
+	if !ok {
+		return false
+	}
+	key, ok := object.Key.(*ast.Ident)
+	if !ok || key.Name != "string" {
+		return false
+	}
+	switch value := object.Value.(type) {
+	case *ast.Ident:
+		return value.Name == "any"
+	case *ast.InterfaceType:
+		return value.Methods != nil && len(value.Methods.List) == 0
+	default:
+		return false
+	}
 }
 
 // eventMethodsAndVersions walks every schema in one pass, returning two

@@ -182,15 +182,15 @@
 }
 /* One reading at a time: what was read, the committed finish, or the band. */
 .trajectory-chart[data-emphasis="actual"]
-:is(
-  .trajectory-chart-range,
-  .trajectory-chart-range-label,
-  .trajectory-chart-projection,
-  .trajectory-chart-end,
-  .trajectory-chart-end-label,
-  .trajectory-chart-gap,
-  .trajectory-chart-shortfall
-) {
+  :is(
+    .trajectory-chart-range,
+    .trajectory-chart-range-label,
+    .trajectory-chart-projection,
+    .trajectory-chart-end,
+    .trajectory-chart-end-label,
+    .trajectory-chart-gap,
+    .trajectory-chart-shortfall
+  ) {
   display: none;
 }
 .trajectory-chart[data-emphasis="projection"] .trajectory-chart-range {
