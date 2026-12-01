@@ -100,7 +100,7 @@ func (w *vcardIngestWorker) recordStagingFailure(ctx context.Context, activity i
 // proposal also collide as one notice. A card that moved position in a
 // re-read batch raises no second line for itself.
 func vcardStagingFailureKey(entry contacts.VCardEntry) string {
-	sum := sha256.Sum256([]byte(contacts.NormalizeContactName(entry.FullName) + "\x00" +
+	sum := sha256.Sum256([]byte(contacts.StoredContactNameKey(entry.FullName) + "\x00" +
 		loweredCardEmails(entry) + "\x00" + strings.TrimSpace(entry.Company)))
 	return hex.EncodeToString(sum[:8])
 }

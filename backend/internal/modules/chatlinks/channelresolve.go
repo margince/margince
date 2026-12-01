@@ -20,21 +20,24 @@ import (
 // channel up by. A pasted Slack or Teams link becomes its channel identity,
 // and a link that names another channel or tenant is refused as not found.
 // Every other text, including a link to any other host, is only trimmed,
-// because a name is matched later.
-func identityOf(ctx context.Context, chat Chat, provider, raw string) (string, error) {
+// because a name is matched later. parsed says the text was a channel link.
+func identityOf(ctx context.Context, chat Chat, provider, raw string) (identity string, parsed bool, err error) {
 	text := strings.TrimSpace(raw)
 	link, ok := httpsLink(text)
 	if !ok {
-		return text, nil
+		return text, false, nil
 	}
 	segments := strings.Split(strings.Trim(link.Path, "/"), "/")
+	host := strings.ToLower(link.Hostname())
 	switch {
-	case provider == ProviderSlack && slackHost(link.Hostname()):
-		return slackIdentity(link, segments, text)
-	case provider == ProviderTeams && link.Hostname() == "teams.microsoft.com":
-		return teamsIdentity(ctx, chat, link, segments, text)
+	case provider == ProviderSlack && slackHost(host):
+		identity, err = slackIdentity(link, segments, text)
+	case provider == ProviderTeams && host == "teams.microsoft.com":
+		identity, err = teamsIdentity(ctx, chat, link, segments, text)
+	default:
+		return text, false, nil
 	}
-	return text, nil
+	return identity, err == nil && identity != text, err
 }
 
 // httpsLink is the text as an https link without credentials; any other text is a name.
@@ -187,7 +190,8 @@ func withDisplayNames(ctx context.Context, chat Chat, channels []chatwire.Channe
 
 // linkable keeps the channels a link would accept. A public channel that shares
 // a name with a private one then does not make the name ambiguous.
-// When none qualifies the whole list stays, and the refusal names the cause.
+// When none qualifies the first stays, so the link is refused for its cause
+// and not as ambiguous: none of the twins could be linked.
 func linkable(channels []chatwire.Channel) []chatwire.Channel {
 	var out []chatwire.Channel
 	for _, ch := range channels {
@@ -196,17 +200,21 @@ func linkable(channels []chatwire.Channel) []chatwire.Channel {
 		}
 	}
 	if len(out) == 0 {
-		return channels
+		return channels[:1]
 	}
 	return out
 }
 
 // ChannelIdentity resolves what the member typed against the channels the bot
-// can see, for every provider, before the chat is asked for one channel.
+// can see, for every provider, before the chat is asked for one channel. A
+// Slack or Teams link already names its channel, so the list is not read.
 func ChannelIdentity(ctx context.Context, chat Chat, provider, raw string) (string, error) {
-	typed, err := identityOf(ctx, chat, provider, raw)
-	if err != nil {
+	typed, parsed, err := identityOf(ctx, chat, provider, raw)
+	switch {
+	case err != nil:
 		return "", err
+	case parsed:
+		return typed, nil
 	}
 	channels, err := chat.Channels(ctx)
 	if err != nil {

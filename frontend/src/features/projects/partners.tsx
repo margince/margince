@@ -7,6 +7,7 @@ import { EntityRef } from "../../components/entityref";
 import {
   type ListPage,
   type ListQuery,
+  type ListReach,
   ListTable,
   listFetchLimit,
   useListQuery,
@@ -50,10 +51,11 @@ export { PartnerTab } from "./partners.tab";
  * rows in uuid order, telling the reader an ordering it did not have. Until the
  * store can answer one, this list offers none.
  */
-async function fetchPartnersPage(
+export async function fetchPartnersPage(
   query: ListQuery,
   cursor: string | null,
   signal?: AbortSignal,
+  reach?: ListReach,
 ): Promise<ListPage<Partner>> {
   const kind = query.filters.partner_kind ?? query.filters.partner_role ?? "";
   const meaning = query.filters.stage_meaning ?? "";
@@ -64,7 +66,7 @@ async function fetchPartnersPage(
       params: {
         query: {
           cursor: cursor || undefined,
-          limit: listFetchLimit(query.perPage),
+          limit: listFetchLimit(query.perPage, reach),
           partner_kind: isOption(kind, PARTNER_KINDS) ? kind : undefined,
           relationship_stage: query.filters.relationship_stage || undefined,
           stage_meaning: isOption(meaning, PARTNER_STAGE_MEANINGS)

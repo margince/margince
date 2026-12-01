@@ -8,6 +8,7 @@ import { EditAction } from "../../components/edit";
 import {
   type ListPage,
   type ListQuery,
+  type ListReach,
   ListTable,
   listFetchLimit,
   useListQuery,
@@ -45,10 +46,11 @@ import { storedUnitOf, unitChoiceOf, unitLabel } from "./productunit";
 
 type Product = components["schemas"]["Product"];
 
-async function fetchProductsPage(
+export async function fetchProductsPage(
   query: ListQuery,
   cursor: string | null,
   signal?: AbortSignal,
+  reach?: ListReach,
 ): Promise<ListPage<Product>> {
   const data = unwrap(
     await api.GET("/products", {
@@ -59,7 +61,7 @@ async function fetchProductsPage(
           sort: query.sort || undefined,
           include_archived: query.includeArchived || undefined,
           cursor: cursor || undefined,
-          limit: listFetchLimit(query.perPage),
+          limit: listFetchLimit(query.perPage, reach),
           ...query.filters,
         },
       },

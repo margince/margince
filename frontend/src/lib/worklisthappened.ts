@@ -8,7 +8,7 @@
 // These lines say it from facts the row already carries, and a line whose
 // facts are missing is left out rather than said without them.
 
-import { activityDay } from "../format/activitywhen";
+import { activityDayNearYear } from "../format/activitywhen";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { useNow } from "../format/now";
@@ -283,12 +283,12 @@ export function eventLine(
     stateEventKeys(item) ??
     (Object.hasOwn(EVENT, item.source) ? EVENT[item.source] : undefined);
   if (!keys || !item.occurred_at) return null;
-  const when = activityDay(
+  const when = activityDayNearYear(
     item.occurred_at,
     item.occurred_precision,
     clock.locale,
     clock.zone,
-    (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, clock.now),
+    clock.now,
   );
   const name = eventName(item);
   if (name) return t(keys.named, { name, when });
@@ -395,12 +395,12 @@ function deadlineOf(item: WorklistItem): string | undefined {
 // An upcoming meeting, which has its start rather than a past moment.
 function meetingLine(item: WorklistItem, t: T, clock: Clock): string | null {
   if (item.source !== "meeting" || !item.due_at) return null;
-  const when = activityDay(
+  const when = activityDayNearYear(
     item.due_at,
     item.occurred_precision,
     clock.locale,
     clock.zone,
-    (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, clock.now),
+    clock.now,
   );
   const name = partyName(item);
   return name
@@ -435,9 +435,7 @@ function touchLines(item: WorklistItem, t: T, clock: Clock): string[] {
       ? (["worklist.happened.noneFrom", "worklist.happened.noneTo"] as const)
       : (["worklist.happened.neverFrom", "worklist.happened.neverTo"] as const);
   const day = (at: string, precision: WorklistItem["occurred_precision"]) =>
-    activityDay(at, precision, clock.locale, clock.zone, (d, l, z) =>
-      formatDayMonthNearYear(d, l, z, clock.now),
-    );
+    activityDayNearYear(at, precision, clock.locale, clock.zone, clock.now);
   return [
     touch.last_inbound_at
       ? t("worklist.happened.lastFrom", {
