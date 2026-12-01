@@ -449,11 +449,20 @@ func TestAnotherGuestAcceptingDoesNotKeepAPromiseToInviteTheContact(t *testing.T
 }
 
 func TestAPromiseNamingAnotherGuestWaitsForThemAsWellAsTheContact(t *testing.T) {
-	f := invitePromiseToTheContact(t, "accepted")
-	f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET body = 'Send a calendar invite to Riley Reed' WHERE id = $1`, f.claim)
-	f.e.execAs(f.ctx, t, `UPDATE activity_participant SET response = 'needs_action' WHERE activity_id = $1 AND contact_id = $2`, f.meeting, f.guest)
-	f.sweep(t)
-	if got := f.status(t); got != "open" {
-		t.Errorf("the contact alone closed a promise that names Riley as well: %q", got)
+	for name, elsewhere := range map[string]bool{"at the contact's company": false, "at another company": true} {
+		t.Run(name, func(t *testing.T) {
+			f := invitePromiseToTheContact(t, "accepted")
+			f.e.execAs(f.ctx, t, `UPDATE conversation_claim SET body = 'Send a calendar invite to Riley Reed' WHERE id = $1`, f.claim)
+			f.e.execAs(f.ctx, t, `UPDATE activity_participant SET response = 'needs_action' WHERE activity_id = $1 AND contact_id = $2`, f.meeting, f.guest)
+			if elsewhere {
+				company := ids.NewV7()
+				f.e.execAs(f.ctx, t, `INSERT INTO company (id, display_name, source, captured_by) VALUES ($1, 'Elsewhere', 'manual', 'human:test')`, company)
+				f.e.execAs(f.ctx, t, `UPDATE relationship SET company_id = $2 WHERE contact_id = $1 AND kind = 'employment'`, f.guest, company)
+			}
+			f.sweep(t)
+			if got := f.status(t); got != "open" {
+				t.Errorf("the contact alone closed a promise that names Riley as well: %q", got)
+			}
+		})
 	}
 }

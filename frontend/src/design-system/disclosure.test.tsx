@@ -568,3 +568,27 @@ it("shows a held section as its caller passes it, even when its group asks it sh
   expect(asked).toEqual([false]);
   expect(detailsOf("Held").open).toBe(true);
 });
+
+it("leaves its verb to the verb, and opens only from the summary", async () => {
+  const user = userEvent.setup();
+  const verb = vi.fn();
+  render(
+    <Disclosure
+      summary="Thread"
+      action={
+        <button type="button" onClick={verb}>
+          Full history
+        </button>
+      }
+    >
+      <p>Three messages</p>
+    </Disclosure>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Full history" }));
+  expect(verb).toHaveBeenCalledOnce();
+  expect(summaryOf("Thread").getAttribute("aria-expanded")).toBe("false");
+
+  await user.click(summaryOf("Thread"));
+  expect(summaryOf("Thread").getAttribute("aria-expanded")).toBe("true");
+});

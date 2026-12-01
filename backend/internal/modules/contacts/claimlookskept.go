@@ -82,12 +82,13 @@ func worksWithClaimContactSQL(alias string) string {
 // FindKeptEvidence is the one matcher for "this promise to invite someone is
 // kept": per claim, the earliest meeting the reader in ctx may open.
 //
-// The guest matches by full name on word boundaries, each part at least three
-// letters, and works at the claim contact's company. Two contacts of that name
-// there name nobody, as ContactNamedAmong does. Every other contact the claim
-// names at that company must have accepted the same meeting. The claim's contact
-// is on the meeting, which starts after the promise and is neither archived nor
-// called off.
+// The guest is the claim's own contact, or a contact at its company named in
+// full, on word boundaries, each part at least three letters. Two contacts of
+// that name there name nobody, as ContactNamedAmong does. Every other contact
+// the claim names must have accepted the same meeting. For a named guest that
+// means at the company; for the claim's own contact, anywhere.
+// The claim's contact is on the meeting. It starts after the promise and is
+// neither archived nor called off.
 func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.UUID]KeptEvidence, error) {
 	if len(open) == 0 || !auth.ReadGranted(ctx, "activity") || !auth.ReadGranted(ctx, "contact") || !auth.ReadGranted(ctx, "relationship") {
 		return map[ids.UUID]KeptEvidence{}, nil
@@ -132,7 +133,7 @@ func FindKeptEvidence(ctx context.Context, tx pgx.Tx, open []ids.UUID) (map[ids.
 		                   AND lower(trim(other.full_name)) = lower(trim(g.full_name)) AND `+worksWithClaimContactSQL("other")+`)))
 		   AND NOT EXISTS (SELECT 1 FROM contact named
 		        WHERE named.id <> c.contact_id AND named.archived_at IS NULL AND (%[5]s)
-		          AND `+nameInBodySQL("named")+` AND `+worksWithClaimContactSQL("named")+`
+		          AND `+nameInBodySQL("named")+` AND (g.id = c.contact_id OR `+worksWithClaimContactSQL("named")+`)
 		          AND NOT EXISTS (SELECT 1 FROM activity_participant there WHERE there.activity_id = m.id
 		               AND there.contact_id = named.id AND there.role = 'attendee' AND there.response = 'accepted'))
 		 ORDER BY c.id, m.occurred_at, m.id`, meetingScope, scopes[0], scopes[1], claimPos, scopes[2]), args...)

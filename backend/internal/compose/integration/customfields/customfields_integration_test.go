@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	customfieldsmod "github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -196,15 +197,14 @@ func TestCustomFieldCreate_RefusalsWriteNothing(t *testing.T) {
 	}
 }
 
-// TestCustomFieldCreate_BusyTableAnswersRetryableConflict proves the
-// bounded-lock-wait guard: the ALTER TABLE needs ACCESS EXCLUSIVE, so a
-// transaction that merely read the target table (ACCESS SHARE, held to
-// transaction end) blocks it — the SET LOCAL lock_timeout must then fire
-// SQLSTATE 55P03 and answer the retryable conflict instead of queueing
-// platform-wide DML behind the waiting ALTER. The two-second stall is
-// Postgres's own server-side lock wait, not a test sleep, and the retry
-// after the blocker releases proves the answer means what it says.
-func TestCustomFieldCreate_BusyTableAnswersRetryableConflict(t *testing.T) {
+// TestCustomFieldCreate_BusyTableAnswersRetryable proves the bounded lock wait.
+// The ALTER TABLE needs ACCESS EXCLUSIVE, so a transaction that only read the
+// table (ACCESS SHARE, held to its end) blocks it. The SET LOCAL lock_timeout
+// then fires SQLSTATE 55P03 and answers a retryable refusal. It does not queue
+// the platform's DML behind the waiting ALTER. The two-second stall is
+// Postgres's own lock wait, not a test sleep. The retry after the blocker
+// releases proves the answer means what it says.
+func TestCustomFieldCreate_BusyTableAnswersRetryable(t *testing.T) {
 	e := integration.Setup(t)
 	svc := customfieldsmod.NewService(e.Pool, integration.SchemaPool(t))
 	ctx := e.As(e.Rep1, nil, integration.CustomFieldAdminPerms)
@@ -224,8 +224,8 @@ func TestCustomFieldCreate_BusyTableAnswersRetryableConflict(t *testing.T) {
 	if !errors.Is(err, customfieldsmod.ErrTableBusy) {
 		t.Fatalf("a busy table must answer ErrTableBusy, got %v", err)
 	}
-	if !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatal("ErrTableBusy must read as the 409 conflict sentinel")
+	if fault, known := httperr.Classify(err); !known || !fault.Transient() {
+		t.Fatalf("ErrTableBusy must read as a refusal a client sends again, got %+v", fault)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM custom_field`); n != 0 {
 		t.Fatalf("the timed-out create must write no catalog row, got %d", n)
@@ -239,10 +239,10 @@ func TestCustomFieldCreate_BusyTableAnswersRetryableConflict(t *testing.T) {
 	}
 }
 
-// TestCustomFieldSetOptions_BusyTableAnswersRetryableConflict pins the
-// same 55P03 answer on the second DDL path: the CHECK regeneration's
+// TestCustomFieldSetOptions_BusyTableAnswersRetryable pins the same 55P03
+// answer on the second DDL path. The CHECK regeneration's
 // ALTER hits the same bounded lock wait when a reader holds the table.
-func TestCustomFieldSetOptions_BusyTableAnswersRetryableConflict(t *testing.T) {
+func TestCustomFieldSetOptions_BusyTableAnswersRetryable(t *testing.T) {
 	e := integration.Setup(t)
 	svc := customfieldsmod.NewService(e.Pool, integration.SchemaPool(t))
 	ctx := e.As(e.Rep1, nil, integration.CustomFieldAdminPerms)

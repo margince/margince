@@ -191,15 +191,9 @@ func (h Handlers) UpdateCustomFieldOptions(w http.ResponseWriter, r *http.Reques
 	httperr.WriteJSON(w, http.StatusOK, field)
 }
 
-// writeCustomFieldErr maps the engine's typed refusals onto the wire
-// shapes the contract names, then falls through to httperr.Write's
-// sentinel registry — which already resolves apperrors.ErrNotFound (a
-// missing/out-of-workspace row), apperrors.ErrVersionSkew (a stale
-// If-Match), apperrors.ErrConflict for every conflict spelling (the
-// wrapped duplicate-slug conflict, *ColumnTakenError via its Is method,
-// ErrFieldRetired, and the retryable ErrTableBusy lock-timeout answer),
-// and apperrors.ErrPermissionDenied for every RBAC deny — customfields
-// adds no branch for any of those.
+// writeCustomFieldErr maps the engine's typed refusals onto the wire shapes
+// the contract names. Everything else falls through to httperr.Write, which
+// already answers each sentinel and typed fault this module returns.
 func writeCustomFieldErr(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, ErrSchemaChangesUnavailable) {
 		// Mirrors the unwired-blobstore posture (activities.ErrBlobstoreUnconfigured):

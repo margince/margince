@@ -91,9 +91,10 @@ func SystemMintedExpr(alias string) string {
 // activity lands on the lead, or the lead leaves the open pool (promoted
 // or disqualified — either way there is nothing left to follow up). The
 // captured arm also closes the quiet-account reminders the activity answers
-// on deals, contacts and companies (CompleteQuietRemindersReachedBy).
-// compose registers them via RegisterSystemWorkflow beside the lead-score
-// recompute.
+// on deals, contacts and companies (CompleteQuietRemindersReachedBy). The
+// meeting arms (followupmeeting.go) close a task a meeting answers and reopen
+// one it no longer answers. compose registers them via RegisterSystemWorkflow
+// beside the lead-score recompute.
 func FollowUpWorkflows(store *Store) []workflow.Handler {
 	return append([]workflow.Handler{
 		followUpAutoResolve{store: store, name: "follow_up_auto_resolve", trigger: activityCapturedTrigger, leadsFromLinks: true},

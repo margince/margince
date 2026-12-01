@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/originalstore"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -38,7 +38,7 @@ type originalMatches struct {
 	ids  []ids.UUID
 }
 
-var errOriginalReferenceChanged = fmt.Errorf("stored original changed during erasure; retry: %w", apperrors.ErrConflict)
+var errOriginalReferenceChanged error = httperr.WriteContention("a stored original changed while the erasure ran, and nothing was erased; send the same request again")
 
 func externalOriginalsTx(ctx context.Context, tx pgx.Tx, scope rawSubjectScope, lock bool) ([]externalOriginal, error) {
 	providers, accounts := channelIdentityPairs(scope.channels)

@@ -36,6 +36,19 @@ func TestWeWroteLastAndWaitReadsAsAwaitingTheirReply(t *testing.T) {
 	}
 }
 
+// A meeting the contact accepted answers our mail, however old the mail is, so
+// neither the wait nor the silence after it shows.
+func TestAMeetingTheContactAcceptedEndsTheWaitAndTheSilence(t *testing.T) {
+	said := momentCopyFor("en")
+	said.lastMailAnswered = true
+	for _, days := range []int{2, goneQuietAfterDays + 3} {
+		page := &crmcontracts.Contact360{LastOutboundAt: new(at(days))}
+		if got := said.deriveMoment(readerCtx(), now, page).Rule; got != crmcontracts.ContactMomentRuleNothingNeeded {
+			t.Errorf("our mail %d days old, answered by a meeting: rule = %q, want nothing_needed", days, got)
+		}
+	}
+}
+
 func TestTheWaitDoesNotHideWhatWeOweOrTheirAnswer(t *testing.T) {
 	cases := map[string]struct {
 		page *crmcontracts.Contact360
