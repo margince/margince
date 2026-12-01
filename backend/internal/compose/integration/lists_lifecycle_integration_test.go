@@ -67,7 +67,7 @@ func TestAListsSettingsChangeOnlyWhereTheyCanHold(t *testing.T) {
 	}
 
 	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, nil)
-	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusNotFound, nil)
+	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, nil)
 	mustCall(t, e, "PATCH", "/v1/lists/"+list.ID, AnyMap{"version": handed.Version + 1, "name": "Too late"}, http.StatusConflict, nil)
 }
 

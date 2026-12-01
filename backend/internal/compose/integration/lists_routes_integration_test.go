@@ -151,8 +151,8 @@ func TestEveryListRouteAnswersOverTheWire(t *testing.T) {
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/members", AnyMap{
 		"entity_type": "contact", "entity_id": b["id"],
 	}, http.StatusConflict, &archived)
-	if archived.Code != "conflict" {
-		t.Fatalf("an add to an archived list answered code %q, want the plain conflict", archived.Code)
+	if archived.Code != "record_archived" {
+		t.Fatalf("an add to an archived list answered code %q, want record_archived", archived.Code)
 	}
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/restore", nil, http.StatusOK, nil)
 	mustCall(t, e, "POST", "/v1/lists/"+short.ID+"/restore", nil, http.StatusConflict, nil)
