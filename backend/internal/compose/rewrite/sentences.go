@@ -24,7 +24,7 @@ var (
 // inside numbers, links and addresses.
 func sentencesOf(text string) []string {
 	var sentences []string
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
 		masked := maskDots(line)
 		start := 0

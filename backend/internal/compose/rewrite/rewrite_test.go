@@ -287,7 +287,7 @@ func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
 	for name, body := range map[string]string{
 		"capitalization":    "ANNA,\n\nSEND ME THE OFFER.",
 		"punctuation":       "Anna,\n\nSend me the offer!",
-		"a zero-width mark": "Anna,\n\nSend​ me the offer.",
+		"a zero-width mark": "Anna,\n\nSend\u200b me the offer.",
 	} {
 		reply, mErr := json.Marshal(Reply{Body: body})
 		if mErr != nil {
