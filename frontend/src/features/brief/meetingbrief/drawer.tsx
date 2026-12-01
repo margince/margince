@@ -14,6 +14,7 @@ import {
   ProjectPicker,
   ScopeLine,
 } from "../../../design-system/projectpicker";
+import { formatActivityWhen } from "../../../format/activitywhen";
 import { formatDate } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY, isEntityKind } from "../../../lib/entity";
@@ -58,8 +59,8 @@ export function ContactMeetingBrief({
   // scopes itself by the meeting's own filing, and only an unattributed
   // meeting needs to be told which body of work to prepare for.
   projects?: readonly PickableProject[];
-  // What the opening page already knows about the room. The wire carries none
-  // of it, and a caller that holds none passes none.
+  // What the opening page already knows about the room: its subject and
+  // participants. A caller that holds none passes none.
   meeting?: MeetingFacts;
   preparedFor?: PreparedFor;
 }>) {
@@ -140,6 +141,9 @@ export function ContactMeetingBrief({
         titleId="contact-meeting-title"
         onClose={onClose}
         formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
+        formatStart={(utcIso, dateOnly) =>
+          formatActivityWhen(utcIso, dateOnly ? "day" : "instant", locale, zone)
+        }
         scopeSlot={
           <>
             {filedByMeeting && brief.data?.scope && (

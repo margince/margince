@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../../testing/story-utils";
-import { briefEmpty, briefReady, meetingFacts, preparedFor } from "./fixtures";
+import {
+  briefEmpty,
+  briefReady,
+  briefWithRequest,
+  meetingFacts,
+  preparedFor,
+} from "./fixtures";
 import { type BriefViewState, MeetingBriefView } from "./view";
 // `.pe-disclosure` in the foot belongs to the contact record's sheet, which the
 // drawer reaches through the page around it. A story mounting the body alone
@@ -33,6 +39,7 @@ function body(state: BriefViewState) {
         titleId="meeting-brief-title"
         onClose={() => {}}
         formatDay={(iso) => iso.slice(0, 10)}
+        formatStart={(iso) => iso.slice(0, 16).replace("T", " ")}
       />
     </StoryProviders>
   );
@@ -43,6 +50,12 @@ function body(state: BriefViewState) {
  *  prose was assembled just now. */
 export const Prepared: Story = {
   render: body({ kind: "ready", brief: briefReady }),
+};
+
+/** A booking the buyer asked for: the start and booked length under the title,
+ *  and the call plan above the cited sections. */
+export const BuyerRequest: Story = {
+  render: body({ kind: "ready", brief: briefWithRequest }),
 };
 
 /** A cold record. Not an error — the foot still says when the brief was

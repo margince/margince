@@ -1,13 +1,12 @@
 // The brief's header band: which meeting, prepared for whom, and by which
 // writer.
 //
-// The meeting's own facts arrive as props, because the wire does not carry
-// them: `MeetingBrief` is the prepared prose. A caller that holds none passes
-// none, and the band falls back to the brief's own `header` section.
+// The start and length come from the brief, which reads them off the meeting
+// record. The subject and participants arrive as props from the opening page.
 
 import type { components } from "../../../api/schema";
 import { Avatar } from "../../../design-system/atoms";
-import { useT } from "../../../i18n";
+import { usePlural, useT } from "../../../i18n";
 import { WrittenBy } from "../../records/record360";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -30,12 +29,23 @@ export function BriefHeader({
   brief,
   meeting,
   preparedFor,
+  formatStart,
 }: Readonly<{
   brief?: MeetingBrief;
   meeting?: MeetingFacts;
   preparedFor?: PreparedFor;
+  formatStart?: (utcIso: string, dateOnly: boolean) => string;
 }>) {
   const t = useT();
+  const plural = usePlural();
+  const minutes =
+    brief?.duration_seconds != null && brief.duration_seconds > 0
+      ? Math.round(brief.duration_seconds / 60)
+      : undefined;
+  const when = brief?.starts_at
+    ? (formatStart?.(brief.starts_at, brief.date_only ?? false) ??
+      brief.starts_at)
+    : undefined;
   return (
     <>
       {preparedFor && (
@@ -61,6 +71,17 @@ export function BriefHeader({
             <strong>{meeting.subject}</strong>
           </div>
         </div>
+      )}
+      {when && (
+        <p className="mb-when t-sub">
+          <time dateTime={brief?.starts_at}>{when}</time>
+          {minutes != null && (
+            <span>
+              {" · "}
+              {plural("scheduling.minutes", minutes, { count: minutes })}
+            </span>
+          )}
+        </p>
       )}
       {brief && (
         <div className="mb-badges">

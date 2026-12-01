@@ -224,6 +224,60 @@ export const briefWithPlan: MeetingBrief = {
   },
 };
 
+// A booking the buyer asked for: the plan leads with their request, cites the
+// message it came from, and asks about it. Built by adding to the rep's plan.
+export const briefWithRequest: MeetingBrief = {
+  ...briefWithPlan,
+  starts_at: "2026-06-26T08:15:00Z",
+  date_only: false,
+  duration_seconds: 1800,
+  plan: {
+    ...(briefWithPlan.plan as NonNullable<MeetingBrief["plan"]>),
+    readiness: "prepared",
+    meeting_type: { value: "first_discovery", confidence: "medium" },
+    intent: {
+      sentence: {
+        text: "Anna Weber wrote on 20/06/2026: “We need a partner to run the depot rollout in two regions from September.”",
+        nature: "fact",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+      sender_unmatched: false,
+    },
+    questions: [
+      {
+        ask: "What is the first piece of work you would want done, and by when?",
+        why: "Anna Weber asked for this. The first deliverable and its date turn the request into work you can scope.",
+        listen_for:
+          "A concrete deliverable and a start window, or a sign it is still an idea.",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+      {
+        ask: "Who on your side would own this work, and who accepts the result?",
+        why: "How much direction Anna Weber expects to give decides what to propose.",
+        listen_for:
+          "A named owner and reviewer, and whether they want to steer the work or hand it over.",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+    ],
+  },
+};
+
+// The same request from a sender matched to nobody in the room.
+export const briefUnmatchedRequest: MeetingBrief = {
+  ...briefWithRequest,
+  plan: {
+    ...(briefWithRequest.plan as NonNullable<MeetingBrief["plan"]>),
+    intent: {
+      sentence: {
+        text: "A message on 20/06/2026, from a sender not matched to anyone in the room, says: “We need a partner to run the depot rollout in two regions from September.”",
+        nature: "fact",
+        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+      },
+      sender_unmatched: true,
+    },
+  },
+};
+
 // The same brief a lead sees.
 //
 // Built by ADDING one object to the rep's, never by writing a second plan: the
