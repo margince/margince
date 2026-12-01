@@ -57,7 +57,7 @@ sourced_libraries() { # file
       held = waive || index($0, "source-ok:")
       waive = 0
       if (held) next
-      command = "([;&|{(]|then|do|else)[[:space:]]*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]"
+      command = "([;&|{(!]|[;&|{(![:space:]](if|elif|then|else|while|until|do))[[:space:]]*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]"
       rest = ";" $0
       if (!match(rest, command)) next
       do {
