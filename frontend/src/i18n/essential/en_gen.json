@@ -2663,6 +2663,7 @@
   "deal.winProbability.band.zero": "0%",
   "field.unset": "Not set",
   "legalEntities.sectionLogo": "Logo",
+  "legalEntities.restoreNameTaken": "Another legal entity in use, or the company profile, has this name. Rename that one first, then restore this one.",
   "legalEntities.hasMembers": "Colleagues still work for this entity. Assign them to another entity on the Members page first.",
   "legalEntities.assessedAgainst": "Companies are still rated against what this entity sells. Choose another entity for them first.",
   "legalEntities.nameTaken": "Another legal entity already has this name.",

@@ -2663,6 +2663,7 @@
   "deal.winProbability.band.zero": "0 %",
   "field.unset": "Nicht festgelegt",
   "legalEntities.sectionLogo": "Logo",
+  "legalEntities.restoreNameTaken": "Ein anderer Rechtsträger in Verwendung oder das Unternehmensprofil hat diesen Namen. Benenne zuerst den anderen um und stelle dann diesen wieder her.",
   "legalEntities.hasMembers": "Für diesen Rechtsträger arbeiten noch Mitglieder. Ordne sie zuerst auf der Seite Mitglieder einem anderen zu.",
   "legalEntities.assessedAgainst": "Unternehmen werden noch an dem gemessen, was dieser Rechtsträger verkauft. Wähle für sie zuerst einen anderen.",
   "legalEntities.nameTaken": "Ein anderer Rechtsträger hat diesen Namen schon.",

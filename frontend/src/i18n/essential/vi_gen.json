@@ -2663,6 +2663,7 @@
   "deal.winProbability.band.zero": "0%",
   "field.unset": "Chưa có",
   "legalEntities.sectionLogo": "Logo công ty",
+  "legalEntities.restoreNameTaken": "Một pháp nhân đang dùng hoặc hồ sơ công ty đã có tên này. Hãy đổi tên bên đó trước, rồi khôi phục pháp nhân này.",
   "legalEntities.hasMembers": "Vẫn còn đồng nghiệp làm việc cho pháp nhân này. Hãy gán họ sang pháp nhân khác ở trang Thành viên trước.",
   "legalEntities.assessedAgainst": "Vẫn còn công ty được đánh giá theo sản phẩm của pháp nhân này. Hãy chọn pháp nhân khác cho các công ty đó trước.",
   "legalEntities.nameTaken": "Một pháp nhân khác đã có tên này.",
