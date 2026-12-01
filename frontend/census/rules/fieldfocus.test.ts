@@ -164,6 +164,7 @@ describe("a text field's focus in forced-colors mode", () => {
       "outline: initial;",
       "outline: unset;",
       "outline: revert;",
+      "outline: revert-layer;",
       "all: unset;",
       "all: revert;",
     ];
@@ -256,6 +257,30 @@ describe("a text field's focus in forced-colors mode", () => {
         ".area:focus:not(:focus-visible) { outline: none; }",
       ]),
     ).toEqual([]);
+  });
+
+  it("keeps an important longhand against a later normal one in the same rule", () => {
+    const off = ".box { outline: none !important; outline: 2px solid; }";
+    expect(findings([off, `.box:focus { ${RING} }`])).toEqual([
+      unanswered(1, ".box"),
+    ]);
+    expect(
+      findings([
+        ".box { outline: none; }",
+        ".box:focus { outline: var(--focus-ring-forced) !important; outline: none; }",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("reads only the whole editable attribute name, and the whole textbox role", () => {
+    expect(
+      findings([
+        "[contenteditable-x] { outline: none; }",
+        "[data-contenteditable] { outline: none; }",
+        '[role="textboxish"] { outline: none; }',
+        '[contenteditable="plaintext-only"] { outline: none; }',
+      ]),
+    ).toEqual([unanswered(4, '[contenteditable="plaintext-only"]')]);
   });
 
   it("fails its floor on a tree with too few fields to read", () => {

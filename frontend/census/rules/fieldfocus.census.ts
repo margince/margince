@@ -38,8 +38,10 @@ const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
 const IMPORTANT = /!\s*important\s*$/i;
 const NAMES_A_BOX = /^[.#[a-zA-Z]/;
 
+/** One outline longhand a rule leaves, and whether it was set `!important`. */
+type Longhand = { value: string; important: boolean };
 /** The outline a rule leaves, read from its declarations in order. */
-type Outline = { style?: string; width?: string; important: boolean };
+type Outline = { style?: Longhand; width?: Longhand };
 
 type Placed = {
   rel: string;
@@ -55,36 +57,42 @@ type Placed = {
   target?: string;
 };
 
-type Drawn = Pick<Outline, "style" | "width">;
+type Drawn = { style?: string; width?: string };
 
 // A shorthand resets the style and width it leaves out. A style a variable may
 // hold is unknown, so it neither turns the outline off nor draws one.
 function shorthand(value: string): Drawn {
-  if (GLOBAL.test(value)) return { style: "none" };
+  if (GLOBAL.test(value)) return { style: "none", width: "medium" };
   if (RING_TOKEN.test(value)) return { style: "solid", width: "2px" };
   const tokens = splitTopLevel(value, " ");
   const style = tokens.find((token) => STYLES.test(token));
   return {
     style: style ?? (value.includes("var(") ? "?" : "none"),
-    width: tokens.find((token) =>
-      /^[\d.+-]|^(?:thin|medium|thick)$/.test(token),
-    ),
+    width:
+      tokens.find((token) => /^[\d.+-]|^(?:thin|medium|thick)$/.test(token)) ??
+      "medium",
   };
 }
 
-function declared(
-  property: string,
-  value: string,
-  before: Drawn,
-): Drawn | undefined {
+function declared(property: string, value: string): Drawn | undefined {
   const reset = GLOBAL.test(value);
   if (property === "outline") return shorthand(value);
-  if (property === "outline-style")
-    return { ...before, style: reset ? "none" : value };
-  if (property === "outline-width")
-    return { ...before, width: reset ? "medium" : value };
-  return property === "all" && reset ? { style: "none" } : undefined;
+  if (property === "outline-style") return { style: reset ? "none" : value };
+  if (property === "outline-width") return { width: reset ? "medium" : value };
+  return property === "all" && reset
+    ? { style: "none", width: "medium" }
+    : undefined;
 }
+
+// Within one rule an important longhand holds against a later normal one.
+const kept = (
+  before: Longhand | undefined,
+  value: string | undefined,
+  important: boolean,
+) =>
+  value === undefined || (before?.important && !important)
+    ? before
+    : { value, important };
 
 function outlineOf(body: string): Outline | undefined {
   let outline: Outline | undefined;
@@ -95,25 +103,32 @@ function outlineOf(body: string): Outline | undefined {
     const set = declared(
       declaration.slice(0, at).trim().toLowerCase(),
       raw.replace(IMPORTANT, "").trim().toLowerCase(),
-      { style: outline?.style, width: outline?.width },
     );
     if (set === undefined) continue;
+    const important = IMPORTANT.test(raw);
     outline = {
-      ...set,
-      important: (outline?.important ?? false) || IMPORTANT.test(raw),
+      style: kept(outline?.style, set.style, important),
+      width: kept(outline?.width, set.width, important),
     };
   }
   return outline;
 }
 
 const zeroWide = ({ width }: Outline) =>
-  width !== undefined && ZERO.test(width);
-const turnsOff = (outline: Outline) =>
-  outline.style === "none" || outline.style === "hidden" || zeroWide(outline);
+  width !== undefined && ZERO.test(width.value);
+const styledOff = ({ style }: Outline) =>
+  style?.value === "none" || style?.value === "hidden";
+const turnsOff = (outline: Outline) => styledOff(outline) || zeroWide(outline);
 const draws = (outline: Outline) =>
   outline.style !== undefined &&
-  DRAWN.test(outline.style) &&
+  DRAWN.test(outline.style.value) &&
   !zeroWide(outline);
+// Whether the longhands that turn the outline off, or that draw it, are important.
+const important = (outline: Outline) =>
+  turnsOff(outline)
+    ? (styledOff(outline) && outline.style?.important === true) ||
+      (zeroWide(outline) && outline.width?.important === true)
+    : outline.style?.important === true && (outline.width?.important ?? true);
 
 const simples = (compound: string) =>
   tokensOf(compound)
@@ -189,8 +204,8 @@ function holders(off: Chain): number[] {
 // A ring on the field's own box has to win the cascade over the rule that turns
 // it off. Across two sheets a tie falls to bundle order, which is no promise.
 function outranks(ring: Placed, off: Placed): boolean {
-  if (ring.outline.important !== off.outline.important) {
-    return ring.outline.important;
+  if (important(ring.outline) !== important(off.outline)) {
+    return important(ring.outline);
   }
   const ringWeight = specificity(ring.alternative);
   const offWeight = specificity(off.alternative);

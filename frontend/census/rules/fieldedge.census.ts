@@ -40,8 +40,10 @@ const ENTRY_TAGS = new Set(["input", "textarea", "select"]);
 const TOGGLE_TYPES = ["checkbox", "radio", "range", "file", "color", "hidden"];
 const TOGGLE = new RegExp(`\\[type=["']?(?:${TOGGLE_TYPES.join("|")})`);
 const ENTRY_ELEMENT = /^(?:input|textarea|select)(?![\w-])/;
+// The whole attribute name, and for `role` the whole value, so a longer name
+// or value that only starts the same is no field.
 const EDITABLE_ATTRIBUTE =
-  /\[\s*(?:contenteditable(?!\s*=\s*["']?false)|role\s*=\s*["']?textbox)/i;
+  /\[\s*(?:contenteditable\s*(?:\]|=\s*(?!["']?false["'\s\]])[^\]]*\])|role\s*=\s*(?:"textbox"|'textbox'|textbox)\s*(?:[is]\s*)?\])/i;
 // `:focus` and `:focus-within` light a field whenever the caret is in it.
 // A rule that answers only `:focus-visible` is a control taking the keyboard.
 const CARET_FOCUS = /:focus(?:-within)?(?![\w-])/;
