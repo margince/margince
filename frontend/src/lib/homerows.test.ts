@@ -54,6 +54,43 @@ describe("a row the reader acted on", () => {
     expect(page?.served_stale).toBe(true);
   });
 
+  it("takes the hidden card out of the Focus counts, dropping a category it empties", async () => {
+    const client = new QueryClient();
+    const task = { ...row("a"), category: "tasks" } as const;
+    const decision = {
+      ...row("d", "approval"),
+      category: "decisions",
+    } as const;
+    client.setQueryData<Day>(homeKey, {
+      pages: [
+        {
+          queue: [task, decision],
+          focus: {
+            items: [task, decision],
+            total: 9,
+            urgent_remaining: 0,
+            by_category: [
+              { category: "tasks", total: 7 },
+              { category: "decisions", total: 1 },
+              { category: "meetings", total: 1 },
+            ],
+          },
+        } as Worklist,
+      ],
+      pageParams: [undefined],
+    });
+    await hideHomeRows(client, [
+      { source: "task", id: "a" },
+      { source: "approval", id: "d" },
+    ]);
+    const focus = client.getQueryData<Day>(homeKey)?.pages[0]?.focus;
+    expect(focus?.total).toBe(7);
+    expect(focus?.by_category).toEqual([
+      { category: "tasks", total: 6 },
+      { category: "meetings", total: 1 },
+    ]);
+  });
+
   it("is matched by source and id, so another lane's row with that id stays", async () => {
     const client = new QueryClient();
     client.setQueryData(homeKey, day(row("x", "task"), row("x", "meeting")));

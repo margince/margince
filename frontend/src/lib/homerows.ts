@@ -11,6 +11,7 @@ import { homeDayOptions } from "./worklistday";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistItem = components["schemas"]["WorklistItem"];
+type WorklistFocus = components["schemas"]["WorklistFocus"];
 
 /** A row by its identity: the lanes mint ids independently, so both parts count. */
 export type HomeRow = Readonly<{ source: string; id: string }>;
@@ -21,15 +22,30 @@ function without(rows: readonly HomeRow[]) {
   return (page: Worklist): Worklist => ({
     ...page,
     queue: page.queue.filter((item) => !leaves(item)),
-    ...(page.focus
-      ? {
-          focus: {
-            ...page.focus,
-            items: page.focus.items.filter((i) => !leaves(i)),
-          },
-        }
-      : {}),
+    ...(page.focus ? { focus: focusWithout(page.focus, leaves) } : {}),
   });
+}
+
+/** The counts lose each card that left, so Home's sentence names only what stays. */
+function focusWithout(
+  focus: WorklistFocus,
+  leaves: (item: WorklistItem) => boolean,
+): WorklistFocus {
+  const left = focus.items.filter(leaves);
+  if (left.length === 0) return focus;
+  const byCategory = focus.by_category
+    ?.map((count) => ({
+      ...count,
+      total:
+        count.total - left.filter((i) => i.category === count.category).length,
+    }))
+    .filter((count) => count.total > 0);
+  return {
+    ...focus,
+    items: focus.items.filter((i) => !leaves(i)),
+    total: Math.max(0, focus.total - left.length),
+    ...(byCategory ? { by_category: byCategory } : {}),
+  };
 }
 
 /**

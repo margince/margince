@@ -259,3 +259,14 @@ func TestFocusCountsEveryEligibleCardPerCategoryBeforeTheCut(t *testing.T) {
 		t.Fatalf("per-category totals add up to %d, focus total is %d", sum, out.Focus.Total)
 	}
 }
+
+// focusCountsOf converts an item's category into the count's; the two enums
+// agree only because the contract repeats the list.
+func TestEveryItemCategoryIsAFocusCountCategory(t *testing.T) {
+	t.Parallel()
+	for _, category := range contractEnum(t, "WorklistItemCategory") {
+		if !crmcontracts.WorklistFocusCountCategory(category).Valid() {
+			t.Errorf("%q is a WorklistItem.category that WorklistFocusCount.category does not declare", category)
+		}
+	}
+}
