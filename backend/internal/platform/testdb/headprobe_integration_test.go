@@ -196,7 +196,7 @@ func TestTheDigestSeparatesTheMigrationsParts(t *testing.T) {
 func TestUpStampsTheDigestOfWhatItApplied(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := FreshOwnerConn(t)
+	owner := ownerConn(t)
 
 	probe := dbmigrate.Migration{
 		Version: "0001",
@@ -242,7 +242,7 @@ func TestUpStampsTheDigestOfWhatItApplied(t *testing.T) {
 func TestThePreflightCountsTheLedgerColumnsByName(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := FreshOwnerConn(t)
+	owner := ownerConn(t)
 
 	var current string
 	var columns int
@@ -270,7 +270,7 @@ func TestThePreflightCountsTheLedgerColumnsByName(t *testing.T) {
 func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := FreshOwnerConn(t)
+	owner := ownerConn(t)
 
 	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', gen_random_uuid())) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`); err != nil {
 		t.Fatalf("seeding a row: %v", err)
@@ -309,7 +309,7 @@ func TestAPopulatedCloneIsNeverReused(t *testing.T) {
 func TestASchemalessDatabaseIsNotMistakenForAnEmptyOne(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := FreshOwnerConn(t)
+	owner := ownerConn(t)
 
 	const bare = "margince_headprobe_no_schema"
 	if _, err := owner.Exec(ctx, `DROP DATABASE IF EXISTS `+bare); err != nil {
@@ -358,7 +358,7 @@ func TestASchemalessDatabaseIsNotMistakenForAnEmptyOne(t *testing.T) {
 func TestACloneCarryingARowRuleIsNeverReused(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := FreshOwnerConn(t)
+	owner := ownerConn(t)
 
 	const planted = "ext.ext_row_rule_probe"
 	if _, err := owner.Exec(ctx, `CREATE TABLE `+planted+` (id integer PRIMARY KEY)`); err != nil {

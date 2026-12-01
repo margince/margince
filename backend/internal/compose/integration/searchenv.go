@@ -48,7 +48,15 @@ func SetupSearch(t *testing.T) *SearchEnv {
 	t.Helper()
 	db := testdb.New(t)
 	ctx := context.Background()
-	owner := testdb.OwnerConn(t)
+	owner, err := pgx.Connect(ctx, db.OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
 
 	e := &SearchEnv{
 		Owner: owner, WS: ids.NewV7(),

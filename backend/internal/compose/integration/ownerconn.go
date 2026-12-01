@@ -6,24 +6,78 @@
 package integration
 
 import (
+	"context"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-
 	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
-// OwnerConn is the schema-owner session tests use to shift timestamps the app
-// role's workspace-bound path could never touch. It is the one Setup seeded
-// through; testdb.OwnerConn says when a caller gets a fresh one instead.
+// OwnerConn is the schema-owner connection tests use to shift timestamps the
+// app role's workspace-bound path could never touch. A test gets one, however
+// often it asks. It is shared only while idle; one closed, or left in a
+// transaction or a query, is not, and the caller gets a fresh one. A test that
+// needs a second connection, to hold a lock or race the first, asks
+// FreshOwnerConn.
 func OwnerConn(t *testing.T) *pgx.Conn {
 	t.Helper()
-	return testdb.OwnerConn(t)
+	conn := sharedOwnerConn(t)
+	if conn != nil && ownerConnIdle(conn) && conn.Config().Database == testdb.For(t).Name {
+		return conn
+	}
+	return FreshOwnerConn(t)
+}
+
+// sharedOwnerConn is the test's shared connection, filled once however many
+// goroutines arrive together. A goroutine that loses the race closes its own
+// connection and takes the one that won.
+func sharedOwnerConn(t *testing.T) *pgx.Conn {
+	t.Helper()
+	held, ok := ownerConns.Load(t)
+	if !ok {
+		conn := FreshOwnerConn(t)
+		var lost bool
+		if held, lost = ownerConns.LoadOrStore(t, conn); !lost {
+			t.Cleanup(func() { ownerConns.Delete(t) })
+			return conn
+		}
+		if err := conn.Close(context.Background()); err != nil {
+			t.Errorf("closing an owner connection that lost the race to be shared: %v", err)
+		}
+	}
+	shared, ok := held.(*pgx.Conn)
+	if !ok {
+		return nil
+	}
+	return shared
+}
+
+// ownerConns holds each running test's shared owner connection, keyed by its *testing.T.
+var ownerConns sync.Map
+
+// ownerConnIdle reports whether conn can be handed to the next caller: open,
+// not in the middle of a query, and outside any transaction.
+func ownerConnIdle(conn *pgx.Conn) bool {
+	pg := conn.PgConn()
+	return !conn.IsClosed() && !pg.IsBusy() && pg.TxStatus() == 'I'
 }
 
 // FreshOwnerConn opens a schema-owner connection of the test's own, closed when
 // the test ends. It is never the one OwnerConn shares.
 func FreshOwnerConn(t *testing.T) *pgx.Conn {
 	t.Helper()
-	return testdb.FreshOwnerConn(t)
+	conn, err := pgx.Connect(context.Background(), testdb.For(t).OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if conn.IsClosed() {
+			return
+		}
+		if err := conn.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
+	return conn
 }

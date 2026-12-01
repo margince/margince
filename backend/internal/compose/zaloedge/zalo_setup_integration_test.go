@@ -64,9 +64,18 @@ func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) 
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	appDSN := testdb.New(t).AppDSN
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner := testdb.OwnerConn(t)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
 	e := &env{owner: owner, ws: ids.NewV7(), vault: keyvault.NewMemory(), team: ids.NewV7()}
 	adminID, repID := ids.NewV7(), ids.NewV7()
 	for _, q := range []struct {
@@ -83,7 +92,6 @@ func setup(t *testing.T) *env {
 			t.Fatal(err)
 		}
 	}
-	var err error
 	if e.pool, err = testdb.Pool(ctx, appDSN); err != nil {
 		t.Fatal(err)
 	}

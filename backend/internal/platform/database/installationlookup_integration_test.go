@@ -21,9 +21,18 @@ import (
 
 func installationEnv(t *testing.T) (*pgx.Conn, *pgxpool.Pool) {
 	t.Helper()
-	appDSN := testdb.New(t).AppDSN
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner := testdb.FreshOwnerConn(t)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
 	cfg, err := pgxpool.ParseConfig(appDSN)
 	if err != nil {
 		t.Fatal(err)

@@ -76,7 +76,16 @@ func Setup(t *testing.T) *Env {
 	t.Helper()
 	db := testdb.New(t)
 	ctx := context.Background()
-	owner := testdb.OwnerConn(t)
+
+	owner, err := pgx.Connect(ctx, db.OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
 
 	e := &Env{
 		WS: ids.NewV7(), Rep1: ids.NewV7(), Rep2: ids.NewV7(), Rep3: ids.NewV7(),
@@ -362,7 +371,12 @@ var SchedulerPerms = principal.Permissions{
 // and why the guard probes the table rather than a flag.
 func ApplyRiverSchema(t *testing.T) {
 	t.Helper()
-	if err := testdb.EnsureRiverSchema(t, jobs.Migrate); err != nil {
+	ctx := context.Background()
+	ownerPool, err := testdb.Pool(ctx, testdb.For(t).OwnerDSN)
+	if err != nil {
+		t.Fatalf("opening owner pool: %v", err)
+	}
+	if err := testdb.EnsureRiverSchema(ctx, ownerPool, jobs.Migrate); err != nil {
 		t.Fatal(err)
 	}
 }

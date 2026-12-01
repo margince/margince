@@ -85,3 +85,9 @@ func connect(t *testing.T, dsn string) *pgx.Conn {
 	})
 	return conn
 }
+
+// ownerConn is an owner connection to the test's own database.
+func ownerConn(t *testing.T) *pgx.Conn {
+	t.Helper()
+	return connect(t, For(t).OwnerDSN)
+}

@@ -111,7 +111,7 @@ func setupComposedApp(t *testing.T, composed *compose.Extensions, opts func(orig
 	t.Helper()
 	db := testdb.New(t)
 	ctx := context.Background()
-	owner := testdb.OwnerConn(t)
+	owner := connectOwner(t, db.OwnerDSN)
 
 	pool, err := testdb.Pool(ctx, db.AppDSN)
 	if err != nil {
@@ -414,12 +414,17 @@ func CloseBody(t *testing.T, resp *http.Response) {
 // package integration, so nothing there may import compose — and this fixture
 // boots a compose handler stack. Importing integration back from here would
 // close the cycle the other way round, because integration's suites import this
-// package. Six duplicated lines are what that boundary costs. The original
-// cannot move here either: package compose's tests use it too, and would then
-// reach compose through it.
+// package. Twelve duplicated lines are what that boundary costs, and the
+// original cannot move here either: package compose's tests use it too, and
+// would then reach compose through it.
 func applyRiverSchema(t *testing.T) {
 	t.Helper()
-	if err := testdb.EnsureRiverSchema(t, jobs.Migrate); err != nil {
+	ctx := context.Background()
+	ownerPool, err := testdb.Pool(ctx, testdb.For(t).OwnerDSN)
+	if err != nil {
+		t.Fatalf("opening owner pool: %v", err)
+	}
+	if err := testdb.EnsureRiverSchema(ctx, ownerPool, jobs.Migrate); err != nil {
 		t.Fatal(err)
 	}
 }

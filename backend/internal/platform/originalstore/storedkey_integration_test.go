@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -80,9 +81,18 @@ func TestAnOriginalReadInsideAnOpenTransactionTakesNoSecondConnection(t *testing
 
 func seedCompanyDB(t *testing.T) (ids.UUID, *database.DB, *pgxpool.Pool) {
 	t.Helper()
-	appDSN := testdb.New(t).AppDSN
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner := testdb.OwnerConn(t)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := owner.Close(context.Background()); err != nil {
+			t.Errorf("closing owner connection: %v", err)
+		}
+	})
 	company := ids.NewV7()
 	if err := storekit.RecordInstallationTx(ctx, owner, company, clocktest.Now(t)); err != nil {
 		t.Fatal(err)

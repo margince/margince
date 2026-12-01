@@ -89,7 +89,12 @@ func quiesceTestPool(t *testing.T) (context.Context, *pgxpool.Pool) {
 	ctx := t.Context()
 	db := testdb.New(t)
 
-	if err := testdb.EnsureRiverSchema(t, jobs.Migrate); err != nil {
+	ownerPool, err := testdb.OwnPool(ctx, db.OwnerDSN)
+	if err != nil {
+		t.Fatalf("opening owner pool: %v", err)
+	}
+	defer ownerPool.Close()
+	if err := testdb.EnsureRiverSchema(ctx, ownerPool, jobs.Migrate); err != nil {
 		t.Fatal(err)
 	}
 
