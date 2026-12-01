@@ -5,7 +5,8 @@
 import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubFontSet } from "./fontsloaded-testing";
 import { hidesLines, useLineClamped } from "./lineclamp";
 
 afterEach(() => {
@@ -40,30 +41,26 @@ describe("useLineClamped", () => {
     expect(screen.getByTestId("note")).not.toHaveAttribute("data-clipped");
   });
 
-  it("measures again once the web fonts have loaded", async () => {
+  it("measures again once the web fonts have loaded", () => {
     const scroll = { value: 40 };
     boxHeights(scroll, 40);
-    let loaded: () => void = () => {};
-    const ready = new Promise<void>((resolve) => {
-      loaded = resolve;
-    });
-    const fonts = Object.getOwnPropertyDescriptor(document, "fonts");
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: { ready },
-    });
-    onTestFinished(() => {
-      if (fonts) Object.defineProperty(document, "fonts", fonts);
-      else Reflect.deleteProperty(document, "fonts");
-    });
+    const { land } = stubFontSet();
     render(<Note />);
     expect(screen.getByTestId("note")).not.toHaveAttribute("data-clipped");
     scroll.value = 60;
-    await act(async () => {
-      loaded();
-      await ready;
-    });
+    act(land);
     expect(screen.getByTestId("note")).toHaveAttribute("data-clipped");
+  });
+
+  it("measures nothing once unmounted and a font lands", () => {
+    const { land } = stubFontSet();
+    const { unmount } = render(<Note />);
+    unmount();
+    const scrollRead = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get");
+
+    land();
+
+    expect(scrollRead).not.toHaveBeenCalled();
   });
 
   it("measures again when the box is resized", () => {

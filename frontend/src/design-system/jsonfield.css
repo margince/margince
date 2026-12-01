@@ -15,6 +15,7 @@
   max-height: 300px;
 }
 .json-field:focus-within {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }
@@ -60,7 +61,5 @@
   white-space: pre;
   overflow-wrap: normal;
   color: var(--textPrimary);
-}
-.json-field-text:focus {
   outline: none;
 }

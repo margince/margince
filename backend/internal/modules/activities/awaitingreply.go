@@ -178,11 +178,8 @@ func followUpGatesFor(ctx context.Context, arg func(any) int, need string) (foll
 	// derived from the thread, so it takes the content gate. A later message
 	// the reader may not see must not decide anything.
 	g.content, g.later, g.back = followUpReadableSQL("a"), followUpReadableSQL("later"), followUpReadableSQL("back")
-	if g.links, err = auth.LinkTargetReadableClause(ctx, "wl", arg); err != nil {
+	if g.links, err = readableLinksJoinSQL(ctx, arg); err != nil {
 		return g, err
-	}
-	if g.links == "" {
-		g.links = scopeUnbounded
 	}
 	g.customer, err = customerArms(ctx, liveRecord(openDealPredicate, "d"), liveRecord(workingLeadPredicate, "ld"))
 	return g, err
@@ -223,12 +220,28 @@ func scanFollowUps(rows pgx.Rows, what string) ([]AwaitingReply, error) {
 func (s *Store) queryAwaitingReplies(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, readerAddresses []string,
 ) ([]AwaitingReply, error) {
+	query, args, err := awaitingRepliesStatement(ctx, asOf, windowDays, readerAddresses)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading replies the reader is waiting for: %w", err)
+	}
+	return scanFollowUps(rows, "a reply the reader is waiting for")
+}
+
+// awaitingRepliesStatement is the follow-up read of sent mail, newest first,
+// holding at most AwaitingReplyScanCap messages.
+func awaitingRepliesStatement(
+	ctx context.Context, asOf time.Time, windowDays int, readerAddresses []string,
+) (string, []any, error) {
 	args := []any{}
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	instant, reader, addresses, window := arg(asOf), arg(readerOrNobody(ctx)), arg(readerAddresses), arg(windowDays)
 	g, err := followUpGatesFor(ctx, arg, awaitingNeedSQL())
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
 	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
@@ -238,13 +251,8 @@ func (s *Store) queryAwaitingReplies(
 		reader, messageSnoozeLiftedSQL(at, g.back),
 		g.customer, AwaitingReplyScanCap,
 	}
-	query := followUpStatement(awaitingCandidatesSQL(at, sentBy, fmt.Sprintf("$%d", window)), g,
-		fmt.Sprintf(awaitingRepliesSQL, parts...), fmt.Sprintf(awaitingHeardSinceSQL, parts...))
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading replies the reader is waiting for: %w", err)
-	}
-	return scanFollowUps(rows, "a reply the reader is waiting for")
+	return followUpStatement(awaitingCandidatesSQL(at, sentBy, fmt.Sprintf("$%d", window)), g,
+		fmt.Sprintf(awaitingRepliesSQL, parts...), fmt.Sprintf(awaitingHeardSinceSQL, parts...)), args, nil
 }
 
 // The kinds awaitingTheirAnswerSQL judges. The follow-up lane asks after mail;
@@ -286,11 +294,12 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                      AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("a", "later") + `
 	                        OR later.direction IS DISTINCT FROM 'inbound' AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
 	                      AND ` + occurredday.BegunSQL("later", asOf) + `
-	                      AND EXISTS (SELECT 1 FROM activity_link heard
-	                                    JOIN activity_link sent ON sent.activity_id = a.id
-	                                   WHERE heard.activity_id = later.id
-	                                     AND (heard.contact_id = sent.contact_id
-	                                       OR heard.company_id = sent.company_id)))` + answeredByMeeting + `)`
+	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id FROM activity_link heard
+	                                                  WHERE heard.activity_id = later.id OFFSET 0) heard
+	                                    JOIN (SELECT sent.contact_id, sent.company_id FROM activity_link sent
+	                                           WHERE sent.activity_id = a.id OFFSET 0) sent
+	                                      ON heard.contact_id = sent.contact_id
+	                                      OR heard.company_id = sent.company_id))` + answeredByMeeting + `)`
 }
 
 // acceptedMeetingAnswerSQL is true when every contact the mail on alias a was
@@ -303,11 +312,11 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 func acceptedMeetingAnswerSQL(laterContent string) string {
 	return `(EXISTS (SELECT 1 FROM activity_link sent
 	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
-	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + `)
+	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + ` OFFSET 0)
 	  AND NOT EXISTS (SELECT 1 FROM activity_link sent
 	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
 	      AND ` + recipientAddressedSQL("a", "sent.contact_id", "'to'") + `
-	      AND NOT ` + contactAcceptedMeetingSQL("sent.contact_id", laterContent) + `))`
+	      AND NOT ` + contactAcceptedMeetingSQL("sent.contact_id", laterContent) + ` OFFSET 0))`
 }
 
 // contactAcceptedMeetingSQL is true when the contact accepted a meeting that
@@ -334,7 +343,8 @@ func answerNeedSQL(candidates string) string {
 	        SELECT sent.contact_id, min(mail.occurred_at) AS since
 	          FROM ` + candidates + ` c
 	          JOIN activity mail ON mail.id = c.id
-	          JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
+	          CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
+	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
 	         GROUP BY 1) addressee
 	   JOIN activity_participant guest ON guest.contact_id = addressee.contact_id
 	    AND guest.role = 'attendee' AND guest.response = 'accepted'
@@ -375,13 +385,15 @@ func awaitingCandidatesSQL(asOf, sentByReader, window string) string {
 // Each arm keeps only terms the statement's own test also holds. A contact's
 // history is read once, from its earliest candidate, not once per mail.
 func awaitingNeedSQL() string {
+	// The sent fence repeats in answerNeedSQL and awaitingHeardSinceSQL. Not a shared fragment:
+	// the row-scope census counts a fragment's columns as returned to its caller.
 	return answerNeedSQL(followUpCandidates) + `
 	 UNION SELECT later.id FROM (
 	        SELECT sent.contact_id, min(c.occurred_at) AS since
-	          FROM ` + followUpCandidates + ` c
-	          JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
+	          FROM ` + followUpCandidates + ` c CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
+	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
 	         GROUP BY 1) recipient
-	   JOIN activity_link heard ON heard.contact_id = recipient.contact_id
+	   CROSS JOIN LATERAL ` + contactLinksSQL("recipient.contact_id", "heard") + `
 	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL
 	    AND later.occurred_at >= recipient.since -- occurred_at raw: the statement's own after-the-mail order, which this set may not narrow
 `
@@ -391,8 +403,9 @@ func awaitingNeedSQL() string {
 // by a message our mail does not answer. It reads awaitingRepliesSQL's slots.
 var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	SELECT DISTINCT c.id FROM ` + followUpCandidates + ` c
-	  JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
-	  JOIN activity_link heard ON heard.contact_id = sent.contact_id
+	  CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
+	        WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
+	  CROSS JOIN LATERAL ` + contactLinksSQL("sent.contact_id", "heard") + `
 	  JOIN activity later ON later.id = heard.activity_id
 	 WHERE later.id <> c.id
 	   AND later.archived_at IS NULL
@@ -405,7 +418,7 @@ var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 
 // awaitingRepliesSQL: every rule sits before the cap.
 //
-//  1. as of, 2. content gate on a, 3. link visibility on wl, 4. the reader's
+//  1. as of, 2. content gate on a, 3. the join to a's visible links, 4. the reader's
 //     addresses, 5. the follow-up window in days, 6. the lookback in days past
 //     it, 7. content gate on later, 8. what counts as contact for later, 9. the
 //     reader, 10. a snooze lifted, 11. the customer arms the reader may read,
@@ -423,7 +436,7 @@ var awaitingRepliesSQL = `
 	                '00000000-0000-0000-0000-000000000000'::uuid),
 	       a.occurred_precision
 	  FROM activity a
-	  LEFT JOIN activity_link wl ON wl.activity_id = a.id AND (%[3]s)
+	  %[3]s
 	 WHERE ` + awaitingTheirAnswerSQL("$%[1]d", sentByReaderSQL("$%[9]d", "$%[4]d"), "%[7]s", mailKinds) + `
 	   AND a.occurred_at <= $%[1]d::timestamptz - make_interval(days => $%[5]d::int) -- occurred_at raw: an age of whole days
 	   AND ` + occurredday.FromSQL("a", "$%[1]d::timestamptz - make_interval(days => $%[5]d::int + %[6]d)") + `
@@ -432,7 +445,7 @@ var awaitingRepliesSQL = `
 	   AND a.id NOT IN (SELECT id FROM ` + followUpHeardSince + `)
 	   -- A customer: a lead, someone at a prospect or customer company, or a
 	   -- record with an open deal or a lead being worked.
-	   AND EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = a.id AND %[11]s)
+	   AND ` + salesLinkSQL("a", "%[11]s") + `
 	   AND NOT ` + readerSetAsideSQL("$%[9]d", "%[10]s") + `
 	   AND NOT ` + promiseKeptSQL("$%[9]d") + `
 	 GROUP BY a.id, a.subject, a.occurred_at

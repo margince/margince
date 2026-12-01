@@ -74,6 +74,7 @@
     box-shadow 0.15s;
 }
 .ob-gate-field:focus-within {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }

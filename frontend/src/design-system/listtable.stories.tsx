@@ -856,16 +856,20 @@ export const LongHeadersWrap: Story = {
         name: "Sort by Open deals this quarter",
       }),
     );
-    for (const header of canvasElement.querySelectorAll("thead th")) {
-      await expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
-    }
-    const arrow = canvasElement.querySelector(".lt-sort.on .lt-arrow");
-    const grip = arrow?.closest("th")?.querySelector(".lt-grip");
-    if (!arrow || !grip)
-      throw new Error("the sorted header drew no arrow or grip");
-    await expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(
-      grip.getBoundingClientRect().left,
-    );
+    // Measured in the web fonts. A face that lands late widens the floors after it.
+    await document.fonts.ready;
+    await waitFor(() => {
+      for (const header of canvasElement.querySelectorAll("thead th")) {
+        expect(header.scrollWidth).toBeLessThanOrEqual(header.clientWidth);
+      }
+      const arrow = canvasElement.querySelector(".lt-sort.on .lt-arrow");
+      const grip = arrow?.closest("th")?.querySelector(".lt-grip");
+      if (!arrow || !grip)
+        throw new Error("the sorted header drew no arrow or grip");
+      expect(arrow.getBoundingClientRect().right).toBeLessThanOrEqual(
+        grip.getBoundingClientRect().left,
+      );
+    });
   },
 };
 

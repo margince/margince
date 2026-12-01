@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
-import { ChannelDraftNotice } from "./compose.notices";
+import { ChannelDraftNotice, ReadOnlyRecordNotice } from "./compose.notices";
+import { useComposeAccess } from "./composeaccess";
 import {
   useComposeThread,
   useConversationNames,
@@ -97,6 +98,7 @@ export function ComposeWindow({
   const meeting = useMeeting(
     open,
     meetingSubjectOf(entityType, entityId, recordAddress, fields),
+    useComposeAccess(open, entityType, entityId),
   );
   const { answering, choose, sourceBlocked } = useAnswerTarget({
     open,
@@ -342,6 +344,7 @@ export function ComposeWindow({
               disabled={busy}
             />
           )}
+          <ReadOnlyRecordNotice access={meeting.access} />
           <div ref={send.fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead
