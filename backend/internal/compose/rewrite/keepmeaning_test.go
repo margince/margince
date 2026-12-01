@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package rewrite
+
+import (
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+func TestWarmerRefusesAKeptSentenceThatChangesAName(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a swapped first word", "Anna will join the call tomorrow.", "Peter will join the call tomorrow.", textlang.English},
+		{"a swapped name inside", "Please ask Anna to join the call.", "Please ask Peter to join the call.", textlang.English},
+		{"an added name", "The team will join the call.", "The team and Peter will join the call.", textlang.English},
+		{"a dropped name", "Please ask Anna to join the call.", "Please ask someone to join the call.", textlang.English},
+		{"a swapped German name", "Bitte frag Anna wegen der Einladung.", "Bitte frag Peter wegen der Einladung.", textlang.German},
+		{"a swapped Vietnamese name", "Chị hãy hỏi Lan về cuộc gọi.", "Chị hãy hỏi Minh về cuộc gọi.", textlang.Vietnamese},
+	} {
+		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+			t.Errorf("Warmer accepted %s: %q", tc.name, tc.answer)
+		}
+	}
+}
+
+func TestWarmerRefusesAKeptSentenceThatChangesItsPolarity(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a dropped n't", "We don't accept the offer.", "We accept the offer.", textlang.English},
+		{"a dropped not", "We will not accept the offer.", "We will accept the offer.", textlang.English},
+		{"a dropped nicht", "Wir nehmen das Angebot nicht an.", "Wir nehmen das Angebot an.", textlang.German},
+		{"a dropped kein", "Wir haben kein Interesse am Angebot.", "Wir haben Interesse am Angebot.", textlang.German},
+		{"a dropped không", "Chúng tôi không chấp nhận báo giá.", "Chúng tôi chấp nhận báo giá.", textlang.Vietnamese},
+		{"a name that only starts alike", "Anna will join the call tomorrow.", "Anne will join the call tomorrow.", textlang.English},
+		{"a name that is a longer name", "Please ask Mark to join the call.", "Please ask Markus to join the call.", textlang.English},
+		{"an added not", "We accept the offer.", "We do not accept the offer.", textlang.English},
+		{"an answer word is no negation", "No, we accept the offer.", "We do not accept the offer.", textlang.English},
+		{"an answer word is no negation in German", "Nein, wir nehmen das Angebot an.", "Wir nehmen das Angebot nicht an.", textlang.German},
+		{"an added nicht", "Wir nehmen das Angebot an.", "Wir nehmen das Angebot nicht an.", textlang.German},
+		{"an added không", "Chúng tôi chấp nhận báo giá.", "Chúng tôi không chấp nhận báo giá.", textlang.Vietnamese},
+	} {
+		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+			t.Errorf("Warmer accepted %s: %q", tc.name, tc.answer)
+		}
+	}
+}
+
+func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a synonym", "Anna will join the call tomorrow.", "Anna is going to attend the call tomorrow.", textlang.English},
+		{"a softened question", "Send Anna the signed offer.", "Could you send Anna the signed offer?", textlang.English},
+		{"a possessive keeps its name", "Anna's team will join the call.", "Anna’s team is going to attend the call.", textlang.English},
+		{"an answer word kept", "No, we accept the offer.", "No, we do accept the offer.", textlang.English},
+		{"a kept negation", "We don't accept the offer.", "Unfortunately we do not accept the offer.", textlang.English},
+		{"a German noun opening the sentence", "Rechnungen sind noch offen.", "Die Rechnungen sind noch offen.", textlang.German},
+		{"a German noun that changes", "Bitte schick uns das Angebot.", "Bitte schick uns die Offerte zum Angebot.", textlang.German},
+		{"a kept German negation", "Wir nehmen das Angebot nicht an.", "Leider nehmen wir das Angebot nicht an.", textlang.German},
+		{"a kept Vietnamese negation", "Chúng tôi không chấp nhận báo giá.", "Rất tiếc chúng tôi không chấp nhận báo giá.", textlang.Vietnamese},
+	} {
+		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("Warmer refused %s: %v", tc.name, err)
+		}
+	}
+}
