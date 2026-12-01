@@ -175,4 +175,13 @@ func TestTheStageFiltersAskForTheUnionOfWhatTheyName(t *testing.T) {
 			t.Errorf("a wrong stage in %s = %v, want a 422 naming %s", param, err, param)
 		}
 	}
+	// Repeated because a map-ordered check would name either parameter at random.
+	both := ListCompaniesInput{Status: []string{"nearly"}, StatusAny: []string{"almost"}}
+	for range 64 {
+		_, err := appendCompanyEnumClauses(nil, both, func(any) int { return 1 })
+		var refused *httperr.DetailedError
+		if !errors.As(err, &refused) || len(refused.Fields) != 1 || refused.Fields[0].Field != "status" {
+			t.Fatalf("wrong stages in both parameters = %v, want a 422 naming status every time", err)
+		}
+	}
 }

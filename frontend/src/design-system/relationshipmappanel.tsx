@@ -78,6 +78,7 @@ export function Panel({
             <Button
               key={action.id}
               variant={action.primary ? "primary" : "ghost"}
+              disabled={action.disabled}
               onClick={() => onAction?.(node.id, action.id)}
             >
               {action.label}

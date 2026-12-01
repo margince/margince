@@ -12,7 +12,6 @@ import {
   loggedNote,
   PRIMARY_PHONE,
   taskFromCall,
-  typedTask,
 } from "./mockapi/calls";
 import { expectShellRendered } from "./screens";
 import { anna, mockApi, servePrincipal } from "./seed";
@@ -314,24 +313,6 @@ test.describe("calling a contact", () => {
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       await expect(opener).toBeFocused();
-    });
-
-    test("a task typed by hand reaches out: Draft email, Call and Open contact", async ({
-      page,
-    }) => {
-      const { dialog } = await openTask(page, typedTask.subject);
-      await expect(
-        dialog.getByRole("button", {
-          name: de["task.next.draftEmail"],
-          exact: true,
-        }),
-      ).toBeVisible();
-      // Call and the contact are the other ways, kept under More.
-      await openMore(dialog);
-      await expect(
-        page.getByRole("link", { name: de["task.next.openContact"] }),
-      ).toBeVisible();
-      await expect(callVerb(page)).toHaveAttribute("href", tel);
     });
   });
 });

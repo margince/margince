@@ -132,7 +132,8 @@ func stampCapabilities(ctx context.Context, tx pgx.Tx, rooms []crmcontracts.Deal
 		deals[i] = dealOfRoom{DealID: ids.UUID(room.DealId)}
 	}
 	// The stamped flag also excludes archived deals; the authority map does not.
-	if _, err := auth.StampWritable(ctx, tx, dealTable, deals,
+	// A room write is not work on the deal's content, so an open task admits none.
+	if _, err := auth.StampStandingWritable(ctx, tx, dealTable, deals,
 		func(d dealOfRoom) ids.UUID { return d.DealID },
 		func(d *dealOfRoom, may bool) { d.Writable = may }); err != nil {
 		return err

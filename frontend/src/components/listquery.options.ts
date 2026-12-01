@@ -10,7 +10,7 @@ import {
   type ListReach,
 } from "./listqueryparams";
 
-/** One read; `reach` is set for a page opened at an offset rather than by cursor. */
+/** One read; `reach` sets an offset for a jump, and `onward` for a cursor read after the first. */
 export type ListFetchPage<Row> = (
   query: ListQuery,
   cursor: string | null,
@@ -49,7 +49,10 @@ export function listInfiniteOptions<Row>(
 ) {
   return infiniteQueryOptions({
     queryKey: [key, readerScope, query],
-    queryFn: ({ pageParam, signal }) => fetchPage(query, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      pageParam === FIRST_PAGE
+        ? fetchPage(query, pageParam, signal)
+        : fetchPage(query, pageParam, signal, { onward: true }),
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (last: ListPage<Row>) =>
       last.page.has_more && last.page.next_cursor

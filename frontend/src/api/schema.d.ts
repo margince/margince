@@ -56551,6 +56551,8 @@ export interface components {
             is_partner?: boolean | null;
             /** @description The canonical email row, on an `activity` hit whose activity is an email THIS caller may read. Null on every other hit type, and null for a non-email activity — a call, a note, a task and a meeting are activities too, and each keeps its generic hit. An email whose content is not this caller's produces no hit at all, because the activity branch is content-gated. A client renders the canonical row when this is present and falls back to `title`/`snippet` when it is not. */
             readonly email_summary?: components["schemas"]["EmailSummary"] | null;
+            /** @description For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type. */
+            readonly activity?: components["schemas"]["SearchHitActivity"];
             /**
              * @description Provenance tier of the underlying record. EVERY hit this server returns carries `authoritative`, with no exception: search reads the store the record lives in, so a hit is never a copy of somebody else's. `external` and `unverified` are declared for connector-sourced rows and nothing emits either yet, and `null` means UNKNOWN rather than authoritative — this field is never guessed. A client must accept all four and must not expect any but the first.
              * @enum {string|null}
@@ -56592,6 +56594,39 @@ export interface components {
             /** Format: uuid */
             company_id: string;
             company_name: string;
+        };
+        /** @description What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on. */
+        SearchHitActivity: {
+            /** @enum {string} */
+            kind: "email" | "call" | "meeting" | "note" | "task" | "message";
+            /**
+             * Format: date-time
+             * @description The activity's `occurred_at`, the time its History row is placed at.
+             */
+            occurred_at: string;
+            /** @description How to read `occurred_at`. `day` means only its date is known. */
+            occurred_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+             */
+            due_at?: string;
+            /** @description Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone. */
+            due_has_time?: boolean;
+            /** @description Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time. */
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Task only. True once the task is done. */
+            is_done?: boolean;
+            /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */
+            readonly linked?: components["schemas"]["SearchHitLinkedRecord"];
+        };
+        /** @description A record an activity hit is filed on, named as its own search hit names it. */
+        SearchHitLinkedRecord: {
+            /** @enum {string} */
+            entity_type: "deal" | "company" | "contact" | "lead" | "project";
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         SearchResponse: {
             data: components["schemas"]["SearchResult"][];
@@ -58853,7 +58888,16 @@ export interface components {
          */
         ConsentPurposeFrequency: "weekly" | "monthly" | "quarterly";
         CreateConsentPurposeRequest: {
+            /**
+             * @description Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+             *     (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+             *     ones included, is a 409.
+             */
             key: string;
+            /**
+             * @description What every consent screen names the purpose by. A label that reads as a listed purpose's
+             *     label or key, case, spacing and underscores aside, is a 422 on `label`.
+             */
             label: string;
             /** @default false */
             requires_double_opt_in: boolean;
@@ -59799,6 +59843,17 @@ export interface components {
              * @enum {string|null}
              */
             subject_kind?: null | "contact" | "lead";
+            /**
+             * @description True when the request no longer names its subject: an erasure of that subject, or the end of
+             *     the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+             *     record that is not available, never the placeholder.
+             */
+            subject_erased: boolean;
+            /**
+             * @description True when the answer recorded on the request was removed with its subject, and `resolution`
+             *     holds the placeholder left in its place rather than an answer anyone wrote.
+             */
+            resolution_removed: boolean;
             /** @enum {string} */
             status: "open" | "in_progress" | "fulfilled" | "rejected";
             /**
@@ -64931,6 +64986,23 @@ export interface components {
             total: number;
             /** @description Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member. */
             urgent_remaining: number;
+            /**
+             * @description Per category, the eligible cards before the six-card cut, counted the way `total`
+             *     is (a grouped card counts once), so the totals add up to `total`. Categories come
+             *     in the order they first appear in the ranking; one with no eligible card is left
+             *     out. Absent from a server that does not send it.
+             */
+            readonly by_category?: components["schemas"]["WorklistFocusCount"][];
+        };
+        /** @description How many eligible focus cards one category holds before the six-card cut. */
+        WorklistFocusCount: {
+            /**
+             * @description The category of the cards, in the vocabulary of a Worklist item.
+             * @enum {string}
+             */
+            category: "customer_waiting" | "leads" | "deals_at_risk" | "meetings" | "tasks" | "decisions" | "relationships" | "system" | "upcoming";
+            /** @description Eligible cards of this category; a grouped card counts once. */
+            total: number;
         };
         /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
@@ -64957,6 +65029,7 @@ export interface components {
          *     | `batch.count` | items | the members of one card | floor when `batch.at_least` |
          *     | `bands[].shown` | cards | the rows of this page under one heading | exact |
          *     | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+         *     | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
          *     | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
          *     | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
          *

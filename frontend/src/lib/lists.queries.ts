@@ -190,16 +190,50 @@ export function useExplanation(
 export async function listMembersAmong(
   listId: string,
   recordIds: readonly string[],
+  signal?: AbortSignal,
 ): Promise<ReadonlyMap<string, ListMember>> {
   if (recordIds.length === 0) {
     return new Map();
   }
+  // One failed chunk stops its siblings; the caller's abort stops them all.
+  const stop = new AbortController();
+  const chunkSignal = signal
+    ? AbortSignal.any([signal, stop.signal])
+    : stop.signal;
+  const reads: Promise<readonly ListMember[]>[] = [];
+  for (let at = 0; at < recordIds.length; at += MEMBER_IDS_PER_READ) {
+    reads.push(
+      readMembersAmong(
+        listId,
+        recordIds.slice(at, at + MEMBER_IDS_PER_READ),
+        chunkSignal,
+      ),
+    );
+  }
+  try {
+    const members = (await Promise.all(reads)).flat();
+    return new Map(members.map((member) => [member.entity_id, member]));
+  } catch (error) {
+    stop.abort();
+    throw error;
+  }
+}
+
+// Ids ride the query string, and a proxy's default request-line limit is 8 KB.
+const MEMBER_IDS_PER_READ = 100;
+
+async function readMembersAmong(
+  listId: string,
+  recordIds: readonly string[],
+  signal: AbortSignal,
+): Promise<readonly ListMember[]> {
   const data = unwrap(
     await api.GET("/lists/{id}/members", {
       params: { path: { id: listId }, query: { entity_id: [...recordIds] } },
+      signal,
     }),
   );
-  return new Map(data.data.map((member) => [member.entity_id, member]));
+  return data.data;
 }
 
 /** The record types a record page offers lists on. */

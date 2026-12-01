@@ -24766,6 +24766,63 @@ func (e SearchDataAnswerOutcome) Valid() bool {
 	}
 }
 
+// Defines values for SearchHitActivityKind.
+const (
+	SearchHitActivityKindCall    SearchHitActivityKind = "call"
+	SearchHitActivityKindEmail   SearchHitActivityKind = "email"
+	SearchHitActivityKindMeeting SearchHitActivityKind = "meeting"
+	SearchHitActivityKindMessage SearchHitActivityKind = "message"
+	SearchHitActivityKindNote    SearchHitActivityKind = "note"
+	SearchHitActivityKindTask    SearchHitActivityKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitActivityKind enum.
+func (e SearchHitActivityKind) Valid() bool {
+	switch e {
+	case SearchHitActivityKindCall:
+		return true
+	case SearchHitActivityKindEmail:
+		return true
+	case SearchHitActivityKindMeeting:
+		return true
+	case SearchHitActivityKindMessage:
+		return true
+	case SearchHitActivityKindNote:
+		return true
+	case SearchHitActivityKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchHitLinkedRecordEntityType.
+const (
+	SearchHitLinkedRecordEntityTypeCompany SearchHitLinkedRecordEntityType = "company"
+	SearchHitLinkedRecordEntityTypeContact SearchHitLinkedRecordEntityType = "contact"
+	SearchHitLinkedRecordEntityTypeDeal    SearchHitLinkedRecordEntityType = "deal"
+	SearchHitLinkedRecordEntityTypeLead    SearchHitLinkedRecordEntityType = "lead"
+	SearchHitLinkedRecordEntityTypeProject SearchHitLinkedRecordEntityType = "project"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitLinkedRecordEntityType enum.
+func (e SearchHitLinkedRecordEntityType) Valid() bool {
+	switch e {
+	case SearchHitLinkedRecordEntityTypeCompany:
+		return true
+	case SearchHitLinkedRecordEntityTypeContact:
+		return true
+	case SearchHitLinkedRecordEntityTypeDeal:
+		return true
+	case SearchHitLinkedRecordEntityTypeLead:
+		return true
+	case SearchHitLinkedRecordEntityTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchNearMatchType.
 const (
 	SearchNearMatchTypeCompany SearchNearMatchType = "company"
@@ -29767,6 +29824,45 @@ func (e WorklistDealVerdictStanding) Valid() bool {
 	case WorklistDealVerdictStandingWorklistStandingDrifting:
 		return true
 	case WorklistDealVerdictStandingWorklistStandingLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistFocusCountCategory.
+const (
+	WorklistFocusCountCategoryCustomerWaiting WorklistFocusCountCategory = "customer_waiting"
+	WorklistFocusCountCategoryDealsAtRisk     WorklistFocusCountCategory = "deals_at_risk"
+	WorklistFocusCountCategoryDecisions       WorklistFocusCountCategory = "decisions"
+	WorklistFocusCountCategoryLeads           WorklistFocusCountCategory = "leads"
+	WorklistFocusCountCategoryMeetings        WorklistFocusCountCategory = "meetings"
+	WorklistFocusCountCategoryRelationships   WorklistFocusCountCategory = "relationships"
+	WorklistFocusCountCategorySystem          WorklistFocusCountCategory = "system"
+	WorklistFocusCountCategoryTasks           WorklistFocusCountCategory = "tasks"
+	WorklistFocusCountCategoryUpcoming        WorklistFocusCountCategory = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the WorklistFocusCountCategory enum.
+func (e WorklistFocusCountCategory) Valid() bool {
+	switch e {
+	case WorklistFocusCountCategoryCustomerWaiting:
+		return true
+	case WorklistFocusCountCategoryDealsAtRisk:
+		return true
+	case WorklistFocusCountCategoryDecisions:
+		return true
+	case WorklistFocusCountCategoryLeads:
+		return true
+	case WorklistFocusCountCategoryMeetings:
+		return true
+	case WorklistFocusCountCategoryRelationships:
+		return true
+	case WorklistFocusCountCategorySystem:
+		return true
+	case WorklistFocusCountCategoryTasks:
+		return true
+	case WorklistFocusCountCategoryUpcoming:
 		return true
 	default:
 		return false
@@ -49140,10 +49236,17 @@ type CreateCompanyRequestSizeBand string
 // CreateConsentPurposeRequest defines model for CreateConsentPurposeRequest.
 type CreateConsentPurposeRequest struct {
 	// Frequency Absent means monthly.
-	Frequency           *ConsentPurposeFrequency `json:"frequency,omitempty"`
-	Key                 string                   `json:"key"`
-	Label               string                   `json:"label"`
-	RequiresDoubleOptIn *bool                    `json:"requires_double_opt_in,omitempty"`
+	Frequency *ConsentPurposeFrequency `json:"frequency,omitempty"`
+
+	// Key Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+	// (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+	// ones included, is a 409.
+	Key string `json:"key"`
+
+	// Label What every consent screen names the purpose by. A label that reads as a listed purpose's
+	// label or key, case, spacing and underscores aside, is a 422 on `label`.
+	Label               string `json:"label"`
+	RequiresDoubleOptIn *bool  `json:"requires_double_opt_in,omitempty"`
 }
 
 // CreateContactEnrichmentRunRequest defines model for CreateContactEnrichmentRunRequest.
@@ -50521,7 +50624,16 @@ type DataSubjectRequest struct {
 	Kind             DataSubjectRequestKind   `json:"kind"`
 	Proof            *DataSubjectRequestProof `json:"proof,omitempty"`
 	Resolution       *string                  `json:"resolution,omitempty"`
-	Status           DataSubjectRequestStatus `json:"status"`
+
+	// ResolutionRemoved True when the answer recorded on the request was removed with its subject, and `resolution`
+	// holds the placeholder left in its place rather than an answer anyone wrote.
+	ResolutionRemoved bool                     `json:"resolution_removed"`
+	Status            DataSubjectRequestStatus `json:"status"`
+
+	// SubjectErased True when the request no longer names its subject: an erasure of that subject, or the end of
+	// the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+	// record that is not available, never the placeholder.
+	SubjectErased bool `json:"subject_erased"`
 
 	// SubjectKind Which kind of record `subject_label` was read from. Null when nothing resolved: an
 	// external identifier, an erased subject, or one the caller may not read.
@@ -69989,11 +70101,49 @@ type SearchDataAnswer struct {
 // SearchDataAnswerOutcome defines model for SearchDataAnswer.Outcome.
 type SearchDataAnswerOutcome string
 
+// SearchHitActivity What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on.
+type SearchHitActivity struct {
+	// DueAt Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+	DueAt *time.Time `json:"due_at,omitempty"`
+
+	// DueHasTime Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.
+	DueHasTime *bool `json:"due_has_time,omitempty"`
+
+	// DueIntent Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time.
+	DueIntent *IntentTime `json:"due_intent,omitempty"`
+
+	// IsDone Task only. True once the task is done.
+	IsDone *bool                 `json:"is_done,omitempty"`
+	Kind   SearchHitActivityKind `json:"kind"`
+
+	// Linked One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read.
+	Linked *SearchHitLinkedRecord `json:"linked,omitempty"`
+
+	// OccurredAt The activity's `occurred_at`, the time its History row is placed at.
+	OccurredAt time.Time `json:"occurred_at"`
+
+	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known.
+	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
+}
+
+// SearchHitActivityKind defines model for SearchHitActivity.Kind.
+type SearchHitActivityKind string
+
 // SearchHitEmployer A company a contact currently works at, by any current employment — the same reading as the company's own roster, not only the contact's primary employer.
 type SearchHitEmployer struct {
 	CompanyId   openapi_types.UUID `json:"company_id"`
 	CompanyName string             `json:"company_name"`
 }
+
+// SearchHitLinkedRecord A record an activity hit is filed on, named as its own search hit names it.
+type SearchHitLinkedRecord struct {
+	EntityType SearchHitLinkedRecordEntityType `json:"entity_type"`
+	Id         openapi_types.UUID              `json:"id"`
+	Name       string                          `json:"name"`
+}
+
+// SearchHitLinkedRecordEntityType defines model for SearchHitLinkedRecord.EntityType.
+type SearchHitLinkedRecordEntityType string
 
 // SearchHitStanding What a result list shows beside a record hit. A field that does not apply to the hit's type, or that the record does not hold, is null.
 type SearchHitStanding struct {
@@ -70055,6 +70205,9 @@ type SearchResponse struct {
 
 // SearchResult defines model for SearchResult.
 type SearchResult struct {
+	// Activity For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type.
+	Activity *SearchHitActivity `json:"activity,omitempty"`
+
 	// CarriedBy For a `tag` hit only: how many contacts, companies, deals and leads carry this word, as THIS caller may see them — the same types the tag page counts and the filters offer, not every type `taggable` admits. It is what tells a searcher whether the word is worth opening before they open it. Null on every other hit type, and null when no count was taken.
 	CarriedBy *int `json:"carried_by,omitempty" minimum:"0"`
 
@@ -77096,6 +77249,7 @@ type WorkingHours struct {
 // | `batch.count` | items | the members of one card | floor when `batch.at_least` |
 // | `bands[].shown` | cards | the rows of this page under one heading | exact |
 // | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+// | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
 // | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
 // | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
 //
@@ -77750,7 +77904,12 @@ type WorklistDoneRequest struct {
 // Source coverage and failures are reported on the enclosing worklist; these
 // counts describe the candidates actually read, not an exhaustive installation.
 type WorklistFocus struct {
-	Items []WorklistItem `json:"items"`
+	// ByCategory Per category, the eligible cards before the six-card cut, counted the way `total`
+	// is (a grouped card counts once), so the totals add up to `total`. Categories come
+	// in the order they first appear in the ranking; one with no eligible card is left
+	// out. Absent from a server that does not send it.
+	ByCategory *[]WorklistFocusCount `json:"by_category,omitempty"`
+	Items      []WorklistItem        `json:"items"`
 
 	// Total Eligible cards before the six-card cut; a grouped card counts once.
 	Total int `json:"total" minimum:"0"`
@@ -77758,6 +77917,18 @@ type WorklistFocus struct {
 	// UrgentRemaining Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.
 	UrgentRemaining int `json:"urgent_remaining" minimum:"0"`
 }
+
+// WorklistFocusCount How many eligible focus cards one category holds before the six-card cut.
+type WorklistFocusCount struct {
+	// Category The category of the cards, in the vocabulary of a Worklist item.
+	Category WorklistFocusCountCategory `json:"category"`
+
+	// Total Eligible cards of this category; a grouped card counts once.
+	Total int `json:"total" minimum:"0"`
+}
+
+// WorklistFocusCountCategory The category of the cards, in the vocabulary of a Worklist item.
+type WorklistFocusCountCategory string
 
 // WorklistItem One thing to do, with the reason it sits where it sits.
 //

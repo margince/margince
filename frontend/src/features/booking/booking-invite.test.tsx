@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { formatDateTime } from "../../format/format";
 import { browserZone, wallClockIntent } from "../../format/timezone";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { watchAddress } from "../../lib/router";
 import {
@@ -71,6 +71,7 @@ function mount(
     seatCurrent?: boolean;
     replyContactId?: string;
     beforeContextRead?: (path: string) => Promise<void>;
+    locale?: Locale;
   } = {},
 ) {
   const params = new URLSearchParams();
@@ -195,7 +196,7 @@ function mount(
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={context.locale ?? "en"}>
         <BookingInviteScreen contactId={bookingContact.id} />
       </LocaleProvider>
     </QueryClientProvider>,
@@ -359,6 +360,45 @@ it("stops at the booking horizon when paging forward by week", async () => {
   expect(
     screen.getByRole("button", { name: en["scheduling.previousWeek"] }),
   ).toHaveProperty("disabled", false);
+});
+it("says in German that a busy week has no free time, finds later times, and stops at the horizon", async () => {
+  const user = userEvent.setup();
+  let calls = 0;
+  const { windows } = mount(
+    true,
+    30,
+    () => (++calls === 1 ? [] : bookingSlots),
+    bookingHours,
+    undefined,
+    { locale: "de" },
+  );
+  expect((await screen.findAllByText("Keine freie Zeit"))[0]).toBeTruthy();
+
+  await user.click(
+    screen.getByRole("button", { name: "Nächste freie Zeiten suchen" }),
+  );
+  for (const slot of bookingSlots) {
+    expect(
+      await screen.findByRole("button", {
+        name: formatDateTime(slot.start, "de", browserZone()).replace(
+          /\s+/g,
+          " ",
+        ),
+      }),
+    ).toBeTruthy();
+  }
+  expect(windows).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Nächste Woche" })).toHaveProperty(
+    "disabled",
+    false,
+  );
+  for (let week = 0; week < 4; week++) {
+    await user.click(screen.getByRole("button", { name: "Nächste Woche" }));
+  }
+  expect(screen.getByRole("button", { name: "Nächste Woche" })).toHaveProperty(
+    "disabled",
+    true,
+  );
 });
 it("searches beyond a busy month in bounded requests and finds November within a longer horizon", async () => {
   const user = userEvent.setup();

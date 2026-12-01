@@ -25,16 +25,23 @@ func StampRecordAffordances[T any](ctx context.Context, tx pgx.Tx, rule ArchiveR
 	default:
 		return nil, fmt.Errorf("auth: no owner archive affordances for %q", rule.table)
 	}
-	return stampAffordances(ctx, tx, rule.table, &archiveStamp[T]{rule: rule, set: setArchivable}, rows, id, setWritable)
+	return stampAffordances(ctx, tx, rule.table, &archiveStamp[T]{rule: rule, set: setArchivable}, true, rows, id, setWritable)
 }
 
 // StampWritable stamps only the edit flag, through StampRecordAffordances' code.
 // Leads and projects have no owner archive rule and no archive flag on the wire.
-// The deal-room preview reads only the deal's edit flag.
 func StampWritable[T any](ctx context.Context, tx pgx.Tx, table string,
 	rows []T, id func(T) ids.UUID, set func(*T, bool),
 ) (map[ids.UUID]bool, error) {
-	return stampAffordances[T](ctx, tx, table, nil, rows, id, set)
+	return stampAffordances[T](ctx, tx, table, nil, true, rows, id, set)
+}
+
+// StampStandingWritable is StampWritable without the right an open task brings.
+// A write that is not work on the record's content, such as its deal room, reads it.
+func StampStandingWritable[T any](ctx context.Context, tx pgx.Tx, table string,
+	rows []T, id func(T) ids.UUID, set func(*T, bool),
+) (map[ids.UUID]bool, error) {
+	return stampAffordances[T](ctx, tx, table, nil, false, rows, id, set)
 }
 
 // archiveStamp is the archive half of a stamp: the record's rule and where
@@ -48,7 +55,7 @@ type archiveStamp[T any] struct {
 // archive state are read once for the page and shared by both flags. The
 // returned map is the raw update authority: an archived row stays in it, so an
 // owner's masked figures stay readable after an archive.
-func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archive *archiveStamp[T],
+func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archive *archiveStamp[T], withTasks bool,
 	rows []T, id func(T) ids.UUID, setWritable func(*T, bool),
 ) (map[ids.UUID]bool, error) {
 	if !shareableTables[table] {
@@ -67,7 +74,7 @@ func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archi
 	authority, archived := map[ids.UUID]bool{}, map[ids.UUID]bool{}
 	standing := map[ids.UUID]bool{}
 	if canUpdate || canArchive {
-		if standing, authority, err = rowWriteSubsets(ctx, tx, p, table, named); err != nil {
+		if standing, authority, err = rowWriteSubsets(ctx, tx, p, table, named, withTasks); err != nil {
 			return nil, err
 		}
 		// Read fresh: a previously selected ArchivedAt may predate a concurrent archive.

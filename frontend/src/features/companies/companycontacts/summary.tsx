@@ -1,4 +1,8 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -7,7 +11,7 @@ import { ReadingsGrid } from "../../../design-system/readingsgrid";
 import { formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY } from "../../../lib/entity";
-import { isGone, throwProblem } from "../../../lib/problem";
+import { isGone, ProblemError } from "../../../lib/problem";
 import { routeHash } from "../../../lib/router";
 import { ENGAGEMENT_LABELS } from "./contacts";
 import "./companycontacts.css";
@@ -24,9 +28,16 @@ export type Seat = components["schemas"]["CompanyCoverageSeat"];
 
 // `dealId` picks whose committee to read; null is the server's choice, the
 // open deal changed last. Keyed under the account, so its writes refresh both.
+const coverageKey = (companyId: string, dealId: string | null) => [
+  "company-coverage",
+  companyId,
+  dealId,
+];
+
 export function useCompanyCoverage(companyId: string, dealId: string | null) {
+  const client = useQueryClient();
   return useQuery({
-    queryKey: ["company-coverage", companyId, dealId],
+    queryKey: coverageKey(companyId, dealId),
     queryFn: async () => {
       const { data, error } = await api.GET("/companies/{id}/coverage", {
         params: {
@@ -35,7 +46,16 @@ export function useCompanyCoverage(companyId: string, dealId: string | null) {
         },
       });
       if (error || !data) {
-        return throwProblem(error);
+        const problem = new ProblemError(error);
+        // A picked deal that has closed answers 404, and the server's cached
+        // choice may name it: dropped here, outside render, so it is read again.
+        if (dealId !== null && isGone(problem)) {
+          client.removeQueries({
+            queryKey: coverageKey(companyId, null),
+            exact: true,
+          });
+        }
+        throw problem;
       }
       return data;
     },
@@ -64,7 +84,9 @@ export function CoverageBand({
   const [dealId, setDealId] = useState<string | null>(null);
   const query = useCompanyCoverage(companyId, dealId);
   // A picked deal that has since closed answers 404; the band falls back to
-  // the server's own choice. Any other failure stays a failure of that deal.
+  // the server's own choice, which the failed read dropped from the cache. The
+  // board settles, with its writes off, until a fresh choice lands. Any other
+  // failure stays a failure of that deal.
   if (query.isError && dealId !== null && isGone(query.error)) {
     setDealId(null);
   }
@@ -134,6 +156,7 @@ export function CoverageBand({
         accountName={accountName}
         companyId={companyId}
         pickedDeal={dealId}
+        settling={query.isPlaceholderData}
         onDeal={setDealId}
       />
     </>

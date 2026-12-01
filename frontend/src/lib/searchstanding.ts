@@ -3,14 +3,18 @@
 
 import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
-import { activitySince } from "../format/activitywhen";
-import { formatMoneyWhole } from "../format/format";
+import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
+import { activityDay, activitySince } from "../format/activitywhen";
+import { taskDueOnDay, taskDueZone } from "../format/calendarday";
+import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
-import type { Locale, Translator } from "../i18n";
+import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { labelFor } from "./labelfor";
+import { labelFor, valueFor } from "./labelfor";
+import { latePromise } from "./latepromise";
+import { searchHitGroup } from "./searchkinds";
 
 type SearchResult = components["schemas"]["SearchResult"];
 type Lead = components["schemas"]["Lead"];
@@ -22,12 +26,20 @@ export type HitDescription = Readonly<{
   aside?: string;
 }>;
 
-type Reading = Readonly<{
-  t: Translator;
-  locale: Locale;
-  zone: string;
+/** The clock a result list reads its hits on, taken once for the list. */
+export type HitClock = Readonly<{
   now: Date;
+  // A date-only task falls due on the company's calendar, as task rows read it.
+  companyZone: string;
 }>;
+
+type Reading = HitClock &
+  Readonly<{
+    t: Translator;
+    plural: PluralTranslator;
+    locale: Locale;
+    zone: string;
+  }>;
 
 const DEAL_STATE: Readonly<Record<string, [StatusKind, MessageKey]>> = {
   won: ["done", "deals.statusWon"],
@@ -63,11 +75,24 @@ function lastContactOf(
 }
 
 /**
- * The second line and status of one hit, from the standing the search answer
- * carries. `fallback` is the line a hit shows without one: an employer, a
- * partner mark, the server's snippet.
+ * The second line and status of one hit, from the standing or the activity
+ * context the search answer carries. `fallback` is the line a hit shows
+ * without one: an employer, a partner mark, the server's snippet.
  */
 export function describeHit(
+  hit: SearchResult,
+  fallback: string | undefined,
+  reading: Reading,
+): HitDescription {
+  // A message cites its own subject and date, so its context would say it twice.
+  if (hit.activity && searchHitGroup(hit) !== "email") {
+    const { subtitle, status } = describeActivity(hit.activity, reading);
+    return { subtitle: subtitle ?? fallback, status };
+  }
+  return describeRecord(hit, fallback, reading);
+}
+
+function describeRecord(
   hit: SearchResult,
   fallback: string | undefined,
   reading: Reading,
@@ -139,6 +164,54 @@ function describeDeal(
   return {
     subtitle: joined([money, closes]),
     status: label ? { kind: closed?.[0] ?? "neutral", label } : undefined,
+  };
+}
+
+/**
+ * An activity's kind, its day and one record it is on. An open task's day is
+ * the one it is due, and a late one carries the badge a task row shows.
+ */
+function describeActivity(
+  activity: NonNullable<SearchResult["activity"]>,
+  reading: Reading,
+): HitDescription {
+  const { t, locale, zone, now, companyZone } = reading;
+  const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);
+  const due =
+    activity.kind === "task" && activity.is_done === false
+      ? activity.due_at
+      : undefined;
+  const day = due
+    ? t("co.next.due", {
+        when: formatDueCompact(
+          due,
+          activity.due_has_time,
+          locale,
+          zone,
+          activity.due_intent,
+          now,
+        ),
+      })
+    : activityDay(
+        activity.occurred_at,
+        activity.occurred_precision,
+        locale,
+        zone,
+        (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
+      );
+  const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
+  const late =
+    due &&
+    latePromise(
+      taskDueOnDay(due, activity.due_has_time, activity.due_intent, dayZone),
+      now.toISOString(),
+      dayZone,
+      "task",
+      reading,
+    );
+  return {
+    subtitle: joined([kind && t(kind), day, activity.linked?.name]),
+    status: late ? { kind: "failure", label: late.badge } : undefined,
   };
 }
 

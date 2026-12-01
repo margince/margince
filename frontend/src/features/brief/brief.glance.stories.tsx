@@ -63,7 +63,25 @@ export const PartialAgenda: Story = {
     },
   },
 };
+// Nine eligible cards behind the six Home shows: the server's totals name all of them.
 export const MoreThanTheVisibleCards: Story = {
+  args: {
+    ...CompleteAgenda.args,
+    day: {
+      ...day,
+      focus: {
+        ...day.focus,
+        total: 9,
+        by_category: [
+          { category: "customer_waiting", total: 4 },
+          { category: "tasks", total: 3 },
+          { category: "decisions", total: 2 },
+        ],
+      },
+    },
+  },
+};
+export const MoreThanTheVisibleCardsUncounted: Story = {
   args: {
     ...CompleteAgenda.args,
     day: { ...day, focus: { ...day.focus, total: 9 } },

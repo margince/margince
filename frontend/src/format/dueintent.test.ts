@@ -103,3 +103,22 @@ it("counts a dated task on the company's calendar and any other on the reader's"
   );
   expect(taskDueZone(true, "Asia/Tokyo", "Europe/Berlin")).toBe("Asia/Tokyo");
 });
+
+it("names a chosen due day's year against the reader's own year", () => {
+  const intent = {
+    wall_clock: "2027-01-03T23:59:59",
+    timezone: "Pacific/Kiritimati",
+  };
+  const lastUtcDay = new Date("2026-12-31T12:00:00Z");
+  const compact = (zone: string) =>
+    formatDueCompact(
+      "2027-01-03T09:59:59Z",
+      false,
+      "en",
+      zone,
+      intent,
+      lastUtcDay,
+    );
+  expect(compact("Pacific/Kiritimati")).toBe("3 Jan");
+  expect(compact("Pacific/Honolulu")).toBe("3 Jan 2027 (Pacific/Kiritimati)");
+});

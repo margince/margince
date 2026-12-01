@@ -15,6 +15,7 @@ package draftcheck
 import (
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -57,13 +58,43 @@ func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) {
+				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) &&
+					!namesNobody(strings.Fields(clause[:end])) && !metNobody(clause[end:]) {
 					return true
 				}
 			}
 		}
 	}
 	return false
+}
+
+// nobodyObjects are the words that, as a frame's object, say nobody was met.
+var nobodyObjects = []string{"nobody", "no one", "noone", "none", "niemand", "niemanden", "niemandem", "không ai"}
+
+// objectReach is how many words after a frame can still be its object, with a
+// preposition between: "we spoke to no one".
+const objectReach = 3
+
+// metNobody reports a frame whose object, in the words right after it and
+// before a comma, is nobody. "We met no one" names no meeting, though its
+// negation follows the frame; "we met yesterday, nobody called" names one.
+func metNobody(after string) bool {
+	object, _, _ := strings.Cut(after, ",")
+	words := strings.Fields(object)
+	return namesNobody(words[:min(len(words), objectReach)])
+}
+
+// namesNobody reports nobody among words, punctuation aside. A German object
+// stands before its participle: "wir haben uns mit niemandem getroffen".
+func namesNobody(words []string) bool {
+	bare := make([]string, len(words))
+	for i, word := range words {
+		bare[i] = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
+	}
+	near := " " + strings.Join(bare, " ") + " "
+	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
+		return strings.Contains(near, " "+object+" ")
+	})
 }
 
 // encounterFrame are the ways an intent says the rep and the recipient have

@@ -391,3 +391,5 @@
 1796032536_a_bulk_link_write_moves_each_clock_once.up.sql | * | the procedural statements define clock triggers and adjust existing function lock modes; they change no domain row
 1796032536_a_bulk_link_write_moves_each_clock_once.down.sql | * | restores row-level clock triggers and parent-lock modes without changing a domain row
 1796111301_a_task_givers_key_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.up.sql | activity_link | only stamped links are touched, found through the partial index on work_given_by; a stamp lives only while its task is open, so the set is the open handed-over tasks of members who became agents or read seats
+1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.down.sql | * | the down migration is a single SELECT 1 that changes nothing
