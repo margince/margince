@@ -4,6 +4,7 @@
 import { formatNumber } from "../../format/format";
 import { type Locale, pluralKey } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
 import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
 import {
   boundedCategories,
@@ -55,7 +56,7 @@ export function briefSentence(
   if (!counts) return null;
   const groups = new Map<AgendaKey, number>();
   for (const { category, total } of counts) {
-    const key = AGENDA_CATEGORY[category];
+    const key = valueFor(AGENDA_CATEGORY, category, undefined);
     if (!key) return null;
     if (total > 0) groups.set(key, (groups.get(key) ?? 0) + total);
   }
