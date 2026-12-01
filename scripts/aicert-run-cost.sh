@@ -61,7 +61,10 @@ jq -s --argjson start "$start" --argjson end "$end" -r '
 		price=${!key:-}
 		if [[ -z $price && $model == */* && -n $provider ]]; then
 			price=$(curl -fsS "https://openrouter.ai/api/v1/models/$model/endpoints" |
-				jq -r --arg p "$provider" 'first(.data.endpoints[] | select(.provider_name == $p)) |
+				jq -r --arg p "$provider" '[.data.endpoints[] | select(.provider_name == $p)] as $same |
+					# One vendor can list several tiers (flex, fast) at other prices; the standard
+					# tier is the one whose tag is the vendor name.
+					first(($same[] | select(.tag == ($p | ascii_downcase))), $same[]) |
 					"\((.pricing.prompt | tonumber) * 1e6),\((.pricing.completion | tonumber) * 1e6)"' || true)
 		fi
 		cost="unknown: set $key=\"<in>,<out>\""

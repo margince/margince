@@ -46,6 +46,19 @@ grep -q '^Model calls: 1 (judge calls: 1)$' <<<"$out" || fail "calls: $out"
 grep -qF "vendor/model-a: served by Alpha, 2 runs, tokens in / out 1500000 / 300000, cost \$6.00" <<<"$out" ||
 	fail "model line: $out"
 
+# A vendor that lists a cheaper tier first is priced at its standard tier, the one tagged with its own name.
+mkdir -p "$TMP/bin"
+cat >"$TMP/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo '{"data":{"endpoints":[
+ {"provider_name":"Alpha","tag":"alpha/flex","pricing":{"prompt":"0.0000005","completion":"0.0000025"}},
+ {"provider_name":"Alpha","tag":"alpha","pricing":{"prompt":"0.000001","completion":"0.000005"}}]}}'
+STUB
+chmod +x "$TMP/bin/curl"
+out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" "$TMP/run.log" "$TMP/aicert/resume")
+grep -qF "tokens in / out 1500000 / 300000, cost \$3.00 (at \$1 / \$5 per million)" <<<"$out" ||
+	fail "tier price: $out"
+
 if bash "$SCRIPT" "$TMP/missing.log" "$TMP/aicert/resume" 2>/dev/null; then
 	fail "a missing run log must fail"
 fi

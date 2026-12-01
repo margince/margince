@@ -18,11 +18,11 @@ Like every `make e2e-ai` run, this one **costs money**, and runs only when you a
 ## 1. Point a run at a config with a `decisions:` lane
 
 A decision run happens only under `ROUTING=`, and only when that config binds the lane. No preset we
-ship binds one: `openrouter_cloud.yaml` has the block turned into a comment. So copy a preset into the
+ship binds one: `openrouter_gemma4.yaml` has the block turned into a comment. So copy a preset into the
 `.tmp/` folder, which git does not track, and turn the block back on:
 
 ```bash
-mkdir -p .tmp && cp config/presets/openrouter_cloud.yaml .tmp/openrouter_cloud_decisions.yaml
+mkdir -p .tmp && cp config/presets/openrouter_gemma4.yaml .tmp/openrouter_decisions.yaml
 ```
 
 ```yaml
@@ -33,13 +33,11 @@ mkdir -p .tmp && cp config/presets/openrouter_cloud.yaml .tmp/openrouter_cloud_d
 ```
 
 `jev_compatible` sends `JEV_COMPATIBLE_API_KEY`, so export your OpenRouter key under that name too.
-Then run it like any deployment certification. `openrouter_cloud` binds the default judge, so name a
-different one:
+Then run it like any deployment certification:
 
 ```bash
 JEV_COMPATIBLE_API_KEY="$OPENAI_COMPATIBLE_API_KEY" \
-  make e2e-ai ROUTING=.tmp/openrouter_cloud_decisions.yaml TASK=site_triage \
-  JUDGE=gemini:gemini-3.1-flash-lite
+  make e2e-ai ROUTING=.tmp/openrouter_decisions.yaml TASK=site_triage
 ```
 
 A record is keyed on the provider word and the model in the config. So a lane on the API of TypeSafe itself (`provider: jev`, `model: jev-1.13.0`, key `TYPESAFE_API_KEY`) needs a record of its own.

@@ -7,13 +7,13 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 ## The setups side by side
 
-| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Cost of one run of each feature | Against Gemini |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 31 | 6 | 1 | 0 | $0.0650 | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 0 | $0.2567 | 4.0× |
-| OpenAI GPT-6, through OpenRouter | closed | 19 | 3 | 3 | 13 | $0.0246 (28 of 38 features priced) | 0.5× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 7 | 3 | 0 | $0.0319 | 0.5× |
-| Open models from OpenAI and Mistral, through OpenRouter | open (gpt-oss) with Mistral on the upper tiers and closed Claude on signal extraction | 12 | 8 | 15 | 3 | $0.0307 (35 of 38 features priced) | 0.5× |
+| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Google Gemini | closed | 31 | 6 | 1 | 0 | 4 | $0.0650 | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 4 | $0.2567 | 4.0× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 0 | $0.0470 | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 7 | 3 | 0 | 4 | $0.0319 | 0.5× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 0 | $0.0875 | 1.3× |
 
 Cost basis: one run is the mean tokens that feature's test cases used, priced at the list price in [`pricing.go`](../../backend/internal/modules/ai/pricing.go): input and output only, no cache discount. It compares models on equal work. It is not a forecast of a bill, because a real workspace calls the features in a different mix. The last column compares only the features both setups price, so its Gemini total differs from row to row.
 
@@ -75,75 +75,79 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 
 - Rewriting
 
-## Feature by feature: Open models from OpenAI and Mistral, through OpenRouter
+## Feature by feature: Mistral models in the EU, through OpenRouter
 
 The standard is Google Gemini.
 
 | Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |
 |---|---|---|---:|---:|
-| Reading what a company needs | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0006 | $0.0002 |
-| Agent reasoning loop | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0192 | $0.0092 |
-| Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0008 | $0.0010 |
-| Message classification | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0004 | $0.0001 |
-| First-time sender check | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0007 | $0.0001 |
-| Certification judging | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0006 | $0.0014 |
-| Chat channel summary | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0007 | $0.0001 |
-| Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0007 | $0.0001 |
-| Document corpus question | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0019 | $0.0038 |
-| Deal status card | Not reliable yet (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0011 | $0.0003 |
-| Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
-| Document extraction | Ready (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-medium-3-5`) | $0.0017 | — |
-| Reply drafting | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0037 | $0.0003 |
-| Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0007 | $0.0002 |
-| Company fit assessment | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`openai/gpt-oss-120b`) | $0.0039 | $0.0004 |
-| Natural-language search | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0062 | $0.0005 |
-| Offer drafting | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0004 | $0.0002 |
-| Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
-| Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0004 | $0.0001 |
-| Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0006 | $0.0014 |
-| Showing a message in your language | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0023 | $0.0046 |
-| Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
-| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0006 | $0.0001 |
-| Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-medium-3-5`) | $0.0010 | — |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Not measured (`anthropic/claude-sonnet-4.6`) | $0.0040 | — |
-| Website research | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0013 | $0.0025 |
-| Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
-| Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
-| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0022 | $0.0003 |
-| Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0024 | $0.0020 |
-| Voice DNA build | Ready (`gemini-3.8-flash`) | Usable with care (`openai/gpt-oss-120b`) | $0.0025 | $0.0002 |
-| What last week taught | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Weekly review narrative | Ready (`gemini-3.1-flash-lite`) | Usable with care (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
+| Reading what a company needs | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
+| Agent reasoning loop | Usable with care (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0192 | $0.0244 |
+| Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0008 | $0.0012 |
+| Message classification | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
+| Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0004 | $0.0003 |
+| First-time sender check | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0004 |
+| Certification judging | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0006 | $0.0016 |
+| Chat channel summary | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0004 |
+| Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
+| Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
+| Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0019 | $0.0049 |
+| Deal status card | Not reliable yet (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0011 | $0.0005 |
+| Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
+| Document extraction | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0017 | $0.0051 |
+| Reply drafting | Usable with care (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0037 | $0.0007 |
+| Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
+| Company fit assessment | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0039 | $0.0007 |
+| Natural-language search | Ready (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0062 | $0.0014 |
+| Offer drafting | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
+| Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
+| Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
+| Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0006 | $0.0023 |
+| Showing a message in your language | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
+| Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0023 | $0.0131 |
+| Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
+| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
+| Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0010 | $0.0118 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0040 | $0.0007 |
+| Website research | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0013 | $0.0057 |
+| Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0003 |
+| Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0002 | $0.0001 |
+| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
+| Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0022 | $0.0004 |
+| Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
+| Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0024 | $0.0078 |
+| Voice DNA build | Ready (`gemini-3.8-flash`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0025 | $0.0004 |
+| What last week taught | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
+| Weekly review narrative | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0002 | $0.0001 |
 
 Gemini is Ready and this setup is not, on these features with current measurements:
 
+- Reading what a company needs
 - Message classification
-- Document extraction
+- Thread confidentiality check
+- First-time sender check
+- Chat channel summary
+- Checking the dates, amount and chances of a deal
+- Signature enrichment
+- Natural-language search
 - Offer drafting
+- Unanswered-message triage
 - Buying-role reading
+- Assessing a sales report
 - Checking whether the reply answered the request
 - Signal extraction
+- Website research
+- Website fact extraction
 - Stage evidence extraction
 - Voice DNA build
+- What last week taught
 - Weekly review narrative
 
 Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
-- First-time sender check
-- Chat channel summary
 - Company fit assessment
-- Natural-language search
-- Assessing a sales report
 - Rewriting
-- Website research
 - Record summary
-- Tag suggestions
-- Meeting follow-up extraction
 
 ## How to read the comparison
 

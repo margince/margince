@@ -30,6 +30,7 @@ const (
 	openVsClosedFile    = "open-vs-closed-models.md"
 	openVsClosedCommand = "go test ./internal/compose/aicert/ -run TestTheOpenVsClosedPageIsPublished -update-open-vs-closed"
 	openVsClosedBase    = "gemini_cloud.yaml"
+	notMeasured         = "Not measured"
 )
 
 // openVsClosedDescribes is the code that decides what the page states.
@@ -47,8 +48,8 @@ var openVsClosedSetups = []openVsClosedSetup{
 	{openVsClosedBase, "closed", false},
 	{"anthropic_cloud.yaml", "closed", false},
 	{"openrouter_openai.yaml", "closed", false},
-	{"consumer_class_brokered.yaml", "open (Gemma 4)", true},
-	{"openrouter_cloud.yaml", "open (gpt-oss) with Mistral on the upper tiers and closed Claude on signal extraction", true},
+	{"openrouter_gemma4.yaml", "open (Gemma 4)", true},
+	{"openrouter_mistral_eu.yaml", "open (Mistral)", true},
 }
 
 // openVsClosedPricedOn is only the date SeedModelRates stamps on its rows.
@@ -82,6 +83,17 @@ func costMicro(rec aicert.Record, rates map[string]ai.ModelRate) (int64, bool) {
 }
 
 func usd(micro int64) string { return fmt.Sprintf("$%.4f", float64(micro)/1e6) }
+
+// waitingForRecheck counts the setup's grades whose record no longer matches the
+// current test cases, so an old grade is not summed as a current one.
+func waitingForRecheck(rows map[string]openVsClosedRow) (n int) {
+	for _, r := range rows {
+		if r.stale {
+			n++
+		}
+	}
+	return n
+}
 
 // openVsClosedRow is one feature on one setup.
 type openVsClosedRow struct {
@@ -117,7 +129,7 @@ func TestTheOpenVsClosedPageIsPublished(t *testing.T) {
 			titles[want.file] = s
 			rows := map[string]openVsClosedRow{}
 			for _, task := range s.Tasks {
-				row := openVsClosedRow{label: task.Label, model: task.Model.Model, grade: "Not measured"}
+				row := openVsClosedRow{label: task.Label, model: task.Model.Model, grade: notMeasured}
 				if g, ok := openVsClosedGrade(task.Band); ok {
 					row.grade = g
 					row.stale = task.State != "current"
@@ -195,8 +207,8 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 	base := setups[openVsClosedBase]
 
 	p.WriteString("## The setups side by side\n\n")
-	p.WriteString("| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Cost of one run of each feature | Against Gemini |\n")
-	p.WriteString("|---|---|---:|---:|---:|---:|---:|---:|\n")
+	p.WriteString("| Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |\n")
+	p.WriteString("|---|---|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, s := range openVsClosedSetups {
 		t := titles[s.file]
 		total, costed, all := costedTotal(setups[s.file])
@@ -204,8 +216,9 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 		if costed < all {
 			cost += fmt.Sprintf(" (%d of %d features priced)", costed, all)
 		}
-		fmt.Fprintf(&p, "| %s | %s | %d | %d | %d | %d | %s | %s |\n", t.Title, s.weights,
-			t.Bands.Ready, t.Bands.UsableWithCare, t.Bands.NotReliableYet, t.NotMeasured, cost, againstBase(setups[s.file], base))
+		fmt.Fprintf(&p, "| %s | %s | %d | %d | %d | %d | %d | %s | %s |\n", t.Title, s.weights,
+			t.Bands.Ready, t.Bands.UsableWithCare, t.Bands.NotReliableYet, t.NotMeasured,
+			waitingForRecheck(setups[s.file]), cost, againstBase(setups[s.file], base))
 	}
 	p.WriteString("\nCost basis: one run is the mean tokens that feature's test cases used, priced at the list price in " +
 		"[`pricing.go`](../../backend/internal/modules/ai/pricing.go): input and output only, no cache discount. " +
@@ -235,21 +248,25 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 func writeOpenVsClosedFeatures(p *strings.Builder, open whichAISetup, rows, base map[string]openVsClosedRow, std whichAISetup) {
 	fmt.Fprintf(p, "## Feature by feature: %s\n\nThe standard is %s.\n\n", open.Title, std.Title)
 	p.WriteString("| Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |\n|---|---|---|---:|---:|\n")
-	var behind, behindOld []string
+	var behind, behindOld, untested []string
 	for _, t := range std.Tasks {
 		b, o := rowOrNotMeasured(base, t.Task), rowOrNotMeasured(rows, t.Task)
 		fmt.Fprintf(p, "| %s | %s (`%s`) | %s (`%s`) | %s | %s |\n", t.Label,
 			gradeCell(b), b.model, gradeCell(o), o.model, costCell(b), costCell(o))
 		if b.grade == "Ready" && o.grade != "Ready" {
-			if b.stale || o.stale {
+			switch {
+			case o.grade == notMeasured:
+				untested = append(untested, t.Label)
+			case b.stale || o.stale:
 				behindOld = append(behindOld, t.Label)
-			} else {
+			default:
 				behind = append(behind, t.Label)
 			}
 		}
 	}
 	writeGapList(p, "\nGemini is Ready and this setup is not, on these features with current measurements:\n\n", behind)
 	writeGapList(p, "Gemini is Ready and this setup is not, on these features that wait for a re-check:\n\n", behindOld)
+	writeGapList(p, "Gemini is Ready on these features, and this setup has no measurement of them:\n\n", untested)
 }
 
 func writeGapList(p *strings.Builder, lead string, labels []string) {
@@ -269,7 +286,7 @@ func rowOrNotMeasured(rows map[string]openVsClosedRow, task string) openVsClosed
 	if r, ok := rows[task]; ok {
 		return r
 	}
-	return openVsClosedRow{grade: "Not measured", model: "no model bound"}
+	return openVsClosedRow{grade: notMeasured, model: "no model bound"}
 }
 
 // gradeCell keeps the re-check marker the certification page shows, so an old

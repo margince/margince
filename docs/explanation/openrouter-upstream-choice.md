@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/ai/openrouterrouting.go backend/internal/modules/ai/openroutervalidate.go backend/internal/modules/ai/openaicompat.go config/presets/openrouter_cloud.yaml config/presets/openrouter_cloud_eu.yaml -->
+<!-- describes: backend/internal/modules/ai/openrouterrouting.go backend/internal/modules/ai/openroutervalidate.go backend/internal/modules/ai/openaicompat.go config/presets/openrouter_gemma4.yaml config/presets/openrouter_mistral_eu.yaml -->
 # OpenRouter: choosing the upstream
 
 **A dated measurement, from 2026-09-02.** It records how OpenRouter chose hosts
@@ -150,8 +150,8 @@ address, pin `only` to a slug for an EU region on the connection.
 ### Checked through the config path
 
 We took the numbers in section 3 with the preferences put in by hand. We then
-took them again through `ROUTING=config/presets/openrouter_cloud.yaml`, where the
-default comes from config, as in a real installation:
+took them again through a preset named with `ROUTING=`, where the default comes
+from config, as in a real installation:
 
 | | `draft_reply` | | `cold_start` | |
 |---|---|---|---|---|
@@ -168,7 +168,7 @@ back. Without it: `p50` `972ms`, `p90` `1,380ms`, highest `2,632ms`. That is the
 tail described in section 6, which this default does not address.
 
 The judge for these runs was `gemini-3.5-flash`, not the `mistral-large` the
-earlier records used. The preset binds `mistral-large` at `premium`, and the
+earlier records used. That preset bound `mistral-large` at `premium`, and the
 runner refuses a judge that leads a task it would also grade. Latency, and which
 upstream served a call, do not depend on the judge. You cannot compare scores
 from the two judges.
@@ -355,7 +355,7 @@ OpenRouter also serves TypeSafe Jev at
 is one server on the Jev wire, so it binds the `decisions:` lane of the routing
 config under `jev_compatible`. That provider host
 (`providers.jev_compatible.base_url`) is the full endpoint; nothing is added to it.
-**Preset: OpenRouter** fills it, and `openrouter_cloud.yaml` carries a block in
+**Preset: OpenRouter** fills it, and `openrouter_gemma4.yaml` carries a block in
 comments whose lane endpoint is moved to the provider:
 
 ```yaml

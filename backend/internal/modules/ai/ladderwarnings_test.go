@@ -86,15 +86,13 @@ func TestOneAPIAcrossManyTasksIsOneFinding(t *testing.T) {
 // cloud rung onto local_small, so their ladders have one rung and draw no finding.
 func TestTheShippedPresetsThatBindOneModelOnSeveralTiersAreNamed(t *testing.T) {
 	collapses := map[string]bool{
-		"anthropic_cloud.yaml":         true,
-		"consumer_class_brokered.yaml": true,
-		"gemini_cloud.yaml":            true,
-		"gemini_vertex_eu.yaml":        true,
-		"gemma4_local_ollama.yaml":     false,
-		"openrouter_cloud.yaml":        true,
-		"openrouter_cloud_eu.yaml":     false,
+		"anthropic_cloud.yaml":       true,
+		"gemini_cloud.yaml":          true,
+		"gemini_vertex_eu.yaml":      true,
+		"gemma4_local_ollama.yaml":   false,
+		"openrouter_gemma4.yaml":     true,
 		"openrouter_openai.yaml":       true,
-		"qwen3_local_vllm.yaml":        false,
+		"openrouter_mistral_eu.yaml": true,
 	}
 	files, err := filepath.Glob("../../../../config/presets/*.yaml")
 	if err != nil || len(files) == 0 {

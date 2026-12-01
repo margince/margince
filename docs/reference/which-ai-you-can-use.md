@@ -23,14 +23,12 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Google Gemini | global cloud | 31 | 6 | 1 | 0 |
 | Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
-| OpenAI GPT-6, through OpenRouter | global cloud | 19 | 3 | 3 | 13 |
-| Open models from OpenAI and Mistral, through OpenRouter | global cloud | 12 | 8 | 15 | 3 |
+| OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
 | Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 7 | 3 | 0 |
-| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 11 | 2 | 12 | 13 |
+| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
-| Qwen3 on your own server, through vLLM | your own servers | 0 | 0 | 0 | 38 |
 
-[83 of these 237 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[16 of these 228 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -44,12 +42,10 @@ Also called: grade, rating, certified, how reliable is the AI.
 | Google Gemini | Deal status card |
 | Google Gemini in the EU, through Vertex AI | Deal status card |
 | Anthropic Claude | Agent reasoning loop<br>Record summary<br>Meeting follow-up extraction |
-| OpenAI GPT-6, through OpenRouter | Thread confidentiality check<br>First-time sender check<br>Meeting follow-up extraction |
-| Open models from OpenAI and Mistral, through OpenRouter | Agent reasoning loop<br>Message classification<br>First-time sender check<br>Chat channel summary<br>Deal status card<br>Reply drafting<br>Natural-language search<br>Offer drafting<br>Buying-role reading<br>Showing a message in your language<br>Website research<br>Stage evidence extraction<br>Record summary<br>Tag suggestions<br>Meeting follow-up extraction |
+| OpenAI models, through OpenRouter | Agent reasoning loop<br>Message classification<br>Thread confidentiality check<br>Signal extraction<br>Meeting follow-up extraction |
 | Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Deal status card<br>Voice DNA build |
-| Mistral models in the EU, through OpenRouter | First-time sender check<br>Onboarding read<br>Reply drafting<br>Offer drafting<br>Unanswered-message triage<br>Website research<br>Website fact extraction<br>Stage evidence extraction<br>Meeting follow-up extraction<br>Voice DNA build<br>What last week taught<br>Weekly review narrative |
+| Mistral models in the EU, through OpenRouter | Agent reasoning loop<br>Thread confidentiality check<br>First-time sender check<br>Chat channel summary<br>Chat and open tasks<br>Onboarding read<br>Deal status card<br>Checking the dates, amount and chances of a deal<br>Reply drafting<br>Signature enrichment<br>Company fit assessment<br>Natural-language search<br>Offer drafting<br>Showing a message in your language<br>Proposing a report setup or sales goals<br>Checking whether the reply answered the request<br>Signal extraction<br>Website fact extraction<br>Stage evidence extraction<br>Record summary<br>Voice DNA build |
 | Gemma 4 on your own server, through Ollama | none |
-| Qwen3 on your own server, through vLLM | none |
 
 </details>
 

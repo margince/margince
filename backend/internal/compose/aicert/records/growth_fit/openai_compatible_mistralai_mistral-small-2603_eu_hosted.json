@@ -1,0 +1,116 @@
+{
+  "task": "growth_fit",
+  "provider": "openai_compatible",
+  "served_model": "mistralai/mistral-small-2603",
+  "env_class": "eu_hosted",
+  "prompt_version": "pfff40c6117d651321732e335f9df97c5",
+  "corpus_version": "v1",
+  "verdict": "not_supported",
+  "runs": 21,
+  "passed": 14,
+  "reliability": 0.6666666666666666,
+  "reported_accepted": 14,
+  "reported_wrong_answer": 7,
+  "reported_invalid": 0,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": true,
+  "context_scopes": [
+    "offer",
+    "positioning",
+    "proof"
+  ],
+  "context_owed": 21,
+  "judge_score_p50": 80,
+  "judge_score_min": 3,
+  "latency_p50": 4930,
+  "latency_p95": 6558,
+  "mean_tokens": 2407,
+  "mean_tokens_in": 1600,
+  "mean_tokens_out": 807,
+  "mean_cached_tokens": 476,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 659,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "echo",
+  "candidate_upstream": {
+    "only": [
+      "mistral/eu"
+    ],
+    "ignore": null,
+    "quantizations": null,
+    "sort": "",
+    "require_parameters": true,
+    "allow_fallbacks": null,
+    "preferred_max_latency_p90": 0,
+    "reasoning_effort": ""
+  },
+  "ran_at": "2026-12-01T14:08:27Z",
+  "scenarios": [
+    {
+      "scenario": "growth_fit_reads_their_facts_against_our_offering",
+      "site": "growth_fit",
+      "stamp": "5f45d7b1fd0c2d01637ecaa95a245f513e1536e58ef1a2b729f092f6422e15822801bf3ed83e5625c9aa79a313fa5c9329ef0a0f1dec284d1ee629a5bb98ac4a9073005d77a564d943cc93ae548e910a3521b3fa094ce3caa7826d944524e206",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 7,
+      "judge_scores": [
+        66,
+        64,
+        80,
+        8,
+        7,
+        61,
+        80,
+        3,
+        80,
+        8,
+        8,
+        80
+      ],
+      "bands": {
+        "certified_min": 75,
+        "degraded_min": 55,
+        "floor": 45
+      },
+      "context_owed": 12,
+      "reported_accepted": 7,
+      "reported_wrong_answer": 5,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "growth_fit_calls_a_company_outside_our_market_weak",
+      "site": "growth_fit",
+      "stamp": "aada1330e0a60630ed627dadccb6ac6b523ef14b502aa544fa729057ccbd033c7b0e7d07739d864efb794d35cda2cd7ffd0834e3735f1c15d4b560032766c8f6353f06f5485be6388bdd9c3384b888dce0ba6b9b38510a3992fe30072c9ff567",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 9,
+      "passed": 7,
+      "judge_scores": [
+        72,
+        88,
+        80,
+        82,
+        80,
+        88,
+        80,
+        80,
+        80
+      ],
+      "bands": {
+        "certified_min": 75,
+        "degraded_min": 55,
+        "floor": 45
+      },
+      "context_owed": 9,
+      "reported_accepted": 7,
+      "reported_wrong_answer": 2,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/ai/openaicompat.go backend/internal/modules/ai/openaicompaterror.go backend/internal/modules/ai/providerregistry.go config/presets/qwen3_local_vllm.yaml -->
+<!-- describes: backend/internal/modules/ai/openaicompat.go backend/internal/modules/ai/openaicompaterror.go backend/internal/modules/ai/providerregistry.go -->
 # Self-hosting models with vLLM: what we measured
 
 **A dated measurement, from 2026-09-24.** It records what vLLM did on the same
@@ -22,10 +22,8 @@ The current facts live elsewhere:
 
 On a 24 GB Apple machine, if it must be vLLM, serve **`Qwen3-14B`** (`4-bit`
 MLX). Of five models it was first or tied on 6 of 7 tasks, at 10 to 13 seconds
-for a verdict. It is the preset
-[`qwen3_local_vllm.yaml`](../../config/presets/qwen3_local_vllm.yaml), described
-in section 5. No record is committed for it, so run the certification lane on
-your own machine before you use it.
+for a verdict. Section 5 has its binding. No certification record is committed
+for it, so run the certification lane on your own machine before you use it.
 
 If it need not be vLLM, use **Ollama with Gemma 4 `12B`**
 ([ollama-self-hosting.md](ollama-self-hosting.md)). On this machine vLLM is not
@@ -158,18 +156,37 @@ pass rate of 0.02 at 39 seconds a call. With spaces not allowed, the model canno
 tokens it would write, and the number is where that shows. Through `vllm-metal`,
 the structured output of Gemma 3 is not usable either way.
 
-## 5. The preset
+## 5. The binding
 
-[`config/presets/qwen3_local_vllm.yaml`](../../config/presets/qwen3_local_vllm.yaml)
-binds every tier to `Qwen3-14B` on vLLM, and embeddings to `bge-m3` on a second
-vLLM, under `sovereign`. Its header carries the two `vllm serve` command lines.
-With both servers up (0.87 and 0.1 of memory), about 9% of the machine is left
-free.
+This binds every tier to `Qwen3-14B` on vLLM, and embeddings to `bge-m3` on a
+second vLLM, because vLLM serves one model per process. Both are `sovereign`:
 
-No record is committed for it, so the
-[certification page](../reference/ai-certification.md) shows it as not measured. To
-grade it on your own machine, start both servers and run
-`make e2e-ai ROUTING=config/presets/qwen3_local_vllm.yaml`.
+```yaml
+version: 1
+seeds:
+  ai_routing:
+    profile: sovereign
+    tiers:
+      local_small: { provider: vllm, model: "mlx-community/Qwen3-14B-4bit" }
+      cheap_cloud: { provider: vllm, model: "mlx-community/Qwen3-14B-4bit" }
+      premium:     { provider: vllm, model: "mlx-community/Qwen3-14B-4bit" }
+      frontier:    { provider: vllm, model: "mlx-community/Qwen3-14B-4bit" }
+    embeddings:
+      provider: vllm
+      model: BAAI/bge-m3
+      base_url: http://localhost:8001
+      dimensions: 1024
+```
+
+Serve the chat model with the flags in
+[enrich-with-a-local-llm.md](../how-to/enrich-with-a-local-llm.md#serve-the-model-with-vllm-instead),
+and the embedder with `vllm serve BAAI/bge-m3 --runner pooling --port 8001
+--gpu-memory-utilization 0.1`. With both servers up (0.87 and 0.1 of memory),
+about 9% of the machine is left free.
+
+No record is committed for this binding. To grade it on your own machine, save it
+as `.tmp/vllm.yaml`, start both servers and run
+`make e2e-ai ROUTING=.tmp/vllm.yaml`.
 This text-only binding carries no file, so `document_extract` is measured on the
 text Margince reads out of each PDF. A PDF with no text layer is refused, such as
 a page scanned as an image. So is a PDF with more text than one reading takes.

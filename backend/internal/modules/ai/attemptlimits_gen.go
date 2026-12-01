@@ -8,12 +8,13 @@ package ai
 import "time"
 
 var certifiedAttemptTimeouts = map[Task]certifiedLimit{
-	// records/chat_task_reading/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 9.324s
+	// records/chat_task_reading/openai_compatible_openai_gpt-6-luna_cloud_frontier.json: p95 10.379s
 	"chat_task_reading": {limit: 30 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "openai_compatible", model: "google/gemma-4-26b-a4b-it"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 	}},
 	// records/cold_start/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 59.19s
@@ -26,27 +27,31 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/deal_health/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m11.792s
-	"deal_health": {limit: 108 * time.Second, measured: []boundModel{
+	// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m47.182s
+	"deal_health": {limit: 161 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.5-flash"},
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "mistralai/ministral-14b-2512"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 20.762s
-	"draft_reply": {limit: 32 * time.Second, measured: []boundModel{
+	// records/draft_reply/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 3m54.581s
+	"draft_reply": {limit: 300 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-pro-preview"},
@@ -54,6 +59,8 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash-lite"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 	}},
@@ -68,14 +75,16 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
 		{provider: "openai_compatible", model: "mistralai/ministral-14b-2512"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 20.941s
-	"nl_search": {limit: 32 * time.Second, measured: []boundModel{
+	// records/nl_search/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m5.418s
+	"nl_search": {limit: 99 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
@@ -84,13 +93,15 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/offer_draft/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m20.239s
-	"offer_draft": {limit: 121 * time.Second, measured: []boundModel{
+	// records/offer_draft/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 3m3.208s
+	"offer_draft": {limit: 275 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
@@ -99,13 +110,14 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/propose_roles/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 2m0.039s
-	"propose_roles": {limit: 181 * time.Second, measured: []boundModel{
+	// records/propose_roles/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 4m57.328s
+	"propose_roles": {limit: 300 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
@@ -115,20 +127,26 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
 		{provider: "openai_compatible", model: "mistralai/ministral-14b-2512"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "mistralai/mistral-small-2603"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
 		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-6-sol"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/report_interpret/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m54.742s
-	"report_interpret": {limit: 173 * time.Second, measured: []boundModel{
+	// records/report_interpret/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 2m4.844s
+	"report_interpret": {limit: 188 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.1-flash-lite"},
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
 		{provider: "openai_compatible", model: "mistralai/mistral-medium-3-5"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
+		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
 	// records/report_setup/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m11.016s
@@ -139,17 +157,22 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
+		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b"},
 	}},
-	// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 8.85s
-	"rewrite": {limit: 30 * time.Second, measured: []boundModel{
+	// records/rewrite/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 2m37.894s
+	"rewrite": {limit: 237 * time.Second, measured: []boundModel{
 		{provider: "anthropic", model: "claude-haiku-5-5"},
 		{provider: "anthropic", model: "claude-sonnet-5-5"},
 		{provider: "gemini", model: "gemini-3.5-flash-lite"},
 		{provider: "gemini", model: "gemini-3.6-flash"},
 		{provider: "gemini", model: "gemini-3.8-flash"},
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it"},
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0"},
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini"},
+		{provider: "openai_compatible", model: "openai/gpt-6-luna"},
 		{provider: "openai_compatible", model: "openai/gpt-oss-120b"},
 	}},
 }

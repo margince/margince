@@ -44,7 +44,7 @@ func TestTheCommittedStockTableIsCurrent(t *testing.T) {
 	if string(onDisk) != string(want) {
 		t.Errorf("%s is stale: run make gen", repoStock)
 	}
-	if !strings.Contains(string(want), `"gemini_cloud.yaml"`) || !strings.Contains(string(want), `"openrouter_cloud.yaml"`) {
+	if !strings.Contains(string(want), `"gemini_cloud.yaml"`) || !strings.Contains(string(want), `"openrouter_gemma4.yaml"`) {
 		t.Errorf("the stock table names the wrong presets:\n%s", want)
 	}
 }
