@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useCanWriteRecord } from "../../lib/capability";
 import { contactQuery } from "../../lib/contact.queries";
 import { leadKey } from "../../lib/leadkeys";
 import { unwrap } from "../../lib/problem";
+
+const ACCESS_REFRESH_MS = 60_000;
 
 /**
  * Whether this member may change the contact or lead the mail window is
@@ -21,11 +23,21 @@ export function useComposeAccess(
   entityId: string,
 ) {
   const asked = open && entityId !== "";
+  const queries = useQueryClient();
+  // A grant or revoke made elsewhere reaches this window by these reads. They
+  // run on open, on return to the window and once a minute while it is open.
+  const fresh = {
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+    refetchInterval: ACCESS_REFRESH_MS,
+  } as const;
   const contact = useQuery({
+    ...fresh,
     ...contactQuery(entityType === "contact" ? entityId : undefined),
     enabled: asked && entityType === "contact",
   });
   const lead = useQuery({
+    ...fresh,
     queryKey: leadKey(entityId),
     queryFn: async () =>
       unwrap(
@@ -41,6 +53,16 @@ export function useComposeAccess(
     kind,
     record,
     mayWrite,
+    refresh: () => {
+      if (kind !== null) {
+        void queries.invalidateQueries({
+          queryKey:
+            kind === "contact"
+              ? contactQuery(entityId).queryKey
+              : leadKey(entityId),
+        });
+      }
+    },
     readOnly: kind !== null && record?.writable === false,
   };
 }

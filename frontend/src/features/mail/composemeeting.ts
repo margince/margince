@@ -28,7 +28,7 @@ export function useMeeting(
   const queries = useQueryClient();
   const [on, setOn] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [denied, setDenied] = useState(false);
+  const [refusal, setRefusal] = useState<unknown>(null);
   const [recorded, setRecorded] = useState("");
   // A closed composer forgets the meeting, so the next message starts unpicked.
   const [wasOpen, setWasOpen] = useState(open);
@@ -37,7 +37,7 @@ export function useMeeting(
     if (!open) {
       setOn(false);
       setFailed(false);
-      setDenied(false);
+      setRefusal(null);
       setRecorded("");
     }
   }
@@ -47,7 +47,7 @@ export function useMeeting(
     const key = `${subject.kind}:${subject.id}`;
     if (recorded === key) return;
     setFailed(false);
-    setDenied(false);
+    setRefusal(null);
     const path = { params: { path: { id: subject.id } } };
     const body = {
       kind: "in_person" as const,
@@ -69,10 +69,15 @@ export function useMeeting(
             }),
       );
     } catch (error) {
-      // A refusal for want of access cannot pass on a second press.
-      const refused = problemStatus(error) === 403;
-      setDenied(refused);
-      setFailed(!refused);
+      // A 403 will not pass on a second press, so it says the server's own
+      // reason instead of "try again". The row is read again in case it says
+      // the member lost the right to change it.
+      if (problemStatus(error) === 403) {
+        setRefusal(error);
+        access.refresh();
+      } else {
+        setFailed(true);
+      }
       throw error;
     }
     setRecorded(key);
@@ -88,7 +93,7 @@ export function useMeeting(
     on: on && canRecord,
     setOn,
     failed,
-    denied,
+    refusal,
     record,
   };
 }

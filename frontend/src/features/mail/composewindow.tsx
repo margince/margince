@@ -344,7 +344,7 @@ export function ComposeWindow({
               disabled={busy}
             />
           )}
-          <ReadOnlyRecordNotice meeting={meeting} send={send} />
+          <ReadOnlyRecordNotice access={meeting.access} />
           <div ref={send.fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead

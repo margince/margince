@@ -8820,9 +8820,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn chỉ xem được liên hệ này nên nút Gửi tắt cho đến khi bạn được phép sửa.",
   "compose.readOnly.lead":
     "Bạn chỉ xem được lead này nên nút Gửi tắt cho đến khi bạn được phép sửa.",
-  "compose.refused.contact":
-    "Bạn không được phép sửa liên hệ này nên chưa gửi gì.",
-  "compose.refused.lead": "Bạn không được phép sửa lead này nên chưa gửi gì.",
   "compose.met.failed": "Cuộc gặp chưa được lưu nên chưa gửi gì. Hãy thử lại.",
   "sendPermission.stopWithReason": "Cần lý do của bạn để gửi",
   "sendPermission.refused": "Không thể gửi tin nhắn",

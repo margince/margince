@@ -4,8 +4,7 @@
 import { EditAccessRequest } from "../../components/editaccessrequest";
 import { Callout } from "../../design-system/callout";
 import { useT } from "../../i18n";
-import type { Meeting } from "./composemeeting";
-import type { ComposeSend } from "./composesend";
+import type { ComposeAccess } from "./composeaccess";
 
 // Two things the composer says about the draft in front of the reader, rather
 // than about the message they are writing.
@@ -84,26 +83,17 @@ const READ_ONLY_WORDS = {
   lead: "compose.readOnly.lead",
 } as const;
 
-const REFUSED_WORDS = {
-  contact: "compose.refused.contact",
-  lead: "compose.refused.lead",
-} as const;
-
 /**
  * The member may not change the contact or lead the window is about. It says
- * so, with the ask for edit access beside it. `refused` is the server's 403 on
- * a save or a send, which says the same in the past tense and never "try again".
+ * so, with the ask for edit access beside it.
  */
 export function ReadOnlyRecordNotice({
-  meeting,
-  send,
-}: Readonly<{ meeting: Meeting; send: ComposeSend }>) {
+  access,
+}: Readonly<{ access: ComposeAccess }>) {
   const t = useT();
-  const { access } = meeting;
-  const refused = meeting.denied || send.sendDenied;
   const { kind, record } = access;
-  if (kind === null || (!access.readOnly && !refused)) return null;
-  const words = access.readOnly ? READ_ONLY_WORDS[kind] : REFUSED_WORDS[kind];
+  if (kind === null || !access.readOnly) return null;
+  const words = READ_ONLY_WORDS[kind];
   return (
     <Callout
       tone="warning"

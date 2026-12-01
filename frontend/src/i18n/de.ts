@@ -9058,10 +9058,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Du kannst diesen Kontakt nur lesen, daher ist Senden aus, bis du ihn ändern darfst.",
   "compose.readOnly.lead":
     "Du kannst diesen Lead nur lesen, daher ist Senden aus, bis du ihn ändern darfst.",
-  "compose.refused.contact":
-    "Du darfst diesen Kontakt nicht ändern, daher wurde nichts gesendet.",
-  "compose.refused.lead":
-    "Du darfst diesen Lead nicht ändern, daher wurde nichts gesendet.",
   "compose.met.failed":
     "Das Treffen wurde nicht gespeichert, daher wurde nichts gesendet. Bitte versuche es erneut.",
   "sendPermission.stopWithReason": "Senden braucht deine Begründung",

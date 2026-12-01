@@ -9025,9 +9025,6 @@ export const en = {
     "You can only read this contact, so Send is off until you may change it.",
   "compose.readOnly.lead":
     "You can only read this lead, so Send is off until you may change it.",
-  "compose.refused.contact":
-    "You may not change this contact, so nothing was sent.",
-  "compose.refused.lead": "You may not change this lead, so nothing was sent.",
   "compose.met.failed":
     "The meeting was not saved, so nothing was sent. Try again.",
   "sendPermission.stopWithReason": "Sending needs your reason",
