@@ -88,10 +88,6 @@ var firstResponseSQL = `
 	                       AND ` + calendarInvitationSQL + ` AND ` + invitationColleagueSenderSQL("%[4]s") + `
 	                       AND NOT ` + acceptedRequestSQL + `)
 	     -- A SALES thread, by the same four arms waitingRepliesSQL qualifies on.
-	     -- Restated rather than shared because this query has no wl join to hang
-	     -- them off; what must not drift is the DEFINITION, and a test feeding
-	     -- both readers one timeline holds that better than a shared fragment
-	     -- neither could read.
 	     AND ` + salesLinkSQL("inbound", `(sales.contact_id IS NOT NULL
 	                OR sales.company_id IS NOT NULL
 	                OR EXISTS (SELECT 1 FROM deal d

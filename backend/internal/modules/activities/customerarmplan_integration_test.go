@@ -5,9 +5,8 @@
 
 package activities
 
-// The plan behind each customer test over an activity's links: the follow-up
-// reads and the customer meeting list. Links analyzed right after a reset look
-// empty to the planner. That must not make a read test every link per candidate.
+// Plans of the link tests in the follow-up reads, meeting list, waiting queue, response spread and sender repair.
+// Links that look empty to the planner must not make any of them test every link per candidate.
 
 import (
 	"context"
