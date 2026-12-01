@@ -137,6 +137,7 @@ Your answer also decides whether the contact is owed a privacy notice:
 - **Met face to face** and **Business card** mean the details came from the contact. No notice is owed.
 - **Referral** and **Website** mean the details came from someone or somewhere else. A notice is due within a month.
 - **Other**, or no answer, leaves the source open, and the contact shows **Review source**.
+- A contact your agent or an import creates keeps the answer, but its source stays open for review. Only a person can say they met someone.
 
 The answer allows no mail on its own. To send follow-up mail after a meeting, record the meeting.
 
