@@ -4,6 +4,8 @@
 // rule could not be asserted where it was written, and a coverage rule nothing
 // tests is one nobody can change safely.
 
+import { stable } from "./stable.mjs";
+
 // A test-only module by NAME. `.testkit.` sits beside `.test.`: a testkit holds
 // the fixtures and fetch fakes a suite shares, and nothing ships it. Keyed on
 // the name rather than on "imported only by tests", which would also excuse a
@@ -29,6 +31,9 @@ export function needsStory(file) {
 }
 
 export const ALL_STORIES_FLAG = "--all-stories";
+// The pull request job's cap: a run that every story would take past its
+// timeout keeps to the diff's own reach, and the daily job renders the rest.
+export const DIFF_ONLY_FLAG = "--diff-only";
 
 export function baseRefFor(env) {
   const ref = env.FE_UAT_BASE_REF ?? "origin/main";
@@ -38,9 +43,13 @@ export function baseRefFor(env) {
   return ref;
 }
 
+// Shared Storybook configuration reaches every story.
+export const changesSharedConfig = (changed) =>
+  changed.some((file) => file.startsWith("frontend/.storybook/"));
+
 export function scopeFor(argv, changed = []) {
-  return argv.includes(ALL_STORIES_FLAG) ||
-    changed.some((file) => file.startsWith("frontend/.storybook/"))
+  if (argv.includes(ALL_STORIES_FLAG)) return "all";
+  return changesSharedConfig(changed) && !argv.includes(DIFF_ONLY_FLAG)
     ? "all"
     : "diff";
 }
@@ -49,6 +58,15 @@ export function storiesInScope(entries, scope, importPaths) {
   const stories = entries.filter((entry) => entry.type === "story");
   if (scope === "all") return stories;
   return stories.filter((entry) => importPaths.has(entry.importPath));
+}
+
+// A story file the fan-out reached that the run selects no story from. A
+// fan-out that loses a file on the way to the render would otherwise pass.
+export function unrenderedStoryFiles(fanOut, stories) {
+  const selected = new Set(stories.map((entry) => entry.importPath));
+  return [...new Set([...fanOut.values()].flat())]
+    .filter((file) => !selected.has(`./${file.replace(/^frontend\//, "")}`))
+    .sort(stable);
 }
 
 // A story file on disk that no story entry came from: the build dropped it.
@@ -61,6 +79,7 @@ export function uatVerdict({
   scope,
   results,
   unresolved,
+  unrendered = [],
   missing,
   allowMissing,
 }) {
@@ -70,6 +89,7 @@ export function uatVerdict({
     !emptyCensus &&
     results.every((result) => result.pass) &&
     unresolved.length === 0 &&
+    unrendered.length === 0 &&
     (allowMissing || missing.length === 0);
   return { pass, emptyCensus };
 }

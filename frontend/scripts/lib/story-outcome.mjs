@@ -31,6 +31,22 @@ export const FAILURE_EVENTS = [
   STORY_MISSING,
 ];
 
+// Everything a rendered story failed on that the page reported. A story tagged
+// to expect console errors still fails on a play() that threw: the outcome
+// comes off Storybook's channel, not the console. A null outcome never settled.
+export function storyErrors({
+  pageErrors,
+  consoleErrors,
+  expectsConsoleError,
+  outcome,
+}) {
+  return [
+    ...pageErrors,
+    ...(expectsConsoleError ? [] : consoleErrors),
+    ...(outcome === null ? [] : outcomeErrors(outcome)),
+  ];
+}
+
 const firstLine = (text) => String(text ?? "").split("\n")[0];
 
 // outcomeErrors turns the last arguments of each FAILURE_EVENTS entry (null

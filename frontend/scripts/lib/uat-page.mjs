@@ -83,6 +83,16 @@ export async function storyOutcome(page) {
   );
 }
 
+// Whether the story Storybook rendered has a play, read off the story itself
+// rather than the indexer's tag. A play that ran and threw is an outcome error.
+export async function hasPlayOf(page) {
+  return await page.evaluate(
+    () =>
+      typeof globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story
+        ?.playFunction === "function",
+  );
+}
+
 export async function renderPhase(page) {
   return await page.evaluate(
     () => globalThis.__STORYBOOK_PREVIEW__?.currentRender?.phase ?? "unknown",
