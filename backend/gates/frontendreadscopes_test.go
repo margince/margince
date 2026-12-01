@@ -272,3 +272,27 @@ func (r *tsReader) callSites(file, function string) []jsImport {
 	}
 	return sites
 }
+
+// importClauses are the names each import statement binds, read from the tokens.
+// A regular expression over the whole text costs more than the parse itself.
+func (f *jsFile) importClauses() []tsBoundImport {
+	tr := f.tree
+	var found []tsBoundImport
+	for i := range tr.tokens {
+		if tr.word(i) != "import" || tr.is(i+1, "(") || tr.is(i+1, ".") || tr.is(i-1, ".") {
+			continue
+		}
+		from := i + 1
+		for from < len(tr.tokens) && tr.word(from) != "from" && !tr.is(from, ";") && tr.tokens[from].kind != tkString {
+			if tr.match[from] > from {
+				from = tr.match[from]
+			}
+			from++
+		}
+		if tr.word(from) != "from" || from+1 >= len(tr.tokens) || tr.tokens[from+1].kind != tkString {
+			continue
+		}
+		found = append(found, tsImports("import "+f.text(i+1, from)+" from \""+tr.tokens[from+1].text+"\"")...)
+	}
+	return found
+}

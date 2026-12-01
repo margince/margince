@@ -150,3 +150,28 @@ func spelledForms() []formCase {
 			source: "const part = \"docs\";\nload(`../${part}/reference/copy.md`);"},
 	}
 }
+
+// callerForms read a script's arguments and environment from the callers that
+// run it.
+func callerForms() []formCase {
+	const script = "frontend/scripts/shards.mjs"
+	const reads = "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n"
+	workflow := func(run string) map[string]string {
+		return map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: " + run + "\n"}
+	}
+	return []formCase{
+		{name: "a workflow passing a tracked path", reader: script, source: reads, read: copyMD,
+			disk: workflow("node frontend/scripts/shards.mjs docs/reference/copy.md")},
+		{name: "a workflow passing a runner directory", reader: script, source: reads, net: true, exact: []string{},
+			disk: workflow(`node frontend/scripts/shards.mjs "$RUNNER_TEMP/shards"`)},
+		{name: "a test passing a temporary directory", reader: script, source: reads, net: true, exact: []string{},
+			others: map[string]string{"frontend/scripts/shards.test.mjs": "import { spawnSync } from \"node:child_process\";\n" +
+				"const dir = mkdtempSync(join(tmpdir(), \"shards-\"));\nspawnSync(process.execPath, [join(import.meta.dirname, \"shards.mjs\"), dir]);"}},
+		{name: "a caller passing what the census cannot spell", reader: script, source: reads, refused: "cannot spell",
+			disk: workflow(`node frontend/scripts/shards.mjs "$SOMEWHERE"`)},
+		{name: "a script no caller runs", reader: script, source: reads, refused: "no caller runs"},
+		{name: "an environment variable a caller sets", reader: script, read: copyMD,
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.env.PAGE);\n",
+			disk:   workflow("PAGE=docs/reference/copy.md node frontend/scripts/shards.mjs")},
+	}
+}

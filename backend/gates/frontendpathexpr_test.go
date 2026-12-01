@@ -52,8 +52,10 @@ type tsReader struct {
 	spawned map[string]int
 	// opaque holds each form an evaluation met that the census cannot place.
 	opaque []string
-	load   func(file string) (string, error)
-	unread map[string]error
+	// callers holds the texts that may run a script, read once.
+	callers []callerText
+	load    func(file string) (string, error)
+	unread  map[string]error
 }
 
 var (
@@ -113,7 +115,7 @@ func (r *tsReader) add(file, source string) error {
 			r.addImport(jsImport{file, local, original, specifier, module, reexport})
 		}
 	}
-	for _, imported := range tsImports(parsed.code) {
+	for _, imported := range parsed.importClauses() {
 		bind(imported.local, imported.original, imported.from, false)
 	}
 	for _, exported := range parsed.reexports() {
@@ -280,6 +282,9 @@ func (r *tsReader) eval(file string, at int, expr string, depth int) []pathValue
 	case "process.cwd()":
 		return []pathValue{{defaultCwds[0], true}, {defaultCwds[1], true}}
 	}
+	if input := processArgument.FindStringSubmatch(expr); input != nil {
+		return r.callerArguments(file, input)
+	}
 	if processInput.MatchString(expr) {
 		r.mark("a path from the environment or the command line")
 		return nil
@@ -445,6 +450,12 @@ func (r *tsReader) evalCall(file string, at int, callee string, args []string, d
 			}
 		}
 		return out
+	}
+	switch sinkName(callee) {
+	case "tmpdir", "homedir":
+		return []pathValue{{outsideRepository, true}}
+	case "mkdtempSync", "mkdtemp":
+		return r.eval(file, at, firstArg(args), depth)
 	}
 	if slices.Contains(urlWrappers, sinkName(callee)) {
 		return r.eval(file, at, firstArg(args), depth)

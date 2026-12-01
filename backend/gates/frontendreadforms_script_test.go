@@ -23,10 +23,16 @@ type formCase struct {
 	exact          []string
 	// net holds exact to every read, the literal net's included.
 	net bool
+	// disk holds tracked files the census reads but does not parse as scripts.
+	disk map[string]string
 }
 
 func formTree() repoTree {
-	return newRepoTree(append(plantedFiles(),
+	return newRepoTree(plantedFormFiles())
+}
+
+func plantedFormFiles() []string {
+	return append(plantedFiles(),
 		"VERSION",
 		"backend/go.sum",
 		"backend/tools/gen-composition/main.go",
@@ -37,7 +43,7 @@ func formTree() repoTree {
 		"frontend/src/testing/barrel.ts",
 		"scripts/late.mjs",
 		"scripts/tool",
-	))
+	)
 }
 
 const pathsModule = `export const repoRoot = join(import.meta.dirname, "..", "..", "..");`
@@ -74,7 +80,14 @@ func readPlanted(c formCase) ([]string, []error) {
 	for file, source := range c.others {
 		sources[file] = source
 	}
-	ts, err := newTSReader(formTree(), sources, plantedDisk(nil))
+	files := plantedFormFiles()
+	for file := range c.disk {
+		files = append(files, file)
+	}
+	for file := range c.others {
+		files = append(files, file)
+	}
+	ts, err := newTSReader(newRepoTree(files), sources, plantedDisk(c.disk))
 	if err != nil {
 		return nil, []error{err}
 	}
@@ -126,9 +139,9 @@ func locationForms() []formCase {
 		{form: 19, name: "process.chdir", reader: script,
 			source: "process.chdir(\"..\");\nreadFileSync(\"docs/reference/copy.md\");", refused: "change of the working directory"},
 		{form: 20, name: "an environment variable", reader: script,
-			source: `readFileSync(join(process.env.REPO_ROOT, "docs/reference/copy.md"));`, refused: "from the environment"},
+			source: `readFileSync(join(process.env.REPO_ROOT, "docs/reference/copy.md"));`, refused: "no caller runs"},
 		{form: 20, name: "a command from the environment, run in a directory", reader: script,
-			source: spawnImport + rootFromScripts + `execSync(process.env.CMD, { cwd: repoRoot });`, refused: "from the environment"},
+			source: spawnImport + rootFromScripts + `execSync(process.env.CMD, { cwd: repoRoot });`, refused: "no caller runs"},
 		{form: 21, name: "a repeat count computed at run time", reader: test,
 			source: `readFileSync(join(import.meta.dirname, "../".repeat(depth), "docs/reference/copy.md"));`, refused: "computed at run time"},
 		{form: 21, name: "a literal repeat count", reader: test,
