@@ -108,7 +108,7 @@ func TestASubmissionLogsInWithLOGINWhenTheServerOffersNoPLAIN(t *testing.T) {
 	}
 }
 
-func TestASubmissionReportsARefusedLOGINAsSuch(t *testing.T) {
+func TestARefusedLOGINIsReportedAsRefusedCredentials(t *testing.T) {
 	serverTLS, pool := testsmtp.SelfSigned(t, submissionHost)
 	relay := testsmtp.StartWith(t, testsmtp.Options{
 		TLS: serverTLS, Username: "ada@example.test", Password: "another", LoginOnly: true,
