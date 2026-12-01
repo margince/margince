@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { RefObject } from "react";
+import { onFontsLoaded } from "./fontsloaded";
 
 /** An element's size as a `useSyncExternalStore` subscription, silent where unmeasurable. */
 export function watchSize(element: RefObject<HTMLElement | null>) {
@@ -13,13 +14,9 @@ export function watchSize(element: RefObject<HTMLElement | null>) {
     const observer = new ResizeObserver(changed);
     observer.observe(node);
     // A late web font changes what sits inside without resizing the box.
-    let live = true;
-    const settled = () => {
-      if (live) changed();
-    };
-    document.fonts?.ready.then(settled, settled);
+    const stopFonts = onFontsLoaded(changed);
     return () => {
-      live = false;
+      stopFonts();
       observer.disconnect();
     };
   };
