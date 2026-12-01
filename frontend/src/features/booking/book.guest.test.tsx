@@ -196,6 +196,10 @@ function serveMeeting() {
         return Response.json({ slots: bookingSlots, truncated: false });
       }
       if (request.method === "PATCH") {
+        // The guest reschedules through the public meeting path with their own token.
+        if (!path.endsWith("/public/meeting/guest-booking")) {
+          return Response.json({ status: 404 }, { status: 404 });
+        }
         changes.push(await request.clone().json());
         status = "rescheduling";
       }
