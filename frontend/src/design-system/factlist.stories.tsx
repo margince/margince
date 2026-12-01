@@ -62,6 +62,7 @@ export const NumericWithNotes: Story = {
   },
   // A note is a caption under its figure, so it must not read as a second value.
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the note's ink and size differ from its figure's
     const canvas = within(canvasElement);
     const value = getComputedStyle(canvas.getByText("€1,204.00"));
     const note = getComputedStyle(
@@ -167,6 +168,7 @@ export const FlatLongGermanTerm: Story = {
     ],
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the long term breaks inside the word and never runs into its value
     const term = await within(canvasElement).findByText("Akquisitionsquelle");
     const value = within(canvasElement).getByText("Empfehlung");
     const ink = document.createRange();

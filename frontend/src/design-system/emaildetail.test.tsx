@@ -25,6 +25,7 @@ import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { ACTIVITY, presentation } from "../testing/emailpresentation.fixtures";
 import { Button } from "./atoms";
 import { EmailDetail } from "./emaildetail";
 
@@ -32,63 +33,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-
-const ACTIVITY = "01a05500-0000-7000-8000-0000000000a1";
-
-function presentation(over: Record<string, unknown> = {}) {
-  return {
-    id: ACTIVITY,
-    lifecycle: "delivered",
-    occurred_at: "2026-09-01T09:15:00Z",
-    summary: {
-      activity_id: ACTIVITY,
-      occurred_at: "2026-09-01T09:15:00Z",
-      version: 3,
-      subject: "The signed contract",
-      preview: "Attached, as agreed.",
-      display_status: "team",
-      move: "none",
-      attachment_count: 2,
-    },
-    body: "Attached, as agreed.",
-    thread_key: "t1",
-    from: [{ address: "dana@acme.test", display_name: "Dana Buyer" }],
-    to: [],
-    cc: [],
-    bcc: [],
-    bcc_withheld: false,
-    attachments: [
-      {
-        id: "01a05500-0000-7000-8000-0000000000f1",
-        filename: "contract.pdf",
-        byte_size: 248000,
-        content_type: "application/pdf",
-      },
-      {
-        id: "01a05500-0000-7000-8000-0000000000f2",
-        filename: "annex.pdf",
-        byte_size: null,
-        content_type: "application/pdf",
-      },
-    ],
-    links: [],
-    thread: { members: [], next_cursor: null },
-    access: {
-      content_state: "available",
-      audience: "workspace",
-      selected_members: [],
-      display_status: "team",
-      can_change: false,
-      change_mode: "message",
-      held_by_others: false,
-    },
-    can_reply: true,
-    can_forward: true,
-    can_relink: false,
-    version: 3,
-    ...over,
-  };
-}
 
 function stubRead(body: unknown) {
   vi.stubGlobal(

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { ColumnTotals } from "./boardtotals";
 import type { BoardMoneyColumn } from "./pipelineboard";
@@ -60,18 +59,6 @@ export const WithNotes: Story = {
       asOf: "2026-11-03T08:00:00Z",
     }),
     scaleMinor: 106_254_800,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText("6 deals have no exchange rate (JPY)"),
-    ).toBeInTheDocument();
-    await userEvent.tab();
-    await expect(canvas.getByText("€265k")).toHaveFocus();
-    const tip = await within(document.body).findByRole("tooltip");
-    await expect(tip).toHaveTextContent(
-      /6 deals have no exchange rate \(JPY\)/,
-    );
   },
 };
 

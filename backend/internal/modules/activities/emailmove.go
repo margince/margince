@@ -46,7 +46,7 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	// Every mail on the rows' threads and each row's reminder share one
 	// content gate. The later mail the move walks is tested against it, and so
 	// is the reminder our reply names.
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, threadNeedSQL(emailStateCandidates)+`
+	readable, err := auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(emailStateCandidates)+`
 	 UNION SELECT reminder_row.id FROM `+emailStateCandidates+` c
 	   JOIN activity reminder_row ON reminder_row.source_system = '`+EmailRequestTaskSource+`'
 	    AND reminder_row.source_activity_id = c.id`, arg)
@@ -177,7 +177,39 @@ func MailMoveColumnSQL(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf t
 // activities in candidates and every mail on their threads, under one content
 // gate. candidates names a set with id, thread_key, kind and channel_provider.
 func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any) int) (string, error) {
-	return auth.ContentReadableActivitiesSQL(ctx, threadNeedSQL(candidates), arg)
+	return auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(candidates), arg)
+}
+
+// MailsAnsweredByMeeting says which mails the contact answered by accepting a
+// later meeting, on the rule awaitingTheirAnswerSQL uses for each addressee.
+// A page about one contact asks this for that contact. The mail itself keeps
+// waiting while another addressee has not accepted, as the badge reads it.
+func MailsAnsweredByMeeting(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
+	out := make(map[ids.UUID]bool, len(mailIDs))
+	if len(mailIDs) == 0 {
+		return out, nil
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	wanted, who := arg(mailIDs), fmt.Sprintf("$%d::uuid", arg(contact.UUID))
+	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id FROM activity a
+ WHERE a.id = ANY($%d) AND a.kind = 'email' AND a.archived_at IS NULL AND `, wanted)+
+		recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent)), args...)
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
+	}
+	answered, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
+	}
+	for _, id := range answered {
+		out[id] = true
+	}
+	return out, nil
 }
 
 // MailMovesFor reads the History badge's move for each mail among activityIDs.

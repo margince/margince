@@ -68,7 +68,8 @@ func workflowEngineWithDrafter(db *database.DB, drafter activities.EmailDrafter)
 	for _, handler := range contacts.LeadSLAWorkflows(contactsStore) {
 		engine.RegisterSystemWorkflow(handler)
 	}
-	activityStore := activities.NewStore(db)
+	// The follow-up resolver closes tasks a meeting answers, which asks whether the host may write the task's record.
+	activityStore := activities.NewStore(db).WithSchedulingCalendar(newSchedulingCalendar(db.Pool(), nil))
 	engine.RegisterSystemWorkflow(newLeadSLAEscalation(db, time.Now))
 	for _, handler := range activities.FollowUpWorkflows(activityStore) {
 		engine.RegisterSystemWorkflow(handler)

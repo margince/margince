@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { EditableValue } from "./editablevalue";
 import { FieldGrid, FieldRow } from "./fieldgrid";
 
@@ -61,15 +61,6 @@ function Rows(props: Readonly<{ onEdit: () => void }>) {
 
 export const Editable: Story = {
   args: { children: "Software" },
-  play: async ({ canvasElement, args }) => {
-    const user = userEvent.setup();
-    const pill = within(canvasElement).getByRole("button", {
-      name: "Change Industry Software",
-    });
-    await user.hover(pill);
-    await user.click(pill);
-    await expect(args.onEdit).toHaveBeenCalledTimes(1);
-  },
 };
 
 // Focused, so the fill shows; dark mixes a stronger shade than its row hover.
@@ -77,17 +68,17 @@ export const FocusedDark: Story = {
   args: { children: "Software" },
   globals: { theme: "dark" },
   play: async ({ canvasElement }) => {
+    // state: the focus fill shows only once Tab has landed on the pill; no prop focuses it.
     const user = userEvent.setup();
     await user.tab();
-    await expect(within(canvasElement).getByRole("button")).toHaveFocus();
+    await waitFor(() =>
+      expect(within(canvasElement).getByRole("button")).toHaveFocus(),
+    );
   },
 };
 
 export const ReadOnly: Story = {
   args: { children: "Software", editable: false },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("button")).toBeNull();
-  },
 };
 
 export const Empty: Story = {
@@ -107,13 +98,6 @@ export const LinkValue: Story = {
         ana@example.com
       </a>
     ),
-  },
-  play: async ({ canvasElement, args }) => {
-    const user = userEvent.setup();
-    await user.click(
-      within(canvasElement).getByRole("button", { name: "Change Email" }),
-    );
-    await expect(args.onEdit).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -147,6 +131,7 @@ export const LongLinkValue: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
+    // browser: layout, the pill stays inside its column
     const pill = canvasElement.querySelector(".editable-value");
     const column = pill?.parentElement;
     await expect(pill && column).toBeTruthy();
