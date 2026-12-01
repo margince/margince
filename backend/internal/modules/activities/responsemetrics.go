@@ -92,15 +92,12 @@ var firstResponseSQL = `
 	     -- them off; what must not drift is the DEFINITION, and a test feeding
 	     -- both readers one timeline holds that better than a shared fragment
 	     -- neither could read.
-	     AND EXISTS (
-	           SELECT 1 FROM activity_link sales
-	            WHERE sales.activity_id = inbound.id
-	              AND (sales.contact_id IS NOT NULL
+	     AND ` + salesLinkSQL("inbound", `(sales.contact_id IS NOT NULL
 	                OR sales.company_id IS NOT NULL
 	                OR EXISTS (SELECT 1 FROM deal d
 	                            WHERE d.id = sales.deal_id AND %[2]s)
 	                OR EXISTS (SELECT 1 FROM lead ld
-	                            WHERE ld.id = sales.lead_id AND %[3]s)))
+	                            WHERE ld.id = sales.lead_id AND %[3]s))`) + `
 	   %[6]s)
 	SELECT count(*),
 	       COALESCE(

@@ -150,10 +150,10 @@ func mayReadAll(ctx context.Context, objects ...string) (bool, error) {
 	return true, nil
 }
 
-// salesLinkSQL tests arms against the links of the activity under alias a,
+// salesLinkSQL tests arms against the links of the activity under alias activity,
 // as sales. OFFSET 0 keeps the activity filter ahead of the arms when links look empty.
-func salesLinkSQL(arms string) string {
-	return `EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = a.id AND ` + arms + ` OFFSET 0)`
+func salesLinkSQL(activity, arms string) string {
+	return `EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = ` + activity + `.id AND ` + arms + ` OFFSET 0)`
 }
 
 // contactLinksSQL is the activities filed under contact, named alias. OFFSET 0
@@ -313,11 +313,12 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                      AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("a", "later") + `
 	                        OR later.direction IS DISTINCT FROM 'inbound' AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
 	                      AND ` + occurredday.BegunSQL("later", asOf) + `
-	                      AND EXISTS (SELECT 1 FROM activity_link heard
-	                                    JOIN activity_link sent ON sent.activity_id = a.id
-	                                   WHERE heard.activity_id = later.id
-	                                     AND (heard.contact_id = sent.contact_id
-	                                       OR heard.company_id = sent.company_id))))`
+	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id FROM activity_link heard
+	                                                  WHERE heard.activity_id = later.id OFFSET 0) heard
+	                                    JOIN (SELECT sent.contact_id, sent.company_id FROM activity_link sent
+	                                           WHERE sent.activity_id = a.id OFFSET 0) sent
+	                                      ON heard.contact_id = sent.contact_id
+	                                      OR heard.company_id = sent.company_id)))`
 }
 
 // sentByReaderSQL is true when the reader sent the mail on alias a. Sent and
@@ -412,7 +413,7 @@ var awaitingRepliesSQL = `
 	   AND a.id NOT IN (SELECT id FROM ` + followUpHeardSince + `)
 	   -- A customer: a lead, someone at a prospect or customer company, or a
 	   -- record with an open deal or a lead being worked.
-	   AND ` + salesLinkSQL("%[11]s") + `
+	   AND ` + salesLinkSQL("a", "%[11]s") + `
 	   AND NOT ` + readerSetAsideSQL("$%[9]d", "%[10]s") + `
 	   AND NOT ` + promiseKeptSQL("$%[9]d") + `
 	 GROUP BY a.id, a.subject, a.occurred_at

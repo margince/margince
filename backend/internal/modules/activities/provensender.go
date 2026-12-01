@@ -96,7 +96,7 @@ func StampProvenSendersTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID
 // provenSenderSQL proves to be its sender.
 func provenLinkSQL() string {
 	return `EXISTS (SELECT 1 FROM activity_link l
-	         WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL AND ` + provenSenderSQL("l.contact_id") + `)`
+	         WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL AND ` + provenSenderSQL("l.contact_id") + ` OFFSET 0)`
 }
 
 // ProvenSenderActivitiesTx locks the next limit activities after the cursor,

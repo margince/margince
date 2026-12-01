@@ -12,6 +12,7 @@ package activities
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -26,11 +27,12 @@ import (
 // once for every link on record fails the per-candidate bound.
 const (
 	armSentMail   = 150
+	armQuestions  = 150
 	armOtherLinks = 2000
 )
 
 func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, asOf time.Time) (string, []any, error) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		return meetingFollowUpsStatement(e.as(), asOf, 3, everyMeetingFollowUp, AwaitingReplyScanCap)
 	})
 	if want := min(planMeetings, AwaitingReplyScanCap); plan.ActualRows != float64(want) {
@@ -40,7 +42,7 @@ func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *te
 }
 
 func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing.T) {
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, asOf time.Time) (string, []any, error) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		return awaitingRepliesStatement(e.as(), asOf, 3, nil)
 	})
 	if plan.ActualRows != armSentMail {
@@ -50,7 +52,7 @@ func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing
 }
 
 func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, asOf time.Time) (string, []any, error) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
 		kind := "meeting"
 		page, err := timelinePageSQL(e.as(), ListActivitiesInput{Kind: &kind, CustomerMeetingsOnly: true, AsOf: &asOf}, planMeetings)
 		return page.sql, page.args, err
@@ -62,10 +64,65 @@ func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t
 	assertStepsRunPerCandidate(t, plan, planMeetings, visibleContactProbe)
 }
 
-// explainWithLinksLookingEmpty seeds the reader's meetings and sent mail among
-// other links, and analyzes every table. It pins contacts, links and
-// participants as analyzed while empty, then runs the statement.
-func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, time.Time) (string, []any, error)) planNode {
+func TestTheWaitingQueueTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, asOf time.Time) (string, []any, error) {
+		args := []any{}
+		arg := func(v any) int { args = append(args, v); return len(args) }
+		slots, err := (&Store{}).waitingQueueSlots(e.as(), tx, asOf, mailSeats{}, waitingShape{drawsRows: true}, arg)
+		if err != nil {
+			return "", nil, err
+		}
+		slots.values[waitingCapSlot] = waitingLimitSQL(arg, WaitingScanCap)
+		return fmt.Sprintf(waitingRepliesSQL, slots.values...), planEachBind(e.as(), args), nil
+	})
+	if plan.ActualRows != armQuestions {
+		t.Fatalf("the queue answered %.0f messages, want all %d questions", plan.ActualRows, armQuestions)
+	}
+	assertStepsRunPerCandidate(t, plan, armQuestions, unmarkedContactArm)
+}
+
+func TestTheResponseSpreadTestsOnlyEachMessagesOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, asOf time.Time) (string, []any, error) {
+		return (&Store{}).waitingHorizonStatement(e.as(), tx, asOf, wholeWindow)
+	})
+	if plan.ActualRows != 1 {
+		t.Fatalf("the spread answered %.0f rows, want its one figure", plan.ActualRows)
+	}
+	assertStepsRunPerCandidate(t, plan, armQuestions, salesLinkScan)
+}
+
+// Every seeded activity is a candidate of the repair's walk.
+const armActivities = planMeetings + 2*armSentMail + armQuestions + armOtherLinks
+
+func TestTheProvenSenderWalkTestsOnlyEachActivitysOwnLinksWhenLinksLookEmpty(t *testing.T) {
+	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, tx pgx.Tx, _ time.Time) (string, []any, error) {
+		sent := &statementQuerier{Tx: tx}
+		if _, err := CountProvenSenderActivities(e.as(), sent, armActivities); !errors.Is(err, errRendered) {
+			return "", nil, fmt.Errorf("rendering the proven-sender count: %w", err)
+		}
+		return sent.sql, sent.args, nil
+	})
+	assertStepsRunPerCandidate(t, plan, armActivities, provenLinkScan)
+}
+
+// statementQuerier keeps the statement a querier-taking read sends and fails it.
+type statementQuerier struct {
+	pgx.Tx
+	sql  string
+	args []any
+}
+
+func (q *statementQuerier) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
+	q.sql, q.args = sql, args
+	return renderedRow{}
+}
+
+type renderedRow struct{}
+
+func (renderedRow) Scan(...any) error { return errRendered }
+
+// explainWithLinksLookingEmpty pins its tables only after a full ANALYZE, so the rest look current.
+func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, pgx.Tx, time.Time) (string, []any, error)) planNode {
 	t.Helper()
 	e := setupPromises(t)
 	ctx := context.Background()
@@ -80,6 +137,7 @@ func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, t
 	}()
 	seedDealMeetingsAmongOtherMail(ctx, t, tx, e.rep, 0, 0)
 	seedSentMailToDeals(ctx, t, tx)
+	seedCustomerQuestions(ctx, t, tx)
 	seedOtherContactsMail(ctx, t, tx)
 	if _, err := tx.Exec(ctx, "SET LOCAL jit = off"); err != nil {
 		t.Fatal(err)
@@ -88,7 +146,7 @@ func explainWithLinksLookingEmpty(t *testing.T, statementFor func(*promiseEnv, t
 		t.Fatal(err)
 	}
 	pinAnalyzedEmpty(ctx, t, tx)
-	statement, args, err := statementFor(e, clocktest.Now(t))
+	statement, args, err := statementFor(e, tx, clocktest.Now(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,18 +190,24 @@ func assertStepsRunPerCandidate(t *testing.T, plan planNode, candidates int, cus
 type planStep struct{ relation, alias string }
 
 // The follow-up reads test an open deal as d; the meeting list tests a
-// linked contact's visibility as sp (auth.LinkTargetReadableClause).
+// linked contact's visibility as sp (auth.LinkTargetReadableClause). The queue
+// tests that a contact is not marked as sc, the spread reads links as sales,
+// and the sender repair reads them as l.
 var (
 	openDealArm         = planStep{"deal", "d"}
 	visibleContactProbe = planStep{"contact", "sp"}
+	unmarkedContactArm  = planStep{"contact", "sc"}
+	salesLinkScan       = planStep{"activity_link", "sales"}
+	provenLinkScan      = planStep{"activity_link", "l"}
 )
 
 // seedSentMailToDeals logs mail the reader sent after the seeded meetings.
 // Each goes to a contact of its own, filed under one of the seeded open deals.
+// A later mail on each thread goes to a stranger, so it answers nothing.
 func seedSentMailToDeals(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	t.Helper()
 	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE arm_mail AS
-	  SELECT gen_random_uuid() id, gen_random_uuid() contact, g, d.id deal
+	  SELECT gen_random_uuid() id, gen_random_uuid() contact, gen_random_uuid() later, gen_random_uuid() stranger, g, d.id deal
 	    FROM plan_seed s CROSS JOIN LATERAL generate_series(1, $1::int) g JOIN plan_deal d ON d.n = 1 + g % s.deals`, armSentMail); err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +219,13 @@ func seedSentMailToDeals(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	    FROM arm_mail m, plan_seed s;
 	INSERT INTO activity_participant (activity_id, user_id, role) SELECT m.id, s.rep, 'from' FROM arm_mail m, plan_seed s;
 	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT id, 'contact', contact FROM arm_mail;
-	INSERT INTO activity_link (activity_id, entity_type, deal_id) SELECT id, 'deal', deal FROM arm_mail`); err != nil {
+	INSERT INTO activity_link (activity_id, entity_type, deal_id) SELECT id, 'deal', deal FROM arm_mail;
+	INSERT INTO contact (id, full_name, source, captured_by, owner_id)
+	  SELECT m.stranger, 'Stranger '||m.g, 'manual', 'human:seed', s.rep FROM arm_mail m, plan_seed s;
+	INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by, thread_key)
+	  SELECT m.later, 'email', 'Fwd: Proposal '||m.g, s.at - interval '3 days', 'outbound', 'manual', 'human:seed', 'arm'||m.g
+	    FROM arm_mail m, plan_seed s;
+	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT later, 'contact', stranger FROM arm_mail`); err != nil {
 		t.Fatalf("seeding the sent mail: %v", err)
 	}
 }
@@ -177,5 +247,30 @@ func seedOtherContactsMail(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT mail, 'contact', contact FROM arm_other;
 	`+seedOriginRole); err != nil {
 		t.Fatalf("seeding the other contacts' mail: %v", err)
+	}
+}
+
+// seedCustomerQuestions logs armQuestions messages from customers of the
+// reader's own to the reader's address, each on its own thread and unanswered.
+func seedCustomerQuestions(ctx context.Context, t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE arm_question AS
+	  SELECT gen_random_uuid() id, gen_random_uuid() contact, g, 'customer'||g||'@customers.example' address
+	    FROM generate_series(1, $1::int) g`, armQuestions); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `
+	INSERT INTO contact (id, full_name, source, captured_by, owner_id)
+	  SELECT q.contact, 'Customer '||q.g, 'manual', 'human:seed', s.rep FROM arm_question q, plan_seed s;
+	INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by, thread_key, counterparty_email)
+	  SELECT q.id, 'email', 'Question '||q.g, s.at - interval '1 day' - q.g * interval '1 minute', 'inbound', 'manual', 'human:seed',
+	         'question'||q.g, q.address
+	    FROM arm_question q, plan_seed s;
+	INSERT INTO activity_participant (activity_id, address, address_domain_folded, role)
+	  SELECT id, address, 'customers.example', 'from' FROM arm_question;
+	INSERT INTO activity_participant (activity_id, address, role)
+	  SELECT q.id, seat.email, 'to' FROM arm_question q, plan_seed s JOIN app_user seat ON seat.id = s.rep;
+	INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT id, 'contact', contact FROM arm_question`); err != nil {
+		t.Fatalf("seeding the customers' questions: %v", err)
 	}
 }

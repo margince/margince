@@ -151,7 +151,7 @@ var meetingFollowUpsSQL = `
 	                      AND %[7]s
 	                      AND %[15]s
 	                      AND ` + occurredday.BegunSQL("later", "$%[1]d::timestamptz") + `)
-	   AND ` + salesLinkSQL("%[10]s") + `
+	   AND ` + salesLinkSQL("a", "%[10]s") + `
 	   AND NOT ` + readerSetAsideSQL("$%[8]d", "%[9]s") + `
 	 GROUP BY a.id, a.subject, a.occurred_at, a.occurred_precision, recipient_set.recipients
 	 ORDER BY a.occurred_at DESC, a.id DESC
