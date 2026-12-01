@@ -47,13 +47,17 @@ export function verbosityOptions(t: Translator) {
 }
 
 // Typed text that equals one offered channel's name is that channel, so its
-// identity is sent. The match ignores letter case and a leading "#".
-// Any other text goes as typed and the server resolves it.
+// identity is sent. The match ignores letter case and a leading "#". Text that
+// already is an offered identity, as a picked suggestion is, wins over a name
+// match. Any other text goes as typed and the server resolves it.
 function suggestedValue(
   typed: string,
   channels: readonly LinkableChannel[] | undefined,
 ): string {
   const text = typed.trim();
+  if ((channels ?? []).some((offered) => offered.slug === text)) {
+    return text;
+  }
   const name = text.replace(/^#/, "").toLowerCase();
   const matches = (channels ?? []).filter(
     (offered) => offered.name.toLowerCase() === name,

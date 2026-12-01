@@ -20,6 +20,8 @@ const OFFERED = [
   { slug: "0190-uuid-one", name: "Deal-Example-One" },
   { slug: "0190-uuid-two", name: "Twin" },
   { slug: "0190-uuid-three", name: "Twin" },
+  { slug: "C0123ABC", name: "sales" },
+  { slug: "C999", name: "c0123abc" },
 ];
 
 function Harness({
@@ -81,5 +83,9 @@ describe("LinkExistingDialog", () => {
 
   it("sends a name two offered channels share as typed", async () => {
     expect((await typeAndLink("twin")).channel).toBe("twin");
+  });
+
+  it("sends an offered channel's value as typed when another channel is named like it", async () => {
+    expect((await typeAndLink("C0123ABC")).channel).toBe("C0123ABC");
   });
 });
