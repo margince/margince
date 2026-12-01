@@ -74,7 +74,7 @@ export function ComposeWhy({
         {(control) => (
           <Select
             {...control}
-            options={reasonOptions(t, meeting.canRecord)}
+            options={reasonOptions(t, meeting.canRecord || meeting.on)}
             value={reason}
             placeholder={t("compose.whyPick")}
             onChange={(value) => choose(value as ComposeReason | "")}

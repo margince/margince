@@ -44,32 +44,32 @@ func Stated(text string, lang textlang.Lang) []Specific {
 		}
 		rest = kind.pattern.ReplaceAllString(rest, " ")
 	}
-	named := len(namedMonth.FindAllString(rest, -1))
-	dates, rest := datesIn(rest)
-	for _, date := range dates {
-		if bareModal(date.Text) {
-			if named == 0 {
-				continue
-			}
-			named--
-		}
-		found = append(found, date)
-	}
+	dates, rest := datesIn(maskBareMonths(rest))
+	found = append(found, dates...)
 	found = append(found, numbersIn(rest, false)...)
 	found = append(found, spelledCounts(rest, lang)...)
 	return append(found, worded(rest)...)
 }
 
-// namedMonth is "May" or "Jan" with no day, after a word that makes it the
-// month: "in May", "by Jan". "This may" and "with Jan" stay a verb and a name.
-var namedMonth = regexp.MustCompile(`(?i)\b(?:in|by|until|till|since|during|early|late|mid|next|last)\s+(?:may|jan)\b(?:\s*$|\s*[^\s\d])`)
+// "may" and "jan" are also a verb and a first name. Each is a month only
+// after a word that makes it one ("in May", "by Jan") or beside a day ("May 3").
+var (
+	monthOrName  = regexp.MustCompile(`(?i)\b(?:may|jan)\b`)
+	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|since|during|early|late|mid|next|last)\s+$`)
+	dayBefore    = regexp.MustCompile(`\d\.?\s+$`)
+	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
+)
 
-// bareModal reports a month word that is also a verb or a first name and
-// stands with no day beside it.
-func bareModal(written string) bool {
-	switch strings.ToLower(written) {
-	case "may", "jan":
-		return true
+// maskBareMonths blanks every "may" and "jan" that is no month, where it
+// stands. So "I may visit in Jan" reads one month, January.
+func maskBareMonths(text string) string {
+	masked := []byte(text)
+	for _, at := range monthOrName.FindAllStringIndex(text, -1) {
+		before, after := text[:at[0]], text[at[1]:]
+		if monthContext.MatchString(before) || dayBefore.MatchString(before) || dayAfter.MatchString(after) {
+			continue
+		}
+		copy(masked[at[0]:at[1]], strings.Repeat(" ", at[1]-at[0]))
 	}
-	return false
+	return string(masked)
 }

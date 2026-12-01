@@ -29,6 +29,9 @@ func TestStatedReadsASpelledCountAsTheNumberItNames(t *testing.T) {
 		{"a hyphenated English count", "twenty-one offers", textlang.English, []string{"num:21"}},
 		{"two counts side by side stay two", "two three", textlang.English, []string{"num:2", "num:3"}},
 		{"a hundred and a unit", "one hundred and five seats", textlang.English, []string{"num:105"}},
+		{"two counts joined by and stay two", "ten and twenty seats", textlang.English, []string{"num:10", "num:20"}},
+		{"a hundred and tens", "one hundred twenty seats", textlang.English, []string{"num:120"}},
+		{"two German tens stay two", "zwanzig und dreißig Sitze", textlang.German, []string{"num:20", "num:30"}},
 		{"one before a noun", "send one invoice", textlang.English, []string{"num:1"}},
 		{"one as a pronoun", "the one we sent", textlang.English, nil},
 		{"a German compound", "einundzwanzig Angebote", textlang.German, []string{"num:21"}},
@@ -69,6 +72,8 @@ func TestStatedReadsDaysTimesLinksAndAddresses(t *testing.T) {
 		{"Em gửi cho 3 đồng nghiệp.", textlang.Vietnamese, []string{"num:3"}},
 		{"we meet in May", textlang.English, []string{"date:05"}},
 		{"by May 3 or I may call", textlang.English, []string{"date:05-03"}},
+		{"I may visit in Jan.", textlang.English, []string{"date:01"}},
+		{"Jan may come in May", textlang.English, []string{"date:05"}},
 	} {
 		if got := keysOf(tc.text, tc.lang); !slices.Equal(got, tc.want) {
 			t.Errorf("%q states %v, want %v", tc.text, got, tc.want)
@@ -103,5 +108,21 @@ func TestStatedMarksTheGermanArticleAsWeak(t *testing.T) {
 	}
 	if facts := Stated("einundzwanzig Angebote", textlang.German); len(facts) != 1 || facts[0].Weak {
 		t.Errorf("a compound is %v, want one strong count", facts)
+	}
+}
+
+func TestTheVietnameseNumberWordsWithAndWithoutMarksAreOneList(t *testing.T) {
+	spelled := map[string]bool{}
+	for marked, at := range vietnameseMarked {
+		folded := fold(marked)
+		if unmarked, ok := vietnameseAtoms[folded]; !ok || unmarked != at {
+			t.Errorf("%q folds to %q, which the unmarked list reads as %v, want %v", marked, folded, unmarked, at)
+		}
+		spelled[folded] = true
+	}
+	for unmarked := range vietnameseAtoms {
+		if !spelled[unmarked] {
+			t.Errorf("%q has no spelling with its marks in vietnameseMarked", unmarked)
+		}
 	}
 }

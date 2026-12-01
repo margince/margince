@@ -305,4 +305,7 @@ func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
 	if got := cc.Evaluate(aitasks.Trace{Output: string(reply)}); got.Result != aitasks.OutcomeAccepted {
 		t.Errorf("a real wording change was refused: %+v", got)
 	}
+	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u0301.")) {
+		t.Error("a change of Unicode form only reads as other words")
+	}
 }

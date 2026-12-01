@@ -85,7 +85,8 @@ const READ_ONLY_WORDS = {
 
 /**
  * The member may not change the contact or lead the window is about. It says
- * so, with the ask for edit access beside it.
+ * so, with the ask for edit access beside it as a ghost: Send is the window's
+ * one filled button.
  */
 export function ReadOnlyRecordNotice({
   access,
@@ -99,7 +100,11 @@ export function ReadOnlyRecordNotice({
       tone="warning"
       kind="standing"
       title={t(words)}
-      actions={record && <EditAccessRequest kind={kind} record={record} />}
+      actions={
+        record && (
+          <EditAccessRequest kind={kind} record={record} variant="ghost" />
+        )
+      }
     />
   );
 }

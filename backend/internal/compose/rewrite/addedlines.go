@@ -40,7 +40,7 @@ var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
 		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
-		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|don't contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -239,20 +239,26 @@ func greetsKnownNames(source, answer string) bool {
 
 func nameJoiner(r rune) bool { return r == '-' || r == '\'' || r == '’' }
 
+// forceText is the text the force words are read in: lower case, with "don't"
+// written out, so either spelling of an opt-out keeps it.
+func forceText(text string) string {
+	return strings.NewReplacer("don't", "do not", "don’t", "do not").Replace(strings.ToLower(text))
+}
+
 // checkForce refuses an answer that dropped a word that gives an opt-out, a
 // consent or a deadline its force, or that softened the ask.
 func checkForce(lang textlang.Lang, source, answer string) error {
 	list := wordsFor(lang)
-	lowered := strings.ToLower(answer)
+	lowered := forceText(answer)
 	left := list.force.FindAllString(lowered, -1)
-	for _, term := range list.force.FindAllString(strings.ToLower(source), -1) {
+	for _, term := range list.force.FindAllString(forceText(source), -1) {
 		at := slices.Index(left, term)
 		if at < 0 {
 			return fmt.Errorf("the rewrite lost %q; an opt-out, a consent and a deadline keep their force", term)
 		}
 		left = slices.Delete(left, at, at+1)
 	}
-	if list.force.MatchString(strings.ToLower(source)) && list.softeners.MatchString(lowered) {
+	if list.force.MatchString(forceText(source)) && list.softeners.MatchString(lowered) {
 		return errors.New("the rewrite softened an opt-out or a deadline; keep it as direct as written")
 	}
 	return nil

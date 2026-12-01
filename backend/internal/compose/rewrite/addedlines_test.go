@@ -64,7 +64,7 @@ func TestWarmerAddsAGreetingWordAnOpeningAndAClosingLineInGerman(t *testing.T) {
 
 func TestAWarmerAnswerWithTheOpeningAndClosingPositionedRightPasses(t *testing.T) {
 	in := emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer within eleven days. The seats must stay at 40.")
-	warm := Reply{Body: "Hi Anna,\n\nI hope your week is going well. Could you send me the signed offer within eleven days? The seats should stay at 40.\n\nLooking forward to hearing from you."}
+	warm := Reply{Body: "Hi Anna,\n\nI hope your week is going well. Could you send me the signed offer within eleven days? The seats must stay at 40.\n\nLooking forward to hearing from you."}
 	if err := Check(in, warm); err != nil {
 		t.Errorf("the wanted warmer answer was refused: %v", err)
 	}
@@ -164,5 +164,36 @@ func TestMoreFormalAddsNoLine(t *testing.T) {
 		if err := Check(in, Reply{Body: "Dear Anna,\n\nI hope this finds you well. " + strings.TrimPrefix(reply, "Dear Anna,\n\n")}); err == nil {
 			t.Errorf("%s: More formal kept an added opening line", name)
 		}
+	}
+}
+
+func TestASentenceWrappedOverTwoLinesIsStillOneSentence(t *testing.T) {
+	in := emailInput(VerbFormal, "Hi Anna,\n\nSend me the offer\nwithin 11 days.")
+	if err := Check(in, Reply{Body: "Dear Anna,\n\nCould you kindly send me the offer within 11 days?"}); err != nil {
+		t.Errorf("a rewrite of a hard-wrapped sentence was refused: %v", err)
+	}
+	if got := sentencesOf("Bring:\n- the offer\n- the contract"); len(got) != 3 {
+		t.Errorf("a list was read as %q, want its heading and each item apart", got)
+	}
+}
+
+func TestEitherSpellingOfAnOptOutKeepsIt(t *testing.T) {
+	for source, answer := range map[string]string{
+		"Please don't contact me again.":  "Please do not contact me again.",
+		"Please do not contact me again.": "Please don’t contact me again.",
+	} {
+		if err := Check(emailInput(VerbFormal, source), Reply{Body: answer}); err != nil {
+			t.Errorf("%q to %q was refused: %v", source, answer, err)
+		}
+	}
+	if err := Check(emailInput(VerbFormal, "Please don't contact me again."), Reply{Body: "Please reach out to me again."}); err == nil {
+		t.Error("a rewrite that drops the opt-out was accepted")
+	}
+}
+
+func TestALinkIsKeptByteForByte(t *testing.T) {
+	in := emailInput(VerbPolish, "See https://example.com/café for it.")
+	if err := Check(in, Reply{Body: "See https://example.com/café for the details."}); err == nil {
+		t.Error("a link whose bytes changed in composing was accepted")
 	}
 }

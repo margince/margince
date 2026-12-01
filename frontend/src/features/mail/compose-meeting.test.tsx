@@ -177,6 +177,63 @@ describe("we met in person", () => {
     expect(screen.queryByText(/Approval token missing/)).toBe(null);
   });
 
+  it("keeps the meeting and notes it first when a re-read of the row fails", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let failing = false;
+    const sent = stubRoutes({
+      ...CONTACT_WRITER,
+      "GET /contacts/c-1": () =>
+        failing
+          ? problemResponse({ title: "Unavailable", status: 503 }, 503)
+          : jsonResponse({ id: "c-1", owner_id: "someone", writable: true }),
+      [MEETING]: () => jsonResponse({ id: "q-1" }, 201),
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "Met in person");
+    const reads = count(sent, "GET /contacts/c-1");
+    failing = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() =>
+      expect(count(sent, "GET /contacts/c-1")).toBeGreaterThan(reads),
+    );
+    await pressSend(user);
+
+    await waitFor(() => expect(count(sent, "POST /emails")).toBe(1));
+    const keys = sent.map((entry) => entry.key);
+    expect(keys.indexOf(MEETING)).toBeGreaterThan(-1);
+    expect(keys.indexOf(MEETING)).toBeLessThan(keys.indexOf("POST /emails"));
+  });
+
+  it("keeps the server's reason for a 403 when the re-read after it fails", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let failing = false;
+    const sent = stubRoutes({
+      ...CONTACT_WRITER,
+      "GET /contacts/c-1": () =>
+        failing
+          ? problemResponse({ title: "Unavailable", status: 503 }, 503)
+          : jsonResponse({ id: "c-1", owner_id: "someone", writable: true }),
+      [MEETING]: () => {
+        failing = true;
+        return problemResponse(
+          { title: "Forbidden", detail: "Approval token missing", status: 403 },
+          403,
+        );
+      },
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "Met in person");
+    const reads = count(sent, "GET /contacts/c-1");
+    await pressSend(user);
+
+    await waitFor(() =>
+      expect(count(sent, "GET /contacts/c-1")).toBeGreaterThan(reads),
+    );
+    expect(await screen.findByText(/Approval token missing/)).toBeTruthy();
+    expect(count(sent, "POST /emails")).toBe(0);
+  });
+
   it("keeps the try-again line for a meeting that failed for another reason", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubRoutes({
@@ -296,11 +353,10 @@ describe("a contact the member may only read", () => {
       englishCopy["compose.readOnly.contact"],
     );
     expect(notice.closest('[role="status"]')).toBe(null);
-    expect(
-      await screen.findByRole("button", {
-        name: /Ask Mira Voss for edit access/,
-      }),
-    ).toBeTruthy();
+    const ask = await screen.findByRole("button", {
+      name: /Ask Mira Voss for edit access/,
+    });
+    expect(ask.classList.contains("btn-ghost")).toBe(true);
     const send = screen.getByRole("button", { name: /^send/i });
     expect(send.hasAttribute("disabled")).toBe(true);
     await user.click(screen.getByRole("combobox", { name: WHY_ASK }));

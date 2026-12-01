@@ -90,7 +90,9 @@ export function useMeeting(
   return {
     access,
     canRecord,
-    on: on && canRecord,
+    // A failed re-read of the row is no answer, so a pick made while the row
+    // allowed it stands. The row's explicit "no" or the server's 403 ends it.
+    on: on && subject !== null && !access.readOnly,
     setOn,
     failed,
     refusal,

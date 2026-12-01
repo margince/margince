@@ -123,6 +123,8 @@ func TestAddADeadlineAddsOneSentenceWithOneDateAndNothingElse(t *testing.T) {
 		{"a weekday beside the date", in, body + " Please answer by 2026-12-04, which is a Friday.", false},
 		{"a date that is no date", in, body + " Please answer by 99/99.", false},
 		{"a month and day", in, body + " Please answer by May 3.", true},
+		{"a month word beside the day", in, body + " Please answer by December 4.", true},
+		{"a name the words do not hold", in, body + " Could you reply to Mallory by 2026-12-04?", false},
 		{"an ISO date", in, body + " Please answer by 2026-12-04.", true},
 		{"nothing but the source", in, body, true},
 	})

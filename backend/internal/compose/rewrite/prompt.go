@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -190,12 +191,29 @@ func Check(in Input, reply Reply) error {
 			return fmt.Errorf("the %s changed: %w", section.name, err)
 		}
 	}
+	if err := checkLinksAsWritten(in, reply); err != nil {
+		return err
+	}
 	if !in.Detected {
 		return nil
 	}
 	if got := textlang.DetectFirst(reply.Body, reply.Subject); got != textlang.Unknown && got != in.Language {
 		return fmt.Errorf("the text is written in %s; keep it in %s",
 			promptlang.LanguageName(string(in.Language)), promptlang.LanguageName(string(in.Language)))
+	}
+	return nil
+}
+
+// checkLinksAsWritten compares links on the text as typed and as answered.
+// Composing may change a link's bytes, and a server may read the two spellings
+// as two paths, so the composed comparison above is not enough.
+func checkLinksAsWritten(in Input, reply Reply) error {
+	for _, section := range [][2]string{{in.Subject, reply.Subject}, {in.Body, reply.Body}} {
+		for _, link := range specifics.LinkPattern.FindAllString(section[0], -1) {
+			if link = strings.TrimRight(link, ".,;:"); !strings.Contains(section[1], link) {
+				return fmt.Errorf("the link %s changed; keep every link exactly as written", link)
+			}
+		}
 	}
 	return nil
 }

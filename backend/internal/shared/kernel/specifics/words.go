@@ -5,10 +5,10 @@ package specifics
 
 // The facts a sentence states in words instead of figures. They are a
 // spelled-out count, a relative day, a time of day and a vague amount, in this
-// product's three languages. Every word list is written without diacritics, and the text is
-// folded the same way before it is read, so unaccented Vietnamese matches too.
-// Vietnamese written with its marks reads its numbers with their marks, so the
-// text must come composed (NFC).
+// product's three languages. The general word lists are written without
+// diacritics and read folded text, so unaccented Vietnamese matches too. The
+// Vietnamese number list vietnameseMarked is written with its marks. It reads
+// a text that has marks as written, so the text must come composed (NFC).
 
 import (
 	"fmt"
@@ -240,33 +240,39 @@ type run struct {
 
 func (r *run) empty() bool { return r.atoms == 0 }
 
-// take adds one atom, or reports false when the atom starts a new number.
-func (r *run) take(at atom) bool {
+// joins reports whether the atom goes on the number read so far. Teens and
+// tens only follow a full hundred, so "ten and twenty" stays two counts.
+func (r *run) joins(at atom) bool {
 	switch at.kind {
 	case atomConnector:
 		return !r.empty()
 	case atomUnit:
-		if r.pending != 0 {
-			return false
-		}
-		r.pending = at.value
+		return r.pending == 0
 	case atomTeen:
-		if r.pending != 0 || r.current%100 != 0 {
-			return false
-		}
-		r.current += at.value
+		return r.pending == 0 && r.current%100 == 0
 	case atomTens:
-		if r.pending != 0 && !r.unitFirst {
-			return false
-		}
+		return r.current%100 == 0 && (r.pending == 0 || r.unitFirst)
+	case atomTen:
+		return r.current%100 == 0
+	}
+	return true
+}
+
+// take adds one atom, or reports false when the atom starts a new number.
+func (r *run) take(at atom) bool {
+	if !r.joins(at) {
+		return false
+	}
+	switch at.kind {
+	case atomConnector:
+		return true
+	case atomUnit:
+		r.pending = at.value
+	case atomTeen, atomTens:
 		r.current += at.value
 	case atomTen:
-		if r.pending != 0 {
-			r.current += r.pending * 10
-			r.pending = 0
-		} else {
-			r.current += 10
-		}
+		r.current += max(r.pending, 1) * 10
+		r.pending = 0
 	case atomHundred:
 		r.current += max(r.pending, 1) * 100
 		r.pending = 0

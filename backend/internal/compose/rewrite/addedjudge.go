@@ -25,7 +25,7 @@ func judgeAdded(in Input, source string, answer []string, removed []int) error {
 		var problem string
 		switch {
 		case in.Verb == VerbDeadline:
-			problem = deadlineLineProblem(answer[at], in.Language)
+			problem = deadlineLineProblem(answer[at], in.Language, source)
 		case at == 0:
 			problem = addedLineProblem(answer[at], in.Language, source, 2)
 		default:
@@ -63,8 +63,8 @@ func addedLineProblem(line string, lang textlang.Lang, source string, minWords i
 }
 
 // deadlineLineProblem says what is wrong with the one sentence Add a deadline
-// writes: it holds one date and no other fact.
-func deadlineLineProblem(line string, lang textlang.Lang) string {
+// writes. It holds one date, no other fact and no name the words do not hold.
+func deadlineLineProblem(line string, lang textlang.Lang, source string) string {
 	if !finished(line) {
 		return "is not one finished sentence"
 	}
@@ -74,6 +74,10 @@ func deadlineLineProblem(line string, lang textlang.Lang) string {
 	facts := specifics.Stated(line, lang)
 	if len(facts) != 1 || !slices.ContainsFunc(facts[0].Keys, onlyDay.MatchString) {
 		return fmt.Sprintf("states %d facts; name exactly one date and nothing else", len(facts))
+	}
+	// The date's own month word, as in "by December 4", is no name.
+	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) {
+		return "names someone the words do not name"
 	}
 	return ""
 }
