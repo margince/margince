@@ -132,6 +132,10 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		if err != nil {
 			return err
 		}
+		// A retry that waited on the pipeline lock reads the archive it waited for.
+		if archived, err := auth.ArchivedAlready(ctx, tx, "stage", id.UUID); err != nil || archived {
+			return err
+		}
 		if _, err := storekit.LockRow(ctx, tx, "stage", id.UUID, storekit.LiveOnly); err != nil {
 			return err
 		}

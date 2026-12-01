@@ -66,8 +66,14 @@ func TestAListsSettingsChangeOnlyWhereTheyCanHold(t *testing.T) {
 		t.Errorf("handed over: steward %v, health %q; want %s and ownerless", handed.StewardID, handed.Health, colleague.ID)
 	}
 
-	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, nil)
-	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, nil)
+	var first, repeat struct {
+		ArchivedAt *string `json:"archived_at"`
+	}
+	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, &first)
+	mustCall(t, e, "DELETE", "/v1/lists/"+list.ID, nil, http.StatusOK, &repeat)
+	if first.ArchivedAt == nil || repeat.ArchivedAt == nil || *first.ArchivedAt != *repeat.ArchivedAt {
+		t.Errorf("a second archive answered archived_at %v, want the first archive's %v", repeat.ArchivedAt, first.ArchivedAt)
+	}
 	mustCall(t, e, "PATCH", "/v1/lists/"+list.ID, AnyMap{"version": handed.Version + 1, "name": "Too late"}, http.StatusConflict, nil)
 }
 

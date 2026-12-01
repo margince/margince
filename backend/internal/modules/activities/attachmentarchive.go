@@ -26,27 +26,24 @@ import (
 // archive verbs). The object bytes are retained: authoritative
 // byte-erasure is the Art. 17 path, matching how every archived record's data
 // persists until erasure. Authority inherits from the parent (Update + row
-// scope). Archived/invisible reads as ErrNotFound.
+// scope). A file the caller cannot see is ErrNotFound; a second archive of a
+// visible archived file is a no-op.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		entityType, err := resolveAttachmentParentOrArchived(ctx, tx, id, principal.ActionUpdate)
 		if err != nil {
 			return err
 		}
-		if archived, err := auth.ArchivedAlready(ctx, tx, "attachment", id); err != nil || archived {
+		// Taken by name before the archived check, the same lock the metadata
+		// edit beside this one takes (documents.go). Two archives of one file
+		// then serialise: the second waits for the first to commit and reads it
+		// as archived, so it writes, audits and emits nothing. Two envelopes
+		// would carry different event ids, so consumer dedupe would not
+		// collapse them.
+		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {
 			return err
 		}
-		// Taken by name, and the liveness re-checked UNDER it, the same prelude
-		// the metadata edit beside this one takes (documents.go).
-		//
-		// The check above holds no lock, so two archives of one file both pass
-		// it. Serialised here, the second blocks until the first commits and
-		// then re-evaluates `archived_at is NULL` against the row as it now
-		// stands: no live row, ErrNotFound, nothing written. Without it both
-		// would write, audit and EMIT, so one file leaving the listings once
-		// would announce itself twice, and the two envelopes carry different
-		// event ids, so consumer dedupe does not collapse them.
-		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly); err != nil {
+		if archived, err := auth.ArchivedAlready(ctx, tx, "attachment", id); err != nil || archived {
 			return err
 		}
 		// Read before the archive, because the event states what the file was.

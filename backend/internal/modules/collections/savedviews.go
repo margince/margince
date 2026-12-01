@@ -397,12 +397,14 @@ func ownedSavedView(ctx context.Context, tx pgx.Tx, id ids.SavedViewID, owner id
 	return out, err
 }
 
+// archiveSavedViewTx archives one of owner's views. The owner match is the
+// row's whole scope, and the row lock makes a retry read the first archive.
 func archiveSavedViewTx(ctx context.Context, tx pgx.Tx, id ids.SavedViewID, owner ids.UserID) (savedViewRow, error) {
-	current, err := ownedSavedView(ctx, tx, id, owner)
-	if err != nil {
-		return current, err
+	current, err := scanSavedView(tx.QueryRow(ctx, selectSavedView+"id = $1 AND owner_id = $2 FOR UPDATE", id, owner))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return current, apperrors.ErrNotFound
 	}
-	if archived, err := auth.ArchivedAlready(ctx, tx, "saved_view", id.UUID); err != nil || archived {
+	if err != nil || current.ArchivedAt != nil {
 		return current, err
 	}
 	row := tx.QueryRow(ctx,

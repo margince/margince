@@ -164,7 +164,7 @@ func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
 
 // TestOneColleagueHoldsARoleOncePerCompany holds live uniqueness and the end of
 // a responsibility: the same staffing twice is a conflict, an ended one leaves
-// the list, and ending it again is a conflict rather than a second timestamp.
+// the list, and ending it again is a no-op that keeps the first end.
 // Each staffing, handover and end commits its row, audit and event together.
 func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	e := setupRoleEnv(t)
@@ -274,8 +274,8 @@ func TestSeeingAnAccountIsNotLeaveToStaffIt(t *testing.T) {
 }
 
 // TestAnArchivedAccountTakesNoNewResponsibility holds the live half of the
-// write probe: archived is frozen, and the refusal is not-found because the
-// live read paths have already stopped serving the record.
+// write probe: archived is frozen, and a caller who can see the account is
+// refused with ErrArchived. One who cannot see it still gets not-found.
 func TestAnArchivedAccountTakesNoNewResponsibility(t *testing.T) {
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)

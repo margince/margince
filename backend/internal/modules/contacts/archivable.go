@@ -18,13 +18,14 @@ import (
 // lockThenEnsureArchivable locks the record before it reads who may archive
 // it. So an owner change that commits meanwhile is read rather than raced, and
 // the archive runs on the authority the row holds when written. It answers
-// true for a record archived already, which a second archive leaves alone.
+// true for a record archived already, which a second archive leaves alone; a
+// retry that waited on the lock reads the first archive's commit.
 func lockThenEnsureArchivable(ctx context.Context, tx pgx.Tx, table string, rule auth.ArchiveRule, id ids.UUID) (bool, error) {
-	if archived, err := auth.ArchivedAlready(ctx, tx, table, id); err != nil || archived {
-		return archived, err
-	}
 	if err := lockArchivedRow(ctx, tx, table, id); err != nil {
 		return false, err
+	}
+	if archived, err := auth.ArchivedAlready(ctx, tx, table, id); err != nil || archived {
+		return archived, err
 	}
 	if err := auth.EnsureWritable(ctx, tx, table, id); err != nil {
 		return false, err
@@ -62,9 +63,9 @@ func lockArchivedRow(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) 
 	var err error
 	switch table {
 	case contactEntity:
-		_, err = storekit.LockRow(ctx, tx, contactEntity, id, storekit.LiveOnly)
+		_, err = storekit.LockRow(ctx, tx, contactEntity, id, storekit.IncludeArchived)
 	case companyEntity:
-		_, err = storekit.LockRow(ctx, tx, companyEntity, id, storekit.LiveOnly)
+		_, err = storekit.LockRow(ctx, tx, companyEntity, id, storekit.IncludeArchived)
 	default:
 		err = fmt.Errorf("contacts: no archive lock for table %q", table)
 	}

@@ -33,11 +33,13 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if err != nil {
 		return relationshipRow{}, err
 	}
-	if err := requireRelationshipArchive(ctx, tx, current); err != nil {
-		return relationshipRow{}, err
-	}
+	// Before the anchor's live gate: an edge archived with its contact or
+	// company answers a repeat archive as a no-op, not as a refusal.
 	if archived, err := auth.ArchivedAlready(ctx, tx, "relationship", id); err != nil || archived {
 		return current, err
+	}
+	if err := requireRelationshipArchive(ctx, tx, current); err != nil {
+		return relationshipRow{}, err
 	}
 	p := storekit.NewPatch()
 	p.Set("archived_at", nil, time.Now().UTC())

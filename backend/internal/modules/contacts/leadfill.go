@@ -21,10 +21,10 @@ func emptyFieldPatch(current crmcontracts.Lead, in CapturedLeadFields) UpdateLea
 	if name := textbounds.Fit("public.lead.full_name", strings.TrimSpace(in.FullName)); name != "" && blank(current.FullName) {
 		patch.FullName = &name
 	}
-	if company := textbounds.Fit("public.lead.company_name", in.CompanyName); company != "" && blank(current.CompanyName) {
+	if company := textbounds.Fit("public.lead.company_name", strings.TrimSpace(in.CompanyName)); company != "" && blank(current.CompanyName) {
 		patch.CompanyName = &company
 	}
-	if title := textbounds.Fit("public.lead.title", in.Title); title != "" && blank(current.Title) {
+	if title := textbounds.Fit("public.lead.title", strings.TrimSpace(in.Title)); title != "" && blank(current.Title) {
 		patch.Title = &title
 	}
 	return patch

@@ -268,6 +268,15 @@ func (s *Store) ArchiveStageExitCriterion(
 		if _, err := lockCriteriaList(ctx, tx, stageID); err != nil {
 			return err
 		}
+		// The stage is asked first, archived or not, so a criterion reached
+		// through another stage stays ErrNotFound on a repeat too.
+		known, err := readCriterion(ctx, tx, id, storekit.IncludeArchived)
+		if err != nil {
+			return err
+		}
+		if known.StageId != openapiUUID(stageID.UUID) {
+			return apperrors.ErrNotFound
+		}
 		if archived, err := auth.ArchivedAlready(ctx, tx, criterionEntity, id.UUID); err != nil || archived {
 			return err
 		}

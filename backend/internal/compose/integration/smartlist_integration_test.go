@@ -321,8 +321,8 @@ func TestSavedView_filterIsValidatedWhenWrittenNotWhenExported(t *testing.T) {
 	}
 }
 
-// An archived view refuses a query replacement as archived. It does so before
-// the filter is judged, because a view that takes no edit has no filter.
+// An archived view refuses a query replacement as archived. An archived view
+// takes no edit, so its filter is not judged either.
 func TestSavedView_anArchivedViewIsRefusedBeforeItsFilterIsJudged(t *testing.T) {
 	e := Setup(t)
 	store := collections.NewStore(e.DB())

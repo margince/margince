@@ -207,6 +207,10 @@ func (s *Store) ArchiveLegalEntity(ctx context.Context, id ids.LegalEntityID, if
 	}
 	var out LegalEntity
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// Locked first, so a retry that waited here reads the archive it waited for.
+		if _, err := storekit.LockRow(ctx, tx, legalEntityTable, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		if archived, err := auth.ArchivedAlready(ctx, tx, legalEntityTable, id.UUID); err != nil || archived {
 			if err == nil {
 				out, err = readLegalEntity(ctx, tx, id)

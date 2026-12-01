@@ -276,6 +276,15 @@ func (s *Store) replacementSecret(ctx context.Context, id ids.UUID, pasted *stri
 		return nil, nil //nolint:nilnil // no secret pasted means no replacement, which is no failure
 	}
 	current, err := s.GetForm(ctx, id)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		// The read sees live forms only; the update answers an archived one.
+		return nil, s.db.Tx(ctx, func(tx pgx.Tx) error {
+			if err := auth.RefuseArchived(ctx, tx, "web_form", id); err != nil {
+				return err
+			}
+			return apperrors.ErrNotFound
+		})
+	}
 	if err != nil {
 		return nil, err
 	}

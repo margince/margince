@@ -9,7 +9,7 @@ import (
 )
 
 // setContractFields assigns every field the request named, which is a list
-// rather than a decision: the clearing above is what reads the nulls.
+// rather than a decision: the clearing in contractPatch is what reads the nulls.
 func setContractFields(patch *storekit.Patch, existing crmcontracts.Contract, in crmcontracts.UpdateContractRequest) {
 	if in.DealId != nil {
 		patch.Set("deal_id", existing.DealId, *in.DealId)

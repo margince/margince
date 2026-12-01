@@ -46,6 +46,11 @@ func (s *Store) ArchiveOfferAt(ctx context.Context, id ids.OfferID, ifVersion *i
 	}
 	var out crmcontracts.Offer
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		// The deal lock every offer write takes first, so a retry that waited
+		// here reads the archive it waited for.
+		if err := lockOfferDeal(ctx, tx, id); err != nil {
+			return err
+		}
 		if _, err := writableOffer(ctx, tx, id, storekit.IncludeArchived); err != nil {
 			return err
 		}

@@ -322,6 +322,10 @@ func (s *Store) ArchiveCorpus(ctx context.Context, id ids.UUID) error {
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		// Locked first, so a retry that waited here reads the archive it waited for.
+		if _, err := storekit.LockRow(ctx, tx, "knowledge_corpus", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		current, err := readCorpus(ctx, tx, id, storekit.IncludeArchived)
 		if err != nil {
 			return err

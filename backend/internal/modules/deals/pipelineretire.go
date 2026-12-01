@@ -39,7 +39,8 @@ import (
 // pipeline is still the installation's default.
 const codeDefaultPipelineNotArchivable = "default_pipeline_not_archivable"
 
-// ArchivePipeline retires a pipeline.
+// ArchivePipeline retires a pipeline. Retiring an archived pipeline again is a
+// no-op that answers success.
 //
 // The refusal is the interesting part: the DEFAULT cannot be retired while it is
 // the default. An installation with no default has no answer for "where does a
@@ -56,6 +57,10 @@ func (s *Store) ArchivePipeline(ctx context.Context, id ids.PipelineID, ifVersio
 		return err
 	}
 	return s.Tx(ctx, func(tx pgx.Tx) error {
+		// Locked first, so a retry that waited here reads the archive it waited for.
+		if _, err := storekit.LockRow(ctx, tx, "pipeline", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		if archived, err := auth.ArchivedAlready(ctx, tx, "pipeline", id.UUID); err != nil || archived {
 			return err
 		}

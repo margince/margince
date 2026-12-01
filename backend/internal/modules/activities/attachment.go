@@ -119,7 +119,8 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 
 // resolveAttachmentParent finds a live attachment's parent and requires the
 // caller hold `action` on the parent's object type and authority over its row.
-// GetAttachmentMeta and ArchiveAttachment both need this. A row-scope miss is
+// GetAttachmentMeta needs this; ArchiveAttachment asks the archived-inclusive
+// resolveAttachmentParentOrArchived. A row-scope miss is
 // ErrNotFound, and so is an object denial to a caller who cannot read the
 // parent. One who can is refused a change with ErrPermissionDenied. A missing
 // or archived row is ErrNotFound too, having no live parent to resolve.

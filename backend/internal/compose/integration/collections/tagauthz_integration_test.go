@@ -90,9 +90,8 @@ func TestATagWriteOnAForeignOwnedRecordIsRefused(t *testing.T) {
 // a mutation that swapped it for plain EnsureWritable (no archived_at filter)
 // passed every other test in this file, because every foreign-owned fixture
 // above is refused before liveness is ever asked. An archived record is nobody
-// to tag, own or not: the record is frozen, and every taggable type reads
-// workspace-wide (tableclass.go) so this is the only shape of not-found a tag
-// write can still produce.
+// to tag, own or not: the record is frozen, and a caller who can see it is
+// refused with ErrArchived.
 func TestATagWriteOnAnArchivedRecordIsRefused(t *testing.T) {
 	e := integration.Setup(t)
 	tags := collectionsmod.NewStore(e.DB())

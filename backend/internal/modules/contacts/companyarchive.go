@@ -69,13 +69,10 @@ func (s *Store) ArchiveCompany(
 		if err != nil {
 			return err
 		}
-		if archived, err := auth.ArchivedAlready(ctx, tx, companyEntity, id.UUID); err != nil || archived {
+		if archived, err := lockThenEnsureArchivable(ctx, tx, companyEntity, auth.CompanyArchive, id.UUID); err != nil || archived {
 			if err == nil {
 				out, err = readCompany(ctx, tx, id, storekit.IncludeArchived, active)
 			}
-			return err
-		}
-		if _, err := lockThenEnsureArchivable(ctx, tx, companyEntity, auth.CompanyArchive, id.UUID); err != nil {
 			return err
 		}
 		// The precondition, under the row lock the write takes: a caller that

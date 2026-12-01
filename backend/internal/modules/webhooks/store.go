@@ -402,6 +402,9 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Subscription, st
 	}
 	var out Subscription
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.RefuseArchived(ctx, tx, "webhook_subscription", id); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx,
 			"UPDATE webhook_subscription SET signing_secret_ref = $2 WHERE id = $1 AND archived_at IS NULL",
 			id, sealed)
@@ -427,7 +430,8 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Subscription, st
 }
 
 // ArchiveSubscription soft-archives a subscription (delivery stops at
-// archive); an already-archived or absent row reads as ErrNotFound.
+// archive). An absent row is ErrNotFound; a second archive returns the
+// archived row and writes nothing.
 func (s *Store) ArchiveSubscription(ctx context.Context, id ids.UUID) (Subscription, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionDelete); err != nil {
 		return Subscription{}, err

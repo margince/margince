@@ -323,6 +323,9 @@ func (s *Store) SetExpiry(ctx context.Context, id ids.DealRoomID, expiresAt *tim
 	}
 	var out crmcontracts.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if err := refuseArchivedRoom(ctx, tx, id); err != nil {
+			return err
+		}
 		// Locked before the read: the empty-patch answer and a write without an
 		// If-Match both decide from the row as it stands when this lands.
 		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.LiveOnly); err != nil {

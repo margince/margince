@@ -246,6 +246,10 @@ func (s *Store) ArchiveProductAt(ctx context.Context, id ids.ProductID, ifVersio
 	}
 	var out crmcontracts.Product
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		// Locked first, so a retry that waited here reads the archive it waited for.
+		if _, err := storekit.LockRow(ctx, tx, "product", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		if archived, err := auth.ArchivedAlready(ctx, tx, "product", id.UUID); err != nil || archived {
 			if err == nil {
 				out, err = readProduct(ctx, tx, id, storekit.IncludeArchived)

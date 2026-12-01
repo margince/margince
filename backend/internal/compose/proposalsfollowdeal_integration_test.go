@@ -637,7 +637,7 @@ func TestAStoreWithoutTheHandOverRefusesToMoveTheOwner(t *testing.T) {
 	}
 }
 
-// An archived deal is frozen: reassigning it is refused as absent, and its
+// An archived deal is frozen: reassigning it is refused as archived, and its
 // waiting card stays where it was.
 func TestAnArchivedDealIsNotHandedOver(t *testing.T) {
 	e := setupReconcile(t)

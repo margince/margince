@@ -193,7 +193,9 @@ func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *i
 			return err
 		}
 		if archived, err := auth.ArchivedAlready(ctx, tx, roomObject, id.UUID); err != nil || archived {
-			out = current
+			if err == nil {
+				out, err = readRoom(ctx, tx, id)
+			}
 			return err
 		}
 		if err := archiveRoomTx(ctx, tx, current, ifVersion); err != nil {

@@ -243,12 +243,12 @@ func (s *Store) ApplyTag(ctx context.Context, tagID ids.TagID, entityType string
 	// steers who sees it in a filter and what an automation does with it, so
 	// writing one onto a record a caller may only READ would let them change
 	// a record they cannot edit. This is the OBJECT grant only; the ROW gate
-	// is applyTagTx's EnsureWritableLive, which still answers not-found for a
-	// record that does not exist or is archived, exactly as EnsureLinkTarget
-	// did — no owner predicate narrows a seated actor's read of a taggable
-	// table (tableclass.go), but capture privacy and the buyer bound still
-	// can, and both of those still answer not-found rather than a refusal
-	// that would confirm the row.
+	// is applyTagTx's EnsureWritableLive. It answers not-found for a record
+	// that does not exist or that the caller cannot see, and ErrArchived for
+	// an archived record the caller can see. No owner predicate narrows a
+	// seated actor's read of a taggable table (tableclass.go), but capture
+	// privacy and the buyer bound still can, and both answer not-found rather
+	// than a refusal that would confirm the row.
 	if err := auth.Require(ctx, entityType, principal.ActionUpdate); err != nil {
 		return taggableRow{}, err
 	}
@@ -308,10 +308,9 @@ func applyTagWithRemovalPolicyTx(ctx context.Context, tx pgx.Tx, tagID ids.TagID
 		}
 		// Tagging a record CHANGES it: a caller whose only authority over the
 		// row is READ must not be able to re-file it. EnsureWritableLive keeps
-		// the existence-hiding EnsureLinkTarget gave — it runs the same
-		// live-visibility probe first and only narrows with the write arm —
-		// so a record that does not exist or is archived still answers
-		// not-found rather than confirming it exists by refusing differently.
+		// the existence-hiding EnsureLinkTarget gave: a record that does not
+		// exist or that the caller cannot see answers not-found, and an
+		// archived record the caller can see answers ErrArchived.
 		if err := holdTagTarget(ctx, tx, entityType, entityID); err != nil {
 			return err
 		}
