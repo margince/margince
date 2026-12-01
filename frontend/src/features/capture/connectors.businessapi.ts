@@ -12,6 +12,7 @@ export type BusinessAccount = Pick<
   components["schemas"]["ZaloOAConnection"],
   | "id"
   | "status"
+  | "captureEnabled"
   | "readerTeamId"
   | "mailVisibility"
   | "webhookUrl"

@@ -31,6 +31,12 @@
   align-items: center;
   margin-bottom: var(--space-2);
 }
+/* `Select`'s face is `width: 100%`, which would put the deal picker on a row
+   of its own; it takes its deal's name instead and shares the row. */
+.cp-board-tools .select-control {
+  inline-size: auto;
+  max-inline-size: 100%;
+}
 
 /* What the last reading did. A line, not a toast: the reader may be looking at
  * the board rather than the button when it answers, and a message that has

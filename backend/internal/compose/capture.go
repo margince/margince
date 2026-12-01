@@ -328,6 +328,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// contract — one adapter serving two seams, so the two ensures cannot
 		// drift onto different dedupe implementations.
 		WithChannelEnsurer(ensurer).
+		WithBusinessChatWork(activities.NewStore(InstallationDB(pool))).
 		// The project attribution ladder's subject-key rung, answered by the
 		// module that owns the project table — composed here for the same
 		// reason the counterparty resolver is: capture must not import a

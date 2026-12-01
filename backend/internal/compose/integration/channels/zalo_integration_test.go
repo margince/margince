@@ -96,19 +96,24 @@ func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	return oa
 }
 
-func (oa zaloOA) sign(body []byte) string {
-	sum := sha256.Sum256([]byte(zaloAppID + string(body) + zaloTimestamp + oa.secret))
+func (oa zaloOA) sign(body []byte, timestamp string) string {
+	sum := sha256.Sum256([]byte(zaloAppID + string(body) + timestamp + oa.secret))
 	return "mac=" + hex.EncodeToString(sum[:])
 }
 
 func (c *telegramEnv) deliverZalo(t *testing.T, oa zaloOA, body string) int {
+	t.Helper()
+	return c.deliverZaloAt(t, oa, body, zaloTimestamp)
+}
+
+func (c *telegramEnv) deliverZaloAt(t *testing.T, oa zaloOA, body, timestamp string) int {
 	t.Helper()
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, c.TS.URL+"/v1/channel-events/zalo-oa", bytes.NewReader([]byte(body)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-ZEvent-Signature", oa.sign([]byte(body)))
+	req.Header.Set("X-ZEvent-Signature", oa.sign([]byte(body), timestamp))
 	resp, err := c.Client.Do(req) //nolint:bodyclose // closed by apptest.CloseBody below; bodyclose only recognises a Close in the same package
 	if err != nil {
 		t.Fatalf("delivering to the webhook: %v", err)
@@ -183,10 +188,12 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 		t.Fatalf("customer message → %d", status)
 	}
 	awaitZalo(t, sub)
+	c.assertNativeReplyWork(t, false)
 	if status := c.deliverZalo(t, oa, zaloOutbound(oa.oaID, "msg-out-1", "Yes, shipping Monday.")); status != http.StatusOK {
 		t.Fatalf("OA Admin reply → %d", status)
 	}
 	awaitZalo(t, sub)
+	c.assertNativeReplyWork(t, true)
 
 	in, ok1 := c.zaloFiled(t, "msg-in-1")
 	out, ok2 := c.zaloFiled(t, "msg-out-1")

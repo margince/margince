@@ -20,8 +20,8 @@ import {
   outcomeErrors,
   storyErrors,
 } from "./lib/story-outcome.mjs";
-import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import { entryModule, startupModules } from "./lib/uat-entry.mjs";
+import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import {
   baseRefFor,
   changesSince,
@@ -790,6 +790,53 @@ describe("shardsVerdict", () => {
         "shard 3/3 rendered no story",
       ]),
     );
+  });
+
+  it("fails a manifest whose shard is outside the set", () => {
+    const extra = manifestOf(4, 3, { stories: [] });
+    expect(shardsVerdict([...complete(), extra]).problems).toEqual([
+      "shard 4/3 is outside the shard set",
+    ]);
+  });
+
+  it("names a story record with no id instead of throwing", () => {
+    const [first, second, third] = complete();
+    const broken = { ...third, stories: [null, ...third.stories] };
+    expect(shardsVerdict([first, second, broken]).problems).toContain(
+      "shard 3/3 left a story record with no id",
+    );
+  });
+
+  it("fails a shard count that is no whole number", () => {
+    const lone = manifestOf(1, 1);
+    const fractional = { ...lone, shard: { index: 1, count: 1.5 } };
+    expect(shardsVerdict([fractional]).problems).toEqual([
+      "the shard count 1.5 is not a whole number of shards",
+    ]);
+  });
+
+  it("names a story record with an empty id", () => {
+    const [first, second, third] = complete();
+    const blank = {
+      ...third,
+      stories: [{ id: "", pass: true }, ...third.stories],
+    };
+    expect(shardsVerdict([first, second, blank]).problems).toContain(
+      "shard 3/3 left a story record with no id",
+    );
+  });
+
+  it("reads only a pass of true as passing", () => {
+    const [first, second, third] = complete();
+    const quoted = { ...third.stories[0], pass: "false" };
+    const failing = {
+      ...third,
+      pass: "false",
+      stories: [quoted, ...third.stories.slice(1)],
+    };
+    const verdict = shardsVerdict([first, second, failing]);
+    expect(verdict.failed).toEqual([quoted]);
+    expect(verdict.problems).toEqual(["shard 3/3 failed its own verdict"]);
   });
 });
 

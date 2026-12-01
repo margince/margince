@@ -99,7 +99,7 @@ func newActivitiesHandlers(pool *pgxpool.Pool) activitiesHandlers {
 		WithTaskRecommendation(taskRecommendationReader(pool)).
 		WithInquiryAssignment(newInquiryAssignment(InstallationDB(pool))).
 		WithLeadQualifyTasks(newLeadWorkTasks(InstallationDB(pool), slog.Default())).
-		WithTeamRequestNotice(teamRequestNotice{}).WithTaskTaken(tasktaken.Hook(installedRbacObjects())).
+		WithTeamRequestNotice(teamRequestNotice{}).WithTaskTaken(tasktaken.Hook(installedRbacObjects())).WithTaskWork(tasktaken.WorkHook()).
 		WithFieldCatalog(customfields.NewService(pool, nil)).
 		WithRecordZone(installationZoneTx).
 		WithSettings(StoredConfig(pool)).

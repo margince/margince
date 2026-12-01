@@ -30,7 +30,9 @@ type ActivityFields struct {
 	// named as kinds, and the send path recovered the transport by reading a
 	// kind back as a provider name — which stops being possible the moment a
 	// provider that is not also a kind exists.
-	ChannelProvider string
+	ChannelProvider          string
+	businessChatLink         ids.UUID
+	businessChatCustomerKeys []string
 
 	Subject    string
 	Body       string

@@ -314,14 +314,17 @@ func (r *uuidRows) Next() bool {
 }
 
 func (r *uuidRows) Scan(dest ...any) error {
-	if len(dest) != 1 {
-		return fmt.Errorf("uuidRows: the statement selects one id, got %d destinations", len(dest))
+	if len(dest) != 1 && len(dest) != 3 {
+		return fmt.Errorf("uuidRows: the statement selects one id, or an id with two flags, got %d destinations", len(dest))
 	}
 	id, ok := dest[0].(*ids.UUID)
 	if !ok {
 		return fmt.Errorf("uuidRows: destination %T is not a row id", dest[0])
 	}
 	*id = r.current
+	if len(dest) == 3 {
+		*dest[1].(*bool), *dest[2].(*bool) = true, false
+	}
 	return nil
 }
 

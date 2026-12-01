@@ -1215,6 +1215,10 @@ func (stubs) ReplaceChannelToken(w nethttp.ResponseWriter, r *nethttp.Request, i
 	httperr.NotImplemented(w, r, "ReplaceChannelToken")
 }
 
+func (stubs) UpdateBusinessChatCapture(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UpdateBusinessChatCapture")
+}
+
 func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
 }
@@ -1423,7 +1427,7 @@ func (stubs) ListCompanyContracts(w nethttp.ResponseWriter, r *nethttp.Request, 
 	httperr.NotImplemented(w, r, "ListCompanyContracts")
 }
 
-func (stubs) GetCompanyCoverage(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+func (stubs) GetCompanyCoverage(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.GetCompanyCoverageParams) {
 	httperr.NotImplemented(w, r, "GetCompanyCoverage")
 }
 

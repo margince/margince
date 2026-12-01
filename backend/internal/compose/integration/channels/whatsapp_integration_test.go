@@ -196,10 +196,12 @@ func TestAWhatsAppCustomerMessageAndTheBusinessAppEchoFileInOneThreadOnOneContac
 		t.Fatalf("customer message → %d", status)
 	}
 	awaitWA(t, sub)
+	c.assertNativeReplyWork(t, false)
 	if status := c.deliverWA(t, n, waEcho(n.phoneID, "wamid.OUT1", "Yes, shipping Monday.")); status != http.StatusOK {
 		t.Fatalf("echo → %d", status)
 	}
 	awaitWA(t, sub)
+	c.assertNativeReplyWork(t, true)
 
 	in, ok1 := c.waFiled(t, "wamid.IN1")
 	out, ok2 := c.waFiled(t, "wamid.OUT1")

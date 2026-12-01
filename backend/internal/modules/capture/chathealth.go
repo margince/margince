@@ -19,18 +19,19 @@ import (
 
 // ChatHealth separates receipt from filing so accepted events are not mistaken for delivered History.
 type ChatHealth struct {
+	CaptureEnabled  bool
 	LastReceivedAt  *time.Time
 	LastProcessedAt *time.Time
 	LastErrorClass  *string
 }
 
-var chatHealthColumns = `,
+var chatHealthColumns = `, capture_enabled,
  (SELECT last_delivery_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_success_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  coalesce((SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  CASE WHEN EXISTS (
  SELECT 1 FROM river_job j JOIN raw_capture r ON r.id=(j.args->>'raw_capture_id')::uuid
- WHERE j.state='discarded'
+ WHERE j.state='discarded' AND r.chat_capture_epoch IS NOT DISTINCT FROM channel_connection.capture_resumed_at
  AND j.kind=CASE WHEN channel_connection.provider='telegram_business' THEN 'telegram_ingest' ELSE channel_connection.provider || '_ingest' END
  AND j.args->>'connection_id'=coalesce(channel_connection.parent_connection_id, channel_connection.id)::text
  AND (channel_connection.provider<>'telegram_business' OR j.args->>'business_link_id'=channel_connection.id::text)

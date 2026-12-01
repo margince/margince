@@ -74,7 +74,10 @@ func (m Media) decode(payload []byte) (chatedge.Decoded, error) {
 	if err != nil {
 		return chatedge.Decoded{}, fmt.Errorf("mapping the change: %w", err)
 	}
-	return chatedge.Decoded{Outcome: chatedge.Change, Change: change, Binding: binding}, nil
+	return chatedge.Decoded{
+		Outcome: chatedge.Change, Change: change, Binding: binding,
+		OriginalSourceID: whatsapp.RawSourceID(msg.PhoneNumberID, string(msg.Direction)+":"+msg.OriginalID),
+	}, nil
 }
 
 // refs names the file a media message carries. A message whose payload gives

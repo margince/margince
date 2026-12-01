@@ -20,6 +20,7 @@ func TestTheSQLAndGoReadersNameOneSeatForEveryStamp(t *testing.T) {
 	for _, stamp := range []string{
 		"human:" + seat, "connector:gmail:" + seat, "connector:imap:work:" + seat,
 		"human: " + seat + " ", "connector:gmail:\t" + seat,
+		"human:\u00a0" + seat, "connector:gmail:" + seat + "\u202f", "human:\u2007" + seat + "\u3000", "human:\u0085" + seat,
 		"system", "connector:gmail", "human:", "human:not-a-seat", "human:x:" + seat, "", seat,
 	} {
 		var fromSQL *string

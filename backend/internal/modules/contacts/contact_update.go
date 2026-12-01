@@ -123,7 +123,10 @@ func (s *Store) writeContactInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, active []fieldcatalog.Column,
 ) (recordEdit[crmcontracts.Contact], error) {
 	var out recordEdit[crmcontracts.Contact]
-	if err := auth.EnsureChangeable(ctx, tx, "contact", id.UUID); err != nil {
+	// The replace-sets ask the write check again, so they take the same answer
+	// on whether an open task counts.
+	editCtx := auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear)
+	if err := auth.EnsureChangeable(editCtx, tx, "contact", id.UUID); err != nil {
 		return out, err
 	}
 	in, err := linkedInURLFolded(in)
@@ -165,7 +168,7 @@ func (s *Store) writeContactInTx(
 	if err := lockEditedContactLanes(ctx, tx, id, current, in); err != nil {
 		return out, err
 	}
-	setsChanged, err := applyContactReplaceSets(ctx, tx, id, current, in, active)
+	setsChanged, err := applyContactReplaceSets(editCtx, tx, id, current, in, active)
 	if err != nil {
 		return out, err
 	}

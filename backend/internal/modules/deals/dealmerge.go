@@ -127,6 +127,11 @@ func (s *Store) mergeDealTx(ctx context.Context, tx pgx.Tx, sourceID, targetID i
 	if err != nil {
 		return crmcontracts.Deal{}, err
 	}
+	// The merge archives the source for good, so it asks the archive rule. A
+	// write share on a colleague's deal does not carry that deal's archive.
+	if err := auth.EnsureArchivable(ctx, tx, auth.DealArchive, sourceID.UUID); err != nil {
+		return crmcontracts.Deal{}, err
+	}
 	if err := refuseUnmergeablePair(ctx, tx, src, tgt); err != nil {
 		return crmcontracts.Deal{}, err
 	}

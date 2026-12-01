@@ -19,7 +19,7 @@ import (
 )
 
 func readContact(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Contact, error) {
-	out, err := readContactRow(ctx, tx, id, archived, active)
+	out, err := readContactProjection(ctx, tx, id, archived, active, true)
 	if err != nil {
 		return crmcontracts.Contact{}, err
 	}

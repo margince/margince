@@ -9,11 +9,24 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
+
+// init tells platform/auth how to ask a task giver's authority now.
+func init() {
+	auth.UseWorkGivers(func(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]principal.Principal, error) {
+		if err := HoldAuthorizationTx(ctx, tx); err != nil {
+			return nil, err
+		}
+		// A giver reaches only core tables a task links, so no unit's objects
+		// change the answer.
+		return MemberPrincipalsTx(ctx, tx, RbacObjects{}, users)
+	})
+}
 
 // MemberPrincipalsTx is MemberPrincipal for several members, read on the
 // caller's transaction so the answer is the one that holds under the caller's

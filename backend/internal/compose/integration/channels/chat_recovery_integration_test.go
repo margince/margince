@@ -537,6 +537,7 @@ func failingFiling(t *testing.T, n webhookNetwork, fault bool) filingRows {
 	n.await(t, sub)
 	c.assertJobsCompleted(t, n.job, 1)
 	c.assertFilingHealth(t, acct.id, false)
+	c.assertNativeReplyWork(t, false)
 	rows.final = countDelta(c.tableCounts(t), before)
 	rows.audit = c.connectorAudit(t)
 	return rows
@@ -546,8 +547,8 @@ func failingFiling(t *testing.T, n webhookNetwork, fault bool) filingRows {
 // After recovery every table must match a clean filing.
 func assertRetryMatchesCleanRun(t *testing.T, clean, retried filingRows, retainedOnFailure ...string) {
 	t.Helper()
-	if clean.final["activity"] != 1 {
-		t.Fatalf("a clean run added %d activities, want 1 (%v)", clean.final["activity"], clean.final)
+	if clean.final["activity"] != 2 {
+		t.Fatalf("a clean run added %d activities, want one message and one reply task (%v)", clean.final["activity"], clean.final)
 	}
 	for table, n := range retried.mid {
 		if n != 0 && !slices.Contains(retainedOnFailure, table) {
@@ -699,6 +700,7 @@ func telegramFiling(t *testing.T, fault bool) filingRows {
 	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
 	c.assertJobsCompleted(t, compose.TelegramIngestArgs{}.Kind(), 1)
 	c.assertFilingHealth(t, "880041", false)
+	c.assertNativeReplyWork(t, false)
 	rows.final = countDelta(c.tableCounts(t), before)
 	rows.audit = c.connectorAudit(t)
 	return rows
