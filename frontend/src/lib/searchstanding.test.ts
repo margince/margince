@@ -3,14 +3,22 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
-import { type Translator, translate } from "../i18n";
+import {
+  type PluralTranslator,
+  type Translator,
+  translate,
+  translatePlural,
+} from "../i18n";
 import { describeHit } from "./searchstanding";
 
 type SearchResult = components["schemas"]["SearchResult"];
 
 const t: Translator = (key, params) => translate("en", key, params);
+const plural: PluralTranslator = (base, count, params) =>
+  translatePlural("en", base, count, params);
 const reading = {
   t,
+  plural,
   locale: "en" as const,
   zone: "UTC",
   now: new Date("2026-11-17T12:00:00Z"),
@@ -201,6 +209,50 @@ describe("describeHit", () => {
       );
     });
 
+    it("draws a date-only due day as chosen, for a reader further east", () => {
+      const chosen = task({
+        due_at: "2026-12-03T22:59:59Z",
+        due_has_time: false,
+        due_intent: {
+          wall_clock: "2026-12-03T23:59:59",
+          timezone: "Europe/Berlin",
+        },
+        is_done: false,
+      });
+      const east = { ...reading, zone: "Asia/Ho_Chi_Minh" };
+      expect(describeHit(chosen, undefined, east).subtitle).toBe(
+        "Task · Due 3 Dec (Europe/Berlin)",
+      );
+    });
+
+    it("names the year of a late due day and marks the task late", () => {
+      const late = task({
+        due_at: "2025-12-03T22:59:59Z",
+        due_has_time: false,
+        is_done: false,
+      });
+      expect(describeHit(late, undefined, reading)).toEqual({
+        subtitle: "Task · Due 3 Dec 2025",
+        status: { kind: "failure", label: "349 days late" },
+      });
+    });
+
+    it("marks a task due earlier today overdue, and one still to come not at all", () => {
+      const today = task({
+        due_at: "2026-11-17T09:00:00Z",
+        due_has_time: true,
+        is_done: false,
+      });
+      expect(describeHit(today, undefined, reading).status).toEqual({
+        kind: "failure",
+        label: "Overdue",
+      });
+      expect(
+        describeHit(task({ ...due, is_done: false }), undefined, reading)
+          .status,
+      ).toBeUndefined();
+    });
+
     it("keeps the logged day of a done task and of a task with no due date", () => {
       const done = task({ ...due, is_done: true });
       expect(describeHit(done, undefined, reading).subtitle).toBe(
@@ -220,10 +272,29 @@ describe("describeHit", () => {
     });
 
     it("leaves an email to the citation it already carries", () => {
-      const mail = task({ kind: "email" });
+      const mail = task(
+        { kind: "email" },
+        {
+          email_summary: {
+            activity_id: "00000000-0000-4000-8000-000000000001",
+            occurred_at: "2026-11-28T09:15:00Z",
+            occurred_precision: "instant",
+            display_status: "team",
+            attachment_count: 0,
+            move: "needs_reply",
+            version: 1,
+          },
+        },
+      );
       expect(describeHit(mail, "the snippet", reading).subtitle).toBe(
         "the snippet",
       );
+    });
+
+    it("gives an email with no message row its kind and day", () => {
+      expect(
+        describeHit(task({ kind: "email" }), "the snippet", reading).subtitle,
+      ).toBe("Email · 28 Nov");
     });
   });
 });

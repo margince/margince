@@ -56547,6 +56547,8 @@ export interface components {
             due_at?: string;
             /** @description Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone. */
             due_has_time?: boolean;
+            /** @description Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time. */
+            due_intent?: components["schemas"]["IntentTime"];
             /** @description Task only. True once the task is done. */
             is_done?: boolean;
             /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */

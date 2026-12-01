@@ -12,7 +12,7 @@ import type { components } from "../api/schema";
 import { useSettledValue } from "../design-system/debouncedsearch";
 import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
-import { useLocale, useT } from "../i18n";
+import { useLocale, usePlural, useT } from "../i18n";
 import { SCREEN_ENTITY } from "../lib/entity";
 import { previousOfScope, useHealthScope } from "../lib/healthscope";
 import {
@@ -96,6 +96,7 @@ export function useSearchCommands(
   kind: SearchHitType | null = null,
 ): SearchArm {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   // Leading blanks only: a trailing one tells the server the word is finished.
@@ -195,7 +196,13 @@ export function useSearchCommands(
           {
             id: `record:${hit.type}:${hit.id}`,
             label: hit.title ?? hit.id,
-            ...describeHit(hit, secondLine(hit), { t, locale, zone, now }),
+            ...describeHit(hit, secondLine(hit), {
+              t,
+              plural,
+              locale,
+              zone,
+              now,
+            }),
             kind: searchHitGroup(hit),
             // A message is cited the way every surface cites one; this file
             // carries the subject and the date and draws neither.

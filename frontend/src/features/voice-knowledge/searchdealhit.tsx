@@ -6,7 +6,7 @@ import type { components } from "../../api/schema";
 import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import { RecordCard } from "../../design-system/recordcard";
 import { StatusBadge } from "../../design-system/statusbadge";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { describeHit } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
 
@@ -28,10 +28,12 @@ export function DealHit({
   now: Date;
 }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const { subtitle, status } = describeHit(hit, hit.snippet ?? undefined, {
     t,
+    plural,
     locale,
     zone,
     now,

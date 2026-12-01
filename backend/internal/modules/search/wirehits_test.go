@@ -116,6 +116,7 @@ func TestAnActivityHitRendersItsContext(t *testing.T) {
 		OccurredAt:        time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC),
 		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
 		DueAt:             &due, DueHasTime: &hasTime, IsDone: &done,
+		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"},
 		Linked: &crmcontracts.SearchHitLinkedRecord{
 			EntityType: "company", Id: openapi_types.UUID(ids.NewV7()), Name: "Brandt Automotive GmbH",
 		},

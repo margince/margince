@@ -14,6 +14,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -41,8 +42,9 @@ func attachActivityContext(ctx context.Context, tx pgx.Tx, hits []Hit) error {
 		return err
 	}
 	statement := fmt.Sprintf(`SELECT a.id, a.kind, a.occurred_at, a.occurred_precision,
-		a.due_at, coalesce(a.due_has_time, false), coalesce(a.is_done, false), n.entity_type, n.id, n.name
-		FROM activity a %s WHERE a.id = ANY($%d)`, linked, arg(activityIDs))
+		%s, coalesce(a.due_has_time, false), %s, coalesce(a.is_done, false), n.entity_type, n.id, n.name
+		FROM activity a %s WHERE a.id = ANY($%d)`,
+		storekit.TaskDueSQL("a"), storekit.IntentWireSQL("a", "due"), linked, arg(activityIDs))
 	contexts, err := readActivityContexts(ctx, tx, statement, args)
 	if err != nil {
 		return err
@@ -114,11 +116,12 @@ func scanActivityContext(rows pgx.Rows) (ids.UUID, crmcontracts.SearchHitActivit
 		kind, precision        string
 		occurredAt             time.Time
 		dueAt                  *time.Time
+		dueIntent              *crmcontracts.IntentTime
 		dueHasTime, isDone     bool
 		linkedType, linkedName *string
 		linkedID               *ids.UUID
 	)
-	if err := rows.Scan(&activityID, &kind, &occurredAt, &precision, &dueAt, &dueHasTime, &isDone,
+	if err := rows.Scan(&activityID, &kind, &occurredAt, &precision, &dueAt, &dueHasTime, &dueIntent, &isDone,
 		&linkedType, &linkedID, &linkedName); err != nil {
 		return ids.UUID{}, crmcontracts.SearchHitActivity{}, err
 	}
@@ -130,7 +133,7 @@ func scanActivityContext(rows pgx.Rows) (ids.UUID, crmcontracts.SearchHitActivit
 	if found.Kind == crmcontracts.SearchHitActivityKindTask {
 		found.IsDone = &isDone
 		if dueAt != nil {
-			found.DueAt, found.DueHasTime = dueAt, &dueHasTime
+			found.DueAt, found.DueHasTime, found.DueIntent = dueAt, &dueHasTime, dueIntent
 		}
 	}
 	if linkedType != nil && linkedID != nil && linkedName != nil {

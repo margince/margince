@@ -5,13 +5,16 @@ import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { activityDay, activitySince } from "../format/activitywhen";
+import { taskDueOnDay } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
-import type { Locale, Translator } from "../i18n";
+import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor, valueFor } from "./labelfor";
+import { latePromise } from "./latepromise";
+import { searchHitGroup } from "./searchkinds";
 
 type SearchResult = components["schemas"]["SearchResult"];
 type Lead = components["schemas"]["Lead"];
@@ -25,6 +28,7 @@ export type HitDescription = Readonly<{
 
 type Reading = Readonly<{
   t: Translator;
+  plural: PluralTranslator;
   locale: Locale;
   zone: string;
   now: Date;
@@ -73,9 +77,10 @@ export function describeHit(
   fallback: string | undefined,
   reading: Reading,
 ): HitDescription {
-  // An email cites its own subject and date, so its context would say it twice.
-  if (hit.activity && hit.activity.kind !== "email") {
-    return { subtitle: describeActivity(hit.activity, reading) ?? fallback };
+  // A message cites its own subject and date, so its context would say it twice.
+  if (hit.activity && searchHitGroup(hit) !== "email") {
+    const { subtitle, status } = describeActivity(hit.activity, reading);
+    return { subtitle: subtitle ?? fallback, status };
   }
   return describeRecord(hit, fallback, reading);
 }
@@ -157,31 +162,49 @@ function describeDeal(
 
 /**
  * An activity's kind, its day and one record it is on. An open task's day is
- * the one it is due, in the day-and-month form a row has room for.
+ * the one it is due, and a late one carries the badge a task row shows.
  */
 function describeActivity(
   activity: NonNullable<SearchResult["activity"]>,
-  { t, locale, zone, now }: Reading,
-): string | undefined {
+  reading: Reading,
+): HitDescription {
+  const { t, locale, zone, now } = reading;
   const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);
-  const day =
-    activity.kind === "task" && activity.due_at && activity.is_done === false
-      ? t("co.next.due", {
-          when: formatDueCompact(
-            activity.due_at,
-            activity.due_has_time,
-            locale,
-            zone,
-          ),
-        })
-      : activityDay(
-          activity.occurred_at,
-          activity.occurred_precision,
+  const due =
+    activity.kind === "task" && activity.is_done === false
+      ? activity.due_at
+      : undefined;
+  const day = due
+    ? t("co.next.due", {
+        when: formatDueCompact(
+          due,
+          activity.due_has_time,
           locale,
           zone,
-          (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
-        );
-  return joined([kind && t(kind), day, activity.linked?.name]);
+          activity.due_intent,
+          now,
+        ),
+      })
+    : activityDay(
+        activity.occurred_at,
+        activity.occurred_precision,
+        locale,
+        zone,
+        (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
+      );
+  const late =
+    due &&
+    latePromise(
+      taskDueOnDay(due, activity.due_has_time, activity.due_intent, zone),
+      now.toISOString(),
+      zone,
+      "task",
+      reading,
+    );
+  return {
+    subtitle: joined([kind && t(kind), day, activity.linked?.name]),
+    status: late ? { kind: "failure", label: late.badge } : undefined,
+  };
 }
 
 function joined(parts: readonly (string | undefined)[]): string | undefined {

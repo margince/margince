@@ -128,6 +128,30 @@ describe("deal and activity hits", () => {
     expect(lines[1]).toMatch(/Task · 28 Nov( 2026)? · Kiel Werft/);
   });
 
+  it("marks a task past its due day with the late badge", async () => {
+    serve([
+      {
+        ...task,
+        activity: {
+          kind: "task",
+          occurred_at: "2025-11-28T12:00:00Z",
+          occurred_precision: "day",
+          due_at: "2025-12-03T22:59:59Z",
+          due_has_time: false,
+          is_done: false,
+        },
+      },
+    ]);
+    render(<SearchScreen q="follow" />);
+    const open = await screen.findByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    const card = open.closest(".record-card");
+    if (!(card instanceof HTMLElement)) throw new Error("no record box");
+    expect(within(card).getByText(/days late$/)).toBeTruthy();
+    expect(card.textContent).toContain("Task · Due 3 Dec 2025");
+  });
+
   it("draws an activity by its kind's icon", async () => {
     const iconOf = async (kind: string) => {
       serve([

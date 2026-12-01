@@ -222,8 +222,9 @@ scope. A deal's money value goes through the caller's field mask, and `masked_fi
 held back.
 
 An activity hit also carries `activity`: its kind, its `occurred_at` (the time its History row is
-placed at) and one record it is linked to. A task also carries `due_at`, `due_has_time` and
-`is_done`, and the client dates an open task by its due day.
+placed at) and one record it is linked to. A task also carries `due_at`, `due_has_time`,
+`due_intent` and `is_done`, read as History reads them. The client dates an open task by its due
+day and marks a late one as a task row does.
 
 `attachActivityContext` reads them for the page in one statement. The record is the first in
 `hitLinkOrder` that the caller may read. That takes the read grant and the row scope. A hidden one

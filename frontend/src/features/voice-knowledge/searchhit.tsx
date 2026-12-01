@@ -8,6 +8,7 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { EmailEntry } from "../../design-system/emailentry";
 import { RecordCard } from "../../design-system/recordcard";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { TIMELINE_ICON } from "../../design-system/timelineicons";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
@@ -182,12 +183,20 @@ function ActivityHit({
   onOpen: () => void;
 }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const { subtitle } = describeHit(hit, undefined, { t, locale, zone, now });
+  const { subtitle, status } = describeHit(hit, undefined, {
+    t,
+    plural,
+    locale,
+    zone,
+    now,
+  });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
-  const facts = (subtitle || passage || marks.length > 0) && (
+  const facts = (status || subtitle || passage || marks.length > 0) && (
     <span className="search-hit-marks">
+      {status && <StatusBadge kind={status.kind} label={status.label} />}
       {subtitle && <span>{subtitle}</span>}
       {passage && <span>{passage}</span>}
       {marks}

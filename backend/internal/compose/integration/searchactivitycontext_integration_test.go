@@ -180,3 +180,27 @@ func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
 		t.Errorf("the note carried %+v, want no task fields", got)
 	}
 }
+
+// A date-only due day chosen in one zone travels with that zone, so a reader
+// elsewhere can draw the day that was chosen.
+func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
+	e := Setup(t)
+	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
+	chosen := crmcontracts.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"}
+	task := logFollowUpAs(t, e, activities.LogActivityInput{
+		Kind: "task", DueIntent: &chosen, Links: []activities.ActivityLinkInput{link(objCompany, company)},
+	})
+
+	got := followUpContexts(t, e, contextReader(e, objCompany))[task]
+
+	stored, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](task), storekit.LiveOnly)
+	if err != nil {
+		t.Fatalf("reading the task: %v", err)
+	}
+	if got == nil || got.DueIntent == nil || stored.DueIntent == nil || *got.DueIntent != *stored.DueIntent {
+		t.Fatalf("the task carried %+v, want the intent its record holds, %+v", got, stored.DueIntent)
+	}
+	if got.DueAt == nil || stored.DueAt == nil || !got.DueAt.Equal(*stored.DueAt) {
+		t.Errorf("the task is due %v, want its record's %v", got.DueAt, stored.DueAt)
+	}
+}

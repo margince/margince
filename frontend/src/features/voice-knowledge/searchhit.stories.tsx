@@ -119,6 +119,18 @@ export const TaskWithItsRecord: Story = {
     ),
 };
 
+// A task past its due day names the year it fell in and wears the late badge.
+export const TaskOverdue: Story = {
+  render: () =>
+    renderHit(
+      taskHit("Brandt Automotive GmbH", {
+        due_at: "2025-12-03T22:59:59Z",
+        due_has_time: false,
+        is_done: false,
+      }),
+    ),
+};
+
 // A task filed on nothing the reader may see names its kind and day alone.
 export const TaskWithNoRecord: Story = {
   render: () => renderHit(taskHit()),

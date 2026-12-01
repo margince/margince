@@ -70004,6 +70004,9 @@ type SearchHitActivity struct {
 	// DueHasTime Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.
 	DueHasTime *bool `json:"due_has_time,omitempty"`
 
+	// DueIntent Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time.
+	DueIntent *IntentTime `json:"due_intent,omitempty"`
+
 	// IsDone Task only. True once the task is done.
 	IsDone *bool                 `json:"is_done,omitempty"`
 	Kind   SearchHitActivityKind `json:"kind"`
