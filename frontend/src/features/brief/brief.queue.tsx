@@ -117,6 +117,9 @@ export function BriefQueue() {
   });
   // Kept by this browser, so every way into the drawer opens it as wide as the
   // reader left it. A shared link carries no one's layout.
+  // The head band the queue draws its view tabs into, so their underline
+  // meets the band's rule and they stay put while the rows scroll.
+  const [tabsSlot, setTabsSlot] = useState<HTMLDivElement | null>(null);
   const [span, setSpan] = useState<DrawerSpan>(() =>
     readStored(STORAGE_KEYS.worklistDrawerWide) === "1" ? "window" : "intent",
   );
@@ -134,18 +137,17 @@ export function BriefQueue() {
       onSpanChange={changeSpan}
     >
       {/* The BANDED head, not the composer's one scrolling column: the queue is
-          a list a reader pages through, so its title and the dialog's own close
-          have to stay put while the rows move under them. Everything about how
-          the band is spaced is the shared drawer's (atoms.css) — this head adds
-          nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead>
+          a list a reader pages through, so its title, its view tabs and the
+          dialog's own close stay put while the rows move under them. */}
+      <DrawerHead className="brief-queue-head">
         <Heading size="large" id={titleId} className="t-h2">
           {t("brief.queue.title")}
         </Heading>
+        <div className="brief-queue-tabs" ref={setTabsSlot} />
       </DrawerHead>
       <DrawerBody className="brief-queue-body" ref={body}>
         <WorklistReturnScope>
-          <WorklistScreen embedded />
+          <WorklistScreen embedded tabsSlot={tabsSlot} />
         </WorklistReturnScope>
       </DrawerBody>
     </Modal>

@@ -17,6 +17,7 @@ import { useLocale, useT } from "../../i18n";
 import { WORKLIST_FILTER_PARAM } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import { completenessText, loadedFigure } from "./worklist.completeness";
+import { EmbeddedWorklistHead } from "./worklist.header.embedded";
 import { OwnerPicker } from "./worklist.manager";
 import type {
   Worklist,
@@ -163,6 +164,7 @@ export function WorklistHeader({
   owner,
   onOwner,
   embedded = false,
+  tabsSlot,
 }: Readonly<{
   day: Worklist;
   // The cards on screen, which grow as the reader pages.
@@ -175,8 +177,10 @@ export function WorklistHeader({
   onScope: (next: WorklistScope) => void;
   onFilter: (next: WorklistFilter) => void;
   onOwner: (next: string) => void;
-  // Home's drawer draws the dials after the view tabs, so they follow them here.
+  // Home's drawer draws its own head (worklist.header.embedded.tsx).
   embedded?: boolean;
+  // Where the drawer wants its tab row: its own head band.
+  tabsSlot?: HTMLElement | null;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -224,22 +228,34 @@ export function WorklistHeader({
       }
       ref={head}
     >
-      {/* The facts line and the dials on one line: what the day holds, and
-          whose day. A dial belongs beside the sentence it changes rather than
-          under it, where it read as a control over the pills below. */}
-      <div className="worklist-header-line">
-        {/* The view's own headline, counted by the server over the whole view.
-            Only a floor moves as rows load, so it never reads below them. */}
-        <p className="t-h3 worklist-lead">
-          {viewHeadline(day, view, locale, loaded)}
-        </p>
-        {/* BOTH scope controls at the trailing end of the header's own line, in
-            one group so they share the sentence's line rather than each
-            claiming a row of the page. The owner picker was full width under
-            the sentence, where a control as wide as the page read as a switch
-            over the pills below it rather than as a dial on the day above. */}
-        {!embedded && dials}
-      </div>
+      {embedded ? (
+        <EmbeddedWorklistHead
+          day={day}
+          loaded={loaded}
+          scope={scope}
+          view={view}
+          filter={filter}
+          owner={owner}
+          onScope={onScope}
+          onView={onView}
+          onFilter={onFilter}
+          onOwner={onOwner}
+          tabsSlot={tabsSlot}
+        />
+      ) : (
+        // The facts line and the dials on one line: what the day holds, and
+        // whose day. A dial belongs beside the sentence it changes rather than
+        // under it, where it read as a control over the pills below.
+        <div className="worklist-header-line">
+          {/* The view's own headline, counted by the server over the whole
+              view. Only a floor moves as rows load, so it never reads below
+              them. */}
+          <p className="t-h3 worklist-lead">
+            {viewHeadline(day, view, locale, loaded)}
+          </p>
+          {dials}
+        </div>
+      )}
       {scope === "unassigned" && owner === "" && (
         <p className="worklist-completeness">
           {t("worklist.scope.unassignedHint")}
@@ -250,9 +266,10 @@ export function WorklistHeader({
           at the header's own interval, where it read as a third control in the
           strip. */}
       <div className="worklist-header-cuts">
-        <WorklistViewPicker day={day} view={view} onView={onView} />
-        {embedded && dials}
-        {pills.length > 0 && (
+        {!embedded && (
+          <WorklistViewPicker day={day} view={view} onView={onView} />
+        )}
+        {!embedded && pills.length > 0 && (
           <FilterPills
             pills={pills.map((value) => ({
               value,

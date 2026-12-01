@@ -143,8 +143,24 @@ function OptionRows({
           <span className="select-option-label" lang={option.lang}>
             {option.label}
           </span>
-          {selected(option) && (
+          {option.meta !== undefined && (
+            <span className="select-option-meta t-num">
+              <span className="sr-only">, </span>
+              {option.meta}
+            </span>
+          )}
+          {selected(option) ? (
             <Check className="select-option-check" size={14} aria-hidden />
+          ) : (
+            // A figure column keeps its edge: an unticked row holds the tick's
+            // place, so the counts line up down the list.
+            option.meta !== undefined && (
+              <Check
+                className="select-option-check select-option-untick"
+                size={14}
+                aria-hidden
+              />
+            )
           )}
         </div>
       ))}

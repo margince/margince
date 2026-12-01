@@ -94,6 +94,28 @@ export const LabelledCounts: Story = {
   },
 };
 
+// A count the server stopped at reads as a floor, so "50+" never claims fifty.
+export const FloorCounts: Story = {
+  render: () => (
+    <RecordTabs
+      label="Record"
+      options={["contacts", "activity"]}
+      value="contacts"
+      onChange={() => undefined}
+      labels={LABELS}
+      counts={{ contacts: 50, activity: 4 }}
+      floors={{ contacts: true }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: /^Contacts\s*, 50\+$/,
+      }),
+    ).toBeVisible();
+  },
+};
+
 // A record read in ONE body. The lone tab is a LABEL for the page the reader
 // is already on — no press, no handler — and what earns the row is the control
 // riding at its end, which stands where every other record page keeps it.

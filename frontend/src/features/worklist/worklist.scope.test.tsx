@@ -48,10 +48,24 @@ it("lets the scope dial leave the unassigned address", async () => {
   await waitFor(() => expect(scopes).toContain("team"));
 });
 
-// Home's drawer draws the view tabs first on the line and whose day after them,
-// so Tab must reach them in that order.
-it("tabs through the drawer's views before its scope dial", async () => {
+// Home's drawer draws the view tabs first and whose work at the row's end, as
+// one button whose panel holds the scope dial.
+it("puts the drawer's scope dial behind one button after its views", async () => {
   stub(day({ scope_options: ["mine", "unassigned", "team", "all"] }));
+  const fallback = globalThis.fetch;
+  const scopes: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "https://test.local",
+      );
+      if (url.pathname.endsWith("/worklist"))
+        scopes.push(url.searchParams.get("scope") ?? "");
+      return fallback(input, init);
+    },
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
@@ -59,13 +73,23 @@ it("tabs through the drawer's views before its scope dial", async () => {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  const mine = await screen.findByRole("button", {
-    name: en["worklist.scope.mine"],
+  const face = await screen.findByRole("button", {
+    name: new RegExp(
+      `^${en["worklist.scope.mine"]}\\W+${en["worklist.owner.mine"]}$`,
+    ),
   });
   const today = screen.getByRole("button", {
     name: new RegExp(`^${en["worklist.view.today"]}`),
   });
   expect(
-    today.compareDocumentPosition(mine) & Node.DOCUMENT_POSITION_FOLLOWING,
+    today.compareDocumentPosition(face) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: en["worklist.scope.team"] }),
+  ).toBeNull();
+  await userEvent.click(face);
+  await userEvent.click(
+    await screen.findByRole("button", { name: en["worklist.scope.team"] }),
+  );
+  await waitFor(() => expect(scopes).toContain("team"));
 });

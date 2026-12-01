@@ -4,7 +4,9 @@
 // The three work views and the selector between them. The server splits the
 // day by view (`view` on GET /worklist); this draws the choice and its counts.
 
+import type { ReactNode } from "react";
 import { SegmentedControl } from "../../design-system/atoms";
+import { RecordTabs } from "../../design-system/recordtabs";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
 import { type Locale, translatePlural, useT } from "../../i18n";
@@ -73,6 +75,28 @@ export function viewHeadline(
   });
 }
 
+/** Each view's own count and whether it is a floor; a view not counted has none. */
+function viewFigures(day: Worklist) {
+  const counts: Partial<Record<WorklistView, number>> = {};
+  const floors: Partial<Record<WorklistView, boolean>> = {};
+  for (const option of WORKLIST_VIEWS) {
+    const figure = viewCount(day, option);
+    if (figure === undefined) continue;
+    counts[option] = figure.count;
+    floors[option] = figure.floor;
+  }
+  return { counts, floors };
+}
+
+function useViewLabels(): Record<WorklistView, string> {
+  const t = useT();
+  return {
+    today: t("worklist.view.today"),
+    decisions: t("worklist.view.decisions"),
+    system: t("worklist.view.system"),
+  };
+}
+
 /** Today, Decisions and System, each with its count, or the floor it counted. */
 export function WorklistViewPicker({
   day,
@@ -84,27 +108,46 @@ export function WorklistViewPicker({
   onView: (next: WorklistView) => void;
 }>) {
   const t = useT();
-  const counts: Partial<Record<WorklistView, number>> = {};
-  const floors: Partial<Record<WorklistView, boolean>> = {};
-  for (const option of WORKLIST_VIEWS) {
-    const figure = viewCount(day, option);
-    if (figure === undefined) continue;
-    counts[option] = figure.count;
-    floors[option] = figure.floor;
-  }
+  const labels = useViewLabels();
+  const { counts, floors } = viewFigures(day);
   return (
     <SegmentedControl
       options={WORKLIST_VIEWS}
       value={view}
       onChange={onView}
       label={t("worklist.view.label")}
-      labels={{
-        today: t("worklist.view.today"),
-        decisions: t("worklist.view.decisions"),
-        system: t("worklist.view.system"),
-      }}
+      labels={labels}
       counts={counts}
       floors={floors}
+    />
+  );
+}
+
+/** The same three views as the drawer's tab row, with whose work at its end. */
+export function WorklistViewTabs({
+  day,
+  view,
+  onView,
+  trailing,
+}: Readonly<{
+  day: Worklist;
+  view: WorklistView;
+  onView: (next: WorklistView) => void;
+  trailing?: ReactNode;
+}>) {
+  const t = useT();
+  const labels = useViewLabels();
+  const { counts, floors } = viewFigures(day);
+  return (
+    <RecordTabs
+      options={WORKLIST_VIEWS}
+      value={view}
+      onChange={onView}
+      label={t("worklist.view.label")}
+      labels={labels}
+      counts={counts}
+      floors={floors}
+      trailing={trailing}
     />
   );
 }

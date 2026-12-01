@@ -22587,6 +22587,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.hidden.rows.empty": "Quy tắc này hiện không giữ lại thư nào.",
   "worklist.filter.label": "Loại việc",
   "worklist.filter.all": "Tất cả",
+  "worklist.filter.allTypes": "Tất cả loại",
   "worklist.filter.customer_waiting": "Khách hàng đang chờ",
   "worklist.filter.leads": "Tìm khách hàng mới",
   "worklist.filter.deals_at_risk": "Deal có rủi ro",

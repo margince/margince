@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Search } from "lucide-react";
+import { ListFilter, Search } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "./atoms";
@@ -565,3 +565,46 @@ export const MultiDark: Story = {
     </div>
   ),
 };
+
+/**
+ * A toolbar filter: a leading mark on the face, and a figure after each option
+ * in the list saying how much it holds. The face names the pick, not its size.
+ */
+export const FilterWithCounts: Story = {
+  render: () => <CountedFilter />,
+  play: async ({ canvasElement }) => {
+    const filter = within(canvasElement).getByRole("combobox", {
+      name: "Work type",
+    });
+    await expect(filter).toHaveTextContent(/^All types$/);
+    await userEvent.click(filter);
+    await expect(
+      await within(document.body).findByRole("option", {
+        name: /^Tasks\s*, 50\+$/,
+      }),
+    ).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+  },
+};
+
+const WORK_TYPES: readonly SelectOption[] = [
+  { value: "all", label: "All", faceLabel: "All types", meta: "57" },
+  { value: "customer_waiting", label: "Customer waiting", meta: "3" },
+  { value: "meetings", label: "Meetings", meta: "0" },
+  { value: "tasks", label: "Tasks", meta: "50+" },
+];
+
+function CountedFilter() {
+  const [value, setValue] = useState("all");
+  return (
+    <div style={column}>
+      <Select
+        aria-label="Work type"
+        icon={<ListFilter size={16} />}
+        options={WORK_TYPES}
+        value={value}
+        onChange={setValue}
+      />
+    </div>
+  );
+}

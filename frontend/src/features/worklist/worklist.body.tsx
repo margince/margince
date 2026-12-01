@@ -56,6 +56,7 @@ const TeamOversight = lazy(async () => ({
 
 export function WorklistBody({
   embedded = false,
+  tabsSlot,
   day,
   walk,
   onRefresh,
@@ -78,6 +79,8 @@ export function WorklistBody({
   onMore,
 }: Readonly<{
   embedded?: boolean;
+  // The drawer's head, where the embedded head draws its tab row.
+  tabsSlot?: HTMLElement | null;
   day: Worklist;
   queue: readonly WorklistItem[];
   scope: WorklistScope;
@@ -163,6 +166,7 @@ export function WorklistBody({
         <div className="worklist-lanes">
           <WorklistHeader
             embedded={embedded}
+            tabsSlot={tabsSlot}
             day={day}
             loaded={queue}
             scope={scope}

@@ -69,6 +69,12 @@ export type SelectOption = Readonly<{
    * room for the label ("25" for "25 per page"). The list keeps the label.
    */
   faceLabel?: string;
+  /**
+   * A short figure after the label in the list, such as how much the option
+   * holds ("12", "50+"). It joins the option's accessible name; the closed face
+   * leaves it out, since the face names the pick and not its size.
+   */
+  meta?: string;
 }>;
 
 export type SelectProps = Readonly<{
@@ -111,6 +117,9 @@ export type SelectProps = Readonly<{
   // field face at `--controlHeight`, for a view filter in a card head. The
   // listbox, the keys and the ARIA are the same whatever the face.
   appearance?: "field" | "button" | "compact";
+  // A glyph before the face that says what the select chooses, such as the
+  // filter mark on a toolbar select. Decorative: the label names the control.
+  icon?: ReactNode;
   // Busy, as opposed to refused: a write the pick started has not answered.
   // The field face pairs it with the caller's `disabled`; the button face
   // hands it to Button as `pending`, which refuses the press while keeping
@@ -314,6 +323,7 @@ function SelectTrigger({
       placeholderShown={!selected}
       faceLang={selected?.lang}
       adornment={selected?.adornment}
+      icon={field.icon}
     />
   );
 }
@@ -330,6 +340,7 @@ function TriggerButton({
   placeholderShown,
   faceLang,
   adornment,
+  icon,
 }: Readonly<{
   field: Readonly<{
     id?: string;
@@ -350,6 +361,7 @@ function TriggerButton({
   placeholderShown: boolean;
   faceLang?: string;
   adornment?: ReactNode;
+  icon?: ReactNode;
 }>) {
   const { open, active } = listbox;
   // Everything the closed face says to assistive tech and to the listbox, the
@@ -385,6 +397,11 @@ function TriggerButton({
   } as const;
   const content = (
     <>
+      {icon && (
+        <span className="select-icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       {/* The closed face repeats the selected option's adornment, so a picker
           whose options are told apart BY the mark still shows which one is
           chosen once the list is shut. Hidden from assistive tech for the same

@@ -47,6 +47,7 @@ function shellClass(embedded: boolean): string {
 export function WorklistScreen({
   opensOn,
   embedded = false,
+  tabsSlot,
 }: Readonly<{
   // What the address asked for, from `#/worklist/<segment>`: a user id opens
   // that contact's queue, and the literal "unassigned" opens the unowned pile.
@@ -57,6 +58,8 @@ export function WorklistScreen({
   // overrides it so the scope dial remains usable after following that link.
   opensOn?: string;
   embedded?: boolean;
+  // Home's drawer head, which carries the embedded queue's view tabs.
+  tabsSlot?: HTMLElement | null;
 }> = {}) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -130,6 +133,7 @@ export function WorklistScreen({
         {loadedDay && (
           <WorklistBody
             embedded={embedded}
+            tabsSlot={tabsSlot}
             day={loadedDay}
             walk={walk}
             // Refreshing starts a NEW walk, which is what brings in the work

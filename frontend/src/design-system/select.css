@@ -133,6 +133,24 @@
 .select-option-check {
   flex: none;
 }
+.select-option-untick {
+  visibility: hidden;
+}
+/* How much an option holds, after its label and before the tick: quieter than
+   the label, and in tabular figures so a column of counts lines up. */
+.select-option-meta {
+  flex: none;
+  color: var(--textSecondary);
+  font-weight: var(--fontWeightRegular);
+}
+/* The face's leading glyph names what the select chooses, so it stays quiet
+   beside the value it qualifies. */
+.select-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--textSecondary);
+}
 /* The mark before a label — a colour swatch, a provider glyph — in the list and
    on the closed face alike. It never shrinks and never grows: a swatch that
    ellipsizes has stopped being a swatch. */

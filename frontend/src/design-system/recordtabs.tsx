@@ -49,6 +49,8 @@ type RecordTabsCommon<Option extends string> = Readonly<{
   // reader announces "Contacts 10" rather than leaving it to a sighted reader
   // alone.
   counts?: Partial<Record<Option, number>>;
+  // A count that is a floor ("50+"): the server stopped counting there.
+  floors?: Partial<Record<Option, boolean>>;
   // What a tab's count counts, where the tab's name does not say it.
   countLabels?: Partial<Record<Option, string>>;
   // Something waits behind this tab that nobody has taken up — a lookup never
@@ -111,6 +113,7 @@ export function RecordTabs<Option extends string>({
   onChange,
   labels,
   counts,
+  floors,
   countLabels,
   marks,
   label,
@@ -167,7 +170,11 @@ export function RecordTabs<Option extends string>({
       <>
         {labels[option]}
         {count !== undefined && (
-          <OptionCount count={count} label={countLabels?.[option]} />
+          <OptionCount
+            count={count}
+            floor={floors?.[option]}
+            label={countLabels?.[option]}
+          />
         )}
         {marks?.[option] && (
           <span className="recordtabs-mark" aria-hidden="true" />

@@ -423,6 +423,22 @@
   padding: 0;
 }
 
+/* The queue's view tabs sit on the head band's bottom edge, so the open tab's
+   underline meets the band's rule. Until the queue has drawn them the band
+   keeps its own spacing. */
+.modal-drawer-wide > .brief-queue-head:has(> .brief-queue-tabs:not(:empty)) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-end: 0;
+}
+.brief-queue-tabs:empty {
+  display: none;
+}
+.brief-queue-tabs > .worklist-viewtabs {
+  border-block-end: 0;
+}
+
 /* NO LANES COLUMN IN THE DRAWER: it is a column already. The head — the
    day's figures, the dials and the cuts as one strip — stands across the top
    of the queue and STICKS there while the rows scroll under it, so a reader
@@ -439,7 +455,7 @@
   top: calc(-1 * var(--space-5));
   z-index: 1;
   margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   background: var(--ground);
   border-bottom: 1px solid var(--borderSubtle);
 }

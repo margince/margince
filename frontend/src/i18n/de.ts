@@ -23218,6 +23218,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.hidden.rows.empty": "Diese Regel hält gerade nichts zurück.",
   "worklist.filter.label": "Arbeitstyp",
   "worklist.filter.all": "Alle",
+  "worklist.filter.allTypes": "Alle Arten",
   "worklist.filter.customer_waiting": "Kontakt wartet",
   "worklist.filter.leads": "Akquise",
   "worklist.filter.deals_at_risk": "Gefährdete Deals",

@@ -22842,6 +22842,7 @@ export const en = {
   "worklist.hidden.rows.empty": "Nothing is held back by this rule now.",
   "worklist.filter.label": "Work type",
   "worklist.filter.all": "All",
+  "worklist.filter.allTypes": "All types",
   "worklist.filter.customer_waiting": "Customer waiting",
   "worklist.filter.leads": "Prospecting",
   "worklist.filter.deals_at_risk": "Deals at risk",

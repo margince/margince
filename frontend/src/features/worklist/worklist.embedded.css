@@ -38,45 +38,113 @@
   display: none;
 }
 
-/* THE DRAWER'S HEAD IS TWO LINES. The view tabs and whose day share the first,
-   the cuts take the second, and the day's sentence closes it as a count. The
-   header puts the dials after the tabs in the DOM, so Tab meets them as drawn;
-   only the sentence, which takes no focus, moves by `order`. */
-.worklist-embedded .worklist-header {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+/* THE DRAWER'S HEAD (worklist.header.embedded.tsx). The views are the
+   drawer's tabs and sit in its head band; the queue opens on one bar, the type
+   filter at its start and the count of what is outstanding at its end. */
+.worklist-viewtabs {
+  container-type: inline-size;
 }
-.worklist-embedded .worklist-header-line,
-.worklist-embedded .worklist-header-cuts {
-  display: contents;
+.worklist-viewtabs .recordtabs {
+  inline-size: auto;
+  margin: 0;
+  padding: 0;
 }
-.worklist-embedded .worklist-header-dials {
-  align-items: center;
-  margin-inline-start: auto;
+.worklist-viewtabs .recordtabs-row {
+  padding: 0;
 }
-.worklist-embedded .worklist-header .filterpills {
-  order: 3;
-  flex: 1 1 100%;
-}
-.worklist-embedded .worklist-lead,
-.worklist-embedded .worklist-completeness {
-  order: 4;
-  flex: 1 1 100%;
-}
-.worklist-embedded .worklist-lead {
-  font: var(--fontBodySmall);
+.worklist-viewtabs .recordtabs-tab {
   color: var(--textSecondary);
 }
-/* The picker's face names the day it shows, so its label is for a screen reader. */
-.worklist-embedded .worklist-owner-field {
-  min-inline-size: 12rem;
+.worklist-viewtabs .recordtabs-tab[aria-pressed="true"] {
+  color: var(--textPrimary);
 }
-.worklist-embedded .worklist-owner-field > .t-label {
-  position: absolute;
-  overflow: hidden;
-  clip-path: inset(50%);
+/* The count rides in a quiet pill, and the open tab's takes the underline's
+   ink, as on a record's split tabs (recordview.css). */
+.worklist-viewtabs .recordtabs-tab .optioncount {
+  display: inline-block;
+  min-inline-size: 0;
+  padding-inline: var(--space-1);
+  border-radius: var(--r-full);
+  background: var(--bgInset);
+  color: var(--textSecondary);
+  font-weight: var(--fontWeightMedium);
+}
+.worklist-viewtabs .recordtabs-tab[aria-pressed="true"] .optioncount {
+  background: var(--textPrimary);
+  color: var(--bgPage);
+}
+.worklist-embedded .worklist-header {
+  gap: var(--space-2);
+}
+/* Without the drawer's head to stand in, the tabs head the queue themselves. */
+.worklist-embedded .worklist-viewtabs {
+  border-block-end: 1px solid var(--borderSubtle);
+}
+.worklist-typebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.worklist-typebar > .worklist-lead {
+  margin: 0;
+}
+.worklist-typebar > .select-control.worklist-typeselect {
+  width: auto;
+  border-radius: var(--r-full);
+  border-color: var(--borderSubtle);
+}
+
+/* Whose work, as one pill at the tab row's end. The person in view leads it;
+   the queue's name follows in the secondary ink. */
+.worklist-scope-button.btn {
+  border-radius: var(--r-full);
+  border-color: var(--borderSubtle);
+  padding-inline: var(--space-1) var(--controlPaddingX);
+}
+.worklist-scope-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
   white-space: nowrap;
+}
+.worklist-scope-viewing {
+  display: inline-flex;
+  gap: var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--textSecondary);
+  font-weight: var(--fontWeightRegular);
+}
+/* On a narrow row the face drops the queue's name where it only restates the
+   scope ("Mine · My Worklist"); a named colleague always shows. */
+@container (max-width: 34rem) {
+  .worklist-scope-face:not([data-named]) > .worklist-scope-viewing {
+    display: none;
+  }
+}
+.worklist-scope-glyph {
+  color: var(--textSecondary);
+}
+.worklist-scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.worklist-scope-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fieldGap);
+}
+.worklist-scope-panel > .field {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+.worklist-scope-field > .segmented {
+  inline-size: 100%;
+  max-inline-size: none;
 }
 
 /* The day's head carries its title and badge together and Select at its far

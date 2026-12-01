@@ -57,6 +57,12 @@ const NOBODY_NAMED = {
   unassigned: "worklist.owner.nobodyYet",
 } as const satisfies Record<WorklistScope, MessageKey>;
 
+/** What the owner picker's empty choice reads as under this scope. */
+export function useNobodyNamedLabel(scope: WorklistScope): string {
+  const t = useT();
+  return t(labelFor(NOBODY_NAMED, scope));
+}
+
 export function OwnerPicker({
   owner,
   onOwner,
@@ -74,10 +80,8 @@ export function OwnerPicker({
   const rosterHint = useRosterHint(roster, useRosterPartial("user", true));
   // Naming nobody follows the scope dial, so the empty choice says which
   // population that is; "My Worklist" over the whole team misstates it.
-  const options = [
-    { value: "", label: t(labelFor(NOBODY_NAMED, scope)) },
-    ...contacts,
-  ];
+  const nobody = useNobodyNamedLabel(scope);
+  const options = [{ value: "", label: nobody }, ...contacts];
   return (
     <Field
       label={t("worklist.owner.visibleLabel")}

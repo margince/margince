@@ -2,11 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { WorklistView } from "../../lib/worklistviews";
 import { jsonResponse, StoryProviders } from "../../testing/story-utils";
 import { WorklistHeader } from "./worklist.header";
-import type { Worklist, WorklistScope } from "./worklist.queries";
+import type {
+  Worklist,
+  WorklistFilter,
+  WorklistScope,
+} from "./worklist.queries";
 
 type WorklistBuckets = components["schemas"]["WorklistBuckets"];
 
@@ -226,4 +232,140 @@ export const LimitedAndUnread: Story = {
         { source: "bounce", category: "system", reason: "failed" },
       ],
     })),
+};
+
+// HOME'S DRAWER. The views are tabs with whose work at their end, and the queue
+// opens on one bar: the work-type select and the outstanding count. Live, so
+// the menus can be opened and a pick seen on the faces.
+function counted(page: Worklist): Worklist {
+  const entry = (
+    category: Worklist["counts"][number]["category"],
+    n: number,
+  ) => ({
+    category,
+    considered: n,
+    shown: n,
+    more_available: false,
+  });
+  return {
+    ...page,
+    counts: [
+      entry("customer_waiting", 1),
+      entry("deals_at_risk", 1),
+      entry("tasks", 1),
+      entry("decisions", 5),
+    ],
+  };
+}
+
+function Drawer({
+  scopes,
+  owner: firstOwner = "",
+  filter: firstFilter = "all",
+}: Readonly<{
+  scopes: readonly WorklistScope[];
+  owner?: string;
+  filter?: WorklistFilter;
+}>) {
+  const [scope, setScope] = useState<WorklistScope>("mine");
+  const [view, setView] = useState<WorklistView>("today");
+  const [filter, setFilter] = useState<WorklistFilter>(firstFilter);
+  const [owner, setOwner] = useState(firstOwner);
+  globalThis.fetch = (async (): Promise<Response> =>
+    jsonResponse(roster)) as typeof fetch;
+  const page = counted(day(scopes));
+  return (
+    <div className="wrap worklist worklist-embedded">
+      <WorklistHeader
+        embedded
+        day={page}
+        loaded={page.queue}
+        scope={scope}
+        view={view}
+        filter={filter}
+        owner={owner}
+        onView={setView}
+        onFilter={setFilter}
+        onScope={(next) => {
+          setScope(next);
+          setOwner("");
+        }}
+        onOwner={setOwner}
+      />
+    </div>
+  );
+}
+
+function drawer(
+  props: Parameters<typeof Drawer>[0],
+  locale: "en" | "de" = "en",
+) {
+  return (
+    <StoryProviders locale={locale}>
+      <Drawer {...props} />
+    </StoryProviders>
+  );
+}
+
+const LEAD = ["mine", "unassigned", "team", "all"] as const;
+
+/** A lead's drawer at rest: three tabs, one scope button, one bar. */
+export const InTheDrawer: Story = {
+  render: () => drawer({ scopes: LEAD }),
+};
+
+/** The type select open: each kind with its count, the pick ticked. */
+export const InTheDrawerTypeMenu: Story = {
+  render: () => drawer({ scopes: LEAD }),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("combobox", { name: "Work type" }),
+    );
+    await expect(
+      await within(document.body).findByRole("option", {
+        name: /^Tasks\s*, 1$/,
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** The scope button open: the scope dial and the queue picker, as on the page. */
+export const InTheDrawerScopeMenu: Story = {
+  render: () => drawer({ scopes: LEAD }),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: /^Mine\W+My Worklist$/,
+      }),
+    );
+    await expect(
+      await within(document.body).findByRole("button", { name: "Team" }),
+    ).toBeVisible();
+  },
+};
+
+/** A colleague's queue, named on the face. */
+export const InTheDrawerAColleague: Story = {
+  render: () => drawer({ scopes: LEAD, owner: LENA }),
+};
+
+/** A narrowing that came by link: the face reads "All types" and the caption
+ *  under the bar names the narrowing and its way out. */
+export const InTheDrawerLinkedNarrowing: Story = {
+  render: () => drawer({ scopes: LEAD, filter: "urgent" }),
+};
+
+/** A rep with one scope: no scope button at all. */
+export const InTheDrawerOneSeat: Story = {
+  render: () => drawer({ scopes: ["mine"] }),
+};
+
+export const InTheDrawerDark: Story = {
+  globals: { theme: "dark" },
+  render: () => drawer({ scopes: LEAD }),
+};
+
+/** German, where "Meine Worklist" and the longer type names test the bar. */
+export const InTheDrawerGerman: Story = {
+  render: () => drawer({ scopes: LEAD }, "de"),
 };
