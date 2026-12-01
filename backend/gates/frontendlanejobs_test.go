@@ -150,6 +150,9 @@ func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir s
 	workdir := cmp.Or(step.WorkingDirectory, dir)
 	if runner := runnerDirectory.FindStringIndex(workdir); runner != nil {
 		workdir = path.Join(outsideRepository, workdir[runner[1]:])
+		if !strings.HasPrefix(workdir, outsideRepository) {
+			workdir = outsideRepository
+		}
 	}
 	if strings.Contains(workdir, "${{") {
 		jobs.refused = append(jobs.refused, fmt.Errorf("%s: a working directory %q the census cannot spell", reader, workdir))
@@ -160,6 +163,11 @@ func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir s
 		jobs.reads = append(jobs.reads, laneRead{reader, read})
 	}
 	run := workflowExpression.ReplaceAllString(workspaceExpression.ReplaceAllString(step.Run, "$$GITHUB_WORKSPACE"), "_")
+	for _, rooted := range workspacePath.FindAllStringSubmatch(run, -1) {
+		for _, read := range tree.resolveRead(strings.TrimPrefix(rooted[1], "/"), []string{"."}) {
+			jobs.reads = append(jobs.reads, laneRead{reader, read})
+		}
+	}
 	body, _ := shellBody(strings.Split(run, "\n"))
 	for _, line := range commandLines(body) {
 		jobs.runs = append(jobs.runs, line)
@@ -210,6 +218,8 @@ func workflowExpressionReads(tree repoTree, text, dir string) []string {
 }
 
 var (
+	// workspacePath is a path from the checkout's root, wherever the step runs.
+	workspacePath       = regexp.MustCompile(`\$\{?GITHUB_WORKSPACE\}?((?:/[\w.*-]+)+)`)
 	workspaceExpression = regexp.MustCompile(`\$\{\{\s*github\.workspace\s*\}\}`)
 	actionInput         = regexp.MustCompile(`\$\{\{\s*inputs\.([\w-]+)\s*\}\}`)
 	// runnerDirectory is a directory the runner sets outside the checkout. A
