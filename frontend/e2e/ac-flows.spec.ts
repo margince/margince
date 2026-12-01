@@ -20,6 +20,20 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
+// The desktop read of the Decisions view: its 390px twin in ac.spec.ts cannot
+// see a row that only a laptop's stylesheet hides.
+test("AC-inbox: the staged decision is in the Decisions view", async ({
+  page,
+}) => {
+  await page.goto("/#/home?queue=1&queue_view=decisions");
+  await expect(
+    page.getByText(/Send the follow-up to Anna Weber/).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Entscheiden" }).first(),
+  ).toBeVisible();
+});
+
 test("AC-settings: the passport list is metadata-only and strikes revoked rows", async ({
   page,
 }) => {

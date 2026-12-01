@@ -184,17 +184,23 @@ it("uses the only connected calendar, saves it with the calendars that block tim
 it("takes bookings in German once the offered calendar is saved, under the account's name", async () => {
   const user = userEvent.setup();
   const server = mount({}, {}, "links", "de");
-  const accept = await screen.findByRole("switch", {
-    name: "Buchungen annehmen",
+  // Save turns live once every read has landed, so the switch is read in its
+  // loaded state, not while it waits.
+  const save = await waitFor(() => {
+    const offered = screen.getByRole("region", {
+      name: "Speichere, um diese Werte zu übernehmen.",
+    });
+    const button = within(offered).getByRole("button", { name: "Speichern" });
+    expect(button).toHaveProperty("disabled", false);
+    return button;
   });
+  const accept = screen.getByRole("switch", { name: "Buchungen annehmen" });
   expect(accept).toHaveProperty("disabled", true);
-  const offered = await screen.findByRole("region", {
-    name: "Speichere, um diese Werte zu übernehmen.",
-  });
-  await user.click(within(offered).getByRole("button", { name: "Speichern" }));
+  await user.click(save);
   await waitFor(() => expect(accept).toHaveProperty("disabled", false));
   await user.click(accept);
   await waitFor(() => expect(server.profileWrites).toHaveLength(2));
+  await waitFor(() => expect(accept.getAttribute("aria-checked")).toBe("true"));
   expect(server.profileWrites[1]).toMatchObject({
     provider: "gcal",
     enabled: true,
