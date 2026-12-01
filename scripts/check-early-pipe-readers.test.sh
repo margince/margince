@@ -51,6 +51,9 @@ verdict pass or-operator 'producer || head -1 file'
 verdict pass comment-only '# producer | head -1'
 verdict pass waived 'v="$(producer | head -1)" # early-pipe-ok: producer prints one line'
 
+printf 'v="$(producer | head -1)"\n' >"$work/lib-early.sh"
+verdict fail sourced-library '. "$root/lib-early.sh"'
+
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
 if bash "$gate" "$work/no-pipefail.sh" >/dev/null 2>&1; then
   echo "FAIL: a census of zero pipefail scripts passed" >&2

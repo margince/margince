@@ -23,7 +23,11 @@ dev_state_root() {
 # devlog_awk runs awk a line at a time. mawk reads a pipe in 4 KB blocks unless
 # told it is interactive, so a quiet server's lines would arrive late.
 devlog_awk() {
-  if awk -W version 2>&1 </dev/null | grep -qi '^mawk'; then
+  local version
+  # Read whole: a `grep -q` on the pipe stops at mawk's name, the rest of its
+  # version text dies of SIGPIPE, and pipefail then takes mawk for another awk.
+  version="$(awk -W version 2>&1 </dev/null)" || true
+  if grep -qi '^mawk' <<<"$version"; then
     awk -W interactive "$@"
   else
     awk "$@"

@@ -8,6 +8,9 @@
 # A line that is safe for a reason a pattern cannot see carries
 # `# early-pipe-ok: <reason>`.
 #
+# A library a pipefail script sources runs under that pipefail without setting
+# it, so the scan follows each `.` or `source` to the file it names.
+#
 # Usage: check-early-pipe-readers.sh [file ...]   (default: every tracked *.sh)
 set -euo pipefail
 
@@ -20,11 +23,45 @@ else
   while IFS= read -r f; do files+=("$f"); done < <(git ls-files '*.sh')
 fi
 
+sets_pipefail() { # file
+  grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$1"
+}
+
+# sourced_libraries FILE — the existing files FILE sources. The directory part
+# is a variable the scan cannot expand, so the name is looked up beside FILE
+# first and then among the tracked scripts.
+sourced_libraries() { # file
+  local target name
+  sed -nE "s/^[[:space:]]*(\\.|source)[[:space:]]+[\"']?([^\"' ;]*\\.sh).*/\\2/p" "$1" |
+    while IFS= read -r target; do
+      name="${target##*/}"
+      if [[ -f "$(dirname "$1")/$name" ]]; then
+        printf '%s\n' "$(dirname "$1")/$name"
+      else
+        git ls-files -- "$name" "*/$name"
+      fi
+    done
+}
+
+scan=()
+seen=$'\n'
+enqueue() { # file
+  case "$seen" in *$'\n'"$1"$'\n'*) return ;; esac
+  seen+="$1"$'\n'
+  scan+=("$1")
+}
+for f in "${files[@]}"; do
+  [[ -f "$f" ]] && sets_pipefail "$f" && enqueue "$f"
+done
+next=0
+while [[ $next -lt ${#scan[@]} ]]; do
+  while IFS= read -r lib; do enqueue "$lib"; done < <(sourced_libraries "${scan[next]}")
+  next=$((next + 1))
+done
+
 scanned=0
 bad=0
-for f in "${files[@]}"; do
-  [[ -f "$f" ]] || continue
-  grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$f" || continue
+for f in "${scan[@]+"${scan[@]}"}"; do
   scanned=$((scanned + 1))
   # Matches lines, not statements: a trailing `|` joins the next line, and a
   # quoted `|` inside a string can false-positive (waive it with early-pipe-ok).
