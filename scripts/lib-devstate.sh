@@ -159,6 +159,7 @@ dev_recorded_stack() { # name
   slug="$(dev_resolve_slug "${DEV_SLUG:-}")" || return 1
   env_file="$(dev_state_dir "$slug")/env"
   [[ -f "$env_file" ]] || return 1
+  # source-ok: a recorded stack state file, assignments only
   # shellcheck disable=SC1090
   (unset "$1"; . "$env_file" && [[ -n "${!1:-}" ]] && printf '%s' "${!1}")
 }

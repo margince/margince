@@ -9,7 +9,9 @@
 # `# early-pipe-ok: <reason>`.
 #
 # A library a pipefail script sources runs under that pipefail without setting
-# it, so the scan follows each `.` or `source` to the file it names.
+# it, so the scan follows each `.` or `source` to the file it names. A line
+# whose file it cannot find fails, as an unread library would pass unseen; one
+# that reads data rather than a script carries `# source-ok: <reason>`.
 #
 # Usage: check-early-pipe-readers.sh [file ...]   (default: every tracked *.sh)
 set -euo pipefail
@@ -27,20 +29,45 @@ sets_pipefail() { # file
   grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$1"
 }
 
-# sourced_libraries FILE — the existing files FILE sources. The directory part
-# is a variable the scan cannot expand, so the name is looked up beside FILE
-# first and then among the tracked scripts.
+# sourced_libraries FILE — one line per file FILE sources: `lib<TAB>path`, or
+# `miss<TAB>where` for a `.` or `source` line whose file the scan cannot find.
+# A directory is a variable the scan cannot expand, so each *.sh name is looked
+# up beside FILE, then among the tracked scripts; a name several carry scans all.
 sourced_libraries() { # file
-  local target name
-  sed -nE "s/^[[:space:]]*(\\.|source)[[:space:]]+[\"']?([^\"' ;]*\\.sh).*/\\2/p" "$1" |
-    while IFS= read -r target; do
-      name="${target##*/}"
-      if [[ -f "$(dirname "$1")/$name" ]]; then
-        printf '%s\n' "$(dirname "$1")/$name"
+  local dir n name found lib
+  dir="$(dirname "$1")"
+  while IFS=$'\t' read -r n name; do
+    if [[ -z "$name" ]]; then
+      printf 'miss\t%s:%s: sources a file no *.sh name on the line names\n' "$1" "$n"
+    elif [[ -f "$dir/$name" ]]; then
+      printf 'lib\t%s\n' "$dir/$name"
+    else
+      found="$(git ls-files -- "$name" "*/$name")"
+      if [[ -z "$found" ]]; then
+        printf 'miss\t%s:%s: sources %s, found neither beside it nor in the tree\n' "$1" "$n" "$name"
       else
-        git ls-files -- "$name" "*/$name"
+        while IFS= read -r lib; do printf 'lib\t%s\n' "$lib"; done <<<"$found"
       fi
-    done
+    fi
+  done < <(awk '
+    /^[[:space:]]*#/ { if (index($0, "source-ok:")) waive = 1; next }
+    {
+      held = waive || index($0, "source-ok:")
+      waive = 0
+      if (held) next
+      if ($0 !~ /^[[:space:]]*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/ &&
+          $0 !~ /([;&|{(]|then|do|else)[[:space:]]*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/) next
+      rest = $0
+      named = 0
+      while (match(rest, /[A-Za-z0-9_.-]+\.sh([^A-Za-z0-9_]|$)/)) {
+        name = substr(rest, RSTART, RLENGTH)
+        sub(/[^A-Za-z0-9_]$/, "", name)
+        print NR "\t" name
+        named = 1
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+      if (!named) print NR "\t"
+    }' "$1")
 }
 
 scan=()
@@ -53,9 +80,17 @@ enqueue() { # file
 for f in "${files[@]}"; do
   [[ -f "$f" ]] && sets_pipefail "$f" && enqueue "$f"
 done
+unresolved=0
 next=0
 while [[ $next -lt ${#scan[@]} ]]; do
-  while IFS= read -r lib; do enqueue "$lib"; done < <(sourced_libraries "${scan[next]}")
+  while IFS=$'\t' read -r kind value; do
+    if [[ "$kind" == lib ]]; then
+      enqueue "$value"
+    else
+      echo "$value" >&2
+      unresolved=1
+    fi
+  done < <(sourced_libraries "${scan[next]}")
   next=$((next + 1))
 done
 
@@ -99,6 +134,10 @@ done
 
 if [[ $scanned -eq 0 ]]; then
   echo "check-early-pipe-readers: scanned no pipefail script; the file census is empty, so a pass would mean nothing." >&2
+  exit 1
+fi
+if [[ $unresolved -ne 0 ]]; then
+  echo "check-early-pipe-readers: a \`.\` or \`source\` line above names no file the scan can read, so a library it loads would go unchecked. Name the *.sh file on the line, or mark a data file with # source-ok: <reason>." >&2
   exit 1
 fi
 if [[ $bad -ne 0 ]]; then

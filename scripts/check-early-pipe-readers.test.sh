@@ -53,6 +53,16 @@ verdict pass waived 'v="$(producer | head -1)" # early-pipe-ok: producer prints 
 
 printf 'v="$(producer | head -1)"\n' >"$work/lib-early.sh"
 verdict fail sourced-library '. "$root/lib-early.sh"'
+verdict fail sourced-by-dirname 'source "$(dirname "$0")/lib-early.sh"'
+verdict fail sourced-by-bash-source 'source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-early.sh"'
+verdict fail sourced-from-toplevel '. "$(git rev-parse --show-toplevel)/scripts/lib-early.sh"'
+verdict fail sourced-after-test '[[ -f x ]] && . lib-early.sh'
+verdict fail sourced-by-variable-only '. "$lib"'
+verdict fail sourced-missing-file '. "$root/lib-missing.sh"'
+verdict pass sourced-data-waived '. "$state" # source-ok: assignments only'
+printf 'v="$(producer | sed -n 1p)"\n' >"$work/lib-clean.sh"
+verdict pass sourced-clean-library 'source "$(dirname "$0")/lib-clean.sh"'
+verdict pass sourced-clean-after-test '[[ -f x ]] && . lib-clean.sh'
 
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
 if bash "$gate" "$work/no-pipefail.sh" >/dev/null 2>&1; then

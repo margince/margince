@@ -237,7 +237,7 @@ boot() { # fe_port api_port — the readiness block's exit status in STATUS, its
     source '$SCRIPT_DIR/lib-devstate.sh'; source '$LIB'
     label=probe slug=probe ready=0 fe_proxy_wait=2
     fail_exited_during_boot() { echo \"exited \$1\"; exit 3; }
-    source '$work/readiness.sh'
+    source '$work/readiness.sh' # source-ok: a fixture this test writes
     echo \"ready=\$ready\"" 2>&1)"
   STATUS=$?
   set -e
