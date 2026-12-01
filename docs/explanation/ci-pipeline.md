@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
-`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
+`repeat-changed-tests` and `story-plays`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -29,6 +29,8 @@ for one runner, so it is split into shards, each on a runner of its own.
 `make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
+On a pull request whose base is not `develop`, the `story-plays` job renders those stories and runs
+each `play` (`make fe-plays`).
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -196,7 +198,7 @@ What follows from this:
     `.github/workflows/**`). So the Go gates and the license gate run on them.
   - None of them proves itself on a schedule. The next user to start one finds a change that made it fail.
     So start `sbom.yml` from the branch of a PR that touches it. A release workflow publishes, so read its diff.
-- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images` and `sonarcloud`, plus the
+- A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images`, `sonarcloud` and `story-plays`, plus the
   test-input census. The `full_lane` output of `changes` is false only there. The `develop` into `main`
   pull request runs them under the usual path filters: [land-through-develop.md](../how-to/land-through-develop.md).
 - **A draft PR runs nothing** until marked ready (`draft == false` guards every job). That is because the
@@ -233,11 +235,12 @@ changes ──┬─> deterministic-gates *
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
+  story-plays    (`frontend` scope, non-draft pull request, independent, advisory)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
          backend-lint, craftsmanship, craft-residue, secret-scan, integration,
          frontend, uat, license-gate, images, release-scripts (thirteen; vuln,
-         live-boot, home-budget, repeat-changed-tests advisory)
+         live-boot, home-budget, repeat-changed-tests, story-plays advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -344,6 +347,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
+- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
+  merge queue too.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
