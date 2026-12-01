@@ -226,7 +226,7 @@ func acquisitionForCreate(ctx context.Context, in CreateContactInput) Acquisitio
 	case out.Kind != "":
 	case in.SourceSystem != nil && provenance.ReservedSourceSystem(*in.SourceSystem):
 		out.Kind = AcquiredCRMMigration
-	// Only a person can say they met someone. An agent's or a bulk write's stated
+	// Only a user can say they met a contact. An agent's or a bulk write's stated
 	// source is kept for the review, which still opens.
 	case claimedByHuman(ctx):
 		out.Kind = statedSourceKinds[crmcontracts.ContactStatedSource(out.StatedSource)]

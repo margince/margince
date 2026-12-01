@@ -60,7 +60,7 @@ func TestAStatedSourceSetsTheKindNobodyElseSet(t *testing.T) {
 	}
 }
 
-// Only a person can say they met someone, so an agent's stated source leaves the
+// Only a user can say they met a contact, so an agent's stated source leaves the
 // kind unknown and the source review opens.
 func TestAnAgentsStatedSourceLeavesTheKindToTheReview(t *testing.T) {
 	agent := principal.WithActor(context.Background(), principal.Principal{
