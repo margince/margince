@@ -9,38 +9,7 @@ import { globSync } from "node:fs";
 import { join } from "node:path";
 import type { TestSequencer, TestSpecification, Vitest } from "vitest/node";
 import { stable } from "../src/format/collate";
-
-/**
- * Splits `costs` into `count` slices, heaviest first, each onto the slice
- * with the least cost so far. Ties fall to the path and the lower slice, so
- * every process given the same files computes the same split.
- */
-export function partition(
-  costs: ReadonlyMap<string, number>,
-  count: number,
-): string[][] {
-  if (!Number.isInteger(count) || count < 1) {
-    throw new Error(
-      `partition: slice count must be a positive integer, got ${count}`,
-    );
-  }
-  const slices = Array.from({ length: count }, () => ({
-    load: 0,
-    files: [] as string[],
-  }));
-  const heaviestFirst = [...costs].sort(
-    ([pathA, costA], [pathB, costB]) =>
-      costB - costA || (pathA < pathB ? -1 : pathA > pathB ? 1 : 0),
-  );
-  for (const [file, cost] of heaviestFirst) {
-    const lightest = slices.reduce((best, slice) =>
-      slice.load < best.load ? slice : best,
-    );
-    lightest.load += cost;
-    lightest.files.push(file);
-  }
-  return slices.map((slice) => slice.files);
-}
+import { partition } from "./lib/partition.ts";
 
 /**
  * The test order inside each file. `seed` (TEST_SHUFFLE_SEED, the run number

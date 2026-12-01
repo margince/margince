@@ -824,14 +824,22 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  fe-all-stories:
+  # One job per slice of the stories, each building its own Storybook: a
+  # shared build would run before the slices and save no wall time.
+  fe-all-stories-shard:
     if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *'
-    name: every story renders (main)
+    name: every story renders (main, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Every story takes about half an hour on four local workers, plus builds; a runner is slower.
-    timeout-minutes: 90
+    # A slice is about a sixth of 7,500 stories, some 13 minutes on four
+    # workers, after about 4 minutes of install and builds.
+    timeout-minutes: 40
     permissions:
       contents: read
+    # Every slice reports, so one run names every failing story.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     defaults:
       run:
         working-directory: .
@@ -851,29 +859,74 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Install the Playwright Chromium browser
         uses: ./.github/actions/install-playwright-chromium
-      - name: Render every story (make fe-uat ARGS=--all-stories)
+      # The count is the matrix's own, so a leg added there changes the split.
+      - name: Render this shard's stories (make fe-uat ARGS="--all-stories --shard i/n")
         env:
           # The runner is this job's alone, so every core captures.
           FE_UAT_WORKERS: "4"
-        run: make fe-uat ARGS=--all-stories
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: make fe-uat ARGS="--all-stories --shard $SHARD"
+      # The manifest goes up whatever the render did: the verdict below counts
+      # the stories every shard rendered, so a shard without one fails it.
       - name: Collect the manifest and the failing captures
-        if: failure()
+        if: always()
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          out="$RUNNER_TEMP/fe-uat-failures"
+          out="$RUNNER_TEMP/fe-uat-shard"
           manifest=.tmp/fe-uat/manifest.json
           mkdir -p "$out"
           [ -f "$manifest" ] || exit 0
-          cp "$manifest" "$out/"
+          cp "$manifest" "$out/manifest-$SHARD_INDEX.json"
           jq -r '.stories[] | select(.pass | not) | .png // empty' "$manifest" |
             while IFS= read -r png; do cp "$png" "$out/"; done
       - uses: ./.github/actions/upload-artifact-retried
-        if: failure()
+        if: always()
         with:
-          name: fe-uat-failures
-          path: ${{ runner.temp }}/fe-uat-failures
+          name: fe-uat-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/fe-uat-shard
           if-no-files-found: ignore
           retention-days: 14
+
+  # One verdict for the report: every shard passed, and together they rendered
+  # each story the build registers exactly once.
+  fe-all-stories:
+    needs: fe-all-stories-shard
+    if: >-
+      !cancelled()
+      && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 1 * * *')
+    name: every story renders (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: fe-uat-shard-*
+          path: ${{ runner.temp }}/fe-uat-shards
+          merge-multiple: true
+      # A shard that timed out may leave no manifest, or one that passed; its
+      # job result fails the verdict either way.
+      - name: Combine the shard manifests
+        env:
+          SHARDS_RESULT: ${{ needs['fe-all-stories-shard'].result }}
+        run: |
+          node frontend/scripts/fe-uat-shards.mjs "$RUNNER_TEMP/fe-uat-shards"
+          if [ "$SHARDS_RESULT" != success ]; then
+            echo "fe-uat shards FAIL — the shard jobs ended $SHARDS_RESULT" >&2
+            exit 1
+          fi
 
   # Delete the build caches nothing can restore. The go-build key ends in the
   # commit sha and falls back through restore-keys to the newest entry sharing
@@ -1166,7 +1219,7 @@ jobs:
   # fails, so it is guarded on !cancelled() rather than needs alone.
   report:
     name: report
-    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift, fe-clock-drift, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, vendor-live, role-sweep, home-growth, read-plans]
+    needs: [vuln, quality-gate, renovate-liveness, backend-clock-drift-slices, backend-clock-drift-slice, backend-clock-drift, fe-clock-drift, fe-all-stories-shard, fe-all-stories, fe-secondary-browsers, perf-budgets, perf-mid-market, perf-mobile, records, reap-caches, slop-trend, vendor-live, role-sweep, home-growth, read-plans]
     # Every result, not only the failures — see the same condition in
     # main-health.yml for why. In short: the reporter now retracts a finding
     # whose check came back green, and a job gated on a failure is never reached

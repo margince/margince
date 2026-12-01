@@ -102,3 +102,27 @@ export function unroutedHints(consoleWarnings) {
     `the fetch stub answered ${[...new Set(keys)].join(", ")} with an empty list because the story routes no such request; if the failure reads a body that is not a list, add the route to the story's installFetchStub`,
   ];
 }
+
+// One page a worker captures on. A crash marks the lane so the next story it
+// draws gets a fresh page instead of the dead renderer.
+export async function openPage(browser, lane) {
+  lane.page = await browser.newPage({
+    viewport: viewportFor([]),
+    deviceScaleFactor: 2,
+  });
+  lane.crashed = false;
+  lane.page.once("crash", () => {
+    lane.crashed = true;
+  });
+  return lane;
+}
+
+export function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function captureThrew(story, error) {
+  const message = `capture threw: ${messageOf(error)}`;
+  console.log(`✗ ${story.id} — ${message}`);
+  return { id: story.id, pass: false, png: null, errors: [message] };
+}
