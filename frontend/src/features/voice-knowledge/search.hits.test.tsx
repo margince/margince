@@ -14,6 +14,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -26,6 +27,7 @@ type SearchResult = components["schemas"]["SearchResult"];
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.location.hash = "";
 });
 
@@ -101,6 +103,107 @@ describe("deal and activity hits", () => {
     expect(screen.getByText("“Ask about the second site”")).toBeTruthy();
   });
 
+  it("tells two same-titled tasks apart by their kind, day and record", async () => {
+    const on = (id: string, name: string) => ({
+      ...task,
+      id,
+      snippet: undefined,
+      activity: {
+        kind: "task",
+        occurred_at: "2026-11-28T12:00:00Z",
+        occurred_precision: "day",
+        linked: { entity_type: "company", id: `${id}c`, name },
+      },
+    });
+    serve([
+      on("00000000-0000-4000-8000-0000000000a2", "Brandt Automotive GmbH"),
+      on("00000000-0000-4000-8000-0000000000a3", "Kiel Werft"),
+    ]);
+    render(<SearchScreen q="follow" />);
+    const cards = await screen.findAllByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    const lines = cards.map(
+      (open) => open.closest(".record-card")?.textContent,
+    );
+    expect(lines[0]).toMatch(/Task · 28 Nov( 2026)? · Brandt Automotive GmbH/);
+    expect(lines[1]).toMatch(/Task · 28 Nov( 2026)? · Kiel Werft/);
+  });
+
+  it("draws no facts row for a deal or an activity with nothing to say", async () => {
+    serve([
+      { type: "deal", id: deal.id, title: "Fleet retrofit" },
+      { type: "activity", id: task.id, title: "Follow up with the new lead" },
+    ]);
+    render(<SearchScreen q="f" />);
+    const dealLink = await screen.findByRole("link", {
+      name: /Fleet retrofit/,
+    });
+    const activity = screen.getByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    for (const hit of [dealLink, activity]) {
+      expect(
+        hit.closest(".record-card")?.querySelector(".record-card-position"),
+      ).toBeNull();
+    }
+  });
+
+  it("marks a task past its due day with the late badge", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2025-12-05T12:00:00Z"));
+    serve([
+      {
+        ...task,
+        activity: {
+          kind: "task",
+          occurred_at: "2025-11-28T12:00:00Z",
+          occurred_precision: "day",
+          due_at: "2025-12-03T12:00:00Z",
+          due_has_time: false,
+          is_done: false,
+        },
+      },
+    ]);
+    render(<SearchScreen q="follow" />);
+    const open = await screen.findByRole("button", {
+      name: /Follow up with the new lead/,
+    });
+    const card = open.closest(".record-card");
+    if (!(card instanceof HTMLElement)) throw new Error("no record box");
+    expect(within(card).getByText("2 days late")).toBeTruthy();
+    expect(card.textContent).toContain("Task · Due 3 Dec");
+  });
+
+  it("draws an activity by its kind's icon", async () => {
+    const iconOf = async (kind: string) => {
+      serve([
+        {
+          ...task,
+          activity: {
+            kind,
+            occurred_at: "2026-11-28T09:30:00Z",
+            occurred_precision: "instant",
+          },
+        },
+      ]);
+      render(<SearchScreen q="follow" />);
+      const open = await screen.findByRole("button", {
+        name: /Follow up with the new lead/,
+      });
+      const icon = open
+        .closest(".record-card")
+        ?.querySelector("svg")
+        ?.getAttribute("class");
+      cleanup();
+      return icon;
+    };
+    const call = await iconOf("call");
+    const note = await iconOf("note");
+    expect(call).toMatch(/phone/);
+    expect(note).not.toBe(call);
+  });
+
   // A connector's activity says where it came from, as any other hit does; an
   // ordinary one carries no badge.
   it.each([
@@ -152,7 +255,14 @@ describe("a mail hit's time", () => {
   const entry = async (hit: SearchResult) => {
     render(
       <ul className="search-hits">
-        <SearchHit hit={hit} onOpen={() => undefined} />
+        <SearchHit
+          hit={hit}
+          onOpen={() => undefined}
+          clock={{
+            now: new Date("2026-12-01T09:00:00Z"),
+            companyZone: UTC_ZONE,
+          }}
+        />
       </ul>,
     );
     return screen.findByRole("button", { name: /Acme renewal terms/ });
