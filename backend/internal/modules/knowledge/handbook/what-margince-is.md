@@ -160,7 +160,14 @@ connected system**.
 Each contact, company, deal and activity stands in its own box. An open deal
 shows its stage, amount and close date. A won or lost deal says so in place of
 its stage, and shows no close date. A detail the deal does not have is left out.
-An activity shows the words that matched, and opens beside the results.
+
+An activity shows its kind, its date and one record it is on, such as
+“Task · 28 Nov · Brandt Automotive GmbH”. An open task with a due date shows
+that date instead, such as “Task · Due 3 Dec · Brandt Automotive GmbH”. A
+task past its due date is marked **Overdue**, or with the number of days it is
+late. The record is a deal if it has one you can open, then a company, a
+contact, a lead or a project. Under that line come the words that matched. An
+activity opens beside the results.
 
 An email is found by its subject and by the words its sender wrote. An email quoted under a reply
 does not find it. Three cases still find an email through quoted text:

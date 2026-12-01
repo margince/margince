@@ -125,6 +125,7 @@ var classByKind = map[string]string{
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
+	KindTaskWork:                   classSystem,
 	KindProjectHealthAI:            classProjectHealth,
 	// The answer to a colleague's own request to be handed a record.
 	"ownership_request_accepted":  classSystem,

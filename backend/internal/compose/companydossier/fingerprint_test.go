@@ -176,3 +176,24 @@ func TestAnEntryFromAnotherPayloadShapeIsNotServed(t *testing.T) {
 		t.Error("an entry this build cannot read was served")
 	}
 }
+
+// A stored assessment carries the cap reason in the reader's words, so new
+// words must re-key it, or a cache keeps serving the old ones.
+func TestTheGrowthFitFingerprintMovesWhenTheCapReasonIsReworded(t *testing.T) {
+	in := fourOfSeven()
+	offering := Offering{Fingerprint: "offer-a"}
+	before, err := growthFitFingerprint(in, "routing-1", offering, string(textlang.German))
+	if err != nil {
+		t.Fatalf("fingerprint: %v", err)
+	}
+	kept := unconfirmedOfferingCap
+	t.Cleanup(func() { unconfirmedOfferingCap = kept })
+	unconfirmedOfferingCap.De = "anders formuliert"
+	after, err := growthFitFingerprint(in, "routing-1", offering, string(textlang.German))
+	if err != nil {
+		t.Fatalf("fingerprint: %v", err)
+	}
+	if before == after {
+		t.Error("rewording the cap reason left the key unchanged; a stored fit keeps the old words")
+	}
+}

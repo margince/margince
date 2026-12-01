@@ -39,7 +39,7 @@ func ActivityAvailableClause(alias string) string {
 }
 
 func discoverGateFor(p principal.Principal, alias string, arg func(any) int) string {
-	return ActivityAvailableClause(alias) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
+	return ActivityAvailableClause(alias) + " AND " + businessChatWorkGate(p, alias, arg) + " AND " + discoverReach(p, alias, arg, assignedCommitmentArm)
 }
 
 // discoverReach is the discover gate past availability. taskArm is the task

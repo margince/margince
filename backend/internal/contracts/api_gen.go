@@ -24766,6 +24766,63 @@ func (e SearchDataAnswerOutcome) Valid() bool {
 	}
 }
 
+// Defines values for SearchHitActivityKind.
+const (
+	SearchHitActivityKindCall    SearchHitActivityKind = "call"
+	SearchHitActivityKindEmail   SearchHitActivityKind = "email"
+	SearchHitActivityKindMeeting SearchHitActivityKind = "meeting"
+	SearchHitActivityKindMessage SearchHitActivityKind = "message"
+	SearchHitActivityKindNote    SearchHitActivityKind = "note"
+	SearchHitActivityKindTask    SearchHitActivityKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitActivityKind enum.
+func (e SearchHitActivityKind) Valid() bool {
+	switch e {
+	case SearchHitActivityKindCall:
+		return true
+	case SearchHitActivityKindEmail:
+		return true
+	case SearchHitActivityKindMeeting:
+		return true
+	case SearchHitActivityKindMessage:
+		return true
+	case SearchHitActivityKindNote:
+		return true
+	case SearchHitActivityKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchHitLinkedRecordEntityType.
+const (
+	SearchHitLinkedRecordEntityTypeCompany SearchHitLinkedRecordEntityType = "company"
+	SearchHitLinkedRecordEntityTypeContact SearchHitLinkedRecordEntityType = "contact"
+	SearchHitLinkedRecordEntityTypeDeal    SearchHitLinkedRecordEntityType = "deal"
+	SearchHitLinkedRecordEntityTypeLead    SearchHitLinkedRecordEntityType = "lead"
+	SearchHitLinkedRecordEntityTypeProject SearchHitLinkedRecordEntityType = "project"
+)
+
+// Valid indicates whether the value is a known member of the SearchHitLinkedRecordEntityType enum.
+func (e SearchHitLinkedRecordEntityType) Valid() bool {
+	switch e {
+	case SearchHitLinkedRecordEntityTypeCompany:
+		return true
+	case SearchHitLinkedRecordEntityTypeContact:
+		return true
+	case SearchHitLinkedRecordEntityTypeDeal:
+		return true
+	case SearchHitLinkedRecordEntityTypeLead:
+		return true
+	case SearchHitLinkedRecordEntityTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SearchNearMatchType.
 const (
 	SearchNearMatchTypeCompany SearchNearMatchType = "company"
@@ -29773,6 +29830,45 @@ func (e WorklistDealVerdictStanding) Valid() bool {
 	}
 }
 
+// Defines values for WorklistFocusCountCategory.
+const (
+	WorklistFocusCountCategoryCustomerWaiting WorklistFocusCountCategory = "customer_waiting"
+	WorklistFocusCountCategoryDealsAtRisk     WorklistFocusCountCategory = "deals_at_risk"
+	WorklistFocusCountCategoryDecisions       WorklistFocusCountCategory = "decisions"
+	WorklistFocusCountCategoryLeads           WorklistFocusCountCategory = "leads"
+	WorklistFocusCountCategoryMeetings        WorklistFocusCountCategory = "meetings"
+	WorklistFocusCountCategoryRelationships   WorklistFocusCountCategory = "relationships"
+	WorklistFocusCountCategorySystem          WorklistFocusCountCategory = "system"
+	WorklistFocusCountCategoryTasks           WorklistFocusCountCategory = "tasks"
+	WorklistFocusCountCategoryUpcoming        WorklistFocusCountCategory = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the WorklistFocusCountCategory enum.
+func (e WorklistFocusCountCategory) Valid() bool {
+	switch e {
+	case WorklistFocusCountCategoryCustomerWaiting:
+		return true
+	case WorklistFocusCountCategoryDealsAtRisk:
+		return true
+	case WorklistFocusCountCategoryDecisions:
+		return true
+	case WorklistFocusCountCategoryLeads:
+		return true
+	case WorklistFocusCountCategoryMeetings:
+		return true
+	case WorklistFocusCountCategoryRelationships:
+		return true
+	case WorklistFocusCountCategorySystem:
+		return true
+	case WorklistFocusCountCategoryTasks:
+		return true
+	case WorklistFocusCountCategoryUpcoming:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorklistItemActions.
 const (
 	WorklistItemActionsAcknowledge  WorklistItemActions = "acknowledge"
@@ -32116,6 +32212,45 @@ func (e ListCompaniesParamsStatus) Valid() bool {
 	case ListCompaniesParamsStatusTarget:
 		return true
 	case ListCompaniesParamsStatusUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListCompaniesParamsStatusAny.
+const (
+	ListCompaniesParamsStatusAnyCustomer       ListCompaniesParamsStatusAny = "customer"
+	ListCompaniesParamsStatusAnyDisqualified   ListCompaniesParamsStatusAny = "disqualified"
+	ListCompaniesParamsStatusAnyFormerCustomer ListCompaniesParamsStatusAny = "former_customer"
+	ListCompaniesParamsStatusAnyLive           ListCompaniesParamsStatusAny = "live"
+	ListCompaniesParamsStatusAnyOnboarding     ListCompaniesParamsStatusAny = "onboarding"
+	ListCompaniesParamsStatusAnyOpportunity    ListCompaniesParamsStatusAny = "opportunity"
+	ListCompaniesParamsStatusAnyProspect       ListCompaniesParamsStatusAny = "prospect"
+	ListCompaniesParamsStatusAnyTarget         ListCompaniesParamsStatusAny = "target"
+	ListCompaniesParamsStatusAnyUnknown        ListCompaniesParamsStatusAny = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ListCompaniesParamsStatusAny enum.
+func (e ListCompaniesParamsStatusAny) Valid() bool {
+	switch e {
+	case ListCompaniesParamsStatusAnyCustomer:
+		return true
+	case ListCompaniesParamsStatusAnyDisqualified:
+		return true
+	case ListCompaniesParamsStatusAnyFormerCustomer:
+		return true
+	case ListCompaniesParamsStatusAnyLive:
+		return true
+	case ListCompaniesParamsStatusAnyOnboarding:
+		return true
+	case ListCompaniesParamsStatusAnyOpportunity:
+		return true
+	case ListCompaniesParamsStatusAnyProspect:
+		return true
+	case ListCompaniesParamsStatusAnyTarget:
+		return true
+	case ListCompaniesParamsStatusAnyUnknown:
 		return true
 	default:
 		return false
@@ -38430,8 +38565,10 @@ type AssignLeadsRequest struct {
 
 	// OwnerId The seat to hand them to. Must be one that can be handed work — an active, unarchived
 	// human seat that is not read-only, inside the caller's own row scope — else
-	// `422 owner_not_assignable` and nothing moves.
-	OwnerId openapi_types.UUID `json:"owner_id"`
+	// `422 owner_not_assignable` and nothing moves. An explicit `null` hands them back to
+	// the unassigned queue: each lead loses its owner as `updateLead` with `owner_id: null`
+	// would, so a lead the caller may not write answers `forbidden`.
+	OwnerId *openapi_types.UUID `json:"owner_id"`
 }
 
 // AssignLeadsResult defines model for AssignLeadsResult.
@@ -39368,6 +39505,9 @@ type AttentionItem struct {
 	// is not the reader's. Without this those rows read identically to their own,
 	// and the row nobody owns — the whole point of that scope — cannot say so.
 	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
+
+	// BusinessReply Latest readable inbound message for a connected business conversation.
+	BusinessReply *BusinessReplyWork `json:"business_reply,omitempty"`
 
 	// CauseLabel What `cause_ref` identifies, in words — the automation's name, the mailbox that
 	// stopped.
@@ -41250,6 +41390,28 @@ type BulkUndoRequest struct {
 // a task exactly as `updateActivity` with `is_done: true` does, a commitment exactly as
 // `settleConversationClaim` with `outcome: done` does.
 type BulkVerb string
+
+// BusinessReplyWork Latest readable inbound message for a connected business conversation.
+type BusinessReplyWork struct {
+	// Account The receiving business account label.
+	Account string `json:"account"`
+
+	// NativeUrl A provider link to the exact customer when available.
+	NativeUrl *string `json:"native_url,omitempty"`
+	Preview   *string `json:"preview,omitempty"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact — what this binary composed, including
+	// any extension unit present under `extensions/` — so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider   ProviderRef `json:"provider"`
+	ReceivedAt time.Time   `json:"received_at"`
+
+	// ThreadKey The contact History conversation key.
+	ThreadKey string `json:"thread_key"`
+}
 
 // BuyerEngagementNotice defines model for BuyerEngagementNotice.
 type BuyerEngagementNotice struct {
@@ -44388,10 +44550,10 @@ type CompanyCoverage struct {
 	Committee    *CompanyCoverageCommittee   `json:"committee,omitempty"`
 	Completeness CompanyCoverageCompleteness `json:"completeness"`
 
-	// Deals The account's open deals, so the reader can pick which committee to read.
+	// Deals The account's open deals, most recently changed first, so the reader can pick which committee to read with `deal_id`.
 	Deals []CompanyCoverageDeal `json:"deals"`
 
-	// SelectedDealId The deal the committee below describes. Null when the account has no visible open deal.
+	// SelectedDealId The deal the committee below describes, the one `deal_id` named or else the first of `deals`. Null when the account has no visible open deal.
 	SelectedDealId *openapi_types.UUID    `json:"selected_deal_id,omitempty"`
 	Summary        CompanyCoverageSummary `json:"summary"`
 }
@@ -46646,6 +46808,9 @@ type Contact struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ChannelIdentities Live customer identities on a contact detail read, subject to contact field access.
+	ChannelIdentities *[]ContactChannelIdentity `json:"channel_identities,omitempty"`
+
 	// Consent Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
 	// rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
 	// REMOVED — consent is per-purpose and demonstrable (data-model.md §3.4). Mutate via
@@ -47331,6 +47496,26 @@ type ContactCaseSkippedOwner struct {
 
 // ContactCaseSkippedOwnerReason defines model for ContactCaseSkippedOwner.Reason.
 type ContactCaseSkippedOwnerReason string
+
+// ContactChannelIdentity A customer identity recorded by a business messaging provider.
+type ContactChannelIdentity struct {
+	// AccountScope Provider account that scopes this identifier, when it is account-specific.
+	AccountScope *string `json:"account_scope,omitempty"`
+
+	// CustomerId Opaque customer identifier, kept as a string even when it is numeric.
+	CustomerId string `json:"customer_id"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact — what this binary composed, including
+	// any extension unit present under `extensions/` — so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider ProviderRef `json:"provider"`
+
+	// Username Optional display handle. It may change independently of the customer ID.
+	Username *string `json:"username,omitempty"`
+}
 
 // ContactConfirmedSource The source a reviewer last confirmed for this contact, from the newest confirmed
 // privacy-notice case. Absent when no source was ever confirmed, and withheld with the
@@ -49051,10 +49236,17 @@ type CreateCompanyRequestSizeBand string
 // CreateConsentPurposeRequest defines model for CreateConsentPurposeRequest.
 type CreateConsentPurposeRequest struct {
 	// Frequency Absent means monthly.
-	Frequency           *ConsentPurposeFrequency `json:"frequency,omitempty"`
-	Key                 string                   `json:"key"`
-	Label               string                   `json:"label"`
-	RequiresDoubleOptIn *bool                    `json:"requires_double_opt_in,omitempty"`
+	Frequency *ConsentPurposeFrequency `json:"frequency,omitempty"`
+
+	// Key Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+	// (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+	// ones included, is a 409.
+	Key string `json:"key"`
+
+	// Label What every consent screen names the purpose by. A label that reads as a listed purpose's
+	// label or key, case, spacing and underscores aside, is a 422 on `label`.
+	Label               string `json:"label"`
+	RequiresDoubleOptIn *bool  `json:"requires_double_opt_in,omitempty"`
 }
 
 // CreateContactEnrichmentRunRequest defines model for CreateContactEnrichmentRunRequest.
@@ -50432,7 +50624,16 @@ type DataSubjectRequest struct {
 	Kind             DataSubjectRequestKind   `json:"kind"`
 	Proof            *DataSubjectRequestProof `json:"proof,omitempty"`
 	Resolution       *string                  `json:"resolution,omitempty"`
-	Status           DataSubjectRequestStatus `json:"status"`
+
+	// ResolutionRemoved True when the answer recorded on the request was removed with its subject, and `resolution`
+	// holds the placeholder left in its place rather than an answer anyone wrote.
+	ResolutionRemoved bool                     `json:"resolution_removed"`
+	Status            DataSubjectRequestStatus `json:"status"`
+
+	// SubjectErased True when the request no longer names its subject: an erasure of that subject, or the end of
+	// the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+	// record that is not available, never the placeholder.
+	SubjectErased bool `json:"subject_erased"`
 
 	// SubjectKind Which kind of record `subject_label` was read from. Null when nothing resolved: an
 	// external identifier, an erased subject, or one the caller may not read.
@@ -69900,11 +70101,49 @@ type SearchDataAnswer struct {
 // SearchDataAnswerOutcome defines model for SearchDataAnswer.Outcome.
 type SearchDataAnswerOutcome string
 
+// SearchHitActivity What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on.
+type SearchHitActivity struct {
+	// DueAt Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+	DueAt *time.Time `json:"due_at,omitempty"`
+
+	// DueHasTime Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.
+	DueHasTime *bool `json:"due_has_time,omitempty"`
+
+	// DueIntent Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time.
+	DueIntent *IntentTime `json:"due_intent,omitempty"`
+
+	// IsDone Task only. True once the task is done.
+	IsDone *bool                 `json:"is_done,omitempty"`
+	Kind   SearchHitActivityKind `json:"kind"`
+
+	// Linked One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read.
+	Linked *SearchHitLinkedRecord `json:"linked,omitempty"`
+
+	// OccurredAt The activity's `occurred_at`, the time its History row is placed at.
+	OccurredAt time.Time `json:"occurred_at"`
+
+	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known.
+	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
+}
+
+// SearchHitActivityKind defines model for SearchHitActivity.Kind.
+type SearchHitActivityKind string
+
 // SearchHitEmployer A company a contact currently works at, by any current employment — the same reading as the company's own roster, not only the contact's primary employer.
 type SearchHitEmployer struct {
 	CompanyId   openapi_types.UUID `json:"company_id"`
 	CompanyName string             `json:"company_name"`
 }
+
+// SearchHitLinkedRecord A record an activity hit is filed on, named as its own search hit names it.
+type SearchHitLinkedRecord struct {
+	EntityType SearchHitLinkedRecordEntityType `json:"entity_type"`
+	Id         openapi_types.UUID              `json:"id"`
+	Name       string                          `json:"name"`
+}
+
+// SearchHitLinkedRecordEntityType defines model for SearchHitLinkedRecord.EntityType.
+type SearchHitLinkedRecordEntityType string
 
 // SearchHitStanding What a result list shows beside a record hit. A field that does not apply to the hit's type, or that the record does not hold, is null.
 type SearchHitStanding struct {
@@ -69966,6 +70205,9 @@ type SearchResponse struct {
 
 // SearchResult defines model for SearchResult.
 type SearchResult struct {
+	// Activity For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type.
+	Activity *SearchHitActivity `json:"activity,omitempty"`
+
 	// CarriedBy For a `tag` hit only: how many contacts, companies, deals and leads carry this word, as THIS caller may see them — the same types the tag page counts and the filters offer, not every type `taggable` admits. It is what tells a searcher whether the word is worth opening before they open it. Null on every other hit type, and null when no count was taken.
 	CarriedBy *int `json:"carried_by,omitempty" minimum:"0"`
 
@@ -72976,6 +73218,9 @@ type TelegramBusinessConnection struct {
 	// CanAskColleagues Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince.
 	CanAskColleagues *bool `json:"canAskColleagues,omitempty"`
 
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool `json:"captureEnabled,omitempty"`
+
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time          `json:"connectedAt"`
 	Id          openapi_types.UUID `json:"id"`
@@ -73485,6 +73730,11 @@ type UpdateAutonomyRequest struct {
 
 	// Kind The kind to change. A kind that cannot apply automatically answers `404`.
 	Kind string `json:"kind"`
+}
+
+// UpdateBusinessChatCaptureRequest defines model for UpdateBusinessChatCaptureRequest.
+type UpdateBusinessChatCaptureRequest struct {
+	Enabled bool `json:"enabled"`
 }
 
 // UpdateCaptureSettingsRequest A sparse capture-settings patch (admin/ops).
@@ -76809,7 +77059,9 @@ type WeeklyScorecardLeadBlock struct {
 
 // WhatsAppConnection One WhatsApp Business phone number connected to your company. No secret is part of it.
 type WhatsAppConnection struct {
-	ConnectedAt time.Time `json:"connectedAt"`
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool     `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time `json:"connectedAt"`
 
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
@@ -76997,6 +77249,7 @@ type WorkingHours struct {
 // | `batch.count` | items | the members of one card | floor when `batch.at_least` |
 // | `bands[].shown` | cards | the rows of this page under one heading | exact |
 // | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+// | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
 // | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
 // | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
 //
@@ -77651,7 +77904,12 @@ type WorklistDoneRequest struct {
 // Source coverage and failures are reported on the enclosing worklist; these
 // counts describe the candidates actually read, not an exhaustive installation.
 type WorklistFocus struct {
-	Items []WorklistItem `json:"items"`
+	// ByCategory Per category, the eligible cards before the six-card cut, counted the way `total`
+	// is (a grouped card counts once), so the totals add up to `total`. Categories come
+	// in the order they first appear in the ranking; one with no eligible card is left
+	// out. Absent from a server that does not send it.
+	ByCategory *[]WorklistFocusCount `json:"by_category,omitempty"`
+	Items      []WorklistItem        `json:"items"`
 
 	// Total Eligible cards before the six-card cut; a grouped card counts once.
 	Total int `json:"total" minimum:"0"`
@@ -77659,6 +77917,18 @@ type WorklistFocus struct {
 	// UrgentRemaining Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.
 	UrgentRemaining int `json:"urgent_remaining" minimum:"0"`
 }
+
+// WorklistFocusCount How many eligible focus cards one category holds before the six-card cut.
+type WorklistFocusCount struct {
+	// Category The category of the cards, in the vocabulary of a Worklist item.
+	Category WorklistFocusCountCategory `json:"category"`
+
+	// Total Eligible cards of this category; a grouped card counts once.
+	Total int `json:"total" minimum:"0"`
+}
+
+// WorklistFocusCountCategory The category of the cards, in the vocabulary of a Worklist item.
+type WorklistFocusCountCategory string
 
 // WorklistItem One thing to do, with the reason it sits where it sits.
 //
@@ -77753,6 +78023,9 @@ type WorklistItem struct {
 	// `backend/internal/compose/attention/briefsections.go` names every one, and
 	// a gate derives that census from the generated contract.
 	BriefSection *WorklistItemBriefSection `json:"brief_section,omitempty"`
+
+	// BusinessReply Latest readable inbound message for a connected business conversation.
+	BusinessReply *BusinessReplyWork `json:"business_reply,omitempty"`
 
 	// Category The badge, and the filter it answers to. A reader groups by this; the ORDER never does.
 	Category WorklistItemCategory `json:"category"`
@@ -78847,10 +79120,13 @@ type WrittenBy string
 // ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
 type ZaloOAConnection struct {
 	// AppId The Zalo app that serves the Official Account.
-	AppId       string             `json:"appId"`
-	ConnectedAt time.Time          `json:"connectedAt"`
-	DisplayName string             `json:"displayName"`
-	Id          openapi_types.UUID `json:"id"`
+	AppId string `json:"appId"`
+
+	// CaptureEnabled Whether this account captures new messages.
+	CaptureEnabled *bool              `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time          `json:"connectedAt"`
+	DisplayName    string             `json:"displayName"`
+	Id             openapi_types.UUID `json:"id"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
@@ -81221,6 +81497,12 @@ type ListCompaniesParams struct {
 	// Status Where the account stands with us (DM-VOCAB-2, ADR-0079).
 	Status *ListCompaniesParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
+	// StatusAny Several account stages at once: an account at any one of them matches, so onboarding,
+	// live and customer together select every account we deliver for. Repeat the parameter
+	// for each. Sent together with `status`, an account at `status` or at any of these
+	// matches.
+	StatusAny *[]ListCompaniesParamsStatusAny `form:"status_any,omitempty" json:"status_any,omitempty"`
+
 	// RelationshipType Accounts carrying this relationship type. Multi-valued per account, so this selects accounts that are AT LEAST this — a partner that is also a customer matches both.
 	RelationshipType *ListCompaniesParamsRelationshipType `form:"relationship_type,omitempty" json:"relationship_type,omitempty"`
 
@@ -81293,6 +81575,9 @@ type ListCompaniesParamsCapturedByKind string
 
 // ListCompaniesParamsStatus defines parameters for ListCompanies.
 type ListCompaniesParamsStatus string
+
+// ListCompaniesParamsStatusAny defines parameters for ListCompanies.
+type ListCompaniesParamsStatusAny string
 
 // ListCompaniesParamsRelationshipType defines parameters for ListCompanies.
 type ListCompaniesParamsRelationshipType string
@@ -81504,6 +81789,15 @@ type ListCompanyContractsParams struct {
 
 // ListCompanyContractsParamsStatus defines parameters for ListCompanyContracts.
 type ListCompanyContractsParamsStatus string
+
+// GetCompanyCoverageParams defines parameters for GetCompanyCoverage.
+type GetCompanyCoverageParams struct {
+	// DealId The open deal whose buying committee to read, one of `deals`. Absent, the committee
+	// is the most recently changed open deal's. A deal that is not one of this account's
+	// open deals the caller may see answers `404`. A caller without the deal read grant
+	// who names a deal answers `403`, as any refused grant does.
+	DealId *openapi_types.UUID `form:"deal_id,omitempty" json:"deal_id,omitempty"`
+}
 
 // ListCompanyDocumentsParams defines parameters for ListCompanyDocuments.
 type ListCompanyDocumentsParams struct {
@@ -89325,6 +89619,9 @@ type UpdateZaloOAConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessCon
 // ReplaceChannelTokenJSONRequestBody defines body for ReplaceChannelToken for application/json ContentType.
 type ReplaceChannelTokenJSONRequestBody = ReplaceChannelTokenRequest
 
+// UpdateBusinessChatCaptureJSONRequestBody defines body for UpdateBusinessChatCapture for application/json ContentType.
+type UpdateBusinessChatCaptureJSONRequestBody = UpdateBusinessChatCaptureRequest
+
 // ReceiveDispactChannelEventJSONRequestBody defines body for ReceiveDispactChannelEvent for application/json ContentType.
 type ReceiveDispactChannelEventJSONRequestBody = DispactChannelEvent
 
@@ -92596,6 +92893,14 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["channel_identities"]; found {
+		err = json.Unmarshal(raw, &a.ChannelIdentities)
+		if err != nil {
+			return fmt.Errorf("error reading 'channel_identities': %w", err)
+		}
+		delete(object, "channel_identities")
+	}
+
 	if raw, found := object["consent"]; found {
 		err = json.Unmarshal(raw, &a.Consent)
 		if err != nil {
@@ -92954,6 +93259,13 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ChannelIdentities != nil {
+		object["channel_identities"], err = json.Marshal(a.ChannelIdentities)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'channel_identities': %w", err)
+		}
 	}
 
 	if a.Consent != nil {
@@ -105284,6 +105596,9 @@ type ServerInterface interface {
 	// Replace a channel connection's bot token in place.
 	// (PATCH /channel-connections/{id})
 	ReplaceChannelToken(w http.ResponseWriter, r *http.Request, id Id)
+	// Turn capture off or on for a connected business messaging account.
+	// (PATCH /channel-connections/{id}/capture)
+	UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id)
 	// Retry failed chat events whose originals are still retained.
 	// (POST /channel-connections/{id}/retry)
 	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
@@ -105442,7 +105757,7 @@ type ServerInterface interface {
 	ListCompanyContracts(w http.ResponseWriter, r *http.Request, id Id, params ListCompanyContractsParams)
 	// How well this account is covered — who answers, who is missing from the buying team, and the warmest way in.
 	// (GET /companies/{id}/coverage)
-	GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id Id)
+	GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id Id, params GetCompanyCoverageParams)
 	// Read the company's WHOLE site in the background — a crawl that ends in staged 🟡 proposals.
 	// (POST /companies/{id}/deep-read)
 	DeepReadCompany(w http.ResponseWriter, r *http.Request, id Id)
@@ -109805,6 +110120,12 @@ func (_ Unimplemented) ReplaceChannelToken(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Turn capture off or on for a connected business messaging account.
+// (PATCH /channel-connections/{id}/capture)
+func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Retry failed chat events whose originals are still retained.
 // (POST /channel-connections/{id}/retry)
 func (_ Unimplemented) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id) {
@@ -110119,7 +110440,7 @@ func (_ Unimplemented) ListCompanyContracts(w http.ResponseWriter, r *http.Reque
 
 // How well this account is covered — who answers, who is missing from the buying team, and the warmest way in.
 // (GET /companies/{id}/coverage)
-func (_ Unimplemented) GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id Id) {
+func (_ Unimplemented) GetCompanyCoverage(w http.ResponseWriter, r *http.Request, id Id, params GetCompanyCoverageParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -128368,6 +128689,38 @@ func (siw *ServerInterfaceWrapper) ReplaceChannelToken(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateBusinessChatCapture operation middleware
+func (siw *ServerInterfaceWrapper) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateBusinessChatCapture(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RetryChatConnectionEvents operation middleware
 func (siw *ServerInterfaceWrapper) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request) {
 
@@ -129881,6 +130234,19 @@ func (siw *ServerInterfaceWrapper) ListCompanies(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// ------------- Optional query parameter "status_any" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status_any", r.URL.Query(), &params.StatusAny, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status_any"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status_any", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "relationship_type" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "relationship_type", r.URL.Query(), &params.RelationshipType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -130852,8 +131218,24 @@ func (siw *ServerInterfaceWrapper) GetCompanyCoverage(w http.ResponseWriter, r *
 
 	r = r.WithContext(ctx)
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCompanyCoverageParams
+
+	// ------------- Optional query parameter "deal_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "deal_id", r.URL.Query(), &params.DealId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "deal_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "deal_id", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetCompanyCoverage(w, r, id)
+		siw.Handler.GetCompanyCoverage(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169399,6 +169781,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/{id}", wrapper.ReplaceChannelToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/channel-connections/{id}/capture", wrapper.UpdateBusinessChatCapture)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)

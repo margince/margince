@@ -255,6 +255,13 @@ func insertContactEmails(ctx context.Context, tx pgx.Tx, wsID ids.WorkspaceID, c
 // readContactRow resolves one contact row. active names the custom-field
 // columns to carry. It is nil for an internal read that never reaches the wire.
 func readContactRow(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter, active []fieldcatalog.Column) (crmcontracts.Contact, error) {
+	return readContactProjection(ctx, tx, id, archived, active, false)
+}
+
+func readContactProjection(
+	ctx context.Context, tx pgx.Tx, id ids.ContactID, archived storekit.ArchivedFilter,
+	active []fieldcatalog.Column, withChannelIdentities bool,
+) (crmcontracts.Contact, error) {
 	// The id binds first, so the gate's own parameters count from there.
 	args := []any{id}
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -262,12 +269,23 @@ func readContactRow(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived s
 	if err != nil {
 		return crmcontracts.Contact{}, err
 	}
-	q := `SELECT ` + columns + storekit.SelectSuffix(active) + ` FROM contact WHERE id = $1`
+	columns += storekit.SelectSuffix(active)
+	var extra []any
+	var identities []crmcontracts.ContactChannelIdentity
+	if withChannelIdentities {
+		identityColumns, err := contactChannelDetailsSQL(ctx, arg)
+		if err != nil {
+			return crmcontracts.Contact{}, err
+		}
+		columns += ", " + identityColumns
+		extra = append(extra, &identities)
+	}
+	q := `SELECT ` + columns + ` FROM contact WHERE id = $1`
 	if archived == storekit.LiveOnly {
 		q += ` AND archived_at IS NULL`
 	}
 	row := tx.QueryRow(ctx, q, args...)
-	p, err := scanContact(row, active)
+	p, err := scanContact(row, active, extra...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return crmcontracts.Contact{}, apperrors.ErrNotFound
 	}
@@ -275,6 +293,9 @@ func readContactRow(ctx context.Context, tx pgx.Tx, id ids.ContactID, archived s
 		return crmcontracts.Contact{}, err
 	}
 
+	if len(identities) != 0 {
+		p.ChannelIdentities = &identities
+	}
 	contacts := []crmcontracts.Contact{p}
 	if err := attachContactChildren(ctx, tx, contacts); err != nil {
 		return crmcontracts.Contact{}, err

@@ -12,7 +12,9 @@ import type { components } from "../api/schema";
 import { useSettledValue } from "../design-system/debouncedsearch";
 import { activityDay } from "../format/activitywhen";
 import { foldForSearch } from "../format/collate";
-import { useLocale, useT } from "../i18n";
+import { useNow } from "../format/now";
+import { useLocale, usePlural, useT } from "../i18n";
+import { useCompanyZone } from "../lib/companyzone";
 import { SCREEN_ENTITY } from "../lib/entity";
 import { previousOfScope, useHealthScope } from "../lib/healthscope";
 import {
@@ -96,8 +98,11 @@ export function useSearchCommands(
   kind: SearchHitType | null = null,
 ): SearchArm {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const companyZone = useCompanyZone();
+  const now = new Date(useNow(60_000));
   // Leading blanks only: a trailing one tells the server the word is finished.
   const typed = query.trimStart();
   const settled = useSettledValue(typed);
@@ -170,7 +175,6 @@ export function useSearchCommands(
     }
     return hit.snippet ?? undefined;
   };
-  const now = new Date();
   // Every hit with somewhere to go, asked of the one place that knows where
   // each kind lives. An activity goes to the results screen with it open in
   // its panel, the one page that already owns both drawers.
@@ -195,7 +199,14 @@ export function useSearchCommands(
           {
             id: `record:${hit.type}:${hit.id}`,
             label: hit.title ?? hit.id,
-            ...describeHit(hit, secondLine(hit), { t, locale, zone, now }),
+            ...describeHit(hit, secondLine(hit), {
+              t,
+              plural,
+              locale,
+              zone,
+              now,
+              companyZone,
+            }),
             kind: searchHitGroup(hit),
             // A message is cited the way every surface cites one; this file
             // carries the subject and the date and draws neither.

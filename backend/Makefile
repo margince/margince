@@ -554,7 +554,7 @@ e2e-ai-report: ## Print the certification readiness report — every shipped sit
 # default; cheap_cloud is the lower tier); MODEL=provider:model names one outright.
 # PRESET= (a path from the repository root) names another preset than gemini_cloud.
 # The judge is e2e/llm/judge.py: E2E_LLM_JUDGE defaults to `live`.
-AGENT_LOOP_CASES := $(words $(wildcard internal/compose/agentloope2e/scenarios/*.yaml))
+AGENT_LOOP_CASES = $(words $(wildcard internal/compose/agentloope2e/scenarios/*.yaml))
 e2e-agent-loop: composition ## The live agent_loop lane (paid: real model + judge; opt-in; needs db-up): TIER=premium|cheap_cloud or MODEL=prov:model, RUNS=3, SCENARIO=<regexp>, STALE_ONLY=0 to re-measure a current verdict, TRACE= to turn the trace off. Verdicts go to internal/compose/aicert/records/agent_loop_e2e/. Keys auto-loaded from .env.local; the judge needs E2E_LLM_JUDGE_VIA and its key or the claude CLI
 	@$(LOAD_ENV_LOCAL) E2E_AGENT_LOOP=1 \
 	  E2E_AGENT_LOOP_RUNS=$(or $(RUNS),3) E2E_AGENT_LOOP_SCENARIO='$(SCENARIO)' \

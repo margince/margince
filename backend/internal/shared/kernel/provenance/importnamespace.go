@@ -155,6 +155,7 @@ func WebFormIDSQL(alias string) string {
 // into rows, and renaming them to fit a namespace would strand every row that
 // carries the old spelling.
 var internalSourceSystems = map[string]bool{
+	BusinessReplyTaskSource:      true,
 	EmailRequestSource:           true,
 	AcceptedRecommendationSource: true,
 	NoActivityReminderSource:     true,

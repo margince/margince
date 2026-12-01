@@ -3,6 +3,7 @@ import { EntityRef } from "../../../components/entityref";
 import { Badge, Button, SegmentedControl } from "../../../design-system/atoms";
 import { PipelineBoard } from "../../../design-system/pipelineboard";
 import { RelationshipMap } from "../../../design-system/relationshipmap";
+import { Select } from "../../../design-system/select";
 import { ProvenanceTag } from "../../../design-system/trust";
 import { formatNumber } from "../../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../../i18n";
@@ -28,7 +29,23 @@ export function CommitteeBoard({
   coverage,
   accountName,
   companyId,
-}: Readonly<{ coverage: Coverage; accountName: string; companyId: string }>) {
+  pickedDeal = null,
+  settling = false,
+  onDeal,
+}: Readonly<{
+  coverage: Coverage;
+  accountName: string;
+  companyId: string;
+  /** The deal the reader picked, shown while its committee still loads. */
+  pickedDeal?: string | null;
+  /**
+   * True while the board still shows the previous deal's committee. Its writes
+   * wait, because they would land on that deal and not on the one picked.
+   */
+  settling?: boolean;
+  /** Picks the open deal whose committee the board reads. */
+  onDeal: (dealId: string) => void;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
@@ -54,6 +71,7 @@ export function CommitteeBoard({
       onConfirm={writes.confirm}
       onChange={writes.change}
       confirming={writes.confirming}
+      settling={settling}
     />
   );
   // Who the reader is asking about, or null when the dialog is closed. Held
@@ -63,10 +81,29 @@ export function CommitteeBoard({
   // Who is reading, so the picture never offers them an introduction from
   // themselves: the endpoint refuses one whose introducer is the caller.
   const viewerId = useViewerId();
-  const model = useMemo(
-    () => mapModelFromCoverage(coverage, accountName, mapCopy(t), viewerId),
-    [coverage, accountName, t, viewerId],
-  );
+  // While the committee settles, its writes are off, so the map's actions are
+  // drawn off as the board's buttons are.
+  const model = useMemo(() => {
+    const drawn = mapModelFromCoverage(
+      coverage,
+      accountName,
+      mapCopy(t),
+      viewerId,
+    );
+    if (!settling) {
+      return drawn;
+    }
+    return {
+      ...drawn,
+      nodes: drawn.nodes.map((node) => ({
+        ...node,
+        actions: node.actions?.map((action) => ({
+          ...action,
+          disabled: true,
+        })),
+      })),
+    };
+  }, [coverage, accountName, t, viewerId, settling]);
   const committee = coverage.committee;
   if (!committee) {
     return null;
@@ -112,10 +149,28 @@ export function CommitteeBoard({
   );
   // The switcher and the reading sit in one row, so the verb is beside the
   // committee in both views. Otherwise the map shows a gap it cannot fill.
+  // Offered only where there is a choice: each open deal has its own committee.
+  const dealPicker = coverage.deals.length > 1 && (
+    <Select
+      appearance="compact"
+      aria-label={t("co.contacts.board.deal")}
+      options={coverage.deals.map((deal) => ({
+        value: deal.deal_id,
+        label: deal.name,
+      }))}
+      value={pickedDeal ?? coverage.selected_deal_id ?? ""}
+      onChange={onDeal}
+    />
+  );
   const toolbar = (
     <div className="cp-board-tools">
       {switcher}
-      <SuggestRoles writes={writes} dealId={coverage.selected_deal_id} />
+      {dealPicker}
+      <SuggestRoles
+        writes={writes}
+        dealId={coverage.selected_deal_id}
+        settling={settling}
+      />
     </div>
   );
 
@@ -143,7 +198,7 @@ export function CommitteeBoard({
           }
           labels={mapLabels(t, locale)}
           onAction={(nodeId, actionId) => {
-            if (actionId === ASK_INTRO) {
+            if (actionId === ASK_INTRO && !settling) {
               setAsking(introTargetFor(model, nodeId, viewerId));
             }
           }}
@@ -259,11 +314,13 @@ function SeatCard({
   onConfirm,
   onChange,
   confirming,
+  settling,
 }: Readonly<{
   seat: Seat;
   onConfirm: (seat: Seat) => void;
   onChange: (seat: Seat) => void;
   confirming: ReadonlySet<string>;
+  settling: boolean;
 }>) {
   const t = useT();
   // `staging-card` is the product's one drawing of "a machine decided this and
@@ -295,12 +352,17 @@ function SeatCard({
         <div className="cp-seat-verbs">
           <Button
             onClick={() => onConfirm(seat)}
+            disabled={settling}
             pending={confirming.has(seat.relationship_id)}
             busyLabel={t("co.contacts.board.confirming")}
           >
             {t("co.contacts.board.confirm")}
           </Button>
-          <Button variant="ghost" onClick={() => onChange(seat)}>
+          <Button
+            variant="ghost"
+            onClick={() => onChange(seat)}
+            disabled={settling}
+          >
             {t("co.contacts.board.change")}
           </Button>
         </div>

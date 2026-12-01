@@ -2582,6 +2582,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_personal_purge": "Xóa thư cá nhân",
   "systemJob.capture_purge_receipt": "Biên nhận xóa thư",
   "systemJob.capture_part_slim_worker": "Dọn dẹp dữ liệu thư đã lưu",
+  "systemJob.business_chat_reply": "Việc trả lời tin nhắn doanh nghiệp",
   "systemJob.chat_clarification": "Câu hỏi về tin nhắn chuyển tiếp",
   "systemJob.capture_trace_sweep": "Dọn dẹp dấu vết thư",
   "systemJob.capture_which_deal": "Câu hỏi về cơ hội từ thư",
@@ -3434,6 +3435,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.disqualify": "Loại lead",
   "record.archiveConfirm":
     "Chuyển hồ sơ này vào kho lưu trữ? Có thể khôi phục từ lịch sử của hồ sơ.",
+  "co.archiveConfirm.ask": "Chuyển {name} vào kho lưu trữ?",
+  "co.archiveConfirm.contacts_one":
+    "{count} liên hệ vẫn được giữ, nhưng không còn hiện công ty này là nơi làm việc.",
+  "co.archiveConfirm.contacts_other":
+    "{count} liên hệ vẫn được giữ, nhưng không còn hiện công ty này là nơi làm việc.",
+  "co.archiveConfirm.deals_one": "{count} deal đang mở vẫn mở trong pipeline.",
+  "co.archiveConfirm.deals_other":
+    "{count} deal đang mở vẫn mở trong pipeline.",
+  "co.archiveConfirm.contactsUnknown":
+    "Các liên hệ vẫn được giữ, nhưng không còn hiện công ty này là nơi làm việc.",
+  "co.archiveConfirm.dealsUnknown": "Các deal đang mở vẫn mở.",
+  "co.archiveConfirm.restore": "Có thể khôi phục công ty từ lịch sử của nó.",
   "record.archived": "Trong kho lưu trữ",
   "record.archivedReadOnly":
     "Công ty này đang trong kho lưu trữ và không thể thay đổi.",
@@ -3841,6 +3854,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ownerPick.change": "Đổi người chịu trách nhiệm",
   "ownerPick.search": "Tìm đồng nghiệp",
   "ownerPick.done": "Đã giao cho {name}",
+  "ownerPick.cleared": "Đã trả về hàng chưa giao",
   "ref.notInRoster":
     "Hiện đang được giao (không còn trong danh sách thành viên)",
   "picker.noMatch": "Không có kết quả phù hợp",
@@ -4005,7 +4019,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "list.viewMine": "Của tôi",
   "list.viewCustomers": "Khách hàng",
   "list.viewProspects": "Tiềm năng",
-  "company.filterLifecycleAll": "Mọi giai đoạn",
+  "company.filterLifecycleAll": "Mọi vòng đời",
+  "company.filterLifecycleDelivering":
+    "Đang triển khai, đang vận hành hoặc khách hàng",
+  "company.filterIndustryAll": "Mọi ngành",
+  "company.industry": "Ngành",
+  "company.employees": "Nhân viên",
   "company.filterRelTypeAll": "Mọi loại",
   "company.filterSizeBandAll": "Mọi số nhân viên",
   "company.filterDormancyAll": "Mọi mức hoạt động",
@@ -5800,6 +5819,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.contacts.band.noWayIn": "Không có",
   "co.contacts.band.noWayInWhy": "Đã liên hệ · chưa có trả lời",
   "co.contacts.band.committee": "Nhóm quyết định mua",
+  "co.contacts.band.committeeOf": "Nhóm quyết định mua · {deal}",
+  "co.contacts.board.deal": "Deal có nhóm quyết định mua cần xem",
   "co.contacts.band.missing": "Chưa có {role}",
   "co.contacts.band.committeeComplete": "Đầy đủ",
   "co.contacts.band.committeeUnread": "Bị hạn chế",
@@ -6292,6 +6313,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwner": "Người chịu trách nhiệm mới",
   "lead.bulkOwnerPick": "Chọn người chịu trách nhiệm",
   "lead.bulkAssign": "Giao",
+  "lead.bulkReturn": "Trả về hàng chờ",
   "lead.bulkDisqualify": "Lo\u1ea1i",
   "lead.bulkDisqualifyTitle_one": "Loại 1 lead?",
   "lead.bulkDisqualifyTitle_other": "Loại {count} lead?",
@@ -6303,6 +6325,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.bulkDisqualifiedDone_other": "Đã loại {count} lead.",
   "lead.bulkAssignTitle_one": "Giao lead này cho {owner}?",
   "lead.bulkAssignTitle_other": "Giao {count} lead cho {owner}?",
+  "lead.bulkUnassignTitle_one": "Trả lead này về hàng chưa giao?",
+  "lead.bulkUnassignTitle_other": "Trả {count} lead về hàng chưa giao?",
+  "lead.bulkUnassignedDone_one": "Đã trả {count} lead về hàng chưa giao.",
+  "lead.bulkUnassignedDone_other": "Đã trả {count} lead về hàng chưa giao.",
+  "lead.unassignedAway":
+    "Đã trả {names} về hàng chưa giao. Không còn trong “Của tôi”.",
   "lead.bulkFailed": "Không thể áp dụng cho {count} lead:",
   "lead.bulkFailedRow": "không thể lưu",
   "lead.bulkOutcomeConflict": "người khác đã thay đổi trong lúc đó",
@@ -9150,6 +9178,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc này được tạo vì lead này chưa được trả lời trong thời hạn phản hồi. Trả lời lead, rồi đánh dấu việc này là xong.",
   "tasks.origin.lead_qualify":
     "Việc này được tạo vì lead này vẫn mở mà chưa có quyết định. Xác nhận lead đủ điều kiện hoặc đóng lead.",
+  "tasks.origin.business_chat_reply":
+    "Khách hàng đã gửi tin nhắn đến tài khoản doanh nghiệp này.",
   "tasks.origin.website_inquiry":
     "Việc cần làm này theo dõi một yêu cầu từ trang web.",
   "tasks.origin.lead_for_contact":
@@ -12012,6 +12042,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.purposeKeyTakenUnnamed": "Một mục đích khác đã dùng khóa này.",
   "privacy.purposeKey": "Khóa",
   "privacy.purposeLabel": "Nhãn",
+  "privacy.purposeKeyHint":
+    "Chỉ dùng chữ cái a đến z (không dấu), chữ số 0 đến 9 và dấu gạch dưới, ví dụ marketing_email. Khóa đi theo nhãn cho đến khi bạn tự nhập.",
+  "privacy.purposeKeyShape":
+    "Khóa chỉ được chứa chữ cái a đến z (không dấu), chữ số 0 đến 9 và dấu gạch dưới.",
+  "privacy.purposeLabelTaken":
+    "Nhãn này giống với {label}. Chọn một nhãn khác để phân biệt hai mục đích.",
   "privacy.purposeDoi": "Cần xác nhận kép",
   "privacy.purposeFrequency": "Tần suất",
   "privacy.purposeFrequency.weekly": "Khoảng mỗi tuần một lần",
@@ -12478,6 +12514,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Câu trả lời bạn đã nhập sẽ không được lưu. Khi hoàn tất, hệ thống ghi lại kết quả xóa: Đã xóa, hoặc Không có dữ liệu.",
   "privacy.erasureAnswer.erased": "Đã xóa",
   "privacy.erasureAnswer.nothing_held": "Không có dữ liệu (đã xóa trước đó)",
+  "privacy.answerRemoved": "Đã gỡ câu trả lời cùng thông tin người yêu cầu",
   "privacy.legalHoldTitle": "Bị chặn do lưu trữ pháp lý",
   "privacy.legalHold":
     "Liên hệ này đang trong thời hạn lưu trữ theo luật định, nên quyền xóa không được ưu tiên ở đây (Điều 17(3)(b)). Lệnh chặn áp dụng cho mọi vai trò, kể cả quản trị viên, và không thể vượt qua. Lần thử xóa này đã được ghi vào nhật ký hoạt động.",
@@ -13468,8 +13505,36 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.webhookUrl": "URL webhook",
   "connectors.business.publicUrlMissing":
     "Liên hệ bộ phận vận hành để cấu hình địa chỉ API công khai trước khi đăng ký webhook.",
-  "connectors.business.whatsappSetup":
-    "Hoàn tất quy trình Coexistence của Meta trước để tiếp tục dùng ứng dụng Business. Đăng ký ứng dụng với WhatsApp Business Account, cấu hình URL webhook và mã xác minh, rồi đăng ký messages và smb_message_echoes.",
+  "connectors.business.metaTitle": "Hoàn tất thiết lập WhatsApp trong Meta",
+  "connectors.business.metaOpen": "Mở cài đặt webhook trong Meta",
+  "connectors.business.metaDashboard": "Bảng điều khiển ứng dụng Meta",
+  "connectors.business.metaNavigate":
+    "Chọn ứng dụng cho số WhatsApp này. Mở WhatsApp → Configuration → Webhook. Trong giao diện theo trường hợp sử dụng, mở Connect on WhatsApp → Configuration.",
+  "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
+  "connectors.business.callbackUrl": "Callback URL",
+  "connectors.business.copyCallback": "Sao chép URL gọi lại",
+  "connectors.business.copyVerify": "Sao chép mã xác minh",
+  "connectors.business.copyRemedy": "Chọn giá trị rồi sao chép thủ công.",
+  "connectors.business.copiedField": "Đã sao chép {field}",
+  "connectors.business.callbackHelp":
+    "Meta gửi sự kiện tin nhắn đến địa chỉ này.",
+  "connectors.business.tokenHelp":
+    "Meta dùng mã này để xác minh địa chỉ gọi lại.",
+  "connectors.business.metaSave": "Chọn Verify and save trong Meta.",
+  "connectors.business.metaFields": "Chọn tin nhắn cần nhận",
+  "connectors.business.metaSubscribe":
+    "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
+  "connectors.business.metaConfirmAccount":
+    "Liên hệ quản trị viên ứng dụng Meta để xác nhận đăng ký tài khoản",
+  "connectors.business.metaAccountHelp":
+    "Ứng dụng phải đăng ký nhận sự kiện từ tài khoản WhatsApp Business sở hữu số này.",
+  "connectors.business.metaAdmin": "Hướng dẫn cho quản trị viên ứng dụng Meta",
+  "connectors.business.metaAccountCheck":
+    "Gọi GET /<WhatsApp Business Account ID>/subscribed_apps bằng mã truy cập có quyền. Nếu ứng dụng chưa có trong danh sách, gửi POST đến cùng đường dẫn rồi kiểm tra lại.",
+  "connectors.business.metaAccountDocs": "Tài liệu Meta về đăng ký tài khoản",
+  "connectors.business.metaTest": "Kiểm tra bằng tin nhắn mới",
+  "connectors.business.metaTestHelp":
+    "Dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
   "connectors.business.zaloSetup":
     "Cấp quyền cho ứng dụng Zalo truy cập Official Account này. Cấu hình URL webhook và bật sự kiện tin nhắn khách hàng cùng tin nhắn gửi từ OA Admin. Chỉ Margince được dùng refresh token đã nhập.",
   "connectors.business.testSetup":
@@ -13482,6 +13547,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập thông tin xác thực mới cho cùng tài khoản. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
+  "connectors.business.capture": "Ghi nhận tin nhắn",
+  "connectors.business.captureOff": "Tắt",
+  "connectors.business.captureOffReason":
+    "Khi tắt ghi nhận, tin nhắn mới chỉ nằm trong ứng dụng nhắn tin. Lịch sử vẫn khả dụng.",
+  "connectors.business.disconnected": "Đã ngắt kết nối",
   "connectors.business.attention": "Cần xử lý",
   "connectors.business.permissionHelp":
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
@@ -13492,7 +13562,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
-  "connectors.business.done": "Xong",
   "connectors.business.intro":
     "Tin nhắn khách hàng xuất hiện trong Lịch sử. Trả lời trong ứng dụng của nhà cung cấp.",
   "connectors.business.empty":
@@ -13509,9 +13578,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
-  "connectors.business.verifyToken": "Mã xác minh webhook",
-  "connectors.business.verifyHelp":
-    "Sao chép mã này vào cài đặt webhook của Meta. Có thể xem lại mã trong Hướng dẫn thiết lập.",
+  "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
@@ -13562,7 +13629,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
-  "connectors.tgbiz.statusOff": "Đã tắt trong Telegram",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
   "connectors.tgbiz.offReason":
@@ -24336,6 +24402,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.pause": "Tạm dừng đặt lịch",
   "record.details.showEmpty_one": "Hiện {count} trường trống",
   "record.details.showEmpty_other": "Hiện {count} trường trống",
+  "worklist.businessReply.account": "{provider} · {account}",
+  "worklist.businessReply.history": "Mở cuộc trò chuyện trong Lịch sử",
+  "worklist.businessReply.native": "Mở trong {provider}",
+  "worklist.businessReply.title": "Trả lời {customer}",
+  "contact.channel.clearConversation": "Xem toàn bộ Lịch sử",
+  "contact.channel.telegramId": "ID người dùng Telegram",
+  "contact.channel.telegramUsername": "Tên người dùng Telegram",
+  "contact.channel.whatsappId": "ID WhatsApp",
+  "contact.channel.whatsappScopedId":
+    "ID người dùng theo tài khoản WhatsApp Business",
+  "contact.channel.whatsappAccount": "ID tài khoản WhatsApp Business",
+  "contact.channel.zaloId": "ID người dùng Zalo",
+  "contact.channel.zaloAccount": "ID Zalo Official Account",
   "contact.handles.more_one": "+{count} mục khác",
   "contact.handles.more_other": "+{count} mục khác",
   "contact.handles.fewer": "Thu gọn",

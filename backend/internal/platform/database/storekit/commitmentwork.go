@@ -108,6 +108,7 @@ type taskSourcePolicy struct {
 }
 
 var taskSourceFamilies = map[string]taskSourcePolicy{
+	provenance.BusinessReplyTaskSource: {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReply},
 	// A follow-up the reader accepted from a suggestion is theirs to do even
 	// without a date, so it shows with their tasks.
 	provenance.AcceptedRecommendationSource: {currency: currentByItsWriter, undated: true},

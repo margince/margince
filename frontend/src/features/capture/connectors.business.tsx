@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -27,6 +32,7 @@ import {
   disconnectBusinessAccount,
   listBusinessAccounts,
 } from "./connectors.businessapi";
+import { BusinessCaptureSwitch } from "./connectors.businesscapture";
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
@@ -125,9 +131,12 @@ export function BusinessAccountsPanel({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
+                  captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
                   onRetry={
-                    canManage ? () => retry.mutate(account.id) : undefined
+                    canManage && account.captureEnabled !== false
+                      ? () => retry.mutate(account.id)
+                      : undefined
                   }
                   retrying={retry.isPending && retry.variables === account.id}
                   onCredentials={
@@ -233,6 +242,7 @@ export function BusinessAccountsPanel({
 
 function BusinessAccountRow({
   account,
+  captureQuery,
   teamName,
   onReaders,
   onDisconnect,
@@ -242,6 +252,7 @@ function BusinessAccountRow({
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
+  captureQuery?: QueryKey;
   teamName: string;
   onReaders?: () => void;
   onDisconnect?: () => void;
@@ -297,6 +308,14 @@ function BusinessAccountRow({
           )}
         </OverflowMenu>
       }
-    />
+    >
+      {captureQuery && (
+        <BusinessCaptureSwitch
+          id={account.id}
+          enabled={account.captureEnabled !== false}
+          queryKey={captureQuery}
+        />
+      )}
+    </ProviderRow>
   );
 }

@@ -158,10 +158,10 @@ func (w *telegramIngestWorker) Work(ctx context.Context, job *river.Job[Telegram
 // while its link is still live, and its original is destroyed when it is not.
 func (w *telegramIngestWorker) fileChatUpdate(actorCtx context.Context, businessLinkID string, rawID ids.UUID, raw connector.RawRecord) error {
 	if businessLinkID == "" {
-		return w.parseAndFile(actorCtx, raw, nil, rawID)
+		return w.parseAndFile(actorCtx, raw, nil, rawID, capture.ChatCaptureWindow{})
 	}
-	live, err := capture.FileThroughLiveChatLink(actorCtx, w.pool, businessLinkID, rawID, func(link connector.ChatLink) error {
-		return w.parseAndFile(actorCtx, raw, &link, rawID)
+	live, err := capture.FileThroughLiveChatLink(actorCtx, w.pool, businessLinkID, rawID, func(_ pgx.Tx, link capture.LiveChatLink) error {
+		return w.parseAndFile(actorCtx, raw, &link.ChatLink, rawID, link.ChatCaptureWindow)
 	})
 	if err == nil && !live {
 		w.log.InfoContext(actorCtx, "telegram_ingest: discarded a business message whose link is no longer connected")
@@ -169,12 +169,12 @@ func (w *telegramIngestWorker) fileChatUpdate(actorCtx context.Context, business
 	return err
 }
 
-func (w *telegramIngestWorker) parseAndFile(actorCtx context.Context, raw connector.RawRecord, link *telegram.BusinessLink, rawID ids.UUID) error {
+func (w *telegramIngestWorker) parseAndFile(actorCtx context.Context, raw connector.RawRecord, link *telegram.BusinessLink, rawID ids.UUID, window capture.ChatCaptureWindow) error {
 	binding, msg, err := telegram.ParseChatMessage(raw, link)
 	if errors.Is(err, connector.ErrSkip) {
 		// Not a new message. An edit or a deletion goes through the change
 		// path, and any other update kind is never a fault.
-		return w.changeChat(actorCtx, raw, link, rawID)
+		return w.changeChat(actorCtx, raw, link, rawID, window)
 	}
 	if err != nil {
 		return fmt.Errorf("telegram_ingest: normalizing: %w", err)
@@ -207,7 +207,7 @@ func (w *telegramIngestWorker) settleFilingError(ctx context.Context, err error)
 // every chat network changes a message through. A change to a message that has not landed
 // and could not be restated fails the job, so River retries it after the
 // original.
-func (w *telegramIngestWorker) changeChat(actorCtx context.Context, raw connector.RawRecord, link *telegram.BusinessLink, rawID ids.UUID) error {
+func (w *telegramIngestWorker) changeChat(actorCtx context.Context, raw connector.RawRecord, link *telegram.BusinessLink, rawID ids.UUID, window capture.ChatCaptureWindow) error {
 	binding, changes, err := telegram.ParseChatChanges(raw, link)
 	if errors.Is(err, connector.ErrSkip) {
 		return nil
@@ -223,11 +223,18 @@ func (w *telegramIngestWorker) changeChat(actorCtx context.Context, raw connecto
 		// The row the report arrived in is the message's stored original once the
 		// edit lands, and is deleted when it changes nothing.
 		change.StoredOriginal = rawID
+		beforeResume := change.Restated != nil && !window.Allows(change.Restated.OccurredAt)
+		if beforeResume {
+			change.Restated = nil
+		}
 		outcome, err := capture.ChangeChatMessage(actorCtx, sink, binding, change)
 		if err != nil {
 			return w.settleFilingError(actorCtx, err)
 		}
 		if outcome == connector.ChatChangeNotFiled {
+			if beforeResume {
+				return capture.ErrDiscardOriginal
+			}
 			return errors.New("telegram_ingest: the message this change is about has not been filed yet")
 		}
 	}

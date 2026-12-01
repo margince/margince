@@ -12,7 +12,7 @@ import (
 )
 
 // A public booking says the contact booked. Any other meeting with the
-// contact says a meeting is booked, which is all that is known.
+// contact says only that there was a meeting with them.
 func TestTaskReceiptSaysBookedOnlyForAPublicBooking(t *testing.T) {
 	written := time.Date(2026, 11, 21, 9, 0, 0, 0, time.UTC)
 	for name, c := range map[string]struct {
@@ -25,11 +25,11 @@ func TestTaskReceiptSaysBookedOnlyForAPublicBooking(t *testing.T) {
 		},
 		"any other meeting": {
 			activities.TaskCompletion{Evidence: "meeting", Contact: "Lena Kunde", WrittenAt: written},
-			"Done because a meeting with Lena Kunde is booked",
+			"Done because of a meeting with Lena Kunde",
 		},
 		"another meeting with an unreadable contact": {
 			activities.TaskCompletion{Evidence: "meeting", WrittenAt: written},
-			"Done because a meeting with the contact is booked",
+			"Done because of a meeting with the contact",
 		},
 	} {
 		if got := TaskReceiptReason(context.Background(), c.changed); got != c.want {

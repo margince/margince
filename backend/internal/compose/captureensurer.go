@@ -185,13 +185,14 @@ func (p contactsEnsurer) EnsureChannelCounterparty(ctx context.Context, in captu
 		ensure = p.store.EnsureHeldChannelCounterparty
 	}
 	res, err := ensure(ctx, contacts.EnsureChannelCounterpartyInput{
-		Identity:           in.Identity,
-		DisplayName:        in.DisplayName,
-		CorroboratingEmail: in.CorroboratingEmail,
-		ActivityID:         ids.From[ids.ActivityKind](in.ActivityID),
-		Source:             in.Source,
-		CapturedBy:         in.CapturedBy,
-		LinkOnly:           in.LinkOnly,
+		Identity:            in.Identity,
+		DisplayName:         in.DisplayName,
+		CorroboratingEmail:  in.CorroboratingEmail,
+		ActivityID:          ids.From[ids.ActivityKind](in.ActivityID),
+		Source:              in.Source,
+		CapturedBy:          in.CapturedBy,
+		LinkOnly:            in.LinkOnly,
+		ReviewNameCollision: in.ReviewNameCollision,
 	})
 	if errors.Is(err, contacts.ErrActivityNotHeld) {
 		return capture.EnsureOutcome{}, capture.ErrHeldForwardGone

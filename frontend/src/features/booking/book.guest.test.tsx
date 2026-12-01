@@ -7,8 +7,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatTimeOfDay } from "../../format/format";
-import { browserZone } from "../../format/timezone";
+import { formatDateTime, formatTimeOfDay } from "../../format/format";
+import { browserZone, wallClockIntent } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { de } from "../../i18n/de";
 import {
@@ -20,7 +20,8 @@ import { meFixture } from "../../testing/mefixture";
 import { BookingScreen } from "./book";
 
 // The booking pages in German. The host copies their own link. A guest books
-// a time, consents in the words the page shows, or finds the time taken.
+// a time, consents in the words the page shows, finds the time taken, or
+// moves a booked meeting.
 
 type Posted = { body: Record<string, unknown>; key: string | null };
 
@@ -181,4 +182,62 @@ it("says a taken time is taken, and confirms nothing", async () => {
   ).toBeVisible();
   expect(screen.queryByText(de["scheduling.confirmed"])).toBeNull();
   expect(window.location.hash).not.toContain("manage-");
+});
+
+// The guest's own meeting, which takes a new time only once it is confirmed.
+function serveMeeting() {
+  const changes: unknown[] = [];
+  let status = "confirmed";
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/availability")) {
+        return Response.json({ slots: bookingSlots, truncated: false });
+      }
+      if (request.method === "PATCH") {
+        // The guest reschedules through the public meeting path with their own token.
+        if (!path.endsWith("/public/meeting/guest-booking")) {
+          return Response.json({ status: 404 }, { status: 404 });
+        }
+        changes.push(await request.clone().json());
+        status = "rescheduling";
+      }
+      return Response.json({ ...bookingInvitation, status });
+    }),
+  );
+  return changes;
+}
+
+it("moves the guest's meeting only once the new time is confirmed", async () => {
+  inBookingMonth();
+  const user = userEvent.setup();
+  const changes = serveMeeting();
+  mount("manage-guest-booking");
+
+  await user.click(
+    await screen.findByRole("button", { name: "Termin verschieben" }),
+  );
+  const later = bookingSlots[1];
+  await user.click(
+    await screen.findByRole("button", {
+      name: formatDateTime(later.start, "de", browserZone()),
+    }),
+  );
+  expect(changes).toEqual([]);
+  await user.click(
+    screen.getByRole("button", { name: "Neue Zeit bestätigen" }),
+  );
+
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Dein Termin wird verschoben…",
+  );
+  expect(changes).toEqual([
+    {
+      action: "reschedule",
+      version: bookingInvitation.version,
+      ...later,
+      start_intent: wallClockIntent(later.start, browserZone()),
+    },
+  ]);
 });

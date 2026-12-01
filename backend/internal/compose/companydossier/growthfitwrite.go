@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -59,8 +60,8 @@ Every claim's text and every sub-score reason is a plain statement with no speak
 
 // growthFitSystemFor names THIS call's data boundary; see promptfence.Fence.Rule.
 //
-// The assessment is filed on the company and read by whoever opens it, so it
-// takes the installation's shared language.
+// The assessment is assembled and cached per reader, so it takes the reader's
+// language.
 func growthFitSystemFor(fence promptfence.Fence, lang string) string {
 	return growthFitSystem + "\n" + promptlang.Rule(lang) + "\n" + fence.Rule("company summary")
 }
@@ -203,6 +204,9 @@ func WriteGrowthFit(ctx context.Context, lane Completer, in Input,
 	// same dishonesty as the reverse (DOSS-AC-7).
 	if assessed.Band == crmcontracts.GrowthFitBandUnknown {
 		return assessed, crmcontracts.WrittenByDeterministic, false
+	}
+	if assessed.CappedReason == unconfirmedOfferingCap.En {
+		assessed.CappedReason = langcopy.For(lang).Say(unconfirmedOfferingCap)
 	}
 	return assessed, crmcontracts.WrittenByModel, false
 }

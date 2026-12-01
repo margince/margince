@@ -12616,7 +12616,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1920,
+      "tokens": 1925,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -13051,7 +13051,7 @@
     },
     {
       "name": "update_record",
-      "tokens": 695,
+      "tokens": 692,
       "agents": [],
       "required_by_cases": [
         "case33_two_cards_for_one_company"

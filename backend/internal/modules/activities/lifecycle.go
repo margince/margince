@@ -126,7 +126,7 @@ func updateActivityInTx(
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, updated); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return out, nil
+	return out, in.afterAssigneeChange(ctx, tx, current, out)
 }
 
 func (in UpdateActivityInput) clears(field string) bool { return slices.Contains(in.Clear, field) }
@@ -171,6 +171,9 @@ func admitActivityPatch(
 	if !held && in.IfVersion != nil && current.Version != nil && int64(*current.Version) != *in.IfVersion &&
 		!in.asksOnlyForTheDoneItHolds(current) {
 		return crmcontracts.Activity{}, held, apperrors.ErrVersionSkew
+	}
+	if err := in.admitBusinessReplyPatch(ctx, current, held); err != nil {
+		return crmcontracts.Activity{}, false, err
 	}
 	if err := in.admitPickedTimes(string(current.Kind)); err != nil {
 		return crmcontracts.Activity{}, held, err
@@ -451,7 +454,7 @@ func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Up
 		  meeting_wall = CASE WHEN $%[14]d = 'day' THEN NULL ELSE coalesce($%[25]d::text::timestamp, meeting_wall) END,
 		  meeting_zone = CASE WHEN $%[14]d = 'day' THEN NULL ELSE coalesce($%[26]d, meeting_zone) END,
 		  done_at = CASE
-		    WHEN $%[8]d IS TRUE AND NOT is_done THEN now()
+		    WHEN $%[8]d IS TRUE AND NOT is_done THEN coalesce($%[31]d::timestamptz, now())
 		    WHEN $%[8]d IS FALSE THEN NULL
 		    ELSE done_at END%[16]s
 		WHERE id = $%[1]d AND (archived_at IS NULL OR restricted_at IS NOT NULL)`,
@@ -460,7 +463,7 @@ func applyActivityPatch(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in Up
 		arg(in.OccurredPrecision), arg(relabelledLanguage(current, in)),
 		customAssignments(in.customColumns, in.CustomFields, arg)+in.meetingNotesAssignment(arg), arg(in.DueHasTime), arg(in.CallOutcome), arg(in.clears(fieldCallOutcome)), arg(in.sourceActivityID),
 		arg(pickedWall(in.DueIntent)), arg(pickedZone(in.DueIntent)), arg(pickedWall(in.RemindIntent)), arg(pickedZone(in.RemindIntent)), arg(pickedWall(in.MeetingIntent)), arg(pickedZone(in.MeetingIntent)),
-		arg(in.TaskType), arg(in.AIAssisted), arg(in.clears(auditFieldMeetingStatus)), arg(patchedOwnEnd(current, in)))
+		arg(in.TaskType), arg(in.AIAssisted), arg(in.clears(auditFieldMeetingStatus)), arg(patchedOwnEnd(current, in)), arg(in.doneAt))
 	query += fmt.Sprintf(" AND version = $%d", arg(current.Version))
 	result, err := tx.Exec(ctx, query, args...)
 	if err != nil {

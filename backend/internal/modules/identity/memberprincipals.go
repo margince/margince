@@ -9,11 +9,23 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
+
+// init tells platform/auth how to ask a task giver's authority now.
+func init() { auth.UseWorkGivers(WorkGivers) }
+
+// WorkGivers reads the live task givers' principals under the authorization lock.
+func WorkGivers(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]principal.Principal, error) {
+	if err := HoldAuthorizationTx(ctx, tx); err != nil {
+		return nil, err
+	}
+	return MemberPrincipalsTx(ctx, tx, users)
+}
 
 // MemberPrincipalsTx is MemberPrincipal for several members, read on the
 // caller's transaction so the answer is the one that holds under the caller's

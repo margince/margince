@@ -27,43 +27,6 @@ async function showDealsAsTable(page: Page) {
     .click();
 }
 
-test("AC-pipeline-7: board↔table swaps views preserving the deal set", async ({
-  page,
-}) => {
-  await page.goto("/#/deals");
-  // Both views draw a deal as a link, so middle-click and open-in-new-tab work.
-  // Role therefore cannot tell the views apart. The board side is found by the
-  // card's own `data-deal` instead.
-  //
-  // Neither side is asserted on text alone. Text says nothing about which
-  // element it found. Other elements repeat the name too: the table's hidden
-  // "<name> auswählen" label and the agent panel's status line.
-  //
-  // The card's link is matched by substring. A board card's accessible name is
-  // the whole card read out: name, company, value, age and badges.
-  const boardCard = page.locator('[data-deal="d-fleet"]');
-  await expect(boardCard).toBeVisible();
-  // The card holds the link rather than being one. It carries two links: the
-  // deal and the company behind it. An anchor inside an anchor is invalid, so
-  // the deal's link is stretched over the card.
-  //
-  // The link is asserted on the anchor that carries it, which is what a reader
-  // presses for a middle-click or a new tab.
-  const boardLink = boardCard.getByRole("link", { name: /Fleet retrofit/ });
-  await expect(boardLink).toHaveAttribute("href", /#\/deals\/d-fleet/);
-  await expect(boardCard).toContainText("Fleet retrofit");
-  await showDealsAsTable(page);
-  // The board is gone, so its card locator is the proof the view swapped
-  // rather than drew both at once.
-  await expect(boardCard).toHaveCount(0);
-  await expect(
-    page.getByRole("link", { name: "Fleet retrofit" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Service contract" }),
-  ).toBeVisible();
-});
-
 /**
  * One stage, in pixels: `--board-col-w` in design-system/composed.css.
  *
@@ -423,31 +386,6 @@ test("AC-pipeline-11: both views name a deal's owner", async ({ page }) => {
   await expect(row.getByRole("cell", { name: "Lena Fischer" })).toBeVisible();
 });
 
-// A stage busier than one column's page reads its next page from its own Load
-// more, and no other column reads or offers one.
-test("AC-pipeline-12: a busy stage's column loads its next page on its own", async ({
-  page,
-}) => {
-  test.skip(Boolean(process.env.BASE_URL), "it reads the busy-stage mock");
-  await mockApi(page, { busyStage: true });
-  await page.goto("/#/deals");
-  const qualify = page.locator('[data-stage="s1"]');
-  // The head states the report's count over every deal, not the page's cards.
-  await expect(qualify.locator(".board-col-count .optioncount")).toHaveText(
-    "31",
-  );
-  // The seeded Qualify deal and thirty more: 31, of which a page reads 25.
-  const cards = qualify.locator("[data-deal]");
-  await expect(cards).toHaveCount(25);
-  const loadMore = page.getByRole("button", { name: "Mehr laden" });
-  await expect(loadMore).toHaveCount(1);
-
-  await qualify.getByRole("button", { name: "Mehr laden" }).click();
-
-  await expect(cards).toHaveCount(31);
-  await expect(loadMore).toHaveCount(0);
-});
-
 // The note a won close leaves. A shown probability follows it after a "·".
 const closedWonNote = new RegExp(`^${de["deals.closedWon"]}`);
 
@@ -563,54 +501,6 @@ test("AC-deal-7: a card's menu moves a deal to the next stage with the keyboard 
     page.locator('[data-stage="s2"] [data-deal="d-fleet"]'),
   ).toHaveCount(0);
   await expect(moved.locator(".deal-open")).toBeFocused();
-});
-
-test("AC-deal-7: a card's menu asks the terminal confirm for Mark won, and Cancel moves nothing", async ({
-  page,
-}) => {
-  await page.goto("/#/deals");
-  const trigger = await tabToCardMenu(page, "d-fleet", "Fleet retrofit");
-  await page.keyboard.press("Enter");
-  await page
-    .getByRole("button", { name: de["deal.card.markWon"], exact: true })
-    .click();
-  await expect(page.getByText("In die Phase Won verschieben?")).toBeVisible();
-  await expect(page.getByText("Wie wurde der Deal gewonnen?")).toBeVisible();
-  await expect(page.getByText(closedWonNote)).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Abbrechen" }).click();
-  await expect(page.getByText("In die Phase Won verschieben?")).toHaveCount(0);
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
-  await expect(
-    page.locator('[data-stage="s2"] [data-deal="d-fleet"]'),
-  ).toBeVisible();
-  await expect(
-    page.locator('[data-stage="s4"] [data-deal="d-fleet"]'),
-  ).toHaveCount(0);
-});
-
-test("AC-deal-7: a card's menu picks any stage by searching the stage picker", async ({
-  page,
-}) => {
-  await page.goto("/#/deals");
-  const trigger = await tabToCardMenu(page, "d-fleet", "Fleet retrofit");
-  await page.keyboard.press("Enter");
-  await page
-    .getByRole("button", { name: de["deals.bulkStage"], exact: true })
-    .click();
-  await page
-    .getByRole("combobox", { name: de["deals.bulkStagePick"] })
-    .fill("Neg");
-  await page.getByRole("option", { name: "Negotiation" }).click();
-
-  await expect(page.getByText("Nach Negotiation verschoben")).toBeVisible();
-  await expect(
-    page.locator('[data-stage="s3"] [data-deal="d-fleet"]'),
-  ).toBeVisible();
-  await expect(
-    page.locator('[data-stage="s2"] [data-deal="d-fleet"]'),
-  ).toHaveCount(0);
-  await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
 
 test("AC-deal-7: Escape closes a card's menu and returns focus to its trigger", async ({

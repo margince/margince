@@ -2657,6 +2657,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.capture_purge_receipt":
     "Fehlende Löschbelege für E-Mails nachtragen",
   "systemJob.capture_part_slim_worker": "Bereinigung des E-Mail-Speichers",
+  "systemJob.business_chat_reply": "Aufgabe für eine Kundennachricht",
   "systemJob.chat_clarification": "Frage zu weitergeleiteten Nachrichten",
   "systemJob.capture_trace_sweep": "Bereinigung der E-Mail-Spuren",
   "systemJob.capture_which_deal": "Deal-Frage aus E-Mail",
@@ -3544,6 +3545,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.disqualify": "Disqualifizieren",
   "record.archiveConfirm":
     "Diesen Datensatz archivieren? Über den Verlauf kannst du den Datensatz zurückholen.",
+  "co.archiveConfirm.ask": "{name} archivieren?",
+  "co.archiveConfirm.contacts_one":
+    "{count} Kontakt bleibt erhalten, zeigt dieses Unternehmen aber nicht mehr als Arbeitgeber.",
+  "co.archiveConfirm.contacts_other":
+    "{count} Kontakte bleiben erhalten, zeigen dieses Unternehmen aber nicht mehr als Arbeitgeber.",
+  "co.archiveConfirm.deals_one":
+    "{count} offener Deal bleibt in der Pipeline offen.",
+  "co.archiveConfirm.deals_other":
+    "{count} offene Deals bleiben in der Pipeline offen.",
+  "co.archiveConfirm.contactsUnknown":
+    "Die Kontakte bleiben erhalten, zeigen dieses Unternehmen aber nicht mehr als Arbeitgeber.",
+  "co.archiveConfirm.dealsUnknown": "Offene Deals bleiben offen.",
+  "co.archiveConfirm.restore":
+    "Über den Verlauf kannst du das Unternehmen zurückholen.",
   "record.archived": "Archiviert",
   "record.archivedReadOnly":
     "Dieses Unternehmen ist archiviert und lässt keine Änderungen zu.",
@@ -3958,6 +3973,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ownerPick.change": "Verantwortung ändern",
   "ownerPick.search": "Teammitglieder suchen",
   "ownerPick.done": "{name} zugewiesen",
+  "ownerPick.cleared": "Zuweisung aufgehoben",
   "ref.notInRoster":
     "Aktuell zugewiesen (nicht mehr in der Liste der Nutzenden)",
   "picker.noMatch": "Kein Treffer",
@@ -4139,7 +4155,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.viewMine": "Meine",
   "list.viewCustomers": "Kunden",
   "list.viewProspects": "Interessenten",
-  "company.filterLifecycleAll": "Jede Phase",
+  "company.filterLifecycleAll": "Jeder Lebenszyklus",
+  "company.filterLifecycleDelivering": "Onboarding, Live oder Kunde",
+  "company.filterIndustryAll": "Jede Branche",
+  "company.industry": "Branche",
+  "company.employees": "Beschäftigtenzahl",
   "company.filterRelTypeAll": "Jeder Typ",
   "company.filterSizeBandAll": "Jede Mitarbeiterzahl",
   "company.filterDormancyAll": "Jede Aktivität",
@@ -5968,6 +5988,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.contacts.band.noWayIn": "Keiner",
   "co.contacts.band.noWayInWhy": "Angeschrieben · keine Antworten",
   "co.contacts.band.committee": "Buying Center",
+  "co.contacts.band.committeeOf": "Buying Center · {deal}",
+  "co.contacts.board.deal": "Deal, dessen Buying Center angezeigt wird",
   "co.contacts.band.missing": "Ohne {role}",
   "co.contacts.band.committeeComplete": "Vollständig",
   "co.contacts.band.committeeUnread": "Eingeschränkt",
@@ -6471,6 +6493,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwner": "Neue Verantwortung",
   "lead.bulkOwnerPick": "Verantwortung wählen",
   "lead.bulkAssign": "Zuweisen",
+  "lead.bulkReturn": "Zuweisung aufheben",
   "lead.bulkDisqualify": "Disqualifizieren",
   "lead.bulkDisqualifyTitle_one": "Diesen Lead disqualifizieren?",
   "lead.bulkDisqualifyTitle_other": "{count} Leads disqualifizieren?",
@@ -6482,6 +6505,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.bulkDisqualifiedDone_other": "{count} Leads disqualifiziert.",
   "lead.bulkAssignTitle_one": "Diesen Lead an {owner} zuweisen?",
   "lead.bulkAssignTitle_other": "{count} Leads an {owner} zuweisen?",
+  "lead.bulkUnassignTitle_one": "Zuweisung dieses Leads aufheben?",
+  "lead.bulkUnassignTitle_other": "Zuweisung von {count} Leads aufheben?",
+  "lead.bulkUnassignedDone_one": "Zuweisung von {count} Lead aufgehoben.",
+  "lead.bulkUnassignedDone_other": "Zuweisung von {count} Leads aufgehoben.",
+  "lead.unassignedAway":
+    "Zuweisung von {names} aufgehoben. Nicht mehr unter „Meine“.",
   "lead.bulkFailed": "{count} nicht übernommen:",
   "lead.bulkFailedRow": "nicht gespeichert",
   "lead.bulkOutcomeConflict": "inzwischen von jemand anderem geändert",
@@ -9412,6 +9441,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erstellt, weil dieser Lead innerhalb seiner Antwortfrist keine Antwort bekam. Antworte dem Lead und markiere die Aufgabe dann als erledigt.",
   "tasks.origin.lead_qualify":
     "Erstellt, weil dieser Lead ohne Entscheidung offen geblieben ist. Qualifiziere den Lead oder schließe ihn.",
+  "tasks.origin.business_chat_reply":
+    "Ein Kunde hat diesem Geschäftskonto eine Nachricht gesendet.",
   "tasks.origin.website_inquiry":
     "Diese Aufgabe gehört zu einer Website-Anfrage.",
   "tasks.origin.lead_for_contact":
@@ -12362,6 +12393,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein anderer Zweck verwendet diesen Schlüssel bereits.",
   "privacy.purposeKey": "Schlüssel",
   "privacy.purposeLabel": "Bezeichnung",
+  "privacy.purposeKeyHint":
+    "Nur a bis z ohne Akzente, 0 bis 9 und Unterstriche, etwa marketing_email. Der Schlüssel folgt der Bezeichnung, bis du ihn änderst.",
+  "privacy.purposeKeyShape":
+    "Der Schlüssel darf nur die Buchstaben a bis z (ohne Akzente), die Ziffern 0 bis 9 und Unterstriche enthalten.",
+  "privacy.purposeLabelTaken":
+    "Diese Bezeichnung ähnelt {label}. Wähle eine andere, um die beiden Zwecke zu unterscheiden.",
   "privacy.purposeDoi": "Double-Opt-in erforderlich",
   "privacy.purposeFrequency": "Wie oft",
   "privacy.purposeFrequency.weekly": "Etwa einmal pro Woche",
@@ -12833,6 +12870,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Deine eingegebene Antwort wird nicht gespeichert. Beim Erfüllen wird festgehalten, was die Löschung vorfand: Gelöscht oder Nichts vorhanden.",
   "privacy.erasureAnswer.erased": "Gelöscht",
   "privacy.erasureAnswer.nothing_held": "Nichts vorhanden (bereits gelöscht)",
+  "privacy.answerRemoved":
+    "Antwort mit den Angaben zur anfragenden Person entfernt",
   "privacy.legalHoldTitle": "Durch Legal Hold blockiert",
   "privacy.legalHold":
     "Die Löschung hat hier keinen Vorrang, da für diesen Kontakt eine gesetzliche Aufbewahrungsfrist läuft (Art. 17 Abs. 3 lit. b). Die Sperre gilt für jede Rolle, auch für Admins, und lässt sich nicht übersteuern. Der Versuch wurde im Audit-Log festgehalten.",
@@ -13845,8 +13884,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.webhookUrl": "Webhook-URL",
   "connectors.business.publicUrlMissing":
     "Lass die öffentliche API-Adresse einrichten, bevor du den Webhook abonnierst.",
-  "connectors.business.whatsappSetup":
-    "Richte zuerst Coexistence bei Meta ein, damit die Business-App weiter funktioniert. Abonniere die App für das WhatsApp Business-Konto. Hinterlege Webhook-URL und Bestätigungscode. Abonniere messages und smb_message_echoes.",
+  "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
+  "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
+  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaNavigate":
+    "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp → Configuration → Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp → Configuration.",
+  "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
+  "connectors.business.callbackUrl": "Callback URL",
+  "connectors.business.copyCallback": "Callback-URL kopieren",
+  "connectors.business.copyVerify": "Prüftoken kopieren",
+  "connectors.business.copyRemedy":
+    "Markiere den Wert und kopiere ihn von Hand.",
+  "connectors.business.copiedField": "{field} kopiert",
+  "connectors.business.callbackHelp":
+    "Meta sendet Nachrichtenereignisse an diese Adresse.",
+  "connectors.business.tokenHelp":
+    "Meta prüft die Callback-URL mit diesem Token.",
+  "connectors.business.metaSave": "Klicke in Meta auf Verify and save.",
+  "connectors.business.metaFields": "Nachrichten für den Empfang auswählen",
+  "connectors.business.metaSubscribe":
+    "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
+  "connectors.business.metaConfirmAccount":
+    "Abo für das Konto durch den Meta-App-Admin prüfen lassen",
+  "connectors.business.metaAccountHelp":
+    "Die App muss das WhatsApp Business-Konto abonnieren, zu dem die Nummer gehört.",
+  "connectors.business.metaAdmin": "Anleitung für den Meta-App-Admin",
+  "connectors.business.metaAccountCheck":
+    "Rufe GET /<ID des WhatsApp-Geschäftskontos>/subscribed_apps mit einem berechtigten Zugriffstoken auf. Fehlt die App, sende POST an denselben Pfad und prüfe erneut.",
+  "connectors.business.metaAccountDocs": "Meta-Dokumentation zum Konto-Abo",
+  "connectors.business.metaTest": "Mit einer neuen Nachricht testen",
+  "connectors.business.metaTestHelp":
+    "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloSetup":
     "Erteile der Zalo-App Zugriff auf dieses Zalo-OA-Konto. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Aktualisierungstoken verwenden.",
   "connectors.business.testSetup":
@@ -13859,6 +13927,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gib neue Zugangsdaten für dasselbe Konto ein. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
+  "connectors.business.capture": "Nachrichten erfassen",
+  "connectors.business.captureOff": "Aus",
+  "connectors.business.captureOffReason":
+    "Solange die Erfassung aus ist, bleiben neue Nachrichten in der Messaging-App. Der Verlauf bleibt verfügbar.",
+  "connectors.business.disconnected": "Getrennt",
   "connectors.business.attention": "Handlung erforderlich",
   "connectors.business.permissionHelp":
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
@@ -13869,7 +13942,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
-  "connectors.business.done": "Fertig",
   "connectors.business.intro":
     "Kundennachrichten erscheinen im Verlauf. Antworten erfolgen in der App des Anbieters.",
   "connectors.business.empty":
@@ -13886,9 +13958,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
-  "connectors.business.verifyToken": "Webhook-Prüftoken",
-  "connectors.business.verifyHelp":
-    "Kopiere dieses Token in die Webhook-Einstellungen von Meta. Unter Einrichtungsanleitung lässt es sich erneut abrufen.",
+  "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
   "connectors.business.disconnectTitle": "{name} trennen?",
@@ -13940,7 +14010,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
-  "connectors.tgbiz.statusOff": "In Telegram ausgeschaltet",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":
@@ -25019,6 +25088,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.pause": "Buchungen pausieren",
   "record.details.showEmpty_one": "{count} leeres Feld zeigen",
   "record.details.showEmpty_other": "{count} leere Felder zeigen",
+  "worklist.businessReply.account": "{provider} · {account}",
+  "worklist.businessReply.history": "Unterhaltung im Verlauf öffnen",
+  "worklist.businessReply.native": "In {provider} öffnen",
+  "worklist.businessReply.title": "{customer} antworten",
+  "contact.channel.clearConversation": "Gesamten Verlauf anzeigen",
+  "contact.channel.telegramId": "Telegram-Konto-ID",
+  "contact.channel.telegramUsername": "Telegram-Benutzername",
+  "contact.channel.whatsappId": "WhatsApp-ID",
+  "contact.channel.whatsappScopedId": "WhatsApp-ID im Geschäftskonto",
+  "contact.channel.whatsappAccount": "WhatsApp-Geschäftskonto-ID",
+  "contact.channel.zaloId": "Zalo-ID",
+  "contact.channel.zaloAccount": "Zalo-OA-ID",
   "contact.handles.more_one": "+{count} weitere",
   "contact.handles.more_other": "+{count} weitere",
   "contact.handles.fewer": "Weniger anzeigen",

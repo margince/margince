@@ -15,7 +15,9 @@ import {
   QueryStates,
 } from "../../design-system/querystates";
 import { RecordCardList } from "../../design-system/recordcard";
+import { useNow } from "../../format/now";
 import { useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
 import { isExtensionEntityKind } from "../../lib/entity";
 import { useHealthScope } from "../../lib/healthscope";
 import { unwrap } from "../../lib/problem";
@@ -331,6 +333,11 @@ function SearchGroups({
   }>;
 }>) {
   const t = useT();
+  // One clock for the page: a hit dates itself against it.
+  const clock = {
+    now: new Date(useNow(60_000)),
+    companyZone: useCompanyZone(),
+  };
   const directory = useRecordKindDirectory().data?.data ?? [];
   const groups = groupSearchHits(results);
   const best = bestIdentifierMatch(results);
@@ -340,7 +347,7 @@ function SearchGroups({
         <Panel title={t("search.bestMatch")}>
           <PanelBody>
             <SearchHitList card={searchHitHasCard(best.type)}>
-              <SearchHit hit={best} onOpen={onOpen} />
+              <SearchHit hit={best} onOpen={onOpen} clock={clock} />
             </SearchHitList>
           </PanelBody>
         </Panel>
@@ -379,6 +386,7 @@ function SearchGroups({
                     key={`${hit.type}:${hit.id}`}
                     hit={hit}
                     onOpen={onOpen}
+                    clock={clock}
                   />
                 ))}
               </SearchHitList>

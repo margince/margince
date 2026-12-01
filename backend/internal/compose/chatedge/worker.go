@@ -48,6 +48,8 @@ type Decoded struct {
 	// Message is set for File and Change is set for Change.
 	Message connector.ChatMessage
 	Change  connector.ChatChange
+	// OriginalSourceID names the delivery a change may need to wait for.
+	OriginalSourceID string
 	// Binding states what the live connection says about the item.
 	Binding func(connector.ChatLink) connector.ChatBinding
 	// Media lists the files a File message carried. The worker downloads them
@@ -114,6 +116,17 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 // when the connection is not live or the customer has been erased.
 func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decoded Decoded, lastAttempt bool) error {
 	decoded.Message.StoredOriginal = rawID
+	if len(decoded.Media) != 0 {
+		var live bool
+		err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
+			var err error
+			_, live, err = capture.CheckStoredChatLinkTx(ctx, tx, connection, rawID)
+			return err
+		})
+		if err != nil || !live {
+			return err
+		}
+	}
 	// The files come before the transaction, so no database transaction waits on
 	// a provider's server.
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
@@ -123,8 +136,8 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
 	actorCtx := principal.WithCorrelationID(principal.WithActor(ctx, w.Actor), ids.NewV7())
-	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(link connector.ChatLink) error {
-		if _, err := capture.FileChatMessage(actorCtx, w.Sink, decoded.Binding(link), decoded.Message); err != nil {
+	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(_ pgx.Tx, link capture.LiveChatLink) error {
+		if _, err := capture.FileChatMessage(actorCtx, w.Sink, decoded.Binding(link.ChatLink), decoded.Message); err != nil {
 			if errors.Is(err, capture.ErrChatCodeRedeemed) || errors.Is(err, capture.ErrChatMessageConsumed) {
 				return capture.ErrDiscardOriginal
 			}
@@ -154,12 +167,22 @@ func (w *Worker[T]) change(ctx context.Context, connection, rawID ids.UUID, deco
 	}
 	decoded.Change.StoredOriginal = rawID
 	actorCtx := principal.WithCorrelationID(principal.WithActor(ctx, w.Actor), ids.NewV7())
-	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(link connector.ChatLink) error {
-		outcome, err := capture.ChangeChatMessage(actorCtx, sink, decoded.Binding(link), decoded.Change)
+	live, err := capture.FileThroughLiveChatLink(actorCtx, w.Pool, connection.String(), rawID, func(tx pgx.Tx, link capture.LiveChatLink) error {
+		binding := decoded.Binding(link.ChatLink)
+		outcome, err := capture.ChangeChatMessage(actorCtx, sink, binding, decoded.Change)
 		if err != nil {
 			return fmt.Errorf("%s: changing a message: %w", w.Name, err)
 		}
 		if outcome == connector.ChatChangeNotFiled {
+			if link.ResumedAt != nil {
+				kept, err := link.StoresOriginalTx(actorCtx, tx, binding.Provider, decoded.OriginalSourceID)
+				if err != nil {
+					return err
+				}
+				if !kept {
+					return capture.ErrDiscardOriginal
+				}
+			}
 			return fmt.Errorf("%s: the message this change is about has not been filed yet", w.Name)
 		}
 		return nil

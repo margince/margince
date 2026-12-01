@@ -204,7 +204,7 @@ describe("how well this company fits what we sell", () => {
     await show({
       ...ABSTAINED,
       band: "moderate",
-      band_capped_reason: "we have not confirmed what this workspace sells",
+      band_capped_reason: "what this workspace sells is not confirmed yet",
       next_step: "confirm_offering",
       data_completeness: {
         present: 7,
@@ -218,7 +218,7 @@ describe("how well this company fits what we sell", () => {
     // A band lowered without a reason is a number the reader cannot argue
     // with, which is the one thing a capped band must never be.
     expect(
-      screen.getByText(/we have not confirmed what this workspace sells/),
+      screen.getByText(/what this workspace sells is not confirmed yet/),
     ).toBeTruthy();
   });
 

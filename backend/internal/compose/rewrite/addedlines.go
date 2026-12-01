@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
@@ -153,7 +154,7 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 		return append(none, []int{0}, []int{answers - 1}, []int{0, answers - 1})
 	case VerbDeadline:
-		if _, named := stateddeadline.In(source, stateddeadline.Day{}); named {
+		if answerStillDue(in.Today, source) {
 			return none
 		}
 		for at := range answers {
@@ -161,6 +162,18 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 	}
 	return none
+}
+
+// answerStillDue reports a draft that already asks for an answer by a day that
+// has not passed. Only a day after a deadline word counts, so a meeting date
+// or a past deadline leaves room for the added sentence.
+func answerStillDue(today time.Time, source string) bool {
+	sent := stateddeadline.Day{}
+	if !today.IsZero() {
+		sent = stateddeadline.SentDay(today, today.Location())
+	}
+	due, named := stateddeadline.In(source, sent)
+	return named && (today.IsZero() || due.String() >= sent.String())
 }
 
 func without(sentences []string, removed []int) []string {
@@ -220,8 +233,19 @@ func greetsKnownNames(source, answer string) bool {
 	if !ok {
 		return false
 	}
-	// A hyphen or apostrophe stays inside a name, as salutation reads it, so
-	// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
+	known := knownNames(source)
+	for _, name := range opening.Names {
+		if !known[name] {
+			return false
+		}
+	}
+	return true
+}
+
+// knownNames are the words of source, folded as salutation folds a name. A
+// hyphen or apostrophe stays inside a name, as salutation reads it, so
+// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
+func knownNames(source string) map[string]bool {
 	known := map[string]bool{}
 	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) && !nameJoiner(r) }) {
 		known[salutation.FoldName(word)] = true
@@ -229,12 +253,7 @@ func greetsKnownNames(source, answer string) bool {
 			known[salutation.FoldName(part)] = true
 		}
 	}
-	for _, name := range opening.Names {
-		if !known[name] {
-			return false
-		}
-	}
-	return true
+	return known
 }
 
 func nameJoiner(r rune) bool { return r == '-' || r == '\'' || r == '’' }

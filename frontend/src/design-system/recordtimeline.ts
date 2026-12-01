@@ -38,6 +38,7 @@ export const ACTIVITY_KINDS: readonly ActivityKind[] = [
  */
 export type TimelineFilters = Readonly<{
   kind?: ActivityKind;
+  thread_key?: string;
   chat_provider?: MessengerProvider;
   kinds?: readonly ActivityKind[];
   q?: string;
@@ -49,7 +50,8 @@ export const NO_TIMELINE_FILTERS: TimelineFilters = {};
 
 export function hasTimelineFilters(filters: TimelineFilters): boolean {
   return Boolean(
-    filters.chat_provider ||
+    filters.thread_key ||
+      filters.chat_provider ||
       filters.kind ||
       filters.kinds?.length ||
       filters.q ||
@@ -102,6 +104,7 @@ export function timelineQueryParams(
     collapse_copies: true,
   };
   if (filters.chat_provider) query.chat_provider = filters.chat_provider;
+  if (filters.thread_key) query.thread_key = filters.thread_key;
   if (cursor) query.cursor = cursor;
   const kinds = filters.kind ? [filters.kind] : filters.kinds;
   if (kinds?.length) query.kind = [...kinds];

@@ -1,4 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { StatCard } from "../../../design-system/atoms";
@@ -6,7 +11,7 @@ import { ReadingsGrid } from "../../../design-system/readingsgrid";
 import { formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY } from "../../../lib/entity";
-import { throwProblem } from "../../../lib/problem";
+import { isGone, ProblemError } from "../../../lib/problem";
 import { routeHash } from "../../../lib/router";
 import { ENGAGEMENT_LABELS } from "./contacts";
 import "./companycontacts.css";
@@ -21,18 +26,41 @@ export type Coverage = components["schemas"]["CompanyCoverage"];
 
 export type Seat = components["schemas"]["CompanyCoverageSeat"];
 
-export function useCompanyCoverage(companyId: string) {
+// `dealId` picks whose committee to read; null is the server's choice, the
+// open deal changed last. Keyed under the account, so its writes refresh both.
+const coverageKey = (companyId: string, dealId: string | null) => [
+  "company-coverage",
+  companyId,
+  dealId,
+];
+
+export function useCompanyCoverage(companyId: string, dealId: string | null) {
+  const client = useQueryClient();
   return useQuery({
-    queryKey: ["company-coverage", companyId],
+    queryKey: coverageKey(companyId, dealId),
     queryFn: async () => {
       const { data, error } = await api.GET("/companies/{id}/coverage", {
-        params: { path: { id: companyId } },
+        params: {
+          path: { id: companyId },
+          query: { deal_id: dealId ?? undefined },
+        },
       });
       if (error || !data) {
-        return throwProblem(error);
+        const problem = new ProblemError(error);
+        // A picked deal that has closed answers 404, and the server's cached
+        // choice may name it: dropped here, outside render, so it is read again.
+        if (dealId !== null && isGone(problem)) {
+          client.removeQueries({
+            queryKey: coverageKey(companyId, null),
+            exact: true,
+          });
+        }
+        throw problem;
       }
       return data;
     },
+    // A change of deal keeps the band on screen until the next committee lands.
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -53,7 +81,15 @@ export function CoverageBand({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const query = useCompanyCoverage(companyId);
+  const [dealId, setDealId] = useState<string | null>(null);
+  const query = useCompanyCoverage(companyId, dealId);
+  // A picked deal that has since closed answers 404; the band falls back to
+  // the server's own choice, which the failed read dropped from the cache. The
+  // board settles, with its writes off, until a fresh choice lands. Any other
+  // failure stays a failure of that deal.
+  if (query.isError && dealId !== null && isGone(query.error)) {
+    setDealId(null);
+  }
   // A band that could not load is absent, not an error banner: the list below
   // it still answers, and a reading nobody can act on is not worth a shout.
   // `summary` is required by the contract, so its absence means the response
@@ -119,6 +155,9 @@ export function CoverageBand({
         coverage={coverage}
         accountName={accountName}
         companyId={companyId}
+        pickedDeal={dealId}
+        settling={query.isPlaceholderData}
+        onDeal={setDealId}
       />
     </>
   );
@@ -174,7 +213,15 @@ function CommitteeReading({ coverage }: Readonly<{ coverage: Coverage }>) {
   // tells them apart: the reader may not look, or there is nothing to look at.
   // Absence alone read as "hidden" accuses the reader's own role on every
   // account that simply has no open deal.
-  const slot = { label: t("co.contacts.band.committee") };
+  // Named for its deal, since an account with several holds one committee each.
+  const deal = coverage.deals.find(
+    (open) => open.deal_id === coverage.selected_deal_id,
+  );
+  const slot = {
+    label: deal
+      ? t("co.contacts.band.committeeOf", { deal: deal.name })
+      : t("co.contacts.band.committee"),
+  };
   if (!coverage.committee) {
     const withheld = !coverage.completeness.committee_read;
     return (

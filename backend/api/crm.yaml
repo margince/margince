@@ -3624,6 +3624,18 @@ paths:
           in: query
           schema: { type: string, enum: [unknown, target, prospect, opportunity, onboarding, live, customer, former_customer, disqualified] }
           description: Where the account stands with us (DM-VOCAB-2, ADR-0079).
+        - name: status_any
+          in: query
+          schema:
+            type: array
+            items: { type: string, enum: [unknown, target, prospect, opportunity, onboarding, live, customer, former_customer, disqualified] }
+          style: form
+          explode: true
+          description: |
+            Several account stages at once: an account at any one of them matches, so onboarding,
+            live and customer together select every account we deliver for. Repeat the parameter
+            for each. Sent together with `status`, an account at `status` or at any of these
+            matches.
         - name: relationship_type
           in: query
           schema: { type: string, enum: [customer, partner, supplier, investor, portfolio_company, competitor, other] }
@@ -4407,6 +4419,15 @@ paths:
         contact the caller cannot see is still a seat: `unlisted_seats` counts them, and
         `gaps` is empty whenever it is non-zero. A partial answer here is worse than
         none, because the reader cannot tell which one they got.
+      parameters:
+        - name: deal_id
+          in: query
+          schema: { type: string, format: uuid }
+          description: |
+            The open deal whose buying committee to read, one of `deals`. Absent, the committee
+            is the most recently changed open deal's. A deal that is not one of this account's
+            open deals the caller may see answers `404`. A caller without the deal read grant
+            who names a deal answers `403`, as any refused grant does.
       responses:
         '200':
           description: The account's coverage.
@@ -7312,7 +7333,9 @@ paths:
         stage and forecast history and the closing review, which describe the path A took and stay
         on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
 
-        The caller must be able to change both deals. The merge is refused with `409` when the
+        The caller must be able to change both deals and to archive A: hold deal delete, or own A
+        without having assigned it to themselves. Otherwise the merge answers `403`. It is
+        refused with `409` when the
         deals name different companies (merge the companies first), when both hold a live
         commission, an open legal review, a live chat link or an open Deal Room, or when A is
         already merged away (the answer names where it went). It answers `422` for a merge into
@@ -17943,6 +17966,37 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '503':
           description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/{id}/capture:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Connectors]
+      operationId: updateBusinessChatCapture
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Turn capture off or on for a connected business messaging account.
+      description: |
+        Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+        Keeps the account credentials, reader access and filed history. Turning capture
+        on resumes with new messages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBusinessChatCaptureRequest' }
+      responses:
+        '204': { description: Capture setting saved. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -43753,6 +43807,19 @@ components:
         record_owner_id: { type: [string, 'null'], format: uuid }
         recipient_id: { type: string, format: uuid }
         changes_record_owner: { type: boolean }
+    BusinessReplyWork:
+      type: object
+      additionalProperties: false
+      description: Latest readable inbound message for a connected business conversation.
+      required: [provider, account, received_at, thread_key]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        account: { type: string, description: The receiving business account label. }
+        received_at: { type: string, format: date-time }
+        thread_key: { type: string, description: The contact History conversation key. }
+        preview: { type: string, maxLength: 240 }
+        native_url: { type: string, format: uri, description: A provider link to the exact customer when available. }
+
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -50129,11 +50196,19 @@ components:
         version: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    UpdateBusinessChatCaptureRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+
     ZaloOAConnection:
       type: object
       description: One Zalo Official Account connected to your company. No secret is part of it.
-      required: [id, oaId, appId, displayName, status, connectedAt]
+      required: [id, oaId, appId, displayName, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
@@ -50208,8 +50283,9 @@ components:
       description: >-
         One Telegram Business account the owner linked to your company's bot. Nothing from the
         account is stored until an admin approves it.
-      required: [id, accountId, ownerLabel, status, connectedAt]
+      required: [id, accountId, ownerLabel, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         canAskColleagues: { type: [boolean, 'null'], readOnly: true, description: Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent admitted business event. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent successfully processed business event. }
@@ -50276,8 +50352,9 @@ components:
     WhatsAppConnection:
       type: object
       description: One WhatsApp Business phone number connected to your company. No secret is part of it.
-      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt]
+      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
@@ -52317,6 +52394,22 @@ components:
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
 
+    ContactChannelIdentity:
+      type: object
+      description: A customer identity recorded by a business messaging provider.
+      required: [provider, customer_id]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        customer_id:
+          type: string
+          description: Opaque customer identifier, kept as a string even when it is numeric.
+        account_scope:
+          type: string
+          description: Provider account that scopes this identifier, when it is account-specific.
+        username:
+          type: string
+          description: Optional display handle. It may change independently of the customer ID.
+
     ContactReachability:
       type: object
       description: |
@@ -53145,6 +53238,11 @@ components:
             on the single-contact read (and so on the 360), never on a list. An employment
             is listed only when the caller may see that employment edge and its company.
           items: { $ref: '#/components/schemas/BoughtField' }
+        channel_identities:
+          type: array
+          readOnly: true
+          description: Live customer identities on a contact detail read, subject to contact field access.
+          items: { $ref: '#/components/schemas/ContactChannelIdentity' }
         reachability:
           type: array
           readOnly: true
@@ -60685,13 +60783,13 @@ components:
         summary: { $ref: '#/components/schemas/CompanyCoverageSummary' }
         deals:
           type: array
-          description: The account's open deals, so the reader can pick which committee to read.
+          description: The account's open deals, most recently changed first, so the reader can pick which committee to read with `deal_id`.
           items: { $ref: '#/components/schemas/CompanyCoverageDeal' }
         selected_deal_id:
           type: string
           format: uuid
           nullable: true
-          description: The deal the committee below describes. Null when the account has no visible open deal.
+          description: The deal the committee below describes, the one `deal_id` named or else the first of `deals`. Null when the account has no visible open deal.
         best_way_in:
           $ref: '#/components/schemas/CompanyCoverageRoute'
         committee:
@@ -63791,12 +63889,14 @@ components:
       required: [leads, owner_id]
       properties:
         owner_id:
-          type: string
+          type: [string, 'null']
           format: uuid
           description: |
             The seat to hand them to. Must be one that can be handed work — an active, unarchived
             human seat that is not read-only, inside the caller's own row scope — else
-            `422 owner_not_assignable` and nothing moves.
+            `422 owner_not_assignable` and nothing moves. An explicit `null` hands them back to
+            the unassigned queue: each lead loses its owner as `updateLead` with `owner_id: null`
+            would, so a lead the caller may not write answers `forbidden`.
         leads:
           type: array
           minItems: 1
@@ -78229,6 +78329,13 @@ components:
             generic hit. An email whose content is not this caller's produces no hit at all,
             because the activity branch is content-gated. A client renders the canonical row
             when this is present and falls back to `title`/`snippet` when it is not.
+        activity:
+          allOf: [{ $ref: '#/components/schemas/SearchHitActivity' }]
+          readOnly: true
+          description: >-
+            For an `activity` hit only: its kind, its date and one record it is filed on, read
+            with the page under THIS caller's grants, so a result list can tell two activities
+            with the same title apart. Absent on every other hit type.
         trust_tier:
           type: [string, 'null']
           enum: [authoritative, external, unverified, null]
@@ -78298,6 +78405,54 @@ components:
       properties:
         company_id: { type: string, format: uuid }
         company_name: { type: string }
+
+    SearchHitActivity:
+      type: object
+      description: >-
+        What a result list shows beside an activity hit: the same kind and date its History row
+        shows, and one record it is filed on.
+      required: [kind, occurred_at, occurred_precision]
+      properties:
+        kind: { type: string, enum: [email, call, meeting, note, task, message], x-extensible-enum: true }
+        occurred_at:
+          type: string
+          format: date-time
+          description: The activity's `occurred_at`, the time its History row is placed at.
+        occurred_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `occurred_at`. `day` means only its date is known.
+        due_at:
+          type: string
+          format: date-time
+          description: Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+        due_has_time:
+          type: boolean
+          description: 'Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.'
+        due_intent:
+          allOf: [{ $ref: '#/components/schemas/IntentTime' }]
+          description: >-
+            Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A
+            reader draws a date-only due day by it, so the day does not move with the reader's zone.
+            Absent when the due date was not chosen as a local time.
+        is_done:
+          type: boolean
+          description: Task only. True once the task is done.
+        linked:
+          allOf: [{ $ref: '#/components/schemas/SearchHitLinkedRecord' }]
+          readOnly: true
+          description: >-
+            One record the activity is filed on that THIS caller may read: a deal first, then a
+            company, a contact, a lead and a project. A record the caller may not read is passed
+            over for the next. Absent when the activity is filed on none the caller may read.
+
+    SearchHitLinkedRecord:
+      type: object
+      description: A record an activity hit is filed on, named as its own search hit names it.
+      required: [entity_type, id, name]
+      properties:
+        entity_type: { type: string, enum: [deal, company, contact, lead, project], x-extensible-enum: true }
+        id: { type: string, format: uuid }
+        name: { type: string }
 
     SearchResponse:
       type: object
@@ -81104,8 +81259,17 @@ components:
       type: object
       required: [key, label]
       properties:
-        key: { type: string }
-        label: { type: string }
+        key:
+          type: string
+          description: |
+            Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+            (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+            ones included, is a 409.
+        label:
+          type: string
+          description: |
+            What every consent screen names the purpose by. A label that reads as a listed purpose's
+            label or key, case, spacing and underscores aside, is a 422 on `label`.
         requires_double_opt_in: { type: boolean, default: false }
         frequency:
           allOf: [{ $ref: '#/components/schemas/ConsentPurposeFrequency' }]
@@ -82209,7 +82373,7 @@ components:
     DataSubjectRequest:
       type: object
       description: A GDPR data-subject request (Art. 15/16/17/18) tracked to completion.
-      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, created_at]
+      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, subject_erased, resolution_removed, created_at]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [access, rectify, erasure, restriction], x-extensible-enum: true }
@@ -82227,6 +82391,17 @@ components:
           description: |
             Which kind of record `subject_label` was read from. Null when nothing resolved: an
             external identifier, an erased subject, or one the caller may not read.
+        subject_erased:
+          type: boolean
+          description: |
+            True when the request no longer names its subject: an erasure of that subject, or the end of
+            the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+            record that is not available, never the placeholder.
+        resolution_removed:
+          type: boolean
+          description: |
+            True when the answer recorded on the request was removed with its subject, and `resolution`
+            holds the placeholder left in its place rather than an answer anyone wrote.
         status: { type: string, enum: [open, in_progress, fulfilled, rejected], x-extensible-enum: true }
         due_at: { type: string, format: date-time, description: 'Statutory deadline (e.g. 30 days).' }
         due_rule:
@@ -87276,6 +87451,7 @@ components:
       required: [id, source, actions]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         reminder_due:
@@ -87810,6 +87986,30 @@ components:
           type: integer
           minimum: 0
           description: 'Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.'
+        by_category:
+          type: array
+          readOnly: true
+          description: |
+            Per category, the eligible cards before the six-card cut, counted the way `total`
+            is (a grouped card counts once), so the totals add up to `total`. Categories come
+            in the order they first appear in the ranking; one with no eligible card is left
+            out. Absent from a server that does not send it.
+          items: { $ref: '#/components/schemas/WorklistFocusCount' }
+
+    WorklistFocusCount:
+      type: object
+      description: 'How many eligible focus cards one category holds before the six-card cut.'
+      required: [category, total]
+      properties:
+        category:
+          type: string
+          enum: [customer_waiting, leads, deals_at_risk, meetings, tasks, decisions, relationships, system, upcoming]
+          x-extensible-enum: true
+          description: 'The category of the cards, in the vocabulary of a Worklist item.'
+        total:
+          type: integer
+          minimum: 0
+          description: 'Eligible cards of this category; a grouped card counts once.'
 
     Worklist:
       type: object
@@ -87838,6 +88038,7 @@ components:
         | `batch.count` | items | the members of one card | floor when `batch.at_least` |
         | `bands[].shown` | cards | the rows of this page under one heading | exact |
         | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+        | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
         | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
         | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
 
@@ -89178,6 +89379,7 @@ components:
       required: [id, source, category, level, actions, because, consequence, occurred_precision]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         summary_parts:

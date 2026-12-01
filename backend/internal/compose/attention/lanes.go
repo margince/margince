@@ -183,6 +183,7 @@ type PlannedTasks struct {
 
 // Task is one piece of agreed work.
 type Task struct {
+	BusinessReply    *crmcontracts.BusinessReplyWork
 	Inquiry          *crmcontracts.WebsiteInquiryWork
 	WebsiteInquiry   bool
 	SystemDisplay    *crmcontracts.SystemDisplay

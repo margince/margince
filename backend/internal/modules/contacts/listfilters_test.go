@@ -4,11 +4,13 @@
 package contacts
 
 import (
+	"errors"
 	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -128,6 +130,58 @@ func assertEveryFilterNarrows[I any](t *testing.T, entity string, set storekit.F
 		if reflect.DeepEqual(in, untouched) {
 			t.Errorf("%s: the %q filter applied cleanly and narrowed nothing — "+
 				"the list runs wider than the caller asked", entity, name)
+		}
+	}
+}
+
+// `status` and `status_any` together ask for the union of the stages they name,
+// and a wrong value is reported under the parameter that sent it.
+func TestTheStageFiltersAskForTheUnionOfWhatTheyName(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		one, others []string
+		want        []string
+	}{
+		{"neither filters nothing", nil, nil, nil},
+		{"status alone", []string{"prospect"}, nil, []string{"prospect"}},
+		{"status_any alone", nil, []string{"live", "customer"}, []string{"live", "customer"}},
+		{"both are one union", []string{"prospect"}, []string{"live"}, []string{"prospect", "live"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var args []any
+			where, err := appendCompanyEnumClauses(nil, ListCompaniesInput{Status: tc.one, StatusAny: tc.others},
+				func(v any) int { args = append(args, v); return len(args) })
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == nil {
+				if len(where) != 0 {
+					t.Fatalf("where = %v, want none", where)
+				}
+				return
+			}
+			if got, ok := args[0].([]string); len(where) != 1 || !ok || !slices.Equal(got, tc.want) {
+				t.Errorf("where = %v with %v, want one clause over %v", where, args, tc.want)
+			}
+		})
+	}
+	for param, in := range map[string]ListCompaniesInput{
+		"status":     {Status: []string{"nearly"}},
+		"status_any": {Status: []string{"live"}, StatusAny: []string{"nearly"}},
+	} {
+		_, err := appendCompanyEnumClauses(nil, in, func(any) int { return 1 })
+		var refused *httperr.DetailedError
+		if !errors.As(err, &refused) || len(refused.Fields) != 1 || refused.Fields[0].Field != param {
+			t.Errorf("a wrong stage in %s = %v, want a 422 naming %s", param, err, param)
+		}
+	}
+	// Repeated because a map-ordered check would name either parameter at random.
+	both := ListCompaniesInput{Status: []string{"nearly"}, StatusAny: []string{"almost"}}
+	for range 64 {
+		_, err := appendCompanyEnumClauses(nil, both, func(any) int { return 1 })
+		var refused *httperr.DetailedError
+		if !errors.As(err, &refused) || len(refused.Fields) != 1 || refused.Fields[0].Field != "status" {
+			t.Fatalf("wrong stages in both parameters = %v, want a 422 naming status every time", err)
 		}
 	}
 }

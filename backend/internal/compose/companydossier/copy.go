@@ -79,6 +79,39 @@ var dossierLabels = map[crmcontracts.CompanyProfileFieldField]phrase{
 	},
 }
 
+// unconfirmedOfferingCap is why a band stops at moderate. Assess states it in
+// English, and WriteGrowthFit puts it in the reader's language.
+var unconfirmedOfferingCap = phrase{
+	En: "the offering this fit is measured against is not confirmed yet, so a stronger fit than moderate cannot be justified",
+	De: "eine bessere Passung als teilweise lässt sich nicht begründen, weil das Angebot, an dem diese Passung gemessen wird, noch nicht bestätigt ist",
+	Vi: "sản phẩm hoặc dịch vụ dùng để đánh giá mức phù hợp này chưa được xác nhận, nên không thể khẳng định mức phù hợp cao hơn mức vừa",
+}
+
+// standingLabels names what the floor states from the company record itself.
+var standingLabels = struct {
+	description, lifecycle, contacts, openDeals, employees phrase
+}{
+	description: phrase{En: "What they do", De: "Was sie tun", Vi: "Họ làm gì"},
+	lifecycle:   phrase{En: "Lifecycle", De: "Lebenszyklus", Vi: "Giai đoạn"},
+	contacts:    phrase{En: "Contacts", De: "Kontakte", Vi: "Liên hệ"},
+	openDeals:   phrase{En: "Open deals", De: "Offene Deals", Vi: "Deal đang mở"},
+	employees:   phrase{En: "Employees", De: "Mitarbeitende", Vi: "Nhân viên"},
+}
+
+// lifecycleWords names each stage a company can be at, in the words the
+// company page uses. Unknown is absent: it says nothing about the company.
+// Held by TestEveryLifecycleButUnknownIsWorded.
+var lifecycleWords = map[crmcontracts.CompanyStatus]phrase{
+	crmcontracts.CompanyStatusTarget:         {En: "Target", De: "Zielunternehmen", Vi: "Mục tiêu"},
+	crmcontracts.CompanyStatusProspect:       {En: "Prospect", De: "Interessent", Vi: "Tiềm năng"},
+	crmcontracts.CompanyStatusOpportunity:    {En: "Opportunity", De: "Chance", Vi: "Cơ hội"},
+	crmcontracts.CompanyStatusOnboarding:     {En: "Onboarding", De: "Onboarding", Vi: "Đang triển khai"},
+	crmcontracts.CompanyStatusLive:           {En: "Live", De: "Live", Vi: "Đang vận hành"},
+	crmcontracts.CompanyStatusCustomer:       {En: "Customer", De: "Kunde", Vi: "Khách hàng"},
+	crmcontracts.CompanyStatusFormerCustomer: {En: "Former customer", De: "Ehemaliger Kunde", Vi: "Khách hàng cũ"},
+	crmcontracts.CompanyStatusDisqualified:   {En: "Disqualified", De: "Disqualifiziert", Vi: "Đã loại"},
+}
+
 // labelFor answers one field's label in a language, falling back to English for
 // one this build does not speak.
 func labelFor(field crmcontracts.CompanyProfileFieldField, lang string) (string, bool) {

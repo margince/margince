@@ -15,7 +15,9 @@ package draftcheck
 import (
 	"slices"
 	"strings"
+	"unicode"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -49,24 +51,57 @@ type Grounds struct {
 //
 // Every language at once, because the intent is typed in whatever the rep
 // writes in, not the draft's language. A clause counts when it carries an
-// encounter frame and no negation: the frame keeps "propose a meeting" and the
-// idiom "eine Entscheidung getroffen" out, the negation check keeps "we have
-// not met yet" out, and either one read as met grounds the invention the rule
-// refuses.
+// encounter frame and no negation up to the frame's end. The frame keeps
+// "propose a meeting" and "eine Entscheidung getroffen" out. The negation keeps
+// "we have not met yet" out; one after the frame denies something else.
 func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
-		if negated(clause) {
-			continue
-		}
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if inOrder(clause, frame) {
+				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) &&
+					!namesNobody(strings.Fields(clause[:end])) && !metNobody(clause[end:]) {
 					return true
 				}
 			}
 		}
 	}
 	return false
+}
+
+// nobodyObjects are the words that, as a frame's object, say nobody was met.
+var nobodyObjects = []string{"nobody", "no one", "noone", "none", "niemand", "niemanden", "niemandem", "không ai"}
+
+// objectReach is how many words after a frame can still be its object, with a
+// preposition between: "we spoke to no one".
+const objectReach = 3
+
+// metNobody reports a frame whose object, in the words right after it and
+// before a comma, is nobody. "We met no one" names no meeting, though its
+// negation follows the frame; "we met yesterday, nobody called" names one.
+func metNobody(after string) bool {
+	object, _, _ := strings.Cut(after, ",")
+	words := strings.Fields(object)
+	return namesNobody(words[:min(len(words), objectReach)])
+}
+
+// nobodyExceptions follow a nobody object and name who was met after all:
+// "we met no one except you".
+var nobodyExceptions = []string{"except", "besides", "außer", "ausser", "ngoài", "trừ"}
+
+// namesNobody reports nobody among words, punctuation aside, unless an
+// exception follows it. A German object stands before its participle: "wir
+// haben uns mit niemandem getroffen".
+func namesNobody(words []string) bool {
+	bare := make([]string, len(words))
+	for i, word := range words {
+		bare[i] = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
+	}
+	near := " " + strings.Join(bare, " ") + " "
+	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
+		_, rest, found := strings.Cut(near, " "+object+" ")
+		next, _, _ := strings.Cut(rest, " ")
+		return found && !slices.Contains(nobodyExceptions, next)
+	})
 }
 
 // encounterFrame are the ways an intent says the rep and the recipient have
@@ -114,11 +149,6 @@ var encounterFrame = map[textlang.Lang][][]string{
 	},
 }
 
-// negation are the words that turn an encounter frame into its denial.
-var negation = []string{
-	"not", "never", "nicht", "nie", "niemals", "kein", "keine", "noch nie", "chưa", "không",
-}
-
 // clauseJoiners split one sentence into the clauses a negation binds to, so
 // "we met at the fair and have not spoken since" still names the meeting.
 var clauseJoiners = []string{"and", "but", "und", "aber", "sondern", "và", "nhưng"}
@@ -131,32 +161,24 @@ func clauses(lowered string) []string {
 	return strings.FieldsFunc(lowered, func(r rune) bool { return strings.ContainsRune(".;!?\n", r) })
 }
 
-// negated reports a clause that denies what it says. "n't" is matched inside
-// the word, where "haven't" carries it.
+// negated reports a clause that denies what it says, by the one negation list
+// of the specifics package.
 func negated(clause string) bool {
-	if strings.Contains(clause, "n't") || strings.Contains(clause, "n\u2019t") {
-		return true
-	}
-	for _, word := range negation {
-		if contains(clause, word) {
-			return true
-		}
-	}
-	return false
+	return specifics.Negations(clause, textlang.Unknown) > 0
 }
 
-// inOrder reports whether clause holds every part of frame as whole words, in
-// order.
-func inOrder(clause string, frame []string) bool {
-	rest := clause
+// frameEnd reports whether clause holds every part of frame as whole words, in
+// order, and the byte offset where the last part ends.
+func frameEnd(clause string, frame []string) (int, bool) {
+	end := 0
 	for _, part := range frame {
-		i := wordIndex(rest, part)
+		i := wordIndex(clause[end:], part)
 		if i < 0 {
-			return false
+			return 0, false
 		}
-		rest = rest[i+len(part):]
+		end += i + len(part)
 	}
-	return true
+	return end, true
 }
 
 // inventedConversation is the claim that a conversation took place, where

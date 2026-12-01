@@ -74,15 +74,23 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 ## Subscribe the webhook in Meta
 
-In the Meta app, set the callback URL to `<public_base_url>/v1/channel-events/whatsapp` and the verify token to the
-one the connection returned. Meta then calls `GET` with `hub.challenge`, and the route echoes it as plain text when
-the token belongs to a connected number. Any other token answers `403`.
+1. In Margince, use the guide shown after **Connect account** or reopen **Setup guide** from the account menu.
+   Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
+   **WhatsApp → Configuration → Webhook**. In the use-case layout, open **Connect on WhatsApp → Configuration**.
+2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
+   in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
+   configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge
+   as plain text when the token belongs to a connected number. A mismatched token answers `403`.
+3. Subscribe to `messages` for incoming customer messages. It also carries edits, revokes, reactions and delivery
+   statuses. Only messages, edits and revokes are stored. For replies typed in the WhatsApp Business phone app,
+   complete Coexistence onboarding and subscribe to `smb_message_echoes` as well.
+4. Ask the Meta app admin to confirm the app is subscribed to the account that owns the number. Check
+   `GET /<WhatsApp Business Account ID>/subscribed_apps`. If missing, use `POST` on the same path and check again.
+5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
+   try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
+   phone app and check that both messages appear once on that contact.
 
-Subscribe these webhook fields:
-
-- `messages` carries customer messages, edits, revokes, reactions and delivery statuses. Only messages, edits and
-  revokes are stored.
-- `smb_message_echoes` carries what the business types in the WhatsApp Business app on a Coexistence number.
+**Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 
 Other fields, such as `history`, `smb_app_state_sync` and `account_update`, are acknowledged and stored nowhere.
 Subscribing to them changes nothing.

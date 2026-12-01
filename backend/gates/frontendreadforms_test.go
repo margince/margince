@@ -18,7 +18,11 @@ import (
 )
 
 func plantedTree() repoTree {
-	return newRepoTree([]string{
+	return newRepoTree(plantedFiles())
+}
+
+func plantedFiles() []string {
+	return []string{
 		"docs/reference/copy.md",
 		"docs/handbook/a.md",
 		"backend/internal/a/cases.json",
@@ -33,7 +37,7 @@ func plantedTree() repoTree {
 		"frontend/src/testing/root.mts",
 		"frontend/src/testing/schema.d.ts",
 		"frontend/src/x.ts",
-	})
+	}
 }
 
 const (
@@ -232,8 +236,6 @@ readFileSync(join(import.meta.dirname, "../../../docs/reference/copy.md"));`, wa
 		{name: "a generic arrow with a constraint in a .tsx file", reader: "frontend/src/a/r.test.tsx",
 			source: `const pick = <T extends Array<string>>(value: T) => value;
 readFileSync(join(import.meta.dirname, "../../../docs/reference/copy.md"));`, want: copyMD},
-		{name: "a command the census cannot spell, run in a directory", reader: "frontend/scripts/r.ts",
-			source: spawnImport + rootFromScripts + `execSync(process.env.CMD, { cwd: repoRoot });`, want: []string{"."}},
 		{name: "a command the census cannot spell, handed a path", reader: "frontend/scripts/r.ts",
 			source: spawnImport + rootFromScripts + `execFileSync(process.execPath, [join(repoRoot, "docs/reference/copy.md")]);`, want: copyMD},
 		{name: "a command the census cannot spell, handed a path and a directory", reader: "frontend/scripts/r.ts",
@@ -301,7 +303,10 @@ func TestTheFrontendReadCensusSeesEachReadForm(t *testing.T) {
 			t.Errorf("%s: %v", c.name, err)
 			continue
 		}
-		got := readsOf(ts, c.reader, c.source)
+		got, refused := sinkReadsOf(ts, c.reader, c.source)
+		if len(refused) > 0 {
+			t.Errorf("%s: the census refused %s: %v", c.name, c.reader, refused)
+		}
 		slices.Sort(got)
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%s: the census read %v from %s, want %v", c.name, got, c.reader, c.want)
@@ -360,8 +365,8 @@ func TestARecipeReadIsPlacedOnTheDirectoryItsCdLeft(t *testing.T) {
 	if got, _, _, _ := shellLine(plantedTree(), ".", ".", joined[0]); len(joined) != 1 || !slices.Equal(got, []string{"docs/reference/copy.md"}) {
 		t.Errorf("a cd carried over a backslash continuation read %v from %q, want [docs/reference/copy.md]", got, joined)
 	}
-	if calls := makeCalls(".", "\tPHASE=1 make -k -C backend lint FE=1 && $(MAKE) fe-unit"); !slices.Equal(calls, []makeCall{{"backend", "lint"}, {".", "fe-unit"}}) {
-		t.Errorf("makeCalls read %v, want backend lint and fe-unit", calls)
+	if calls, err := makeCalls(".", "\tPHASE=1 make -k -C backend lint FE=1 && $(MAKE) fe-unit"); err != nil || !slices.Equal(calls, []makeCall{{"backend", "lint"}, {".", "fe-unit"}}) {
+		t.Errorf("makeCalls read %v, %v; want backend lint and fe-unit", calls, err)
 	}
 	if _, calls, _, _ := shellLine(plantedTree(), ".", ".", "\tcd frontend && $(MAKE) -C ../backend lint"); !slices.Equal(calls, []makeCall{{"backend", "lint"}}) {
 		t.Errorf("a make after cd read %v, want backend lint", calls)
@@ -462,16 +467,85 @@ func TestAConfigAScriptReadsIsReadInTurn(t *testing.T) {
 func TestAnAbsentOptionalIncludeIsSkipped(t *testing.T) {
 	t.Parallel()
 	exists := func(file string) bool { return file == "backend/present.mk" }
-	files, err := makefileIncludes("backend", "-include present.mk absent.mk\n", exists)
+	files, err := makefileIncludes("backend", "backend/Makefile", "-include present.mk absent.mk\n", exists)
 	if err != nil || !slices.Equal(files, []string{"backend/present.mk"}) {
 		t.Errorf("an optional include read %v, %v; want [backend/present.mk] and no error", files, err)
 	}
-	if _, err := makefileIncludes("backend", "include absent.mk\n", exists); err == nil {
+	if _, err := makefileIncludes("backend", "backend/Makefile", "include absent.mk\n", exists); err == nil {
 		t.Error("an absent required include passed, want a failure")
 	}
 	for _, body := range []string{"-include $(wildcard *.mk)\n", "-include local*.mk\n", "-include $(LOCAL_MK)\n", "-include local?.mk\n", "-include local[12].mk\n"} {
-		if _, err := makefileIncludes("backend", body, exists); err == nil {
+		if _, err := makefileIncludes("backend", "backend/Makefile", body, exists); err == nil {
 			t.Errorf("an optional include the census cannot spell out passed: %q", body)
+		}
+	}
+}
+
+func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
+	t.Parallel()
+	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms(), callerForms(), reviewForms(), secondReviewForms(), calleeForms(), negatedClassForms(), thirdReviewForms()) {
+		reads, refused := readPlanted(c)
+		checkForm(t, c, reads, refused)
+	}
+}
+
+func TestEachListedMakefileFormIsReadOrRefused(t *testing.T) {
+	t.Parallel()
+	for _, c := range slices.Concat(makeForms(), makeProbes(), reviewMakeForms(), secondReviewMakeForms()) {
+		walked := walkPlantedMake(t, c.files, c.start)
+		var reads []string
+		for _, read := range walked.reads {
+			reads = append(reads, read.path)
+		}
+		checkForm(t, c.formCase, reads, walked.refused)
+	}
+}
+
+func TestEachListedWorkflowFormIsReadOrRefused(t *testing.T) {
+	t.Parallel()
+	for _, c := range slices.Concat(workflowForms(), reviewWorkflowForms(), secondReviewWorkflowForms(), runnerDirectoryForms()) {
+		var jobs laneJobs
+		jobs.walkSteps(t, formTree(), "job probe", []laneStep{c.step}, ".")
+		var reads []string
+		for _, read := range jobs.reads {
+			reads = append(reads, read.path)
+		}
+		checkForm(t, c.formCase, reads, jobs.refused)
+	}
+}
+
+func TestAReadOfAReaderIsReadInTurn(t *testing.T) {
+	t.Parallel()
+	for _, c := range queueForms() {
+		census := drainPlanted(t, c.disk, c.seeds...)
+		if len(census.refused) > 0 || !slices.Contains(census.reads, laneRead{c.reader, c.read}) {
+			t.Errorf("form %d, %s: the census read %v and refused %v, want %s read by %s", c.form, c.name, census.reads, census.refused, c.read, c.reader)
+		}
+	}
+}
+
+func TestADirectoryReadIsCoveredOnlyByItsSubtree(t *testing.T) {
+	t.Parallel()
+	reads := []laneRead{{"frontend/src/a/r.test.ts", "docs/handbook"}}
+	if missing := uncoveredReads(plantedTree(), reads, []string{"docs/handbook"}); len(missing) != 1 {
+		t.Errorf("form 43: a listing of docs/handbook passed on the entry docs/handbook, which covers no file under it")
+	}
+	if missing := uncoveredReads(plantedTree(), reads, []string{"docs/handbook/**"}); len(missing) != 0 {
+		t.Errorf("form 43: a listing of docs/handbook is reported under docs/handbook/**: %v", missing)
+	}
+}
+
+func TestAJobOrActionTheCensusCannotFindFailsIt(t *testing.T) {
+	t.Parallel()
+	var jobs laneJobs
+	jobs.walkSteps(t, formTree(), "job probe", []laneStep{{Uses: "./.github/actions/absent"}}, ".")
+	jobs.walkJob(t, formTree(), strings.TrimPrefix(classifierWorkflow, "../"), "no-such-job", ".")
+	if len(jobs.refused) != 2 {
+		t.Errorf("a local action with no metadata and a job the workflow lacks were refused %v, want both refused", jobs.refused)
+	}
+	for _, missing := range []string{".github/actions/absent", "no-such-job"} {
+		if !slices.ContainsFunc(jobs.refused, func(err error) bool { return strings.Contains(err.Error(), missing) }) {
+			t.Errorf("no refusal names %s: %v", missing, jobs.refused)
 		}
 	}
 }

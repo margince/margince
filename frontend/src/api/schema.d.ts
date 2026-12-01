@@ -4816,7 +4816,9 @@ export interface paths {
          *     stage and forecast history and the closing review, which describe the path A took and stay
          *     on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
          *
-         *     The caller must be able to change both deals. The merge is refused with `409` when the
+         *     The caller must be able to change both deals and to archive A: hold deal delete, or own A
+         *     without having assigned it to themselves. Otherwise the merge answers `403`. It is
+         *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
          *     already merged away (the answer names where it went). It answers `422` for a merge into
@@ -11618,6 +11620,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/{id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn capture off or on for a connected business messaging account.
+         * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+         *     Keeps the account credentials, reader access and filed history. Turning capture
+         *     on resumes with new messages.
+         */
+        patch: operations["updateBusinessChatCapture"];
         trace?: never;
     };
     "/channel-connections/{id}/retry": {
@@ -29284,6 +29311,22 @@ export interface components {
             recipient_id: string;
             changes_record_owner: boolean;
         };
+        /** @description Latest readable inbound message for a connected business conversation. */
+        BusinessReplyWork: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description The receiving business account label. */
+            account: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The contact History conversation key. */
+            thread_key: string;
+            preview?: string;
+            /**
+             * Format: uri
+             * @description A provider link to the exact customer when available.
+             */
+            native_url?: string;
+        };
         /** @description Inquiry facts under the current task and source content permissions. Missing source facts remain unknown. */
         WebsiteInquiryWork: {
             /** Format: date-time */
@@ -34803,8 +34846,13 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        UpdateBusinessChatCaptureRequest: {
+            enabled: boolean;
+        };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -34889,6 +34937,8 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
             readonly canAskColleagues?: boolean | null;
             /**
@@ -34980,6 +35030,8 @@ export interface components {
         };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -36661,6 +36713,16 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
         };
+        /** @description A customer identity recorded by a business messaging provider. */
+        ContactChannelIdentity: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description Opaque customer identifier, kept as a string even when it is numeric. */
+            customer_id: string;
+            /** @description Provider account that scopes this identifier, when it is account-specific. */
+            account_scope?: string;
+            /** @description Optional display handle. It may change independently of the customer ID. */
+            username?: string;
+        };
         /**
          * @description Whether a reply on this channel can currently be delivered (design §6.6) — a live
          *     `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
@@ -37203,6 +37265,8 @@ export interface components {
             phones?: components["schemas"]["ContactPhone"][];
             /** @description Which of this contact's values a data provider's run put there and which still hold what it wrote. A value a colleague has since edited, replaced or archived is not listed, and neither is one "Delete provider data" took back. Sent on the single-contact read (and so on the 360), never on a list. An employment is listed only when the caller may see that employment edge and its company. */
             readonly bought_fields?: components["schemas"]["BoughtField"][];
+            /** @description Live customer identities on a contact detail read, subject to contact field access. */
+            readonly channel_identities?: components["schemas"]["ContactChannelIdentity"][];
             /**
              * @description Per-channel reachability (design §6.6), derived from `contact_channel_identity`.
              *     Exposes `{provider, reachable, since}` only — the channel account id (an opaque
@@ -42905,11 +42969,11 @@ export interface components {
             /** Format: date-time */
             as_of: string;
             summary: components["schemas"]["CompanyCoverageSummary"];
-            /** @description The account's open deals, so the reader can pick which committee to read. */
+            /** @description The account's open deals, most recently changed first, so the reader can pick which committee to read with `deal_id`. */
             deals: components["schemas"]["CompanyCoverageDeal"][];
             /**
              * Format: uuid
-             * @description The deal the committee below describes. Null when the account has no visible open deal.
+             * @description The deal the committee below describes, the one `deal_id` named or else the first of `deals`. Null when the account has no visible open deal.
              */
             selected_deal_id?: string | null;
             best_way_in?: components["schemas"]["CompanyCoverageRoute"];
@@ -45886,9 +45950,11 @@ export interface components {
              * Format: uuid
              * @description The seat to hand them to. Must be one that can be handed work — an active, unarchived
              *     human seat that is not read-only, inside the caller's own row scope — else
-             *     `422 owner_not_assignable` and nothing moves.
+             *     `422 owner_not_assignable` and nothing moves. An explicit `null` hands them back to
+             *     the unassigned queue: each lead loses its owner as `updateLead` with `owner_id: null`
+             *     would, so a lead the caller may not write answers `forbidden`.
              */
-            owner_id: string;
+            owner_id: string | null;
             leads: components["schemas"]["AssignLeadsItem"][];
         };
         AssignLeadsItem: {
@@ -56485,6 +56551,8 @@ export interface components {
             is_partner?: boolean | null;
             /** @description The canonical email row, on an `activity` hit whose activity is an email THIS caller may read. Null on every other hit type, and null for a non-email activity — a call, a note, a task and a meeting are activities too, and each keeps its generic hit. An email whose content is not this caller's produces no hit at all, because the activity branch is content-gated. A client renders the canonical row when this is present and falls back to `title`/`snippet` when it is not. */
             readonly email_summary?: components["schemas"]["EmailSummary"] | null;
+            /** @description For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type. */
+            readonly activity?: components["schemas"]["SearchHitActivity"];
             /**
              * @description Provenance tier of the underlying record. EVERY hit this server returns carries `authoritative`, with no exception: search reads the store the record lives in, so a hit is never a copy of somebody else's. `external` and `unverified` are declared for connector-sourced rows and nothing emits either yet, and `null` means UNKNOWN rather than authoritative — this field is never guessed. A client must accept all four and must not expect any but the first.
              * @enum {string|null}
@@ -56526,6 +56594,39 @@ export interface components {
             /** Format: uuid */
             company_id: string;
             company_name: string;
+        };
+        /** @description What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on. */
+        SearchHitActivity: {
+            /** @enum {string} */
+            kind: "email" | "call" | "meeting" | "note" | "task" | "message";
+            /**
+             * Format: date-time
+             * @description The activity's `occurred_at`, the time its History row is placed at.
+             */
+            occurred_at: string;
+            /** @description How to read `occurred_at`. `day` means only its date is known. */
+            occurred_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+             */
+            due_at?: string;
+            /** @description Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone. */
+            due_has_time?: boolean;
+            /** @description Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time. */
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Task only. True once the task is done. */
+            is_done?: boolean;
+            /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */
+            readonly linked?: components["schemas"]["SearchHitLinkedRecord"];
+        };
+        /** @description A record an activity hit is filed on, named as its own search hit names it. */
+        SearchHitLinkedRecord: {
+            /** @enum {string} */
+            entity_type: "deal" | "company" | "contact" | "lead" | "project";
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         SearchResponse: {
             data: components["schemas"]["SearchResult"][];
@@ -58787,7 +58888,16 @@ export interface components {
          */
         ConsentPurposeFrequency: "weekly" | "monthly" | "quarterly";
         CreateConsentPurposeRequest: {
+            /**
+             * @description Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+             *     (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+             *     ones included, is a 409.
+             */
             key: string;
+            /**
+             * @description What every consent screen names the purpose by. A label that reads as a listed purpose's
+             *     label or key, case, spacing and underscores aside, is a 422 on `label`.
+             */
             label: string;
             /** @default false */
             requires_double_opt_in: boolean;
@@ -59733,6 +59843,17 @@ export interface components {
              * @enum {string|null}
              */
             subject_kind?: null | "contact" | "lead";
+            /**
+             * @description True when the request no longer names its subject: an erasure of that subject, or the end of
+             *     the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+             *     record that is not available, never the placeholder.
+             */
+            subject_erased: boolean;
+            /**
+             * @description True when the answer recorded on the request was removed with its subject, and `resolution`
+             *     holds the placeholder left in its place rather than an answer anyone wrote.
+             */
+            resolution_removed: boolean;
             /** @enum {string} */
             status: "open" | "in_progress" | "fulfilled" | "rejected";
             /**
@@ -64381,6 +64502,7 @@ export interface components {
          */
         AttentionItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description Sent as true on a task whose reminder is due for the reader, who is its assignee and reads their own work. Absent otherwise. */
             reminder_due?: boolean;
@@ -64864,6 +64986,23 @@ export interface components {
             total: number;
             /** @description Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member. */
             urgent_remaining: number;
+            /**
+             * @description Per category, the eligible cards before the six-card cut, counted the way `total`
+             *     is (a grouped card counts once), so the totals add up to `total`. Categories come
+             *     in the order they first appear in the ranking; one with no eligible card is left
+             *     out. Absent from a server that does not send it.
+             */
+            readonly by_category?: components["schemas"]["WorklistFocusCount"][];
+        };
+        /** @description How many eligible focus cards one category holds before the six-card cut. */
+        WorklistFocusCount: {
+            /**
+             * @description The category of the cards, in the vocabulary of a Worklist item.
+             * @enum {string}
+             */
+            category: "customer_waiting" | "leads" | "deals_at_risk" | "meetings" | "tasks" | "decisions" | "relationships" | "system" | "upcoming";
+            /** @description Eligible cards of this category; a grouped card counts once. */
+            total: number;
         };
         /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
@@ -64890,6 +65029,7 @@ export interface components {
          *     | `batch.count` | items | the members of one card | floor when `batch.at_least` |
          *     | `bands[].shown` | cards | the rows of this page under one heading | exact |
          *     | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+         *     | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
          *     | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
          *     | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
          *
@@ -66118,6 +66258,7 @@ export interface components {
          */
         WorklistItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description On an approval, its title taken apart, so the row shows the sentence as its title and the proposed values as its supporting line. Absent when the title is a sentence alone. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
@@ -71550,6 +71691,13 @@ export interface operations {
                 domain?: string;
                 /** @description Where the account stands with us (DM-VOCAB-2, ADR-0079). */
                 status?: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
+                /**
+                 * @description Several account stages at once: an account at any one of them matches, so onboarding,
+                 *     live and customer together select every account we deliver for. Repeat the parameter
+                 *     for each. Sent together with `status`, an account at `status` or at any of these
+                 *     matches.
+                 */
+                status_any?: ("unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified")[];
                 /** @description Accounts carrying this relationship type. Multi-valued per account, so this selects accounts that are AT LEAST this — a partner that is also a customer matches both. */
                 relationship_type?: "customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other";
                 /** @description Accounts carrying this extension type (`ext:<unit>:<type>`, from `extension_relationship_types`). It is a separate parameter so the closed `relationship_type` list stays as it is. A value no installed extension declares answers 422. Both parameters together select accounts that carry both. `listCompanyTypes` lists the values, and an agent reads them with the `read_workspace` action `company_types`. */
@@ -72284,7 +72432,15 @@ export interface operations {
     };
     getCompanyCoverage: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The open deal whose buying committee to read, one of `deals`. Absent, the committee
+                 *     is the most recently changed open deal's. A deal that is not one of this account's
+                 *     open deals the caller may see answers `404`. A caller without the deal read grant
+                 *     who names a deal answers `403`, as any refused grant does.
+                 */
+                deal_id?: string;
+            };
             header?: never;
             path: {
                 /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
@@ -87829,6 +87985,44 @@ export interface operations {
                 };
             };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateBusinessChatCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessChatCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Capture setting saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
             503: {
                 headers: {
                     [name: string]: unknown;

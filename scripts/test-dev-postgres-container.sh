@@ -145,6 +145,7 @@ fi
 # reading of a DSN is checked here rather than left to the one shape a dev
 # stack happens to write.
 port_of() {
+	# source-ok: dsn_port lifted from dev.sh, which the gate reads as itself
 	# shellcheck source=/dev/null
 	. /dev/stdin <<-EOF
 		$(sed -n '/^dsn_port() {/,/^}$/p' "$root/scripts/dev.sh")

@@ -336,60 +336,6 @@ func arrivingHuman(ctx context.Context) string {
 	return actor.UserID.String()
 }
 
-// actingHumanOf pulls the user id out of a captured_by stamp, or answers empty
-// when there is no human in it.
-//
-// The stamps are structured: 'human:<uuid>' for somebody writing directly,
-// 'connector:<provider>:<uuid>' for a mailbox they connected. One colleague
-// importing their own mail and syncing their own mailbox therefore appears as
-// two different stamps carrying one uuid, which is exactly the pair that may
-// bind.
-//
-// Anything with no uuid — 'system', a malformed stamp, an empty one — names
-// nobody, and nobody must never compare equal to nobody. Two system writes are
-// not "the same seat"; they are two writes with no colleague behind them.
-func actingHumanOf(capturedBy string) string {
-	candidate, ok := trailingIDOf(capturedBy)
-	if !ok {
-		return ""
-	}
-	if _, err := ids.Parse(candidate); err != nil {
-		// Not a uuid: a stamp shape this does not understand names nobody, and
-		// naming nobody must never read as naming the same seat.
-		return ""
-	}
-	return candidate
-}
-
-// actingHumanSQL is actingHumanOf over a captured_by column: the seat's id as
-// text, or NULL when the stamp names nobody. The two read one set of shapes.
-func actingHumanSQL(stamp string) string {
-	return `(regexp_match(` + stamp + `, '^(?:human:|connector:.*:)\s*([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*$'))[1]`
-}
-
-// trailingIDOf pulls the id off the end of a captured_by stamp, for the two
-// shapes that carry one.
-//
-// 'human:<uuid>' is somebody writing directly. 'connector:<provider>:<uuid>' is
-// a mailbox they connected, where the provider is not part of who they are —
-// one colleague's Gmail and IMAP stamps must name one seat.
-func trailingIDOf(capturedBy string) (string, bool) {
-	if rest, ok := strings.CutPrefix(capturedBy, "human:"); ok {
-		return strings.TrimSpace(rest), true
-	}
-	rest, ok := strings.CutPrefix(capturedBy, "connector:")
-	if !ok {
-		return "", false
-	}
-	_, after, ok := strings.CutLast(rest, ":")
-	if !ok {
-		// 'connector:gmail' with no seat behind it names a provider, not a
-		// colleague.
-		return "", false
-	}
-	return strings.TrimSpace(after), true
-}
-
 // ResolveBindableIdentity answers which activity holds an external identity AND
 // may be joined by the caller resolving it.
 //

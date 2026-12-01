@@ -173,7 +173,7 @@ func TestTheOwnQueueClauseIsExactlyTheReaders(t *testing.T) {
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	reader := ids.From[ids.UserKind](ids.MustParse("01a05500-0000-7000-8000-000000000001"))
 
-	clause := ownQueueClause(&reader, arg)
+	clause := ownQueueClause(&reader, false, arg)
 
 	if strings.Contains(clause, "IS NULL") {
 		t.Fatalf("the own-queue clause %q still admits work nobody owns", clause)

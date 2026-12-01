@@ -58,8 +58,9 @@ func customerMeetingClause(ctx context.Context, arg func(any) int) (string, erro
 	if visible == "" {
 		visible = scopeUnbounded
 	}
+	// OFFSET 0 keeps the activity filter ahead of the visibility test when links look empty, as salesLinkSQL does.
 	return `a.kind = 'meeting' AND EXISTS (SELECT 1 FROM activity_link al WHERE al.activity_id = a.id
-	   AND ` + customerLinkSQL + ` AND (` + visible + `))`, nil
+	   AND ` + customerLinkSQL + ` AND (` + visible + `) OFFSET 0)`, nil
 }
 
 // appendOutsidePartyClause keeps the meetings with somebody from outside on
