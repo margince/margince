@@ -88,7 +88,8 @@ func (tree repoTree) resolveRead(rel string, anchors []string) []string {
 	var outside []string
 	for _, anchor := range anchors {
 		joined := path.Join(anchor, rel)
-		if joined == "." || joined == ".git" || joined == ".." || strings.HasPrefix(joined, "../") || strings.HasPrefix(joined, ".git/") {
+		if joined == "." || joined == ".git" || joined == ".." || strings.HasPrefix(joined, "../") || strings.HasPrefix(joined, ".git/") ||
+			strings.HasPrefix(anchor, outsideRepository) && !strings.HasPrefix(joined, outsideRepository) {
 			continue
 		}
 		found, ok := tree.tracked(joined)

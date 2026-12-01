@@ -391,10 +391,11 @@ func (f *jsFile) onlyWritten(at int, written []tsSpan) bool {
 	return uses > 0
 }
 
-// markPartial refuses a path cut short at a segment the census cannot follow.
-// A segment from a parameter or a call it knows is data, read where it is made.
-func (r *tsReader) markPartial(file string, at int, segment string) {
+// cutShort is a join cut short at a segment the census cannot spell. A segment
+// from a parameter or a call it knows is data, read where it is made.
+func (r *tsReader) cutShort(file string, at int, segment string, values []pathValue) []pathValue {
 	if r.files[file].unboundArgument(r, file, at, segment) != "" {
 		r.mark("a path the census can spell only in part")
 	}
+	return partialValues(values)
 }

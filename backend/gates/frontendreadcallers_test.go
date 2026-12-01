@@ -36,8 +36,11 @@ func (r *tsReader) callerArguments(file string, input []string) []pathValue {
 	}
 	r.working[key] = true
 	defer delete(r.working, key)
-	position, _ := strconv.Atoi(input[1])
+	position, err := strconv.Atoi(input[1])
 	switch {
+	case input[2] == "" && err != nil:
+		r.mark("an argument index the census cannot spell")
+		return nil
 	case input[2] == "" && position == 0:
 		return []pathValue{{outsideRepository, true}}
 	case input[2] == "" && position == 1:
@@ -49,7 +52,7 @@ func (r *tsReader) callerArguments(file string, input []string) []pathValue {
 		switch {
 		case input[2] != "":
 			r.mark("an environment variable a script caller sets out of the census's sight")
-		case site.at+position-1 < len(site.words):
+		case position-1 < len(site.words)-site.at:
 			argument := site.words[site.at+position-1]
 			if len(argument) == 0 {
 				r.mark("an argument a caller passes that the census cannot spell")
@@ -93,7 +96,7 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 							break
 						}
 					}
-				} else if at+position-1 >= len(words) {
+				} else if position-1 >= len(words)-at {
 					continue
 				} else {
 					word, found = words[at+position-1], true

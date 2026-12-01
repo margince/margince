@@ -511,8 +511,7 @@ func (r *tsReader) evalJoin(file string, at int, args []string, depth int) []pat
 			return nil
 		}
 		if len(segments) == 0 {
-			r.markPartial(file, at, arg)
-			return partialValues(values)
+			return r.cutShort(file, at, arg, values)
 		}
 		for _, segment := range segments {
 			if text, ok := jsStringLiteral(strings.TrimSpace(segment)); ok && text == "" {
@@ -523,8 +522,7 @@ func (r *tsReader) evalJoin(file string, at int, args []string, depth int) []pat
 				return nil
 			}
 			if len(parts) == 0 {
-				r.markPartial(file, at, segment)
-				return partialValues(values)
+				return r.cutShort(file, at, segment, values)
 			}
 			var next []pathValue
 			for _, value := range values {

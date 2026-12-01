@@ -327,3 +327,44 @@ func calleeForms() []formCase {
 			source: "function same(p: string) {\n  return p;\n}\nreadFileSync(same(\"../docs/reference/copy.md\"));"},
 	}
 }
+
+// negatedClassForms list with a bracket class that excludes what it names.
+func negatedClassForms() []formCase {
+	listed := []string{"b.md", "docs/handbook/a.md", copyMD}
+	disk := map[string]string{"a.md": "", "b.md": ""}
+	return []formCase{
+		{name: "a [!a] class in a listing", reader: "frontend/scripts/r.sh", exact: listed, disk: disk, source: "git ls-files '[!a]*.md'\n"},
+		{name: "a [^a] class in a listing", reader: "frontend/scripts/r.sh", exact: listed, disk: disk, source: "git ls-files '[^a]*.md'\n"},
+	}
+}
+
+// thirdReviewForms are the last shapes a review found the census misread.
+func thirdReviewForms() []formCase {
+	const shards = "frontend/scripts/shards.mjs"
+	caller := map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: node frontend/scripts/shards.mjs docs/reference/copy.md\n"}
+	argv := func(index string) string {
+		return "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[" + index + "]);\n"
+	}
+	return []formCase{
+		{name: "an argument index past every caller's words", reader: shards, net: true, exact: []string{},
+			source: argv("9223372036854775807"), disk: caller},
+		{name: "an argument index too large to spell", reader: shards, refused: "argument index",
+			source: argv("99999999999999999999"), disk: caller},
+		{name: "a join of literal segments under a prefix", reader: "frontend/src/a/r.test.ts", exact: []string{copyMD},
+			source: "const here = join(import.meta.dirname, \"../../../docs\");\nreadFileSync(join(here, \"reference\", \"copy.md\"));"},
+	}
+}
+
+func runnerDirectoryForms() []workflowForm {
+	const temp = "${{ runner.temp }}"
+	return []workflowForm{
+		{formCase{name: "a cd from the runner's directory to the workspace", read: "backend/go.mod"},
+			laneStep{Run: "cd \"$GITHUB_WORKSPACE\"\ncat backend/go.mod", WorkingDirectory: temp}},
+		{formCase{name: "a cd to the workspace expression", read: "backend/go.mod"},
+			laneStep{Run: "cd ${{ github.workspace }}\ncat backend/go.mod", WorkingDirectory: temp}},
+		{formCase{name: "a relative read in the runner's directory", exact: []string{}},
+			laneStep{Run: "cat VERSION", WorkingDirectory: temp}},
+		{formCase{name: "an expression after the runner's directory", refused: "cannot spell"},
+			laneStep{Run: "cat VERSION", WorkingDirectory: temp + "/${{ matrix.dir }}"}},
+	}
+}

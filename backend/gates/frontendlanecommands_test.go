@@ -447,12 +447,8 @@ func globPattern(spec string) *regexp.Regexp {
 			pattern.WriteString(".*")
 		case spec[i] == '?':
 			pattern.WriteString(".")
-		case spec[i] == '[' && strings.IndexByte(spec[i:], ']') > 1:
-			end := i + strings.IndexByte(spec[i:], ']')
-			class := "[" + strings.ReplaceAll(spec[i+1:end], `\`, `\\`) + "]"
-			if _, err := regexp.Compile(class); err != nil {
-				class = regexp.QuoteMeta(spec[i : end+1])
-			}
+		case spec[i] == '[':
+			class, end := globClass(spec, i)
 			pattern.WriteString(class)
 			i = end
 		default:
@@ -460,6 +456,40 @@ func globPattern(spec string) *regexp.Regexp {
 		}
 	}
 	return regexp.MustCompile("^" + pattern.String() + "$")
+}
+
+// globClass reads the bracket class at open: a leading "!" or "^" negates it,
+// and a "]" first in it is a member. One that never closes is a literal "[".
+func globClass(spec string, open int) (class string, end int) {
+	members := open + 1
+	negated := members < len(spec) && (spec[members] == '!' || spec[members] == '^')
+	if negated {
+		members++
+	}
+	search := members
+	if search < len(spec) && spec[search] == ']' {
+		search++
+	}
+	closing := strings.IndexByte(spec[search:], ']')
+	if closing < 0 {
+		return regexp.QuoteMeta("["), open
+	}
+	end = search + closing
+	var body strings.Builder
+	for _, member := range spec[members:end] {
+		if strings.ContainsRune(`\[]^`, member) {
+			body.WriteByte('\\')
+		}
+		body.WriteRune(member)
+	}
+	class = "[" + body.String() + "]"
+	if negated {
+		class = "[^" + body.String() + "]"
+	}
+	if _, err := regexp.Compile(class); err != nil {
+		return regexp.QuoteMeta(spec[open : end+1]), end
+	}
+	return class, end
 }
 
 func withoutComment(line string) string {
@@ -491,7 +521,7 @@ var laneGeneratedTrees = map[string]string{
 // generatorOf is the read a cd into dir makes. The census cannot know what an
 // untracked directory holds unless a generator is declared for it.
 func (tree repoTree) generatorOf(dir string) ([]string, error) {
-	if dir == "." || tree.dirs[dir] {
+	if dir == "." || tree.dirs[dir] || strings.HasPrefix(dir, outsideRepository) {
 		return nil, nil
 	}
 	for generated, generator := range laneGeneratedTrees {
@@ -505,9 +535,19 @@ func (tree repoTree) generatorOf(dir string) ([]string, error) {
 // cdTarget refuses a cd the census cannot place: to home, back, an absolute path,
 // or a name the shell expands.
 func cdTarget(cwd string, words []string) (string, error) {
+	if len(words) == 2 && slices.Contains(workspaceRoots, strings.Trim(words[1], `"`)) {
+		return ".", nil
+	}
 	if len(words) != 2 || words[1] == "-" || strings.HasPrefix(words[1], "/") || strings.HasPrefix(words[1], "~") ||
 		strings.ContainsAny(words[1], "$\"'`*?[") {
 		return cwd, fmt.Errorf("the census cannot follow %q, so it cannot place what the shell reads after it", strings.Join(words, " "))
 	}
-	return path.Join(cwd, words[1]), nil
+	next := path.Join(cwd, words[1])
+	if strings.HasPrefix(cwd, outsideRepository) && !strings.HasPrefix(next, outsideRepository) {
+		next = outsideRepository
+	}
+	return next, nil
 }
+
+// workspaceRoots are the spellings of the checkout's root a workflow step may cd to.
+var workspaceRoots = []string{"$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}"}

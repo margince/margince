@@ -483,7 +483,7 @@ func TestAnAbsentOptionalIncludeIsSkipped(t *testing.T) {
 
 func TestEachListedScriptFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms(), callerForms(), reviewForms(), secondReviewForms(), calleeForms()) {
+	for _, c := range slices.Concat(wrapperForms(), locationForms(), bindingForms(), spawnForms(), moduleForms(), shellForms(), probeForms(), plainTextForms(), kindForms(), spelledForms(), callerForms(), reviewForms(), secondReviewForms(), calleeForms(), negatedClassForms(), thirdReviewForms()) {
 		reads, refused := readPlanted(c)
 		checkForm(t, c, reads, refused)
 	}
@@ -503,7 +503,7 @@ func TestEachListedMakefileFormIsReadOrRefused(t *testing.T) {
 
 func TestEachListedWorkflowFormIsReadOrRefused(t *testing.T) {
 	t.Parallel()
-	for _, c := range slices.Concat(workflowForms(), reviewWorkflowForms(), secondReviewWorkflowForms()) {
+	for _, c := range slices.Concat(workflowForms(), reviewWorkflowForms(), secondReviewWorkflowForms(), runnerDirectoryForms()) {
 		var jobs laneJobs
 		jobs.walkSteps(t, formTree(), "job probe", []laneStep{c.step}, ".")
 		var reads []string
