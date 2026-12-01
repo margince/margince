@@ -194,6 +194,12 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 // request, so the fire does not refuse a schedule accepted here unless the
 // record changed.
 func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauthz.Request) error {
+	return s.PreflightResuming(ctx, tx, ids.UUID{}, req)
+}
+
+// PreflightResuming is PreflightSend for a held or scheduled message: a recorded exception
+// that passes the fire's three checks lets it through, unspent. A zero intent has none.
+func (s commsStager) PreflightResuming(ctx context.Context, tx pgx.Tx, intent ids.UUID, req commsauthz.Request) error {
 	if s.authority == nil {
 		return errors.New("compose: no authorization authority is wired on this send path")
 	}
@@ -205,16 +211,12 @@ func (s commsStager) PreflightSend(ctx context.Context, tx pgx.Tx, req commsauth
 	if refusal == nil {
 		return nil
 	}
-	return &pendingReviewError{set: set, cause: refusal}
-}
-
-// HasLiveInstruction reports whether a recorded exception stands over a
-// scheduled message. The fire spends it, and checks it still matches.
-func (s commsStager) HasLiveInstruction(ctx context.Context, intent ids.UUID) (bool, error) {
-	if s.authority == nil {
-		return false, errors.New("compose: no authorization authority is wired on this send path")
+	if !intent.IsZero() {
+		if live, answers, err := s.authority.InstructionAnswersTx(ctx, tx, intent, set); err != nil || live && answers {
+			return err
+		}
 	}
-	return s.authority.HasLiveInstruction(ctx, intent)
+	return &pendingReviewError{set: set, cause: refusal}
 }
 
 // FireAuthority is ctx acting as the scheduled message's fire will act: the
