@@ -29,52 +29,131 @@ sets_pipefail() { # file
   grep -qE '^[[:space:]]*set[[:space:]]+-[a-zA-Z]*o[[:space:]]+pipefail|^[[:space:]]*set[[:space:]]+-o[[:space:]]+pipefail' "$1"
 }
 
-# sourced_libraries FILE — one line per file FILE sources: `lib<TAB>path`, or
-# `miss<TAB>where` for a `.` or `source` line whose file the scan cannot find.
-# A directory is a variable the scan cannot expand, so each *.sh name is looked
-# up beside FILE, then among the tracked scripts; a name several carry scans all.
-sourced_libraries() { # file
-  local dir n name found lib
-  dir="$(dirname "$1")"
-  while IFS=$'\t' read -r n name; do
-    if [[ -z "$name" ]]; then
-      printf 'miss\t%s:%s: sources a file no *.sh name on the line names\n' "$1" "$n"
-    elif [[ -f "$dir/$name" ]]; then
-      printf 'lib\t%s\n' "$dir/$name"
-    else
-      found="$(git ls-files -- "$name" "*/$name")"
-      if [[ -z "$found" ]]; then
-        printf 'miss\t%s:%s: sources %s, found neither beside it nor in the tree\n' "$1" "$n" "$name"
-      else
-        while IFS= read -r lib; do printf 'lib\t%s\n' "$lib"; done <<<"$found"
+# tidy_path PATH — PATH with its . and .. segments folded, so one library
+# reached by two spellings is scanned once.
+tidy_path() { # path
+  local part parts=() IFS=/
+  for part in $1; do
+    case "$part" in
+      '' | .) ;;
+      ..) if [[ ${#parts[@]} -gt 0 && "${parts[${#parts[@]} - 1]}" != .. ]]; then
+            parts=("${parts[@]:0:${#parts[@]} - 1}")
+          else
+            parts+=(..)
+          fi ;;
+      *) parts+=("$part") ;;
+    esac
+  done
+  [[ "$1" == /* ]] && printf /
+  printf '%s\n' "${parts[*]}"
+}
+
+existing() { # path
+  [[ -f "$1" ]] && tidy_path "$1"
+}
+
+# locate DIR WRITTEN — the file a source argument names, for a script in DIR.
+# A path the scan can build is taken as written; one led by a variable it
+# cannot expand is tried from the root and from DIR before any name lookup.
+locate() { # dir written
+  local dir="$1" word rest
+  word="$(printf '%s' "$2" | tr -d "\"'" | sed -E \
+    -e 's#^\$\(cd \$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\) && pwd\)#@caller#' \
+    -e 's#^\$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\)#@caller#' \
+    -e 's#^\$\(git rev-parse --show-toplevel\)#@root#')"
+  word="${word%%[[:space:]]*}"
+  [[ "$word" == *.sh ]] || return 0
+  case "$word" in
+    @caller/*) existing "$dir/${word#@caller/}" ;;
+    @root/*) existing "${word#@root/}" ;;
+    /*) existing "$word" ;;
+    *'$'*)
+      rest="${word#*/}"
+      if [[ "$word" == '$'*/* && "$rest" != *'$'* ]]; then
+        { [[ "$rest" != ../* ]] && existing "$rest"; } || existing "$dir/$rest"
       fi
+      ;;
+    *) existing "$dir/$word" || existing "$word" ;;
+  esac
+  return 0
+}
+
+# sourced_libraries FILE — one line per file FILE sources: `lib<TAB>path`, or
+# `miss<TAB>where` for a `.` or `source` command whose file the scan cannot find.
+# Only a path the scan cannot build falls back to every tracked script of its name.
+sourced_libraries() { # file
+  local dir n written found name lib
+  dir="$(dirname "$1")"
+  while IFS=$'\t' read -r n written; do
+    found="$(locate "$dir" "$written")"
+    name="$(tr -d "\"'" <<<"$written")"
+    name="${name%%[[:space:]]*}"
+    name="${name##*/}"
+    if [[ -z "$found" && "$written" == *'$'* && "$name" == *.sh && "$name" != *'$'* ]]; then
+      found="$(git ls-files -- "$name" "*/$name")"
     fi
-  done < <(awk '
-    /^[[:space:]]*#/ { if (index($0, "source-ok:")) waive = 1; next }
-    # Each command on a line is held to its own span, up to the next command, so
-    # a second `source "$var"` beside a named library is still a miss.
+    if [[ "$n" == end ]]; then
+      printf 'miss\t%s: ends inside a quote or heredoc the scan could not close, so it may have missed a source line\n' "$1"
+    elif [[ -z "$found" ]]; then
+      printf 'miss\t%s:%s: sources %s, which the scan cannot find\n' "$1" "$n" "$written"
+    else
+      while IFS= read -r lib; do printf 'lib\t%s\n' "$lib"; done <<<"$found"
+    fi
+  done < <(LC_ALL=C awk '
+    # Quote and $( ) state carries from line to line, as a string spanning lines
+    # does, so a dot in prose or in an embedded program never reads as a command.
+    function pop() { stack = substr(stack, 1, length(stack) - 1) }
+    # walk S — move the state past S up to the first ; & | or ) outside quotes,
+    # and return its index; past the end when there is none.
+    function walk(s,   i, c, top) {
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        top = substr(stack, length(stack))
+        if (top == "s") { if (c == "\047") pop(); continue }
+        if (c == "\\") { i++; continue }
+        if (c == "$" && substr(s, i + 1, 1) == "(") { stack = stack "c"; i++; continue }
+        if (top == "d") { if (c == "\"") pop(); continue }
+        if (c == "<" && substr(s, i, 3) ~ /^<<[^<]/ && substr(s, i - 1, 1) != "<" &&
+            match(substr(s, i + 2), /^-?[[:space:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*["\047]?/)) {
+          pending = substr(s, i + 2, RLENGTH)
+          i += 1 + RLENGTH
+          dash = pending ~ /^-/
+          gsub(/^-|[[:space:]"\047]/, "", pending)
+          continue
+        }
+        if (c == "\047") { stack = stack "s"; continue }
+        if (c == "\"") { stack = stack "d"; continue }
+        if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) return length(s) + 1
+        if (top == "c") { if (c == ")") pop(); continue }
+        if (c ~ /[;&|)]/) return i
+      }
+      return length(s) + 1
+    }
+    heredoc != "" {
+      line = $0
+      if (dash) sub(/^\t+/, "", line)
+      if (line == heredoc) heredoc = ""
+      next
+    }
+    stack == "" && /^[[:space:]]*#/ { if (index($0, "source-ok:")) waive = 1; next }
     {
       held = waive || index($0, "source-ok:")
       waive = 0
-      if (held) next
-      command = "([;&|{(!]|[;&|{(![:space:]](if|elif|then|else|while|until|do))[[:space:]]*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]"
-      rest = ";" $0
-      if (!match(rest, command)) next
-      do {
-        rest = substr(rest, RSTART + RLENGTH - 1)
-        more = match(rest, command)
-        span = more ? substr(rest, 1, RSTART - 1) : rest
-        named = 0
-        while (match(span, /[A-Za-z0-9_.-]+\.sh([^A-Za-z0-9_]|$)/)) {
-          name = substr(span, RSTART, RLENGTH)
-          sub(/[^A-Za-z0-9_]$/, "", name)
-          print NR "\t" name
-          named = 1
-          span = substr(span, RSTART + RLENGTH)
+      rest = $0
+      while (rest != "") {
+        if (stack == "" && match(rest, /^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\.|source)[[:space:]]+[^[:space:]<>=|&;]/)) {
+          rest = substr(rest, RLENGTH)
+          end = walk(rest)
+          if (!held) print NR "\t" substr(rest, 1, end - 1)
+        } else {
+          end = walk(rest)
         }
-        if (!named) print NR "\t"
-      } while (more && match(rest, command))
-    }' "$1")
+        rest = substr(rest, end + 1)
+      }
+      heredoc = pending
+      pending = ""
+    }
+    END { if (stack != "" || heredoc != "") print "end\t" }' "$1")
 }
 
 scan=()

@@ -76,6 +76,17 @@ verdict fail sourced-in-group '{ . lib-early.sh; }'
 verdict fail sourced-in-subshell '( . lib-early.sh )'
 verdict fail sourced-after-do 'for x in 1; do source lib-early.sh; done'
 verdict fail sourced-after-or 'true || . lib-early.sh'
+mkdir "$work/a" "$work/b"
+printf 'v="$(producer | sed -n 1p)"\n' >"$work/a/shared.sh"
+printf 'v="$(producer | head -1)"\n' >"$work/b/shared.sh"
+verdict fail a/sourced-as-written-not-beside '. ../b/shared.sh'
+verdict fail sourced-in-case-branch 'case "$mode" in boot) source lib-early.sh ;; esac'
+verdict fail sourced-span-ends-at-semicolon '. "$lib"; echo lib-clean.sh'
+verdict fail sourced-span-ends-at-and '. "$lib" && echo lib-clean.sh'
+verdict pass dot-in-a-string 'echo "(see the notes). Then go on"'
+verdict pass dot-in-a-heredoc "$(printf 'cat <<EOF\nIt ends here). A line\nEOF')"
+verdict fail sourced-after-a-heredoc "$(printf 'cat <<EOF\ntext\nEOF\n. lib-early.sh')"
+verdict fail quote-never-closed 'echo "never closed'
 verdict pass sourced-two-named '. lib-clean.sh; source "$(dirname "$0")/lib-clean.sh"'
 
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
