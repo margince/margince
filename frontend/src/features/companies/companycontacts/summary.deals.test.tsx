@@ -203,6 +203,47 @@ test("shows the picked deal while its committee still loads", async () => {
   ).not.toBeNull();
 });
 
+// The previous deal's committee stays on screen while the picked one loads, so
+// a role suggestion pressed then would be written to the previous deal.
+test("suggests roles only for the deal the picker names", async () => {
+  const user = userEvent.setup();
+  let release: () => void = () => {};
+  const proposed: string[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const url = new URL(new Request(input).url);
+    if (url.pathname.endsWith("/role-proposals")) {
+      proposed.push(url.pathname);
+      return Promise.resolve(Response.json({ written: [], skipped: 0 }));
+    }
+    const named = url.searchParams.get("deal_id");
+    const answer = Response.json(committeeOf(named ?? "d-fleet"));
+    if (named !== "d-retrofit") {
+      return Promise.resolve(answer);
+    }
+    return new Promise<Response>((resolve) => {
+      release = () => resolve(answer);
+    });
+  });
+  renderBand();
+  await screen.findByText("Buying committee · Fleet 2027");
+  await pickOption(
+    user,
+    screen.getByRole("combobox", { name: en["co.contacts.board.deal"] }),
+    "Retrofit 2026",
+  );
+  const suggest = () =>
+    screen.getByRole("button", { name: en["co.contacts.board.suggest"] });
+
+  await user.click(suggest());
+  expect(proposed).toEqual([]);
+  release();
+  await screen.findByText("Buying committee · Retrofit 2026");
+  await user.click(suggest());
+  await waitFor(() =>
+    expect(proposed).toEqual(["/v1/deals/d-retrofit/role-proposals"]),
+  );
+});
+
 test("keeps a picked deal that failed for another reason than closing", async () => {
   const user = userEvent.setup();
   const asked: string[] = [];

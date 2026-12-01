@@ -67,7 +67,7 @@ func stampAffordances[T any](ctx context.Context, tx pgx.Tx, table string, archi
 	authority, archived := map[ids.UUID]bool{}, map[ids.UUID]bool{}
 	standing := map[ids.UUID]bool{}
 	if canUpdate || canArchive {
-		if standing, authority, err = rowWriteSubsets(ctx, tx, p, table, named); err != nil {
+		if standing, authority, err = rowWriteSubsets(ctx, tx, p, table, named, true); err != nil {
 			return nil, err
 		}
 		// Read fresh: a previously selected ArchivedAt may predate a concurrent archive.

@@ -30,6 +30,7 @@ export function CommitteeBoard({
   accountName,
   companyId,
   pickedDeal = null,
+  settling = false,
   onDeal,
 }: Readonly<{
   coverage: Coverage;
@@ -37,6 +38,11 @@ export function CommitteeBoard({
   companyId: string;
   /** The deal the reader picked, shown while its committee still loads. */
   pickedDeal?: string | null;
+  /**
+   * True while the board still shows the previous deal's committee. Its writes
+   * wait, because they would land on that deal and not on the one picked.
+   */
+  settling?: boolean;
   /** Picks the open deal whose committee the board reads. */
   onDeal: (dealId: string) => void;
 }>) {
@@ -65,6 +71,7 @@ export function CommitteeBoard({
       onConfirm={writes.confirm}
       onChange={writes.change}
       confirming={writes.confirming}
+      settling={settling}
     />
   );
   // Who the reader is asking about, or null when the dialog is closed. Held
@@ -140,7 +147,11 @@ export function CommitteeBoard({
     <div className="cp-board-tools">
       {switcher}
       {dealPicker}
-      <SuggestRoles writes={writes} dealId={coverage.selected_deal_id} />
+      <SuggestRoles
+        writes={writes}
+        dealId={coverage.selected_deal_id}
+        settling={settling}
+      />
     </div>
   );
 
@@ -168,7 +179,7 @@ export function CommitteeBoard({
           }
           labels={mapLabels(t, locale)}
           onAction={(nodeId, actionId) => {
-            if (actionId === ASK_INTRO) {
+            if (actionId === ASK_INTRO && !settling) {
               setAsking(introTargetFor(model, nodeId, viewerId));
             }
           }}
@@ -284,11 +295,13 @@ function SeatCard({
   onConfirm,
   onChange,
   confirming,
+  settling,
 }: Readonly<{
   seat: Seat;
   onConfirm: (seat: Seat) => void;
   onChange: (seat: Seat) => void;
   confirming: ReadonlySet<string>;
+  settling: boolean;
 }>) {
   const t = useT();
   // `staging-card` is the product's one drawing of "a machine decided this and
@@ -320,12 +333,17 @@ function SeatCard({
         <div className="cp-seat-verbs">
           <Button
             onClick={() => onConfirm(seat)}
+            disabled={settling}
             pending={confirming.has(seat.relationship_id)}
             busyLabel={t("co.contacts.board.confirming")}
           >
             {t("co.contacts.board.confirm")}
           </Button>
-          <Button variant="ghost" onClick={() => onChange(seat)}>
+          <Button
+            variant="ghost"
+            onClick={() => onChange(seat)}
+            disabled={settling}
+          >
             {t("co.contacts.board.change")}
           </Button>
         </div>

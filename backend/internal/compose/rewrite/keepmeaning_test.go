@@ -20,6 +20,10 @@ func TestWarmerRefusesAKeptSentenceThatChangesAName(t *testing.T) {
 		{"an added name", "The team will join the call.", "The team and Peter will join the call.", textlang.English},
 		{"a dropped name", "Please ask Anna to join the call.", "Please ask someone to join the call.", textlang.English},
 		{"a swapped German name", "Bitte frag Anna wegen der Einladung.", "Bitte frag Peter wegen der Einladung.", textlang.German},
+		{"a swapped German first word before a weak past", "Anna meldete sich gestern.", "Peter meldete sich gestern.", textlang.German},
+		{"a swapped German first word before a strong past", "Anna kam zum Termin.", "Peter kam zum Termin.", textlang.German},
+		{"a swapped Vietnamese first word before a past marker", "Lan đã gọi hôm qua.", "Minh đã gọi hôm qua.", textlang.Vietnamese},
+		{"a swapped Vietnamese first word before a future marker", "Lan sẽ tham gia cuộc gọi.", "Minh sẽ tham gia cuộc gọi.", textlang.Vietnamese},
 		{"a swapped Vietnamese name", "Chị hãy hỏi Lan về cuộc gọi.", "Chị hãy hỏi Minh về cuộc gọi.", textlang.Vietnamese},
 	} {
 		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
@@ -68,6 +72,10 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"a German noun that changes", "Bitte schick uns das Angebot.", "Bitte schick uns die Offerte zum Angebot.", textlang.German},
 		{"a kept German negation", "Wir nehmen das Angebot nicht an.", "Leider nehmen wir das Angebot nicht an.", textlang.German},
 		{"a kept Vietnamese negation", "Chúng tôi không chấp nhận báo giá.", "Rất tiếc chúng tôi không chấp nhận báo giá.", textlang.Vietnamese},
+		{"a German noun with an ending before a past", "Rechnung folgte gestern.", "Die Rechnung folgte gestern.", textlang.German},
+		{"a German pronoun before a past", "Wir meldeten uns gestern.", "Gestern meldeten wir uns.", textlang.German},
+		{"a Vietnamese pronoun before a marker", "Anh đã gọi hôm qua.", "Hôm qua anh đã gọi.", textlang.Vietnamese},
+		{"a Vietnamese noun also written in lower case", "Hàng đã giao hôm qua.", "Hôm qua chúng tôi đã giao hàng.", textlang.Vietnamese},
 	} {
 		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
 			t.Errorf("Warmer refused %s: %v", tc.name, err)

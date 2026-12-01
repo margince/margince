@@ -134,6 +134,7 @@ export function CoverageBand({
         accountName={accountName}
         companyId={companyId}
         pickedDeal={dealId}
+        settling={query.isPlaceholderData}
         onDeal={setDealId}
       />
     </>

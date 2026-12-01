@@ -82,9 +82,9 @@ var dossierLabels = map[crmcontracts.CompanyProfileFieldField]phrase{
 // unconfirmedOfferingCap is why a band stops at moderate. Assess states it in
 // English, and WriteGrowthFit puts it in the reader's language.
 var unconfirmedOfferingCap = phrase{
-	En: "we have not confirmed what this workspace itself sells, so a stronger fit than moderate cannot be justified",
-	De: "wir haben noch nicht bestätigt, was dein eigenes Unternehmen verkauft, daher lässt sich keine bessere Passung als teilweise begründen",
-	Vi: "chúng tôi chưa xác nhận công ty của bạn bán gì, nên không thể khẳng định mức phù hợp cao hơn mức vừa",
+	En: "what this workspace itself sells is not confirmed yet, so a stronger fit than moderate cannot be justified",
+	De: "eine bessere Passung als teilweise lässt sich nicht begründen, weil noch nicht bestätigt ist, was das eigene Unternehmen verkauft",
+	Vi: "chưa xác nhận công ty bán gì, nên không thể khẳng định mức phù hợp cao hơn mức vừa",
 }
 
 // standingLabels names what the floor states from the company record itself.

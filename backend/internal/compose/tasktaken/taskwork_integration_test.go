@@ -8,6 +8,7 @@ package tasktaken_test
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -456,15 +458,37 @@ func TestATaskRightChangesAContactsAddresses(t *testing.T) {
 	w := newWorkWorld(t)
 	e := w.e
 	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+	contact := ids.From[ids.ContactKind](w.contact)
 
-	_, err := e.Contacts.UpdateContact(asSeat(e, e.Rep2), ids.From[ids.ContactKind](w.contact), contacts.UpdateContactInput{
-		Emails: []contacts.ContactEmailInput{{Email: "ada@example.com", EmailType: "work", IsPrimary: true}},
-	})
-	if err != nil {
-		t.Fatalf("an address edit through the task: %v", err)
-	}
-	if got := e.WsCount(t, `SELECT count(*) FROM contact_email WHERE contact_id = $1 AND email = 'ada@example.com' AND archived_at IS NULL`, w.contact); got != 1 {
-		t.Errorf("%d live rows hold the new address, want 1", got)
+	// Each address kind is its own write, so each path proves its own admission.
+	for _, edit := range []struct {
+		kind   string
+		input  contacts.UpdateContactInput
+		stored string
+	}{
+		{
+			"email",
+			contacts.UpdateContactInput{Emails: []contacts.ContactEmailInput{{Email: "ada@example.com", EmailType: "work", IsPrimary: true}}},
+			`SELECT count(*) FROM contact_email WHERE contact_id = $1 AND email = 'ada@example.com' AND archived_at IS NULL`,
+		},
+		{
+			"phone",
+			contacts.UpdateContactInput{Phones: []contacts.ContactPhoneInput{{Phone: "+493012345678", PhoneType: "work", IsPrimary: true}}},
+			`SELECT count(*) FROM contact_phone WHERE contact_id = $1 AND phone = '+493012345678' AND archived_at IS NULL`,
+		},
+		{
+			"social",
+			contacts.UpdateContactInput{Social: map[string]any{"github": "ada-example"}},
+			`SELECT count(*) FROM contact_social WHERE contact_id = $1 AND platform = 'github' AND handle = 'ada-example'`,
+		},
+	} {
+		if _, err := e.Contacts.UpdateContact(asSeat(e, e.Rep2), contact, edit.input); err != nil {
+			t.Errorf("a %s edit through the task: %v", edit.kind, err)
+			continue
+		}
+		if got := e.WsCount(t, edit.stored, w.contact); got != 1 {
+			t.Errorf("%d live rows hold the new %s, want 1", got, edit.kind)
+		}
 	}
 }
 
@@ -609,5 +633,63 @@ func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
 
 	if _, err := e.Contacts.GetLead(b, ids.From[ids.LeadKind](ids.UUID(lead.Id)), storekit.LiveOnly); err != nil {
 		t.Fatalf("the assignee reading the lead: %v", err)
+	}
+}
+
+// A check that does not admit task work never reads the task givers. So it
+// costs no giver query, and no giver read can fail it.
+func TestAStandingCheckNeverAsksTheTaskGivers(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+	asked := 0
+	auth.UseWorkGivers(func(context.Context, pgx.Tx, []ids.UUID) (map[ids.UUID]principal.Principal, error) {
+		asked++
+		return nil, errors.New("the giver read failed")
+	})
+	t.Cleanup(func() { auth.UseWorkGivers(identity.WorkGivers) })
+	ctx := asSeat(e, e.Rep2)
+
+	var standing map[ids.UUID]bool
+	var admittedErr error
+	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		if standing, err = auth.WritableSubset(ctx, tx, "contact", []ids.UUID{w.contact}); err != nil {
+			return err
+		}
+		_, admittedErr = auth.WritableSubset(auth.ContentEdit(ctx, false, nil), tx, "contact", []ids.UUID{w.contact})
+		return nil
+	})
+	if err != nil || standing[w.contact] || asked != 1 {
+		t.Errorf("a standing check: err %v, writable %v, givers read %d times, want no error, not writable and only the admitted check reading them", err, standing[w.contact], asked)
+	}
+	if admittedErr == nil {
+		t.Error("the admitted check did not reach the giver read this test replaced")
+	}
+}
+
+// A mask on write authority lifts where a task lets the assignee edit the deal,
+// on its figures as on the deal record itself.
+func TestAnAssigneeReadsTheFiguresOfADealTheTaskLetsThemEdit(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	pipeline, open, _ := integration.DealFixture(t, e)
+	deal := e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR' WHERE id = $1`, deal)
+	w.shareWrite(t, "deal", deal, e.Rep3)
+	w.fileTaskOn(t, e.Rep3, e.Rep2, "deal", deal)
+	perms := assigneePerms
+	perms.Objects = maps.Clone(assigneePerms.Objects)
+	perms.Objects["pipeline"] = principal.ObjectGrant{Read: true}
+	perms.Objects["installation_settings"] = principal.ObjectGrant{Read: true}
+	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
+	b := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+
+	figures, err := e.Deals.Figures(b, []ids.UUID{deal})
+	if err != nil {
+		t.Fatalf("the assignee reading the deal's figures: %v", err)
+	}
+	if got := figures[deal]; got.AmountMinor == nil || *got.AmountMinor != 250000 || got.Currency != "EUR" {
+		t.Errorf("the figures say %v %q, want 250000 EUR", got.AmountMinor, got.Currency)
 	}
 }
