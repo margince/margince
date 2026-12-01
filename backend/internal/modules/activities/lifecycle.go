@@ -126,7 +126,7 @@ func updateActivityInTx(
 	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, updated); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return out, nil
+	return out, in.afterAssigneeChange(ctx, tx, current, out)
 }
 
 func (in UpdateActivityInput) clears(field string) bool { return slices.Contains(in.Clear, field) }

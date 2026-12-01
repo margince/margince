@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
@@ -24,6 +25,10 @@ import (
 )
 
 const certSite = "rewrite/rewrite"
+
+// certToday is the day Add a deadline counts from in certification, so the
+// request and the check read the same date on every run.
+var certToday = time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC)
 
 // certFixture is one press of a rewrite verb: the rep's words and the reader.
 type certFixture struct {
@@ -73,6 +78,9 @@ func (CertCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	in := InputFor(Ask{
 		Envelope: Envelope(f.Envelope), Verb: Verb(f.Verb), Subject: f.Subject, Body: f.Body, Reader: textlang.Lang(f.Reader),
 	})
+	if in.Verb == VerbDeadline {
+		in.Today = certToday
+	}
 	if in.Subject+in.Body == "" {
 		return nil, fmt.Errorf("%s: the fixture has no words the envelope rewrites; the endpoint refuses that", certSite)
 	}

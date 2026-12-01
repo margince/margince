@@ -6,6 +6,7 @@ package whatsapp
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 )
 
 // Item is one message, echo or delivery status of a webhook POST, cut out as a
@@ -15,6 +16,7 @@ type Item struct {
 	// PhoneNumberID is the business number the item belongs to, which decides the
 	// connection it is stored under.
 	PhoneNumberID string
+	OccurredAt    time.Time
 	// Key is the provider's redelivery key for the item. The same item sent again
 	// has the same Key. A status for another state of one message does not.
 	Key string
@@ -168,6 +170,7 @@ func (c itemCutter) cut(path string, value itemValue) (Item, *ItemError) {
 		item.Key = string(msg.Direction) + ":" + msg.ID
 		item.Identities = CustomerIdentities(msg)
 		item.WABAID = msg.WABAID
+		item.OccurredAt = msg.At
 		value.Contacts = c.customerContacts(msg)
 	default:
 		st := res.Statuses[0]

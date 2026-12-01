@@ -249,7 +249,7 @@ func audienceMembersFor(in SetAudienceInput) ([]AudienceMember, error) {
 		return nil, &InvalidAudienceError{Audience: in.Audience, Reason: "too many members"}
 	}
 	for _, m := range in.Members {
-		if m.SubjectType != "user" && m.SubjectType != "team" {
+		if m.SubjectType != subjectUser && m.SubjectType != "team" {
 			return nil, &InvalidAudienceError{Audience: in.Audience, Reason: "unknown subject_type " + m.SubjectType}
 		}
 		if m.SubjectID == ids.Nil {
@@ -298,7 +298,7 @@ func ensureAudienceSubjectsExist(ctx context.Context, tx pgx.Tx, members []Audie
 	for _, m := range members {
 		var exists bool
 		var q string
-		if m.SubjectType == "user" {
+		if m.SubjectType == subjectUser {
 			q = `SELECT EXISTS (SELECT 1 FROM app_user
 			                 WHERE id = $1 AND ` + workforce.LiveMemberSQL("") + `)`
 		} else {

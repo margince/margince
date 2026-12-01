@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -114,11 +115,6 @@ var encounterFrame = map[textlang.Lang][][]string{
 	},
 }
 
-// negation are the words that turn an encounter frame into its denial.
-var negation = []string{
-	"not", "never", "nicht", "nie", "niemals", "kein", "keine", "noch nie", "chưa", "không",
-}
-
 // clauseJoiners split one sentence into the clauses a negation binds to, so
 // "we met at the fair and have not spoken since" still names the meeting.
 var clauseJoiners = []string{"and", "but", "und", "aber", "sondern", "và", "nhưng"}
@@ -131,18 +127,10 @@ func clauses(lowered string) []string {
 	return strings.FieldsFunc(lowered, func(r rune) bool { return strings.ContainsRune(".;!?\n", r) })
 }
 
-// negated reports a clause that denies what it says. "n't" is matched inside
-// the word, where "haven't" carries it.
+// negated reports a clause that denies what it says, by the one negation list
+// of the specifics package.
 func negated(clause string) bool {
-	if strings.Contains(clause, "n't") || strings.Contains(clause, "n\u2019t") {
-		return true
-	}
-	for _, word := range negation {
-		if contains(clause, word) {
-			return true
-		}
-	}
-	return false
+	return specifics.Negations(clause, textlang.Unknown) > 0
 }
 
 // inOrder reports whether clause holds every part of frame as whole words, in

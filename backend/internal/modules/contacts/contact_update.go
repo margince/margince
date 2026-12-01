@@ -123,7 +123,7 @@ func (s *Store) writeContactInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ContactID, in UpdateContactInput, active []fieldcatalog.Column,
 ) (recordEdit[crmcontracts.Contact], error) {
 	var out recordEdit[crmcontracts.Contact]
-	if err := auth.EnsureChangeable(ctx, tx, "contact", id.UUID); err != nil {
+	if err := auth.EnsureChangeable(admitTaskWork(ctx, in.OwnerID), tx, "contact", id.UUID); err != nil {
 		return out, err
 	}
 	in, err := linkedInURLFolded(in)

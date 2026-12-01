@@ -11622,6 +11622,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/{id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn capture off or on for a connected business messaging account.
+         * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+         *     Keeps the account credentials, reader access and filed history. Turning capture
+         *     on resumes with new messages.
+         */
+        patch: operations["updateBusinessChatCapture"];
+        trace?: never;
+    };
     "/channel-connections/{id}/retry": {
         parameters: {
             query?: never;
@@ -34821,8 +34846,13 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        UpdateBusinessChatCaptureRequest: {
+            enabled: boolean;
+        };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -34907,6 +34937,8 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
             readonly canAskColleagues?: boolean | null;
             /**
@@ -34998,6 +35030,8 @@ export interface components {
         };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -42935,11 +42969,11 @@ export interface components {
             /** Format: date-time */
             as_of: string;
             summary: components["schemas"]["CompanyCoverageSummary"];
-            /** @description The account's open deals, so the reader can pick which committee to read. */
+            /** @description The account's open deals, most recently changed first, so the reader can pick which committee to read with `deal_id`. */
             deals: components["schemas"]["CompanyCoverageDeal"][];
             /**
              * Format: uuid
-             * @description The deal the committee below describes. Null when the account has no visible open deal.
+             * @description The deal the committee below describes, the one `deal_id` named or else the first of `deals`. Null when the account has no visible open deal.
              */
             selected_deal_id?: string | null;
             best_way_in?: components["schemas"]["CompanyCoverageRoute"];
@@ -45916,9 +45950,11 @@ export interface components {
              * Format: uuid
              * @description The seat to hand them to. Must be one that can be handed work — an active, unarchived
              *     human seat that is not read-only, inside the caller's own row scope — else
-             *     `422 owner_not_assignable` and nothing moves.
+             *     `422 owner_not_assignable` and nothing moves. An explicit `null` hands them back to
+             *     the unassigned queue: each lead loses its owner as `updateLead` with `owner_id: null`
+             *     would, so a lead the caller may not write answers `forbidden`.
              */
-            owner_id: string;
+            owner_id: string | null;
             leads: components["schemas"]["AssignLeadsItem"][];
         };
         AssignLeadsItem: {
@@ -71587,6 +71623,13 @@ export interface operations {
                 domain?: string;
                 /** @description Where the account stands with us (DM-VOCAB-2, ADR-0079). */
                 status?: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
+                /**
+                 * @description Several account stages at once: an account at any one of them matches, so onboarding,
+                 *     live and customer together select every account we deliver for. Repeat the parameter
+                 *     for each. Sent together with `status`, an account at `status` or at any of these
+                 *     matches.
+                 */
+                status_any?: ("unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified")[];
                 /** @description Accounts carrying this relationship type. Multi-valued per account, so this selects accounts that are AT LEAST this — a partner that is also a customer matches both. */
                 relationship_type?: "customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other";
                 /** @description Accounts carrying this extension type (`ext:<unit>:<type>`, from `extension_relationship_types`). It is a separate parameter so the closed `relationship_type` list stays as it is. A value no installed extension declares answers 422. Both parameters together select accounts that carry both. `listCompanyTypes` lists the values, and an agent reads them with the `read_workspace` action `company_types`. */
@@ -72321,7 +72364,15 @@ export interface operations {
     };
     getCompanyCoverage: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The open deal whose buying committee to read, one of `deals`. Absent, the committee
+                 *     is the most recently changed open deal's. A deal that is not one of this account's
+                 *     open deals the caller may see answers `404`. A caller without the deal read grant
+                 *     who names a deal answers `403`, as any refused grant does.
+                 */
+                deal_id?: string;
+            };
             header?: never;
             path: {
                 /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
@@ -87851,6 +87902,44 @@ export interface operations {
                 };
             };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateBusinessChatCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessChatCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Capture setting saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
             503: {
                 headers: {
                     [name: string]: unknown;

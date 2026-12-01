@@ -447,7 +447,7 @@ func (w *telegramPollWorker) storePolledUpdate(
 	}
 	// A business message is stored only through an approved link. Nothing of
 	// one that is not is kept, and the log carries no content.
-	linkID, admitted, err := capture.AdmitTelegramUpdateTx(wsCtx, tx, target.ID, update.raw)
+	linkID, epoch, admitted, err := capture.AdmitTelegramUpdateTx(wsCtx, tx, target.ID, update.raw)
 	if err != nil {
 		return err
 	}
@@ -457,10 +457,11 @@ func (w *telegramPollWorker) storePolledUpdate(
 		return nil
 	}
 	rawID, err := capture.InsertRawCaptureTx(wsCtx, tx, capture.RawRecord{
-		SourceSystem: capture.ProviderTelegram,
-		SourceID:     telegram.RawSourceID(target.ChannelID, update.updateID),
-		Payload:      update.raw,
-		Subjects:     telegramSubjectKeys(update.accounts),
+		SourceSystem:     capture.ProviderTelegram,
+		SourceID:         telegram.RawSourceID(target.ChannelID, update.updateID),
+		Payload:          update.raw,
+		Subjects:         telegramSubjectKeys(update.accounts),
+		ChatCaptureEpoch: epoch,
 	})
 	if err != nil {
 		return err

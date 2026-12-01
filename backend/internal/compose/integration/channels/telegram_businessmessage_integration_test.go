@@ -30,12 +30,16 @@ import (
 type businessMessage struct {
 	updateID, messageID, chatID, fromID int64
 	connection, chatType, text          string
+	at                                  int64
 }
 
 func (m businessMessage) body(t *testing.T) json.RawMessage {
 	t.Helper()
 	if m.chatType == "" {
 		m.chatType = "private"
+	}
+	if m.at == 0 {
+		m.at = telegramProviderDate
 	}
 	raw, err := json.Marshal(map[string]any{
 		"update_id": m.updateID,
@@ -44,7 +48,7 @@ func (m businessMessage) body(t *testing.T) json.RawMessage {
 			"message_id":             m.messageID,
 			"chat":                   map[string]any{"id": m.chatID, "type": m.chatType, "first_name": "Cora", "username": "cora"},
 			"from":                   map[string]any{"id": m.fromID, "first_name": "Cora", "username": "cora"},
-			"date":                   telegramProviderDate,
+			"date":                   m.at,
 			"text":                   m.text,
 		},
 	})
