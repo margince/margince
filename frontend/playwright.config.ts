@@ -45,6 +45,10 @@ export default defineConfig({
   // reasons that are the point rather than a fault.
   timeout: benchMobile || benchHome ? 300_000 : 30_000,
   fullyParallel: true,
+  // One worker per core of GitHub's ubuntu-latest runner (4 vCPU, 16 GB);
+  // Playwright's default is half the cores. A benchmark keeps the default,
+  // because parallel pages would load the clock it measures.
+  workers: process.env.CI && !benchMobile && !benchHome ? 4 : undefined,
   // Playwright prints only dots under CI by default. `list` prints each test's
   // time, so a CI log shows which tests a shard spends its minutes on.
   reporter: "list",

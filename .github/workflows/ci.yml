@@ -1597,17 +1597,19 @@ jobs:
   # merge instead of shipping. Nothing in it reads a clock — the record-open
   # BUDGET belongs to `make bench-mobile` — so a slow runner cannot redden it.
   #
-  # Three shards, because one job of 534 tests on 2 workers took 12.5 min and
-  # was the last job `ci` waited for. The suite is fullyParallel, so
-  # `--shard` splits it evenly by test. `needs.uat.result` folds every leg, so
-  # one red shard is a red `uat` in the aggregate.
+  # Sharded, because one job of 534 tests on 2 workers took 12.5 min and was
+  # the last job `ci` waited for. The suite is fullyParallel, so `--shard`
+  # splits it evenly by test. The matrix below is the one place the shard count
+  # lives; frontend/playwright.config.ts holds the workers per shard.
+  # `needs.uat.result` folds every leg, so one red shard is a red `uat` in the
+  # aggregate.
   uat:
-    name: uat (AC screens + axe WCAG 2.2 AA + 390px, mocked) (${{ matrix.shard }}/3)
+    name: uat (AC screens + axe WCAG 2.2 AA + 390px, mocked) (${{ matrix.shard }}/${{ strategy.job-total }})
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     # BESIDE the frontend lane, not behind it. This job builds the SPA itself
     # (`pnpm e2e` is a build and then the run) and shares no artefact with
     # `frontend`, so an order between them buys nothing but latency — and since
@@ -1655,7 +1657,7 @@ jobs:
         if: needs.ci-image.outputs.pinned-image == ''
         uses: ./.github/actions/install-playwright-chromium
       - name: Screen-acceptance UAT (build → preview → AC + axe)
-        run: make frontend-e2e E2E_ARGS=--shard=${{ matrix.shard }}/3
+        run: make frontend-e2e E2E_ARGS=--shard=${{ matrix.shard }}/${{ strategy.job-total }}
       # A failure that does not repeat leaves only this: each failed test's
       # page as the reader saw it (error-context.md) and its screenshot.
       - name: Keep what a failed UAT test saw
