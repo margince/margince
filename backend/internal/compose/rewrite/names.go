@@ -14,7 +14,7 @@ import (
 )
 
 // keepsMeaning reports whether a kept answer sentence says what its source
-// sentence says. The stems match (claims), it names the same people, and it
+// sentence says. The stems match (claims), it keeps the same names, and it
 // negates the same number of times. sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {

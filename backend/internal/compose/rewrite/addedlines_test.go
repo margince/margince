@@ -6,6 +6,7 @@ package rewrite
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -164,5 +165,38 @@ func TestMoreFormalAddsNoLine(t *testing.T) {
 		if err := Check(in, Reply{Body: "Dear Anna,\n\nI hope this finds you well. " + strings.TrimPrefix(reply, "Dear Anna,\n\n")}); err == nil {
 			t.Errorf("%s: More formal kept an added opening line", name)
 		}
+	}
+}
+
+func TestAddADeadlineIsBlockedOnlyByADateThatAlreadyAsksForTheAnswer(t *testing.T) {
+	for name, tc := range map[string]struct {
+		source, reply string
+		accepted      bool
+	}{
+		"a meeting date":    {"We met on 2026-11-20. Can you send the offer?", "We met on 2026-11-20. Can you send the offer? Please answer by 2026-12-04.", true},
+		"a past date alone": {"The offer expired on 2026-11-20. Can you send a new one?", "The offer expired on 2026-11-20. Can you send a new one? Please answer by 2026-12-04.", true},
+		"a deadline date":   {"Please answer by Friday 2026-12-05.", "Please answer by Friday 2026-12-05. Please answer by 2026-12-04.", false},
+		"a due date":        {"The offer is due on 2026-12-05.", "The offer is due on 2026-12-05. Please answer by 2026-12-04.", false},
+	} {
+		err := Check(emailInput(VerbDeadline, tc.source), Reply{Body: tc.reply})
+		if tc.accepted && err != nil {
+			t.Errorf("%s: the one deadline sentence was refused: %v", name, err)
+		}
+		if !tc.accepted && err == nil {
+			t.Errorf("%s: a second deadline sentence was accepted", name)
+		}
+	}
+}
+
+func TestAddADeadlineIsNotBlockedByADeadlineThatHasPassed(t *testing.T) {
+	in := emailInput(VerbDeadline, "The invoice was due on 2026-11-01. Can you confirm it?")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	reply := Reply{Body: in.Body + " Please answer by 2026-12-04."}
+	if err := Check(in, reply); err != nil {
+		t.Errorf("a deadline that has passed blocked the added sentence: %v", err)
+	}
+	in.Body = "The invoice is due on 2026-12-20. Can you confirm it?"
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err == nil {
+		t.Error("a deadline still ahead did not block the added sentence")
 	}
 }
