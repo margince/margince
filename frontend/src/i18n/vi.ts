@@ -6843,7 +6843,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "legalEntities.countryPlaceholder": "Chọn quốc gia",
   "legalEntities.archiveTitle": "Chuyển {name} vào kho lưu trữ?",
   "legalEntities.archiveBody":
-    "Pháp nhân này rời khỏi danh sách và không ai được gán vào nữa.",
+    "Pháp nhân này chuyển vào kho lưu trữ và không ai được gán vào cho đến khi bạn khôi phục.",
+  "legalEntities.restore": "Khôi phục",
+  "legalEntities.viewLabel": "Pháp nhân cần hiển thị",
+  "legalEntities.viewLive": "Đang dùng",
+  "legalEntities.viewArchived": "Trong kho lưu trữ",
+  "legalEntities.restoreNameTaken":
+    "Một pháp nhân đang dùng hoặc hồ sơ công ty đã có tên này. Hãy đổi tên bên đó trước, rồi khôi phục pháp nhân này.",
   "legalEntities.hasMembers":
     "Vẫn còn đồng nghiệp làm việc cho pháp nhân này. Hãy gán họ sang pháp nhân khác ở trang Thành viên trước.",
   "legalEntities.assessedAgainst":

@@ -7034,7 +7034,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "legalEntities.countryPlaceholder": "Land auswählen",
   "legalEntities.archiveTitle": "{name} archivieren?",
   "legalEntities.archiveBody":
-    "Er verschwindet aus dieser Liste, und niemand kann ihm mehr zugeordnet werden.",
+    "Er wandert nach „Archiviert“, und niemand kann ihm zugeordnet werden, bis du ihn wiederherstellst.",
+  "legalEntities.restore": "Wiederherstellen",
+  "legalEntities.viewLabel": "Welche Rechtsträger angezeigt werden",
+  "legalEntities.viewLive": "In Verwendung",
+  "legalEntities.viewArchived": "Archiviert",
+  "legalEntities.restoreNameTaken":
+    "Ein anderer Rechtsträger in Verwendung oder das Unternehmensprofil hat diesen Namen. Benenne zuerst den anderen um und stelle dann diesen wieder her.",
   "legalEntities.hasMembers":
     "Für diesen Rechtsträger arbeiten noch Mitglieder. Ordne sie zuerst auf der Seite Mitglieder einem anderen zu.",
   "legalEntities.assessedAgainst":

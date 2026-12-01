@@ -14669,6 +14669,36 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+  /legal-entities/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Companies]
+      operationId: restoreLegalEntity
+      security: [{bearerAuth: []}]
+      summary: Bring an archived legal entity back.
+      description: |-
+        The
+        entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+        that is not archived succeeds and changes nothing, so a retried call answers as the
+        first did.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The restored entity.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LegalEntity'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /legal-entities/{id}/logo:
     parameters:
       - $ref: '#/components/parameters/Id'

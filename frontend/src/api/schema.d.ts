@@ -14203,6 +14203,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/legal-entities/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring an archived legal entity back.
+         * @description The undo of `archiveLegalEntity`, and it needs the same `legal_entity:delete`. The
+         *     entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+         *     that is not archived succeeds and changes nothing, so a retried call answers as the
+         *     first did.
+         *
+         *     A live entity, or the company itself, may have taken the name while this one was
+         *     archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
+         *     one first. A stale `If-Match` version is refused as 409 `version_skew`.
+         */
+        post: operations["restoreLegalEntity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/legal-entities/{id}/logo": {
         parameters: {
             query?: never;
@@ -92633,6 +92663,43 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The archived entity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalEntity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreLegalEntity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+                 *     the last-seen entity `version`. If the row's current `version` differs, the write is
+                 *     rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+                 *     re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+                 *     Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The restored entity. */
             200: {
                 headers: {
                     [name: string]: unknown;

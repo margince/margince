@@ -85435,6 +85435,16 @@ type UploadLegalEntityLogoParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// RestoreLegalEntityParams defines parameters for RestoreLegalEntity.
+type RestoreLegalEntityParams struct {
+	// IfMatch Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+	// the last-seen entity `version`. If the row's current `version` differs, the write is
+	// rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+	// re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+	// Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
 // ListLegalReviewsParams defines parameters for ListLegalReviews.
 type ListLegalReviewsParams struct {
 	Status *ListLegalReviewsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
@@ -106979,6 +106989,9 @@ type ServerInterface interface {
 	// Make this legal entity the one a user works for.
 	// (PUT /legal-entities/{id}/members)
 	AssignLegalEntityMember(w http.ResponseWriter, r *http.Request, id Id)
+	// Bring an archived legal entity back.
+	// (POST /legal-entities/{id}/restore)
+	RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id Id, params RestoreLegalEntityParams)
 	// The reviewer's queue.
 	// (GET /legal-reviews)
 	ListLegalReviews(w http.ResponseWriter, r *http.Request, params ListLegalReviewsParams)
@@ -112883,6 +112896,12 @@ func (_ Unimplemented) ListLegalEntityMembers(w http.ResponseWriter, r *http.Req
 // Make this legal entity the one a user works for.
 // (PUT /legal-entities/{id}/members)
 func (_ Unimplemented) AssignLegalEntityMember(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Bring an archived legal entity back.
+// (POST /legal-entities/{id}/restore)
+func (_ Unimplemented) RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id Id, params RestoreLegalEntityParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149478,6 +149497,64 @@ func (siw *ServerInterfaceWrapper) AssignLegalEntityMember(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// RestoreLegalEntity operation middleware
+func (siw *ServerInterfaceWrapper) RestoreLegalEntity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RestoreLegalEntityParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "If-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-Match")]; found {
+		var IfMatch IfMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-Match", valueList[0], &IfMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-Match", Err: err})
+			return
+		}
+
+		params.IfMatch = &IfMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreLegalEntity(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListLegalReviews operation middleware
 func (siw *ServerInterfaceWrapper) ListLegalReviews(w http.ResponseWriter, r *http.Request) {
 
@@ -171164,6 +171241,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/legal-entities/{id}/members", wrapper.AssignLegalEntityMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/legal-entities/{id}/restore", wrapper.RestoreLegalEntity)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/legal-reviews", wrapper.ListLegalReviews)
