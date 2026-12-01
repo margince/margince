@@ -250,7 +250,7 @@ stands, keeps none of them.
 
 `backend/gates/catalogcopystyle_test.go` holds the published tool catalog,
 `docs/reference/mcp-info.json`, to the English rules as member copy. It does not
-read the text the catalog copies from a `crm.yaml` operation. That is the
+check the text the catalog copies from a `crm.yaml` operation. That is the
 summary, body and query of a routed action in `action_catalog`. It is also a
 line in a list of actions that repeats such a summary.
 

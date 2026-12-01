@@ -9,7 +9,7 @@ var ownerSnapshot = styleSnapshot{
 		"en.contraction":      {`\b(?:can|won|don|isn|aren|didn|doesn|couldn|wasn|hasn|haven)['’]t\b|\b(?:it|that|there|let)['’]s\b|\b(?:you|we|they)['’]re\b|\byou['’]ve\b`, "i"},
 		"en.i":                {`\bI\b|\b[Mm]yself\b`, ""},
 		"en.quoted":           {`“[^”]*”`, "g"},
-		"en.spelling":         {`\b(?:colour\w*|organis\w*|behaviour\w*|favourite\w*|centre[ds]?|licence[ds]?|cancell(?:ed|ing)|labell(?:ed|ing)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|optimis(?:e[ds]?|ing|ations?|ers?)|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b`, "i"},
+		"en.spelling":         {`\b(?:colour\w*|organis\w*|behaviour\w*|favourite\w*|centre[ds]?|licence[ds]?|cancell(?:ed|ing)|labell(?:ed|ing)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|optimis(?:e[ds]?|ing|ations?|ers?|ab(?:le|ly|ility))|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b`, "i"},
 		"en.we":               {`\b(?:We|we|Us|us|Our|our|Ours|ours)\b`, ""},
 		"vi.chung-ta":         {`(?<![\p{L}])(?:chúng ta|mình)(?![\p{L}])`, "iu"},
 		"vi.chung-toi":        {`(?<![\p{L}])(?:chúng tôi)(?![\p{L}])`, "iu"},
