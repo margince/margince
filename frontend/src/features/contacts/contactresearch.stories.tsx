@@ -5,6 +5,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import { ContactConfirmCallout } from "./contactconfirm";
 import { providerCompletedProfile } from "./contactprovider.fixtures";
 import { ContactResearchTab } from "./contactresearch";
 
@@ -80,6 +81,14 @@ const populated: View = {
  *  provenance mark per value. */
 export const Populated: Story = {
   render: () => researchTab(populated),
+};
+
+export const PendingConfirmation: Story = {
+  render: () => (
+    <StoryProviders>
+      <ContactConfirmCallout view={populated} />
+    </StoryProviders>
+  ),
 };
 
 const empty: View = {

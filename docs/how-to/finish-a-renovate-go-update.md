@@ -24,22 +24,24 @@ branch.
 
    `make go-work-sum` prints `OK` once `go.work.sum` holds what `make install` leaves behind. The
    checkout is detached, so the steps run again for the next update with no branch to clean up.
-3. Commit `go.work.sum` alone. `make install` touches nothing else that belongs in this pull request;
-   leave any other change out.
-4. Push it to the Renovate branch:
+3. Check the changed libraries against the code that uses them. A library may change an interface
+   the app implements. Fix its adapters in this pull request. Run `make -C backend gen` for the
+   generated files, then `make check` for the full merge gate.
+4. Commit `go.work.sum`, compatibility fixes and generated files together with the dependency update.
+5. Push it to the Renovate branch:
 
    ```sh
    git push origin 'HEAD:renovate/go-dependencies-(non-major)'
    ```
 
-5. Merge the pull request the same day, once `ci` and `cla` are green. Use a squash merge, as for any
+6. Merge the pull request the same day, once its required checks are green. Use a squash merge, as for any
    other pull request.
 
 ## Why the same day
 
 Renovate merges its own pull requests, but it stops rebasing a branch that someone else pushed to. A
 finished Go update that waits falls behind `main` and gets no help from Renovate. If it falls behind
-anyway, bring it level from the same detached checkout, then go back to step 5:
+anyway, bring it level from the same detached checkout, then go back to step 6:
 
 ```sh
 git fetch origin main

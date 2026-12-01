@@ -87,15 +87,18 @@ func TestARunningAnnouncementDoesNotAbsorbALaterReturnToTheSameOwner(t *testing.
 	e.workOwnerNotices(t)
 	e.reassignAsTheProduct(t, deal, &e.Rep1)
 	now := clocktest.Now(t)
-	rows, err := riverpgxv5.New(e.Pool).GetExecutor().JobGetAvailable(t.Context(), &riverdriver.JobGetAvailableParams{
+	available, err := riverpgxv5.New(e.Pool).GetExecutor().JobGetAvailable(t.Context(), &riverdriver.JobGetAvailableParams{
 		ClientID: "owner-announcement-test", MaxAttemptedBy: 10, MaxToLock: 100, Now: &now, Queue: "default", Schema: "public",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(available.DecodeErrors) != 0 {
+		t.Fatalf("decode locked jobs: %v", available.DecodeErrors)
+	}
 	worked := false
 	production := &approvalOwnerNoticeWorker{pool: e.Pool, now: func() time.Time { return now }}
-	for _, row := range rows {
+	for _, row := range available.Jobs {
 		if row.Kind != (ApprovalOwnerNoticeArgs{}).Kind() {
 			continue
 		}

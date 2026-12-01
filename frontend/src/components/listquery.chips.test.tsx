@@ -263,7 +263,7 @@ describe("a late option that matches a filter already set", () => {
   });
 });
 
-describe("a late option that matches a filter already set", () => {
+describe("a late option names the filter already set", () => {
   it("shows the chip as chosen once the option arrives", async () => {
     const user = userEvent.setup();
     const fetchPage = vi.fn(async (_query: ListQuery, _cursor: string | null) =>

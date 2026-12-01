@@ -1360,7 +1360,7 @@ type PublicEventApprovalDecided struct {
 	Edited *bool `json:"edited,omitempty"`
 
 	// EditedChange The human's edited version of the proposed change (present only on the modify-then-approve arm). It is an open object: its shape is whatever the staged kind's proposed_change carries. So it stays a raw map rather than a narrowly typed struct. The runner's resume consumer decodes it as json.RawMessage off the wire. A fixed struct here would drop fields a future staging kind adds.
-	EditedChange *map[string]interface{} `json:"edited_change,omitempty"`
+	EditedChange *map[string]any `json:"edited_change,omitempty"`
 
 	// Kind The decided staging's kind.
 	Kind string `json:"kind"`
@@ -1408,10 +1408,10 @@ type PublicEventApprovalRequested struct {
 // Archiving is this subsystem's delete: the row and the stored bytes stay, and the file leaves every live listing. It carries the same shape as the other two so a subscriber routes all three the same way, and the same omissions for the same reasons.
 type PublicEventAttachmentArchived struct {
 	// ByteSize The stored size.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hung off.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1426,10 +1426,10 @@ type PublicEventAttachmentArchived struct {
 // An attachment that arrives with captured mail emits no event of its own. The mail's own activity.captured covers it, and a second event for one arrival would make one delivery look like two.
 type PublicEventAttachmentCreated struct {
 	// ByteSize The size counted while storing the bytes, not the length the upload declared. Null on a row stored before the column was counted, because the column is nullable and this mirrors it rather than inventing a zero.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hangs off. A subscriber routes on this rather than on the attachment.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1451,10 +1451,10 @@ type PublicEventAttachmentRestored struct {
 // It carries which file changed and not what it now says. The omission is the one attachment.created makes: a title is typed text just as a filename is, so a delta carrying the new title would publish what the filename rule withholds. A subscriber that needs the current metadata reads the attachment back under its own permissions.
 type PublicEventAttachmentUpdated struct {
 	// ByteSize The stored size. A metadata edit does not change it.
-	ByteSize *int64 `json:"byte_size,omitempty"`
+	ByteSize *int64 `json:"byte_size"`
 
 	// ContentType The MIME type as stored, or null where the upload declared none. A metadata edit does not change it.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type"`
 
 	// ParentId The record the file hangs off.
 	ParentId openapi_types.UUID `json:"parent_id"`
@@ -1552,7 +1552,7 @@ type PublicEventCompanyCreated struct {
 	CapturedBy *string `json:"captured_by,omitempty"`
 
 	// Delta The fields the creating site applied (company save / site-read confirmation only).
-	Delta *map[string]interface{} `json:"delta,omitempty"`
+	Delta *map[string]any `json:"delta,omitempty"`
 
 	// DisplayName The company's display name at creation (absent when the site never set one).
 	DisplayName *string `json:"display_name,omitempty"`
@@ -1585,7 +1585,7 @@ type PublicEventCompanyRestored struct{}
 // PublicEventCompanyUpdated Payload for company.updated, an open envelope. Eight emit sites carry different shapes. They include a flat column patch, the anchor company save's field delta and the partner extension's nested delta. Others are enrichment and deep-read applies, and a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventCompanyUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site. A column patch carries a flat field → new-value entry. The recompute/routing/relationship sites carry a `{delta: {...}}` sub-object, sometimes with a sibling `source`. Read a key's value as either form. A change to the company's `status` also carries the value under `lifecycle`, the key this version first gave it. `lifecycle` is deprecated; read `status`.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventConsentChanged Payload for consent.changed. A subject's per-purpose consent state was recorded (consent/store.go's Record). The subject is a contact or a lead, never both (a lead before promotion). Record resolves that choice at runtime via consentSubject, so this schema cannot name a fixed type. This makes it the first dynamic-entity event (contract `x-entity-type: dynamic`). The generated EntityType() is unused, and the emit site supplies the real entity type through storekit.EmitEventForEntity.
@@ -1693,7 +1693,7 @@ type PublicEventContactRestored struct{}
 // PublicEventContactUpdated Payload for contact.updated, an open envelope. Its emit sites carry different shapes: a flat column patch, a lead-promotion conversion note, a signature-enrichment fill, or a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventContactUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventContractArchived Payload for contract.archived — the agreement left the surfaces that count it.
@@ -1733,7 +1733,7 @@ type PublicEventContractStatusChanged struct {
 // PublicEventContractUpdated Payload for contract.updated, a column patch on the contract row. It is not emitted for a status move. A status move carries its own contract.status_changed, so a consumer never rebuilds a transition from a diff.
 type PublicEventContractUpdated struct {
 	// ChangedFields The columns this patch set, by name, with their new values.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventConversationClaimCaptured Payload for conversation_claim.captured — something promised, asked or decided in a captured conversation was written to the record (ADR-0097 D1). The entity is the CONTACT the claim is about: a subscriber reacting to what a contact said wants the contact, and the claim id rides the payload for the reader that needs the row itself.
@@ -1827,7 +1827,7 @@ type PublicEventDealRoomCommentPosted struct {
 	DealId     openapi_types.UUID `json:"deal_id"`
 
 	// DocumentId The room document the thread is about; null for a room-level exchange.
-	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+	DocumentId *openapi_types.UUID `json:"document_id"`
 
 	// DocumentTitle The document the thread is about, titled as it stood at that moment. Absent for a room-level exchange, and absent on an event minted before this field existed.
 	// Carried rather than resolved later, for the reason every other field here is: a document can be retitled or removed afterwards, and a timeline entry means what was true when it happened.
@@ -1926,7 +1926,7 @@ type PublicEventDealRoomResumed struct {
 // PublicEventDealRoomThreadResolved Payload for deal_room.thread_resolved — a thread was closed by the seller's side.
 type PublicEventDealRoomThreadResolved struct {
 	DealId     openapi_types.UUID  `json:"deal_id"`
-	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+	DocumentId *openapi_types.UUID `json:"document_id"`
 	ThreadId   openapi_types.UUID  `json:"thread_id"`
 }
 
@@ -1994,7 +1994,7 @@ type PublicEventDealStageChanged struct {
 // PublicEventDealUpdated Payload for deal.updated, an open envelope. Its emit sites carry different shapes: a flat column patch, an accepted-offer amount sync, a close-date-correction note, or a relationship delta. So the payload is a change-set map rather than a fixed field list.
 type PublicEventDealUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 
 	// ImportRunId The import run that wrote the event. Present when `imported` is true.
 	ImportRunId *openapi_types.UUID `json:"import_run_id,omitempty"`
@@ -2291,7 +2291,7 @@ type PublicEventLeadSlaBreached struct {
 // PublicEventLeadUpdated Payload for lead.updated, an open envelope. Its emit sites carry different shapes. One is a flat column patch that includes runtime cf_* custom-field columns; others are behavioral-recompute and routing deltas. So the payload is a change-set map rather than a fixed field list.
 type PublicEventLeadUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields. The value shape depends on the emit site: a column patch carries a flat field → new-value entry, while the recompute/routing/relationship sites carry a `{delta: {...}}` sub-object (occasionally with a sibling `source`). Read a key's value as either form.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventLegalReviewDecided Payload for legal_review.decided: legal answered a request. It carries the outcome and none of the reviewer's comments.
@@ -2593,7 +2593,7 @@ type PublicEventPipelineCreatedStage struct {
 // PublicEventPipelineUpdated Payload for pipeline.updated, an open envelope. Its emit sites carry different shapes. One is a flat name, is_default or position patch from UpdatePipeline or reorderPipelines. The other is a stage_positions reorder map from UpdateStage, reorderStages, or a stage removal that changes stage positions. So the payload is a change-set map rather than a fixed field list.
 type PublicEventPipelineUpdated struct {
 	// ChangedFields Field name → new value for whatever this update touched (name, is_default, position, or stage_positions).
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventProjectArchived Payload for project.archived — a project was archived. Carries no data.
@@ -2642,7 +2642,7 @@ type PublicEventProjectPhaseChanged struct {
 // PublicEventProjectUpdated Payload for project.updated, a column patch on the project row. It is not emitted for a phase move. A phase move carries its own project.phase_changed, so a consumer never has to rebuild a transition from a diff.
 type PublicEventProjectUpdated struct {
 	// ChangedFields What this update touched, incl. runtime cf_* custom fields.
-	ChangedFields map[string]interface{} `json:"changed_fields"`
+	ChangedFields map[string]any `json:"changed_fields"`
 }
 
 // PublicEventRecordLinkChanged Payload for record_link.changed. A typed link was made or removed. The subject is the record the link starts on (deal, company or contact), so only a subscriber who may see that record gets the event. It names the link and its type. It does not name the record on the other end, which that subscriber may not be allowed to see.

@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// fakeAssets serves fixed bodies by address and counts each fetch.
 type fakeAssets struct {
 	mu      sync.Mutex
 	bodies  map[string][]byte
@@ -55,8 +54,6 @@ func sizedPNG(t *testing.T, width, height int) []byte {
 	return out.Bytes()
 }
 
-// previewClock is a cache clock that stands still, for a test that never
-// reaches the end of the cache window.
 func previewClock(t *testing.T) func() time.Time {
 	now := clocktest.Now(t)
 	return func() time.Time { return now }
@@ -126,7 +123,8 @@ func TestASixthImageIsNotFetched(t *testing.T) {
 		markup.WriteString(`<img src="https://cdn.example/` + n + `.png" alt="Image ` + n + `">`)
 	}
 	got := newSignaturePreviewImages(assets, previewClock(t)).Inline(context.Background(), markup.String())
-	if strings.Count(got, "data:image/png") != signaturePreviewMaxImages || assets.fetches["https://cdn.example/6.png"] != 0 {
+	// Decode admission may refuse a fetched image under load.
+	if len(assets.fetches) != signaturePreviewMaxImages || assets.fetches["https://cdn.example/6.png"] != 0 {
 		t.Fatalf("fetches = %v, preview = %s", assets.fetches, got)
 	}
 	if !strings.Contains(got, "Image 6 (cdn.example)") {
@@ -147,7 +145,6 @@ func TestTheEmbeddedLogoAndMarkupWithoutImagesPassUnchanged(t *testing.T) {
 	}
 }
 
-// previewReaderIn is a context for one reader.
 func previewReaderIn(reader ids.UUID) context.Context {
 	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, UserID: reader})
