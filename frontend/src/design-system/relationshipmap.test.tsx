@@ -5,6 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { en as englishCopy } from "../i18n/en";
 import { RelationshipMap, type RelationshipMapLabels } from "./relationshipmap";
 import type { RelationshipMapModel } from "./relationshipmap.layout";
 
@@ -124,6 +125,20 @@ test("names every node with its lane and its engagement", () => {
   expect(philipp).not.toBeNull();
 });
 
+test("names a node by its whole label, however long, though the picture cuts it", () => {
+  const long = "Maximiliane Oberhauser-Wittgenstein-Papadopoulos";
+  const base = model();
+  draw({
+    model: {
+      ...base,
+      nodes: base.nodes.map((node) =>
+        node.id === "p-1" ? { ...node, label: long } : node,
+      ),
+    },
+  });
+  expect(screen.getByRole("button", { name: new RegExp(long) })).not.toBeNull();
+});
+
 test("draws a gap as a node rather than a sentence somewhere else", () => {
   draw();
   expect(
@@ -166,7 +181,9 @@ test("a contact with no route says so rather than showing an empty panel", () =>
       labels={LABELS}
     />,
   );
-  expect(screen.getByText("No route recorded")).not.toBeNull();
+  expect(
+    screen.getByText(englishCopy["co.contacts.map.noRoute"]),
+  ).not.toBeNull();
 });
 
 test("pressing a node focuses it, and pressing it again clears", async () => {
@@ -332,5 +349,7 @@ test("an account with nothing recorded says what to do about it", () => {
       labels={LABELS}
     />,
   );
-  expect(screen.getByText("No route recorded yet")).not.toBeNull();
+  expect(
+    screen.getByText(englishCopy["co.contacts.map.emptyTitle"]),
+  ).not.toBeNull();
 });

@@ -17,6 +17,7 @@ import {
   filesMatching,
   MODULE_FILE,
   parseSource,
+  sharedDeclarations,
   sourceTextAt,
 } from "../scripts/lib/source-tree";
 
@@ -29,7 +30,7 @@ export const e2eDir = join(frontendRoot, "e2e");
 export const storybookDir = join(frontendRoot, ".storybook");
 
 // Modules, stylesheets, and the HTML and MDX pages a bundler or Storybook reads.
-const TREE_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|css|html|mdx)$/;
+export const TREE_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|css|html|mdx)$/;
 
 /** Where a file sits. It is the core source, the build scripts or an
  * extension layer. It can also be the top of frontend/ (the vite and vitest
@@ -170,7 +171,7 @@ function checkedOver(
     incremental: false,
   };
   const host = ts.createCompilerHost(options, true);
-  const read = host.getSourceFile.bind(host);
+  const read = sharedDeclarations(host);
   host.getSourceFile = (name, version, onError, create) =>
     at(name)?.source ?? read(name, version, onError, create);
   return ts.createProgram(
@@ -229,30 +230,32 @@ export const plantedSettled = (
 // checkout or a shell profile could prepend. Linux CI and macOS both keep git there.
 const SYSTEM_PATH = "/usr/bin:/bin";
 
+/** What a git command prints, run from the repository root; it throws when
+ * git refuses. */
+export const git = (args: readonly string[]): string =>
+  execFileSync("git", args, {
+    cwd: repoRoot,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: { ...process.env, PATH: SYSTEM_PATH },
+  });
+
 /**
  * The files git knows under the same roots, by the same pattern, from the
  * repository root: what the walk must equal. Untracked files that are not
  * ignored count, so a file not yet added does not fail a local run.
  */
 export function gitListedFiles(): string[] {
-  const listed = execFileSync(
-    "git",
-    [
-      "ls-files",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      "frontend",
-      "extensions",
-    ],
-    {
-      cwd: repoRoot,
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, PATH: SYSTEM_PATH },
-    },
-  );
+  const listed = git([
+    "ls-files",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    "frontend",
+    "extensions",
+  ]);
   return listed
     .split("\n")
     .filter((path) => TREE_FILE.test(path) && inTreeRoots(path));

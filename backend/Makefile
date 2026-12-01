@@ -147,6 +147,19 @@ GATES_GOMEMLIMIT ?= 4GiB
 # the census over the same packages the cached pass replays.
 TEST_EXEC_FLAGS = $(if $(TEST_EXEC),-count=1 -exec $(TEST_EXEC))
 
+# The flags of every instrumented `go test`: the integration lane's and
+# UNIT_COVERDIR's. One spelling, because pods of two modes do not merge.
+COVER_FLAGS := -cover -coverpkg=./... -covermode=atomic
+
+# UNIT_COVERDIR=<dir> runs test-cached's ./... pass and test-solo with
+# COVER_FLAGS and writes their binary coverage pods into <dir>, for Sonar to
+# merge with the integration lane's. CI sets it only when that lane runs (ci.yml
+# `integration_runs`). Unset, nothing changes: -test.gocoverdir defeats the test
+# cache, which a local run replays from.
+UNIT_COVER_FLAGS = $(if $(UNIT_COVERDIR),$(COVER_FLAGS))
+UNIT_COVER_ARGS = $(if $(UNIT_COVERDIR),-args -test.gocoverdir=$(abspath $(UNIT_COVERDIR)))
+UNIT_COVER_MKDIR = $(if $(UNIT_COVERDIR),mkdir -p "$(abspath $(UNIT_COVERDIR))",:)
+
 # TEST_SHUFFLE_SEED=<n> runs the tests of every package in the order
 # -shuffle=<n> gives, so a test that needs the state an earlier one left fails.
 # CI passes its run number. Unset, the tests run in source order. Go caches no
@@ -161,6 +174,11 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
+# `go build ./...` compiles the same tree on every leg, so it is a tree gate:
+# CHECK_TREE_GATES=off leaves it out, and TestOneBackendLegRunsTheTreeGates
+# fails if no CI leg keeps it. A leg without it compiles only what its own
+# tests import.
+#
 # build runs ALONE first: it compiles the dependency graph into the build
 # cache exactly once. Fanning it out with the others makes every pass
 # compile that graph concurrently — the cache does not block a second
@@ -200,9 +218,13 @@ CHECK_LEGS  := $(TEST_LEGS) $(STATIC_LEGS)
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
+ifneq ($(CHECK_TREE_GATES),off)
 	@bash ../scripts/phase-timer.sh start "backend: build"
 	$(MAKE) build
 	@bash ../scripts/phase-timer.sh stop
+else
+	@echo "backend: build skipped (CHECK_TREE_GATES=off): the leg that runs the tree gates builds ./..."
+endif
 	@bash ../scripts/phase-timer.sh start "backend: $(CHECK_LEGS) (-j4)"
 	# -k: one red leg does not stop the others, so a run names every finding.
 	$(MAKE) -k -j4 $(CHECK_LEGS)
@@ -326,7 +348,8 @@ test-cached: composition
 	    exit 1; \
 	  fi; \
 	  echo "go test: $$(printf '%s\n' "$$cached" | wc -l | tr -d ' ') cached packages + $$want run by test-uncached and test-solo"; \
-	  $(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) $$cached
+	  $(UNIT_COVER_MKDIR); \
+	  $(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) $(UNIT_COVER_FLAGS) $$cached $(UNIT_COVER_ARGS)
 	# The tool chain is its own module, so ./... above never reaches it —
 	# its tests (generator determinism, scaffold behavior) run here or
 	# nowhere.
@@ -343,7 +366,8 @@ test-cached: composition
 test-input-census-changed: composition
 	@set -e; logs="$$(mktemp -d)"; trap 'rm -rf "$$logs"' EXIT; start=$$(date +%s); \
 	skip="$$($(GOWORK_COMPOSED) $(GO) list $(UNCACHED_TEST_PKGS))"; \
-	pkgs="$$($(GOWORK_COMPOSED) ../scripts/census-changed-packages.sh $(CHECK_BASE_REF) | { grep -Fxv "$$skip" || true; })"; \
+	candidates="$$($(GOWORK_COMPOSED) ../scripts/census-changed-packages.sh $(CHECK_BASE_REF))"; \
+	pkgs="$$(printf '%s\n' "$$candidates" | { grep -Fxv "$$skip" || true; })"; \
 	[ -n "$$pkgs" ] || { echo "test-input-census-changed: no cached package depends on a changed Go file"; exit 0; }; \
 	count=$$(printf '%s\n' "$$pkgs" | wc -l | tr -d ' '); echo "test-input-census-changed: $$count package(s) depend on a changed Go file"; \
 	TESTLOG_DIR="$$logs" $(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test -count=1 -exec $(abspath ../scripts/testlog-exec.sh) $$pkgs \
@@ -354,7 +378,8 @@ test-input-census-changed: composition
 
 test-solo: composition
 	$(TEST_SHUFFLE_NOTE)
-	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) $(SOLO_TEST_PKGS)
+	@$(UNIT_COVER_MKDIR)
+	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) $(UNIT_COVER_FLAGS) $(SOLO_TEST_PKGS) $(UNIT_COVER_ARGS)
 
 test-uncached: composition
 	$(TEST_SHUFFLE_NOTE)
@@ -386,7 +411,7 @@ preflight-gates: composition ## The size gates a small diff trips, in seconds; `
 # read as red, never as green.
 test-integration: composition ## Integration lane: real Postgres, fails loudly without it (never skips). Parallel — each package on its own throwaway clone db.
 	@bash ../scripts/gate-slot.sh acquire $@
-	@$(GOWORK_COMPOSED) bash ../scripts/test-integration-parallel.sh
+	@$(GOWORK_COMPOSED) LANE_COVER_FLAGS="$(COVER_FLAGS)" bash ../scripts/test-integration-parallel.sh
 
 # The paid BYOK e2e targets below (e2e-siteread, e2e-ai) call a real cloud model,
 # so they need the provider key (GEMINI_API_KEY, ANTHROPIC_API_KEY, …). `make dev`
@@ -529,7 +554,7 @@ e2e-ai-report: ## Print the certification readiness report — every shipped sit
 # default; cheap_cloud is the lower tier); MODEL=provider:model names one outright.
 # PRESET= (a path from the repository root) names another preset than gemini_cloud.
 # The judge is e2e/llm/judge.py: E2E_LLM_JUDGE defaults to `live`.
-AGENT_LOOP_CASES := $(words $(wildcard internal/compose/agentloope2e/scenarios/*.yaml))
+AGENT_LOOP_CASES = $(words $(wildcard internal/compose/agentloope2e/scenarios/*.yaml))
 e2e-agent-loop: composition ## The live agent_loop lane (paid: real model + judge; opt-in; needs db-up): TIER=premium|cheap_cloud or MODEL=prov:model, RUNS=3, SCENARIO=<regexp>, STALE_ONLY=0 to re-measure a current verdict, TRACE= to turn the trace off. Verdicts go to internal/compose/aicert/records/agent_loop_e2e/. Keys auto-loaded from .env.local; the judge needs E2E_LLM_JUDGE_VIA and its key or the claude CLI
 	@$(LOAD_ENV_LOCAL) E2E_AGENT_LOOP=1 \
 	  E2E_AGENT_LOOP_RUNS=$(or $(RUNS),3) E2E_AGENT_LOOP_SCENARIO='$(SCENARIO)' \
@@ -677,8 +702,10 @@ bench-perf-check: composition ## PERF-3/PERF-7 on one tier (BENCH_PERF_CHECK_TIE
 
 # The `bench` lane: measurements run BY HAND, never by a merge gate.
 #
-# Every suite reached from here carries `integration && bench`, so no MERGE gate
-# runs any of them. `make vet` and both golangci passes still TYPE-CHECK them,
+# Every suite reached from here carries `integration && bench`, which means it
+# needs a seeded benchmark database, so no MERGE gate runs any of them. The
+# tests that only judge a result (no seeding, no timing) have no `bench` tag and
+# run in the integration lane. `make vet` and both golangci passes still TYPE-CHECK them,
 # which is the only thing standing between a by-hand lane and rot.
 #
 # bench-perf above and bench-perf-check are the exceptions to "by hand": the
@@ -766,6 +793,15 @@ bench-growth: composition ## Home's reads as the mail grows a year per step, wit
 	  $(BENCH_DSN_ENV) \
 	  $(GO) test -tags "integration bench" -run "^TestHomeGrowth$$" -count=1 -v -timeout $(BENCH_GROWTH_TIMEOUT) ./internal/compose/integration; st=$$?; \
 	  cd .. && db_admin drop-db --name $(BENCH_GROWTH_DB_NAME) >/dev/null || st=1; exit $$st'
+
+# The read plans Postgres picks only at volume. Each test has a twin in the
+# integration lane that holds the same bounds on a small seed with scans turned
+# off. Each package runs on a throwaway clone, as test-it does.
+bench-plans: composition ## Bounded reads at the volume where Postgres picks a real installation's plan; their small twins gate every PR (needs db-up)
+	@$(GOWORK_COMPOSED) IT_TAGS=integration,bench bash ../scripts/test-integration-one.sh backend/internal/modules/contacts \
+	  '^TestHistoryReadsSeekPastAnUnrelatedInstallation$$'
+	@$(GOWORK_COMPOSED) IT_TAGS=integration,bench bash ../scripts/test-integration-one.sh backend/internal/modules/activities \
+	  '^(TestABusyAccountsDocumentsListStartsFromTheAccount|TestTheAccountReachWalkNeverScansEveryActivity|TestCollapsedCompanyHistoryDoesNotRescanTheActivityTableForEachGroup)$$'
 
 # The Worklist over a synthetic backlog past every lane bound, on a small daily
 # corpus: the stage 0 measurement of the Worklist redesign. It records nothing.

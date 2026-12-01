@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bell, ChevronDown } from "lucide-react";
 import { expect, screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { Button, Modal, OverflowMenu } from "./atoms";
 import { Heading } from "./heading";
 import { ListPopover } from "./listpopover";
@@ -37,12 +38,12 @@ type Story = StoryObj<typeof OverflowMenu>;
 // The items mount on the first press, into a panel portalled to the body, so
 // they are found through `screen` rather than the canvas.
 const openPanel: Story["play"] = async ({ canvasElement }) => {
+  // state: the items mount on the first press of the trigger, no arg opens it
   const trigger = await within(canvasElement).findByRole("button", {
     name: "More actions",
   });
   await userEvent.click(trigger);
   await screen.findByRole("button", { name: "Merge with…" });
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
 };
 
 export const Closed: Story = {
@@ -88,10 +89,13 @@ export const ButtonFace: Story = {
     </OverflowMenu>
   ),
   play: async ({ canvasElement }) => {
+    // state: the items mount on the first press of the trigger, no arg opens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Setup" }),
     );
-    await screen.findByRole("button", { name: "Metric definitions" });
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.definitions"],
+    });
   },
 };
 
@@ -110,10 +114,13 @@ export const ChipFace: Story = {
     </OverflowMenu>
   ),
   play: async ({ canvasElement }) => {
+    // state: the items mount on the first press of the trigger, no arg opens it
     await userEvent.click(
       await within(canvasElement).findByRole("button", { name: "Remind me" }),
     );
-    await screen.findByRole("button", { name: "Tomorrow morning" });
+    await screen.findByRole("button", {
+      name: englishCopy["compose.scheduleTomorrow"],
+    });
   },
 };
 
@@ -152,6 +159,7 @@ export const CappedByAShortWindow: Story = {
   globals: { viewport: { value: "phoneOnItsSide" } },
   tags: ["uat-phone-on-its-side"],
   play: async (context) => {
+    // browser: layout, a short window scrolls the panel and keeps every row tall enough to press
     await openPanel?.(context);
     const panel = screen
       .getByRole("button", { name: "Edit" })
@@ -180,13 +188,14 @@ export const InsideADrawer: Story = {
     </Modal>
   ),
   play: async () => {
+    // browser: layout, the item can be hit through the drawer's stacking
     await userEvent.click(
       await screen.findByRole("button", {
         name: "Actions for news@example.com",
       }),
     );
     const item = await screen.findByRole("button", {
-      name: "Mark as business",
+      name: englishCopy["senders.markBusiness"],
     });
     const box = item.getBoundingClientRect();
     await expect(
@@ -231,17 +240,4 @@ export const WithAPickInANestedList: Story = {
       <Button variant="danger">Archive</Button>
     </OverflowMenu>
   ),
-  play: async ({ canvasElement }) => {
-    const trigger = await within(canvasElement).findByRole("button", {
-      name: "More actions",
-    });
-    await userEvent.click(trigger);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Move to stage" }),
-    );
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await userEvent.click(await screen.findByRole("option", { name: "Won" }));
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await expect(trigger).toHaveFocus();
-  },
 };

@@ -67,7 +67,7 @@ func seedSharedContact(t *testing.T, name string) sharedContactFixture {
 // leaving it out would make those refusals ambiguous — an object-grant miss and
 // a row-authority miss are both refusals, and only one of them is under test.
 func recordActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -264,7 +264,7 @@ func TestAReadShareOfALeadCannotScoreIt(t *testing.T) {
 
 // leadActor mints a human who may read and update leads at one row scope.
 func leadActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -334,7 +334,7 @@ func TestAMergeNeedsWriteAuthorityOnBothEnds(t *testing.T) {
 // suite in grants_integration_test.go.
 func revokeShare(t *testing.T, e *SearchEnv, record, subject ids.UUID) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`DELETE FROM record_grant WHERE record_id = $1 AND subject_id = $2`, record, subject)
 		return err
@@ -362,7 +362,7 @@ func TestAnExpiredWriteShareConfersNothing(t *testing.T) {
 	store := contacts.NewStore(f.env.DB())
 	f.share(t, "write")
 
-	if err := database.WithWorkspaceTx(f.env.Admin(), f.env.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(f.env.Admin(), f.env.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE record_grant SET created_at = now() - interval '2 hours',
 			                        expires_at = now() - interval '1 hour' WHERE record_id = $1`, f.contact)
@@ -442,7 +442,7 @@ func TestAReadShareOfADealCannotEditItsOffer(t *testing.T) {
 // scope — the grants an offer edit needs, and nothing else, so a refusal can
 // only come from the rule under test.
 func dealActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -460,7 +460,7 @@ func dealActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []id
 func (f sharedContactFixture) fullName(t *testing.T) string {
 	t.Helper()
 	var name string
-	if err := database.WithWorkspaceTx(f.env.Admin(), f.env.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(f.env.Admin(), f.env.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT full_name FROM contact WHERE id = $1`, f.contact).Scan(&name)
 	}); err != nil {

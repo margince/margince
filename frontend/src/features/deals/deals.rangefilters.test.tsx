@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ListSurface } from "../../design-system/listsurface";
 import { type Locale, LocaleProvider, useLocale, useT } from "../../i18n";
 import { de } from "../../i18n/de";
+import { en as englishCopy } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import { withheldDealDials } from "../../lib/dealranges";
 import { openFilterValues } from "../../testing/listquery.testkit";
@@ -79,7 +80,9 @@ describe("the deal list's commercial filters", () => {
     renderBar({ seen: (next) => (filters = next) });
     const user = await openAttribute("Close date");
     await user.click(
-      screen.getByRole("radio", { name: "This fiscal quarter" }),
+      screen.getByRole("radio", {
+        name: englishCopy["reporting.this_quarter"],
+      }),
     );
     expect(filters).toEqual({ close_day: "this_quarter" });
     expect(
@@ -107,7 +110,7 @@ describe("the deal list's commercial filters", () => {
     await openAttribute("Value");
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
     expect(
-      screen.getByText("Enter a start, an end or both."),
+      screen.getByText(englishCopy["deals.rangeEmpty"]),
     ).toBeInTheDocument();
   });
 
@@ -138,6 +141,13 @@ describe("the deal list's commercial filters", () => {
     ).toBeInTheDocument();
   });
 
+  it("names an applied country in the reader's language", () => {
+    renderBar({ initial: { country: "VN" } }, "vi");
+    expect(
+      screen.getByRole("group", { name: "Quốc gia: Việt Nam" }),
+    ).toBeInTheDocument();
+  });
+
   it("offers countries by name in the reader's language", async () => {
     let filters: Record<string, string> = {};
     renderBar({ seen: (next) => (filters = next) }, "de");
@@ -161,9 +171,13 @@ describe("the deal list's commercial filters", () => {
     {
       refused: ["value_min", "value_max", "currency"],
       gone: ["Value", "Currency"],
-      kept: ["Country"],
+      kept: ["Country", "Close date"],
     },
-    { refused: ["country"], gone: ["Country"], kept: ["Value", "Currency"] },
+    {
+      refused: ["country"],
+      gone: ["Country"],
+      kept: ["Value", "Currency", "Close date"],
+    },
   ])(
     "offers no dial the server refuses this role: $refused",
     async ({ refused, gone, kept }) => {

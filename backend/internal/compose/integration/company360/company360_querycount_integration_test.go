@@ -97,7 +97,7 @@ func (t *countingTracer) total() int {
 }
 
 // tracedPool opens a second app-role pool that counts its statements.
-func tracedPool(t *testing.T, tracer *countingTracer) *pgxpool.Pool {
+func tracedPool(t *testing.T, tracer pgx.QueryTracer) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("MARGINCE_TEST_APP_DSN")
 	if dsn == "" {
@@ -166,8 +166,12 @@ func TestCompany360CostDoesNotGrowWithTheAccount(t *testing.T) {
 	// on every page. The clock here is a past instant the stored strength dates cannot
 	// answer. So strength reads the stored row and then the history's dates and the
 	// window's counts. The single-thread threshold is read from the reporting framework's
-	// own table.
-	const budget = 63
+	// own table. The contacts and billing contacts lists each count what row scope hid,
+	// from the statement the list reads, so each adds one read. The company read
+	// also names the colleagues who hold hidden contacts in one batch.
+	// The linked-leads section adds one scoped page and one completeness count.
+	// The status line How it stands shows is one keyed read.
+	const budget = 69
 	if tracer.languageReads != 2 {
 		t.Errorf("two assemblies read base language %d times, want once each", tracer.languageReads)
 	}

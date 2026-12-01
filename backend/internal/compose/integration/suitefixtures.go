@@ -58,10 +58,9 @@ func CraftCursor(t *testing.T, c storekit.Cursor) string {
 // It is not AdminPerms narrowed — AdminPerms carries no custom_field grant at all,
 // so neither contains the other. It exists because AdminPerms cannot drive the
 // catalog, and the custom_field grant here is load-bearing in the direction that
-// reads backwards: the cross-tenant suites assert that tenant B's identical query
-// returns ZERO rows, and that is evidence of RLS only because B is permitted to
-// ask. Take the grant away and the empty answer becomes an RBAC refusal wearing
-// the same shape.
+// reads backwards. A suite that asserts an empty answer proves the row scope only
+// when the caller may ask. Take the grant away and the empty answer becomes an
+// RBAC refusal wearing the same shape.
 var CustomFieldAdminPerms = principal.Permissions{
 	RoleKeys: []string{"admin"},
 	Objects: map[string]principal.ObjectGrant{
@@ -175,7 +174,7 @@ func RegisterEntityLawPack(code jurisdiction.Code) {
 // The transcript-erase and contact-anonymize rows are not shipped defaults.
 func SeedRetentionPolicies(t *testing.T, e *Env) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO retention_policy (object_type, category, retain_days, action)
 			SELECT v.o, v.c, v.d, v.a
@@ -203,7 +202,7 @@ func SeedRetentionPolicies(t *testing.T, e *Env) {
 // and before the pass in a test about what retention does to an old record.
 func SettleIntoInstall(t *testing.T, e *Env) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		for _, stmt := range []string{
 			`UPDATE lead SET entered_at = created_at WHERE created_at < entered_at`,
 			`UPDATE contact SET entered_at = created_at WHERE created_at < entered_at`,

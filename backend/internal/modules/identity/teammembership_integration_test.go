@@ -18,6 +18,7 @@ package identity
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,18 +56,12 @@ func TestATeammateSharesALiveTeamAndAStrangerDoesNot(t *testing.T) {
 		t.Fatalf("adding the stranger to Support: %v", err)
 	}
 
-	shares, err := e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), teammate)
-	if err != nil {
-		t.Fatalf("asking about a teammate: %v", err)
-	}
+	shares := sharesBoth(t, e, teammate)
 	if !shares {
 		t.Fatal("two members of DACH Sales did not read as teammates")
 	}
 
-	shares, err = e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), stranger)
-	if err != nil {
-		t.Fatalf("asking about somebody on another team: %v", err)
-	}
+	shares = sharesBoth(t, e, stranger)
 	if shares {
 		t.Fatal("a member of Support read as a teammate of DACH Sales")
 	}
@@ -92,10 +87,7 @@ func TestAnArchivedTeamMakesNobodyTeammates(t *testing.T) {
 
 	// Teammates BEFORE the archive, so the assertion after it is a change and
 	// not a query that never matched.
-	shares, err := e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), teammate)
-	if err != nil {
-		t.Fatalf("asking about a teammate: %v", err)
-	}
+	shares := sharesBoth(t, e, teammate)
 	if !shares {
 		t.Fatal("two members of a live team did not read as teammates")
 	}
@@ -105,10 +97,7 @@ func TestAnArchivedTeamMakesNobodyTeammates(t *testing.T) {
 		t.Fatalf("archiving the team: %v", err)
 	}
 
-	shares, err = e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), teammate)
-	if err != nil {
-		t.Fatalf("asking after the archive: %v", err)
-	}
+	shares = sharesBoth(t, e, teammate)
 	if shares {
 		t.Fatal("an archived team still made two contacts teammates")
 	}
@@ -138,10 +127,7 @@ func TestADeactivatedColleagueIsNoLongerATeammate(t *testing.T) {
 
 	// Teammates BEFORE, so the assertion after is a change rather than a query
 	// that never matched.
-	shares, err := e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), leaver)
-	if err != nil {
-		t.Fatalf("asking about a teammate: %v", err)
-	}
+	shares := sharesBoth(t, e, leaver)
 	if !shares {
 		t.Fatal("two members of a live team did not read as teammates")
 	}
@@ -162,10 +148,7 @@ func TestADeactivatedColleagueIsNoLongerATeammate(t *testing.T) {
 		t.Fatal("the deactivation removed the membership row, so this test proves nothing about the status check")
 	}
 
-	shares, err = e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), leaver)
-	if err != nil {
-		t.Fatalf("asking after the deactivation: %v", err)
-	}
+	shares = sharesBoth(t, e, leaver)
 	if shares {
 		t.Fatal("a deactivated colleague still read as a teammate")
 	}
@@ -178,10 +161,7 @@ func TestACallerIsTheirOwnTeammate(t *testing.T) {
 	e := setupRevocationEnv(t, "team-membership-self")
 
 	// No team anywhere: the answer must not depend on membership rows existing.
-	shares, err := e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), e.admin.UserID)
-	if err != nil {
-		t.Fatalf("asking about themselves: %v", err)
-	}
+	shares := sharesBoth(t, e, e.admin.UserID)
 	if !shares {
 		t.Fatal("a caller did not read as their own teammate")
 	}
@@ -194,7 +174,7 @@ func TestACallerIsTheirOwnTeammate(t *testing.T) {
 // refusal keeps an agent seat or a background pass from probing the chart.
 func TestACallerWithNoHumanBehindItIsRefused(t *testing.T) {
 	e := setupRevocationEnv(t, "team-membership-nonhuman")
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws.UUID)
+	ctx := context.Background()
 
 	// An agent seat is refused with the permission sentinel, which is the answer
 	// a caller acts on: it is a decision about authority rather than a
@@ -232,7 +212,7 @@ func inviteMember(ctx context.Context, t *testing.T, e *revocationEnv, email, na
 	if err != nil {
 		t.Fatalf("inviting %s: %v", email, err)
 	}
-	redeem := principal.WithCorrelationID(principal.WithWorkspaceID(ctx, e.ws.UUID), ids.NewV7())
+	redeem := principal.WithCorrelationID(ctx, ids.NewV7())
 	if err := e.svc.RedeemPasswordReset(redeem, rawToken, "a member password!"); err != nil {
 		t.Fatalf("redeeming the invite for %s: %v", email, err)
 	}
@@ -277,4 +257,22 @@ func TestATeamNameIsHeldOnceAmongLiveTeams(t *testing.T) {
 	if len(fault.Fields) != 1 || fault.Fields[0].Field != "name" || fault.Fields[0].Code != "too_long" || fault.Fields[0].Max != values.TextLabelCharacters {
 		t.Errorf("a %d-character name answered %v (%+v), want name too_long with its max", len(long), err, fault.Fields)
 	}
+}
+
+// sharesBoth asks the admin's question of one colleague and of a set holding
+// only them, and fails when the two answers disagree.
+func sharesBoth(t *testing.T, e *revocationEnv, other ids.UserID) bool {
+	t.Helper()
+	one, err := e.svc.SharesLiveTeamWithCaller(e.wsCtx(e.admin), other)
+	if err != nil {
+		t.Fatalf("asking about %s: %v", other, err)
+	}
+	among, err := e.svc.SharesLiveTeamWithCallerAmong(e.wsCtx(e.admin), []ids.UUID{other.UUID})
+	if err != nil {
+		t.Fatalf("asking about a set of %s: %v", other, err)
+	}
+	if inSet := slices.Contains(among, other.UUID); inSet != one {
+		t.Fatalf("%s: one colleague reads %v and the set reads %v", other, one, inSet)
+	}
+	return one
 }

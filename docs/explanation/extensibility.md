@@ -137,8 +137,7 @@ A unit may import only `backend/pkg/**`, and only the packages that carry the ma
   each call gets. It also carries the file types a unit and a core connector must share: `InboundFile`,
   `FileDrop`, `OutboundFile` and the four `MaxInbound*` limits. Last, it holds the two helpers
   `SniffContentType` and `SafeFilename` that every producer of an inbound file calls. So what a file is,
-  what it is called and how large it may be are decided once for every producer. The package has many
-  files; the mark is per package.
+  what it is called and how large it may be are decided once for every producer.
 - **`pkg/extension/jurisdiction`**: the jurisdiction pack contract (`Pack`, `Retention`,
   `RetentionClass`, the closed lists of values a pack may use, the calendar `Period`).
 - **`pkg/extension/crm`**: the shapes a unit passes to `tx.Core()` and gets back from it. `tx.Core()` is
@@ -153,6 +152,7 @@ A unit may import only `backend/pkg/**`, and only the packages that carry the ma
 - **`pkg/extension/accounting`**: the records a finance source hands the core: a customer, an invoice,
   money paid in, and the connection they are read for. The core uses these same types, so a unit's
   invoice and the mirror's input are one type.
+- **`pkg/extension/extensiontest`**: the boot step's checks on a unit's kinds, links and signals, for its tests.
 
 Being in `backend/pkg` grants nothing on its own. A package is extension surface only when its package
 line carries the mark `//margince:extension-surface`. The allowlist is *derived from the tree*. A fitness
@@ -161,9 +161,8 @@ public API cannot drift from what the gate enforces.
 
 The small **value types** on the surface check their own values (`Name.Validate`, `Period.Validate`,
 `RetentionClassName.Validate`, …) with the same checks the boot step runs. A writer who tests against
-them catches a wrong field at test time. But there is no `Extension.Validate` for the whole value. Checks
-on the whole declaration and between units (a duplicate name, a code a core pack already holds) still
-first run at boot.
+them catches a wrong field at test time, and `Extension.ValidateDeclarations` checks a unit's kinds, links
+and signals. Other whole-unit checks, and those between units, still first run at boot.
 
 ### 3. The composition build: `gen-composition`
 
@@ -290,7 +289,7 @@ registered is a state the system cannot reach.
 |---|---|---|---|
 | A jurisdiction pack | Never runs; the core reads its policy | Nothing | Nothing |
 | A scheduled job | Nobody: no caller behind a scheduled run | Its risk tier | The tier |
-| A subscription | Nobody: no caller behind a delivery | Its reach: which event types it reads | Nothing; a listener has no tier |
+| A subscription | The unit's service member, or nobody when it has none | Its reach: which event types it reads | Nothing; a listener has no tier |
 | An ingress source | The member whose credential produced the record | Its reach: provider, record kinds, identity keys | Nothing beyond the reach |
 | A channel | Only on a send a human staged | Its reach: provider, credential model, whether it can send | Nothing beyond the reach |
 | A finance source | Nobody: the core calls it from the sync, or when an admin connects it | Its reach: the provider | Which source to connect, on the **Integrations** settings page |
@@ -536,7 +535,7 @@ The fitness tests and `scripts/` checks guard the tier, so the promises cannot d
 | The SQL of a unit names only the `ext.ext_<name>_…` tables of that unit. This is the half of the shared role reach above that guards against errors. It reads through the string constants a table name is written with | `backend/gates/extensionsqlscope_test.go` |
 | The SQL of a unit reaches no core table. Each statement of `Tx` runs as `ext_runtime`, and the database refuses a core table with `ErrCoreTableRefused`; the core's records are reached through `Tx.Core()` | `internal/compose/unitsql`, `unitsql_integration_test.go` |
 | A write by a unit to a core record goes through the write path of the product: the live RBAC of the caller, the row-scope check on the subject, the audit row, the outbox event. It carries the name of the unit under an evidence member the core sets and no caller may supply | `extension.Tx.Core()` (`internal/compose/extcore.go`), `storekit.withExtensionAttribution` |
-| A scheduled run and a bus delivery write no core record at all: both run with no caller, and a core write is checked against the permissions of the caller. A notice from a bus delivery is the one exception: it acts as the unit's service member or as a member who connected the unit and has not left, and is refused with neither | `internal/compose/extcore.go` (`refuseUnattended`), `extnotice.go` (`refuseWithoutActor`), `extnoticeactor_integration_test.go`, `extsubscribe_test.go`, `extledger_integration_test.go` |
+| A scheduled run writes no core record at all: it has no caller, and a core write is checked against the permissions of the caller. A bus delivery runs as the unit's service member when it has one, so its core verbs are checked against that member's grants and row scope. With none it writes no core record either. A notice from a bus delivery is the one exception: it acts as the unit's service member or as a member who connected the unit and has not left, and is refused with neither | `internal/compose/extcore.go` (`refuseUnattended`), `extnotice.go` (`refuseWithoutActor`), `extnoticeactor_integration_test.go`, `extsubscribe_test.go`, `extledger_integration_test.go` |
 | The ledger row of a unit names a table in the namespace of that unit, and its event a verb in that namespace. The namespace comes from the call, so neither is a string a unit can write | `internal/compose/extledger.go`, `extledger_test.go` |
 | A write by a unit to its own tables records both its ledger row and its event, or neither: the same write shape the core holds itself to, in one call that cannot be half made | `extension.Tx.Record`, `backend/gates/writeshape_test.go`, `extledger_integration_test.go` |
 | A unit lands a record only where an operator can see that it does: `source_system` is derived from a declared ingress source, so a typing error is refused, not a second source namespace | `internal/compose/extingress.go` (`declaredIngress`), `internal/compose/extensions.go` (`preflightIngress`) |

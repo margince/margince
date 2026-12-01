@@ -12,11 +12,12 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
 import { de } from "../../../i18n/de";
 import { en } from "../../../i18n/en";
 import { meFixture } from "../../../testing/mefixture";
+import { pretendReaderZone } from "../../../testing/readerzone.testkit";
 import { CompanyContactsList } from "./contacts";
 import { contactsFixture, stubContacts } from "./contacts.fixtures";
 
@@ -24,6 +25,7 @@ import { contactsFixture, stubContacts } from "./contacts.fixtures";
 // the document and a name-based query finds two of everything.
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.location.hash = "";
 });
 
@@ -54,8 +56,8 @@ test("names each engagement state in its own words", async () => {
   // those collapses.
   expect(await screen.findByText("Needs reply")).not.toBeNull();
   expect(screen.getByText("Answered")).not.toBeNull();
-  expect(screen.getByText("No reply recorded")).not.toBeNull();
-  expect(screen.getByText("Not contacted")).not.toBeNull();
+  expect(screen.getByText(en["co.reach.silent"])).not.toBeNull();
+  expect(screen.getByText(en["co.reach.untried"])).not.toBeNull();
   expect(screen.getByText("Went quiet")).not.toBeNull();
 });
 
@@ -70,7 +72,9 @@ test("a contact who went quiet is never called never approached", async () => {
   const row = (await screen.findByText("Annabelle Malherbe")).closest("tr");
   expect(row).not.toBeNull();
   expect(within(row as HTMLElement).getByText("Went quiet")).not.toBeNull();
-  expect(within(row as HTMLElement).queryByText("Not contacted")).toBeNull();
+  expect(
+    within(row as HTMLElement).queryByText(en["co.reach.untried"]),
+  ).toBeNull();
   expect(within(row as HTMLElement).getByText(/They wrote/)).not.toBeNull();
 });
 
@@ -81,7 +85,7 @@ test("says which side the conversation is owed, not just when it moved", async (
   // A date alone reads the same whoever sent it. The direction is the fact.
   expect((await screen.findAllByText(/They wrote/)).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Your team wrote/).length).toBeGreaterThan(0);
-  expect(screen.getByText("No exchange yet")).not.toBeNull();
+  expect(screen.getByText(en["co.contacts.neverInTouch"])).not.toBeNull();
 });
 
 // Two day entries on one date share one stored noon. The server's engagement
@@ -107,6 +111,32 @@ test("a day each way on one date reads as answered", async () => {
     within(row as HTMLElement).getByText(/Your team wrote/),
   ).not.toBeNull();
   expect(within(row as HTMLElement).queryByText(/They wrote/)).toBeNull();
+});
+
+// Fourteen hours ahead of UTC, so the stored noon is already the next day for
+// this reader. A day entry still reads its own date.
+test("a day entry names its own date and no clock", async () => {
+  pretendReaderZone("Pacific/Kiritimati");
+  const [, waiting] = contactsFixture();
+  stubContacts([
+    {
+      ...waiting,
+      last_inbound_at: "2026-08-30T12:00:00Z",
+      last_inbound_precision: "day",
+      last_outbound_at: undefined,
+      last_outbound_precision: undefined,
+    },
+  ]);
+  render(<CompanyContactsList companyId="o-1" />);
+
+  const touch = await screen.findByText(
+    new RegExp(`^${en["co.contacts.theyWrote"]} · `),
+  );
+  expect(touch.textContent).toMatch(/30\/08\/2026/);
+  expect(touch.textContent).not.toMatch(/\d:\d\d/);
+  expect(
+    screen.queryByRole("img", { name: en["standing.ring.noInteractions"] }),
+  ).toBeNull();
 });
 
 // Two instants at one stored instant have no order to read, so the server's
@@ -206,3 +236,28 @@ test.each([
     expect(within(row as HTMLElement).queryByText("Ruhend")).toBeNull();
   },
 );
+
+const withheld = {
+  count: 2,
+  holders: [{ user_id: "u-dana", display_name: "Dana" }],
+};
+
+test("says how many contacts are hidden under the whole roster", async () => {
+  stubContacts(contactsFixture());
+  render(<CompanyContactsList companyId="o-1" hidden={withheld} />);
+
+  await screen.findByText("Dietmar Rietsch");
+  expect(screen.getByText("2 more you cannot see. Ask Dana.")).not.toBeNull();
+});
+
+test("drops the hidden count under a searched or narrowed list, which it does not count", async () => {
+  for (const address of ["q=Dietmar", "status=waiting"]) {
+    stubContacts(contactsFixture());
+    window.location.hash = `#/companies/o-1/contacts?${address}`;
+    render(<CompanyContactsList companyId="o-1" hidden={withheld} />);
+
+    await waitFor(() => expect(screen.queryByText(/Loading/)).toBeNull());
+    expect(screen.queryByText(/more you cannot see/)).toBeNull();
+    cleanup();
+  }
+});

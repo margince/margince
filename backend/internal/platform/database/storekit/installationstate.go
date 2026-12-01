@@ -8,8 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // InstallationStateKey names one row of installation_state: the bookkeeping of
@@ -84,4 +90,155 @@ func readInstallationState[T any](ctx context.Context, tx pgx.Tx, key Installati
 		return state, false, fmt.Errorf("storekit: decoding the %s state: %w", key, err)
 	}
 	return state, true, nil
+}
+
+// The installation's own facts. A migration copied each from the workspace
+// table before that table went, and setup writes them when it creates the
+// company. StateCompany is the id every request runs under; the database
+// package reads it by name because storekit imports database.
+const (
+	StateCompany             InstallationStateKey = InstallationStateKey(database.InstallationCompanyKey)
+	StateStoredKeyWorkspace  InstallationStateKey = "stored_key_workspace"
+	StateInstallationTrial   InstallationStateKey = "installation_trial"
+	StateArchivedPredecessor InstallationStateKey = "archived_predecessor"
+)
+
+// StoredKeyWorkspace is the id that object-store keys and sealed-secret scopes
+// were written under. Data already stored names it, so it never changes.
+type StoredKeyWorkspace struct {
+	ID ids.UUID `json:"id"`
+}
+
+// InstallationTrial is when the installation's first company was created, the
+// day its trial counts from.
+type InstallationTrial struct {
+	StartedAt time.Time `json:"started_at"`
+}
+
+// ArchivedPredecessor counts the companies an earlier install archived into
+// this one.
+type ArchivedPredecessor struct {
+	ArchivedCompanies int `json:"archived_companies"`
+}
+
+// Execer is what a fixture connection and a transaction both offer.
+type Execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// RecordInstallationTx writes the facts of a newly created company. Every row
+// keeps an earlier value. The stored-key id must not move once data is stored
+// under it, and a later company never restarts the trial.
+func RecordInstallationTx(ctx context.Context, tx Execer, company ids.UUID, createdAt time.Time) error {
+	return recordFacts(ctx, tx, company, company, createdAt)
+}
+
+// recordFacts writes the company the installation runs under, the id its stored
+// keys use and its trial start. The first two are one id on an installation
+// that never replaced its company.
+func recordFacts(ctx context.Context, tx Execer, live, stored ids.UUID, createdAt time.Time) error {
+	for key, state := range map[InstallationStateKey]any{
+		StateCompany:            StoredKeyWorkspace{ID: live},
+		StateStoredKeyWorkspace: StoredKeyWorkspace{ID: stored},
+		StateInstallationTrial:  InstallationTrial{StartedAt: createdAt},
+	} {
+		encoded, err := json.Marshal(state)
+		if err != nil {
+			return fmt.Errorf("storekit: encoding the %s state: %w", key, err)
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO installation_state (key, value) VALUES ($1, $2::jsonb)
+			ON CONFLICT (key) DO NOTHING`, string(key), string(encoded)); err != nil {
+			return fmt.Errorf("storekit: recording the %s state: %w", key, err)
+		}
+	}
+	return nil
+}
+
+// ErrNoStoredKeyWorkspace means the installation has no company yet, so nothing
+// is stored under a workspace id.
+var ErrNoStoredKeyWorkspace = errors.New("storekit: the installation has no stored-key workspace yet")
+
+// StoredKeyWorkspaceTx reads the id stored keys are scoped by. The id never
+// moves once set, so a transaction that asks twice reads the row once.
+func StoredKeyWorkspaceTx(ctx context.Context, tx pgx.Tx) (ids.UUID, error) {
+	return database.Remember(tx, "storekit:stored-key-workspace", func() (ids.UUID, error) {
+		state, found, err := InstallationStateTx[StoredKeyWorkspace](ctx, tx, StateStoredKeyWorkspace)
+		if err != nil {
+			return ids.UUID{}, err
+		}
+		if !found {
+			return ids.UUID{}, ErrNoStoredKeyWorkspace
+		}
+		return state.ID, nil
+	})
+}
+
+// StateArchivedWorkspaces lists the archived companies an earlier install held:
+// id, creation time and archive time of each, so a rollback restores the real
+// rows. Nothing reads it while the installation runs.
+const StateArchivedWorkspaces InstallationStateKey = "archived_workspaces"
+
+// keptInstallationKeys are the rows of installation_state a reset must not lose.
+// A company is cleared, the installation is not.
+var keptInstallationKeys = []InstallationStateKey{
+	StateCompany, StateStoredKeyWorkspace, StateInstallationTrial,
+	StateArchivedPredecessor, StateArchivedWorkspaces,
+}
+
+// KeptInstallationFacts holds the kept rows as stored. Each is read and
+// written back on its own, so a missing row never hides another.
+type KeptInstallationFacts struct {
+	rows map[InstallationStateKey]json.RawMessage
+}
+
+// KeptInstallationFactsTx reads the facts before a sweep clears the table.
+func KeptInstallationFactsTx(ctx context.Context, tx pgx.Tx) (KeptInstallationFacts, error) {
+	kept := KeptInstallationFacts{rows: map[InstallationStateKey]json.RawMessage{}}
+	for _, key := range keptInstallationKeys {
+		raw, found, err := InstallationStateTx[json.RawMessage](ctx, tx, key)
+		if err != nil {
+			return KeptInstallationFacts{}, err
+		}
+		if found {
+			kept.rows[key] = raw
+		}
+	}
+	return kept, nil
+}
+
+// RestoreTx writes the facts back after the sweep.
+func (k KeptInstallationFacts) RestoreTx(ctx context.Context, tx pgx.Tx) error {
+	for _, key := range keptInstallationKeys {
+		raw, found := k.rows[key]
+		if !found {
+			continue
+		}
+		if err := StoreInstallationStateTx(ctx, tx, key, raw); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ReadStoredKeyWorkspace reads the id stored keys are scoped by, for a caller that
+// holds a pool and no transaction.
+func ReadStoredKeyWorkspace(ctx context.Context, pool *pgxpool.Pool) (ids.UUID, error) {
+	var company ids.UUID
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		var err error
+		company, err = StoredKeyWorkspaceTx(ctx, tx)
+		return err
+	})
+	return company, err
+}
+
+// StoredKeyWorkspaceOn reads the id stored keys are scoped by through a store's
+// pool. It joins the caller's open snapshot. It asks no handle to resolve a
+// workspace first, because the row it reads is what names the company.
+func StoredKeyWorkspaceOn(ctx context.Context, db *database.DB) (ids.UUID, error) {
+	if db.Pool() == nil {
+		return ids.UUID{}, database.ErrNoWorkspace
+	}
+	return ReadStoredKeyWorkspace(ctx, db.Pool())
 }

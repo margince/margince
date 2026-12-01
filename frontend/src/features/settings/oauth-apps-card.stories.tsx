@@ -145,8 +145,8 @@ export const BothReadyDark: Story = {
 export const StoredAppMenu: Story = {
   ...BothReady,
   play: async ({ canvasElement }) => {
-    const user = userEvent.setup();
-    await user.click(
+    // state: the menu opens only on a press, and the card takes no prop that opens it
+    await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for the Google app",
       }),

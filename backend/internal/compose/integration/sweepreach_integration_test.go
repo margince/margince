@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/sweepreach"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 	"github.com/margince/margince/backend/pkg/extension/reach"
 )
@@ -209,8 +208,8 @@ func TestADeclaredRelinkRollsBackWithItsTransaction(t *testing.T) {
 	e.WsExec(t, `INSERT INTO ext.ext_reachtest_note (company_id, body) VALUES ($1, 'a')`, src)
 
 	abort := errors.New("abort the merge")
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	ctx := context.Background()
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		if _, err := sweepreach.Relink(ctx, tx, reach.Company, src.UUID, tgt.UUID); err != nil {
 			return err
 		}
@@ -268,7 +267,7 @@ func TestAuditEachWritesOneRowPerIDAcrossChunks(t *testing.T) {
 	for i := range moved {
 		moved[i] = ids.NewV7()
 	}
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return storekit.AuditEach(e.Admin(), tx, "update", "ext_reachtest_note", moved,
 			map[string]any{"company_id": "from"}, map[string]any{"company_id": "to"})
 	})

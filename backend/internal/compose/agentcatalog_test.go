@@ -13,6 +13,7 @@ package compose
 import (
 	"flag"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -167,7 +168,7 @@ func TestNoScheduledAgentAttachesADecideVerb(t *testing.T) {
 // arguments may outgrow the ordinary body bound (a whole file) is never attached.
 func TestNoAgentLoopAttachesAToolThatCarriesAFile(t *testing.T) {
 	carriesFile := map[string]bool{}
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if spec.MaxArgsBytes > httperr.MaxBodyBytes {
 			carriesFile[spec.Name] = true
 		}
@@ -252,5 +253,33 @@ func TestTheInaccessibleToolsAreListed(t *testing.T) {
 	}
 	if committed, err := os.ReadFile("testdata/inaccessible-tools.txt"); err != nil || string(committed) != listed.String() {
 		t.Errorf("testdata/inaccessible-tools.txt is stale (%v), want:\n%s(go test ./internal/compose/ -run TestTheInaccessibleToolsAreListed -update-inaccessible-tools)", err, listed.String())
+	}
+}
+
+// An agent is told of no tool it is not offered. A run reads its goal and the
+// listing of its offered tools. A name in either that no offered tool answers to
+// sends the run to a step the allowlist refuses.
+func TestAnAgentIsToldOfNoToolItIsNotOffered(t *testing.T) {
+	agents, err := scheduledAgents()
+	if err != nil {
+		t.Fatalf("scheduledAgents: %v", err)
+	}
+	registry := agentLoopRegistry()
+	if len(agents) < 2 || len(registry) < 30 {
+		t.Fatalf("read %d agents and %d tools: the census is too small to hold the rule", len(agents), len(registry))
+	}
+	for _, agent := range agents {
+		offered := slices.DeleteFunc(slices.Clone(registry), func(spec mcp.ToolSpec) bool {
+			return !slices.Contains(agent.Tools, spec.Name)
+		})
+		text := agent.Goal + "\n" + runner.ToolListing(runner.AsOffered(offered))
+		for _, spec := range registry {
+			if slices.Contains(agent.Tools, spec.Name) {
+				continue
+			}
+			if regexp.MustCompile(`\b` + regexp.QuoteMeta(spec.Name) + `\b`).MatchString(text) {
+				t.Errorf("agent %s is told of %s, which it is not offered, by a sentence the listing kept", agent.Name, spec.Name)
+			}
+		}
 	}
 }

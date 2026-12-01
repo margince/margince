@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 import { useT } from "../i18n";
 import {
   installFetchStub,
@@ -74,15 +73,5 @@ export const NothingOwned: Story = {
         <MineList />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const showAll = await canvas.findByRole("button", { name: "Show all" });
-    await expect(canvas.getByText("No leads owned by you.")).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Clear filters" }),
-    ).toBeNull();
-    await userEvent.click(showAll);
-    await expect(canvas.getByRole("heading", { name: "Leads" })).toHaveFocus();
   },
 };

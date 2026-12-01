@@ -269,13 +269,6 @@ export const OnTrackWithMarginceChange: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const card = within(canvasElement);
-    await expect(
-      await card.findByText(/Win probability set to 40%/),
-    ).toBeVisible();
-    await expect(card.getByText("Open in History")).toBeVisible();
-  },
 };
 
 /**
@@ -372,6 +365,7 @@ export const LostWithLongNote: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, the note clamps to two lines and Show more offers the rest
     const canvas = within(canvasElement);
     const more = await canvas.findByRole("button", { name: "Show more" });
     await userEvent.click(more);

@@ -432,9 +432,9 @@
   /* Two lines on purpose: the ways in above, the answer and the menu below,
      so a verb never wraps alone onto a line of its own. */
   .brief-triage-lead
-  .worklist-row-acts:has(
-    > :not(.btn-primary, .btn-ai, .overflow-menu)
-  )::before {
+    .worklist-row-acts:has(
+      > :not(.btn-primary, .btn-ai, .overflow-menu)
+    )::before {
     content: "";
     order: 1;
     flex-basis: 100%;

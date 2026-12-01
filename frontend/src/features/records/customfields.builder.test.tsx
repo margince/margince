@@ -95,21 +95,23 @@ describe("FieldBuilder", () => {
     expect(screen.queryByText("Label is required.")).toBeNull();
   });
 
-  it("leaves a conflict that is not the label's at the foot", async () => {
+  it("leaves a busy table's answer at the foot, not on the label", async () => {
+    const busy =
+      "the target table is busy with concurrent activity; send the same schema change again";
     const { user, onSubmit } = builder({
       error: new ProblemError({
-        status: 409,
-        code: "conflict",
-        detail: "The table is busy. Try again.",
+        status: 503,
+        code: "write_contention",
+        detail: busy,
       }),
     });
     onSubmit.mockImplementation((_draft, refused: (error: unknown) => void) =>
-      refused(new ProblemError({ status: 409, code: "conflict" })),
+      refused(new ProblemError({ status: 503, code: "write_contention" })),
     );
     const label = screen.getByRole("textbox", { name: en["cf.label"] });
     await user.type(label, "Budget");
     await user.click(screen.getByRole("button", { name: "Add field" }));
-    expect(screen.getByText("The table is busy. Try again.")).toBeVisible();
+    expect(screen.getByText(busy)).toBeVisible();
     expect(screen.queryByText(en["cf.labelTaken"])).toBeNull();
     expect(label).not.toHaveAttribute("aria-invalid");
   });
@@ -151,7 +153,7 @@ describe("FieldBuilder", () => {
     // start with one row; removing it is blocked
     await user.click(removes[removes.length - 1]);
     expect(screen.getByRole("status")).toHaveTextContent(
-      "A picklist needs at least one option",
+      en["cf.lastOptionBlocked"],
     );
     // And marked as a refusal: the completion dot beside it said the opposite
     // of what the sentence says, so the message wears the danger one.

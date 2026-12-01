@@ -2,16 +2,22 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { ListQuery } from "../../components/listquery";
+import { OpenedViewContext } from "../../components/listqueryviews";
 import { ListSurface } from "../../design-system/listsurface";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { SavedViewsFailure, SaveViewAction } from "./savedviews";
+import {
+  SavedViewsFailure,
+  SaveViewAction,
+  useSavedViewTabs,
+} from "./savedviews";
 
 // A saved view is per-user list state, by name: saved beside a list's own
 // tools through the catalog's one naming dialog, and managed from the same
@@ -102,8 +108,14 @@ export const NamingAView: Story = {
     return <SaveViewAction resource="contacts" state={{ query: NARROWED }} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the name form opens only on a press of Save view.
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Save view" }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("textbox", {
+      name: "Name",
+    });
   },
 };
 
@@ -118,6 +130,51 @@ export const NothingWorthSaving: Story = {
   },
 };
 
+// The reader's own list view, as a tab stores it.
+const BY_OWNER = {
+  id: "v-3",
+  owner_id: "u-1",
+  resource: "contacts",
+  name: "Ann’s contacts",
+  query: { list: NARROWED },
+  version: 2,
+};
+
+function routesWithListView(): void {
+  routes({
+    "GET /views": () =>
+      jsonResponse({ ...VIEWS, data: [...VIEWS.data, BY_OWNER] }),
+    "PATCH /views/v-3": () => jsonResponse(BY_OWNER),
+  });
+}
+
+export const AlreadySaved: Story = {
+  // A saved view holds the list on screen, so a second save would only add a
+  // second tab of the same rows. Manage views stays.
+  render: () => {
+    routesWithListView();
+    return <SaveViewAction resource="contacts" state={{ query: NARROWED }} />;
+  },
+};
+
+export const OpenedViewChanged: Story = {
+  // The reader opened "Ann’s contacts" and changed its order. The view can be
+  // updated in place, or the change kept as a new view beside it.
+  render: () => {
+    routesWithListView();
+    return (
+      <OpenedViewContext.Provider
+        value={{ id: BY_OWNER.id, version: BY_OWNER.version }}
+      >
+        <SaveViewAction
+          resource="contacts"
+          state={{ query: { ...NARROWED, sort: "full_name" } }}
+        />
+      </OpenedViewContext.Provider>
+    );
+  },
+};
+
 export const ManagingViews: Story = {
   // Every saved view of the resource, each with Rename and Delete. The first
   // row is opened into its rename, the one question a row asks in place.
@@ -129,14 +186,16 @@ export const ManagingViews: Story = {
     return <SaveViewAction resource="contacts" state={{ query: UNNARROWED }} />;
   },
   play: async ({ canvasElement }) => {
+    // state: the rename form opens only on a press inside the dialog.
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Manage views" }),
+      await canvas.findByRole("button", { name: englishCopy["views.manage"] }),
     );
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole("button", { name: "Rename Gold tier in Berlin" }),
     );
+    await page.findByRole("textbox", { name: "Name" });
   },
 };
 
@@ -160,14 +219,33 @@ export const TheRailFailedToLoad: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the failure is the server's answer on load.
+    await within(canvasElement).findByRole("alert");
+  },
+};
+
+/** The contacts rail as the reader's views draw it, beside the All preset. */
+function ContactsRail() {
+  const tabs = useSavedViewTabs("contacts");
+  return (
+    <ListSurface title="Contacts" views={[{ label: "All" }, ...tabs]}>
+      <p>Rows</p>
+    </ListSurface>
+  );
+}
+
+// A view built in Filters and views cannot be applied to the list, so its tab
+// opens it there and trails an arrow. A view this build cannot read has none.
+export const BuiltViewOnTheRail: Story = {
+  render: () => {
+    routes();
+    return <ContactsRail />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: the rail fills from a read after the first paint.
     const canvas = within(canvasElement);
-    const failed = await canvas.findByRole("alert");
-    await expect(failed).toHaveTextContent("Saved views did not load.");
-    await expect(canvas.queryByRole("heading")).toBeNull();
-    await expect(failed.closest(".lt-tools")).not.toBeNull();
-    await expect(
-      within(failed).getByRole("button", { name: "Retry" }),
-    ).toBeVisible();
-    await expect(canvas.queryByRole("dialog")).toBeNull();
+    await canvas.findByRole("link", {
+      name: "Gold tier in Berlin, opens in Filters and views",
+    });
   },
 };

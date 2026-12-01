@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -37,12 +36,4 @@ function card() {
 }
 
 // The frame names the zone as Intl's long name plus offset, never the IANA id.
-export const FinishedRun: Story = {
-  render: card,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const frame = await canvas.findByText(/As of/);
-    await expect(frame.textContent).toMatch(/UTC/);
-    await expect(frame.textContent).not.toContain("Europe/Berlin");
-  },
-};
+export const FinishedRun: Story = { render: card };

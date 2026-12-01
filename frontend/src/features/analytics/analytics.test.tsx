@@ -2,7 +2,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatAnalyticsMoney } from "../../format/format";
 import { en } from "../../i18n/en";
 import { SECTIONS, sectionFromAddress } from "../../lib/analytics.address";
 import { AnalyticsScreen } from "./analytics";
@@ -18,6 +17,7 @@ import {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.location.hash = "";
 });
 
 it("draws the tabs in the row's own order, whatever order the sections are listed in", () => {
@@ -66,18 +66,17 @@ describe("the delivery section", () => {
         quietRows: [],
       }),
     );
-    render(<AnalyticsScreen />);
+    // In German, so an empty answer is read in the words the app ships.
+    render(<AnalyticsScreen />, "de");
     await userEvent
       .setup()
-      .click(await screen.findByRole("button", { name: "Delivery" }));
+      .click(await screen.findByRole("button", { name: "Umsetzung" }));
 
-    expect(
-      await screen.findByText(formatAnalyticsMoney(400000, "EUR", "en")),
-    ).toBeTruthy();
+    expect(await screen.findByText(/^4\.000\s€$/)).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Rollout Nord" });
     expect(link.getAttribute("href")).toBe("/#/projects/p1");
     expect(
-      screen.getByText("No project in delivery has gone quiet."),
+      screen.getByText("Kein Projekt in Umsetzung ist verstummt."),
     ).toBeTruthy();
     const phase = bodies.find((sent) => sent.key === "projects-by-phase");
     expect(phase?.body.group_by).toEqual([]);
@@ -108,11 +107,7 @@ describe("the delivery section", () => {
     expect(link.getAttribute("href")).toBe("/#/projects/p9");
     expect(screen.queryByText("2026-08-20T09:00:00Z")).toBeNull();
     expect(
-      (
-        await screen.findAllByText(
-          "No projects yet. Create one under Projects with New project. A won deal moves its project to Delivering.",
-        )
-      ).length,
+      (await screen.findAllByText(en["analytics.noProjectsYet"])).length,
     ).toBe(2);
   });
 });
@@ -143,29 +138,56 @@ describe("the data coverage section", () => {
     await userEvent
       .setup()
       .click(await screen.findByRole("button", { name: "Setup" }));
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "Data coverage" }));
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: en["analytics.sectionCoverage"],
+      }),
+    );
     expect(await screen.findByText("Checked")).toBeTruthy();
     expect(screen.getByText("mailbox")).toBeTruthy();
-    expect(screen.getByText("Not connected")).toBeTruthy();
+    expect(screen.getByText(en["analytics.covNotConnected"])).toBeTruthy();
     expect(screen.getByText("—")).toBeTruthy();
   });
 
   it("points to the input check when source coverage has no result", async () => {
-    vi.stubGlobal("fetch", reportsStub({ coverage: { status: 404 } }));
+    vi.stubGlobal("fetch", reportsStub({ coverage: { status: 204 } }));
     render(<AnalyticsScreen />);
     await userEvent
       .setup()
       .click(await screen.findByRole("button", { name: "Setup" }));
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: "Data coverage" }));
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: en["analytics.sectionCoverage"],
+      }),
+    );
     expect(
-      await screen.findByText(
-        "Start the input check in Forecast to see source coverage.",
-      ),
+      await screen.findByText(en["analytics.coverageNeverRun"]),
     ).toBeTruthy();
+  });
+
+  it("offers the section from the ops grant and asks for coverage only once it opens", async () => {
+    const fetch = reportsStub({ coverage: { status: 404 } });
+    vi.stubGlobal("fetch", fetch);
+    const askedCoverage = () =>
+      fetch.mock.calls.some(([input]) =>
+        String(input instanceof Request ? input.url : input).includes(
+          "/analytics/coverage",
+        ),
+      );
+    window.location.hash = "#/analytics/pipeline";
+    render(<AnalyticsScreen />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Setup" }));
+    expect(
+      await screen.findByRole("button", {
+        name: en["analytics.sectionCoverage"],
+      }),
+    ).toBeTruthy();
+    expect(askedCoverage()).toBe(false);
+    await user.click(
+      screen.getByRole("button", { name: en["analytics.sectionCoverage"] }),
+    );
+    await waitFor(() => expect(askedCoverage()).toBe(true));
   });
 
   it("does not request coverage without the ops grant", async () => {
@@ -175,7 +197,7 @@ describe("the data coverage section", () => {
     await screen.findByRole("button", { name: "Pipeline" });
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { name: "Data coverage" }),
+        screen.queryByRole("button", { name: en["analytics.sectionCoverage"] }),
       ).toBeNull(),
     );
     expect(

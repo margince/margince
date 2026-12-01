@@ -35,6 +35,10 @@ export const SETTINGS_SECTIONS = {
     "settings.displayName",
     "settings.greetingName",
     "settings.signature",
+    "account.chatGroup",
+    "account.chatWhatsapp",
+    "account.chatTelegram",
+    "account.chatZalo",
     "password.title",
     "auth.signOut",
     "mfa.title",
@@ -95,6 +99,7 @@ export const SETTINGS_SECTIONS = {
     "notifications.browser.label",
     "delivery.panelTitle",
     "notifications.class.approval_pending.label",
+    "notifications.class.website_lead.label",
     "notifications.class.project_health.label",
     "notifications.class.coach.label",
     "notifications.class.lead_sla.label",
@@ -124,6 +129,11 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
+    messenger: [
+      "messenger.verb",
+      "messenger.signInTitle",
+      "messenger.setupDetails",
+    ],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
@@ -172,7 +182,14 @@ export const SETTINGS_SECTIONS = {
       "signInMethods.requireMfa",
     ],
     apps: ["settings.part.authentication.apps", "oauthApps.title"],
-    grants: ["settings.part.authentication.grants", "groupRoles.title"],
+    grants: [
+      "settings.part.authentication.grants",
+      "groupRoles.title",
+      "googleDirectory.title",
+      "googleDirectory.admin",
+      "serviceAccountKey.label",
+      "serviceAccountKey.fileLabel",
+    ],
   },
   members: [],
   teams: [],
@@ -261,11 +278,22 @@ export const SETTINGS_SECTIONS = {
     accounting: [
       "settings.part.integrations.accounting",
       "financeSource.title",
+      "payments.ageTitle",
+      "payments.ageLabel",
     ],
     webhooks: ["settings.part.integrations.webhooks", "webhooks.title"],
     telegram: [
       "settings.part.integrations.telegram",
+      "messenger.serviceTitle",
+      "messenger.serviceChoice",
+      "messenger.customerGroup",
+      "messenger.apps",
+      "messenger.setupDetails",
+      "channelProfile.distribution",
+      "channelInstall.title",
       "connectors.telegramTitle",
+      "connectors.business.whatsapp",
+      "connectors.business.zalo",
       "connectors.bot.dispactTitle",
     ],
     "shared-mailboxes": [
@@ -312,6 +340,7 @@ export const SETTINGS_SECTIONS = {
       "aiPriceSync.autoSync.label",
       "aiPriceSync.lastSyncedLabel",
     ],
+    rules: ["settings.part.models.rules", "teamRules.title", "teamRules.label"],
   },
   mcp: [
     "agentClients.methods.title",
@@ -387,6 +416,8 @@ export const SETTINGS_SECTIONS = {
       "operations.retention.label",
       "operations.geocode.label",
       "operations.technical.label",
+      "operations.captureCounterparty.label",
+      "operations.captureConfidentiality.label",
       "operations.gmailWatchScan.label",
       "operations.gmailWatchRenew.label",
       "operations.graphWatchScan.label",
@@ -405,11 +436,23 @@ export const SETTINGS_SECTIONS = {
   readonly MessageKey[] | Readonly<Record<string, readonly MessageKey[]>>
 >;
 
-/**
- * The section keys one page draws, flat. On a tabbed page, only the tabs
- * `opensTab` lets through, so search never offers a part the reader cannot
- * open.
- */
+// Search includes table columns only when their rows set that value.
+export const SETTINGS_COLUMNS: Partial<
+  Record<SettingsPageId, Readonly<Record<string, readonly MessageKey[]>>>
+> = {
+  deals: { pipelines: ["stage.winProb", "stage.criteria.title"] },
+};
+
+// Every key search offers for one tab: its sections, then its column settings.
+const tabKeys = (
+  page: SettingsPageId,
+  [tab, sections]: readonly [string, readonly MessageKey[]],
+): readonly MessageKey[] => [
+  ...sections,
+  ...(SETTINGS_COLUMNS[page]?.[tab] ?? []),
+];
+
+// Search excludes sections in tabs the reader cannot open.
 export function settingsSectionKeys(
   page: SettingsPageId,
   opensTab: (tab: string) => boolean = () => true,
@@ -420,7 +463,7 @@ export function settingsSectionKeys(
   if (Array.isArray(sections)) return sections;
   return Object.entries(sections)
     .filter(([tab]) => opensTab(tab))
-    .flatMap(([, keys]) => keys);
+    .flatMap((entry) => tabKeys(page, entry));
 }
 
 /** The tab or sub-address of `page` that draws the section `key`, if any. */
@@ -434,32 +477,7 @@ export function settingsSectionTab(
   const parts = Array.isArray(sections)
     ? (SUBPAGE_SECTIONS[page] ?? {})
     : sections;
-  return Object.entries(parts).find(([, keys]) => keys.includes(key))?.[0];
+  return Object.entries(parts).find((entry) =>
+    tabKeys(page, entry).includes(key),
+  )?.[0];
 }
-
-// The company-context card's names, drawn where `companyContextShown` says.
-export const COMPANY_CONTEXT_SECTIONS: readonly MessageKey[] = [
-  "settings.brandTitle",
-  "settings.companyContextTitle",
-  "settings.companySourceTitle",
-  "ob.field.display_name",
-  "ob.field.offer_summary",
-  "ob.field.icp",
-  "settings.companyPositioning",
-  "ob.field.value_proposition",
-  "ob.field.usp",
-  "ob.field.customer_pains",
-  "ob.field.desired_outcomes",
-  "ob.field.buying_center",
-  "ob.field.buying_intents",
-  "ob.field.common_objections",
-  "ob.field.sales_motion",
-  "settings.companyIdentity",
-  "ob.field.legal_name",
-  "ob.field.registered_address",
-  "ob.field.register_vat",
-  "ob.field.industry",
-  "ob.field.history",
-  "settings.companyWebsite",
-  "settings.companyRefreshRow",
-];

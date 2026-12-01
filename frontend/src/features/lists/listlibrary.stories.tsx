@@ -3,6 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { Panel } from "../../design-system/panel";
+import { en as englishCopy } from "../../i18n/en";
 import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
@@ -33,7 +35,6 @@ type Story = StoryObj;
 const BERLIN: SavedView = {
   id: "v1",
   owner_id: READER_ID,
-  shared_scope: "private",
   resource: "contacts",
   name: "Berlin contacts",
   query: { filter: { and: [{ field: "city", op: "eq", value: "Berlin" }] } },
@@ -80,8 +81,37 @@ const shared = libraryItems(
 );
 
 /** The caption a row carries: a list's purpose, a view's filter as words. */
-const captionOf = (item: LibraryItem) =>
-  item.kind === "list" ? (item.list.purpose ?? "") : "City is Berlin";
+const captionOf = (item: LibraryItem) => {
+  switch (item.kind) {
+    case "list":
+      return item.list.purpose ?? "";
+    case "listView":
+      return englishCopy[`filters.library.savedOn.${item.type}`];
+    case "view":
+      return "City is Berlin";
+  }
+};
+
+/** Views saved on the Contacts and Projects lists, beside one built here. */
+const savedOnLists = libraryItems(
+  [
+    BERLIN,
+    {
+      ...BERLIN,
+      id: "v-name",
+      name: "By name",
+      query: { list: { sort: "full_name" } },
+    },
+    {
+      ...BERLIN,
+      id: "v-stalled",
+      resource: "projects",
+      name: "Stalled builds",
+      query: { list: { filters: { status: "on_hold" } } },
+    },
+  ],
+  [],
+);
 
 function table(
   items: readonly LibraryItem[],
@@ -94,19 +124,32 @@ function table(
   });
   return (
     <StoryProviders>
-      <LibraryTable
-        label="Library"
-        items={items}
-        group={group}
-        captionOf={captionOf}
-        folded={folded}
-      />
+      <Panel title="Library">
+        <LibraryTable
+          label="Library"
+          items={items}
+          group={group}
+          captionOf={captionOf}
+          folded={folded}
+        />
+      </Panel>
     </StoryProviders>
   );
 }
 
 export const MineRowsWithWho: Story = {
   render: () => table(mine, "mine"),
+};
+
+// A view saved on a list says which list, and opens there; its ⋯ still
+// renames and deletes it.
+export const ViewsSavedOnLists: Story = {
+  render: () => table(savedOnLists, "mine"),
+};
+
+export const ViewsSavedOnListsDark: Story = {
+  globals: { theme: "dark" },
+  render: () => table(savedOnLists, "mine"),
 };
 
 export const SharedRowsWithWho: Story = {
@@ -179,9 +222,10 @@ export const StartingAShortlist: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of New Shortlist.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "New Shortlist",
+        name: englishCopy["lists.newShortlist"],
       }),
     );
     await within(document.body).findByRole("dialog");

@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Search } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Field } from "./atoms";
+import { IconAction } from "./iconaction";
 import { MultiSelect, Select, type SelectOption } from "./select";
 import { SelectPopup } from "./selectpopup";
 import { TAG_TONES } from "./tagpill";
@@ -218,17 +220,12 @@ export const FilteredLongList: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the list narrows only to words typed into its filter box
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("combobox", { name: "Time zone" }));
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.keyboard("buda");
-    await expect(page.getAllByRole("option")).toHaveLength(1);
-    // The list fades in over --dur-state; a check in its first frame reads 0.
-    await waitFor(() =>
-      expect(
-        page.getByRole("option", { name: "Europe/Budapest" }),
-      ).toBeVisible(),
-    );
+    await waitFor(() => expect(page.getAllByRole("option")).toHaveLength(1));
   },
 };
 
@@ -387,6 +384,84 @@ export const AsAButtonDark: Story = {
       />
     </div>
   ),
+};
+
+const CUTS: readonly SelectOption[] = [
+  { value: "all", label: "All activity" },
+  { value: "email", label: "Emails" },
+  { value: "meeting", label: "Meetings" },
+  { value: "changes", label: "Field changes" },
+];
+
+function CardHeadFilter() {
+  const [cut, setCut] = useState("all");
+  return (
+    <div
+      style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}
+    >
+      <IconAction label="Search history" icon={<Search aria-hidden />} />
+      <div style={{ inlineSize: "9rem" }}>
+        <Select
+          appearance="compact"
+          aria-label="History"
+          options={CUTS}
+          value={cut}
+          onChange={setCut}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The compact face: the field's box on the button height, for a view filter in
+ * a card head. It stands as tall as the `IconAction` beside it, and it is not
+ * the filled button a record's one value wears.
+ */
+export const Compact: Story = {
+  render: () => <CardHeadFilter />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the filter stands as tall as the icon button beside it
+    const canvas = within(canvasElement);
+    const filter = canvas.getByRole("combobox", { name: "History" });
+    const search = canvas.getByRole("button", { name: "Search history" });
+    await expect(filter.getBoundingClientRect().height).toBe(
+      search.getBoundingClientRect().height,
+    );
+  },
+};
+
+/** The compact face in the dark theme. */
+export const CompactDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <CardHeadFilter />,
+};
+
+// The page size on a phone. The face says the number, and the list and the
+// box's name say what it counts.
+const PAGE_SIZE_OPTIONS: readonly SelectOption[] = [25, 50, 100].map(
+  (size) => ({
+    value: String(size),
+    label: `${size} per page`,
+    faceLabel: String(size),
+  }),
+);
+
+function PageSizeSelect() {
+  const [value, setValue] = useState("25");
+  return (
+    <Select
+      aria-label="Rows per page"
+      value={value}
+      onChange={setValue}
+      options={PAGE_SIZE_OPTIONS}
+    />
+  );
+}
+
+/** A face shorter than the label: `faceLabel` on each option. */
+export const ShortFace: Story = {
+  render: PageSizeSelect,
 };
 
 /**

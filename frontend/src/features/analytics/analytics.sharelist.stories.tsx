@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -86,10 +87,15 @@ function routes(list: () => Response): RouteMap {
 }
 
 async function openDrawer(canvasElement: HTMLElement) {
+  // state: the drawer is portalled and exists only once the trigger is pressed
   await userEvent.click(
-    await within(canvasElement).findByRole("button", { name: "Shared links" }),
+    await within(canvasElement).findByRole("button", {
+      name: englishCopy["analytics.share.listOpen"],
+    }),
   );
-  await screen.findByRole("dialog", { name: "Your shared links" });
+  await screen.findByRole("dialog", {
+    name: englishCopy["analytics.share.listTitle"],
+  });
 }
 
 const meta: Meta<typeof SharedLinksButton> = {
@@ -111,6 +117,7 @@ export const OpenLinks: Story = {
   beforeEach: () =>
     installFetchStub(routes(() => jsonResponse({ data: THREE }))),
   play: async ({ canvasElement }) => {
+    // state: the links arrive after the drawer opens
     await openDrawer(canvasElement);
     await screen.findByText("Team North");
   },
@@ -119,6 +126,7 @@ export const OpenLinks: Story = {
 export const NoOpenLinks: Story = {
   beforeEach: () => installFetchStub(routes(() => jsonResponse({ data: [] }))),
   play: async ({ canvasElement }) => {
+    // state: the empty answer arrives after the drawer opens
     await openDrawer(canvasElement);
     await screen.findByText(/You have no open links/);
   },
@@ -143,6 +151,7 @@ export const ListRefused: Story = {
       ),
     ),
   play: async ({ canvasElement }) => {
+    // state: the refused read answers after the drawer opens
     await openDrawer(canvasElement);
     await screen.findByRole("alert");
   },
@@ -154,6 +163,7 @@ export const CloseLinkConfirm: Story = {
   beforeEach: () =>
     installFetchStub(routes(() => jsonResponse({ data: THREE }))),
   play: async ({ canvasElement }) => {
+    // state: the confirmation opens on a press of Close link
     await openDrawer(canvasElement);
     await userEvent.click(
       await screen.findByRole("button", {
@@ -161,7 +171,9 @@ export const CloseLinkConfirm: Story = {
         description: /Team North$/,
       }),
     );
-    await screen.findByRole("dialog", { name: "Close this link?" });
+    await screen.findByRole("dialog", {
+      name: englishCopy["analytics.share.closeTitle"],
+    });
   },
 };
 
@@ -175,6 +187,7 @@ export const ManyLinksPhone: Story = {
   beforeEach: () =>
     installFetchStub(routes(() => jsonResponse({ data: MANY }))),
   play: async ({ canvasElement }) => {
+    // state: the rows arrive after the drawer opens
     await openDrawer(canvasElement);
     await screen.findAllByText(/Enterprise accounts/);
   },

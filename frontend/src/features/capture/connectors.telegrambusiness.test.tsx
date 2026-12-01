@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { TelegramBusinessPanel } from "./connectors.telegrambusiness";
 
@@ -72,6 +73,7 @@ const admin = meFixture({
 });
 
 type StubOpts = {
+  retryCount?: number;
   bots?: ChannelConnection[];
   accounts?: BusinessConnection[];
   me?: components["schemas"]["MeResponse"];
@@ -97,13 +99,19 @@ function stubApi(opts: StubOpts) {
       if (pathname.endsWith("/teams")) {
         return jsonResponse({ data: [team, otherTeam], page: {} });
       }
-      if (request.method !== "GET" && request.method !== "DELETE") {
+      if (
+        request.method !== "GET" &&
+        request.method !== "DELETE" &&
+        request.body
+      ) {
         bodies[key] = await request.clone().json();
       }
       calls.push(key);
       if (key === "GET /telegram-business") {
         return jsonResponse({ data: opts.accounts ?? [] });
       }
+      if (key.endsWith("/retry"))
+        return jsonResponse({ retried: opts.retryCount ?? 0 });
       if (key.endsWith("/approve")) {
         if (opts.approveStatus === 409) {
           return jsonResponse(
@@ -190,7 +198,9 @@ describe("the Telegram Business panel", () => {
     expect(
       await screen.findByText(/Enters @acme_sales_bot and chooses/),
     ).toBeVisible();
-    expect(await screen.findByText("No business account linked")).toBeVisible();
+    expect(
+      await screen.findByText(englishCopy["connectors.tgbiz.emptyTitle"]),
+    ).toBeVisible();
   });
 
   it("shows one row per status with its own badge and verbs", async () => {
@@ -200,38 +210,48 @@ describe("the Telegram Business panel", () => {
     expect(rows).toHaveLength(3);
 
     expect(within(rows[0]).getByText("Mira Keller")).toBeVisible();
-    expect(within(rows[0]).getByText("Waiting for approval")).toBeVisible();
+    expect(
+      within(rows[0]).getByText(englishCopy["connectors.tgbiz.statusPending"]),
+    ).toBeVisible();
     expect(
       within(rows[0]).getByRole("button", {
-        name: "Approve as company account",
+        name: englishCopy["connectors.tgbiz.approve"],
       }),
     ).toBeVisible();
 
-    expect(within(rows[1]).getByText("Connected")).toBeVisible();
+    expect(
+      within(rows[1]).getByText(englishCopy["connectors.business.awaiting"]),
+    ).toBeVisible();
     expect(
       within(rows[1]).queryByRole("button", {
-        name: "Approve as company account",
+        name: englishCopy["connectors.tgbiz.approve"],
       }),
     ).toBeNull();
     expect(
-      within(rows[1]).getByRole("button", { name: "Change who reads" }),
+      within(rows[1]).getByRole("button", {
+        name: englishCopy["connectors.tgbiz.changeReaders"],
+      }),
     ).toBeVisible();
     expect(
       within(rows[1]).getByRole("button", { name: "Actions for Jonas Weiss" }),
     ).toBeVisible();
 
-    expect(within(rows[2]).getByText("Switched off in Telegram")).toBeVisible();
+    expect(
+      within(rows[2]).getByText(englishCopy["connectors.tgbiz.statusOff"]),
+    ).toBeVisible();
     expect(within(rows[2]).getByText(/switched this link off/)).toBeVisible();
     expect(
       within(rows[2]).queryByRole("button", {
-        name: "Approve as company account",
+        name: englishCopy["connectors.tgbiz.approve"],
       }),
     ).toBeNull();
   });
 
   async function openApprove(user: ReturnType<typeof userEvent.setup>) {
     await user.click(
-      await screen.findByRole("button", { name: "Approve as company account" }),
+      await screen.findByRole("button", {
+        name: englishCopy["connectors.tgbiz.approve"],
+      }),
     );
     return screen.findByRole("dialog");
   }
@@ -243,7 +263,7 @@ describe("the Telegram Business panel", () => {
     const dialog = await openApprove(user);
     expect(within(dialog).getByText(/only the team you choose/)).toBeVisible();
     const confirm = within(dialog).getByRole("button", {
-      name: "Approve as company account",
+      name: englishCopy["connectors.tgbiz.approve"],
     });
     await user.click(confirm);
     await waitFor(() =>
@@ -274,7 +294,7 @@ describe("the Telegram Business panel", () => {
     await user.click(await screen.findByRole("option", { name: "Sales desk" }));
     await user.click(
       within(dialog).getByRole("button", {
-        name: "Approve as company account",
+        name: englishCopy["connectors.tgbiz.approve"],
       }),
     );
     return dialog;
@@ -307,7 +327,7 @@ describe("the Telegram Business panel", () => {
     const dialog = await approveWithTeam(user);
     expect(
       await within(dialog).findByText(
-        "Choose the team that reads this account’s messages.",
+        englishCopy["connectors.tgbiz.readerTeamRequired"],
       ),
     ).toBeVisible();
   });
@@ -336,18 +356,24 @@ describe("the Telegram Business panel", () => {
     ).toBeVisible();
     expect(within(rows[2]).getByText(/each chat is held/)).toBeVisible();
     expect(
-      within(rows[2]).queryByRole("button", { name: "Change who reads" }),
+      within(rows[2]).queryByRole("button", {
+        name: englishCopy["connectors.tgbiz.changeReaders"],
+      }),
     ).toBeNull();
   });
 
   async function openVisibility(user: ReturnType<typeof userEvent.setup>) {
     await user.click(
-      await screen.findByRole("button", { name: "Change who reads" }),
+      await screen.findByRole("button", {
+        name: englishCopy["connectors.tgbiz.changeReaders"],
+      }),
     );
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: /Shared/ }));
     await user.click(
-      within(dialog).getByRole("button", { name: "Change visibility" }),
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.tgbiz.visibilityConfirm"],
+      }),
     );
     return dialog;
   }
@@ -440,3 +466,24 @@ describe("the Telegram Business panel", () => {
     expect(calls).not.toContain("GET /telegram-business");
   });
 });
+
+it.each([
+  { count: 1, message: /^Queued 1 retained event for another attempt\./ },
+  { count: 2, message: /^Queued 2 retained events for another attempt\./ },
+])(
+  "uses the right word for $count queued Telegram events",
+  async ({ count, message }) => {
+    stubApi({ accounts: [live], retryCount: count });
+    render();
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Jonas Weiss" }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    );
+    expect(await screen.findByText(message)).toBeVisible();
+  },
+);

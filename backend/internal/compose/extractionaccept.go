@@ -41,11 +41,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/extraction"
 )
 
-// extractionExecutorID stamps the audit note of a field accepted exactly
-// as extracted: the value is the machine's, released by the human's
-// accept — the same PrincipalSystem exec shape as the coldstart-accept
-// executor, with the accepting human on OnBehalfOf.
+// extractionExecutorID is the reader agent a chat text it read is written by,
+// for the user who confirmed it.
 const extractionExecutorID = "agent:attachment-extractor"
+
+// extractionNoteActor writes the evidence note of a field accepted as
+// extracted. The note records the accept the human made, so it is the
+// system's bookkeeping on the human's behalf. Accepting needs the deal grant
+// and no activity grant, as it always did.
+const extractionNoteActor = "system:extraction_accept"
 
 // extractionAcceptSource marks the notes as this operation's effect —
 // greppable next to attachment_access_request, never mistakable for a
@@ -90,16 +94,15 @@ func NewExtractionAccept(pool *pgxpool.Pool) *ExtractionAccept {
 	}
 }
 
-// Accept runs the full gate stack, then the write phase: the deal update
-// and every per-field audit note commit inside ONE transaction
-// (database.WithWorkspaceTx, driven here via deals.Store.UpdateDealTx and
-// activities.Store.LogActivityTx — the C5 shared-tx shape
-// SeedWorkspaceDefaultsTx pioneered for the identity/deals workspace-seed
-// path). A note failure therefore rolls the deal update back too: there is
-// no window where the deal carries an accepted value with no matching
-// timeline evidence, or vice versa. Every failure before this point (the
-// gate stack, the extractor call, patch validation) is side-effect free,
-// so the whole flow is either fully applied or leaves nothing behind.
+// Accept runs the full gate stack, then the write phase. The deal update and
+// every per-field audit note commit inside one transaction (database.WithTx),
+// driven through deals.Store.UpdateDealTx and activities.Store.LogActivityTx,
+// the shared-tx shape SeedWorkspaceDefaultsTx pioneered. A note failure
+// therefore rolls the deal update back too. No window exists where the deal
+// carries an accepted value with no matching timeline evidence, or the reverse.
+// Every failure before this point (the gate stack, the extractor call, patch
+// validation) is side-effect free. So the whole flow is either fully applied or
+// leaves nothing behind.
 func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, req crmcontracts.AcceptExtractionRequest) (crmcontracts.AttachmentExtractionAcceptResponse, error) {
 	var zero crmcontracts.AttachmentExtractionAcceptResponse
 
@@ -175,7 +178,7 @@ func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, re
 	if err != nil {
 		return zero, err
 	}
-	err = database.WithWorkspaceTx(ctx, a.pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
 		if err := a.deals.ApplyDealUpdateTx(ctx, tx, dealID, patch, active); err != nil {
 			return err
 		}
@@ -199,27 +202,19 @@ func (a *ExtractionAccept) Accept(ctx context.Context, attachmentID ids.UUID, re
 	return out, nil
 }
 
-// auditAcceptedFieldsTx writes one timeline note per accepted field inside
-// the caller's already-open transaction (the same one the deal update just
-// ran in — a note failure rolls that update back), linked to the deal:
-// subject names the field, body is the verbatim source quote the value
-// was grounded in — the evidence stays on the timeline whoever typed the
-// final value. Provenance rides captured_by, the way every write in this
-// system carries it: an unedited field executes as the extractor
-// (PrincipalSystem, agent:attachment-extractor, on behalf of the accepting
-// human), an edited one is the human's own write under the request
-// principal.
+// auditAcceptedFieldsTx writes one timeline note per accepted field, linked to
+// the deal, in the deal update's own transaction. The body is the source quote
+// the value was grounded in. An unedited field's note is the system's, on the
+// accepting human's behalf; an edited one is the human's own.
 func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID, accepted []acceptedExtractionField) error {
 	human, ok := principal.Actor(ctx)
 	if !ok {
 		return errors.New("compose: extraction accept reached the audit step without an acting principal")
 	}
 	execCtx := principal.WithActor(ctx, principal.Principal{
-		Type:       principal.PrincipalSystem,
-		ID:         extractionExecutorID,
-		UserID:     human.UserID,
-		OnBehalfOf: human.UserID,
+		Type: principal.PrincipalSystem, ID: extractionNoteActor, UserID: human.UserID, OnBehalfOf: human.UserID,
 	})
+	var err error
 	for _, f := range accepted {
 		noteCtx := execCtx
 		if f.Edited {
@@ -227,7 +222,7 @@ func (a *ExtractionAccept) auditAcceptedFieldsTx(ctx context.Context, tx pgx.Tx,
 		}
 		subject := fmt.Sprintf(systemtext.Copy("extraction.accepted", textlang.English), f.Field)
 		body := f.SourceQuote
-		_, _, err := a.attachments.LogActivityTx(noteCtx, tx, activities.LogActivityInput{
+		_, _, err = a.attachments.LogActivityTx(noteCtx, tx, activities.LogActivityInput{
 			SystemText: &systemtext.Message{Subject: systemtext.Sentence("extraction.accepted", systemtext.Text(f.Field)), Body: systemtext.Prose(systemtext.Quote, "")},
 			Kind:       string(crmcontracts.ActivityKindNote),
 			Subject:    &subject,

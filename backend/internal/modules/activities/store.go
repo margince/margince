@@ -24,8 +24,10 @@ import (
 // Store owns this module's tables (data-seam ownership, ADR-0014 Am.1);
 // every write rides the storekit audit+outbox shape in one transaction.
 type Store struct {
+	sourceAuthority    SourceAuthority
 	meetingNotesAccess MeetingNotesAccessReader
 	inquiryAssignment  InquiryAssignment
+	taskTaken          TaskTakenHook
 	identityProver     AddressProver
 	dealFilingResolver DealFilingResolver
 	taskRecommendation TaskRecommendation
@@ -209,7 +211,7 @@ func (s *Store) HasBlobstore() bool { return s.blob != nil }
 // which both classify through httperr, give one answer.
 var ErrBlobstoreUnconfigured error = &httperr.DetailedError{
 	Status: http.StatusNotImplemented, Code: "not_implemented",
-	Detail: "this server has no object store configured, so files cannot be stored or read here",
+	Detail: "This server has no object store configured, so files cannot be stored or read here.",
 }
 
 // WithBlobstore returns a store that backs the attachment endpoints with the
@@ -242,10 +244,12 @@ func uuidPtr(id *ids.UUID) *openapi_types.UUID {
 	return &converted
 }
 
-// workspaceID types the tx-bound workspace GUC (storekit hands it out
-// untyped) for the helpers that carry it as an entity parameter.
-func workspaceID(ctx context.Context) ids.WorkspaceID {
-	return ids.From[ids.WorkspaceKind](storekit.MustWorkspace(ctx))
+// storedKeyWorkspace is the id every object key of this installation is
+// scoped by. It is read from the installation, never from the caller, so a key
+// minted now matches the objects already stored.
+func (s *Store) storedKeyWorkspace(ctx context.Context) (ids.WorkspaceID, error) {
+	id, err := storekit.StoredKeyWorkspaceOn(ctx, s.db)
+	return ids.From[ids.WorkspaceKind](id), err
 }
 
 // WithTranscriptEnqueue wires the reading a landed transcript starts.

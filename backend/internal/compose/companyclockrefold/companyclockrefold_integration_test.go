@@ -15,7 +15,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -61,7 +60,7 @@ func newAccount(t *testing.T) account {
 func (a account) clock(t *testing.T) *time.Time {
 	t.Helper()
 	var got *time.Time
-	if err := database.WithWorkspaceTx(a.e.Admin(), a.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(a.e.Admin(), a.e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(a.e.Admin(), `SELECT last_activity_at FROM company WHERE id = $1`, a.company).Scan(&got)
 	}); err != nil {
 		t.Fatalf("reading the company clock: %v", err)
@@ -88,7 +87,7 @@ func TestACompanyClockDropsAnEmployeeWhoseDepartureDayArrivedWithoutAWrite(t *te
 	a := newAccount(t)
 	a.endYesterday(t, nil)
 	ctx := principal.SystemActing(a.e.Admin(), "system:clock-refold-test")
-	db := database.Bind(a.e.Pool, identity.NewService(a.e.Pool).InstallationWorkspace)
+	db := database.ForInstallation(a.e.Pool)
 	now := clocktest.Now(t)
 
 	if n, err := RefoldEnded(ctx, db, now.Add(-time.Hour), now); err != nil || n != 0 {

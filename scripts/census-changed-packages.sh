@@ -1,30 +1,59 @@
 #!/usr/bin/env bash
-# census-changed-packages.sh <base-ref> — prints, one import path per line, every
-# package with tests whose test binary is built from a Go file that differs from
-# the merge base with <base-ref> (tracked edits and untracked files alike).
-# The packages are those whose binary depends on a changed package, since any
-# production helper can start reading a file outside its module. Run in
-# backend/ under the workspace the tests use.
+# Listing changed directories aborts on integration-only packages. The unit
+# dependency graph keeps backend and tool test binaries in the census.
 set -euo pipefail
 
+root="$(git rev-parse --show-toplevel)"
 base="$(git merge-base "$1" HEAD)"
-dirs="$( { git diff --relative --name-only "$base" -- '*.go'; git ls-files --others --exclude-standard -- '*.go'; } | xargs -n1 dirname 2>/dev/null | sort -u || true)"
-existing=()
-for dir in $dirs; do
-	[ ! -d "$dir" ] || existing+=("./$dir")
-done
-[ "${#existing[@]}" -gt 0 ] || exit 0
+changes="$(mktemp)"
+graph="$(mktemp)"
+trap 'rm -f "$changes" "$graph"' EXIT
 
-changed="$(go list "${existing[@]}")"
-go list -test -f '{{.ImportPath}} {{join .Deps " "}}' ./... ./tools/... |
-	CHANGED="$changed" awk '
-		BEGIN { n = split(ENVIRON["CHANGED"], list, "\n"); for (i = 1; i <= n; i++) hit[list[i]] = 1 }
-		$1 ~ /\.test$/ {
-			line = $0
-			gsub(/ \[[^]]*\]/, "", line)
-			count = split(line, field, " ")
-			pkg = field[1]; sub(/\.test$/, "", pkg)
-			for (i = 1; i <= count; i++) {
-				if (i == 1 ? hit[pkg] : hit[field[i]]) { print pkg; break }
-			}
-		}' | sort -u
+git -C "$root" diff --name-only -z "$base" -- '*.go' > "$changes"
+git -C "$root" ls-files --others --exclude-standard -z -- '*.go' >> "$changes"
+[[ -s "$changes" ]] || exit 0
+go list -deps -test -json ./... ./tools/... > "$graph"
+
+python3 - "$root" "$changes" "$graph" <<'PY'
+import json
+import os
+import pathlib
+import sys
+
+root, changes, graph = sys.argv[1:]
+changed_dirs = {
+    os.path.realpath(os.path.dirname(os.path.join(root, os.fsdecode(path))))
+    for path in pathlib.Path(changes).read_bytes().split(b"\0") if path
+}
+body = pathlib.Path(graph).read_text()
+decoder = json.JSONDecoder()
+packages = []
+offset = 0
+while offset < len(body):
+    if body[offset].isspace():
+        offset += 1
+        continue
+    package, offset = decoder.raw_decode(body, offset)
+    packages.append(package)
+
+
+def original_import_path(path):
+    return path.split(" [", 1)[0]
+
+
+changed_packages = {
+    original_import_path(package["ImportPath"])
+    for package in packages
+    if package.get("Dir") and os.path.realpath(package["Dir"]) in changed_dirs
+}
+selected = set()
+for package in packages:
+    path = package["ImportPath"]
+    if not path.endswith(".test"):
+        continue
+    owner = path.removesuffix(".test")
+    if owner in changed_packages or any(original_import_path(dependency) in changed_packages for dependency in package.get("Deps", [])):
+        selected.add(owner)
+if selected:
+    print("\n".join(sorted(selected)))
+PY

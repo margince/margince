@@ -153,6 +153,7 @@ export const UnitsWithGrantsPhone: Story = {
   tags: ["uat-phone"],
   render: story([YOGI, DE], ["admin"], { ext_yogi_briefing: READ }),
   play: async ({ canvasElement }) => {
+    // browser: layout, the matrix and its hidden labels stay inside the card on a phone
     const matrix = await within(canvasElement).findByRole("table");
     const card = matrix.closest<HTMLElement>(".panel");
     if (!card) throw new Error("the matrix rendered outside its card");
@@ -180,6 +181,7 @@ export const ThreeObjectsOneCustomRolePhone: Story = {
   tags: ["uat-phone"],
   render: story([OPENCHANNEL], ["admin"], {}, "full", MIXED_ROLES),
   play: async ({ canvasElement }) => {
+    // browser: layout, the matrix fits its scroller on a phone
     const matrix = await within(canvasElement).findByRole("table");
     const scroller = matrix.closest<HTMLElement>(".table-scroll");
     if (!scroller) throw new Error("the matrix rendered outside its scroller");

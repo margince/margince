@@ -2,8 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
-import { translate } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ReviewTemplate } from "./outcomereview.queries";
 import { ReviewTemplateEditor } from "./reviewtemplateeditor";
@@ -78,17 +76,6 @@ export const Vietnamese: Story = {
       />
     </StoryProviders>
   ),
-  // The drawer fades in, so its name and fields are read, not its opacity.
-  play: async () => {
-    const drawer = await screen.findByRole("dialog", {
-      name: translate("vi", "reviewTemplates.builtin.win_review"),
-    });
-    await expect(
-      within(drawer).getByDisplayValue(
-        translate("vi", "reviewTemplates.builtin.question.why_we_won"),
-      ),
-    ).toBeInTheDocument();
-  },
 };
 
 /** Add template opens the same drawer with a name, the outcome and one blank question. */

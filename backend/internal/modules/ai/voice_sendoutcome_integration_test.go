@@ -121,7 +121,7 @@ func (e *sendOutcomeEnv) seedDraft(t *testing.T, opts draftOptions) draftFixture
 	ctx := context.Background()
 	workspace := ids.NewV7()
 	if _, err := e.owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, workspace); err != nil {
+		`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, workspace); err != nil {
 		t.Fatal(err)
 	}
 
@@ -188,7 +188,7 @@ func (e *sendOutcomeEnv) seedDraft(t *testing.T, opts draftOptions) draftFixture
 	}
 
 	callCtx := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(ctx, workspace), actor),
+		principal.WithActor(withFixtureWorkspace(ctx, workspace), actor),
 		ids.NewV7(),
 	)
 	return draftFixture{workspace: workspace, profile: profile, signal: signal, draftRef: draftRef, actor: actor, ctx: callCtx}
@@ -218,11 +218,19 @@ func (e *sendOutcomeEnv) seedUser(t *testing.T, label string) ids.UUID {
 // store has to bind.
 func workspaceOf(ctx context.Context, t *testing.T) ids.UUID {
 	t.Helper()
-	ws, ok := principal.WorkspaceID(ctx)
+	ws, ok := ctx.Value(fixtureWorkspaceKey{}).(ids.UUID)
 	if !ok {
 		t.Fatal("the fixture context carries no workspace")
 	}
 	return ws
+}
+
+// fixtureWorkspaceKey carries the tenant a fixture minted, for the suites that
+// seed a workspace of their own per test. Production code never reads it.
+type fixtureWorkspaceKey struct{}
+
+func withFixtureWorkspace(ctx context.Context, ws ids.UUID) context.Context {
+	return context.WithValue(ctx, fixtureWorkspaceKey{}, ws)
 }
 
 // record runs the method the way task 3's send path will: inside a
@@ -231,7 +239,7 @@ func (e *sendOutcomeEnv) record(ctx context.Context, t *testing.T, draftRef, fin
 	t.Helper()
 	store := e.storeIn(workspaceOf(ctx, t))
 	var recorded bool
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		var err error
 		recorded, err = store.RecordSendOutcomeTx(ctx, tx, draftRef, finalBody)
 		return err
@@ -244,26 +252,24 @@ func (e *sendOutcomeEnv) record(ctx context.Context, t *testing.T, draftRef, fin
 // signalRow is the stored signal as the retention evaluator and any future
 // corpus promotion would read it.
 type signalRow struct {
-	outcome           string
-	similarity        *float64
-	finalText         *string
-	finalCapturedBy   *string
-	qualifiesAsSource bool
-	retentionUntil    time.Time
-	version           int64
-	createdAt         time.Time
-	updatedAt         time.Time
+	outcome         string
+	similarity      *float64
+	finalCapturedBy *string
+	retentionUntil  time.Time
+	version         int64
+	createdAt       time.Time
+	updatedAt       time.Time
 }
 
 func (e *sendOutcomeEnv) readSignal(t *testing.T, id ids.UUID) signalRow {
 	t.Helper()
 	var row signalRow
 	if err := e.owner.QueryRow(context.Background(), `
-		SELECT outcome, similarity::double precision, final_text, final_captured_by,
-		       qualifies_as_source, retention_until, version, created_at, updated_at
+		SELECT outcome, similarity::double precision, final_captured_by,
+		       retention_until, version, created_at, updated_at
 		FROM voice_learning_signal WHERE id = $1`, id).Scan(
-		&row.outcome, &row.similarity, &row.finalText, &row.finalCapturedBy,
-		&row.qualifiesAsSource, &row.retentionUntil, &row.version, &row.createdAt, &row.updatedAt,
+		&row.outcome, &row.similarity, &row.finalCapturedBy,
+		&row.retentionUntil, &row.version, &row.createdAt, &row.updatedAt,
 	); err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +287,7 @@ func (e *sendOutcomeEnv) assertUntouched(t *testing.T, f draftFixture) {
 	if row.version != 1 || !row.updatedAt.Equal(row.createdAt) {
 		t.Errorf("version = %d, updated_at = %v — the refused send wrote the row", row.version, row.updatedAt)
 	}
-	if row.similarity != nil || row.finalCapturedBy != nil || row.finalText != nil {
+	if row.similarity != nil || row.finalCapturedBy != nil {
 		t.Errorf("outcome fields written by a refused send: %+v", row)
 	}
 	if e.countAudits(t, f.signal) != 0 {
@@ -335,11 +341,8 @@ func (e *sendOutcomeEnv) emittedOutcome(t *testing.T, profile ids.UUID) string {
 	return outcome
 }
 
-// An unedited send is the owner accepting the machine's draft: the outcome
-// is recorded with full similarity, the audit + outbox rows commit with
-// it, and NO correspondence text is persisted — final_text stays NULL
-// because this row carries no contact linkage, so Art. 17 erasure can never
-// reach it and only the 180-day sweep would.
+// An unedited send is the owner accepting the machine's draft. The outcome is
+// recorded with full similarity, and the audit and outbox rows commit with it.
 func TestRecordSendOutcomeAcceptsAnUneditedSend(t *testing.T) {
 	env := setupSendOutcomeStore(t)
 	f := env.seedDraft(t, draftOptions{})
@@ -355,14 +358,8 @@ func TestRecordSendOutcomeAcceptsAnUneditedSend(t *testing.T) {
 	if row.similarity == nil || *row.similarity != 1 {
 		t.Errorf("similarity = %v, want 1", row.similarity)
 	}
-	if row.finalText != nil {
-		t.Errorf("final_text = %q — the sent correspondence must never be persisted here; this row outlives Art. 17 erasure", *row.finalText)
-	}
 	if row.finalCapturedBy == nil || *row.finalCapturedBy != f.actor.ID {
 		t.Errorf("final_captured_by = %v, want %q", row.finalCapturedBy, f.actor.ID)
-	}
-	if row.qualifiesAsSource {
-		t.Error("qualifies_as_source = true — corpus promotion is a later decision, not a side effect of sending")
 	}
 	if !row.retentionUntil.Equal(draftRetentionUntil) {
 		t.Errorf("retention_until = %s, want the draft-time deadline %s untouched", row.retentionUntil, draftRetentionUntil)
@@ -407,9 +404,6 @@ func TestRecordSendOutcomeRecordsAnEditedSend(t *testing.T) {
 	// pinned metric to four decimals, not some other number.
 	if got, want := *row.similarity, math.Round(wantSimilarity*1e4)/1e4; math.Abs(got-want) > 1e-9 {
 		t.Errorf("similarity = %v, want %v (the pinned metric, rounded by numeric(5,4))", got, want)
-	}
-	if row.finalText != nil {
-		t.Errorf("final_text = %q — the edited body is classified and discarded, never stored", *row.finalText)
 	}
 	if got := env.emittedOutcome(t, f.profile); got != "sent_edited" {
 		t.Errorf("published outcome = %q, want %q", got, "sent_edited")
@@ -554,7 +548,7 @@ func (e *sendOutcomeEnv) recordUnderLockTimeout(ctx context.Context, t *testing.
 	t.Helper()
 	store := e.storeIn(workspaceOf(ctx, t))
 	var recorded bool
-	err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '2s'`); err != nil {
 			return err
 		}

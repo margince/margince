@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { SaveReportingDialog } from "./reporting.save";
 import {
@@ -32,9 +33,6 @@ export const Default: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await screen.findByRole("dialog");
-  },
 };
 
 /** Customise open overflows the dialog at a desktop height: the field stack
@@ -42,9 +40,10 @@ export const Default: Story = {
 export const Customize: Story = {
   ...Default,
   play: async () => {
+    // browser: layout, the field stack scrolls and the toggle keeps its own height
     const dialog = await screen.findByRole("dialog");
     const toggle = await screen.findByRole("button", {
-      name: "Customize report",
+      name: englishCopy["reporting.customize"],
     });
     await userEvent.click(toggle);
     await screen.findByRole("group", { name: "Metrics" });
@@ -64,16 +63,17 @@ export const Customize: Story = {
 export const ChartsAndOrder: Story = {
   ...Default,
   play: async () => {
-    await screen.findByRole("dialog");
+    // state: the move buttons exist only once Customize and its Charts and order are opened
     await userEvent.click(
-      await screen.findByRole("button", { name: "Customize report" }),
+      await screen.findByRole("button", {
+        name: englishCopy["reporting.customize"],
+      }),
     );
     await userEvent.click(
-      screen.getByText("Charts and order", { selector: ".disclosure-label" }),
+      screen.getByText(englishCopy["reporting.blocks"], {
+        selector: ".disclosure-label",
+      }),
     );
-    await expect(
-      (await screen.findAllByRole("button", { name: /^Move .*, 1 of / }))
-        .length,
-    ).toBeGreaterThan(0);
+    await screen.findAllByRole("button", { name: /^Move .*, 1 of / });
   },
 };

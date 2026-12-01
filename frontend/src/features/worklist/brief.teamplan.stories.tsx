@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -75,10 +76,11 @@ const openThePlan = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the plan dialog opens only from the brief's own button.
   const user = userEvent.setup();
   const canvas = within(canvasElement);
   await user.click(
-    await canvas.findByRole("button", { name: "Review current plan" }),
+    await canvas.findByRole("button", { name: englishCopy["brief.team.plan"] }),
   );
   await within(canvasElement.ownerDocument.body).findByRole("dialog");
 };
@@ -119,13 +121,12 @@ export const ClosedWeek: Story = {
   play: openThePlan,
 };
 
-// This teammate has not opened a week. A 404 is that absence and not a
+// This teammate has not opened a week. A 204 is that absence and not a
 // failure, so the dialog says so in their name rather than drawing a refusal.
 export const NoPlanThisWeek: Story = {
   render: review(
     {
-      [PLAN_ROUTE]: () =>
-        jsonResponse({ title: "Not found", status: 404 }, 404),
+      [PLAN_ROUTE]: () => new Response(null, { status: 204 }),
     },
     { weekly_plan: ["read", "update"] },
   ),

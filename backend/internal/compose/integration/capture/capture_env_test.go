@@ -53,6 +53,10 @@ type mailBatchConnector struct {
 	// connection is keyed on (user_id, provider).
 	name string
 
+	// parseAs is the address the fake reads each message as the mailbox owner's.
+	// Empty means the workspace owner; a seat with its own address sets it.
+	parseAs string
+
 	raws [][]byte
 	sent map[string]bool // Message-IDs the provider filed as the owner's own sent mail
 	// deals are the deal ids a connector files a message under, by Message-ID.
@@ -99,7 +103,11 @@ func (m *mailBatchConnector) Authenticate(context.Context, connector.AuthRequest
 
 func (m *mailBatchConnector) Sync(ctx context.Context, _ connector.Auth, _ connector.Cursor, sink connector.Sink) (connector.Cursor, error) {
 	for _, raw := range m.raws {
-		msg, err := mailmap.Parse(raw, captureOwner)
+		owner := captureOwner
+		if m.parseAs != "" {
+			owner = m.parseAs
+		}
+		msg, err := mailmap.Parse(raw, owner)
 		if err != nil {
 			return nil, err
 		}
@@ -146,6 +154,11 @@ func (m *mailBatchConnector) Normalize(context.Context, connector.RawRecord) ([]
 func (m *mailBatchConnector) HealthCheck(context.Context, connector.Auth) error { return nil }
 
 func email(from, fromName, to, msgID, refs string) []byte {
+	return emailAt(from, fromName, to, msgID, refs, time.Date(2026, time.June, 4, 8, 0, 0, 0, time.UTC))
+}
+
+// emailAt is email sent at a chosen instant, for a test whose claim depends on how old the mail is.
+func emailAt(from, fromName, to, msgID, refs string, at time.Time) []byte {
 	fromHeader := from
 	if fromName != "" {
 		fromHeader = fmt.Sprintf("%s <%s>", fromName, from)
@@ -154,7 +167,7 @@ func email(from, fromName, to, msgID, refs string) []byte {
 		"From: " + fromHeader,
 		"To: " + to,
 		"Subject: project",
-		"Date: Wed, 04 Jun 2026 08:00:00 +0000",
+		"Date: " + at.UTC().Format(time.RFC1123Z),
 		"Message-ID: <" + msgID + ">",
 	}
 	if refs != "" {
@@ -253,7 +266,7 @@ func emailAbout(msgID, refs, subject string) []byte {
 func countRows(t *testing.T, e *integration.SearchEnv, query string) int {
 	t.Helper()
 	var n int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), query).Scan(&n)
 	})
 	if err != nil {
@@ -273,7 +286,7 @@ func countRows(t *testing.T, e *integration.SearchEnv, query string) int {
 // grant rather than riding the create the capture already made.
 func seedCaptureRole(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var roleID string
 		if err := tx.QueryRow(context.Background(), `
 			INSERT INTO role (key, name, permissions)
@@ -377,7 +390,7 @@ func newCaptureEnvConfigured(t *testing.T, now time.Time, cfg compose.CaptureCon
 		t.Fatalf("Connect: %v", err)
 	}
 	connectFixtureSharedMailbox(t, e, registry)
-	wsCtx := principal.WithWorkspaceID(context.Background(), e.WS)
+	wsCtx := context.Background()
 	// pull drives one sync with the connector configured exactly as this call
 	// says — every field set, so a batch never inherits the previous one's
 	// attestations or deal filings.
@@ -420,7 +433,7 @@ func newCaptureEnvConfigured(t *testing.T, now time.Time, cfg compose.CaptureCon
 	// this domain is ours. It is what lets the mailbox seed below count as
 	// verified — a connected mailbox alone proves whose mailbox it is, never
 	// whose domain it is (ADR-0082/A127 §2).
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		companyID := ids.NewV7()
 		if _, err := tx.Exec(wsCtx, `
 			INSERT INTO company (id, display_name, is_anchor, source, captured_by)
@@ -441,7 +454,7 @@ func newCaptureEnvConfigured(t *testing.T, now time.Time, cfg compose.CaptureCon
 	// later be wrong.
 	sync(t)
 	var seeded, verified bool
-	if err := database.WithWorkspaceTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(wsCtx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(wsCtx, `
 			SELECT true, verified FROM workspace_email_domain WHERE domain = 'myco.example'`).
 			Scan(&seeded, &verified)

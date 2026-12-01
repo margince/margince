@@ -148,7 +148,8 @@ func (s *Service) Draft(
 	}
 	envelope := s.envelope.Resolve(ctx,
 		draftfloor.Written{
-			Chosen: req.Language, Thread: draftcore.LanguageEvidenceOf(activities, s.envelope.Now(), zone),
+			Salutation: draftfloor.SalutationValue(lead.Salutation),
+			Chosen:     req.Language, Thread: draftcore.LanguageEvidenceOf(activities, s.envelope.Now(), zone),
 			Rewrite: req.RewriteOf, Purpose: req.Intent, DraftSubject: req.Subject,
 		},
 		ConversationState(activities, s.envelope.Now(), zone, logged...)).InZone(zone)
@@ -159,7 +160,10 @@ func (s *Service) Draft(
 	}
 	// Loaded after the lead read, so a caller who may not see this lead is
 	// refused before their voice profile is touched at all.
-	voice := draftvoice.Load(ctx, s.voice, s.log)
+	voice, err := draftvoice.Load(ctx, s.voice, s.log)
+	if err != nil {
+		return crmcontracts.CompanyEmailDraft{}, nil, err
+	}
 	// The draft is written FOR this lead, out of their correspondence — the
 	// request carries what they wrote. Naming them is what lets an erasure that
 	// wipes the lead destroy the captured payload holding those words.

@@ -26,7 +26,7 @@ import (
 // belongs to one contact. Same grants and the same row scope — what differs is
 // only who it is, which is what the pin is keyed on.
 func asColleague(e *sendEnv) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.other.String(), UserID: e.other,
@@ -49,7 +49,7 @@ func pinStore(e *sendEnv) *Store {
 func pinsNow(ctx context.Context, t *testing.T, e *sendEnv) map[WorklistRowRef]bool {
 	t.Helper()
 	var out map[WorklistRowRef]bool
-	if err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		got, err := pinStore(e).PinnedRows(ctx, tx)
 		out = got
 		return err

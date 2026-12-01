@@ -1,0 +1,2 @@
+# Untagged story plays, `<path from the repository root>#<story export>`, sorted.
+# frontend/AGENTS.md, "Where a frontend test goes", says how the list shrinks.

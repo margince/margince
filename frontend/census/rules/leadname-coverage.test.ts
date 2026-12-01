@@ -96,7 +96,7 @@ describe("the leadname-coverage rule", () => {
           text: fallback,
         },
         {
-          path: join(srcDir, "features", "leads", "leadname.ts"),
+          path: join(srcDir, "lib", "leadname.ts"),
           area: "src",
           text: fallback,
         },
@@ -104,15 +104,38 @@ describe("the leadname-coverage rule", () => {
     ).toEqual(["src/features/leads/planted.tsx:1"]);
   });
 
-  it("reports a fallback outside its feature owner", () => {
+  it("reports a fallback in a file of the owner's name outside lib/", () => {
     expect(
       plantedFindings(rule, [
         {
-          path: join(srcDir, "format", "leadname.ts"),
+          path: join(srcDir, "features", "leads", "leadname.ts"),
           area: "src",
           text: "export const n = lead.full_name ?? lead.email;\n",
         },
       ]),
-    ).toEqual(["src/format/leadname.ts:1"]);
+    ).toEqual(["src/features/leads/leadname.ts:1"]);
+  });
+});
+
+describe("the full_name prefilter", () => {
+  it("reads the fallback however its field is spelled", () => {
+    expect(
+      plantedFindings(rule, [
+        {
+          path: join(srcDir, "features", "plant", "a.ts"),
+          area: "src",
+          text: "const n = lead.full_name ?? lead.email;\n",
+        },
+      ]),
+    ).toHaveLength(1);
+    expect(
+      plantedFindings(rule, [
+        {
+          path: join(srcDir, "features", "plant", "b.ts"),
+          area: "src",
+          text: "const n = lead.full\\u005fname ?? lead.email;\n",
+        },
+      ]),
+    ).toHaveLength(1);
   });
 });

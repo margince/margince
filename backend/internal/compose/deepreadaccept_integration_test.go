@@ -79,7 +79,7 @@ func TestDeepReadOfferingsDedupeOnValueKeyAndTheApplyRespectsHumanPrecedence(t *
 
 	var factRows int
 	var serviceValue, serviceCapturedBy, productValue string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx,
 			`SELECT count(*) FROM company_fact WHERE company_id = $1`, company).Scan(&factRows); err != nil {
@@ -120,7 +120,7 @@ func TestAcceptedEmployeeRangeFactFillsSizeBandWhenUnambiguous(t *testing.T) {
 	}
 	readSizeBand := func(company ids.UUID) *string {
 		var sizeBand *string
-		if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 			return tx.QueryRow(context.Background(),
 				`SELECT size_band FROM company WHERE id = $1`, company).Scan(&sizeBand)
 		}); err != nil {
@@ -181,7 +181,7 @@ func TestAcceptedEmployeeRangeFactFillsSizeBandWhenUnambiguous(t *testing.T) {
 		t.Fatalf("an ambiguous range filled size_band = %q, want NULL", *got)
 	}
 	var factValue string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT value FROM company_fact
 			  WHERE company_id = $1 AND field = 'employee_range'`, vague).Scan(&factValue)
@@ -240,7 +240,7 @@ func TestDeepReadFillsTheCompanysOwnIndustryAndSizeFromItsHomePage(t *testing.T)
 
 	var industry, sizeBand *string
 	stamps := map[string]string{}
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx, `SELECT industry, size_band FROM company WHERE id = $1`,
 			company).Scan(&industry, &sizeBand); err != nil {
@@ -292,7 +292,7 @@ func TestDeepReadNeverOverwritesAnIndustryAColleagueSet(t *testing.T) {
 		t.Fatalf("ApplyDeepRead: %v", err)
 	}
 	var industry, evidence string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx, `SELECT industry FROM company WHERE id = $1`, company).Scan(&industry); err != nil {
 			return err
@@ -328,6 +328,30 @@ func TestDeepReadRejectionLandsNothing(t *testing.T) {
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM company_profile_field`); n != 0 {
 		t.Fatalf("%d profile-field rows after a rejection, want 0", n)
+	}
+}
+
+// An approved legacy proposal is written by agent:deepread acting for the
+// decider, under the decider's grants.
+func TestAnApprovedDeepReadIsWrittenByTheAgentForTheDecider(t *testing.T) {
+	e := integration.Setup(t)
+	// The effect writes under the approver's live grants, and the harness
+	// seeds seats with no role.
+	e.GrantRole(t, e.Rep2, "admin")
+	company := insertCompany(t, e, e.Rep1, "acme.example", "")
+	_, svc := newDeepReadTestWorker(e, acmeServicesSite(), servicesDeepBrain())
+	read, _ := startDeepRead(t, e, company)
+	proposal := stageLegacyDeepReadProposal(t, e, svc, company, read.ID, nil, servicesOfferings())
+
+	if _, err := svc.Decide(e.As(e.Rep2, nil, integration.AdminPerms), ids.From[ids.ApprovalKind](proposal), true, nil); err != nil {
+		t.Fatalf("approve: %v", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM company_fact WHERE company_id = $1`, company); n == 0 {
+		t.Fatal("the approved proposal landed no company_fact row")
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_id = $1
+		AND actor_type = 'agent' AND actor_id = 'agent:deepread' AND on_behalf_of = $2`, company, e.Rep2); n == 0 {
+		t.Fatal("no write by agent:deepread for the decider")
 	}
 }
 

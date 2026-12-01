@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { StatStrip } from "../../design-system/statstrip";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -226,11 +227,16 @@ const routes: RouteMap = {
   "POST /reports/open-deals-per-company": () =>
     run("open-deals-per-company", companyRows),
   "GET /reports/pipeline-current/derivation": () => jsonResponse(derivation),
-  // The Forecast section's own reads: the period's readings, no check run yet
-  // (the assurance read answers 404, its ordinary first state), and the size
-  // the first check would have.
+  // The Forecast section's own reads: the period's readings, no check run yet,
+  // and the size of the first check. No run yet answers 204.
   "GET /forecast": () => jsonResponse(forecastReadings),
-  "GET /forecast/assurance": () => jsonResponse({}, 404),
+  "GET /users/names": (_body, url) =>
+    jsonResponse({
+      data: url.searchParams
+        .getAll("id")
+        .map((id) => ({ id, display_name: "Alex Quinn" })),
+    }),
+  "GET /forecast/assurance": () => new Response(null, { status: 204 }),
   "GET /forecast/assurance/preview": () =>
     jsonResponse({
       started: false,
@@ -264,12 +270,14 @@ function screenStory() {
 const clickButton =
   (...names: readonly string[]) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: a section opens on a press of its tab
     for (const name of names) {
-      await userEvent.click(
-        await within(canvasElement.ownerDocument.body).findByRole("button", {
-          name,
-        }),
+      const tab = await within(canvasElement.ownerDocument.body).findByRole(
+        "button",
+        { name },
       );
+      await userEvent.click(tab);
+      await waitFor(() => expect(tab).toHaveAttribute("aria-pressed", "true"));
     }
   };
 
@@ -278,11 +286,14 @@ const clickButton =
 const pickFoldedSection =
   (name: string) =>
   async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: a folded section opens from the strip's More menu, which closes on the pick
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(
-      await page.findByRole("button", { name: "More sections" }),
-    );
+    const more = await page.findByRole("button", {
+      name: englishCopy["record.tabs.moreLabel"],
+    });
+    await userEvent.click(more);
     await userEvent.click(await page.findByRole("button", { name }));
+    await waitFor(() => expect(more).toHaveAttribute("aria-expanded", "false"));
   };
 
 // Every Pipeline card carries its own explain verb. The stage card's is the one
@@ -292,13 +303,19 @@ async function explainStageCard({
 }: {
   canvasElement: HTMLElement;
 }) {
+  // state: the derivation card opens only once the card's explain verb is pressed
   await clickButton("Pipeline")({ canvasElement });
   const card = await within(canvasElement.ownerDocument.body).findByRole(
     "region",
-    { name: "Open deals by stage" },
+    { name: englishCopy["analytics.reportDeals"] },
   );
   await userEvent.click(
-    await within(card).findByRole("button", { name: "Explain this number" }),
+    await within(card).findByRole("button", {
+      name: englishCopy["explain.open"],
+    }),
+  );
+  await within(canvasElement.ownerDocument.body).findByText(
+    englishCopy["explain.title"],
   );
 }
 
@@ -319,7 +336,6 @@ export const DealsByStage: Story = {
 // checks beside the receipt.
 export const Forecast: Story = {
   render: screenStory,
-  play: clickButton("Forecast"),
 };
 
 // The company table, which is a CARD in the Pipeline section rather than a
@@ -346,6 +362,7 @@ export const OpenDealsPerCompanyCapped: Story = {
     );
   },
   play: async (context) => {
+    // state: the capped rows arrive once the Pipeline section opens
     await clickButton("Pipeline")(context);
     await within(context.canvasElement).findByText("1,248 more not shown");
   },
@@ -361,6 +378,7 @@ export const OpenDealsPerCompanyCappedPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async (context) => {
+    // state: the capped rows arrive once the folded Pipeline section opens
     await pickFoldedSection("Pipeline")(context);
     await within(context.canvasElement).findByText("1,248 more not shown");
   },
@@ -475,7 +493,19 @@ export const DataCoverage: Story = {
       </StoryProviders>
     );
   },
-  play: clickButton("Setup", "Data coverage"),
+  play: async ({ canvasElement }) => {
+    // state: the coverage section opens from the Setup page, which marks no tab
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", { name: englishCopy["analytics.setup"] }),
+    );
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: englishCopy["analytics.sectionCoverage"],
+      }),
+    );
+    await page.findByText(englishCopy["analytics.coverageSub"]);
+  },
 };
 
 export const MyOutcomes: Story = {
@@ -528,7 +558,11 @@ export const Explain: Story = {
 export const ExplainRow: Story = {
   render: screenStory,
   play: async (context) => {
-    await clickButton("Pipeline", "Explain Qualify")(context);
+    // state: the explain drawer is portalled and exists only once pressed
+    await clickButton("Pipeline")(context);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Explain Qualify" }),
+    );
     await screen.findByRole("dialog");
   },
 };
@@ -548,10 +582,7 @@ export const ExplainLoading: Story = {
       </StoryProviders>
     );
   },
-  play: async (context) => {
-    await explainStageCard(context);
-    await within(context.canvasElement).findByText("How this number is built");
-  },
+  play: explainStageCard,
 };
 
 // The door, and the tile that has none. Five tiles partition the pipeline into

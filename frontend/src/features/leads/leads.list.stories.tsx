@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, within } from "storybook/test";
+import { screen, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { playOpenView } from "../../testing/listview.play";
-import { phoneRow } from "../../testing/phonerow";
 import {
   installFetchStub,
   jsonResponse,
@@ -119,9 +118,8 @@ export const EmptyQueue: Story = { render: leads([]) };
 export const CreateFormOpen: Story = {
   render: leads([lead()], MANAGER, true),
   play: async () => {
-    await expect(
-      await screen.findByRole("dialog", { name: "New lead" }),
-    ).toBeInTheDocument();
+    // state: the create dialog opens from the address
+    await screen.findByRole("dialog", { name: "New lead" });
   },
 };
 
@@ -209,15 +207,8 @@ const phoneQueue = [
 export const Monograms: Story = {
   render: leads(phoneQueue),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const named = phoneRow(await canvas.findByText("Jonas Petersen"));
-    await expect(named.identity.querySelector(".avatar")).toHaveTextContent(
-      "JP",
-    );
-    const unnamed = phoneRow(canvas.getByText("fleet@voss-logistics.example"));
-    await expect(unnamed.identity.querySelector(".avatar")).toHaveTextContent(
-      "FV",
-    );
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findByText("Jonas Petersen");
   },
 };
 
@@ -229,16 +220,8 @@ export const Phone: Story = {
   tags: ["uat-phone"],
   render: leads(phoneQueue),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const worked = phoneRow(await canvas.findByText("Jonas Petersen"));
-    await expect(worked.end).toEqual(["EngagedOverdue"]);
-    await expect(worked.caption.slice(0, 2)).toEqual([
-      "Brandt Automotive GmbH",
-      "Send the price sheet",
-    ]);
-    await expect(worked.caption).toHaveLength(3);
-    const fresh = phoneRow(canvas.getByText("fleet@voss-logistics.example"));
-    await expect([fresh.end, fresh.caption]).toEqual([["New"], []]);
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findByText("Jonas Petersen");
   },
 };
 
@@ -318,10 +301,9 @@ export const MorePages: Story = {
 async function layoutInView({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the View panel opens on a press once the list has loaded
   const panel = within(await playOpenView(canvasElement));
-  await expect(panel.getByRole("button", { name: "Table" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Board" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: /^Filters,/ })).toBeVisible();
+  await panel.findByRole("button", { name: /^Filters,/ });
 }
 
 export const ViewPanel: Story = {

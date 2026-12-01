@@ -14,6 +14,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import {
   company,
   emptyPage,
@@ -115,6 +116,7 @@ it("saves Customer tier when a background logo update changed the company versio
   stubFetch(async (url, method, request) => {
     if (url.includes("/custom-fields"))
       return jsonResponse({
+        page: { has_more: false },
         data: [
           {
             id: "tier",
@@ -187,7 +189,7 @@ it("saves a contact's title across an unrelated update without resending their e
         meFixture({ allow: { contact: ["read", "update"] } }),
       );
     if (url.includes("/custom-fields") || url.includes("/activities"))
-      return jsonResponse({ data: [] });
+      return jsonResponse({ page: { has_more: false }, data: [] });
     return jsonResponse(current);
   });
   render(<ContactDetails contact={anna} />);
@@ -235,8 +237,16 @@ it("saves a deal's name across an unrelated update using the fresh version", asy
     }),
   );
   render(<DealScreen id="x" />);
-  fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Edit details" }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: englishCopy["record.moreActions"],
+    }),
+  );
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: englishCopy["deal.editDetails"],
+    }),
+  );
   // The drawer's own field; the page's head renames the deal too.
   const drawer = await screen.findByRole("dialog");
   fireEvent.click(

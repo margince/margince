@@ -13,6 +13,8 @@ import { writeMessage } from "../design-system/richtext-testing";
 import { pickOption } from "../design-system/select-testing";
 import { calendarDay } from "../format/calendarday";
 import { formatTimeOfDay } from "../format/format";
+import { en as englishCopy } from "../i18n/en";
+import { steppedClock } from "../testing/steppedclock";
 import { LogActivity } from "./logactivity";
 import { LogActivityAction } from "./logactivity.action";
 import {
@@ -197,8 +199,8 @@ describe("log activity from a 360", () => {
       "No outcome",
       "Reached",
       "Not reached",
-      "Left a voicemail",
-      "Call back later",
+      englishCopy["activity.callOutcome.voicemail"],
+      englishCopy["activity.callOutcome.call_back_later"],
       "Put through",
     ]);
     expect(
@@ -378,7 +380,7 @@ describe("log activity from a 360", () => {
     };
 
     it("asks who was there, and refuses to send until it is answered", async () => {
-      const user = userEvent.setup();
+      const user = steppedClock();
       stubApi({
         "POST /activities": createdActivity,
         "GET /contacts": () => jsonResponse(contacts),
@@ -399,7 +401,7 @@ describe("log activity from a 360", () => {
     });
 
     it("links the contact and NOT the company, which the server refuses", async () => {
-      const user = userEvent.setup();
+      const user = steppedClock();
       const captured: Captured[] = [];
       stubApi(
         {
@@ -435,7 +437,7 @@ describe("log activity from a 360", () => {
     });
 
     it("files a note on the company after a meeting's attendee was picked", async () => {
-      const user = userEvent.setup();
+      const user = steppedClock();
       const captured: Captured[] = [];
       stubApi(
         {
@@ -481,7 +483,7 @@ describe("log activity from a 360", () => {
     });
 
     it("says the company has no contacts rather than offering none silently", async () => {
-      const user = userEvent.setup();
+      const user = steppedClock();
       stubApi({
         "POST /activities": createdActivity,
         "GET /contacts": () =>
@@ -541,11 +543,11 @@ describe("log activity from a 360", () => {
     await user.click(today);
     expect(dayBox("Date").value).toBe("23/10/2026");
   });
-  it("refuses a future day for a note and a due date past the window", async () => {
+  it("refuses a future or ancient day for a note and a due date past the window", async () => {
+    const user = steppedClock();
     const captured: Captured[] = [];
     stubApi({ "POST /activities": createdActivity }, captured);
     render(<LogActivity entityType="company" entityId="o1" />);
-    const user = userEvent.setup();
     // A note is capped at today: a day typed past it fails the form's own
     // validation, so the POST never leaves.
     const noteDay = dayBox("Date");
@@ -556,6 +558,10 @@ describe("log activity from a 360", () => {
     expect(captured.some((entry) => entry.key === "POST /activities")).toBe(
       false,
     );
+    // Nor may it lie further back than a due date may: 1900 is a typo too.
+    await typeDay(user, noteDay, "1900-01-01");
+    await user.tab();
+    expect(noteDay.getAttribute("aria-invalid")).toBe("true");
     // A due date may lie ahead, up to the window's ten years; 2199 is a typo.
     await pickOption(user, screen.getByLabelText("Type"), "Task");
     const dueDay = dayBox("Due date");
@@ -666,7 +672,9 @@ describe("log activity from a 360", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
     // The label swaps once checked — pasting is a transcript, not "details".
     expect(screen.queryByLabelText("Details")).toBeNull();
     await userEvent.type(screen.getByLabelText("Subject *"), "Kickoff call");
@@ -699,7 +707,9 @@ describe("log activity from a 360", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
     await userEvent.type(screen.getByLabelText("Subject *"), "Kickoff call");
     // fireEvent rather than userEvent.type: a leading space/newline is
     // exactly the thing under test, and userEvent.type mangles literal
@@ -725,11 +735,15 @@ describe("log activity from a 360", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
     const file = new File(["Anna: hello from a file"], "meeting.txt", {
       type: "text/plain",
     });
-    const input = screen.getByLabelText("Or upload a file") as HTMLInputElement;
+    const input = screen.getByLabelText(
+      englishCopy["log.transcriptUpload"],
+    ) as HTMLInputElement;
     await userEvent.upload(input, file);
     await waitFor(() =>
       expect(
@@ -746,7 +760,9 @@ describe("log activity from a 360", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
     const file = new File(
       ["WEBVTT\n\n00:00.000 --> 00:01.000\nhi"],
       "meeting.vtt",
@@ -754,7 +770,9 @@ describe("log activity from a 360", () => {
         type: "text/vtt",
       },
     );
-    const input = screen.getByLabelText("Or upload a file") as HTMLInputElement;
+    const input = screen.getByLabelText(
+      englishCopy["log.transcriptUpload"],
+    ) as HTMLInputElement;
     // fireEvent rather than userEvent.upload: accept is advisory (a real
     // browser's file picker can be switched to "All files"), and
     // userEvent.upload refuses to fire a change event for a file it judges
@@ -763,7 +781,9 @@ describe("log activity from a 360", () => {
     Object.defineProperty(input, "files", { value: [file] });
     fireEvent.change(input);
     await waitFor(() =>
-      expect(screen.getByText("Only a .txt file is accepted.")).toBeTruthy(),
+      expect(
+        screen.getByText(englishCopy["log.transcriptUploadRejected"]),
+      ).toBeTruthy(),
     );
     expect(
       (screen.getByLabelText("Transcript") as HTMLTextAreaElement).value,
@@ -778,16 +798,20 @@ describe("log activity from a 360", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
     const file = new File(["Anna: hello"], "meeting.txt", {
       type: "text/plain",
     });
     vi.spyOn(file, "text").mockRejectedValue(new Error("unreadable"));
-    const input = screen.getByLabelText("Or upload a file") as HTMLInputElement;
+    const input = screen.getByLabelText(
+      englishCopy["log.transcriptUpload"],
+    ) as HTMLInputElement;
     await userEvent.upload(input, file);
     await waitFor(() =>
       expect(
-        screen.getByText("File could not be read. Paste the text instead."),
+        screen.getByText(englishCopy["log.transcriptUploadFailed"]),
       ).toBeTruthy(),
     );
     expect(
@@ -847,7 +871,9 @@ describe("the Details field", () => {
       screen.getByLabelText("Type"),
       "Meeting",
     );
-    await userEvent.click(screen.getByLabelText("This text is a transcript"));
+    await userEvent.click(
+      screen.getByLabelText(englishCopy["log.asTranscript"]),
+    );
 
     expect(screen.getByLabelText("Transcript").tagName).toBe("TEXTAREA");
     expect(screen.queryByRole("toolbar")).toBeNull();

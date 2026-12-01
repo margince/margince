@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // livePartnerSQL renders "this company's partner programme is live" — a row
@@ -110,8 +109,8 @@ type UpsertPartnerInput struct {
 	Cleared   []string
 	IfVersion *int64
 	// MustCreate makes the write a set-up. It refuses a company with a live
-	// program. It starts the program from the column defaults, even when it
-	// revives an archived row that kept a tier, metrics or segments.
+	// program. It starts nonfinancial fields from their defaults. A stored
+	// margin tier stays in place and still requires a human with financial authority.
 	MustCreate bool
 }
 
@@ -163,6 +162,9 @@ func (s *Store) UpsertPartner(ctx context.Context, in UpsertPartnerInput) (crmco
 			return err
 		}
 		if err := refuseAgentPromotion(ctx, tx, in); err != nil {
+			return err
+		}
+		if err := requirePartnerRestartGrant(ctx, tx, in); err != nil {
 			return err
 		}
 		if in.MustCreate {
@@ -262,9 +264,9 @@ func upsertPartnerRow(ctx context.Context, tx pgx.Tx, up partnerUpsert) (partner
 	row := tx.QueryRow(ctx, `
 		INSERT INTO partner (company_id, partner_kinds, cert_status, margin_tier,
 		                     certified_staff, retention_rate, relationship_stage, next_step,
-		                     next_step_due_at, served_segments, source, captured_by)
+		                     next_step_due_at, served_segments, captured_by)
 		VALUES ($1, $2, coalesce($3, 'applied'), $4, coalesce($5, 0), $6,
-		        $13, $9, $10, $11, '`+provenance.RecordSourceManual+`', $7)
+		        $13, $9, $10, $11, $7)
 		ON CONFLICT (company_id) DO UPDATE SET
 		  partner_kinds = EXCLUDED.partner_kinds,
 		  cert_status = coalesce($3, partner.cert_status),
@@ -275,6 +277,11 @@ func upsertPartnerRow(ctx context.Context, tx pgx.Tx, up partnerUpsert) (partner
 		  next_step = CASE WHEN 'next_step' = ANY($12) THEN NULL ELSE coalesce($9, partner.next_step) END,
 		  next_step_due_at = CASE WHEN 'next_step_due_at' = ANY($12) THEN NULL ELSE coalesce($10, partner.next_step_due_at) END,
 		  served_segments = CASE WHEN 'served_segments' = ANY($12) THEN NULL ELSE coalesce($11, partner.served_segments) END,
+		  activated_at = CASE WHEN partner.archived_at IS NOT NULL THEN NULL ELSE partner.activated_at END,
+		  activation_basis = CASE WHEN partner.archived_at IS NOT NULL THEN NULL ELSE partner.activation_basis END,
+		  activated_by = CASE WHEN partner.archived_at IS NOT NULL THEN NULL ELSE partner.activated_by END,
+		  activation_lead_id = CASE WHEN partner.archived_at IS NOT NULL THEN NULL ELSE partner.activation_lead_id END,
+		  activation_deal_id = CASE WHEN partner.archived_at IS NOT NULL THEN NULL ELSE partner.activation_deal_id END,
 		  archived_at = NULL
 		RETURNING `+partnerColumns,
 		in.CompanyID, *in.PartnerKinds, in.CertStatus, in.MarginTier,
@@ -302,7 +309,7 @@ func (s *Store) GetPartner(ctx context.Context, companyID ids.CompanyID) (crmcon
 			`SELECT `+partnerColumns+` FROM partner WHERE company_id = $1 AND `+livePartnerSQL(""),
 			companyID))
 		if errors.Is(err, pgx.ErrNoRows) {
-			return apperrors.ErrNotFound // the company is not a partner
+			return apperrors.ErrNothingYet // the company is not a partner
 		}
 		if err != nil {
 			return err

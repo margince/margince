@@ -20,6 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/riverqueue/river"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -79,7 +80,7 @@ func TestAWorkerWithNoModelLaneFailsTheReadingInsteadOfLeavingItQueued(t *testin
 	worker := &transcriptProposeWorker{activities: store, log: slog.New(slog.DiscardHandler)}
 
 	err := worker.Work(context.Background(), transcriptJob(TranscriptProposeArgs{
-		Workspace: ids.NewV7(), ActivityID: ids.NewV7(), TranscriptReadID: ids.NewV7(),
+		ActivityID: ids.NewV7(), TranscriptReadID: ids.NewV7(),
 	}))
 	if err != nil {
 		t.Fatalf("declining a reading is an outcome, not a job fault: %v", err)
@@ -101,7 +102,7 @@ func TestAWorkerClaimsWithTheLeaseTheDoorReArmsWith(t *testing.T) {
 	worker := &transcriptProposeWorker{activities: store, log: slog.New(slog.DiscardHandler)}
 
 	if err := worker.Work(context.Background(), transcriptJob(TranscriptProposeArgs{
-		Workspace: ids.NewV7(), TranscriptReadID: ids.NewV7(),
+		TranscriptReadID: ids.NewV7(),
 	})); err != nil {
 		t.Fatalf("working the job: %v", err)
 	}
@@ -116,26 +117,13 @@ func TestAReadingAnotherWorkerHoldsIsLeftAlone(t *testing.T) {
 	worker := &transcriptProposeWorker{activities: store, log: slog.New(slog.DiscardHandler)}
 
 	err := worker.Work(context.Background(), transcriptJob(TranscriptProposeArgs{
-		Workspace: ids.NewV7(), TranscriptReadID: ids.NewV7(),
+		TranscriptReadID: ids.NewV7(),
 	}))
 	if err != nil {
 		t.Fatalf("losing the claim is not a fault — the holder is working it: %v", err)
 	}
 	if len(store.finished) != 0 {
 		t.Errorf("a reading somebody else holds must not be closed from here, got %d finishes", len(store.finished))
-	}
-}
-
-func TestAWorkerRefusesArgsThatNameNoWorkspace(t *testing.T) {
-	store := &recordingReadStore{}
-	worker := &transcriptProposeWorker{activities: store, log: slog.New(slog.DiscardHandler)}
-
-	err := worker.Work(context.Background(), transcriptJob(TranscriptProposeArgs{TranscriptReadID: ids.NewV7()}))
-	if err == nil {
-		t.Fatal("an empty workspace binds the GUC to nothing and reads whatever the connection carries")
-	}
-	if len(store.finished) != 0 {
-		t.Error("the guard must refuse before touching the store")
 	}
 }
 
@@ -149,7 +137,9 @@ func TestTheTranscriptOperationsAnswer501UntilAJobRunnerIsWired(t *testing.T) {
 	}{
 		{"start", func(w http.ResponseWriter, r *http.Request) { unwired.ReadTranscriptForNextSteps(w, r, id) }},
 		{"report", func(w http.ResponseWriter, r *http.Request) { unwired.GetTranscriptRead(w, r, id, id) }},
-		{"latest", func(w http.ResponseWriter, r *http.Request) { unwired.GetLatestTranscriptRead(w, r, id) }},
+		{"latest", func(w http.ResponseWriter, r *http.Request) {
+			unwired.GetLatestTranscriptRead(w, r, id, crmcontracts.GetLatestTranscriptReadParams{})
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -198,7 +188,7 @@ func TestALiveReadingIsTheOneQuestionThePollAsks(t *testing.T) {
 	}
 }
 
-func TestAReadingIsAttributedToTheReaderNotToANeighbouringAgent(t *testing.T) {
+func TestAReadingsRunRowIsKeptByItsOwnSystemNameForTheRequester(t *testing.T) {
 	requester := ids.NewV7()
 	ctx := withTranscriptReader(context.Background(), "human:"+requester.String(), ids.NewV7())
 
@@ -206,8 +196,8 @@ func TestAReadingIsAttributedToTheReaderNotToANeighbouringAgent(t *testing.T) {
 	if !ok {
 		t.Fatal("the reading must run as a named principal, or its writes are unattributable")
 	}
-	if actor.ID != transcriptProposalActor {
-		t.Errorf("a transcript proposal must say the transcript reader read it, got %q — the inbox shows this to the contact deciding", actor.ID)
+	if actor.ID != transcriptReadSystemID {
+		t.Errorf("the reading's run row is kept by %q, got %q, never by a neighbouring reader", transcriptReadSystemID, actor.ID)
 	}
 	if actor.OnBehalfOf != requester {
 		t.Errorf("what the reading produces is owned by the human who asked; got %s, want %s", actor.OnBehalfOf, requester)

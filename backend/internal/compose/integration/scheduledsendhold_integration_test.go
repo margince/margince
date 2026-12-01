@@ -50,6 +50,26 @@ func (p *preflightEnv) scheduleClaiming(t *testing.T, claim AnyMap) ids.UUID {
 
 func (p *preflightEnv) scheduleClaimingAt(t *testing.T, claim AnyMap, path string) ids.UUID {
 	t.Helper()
+	// Scheduling asks the engine what the fire will ask, so the message goes
+	// out on a deal's evidence. A marketing claim is then written onto the
+	// frozen row. It stands for a message that was allowed when scheduled and
+	// is held later by a stop.
+	if p.dealID == "" {
+		p.stakeADeal(t)
+	}
+	marketing := claim["communication_context"] == "marketing"
+	frozenClaim := claim
+	if marketing {
+		frozenClaim = AnyMap{}
+		for key, value := range claim {
+			if key != "communication_context" && key != "marketing_purpose" {
+				frozenClaim[key] = value
+			}
+		}
+		if _, named := frozenClaim["consent_purpose"]; !named {
+			frozenClaim["consent_purpose"] = "transactional"
+		}
+	}
 	body := AnyMap{
 		"subject": "Next steps", "body": "Written the night before.",
 		"to":           []string{"buyer@preflight.test"},
@@ -63,12 +83,21 @@ func (p *preflightEnv) scheduleClaimingAt(t *testing.T, claim AnyMap, path strin
 		}
 		body["links"] = links
 	}
-	maps.Copy(body, claim)
+	maps.Copy(body, frozenClaim)
 	var scheduled struct {
-		ID string `json:"id"`
+		ID     string `json:"id"`
+		Detail string `json:"detail"`
 	}
 	if status := p.Call(t, "POST", path, body, nil, &scheduled); status != http.StatusCreated {
+		t.Logf("refused: %s", scheduled.Detail)
 		t.Fatalf("scheduling %v → %d, want 201", claim, status)
+	}
+	if marketing {
+		purpose, _ := claim["marketing_purpose"].(string)
+		legacy, _ := claim["consent_purpose"].(string)
+		p.inWorkspace(t, `UPDATE scheduled_send
+			SET payload = payload || jsonb_build_object('context', 'marketing', 'marketing_purpose', $2::text, 'consent_purpose', $3::text)
+			WHERE id = $1`, uuidOf(t, scheduled.ID), purpose, legacy)
 	}
 	return uuidOf(t, scheduled.ID)
 }
@@ -84,6 +113,7 @@ func (p *preflightEnv) scheduleClaimingAt(t *testing.T, claim AnyMap, path strin
 func TestAStopHoldsQueuedMarketingAtOnce(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	marketing := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing"})
 	other := p.scheduleClaiming(t, AnyMap{"consent_purpose": "transactional"})
 
@@ -151,6 +181,7 @@ func (p *preflightEnv) cardsFor(t *testing.T, id ids.UUID) int {
 func TestAWithdrawalHoldsOnlyTheMarketingItCovers(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	newsletter := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing", "marketing_purpose": "newsletter"})
 	events := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing", "marketing_purpose": "events"})
 	// The legacy purpose key names the purpose the engine judges, so a
@@ -202,6 +233,8 @@ func TestAWithdrawalHoldsOnlyTheMarketingItCovers(t *testing.T) {
 func TestAStopDoesNotReachAnAddressTheContactNoLongerHolds(t *testing.T) {
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
+	marketing := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing"})
 	if err := apptest.InWorkspace(p.AppEnv, t, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE contact_email SET archived_at = now() WHERE contact_id = $1`, uuidOf(t, p.contactID))
@@ -218,7 +251,6 @@ func TestAStopDoesNotReachAnAddressTheContactNoLongerHolds(t *testing.T) {
 	}, nil, &holder); status != http.StatusCreated {
 		t.Fatalf("giving the address to another contact → %d", status)
 	}
-	marketing := p.scheduleClaiming(t, AnyMap{"communication_context": "marketing"})
 
 	stop := compose.NewScheduledSendStop(p.Pool, identity.NewService(p.Pool), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	suppressed := func(contact string) kevents.Envelope {

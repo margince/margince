@@ -43,11 +43,15 @@ function searchPage(hits: readonly unknown[]) {
     jsonResponse({ data: hits, page: { next_cursor: null, has_more: false } });
 }
 
-async function lookUpSender({ canvasElement }: { canvasElement: HTMLElement }) {
-  const canvas = within(canvasElement);
-  const user = userEvent.setup();
-  await user.type(canvas.getByLabelText(/^Sender/), "bettina@brandt.example");
-  await user.click(canvas.getByRole("button", { name: "Look up" }));
+function lookUpSender(answer: string | RegExp) {
+  return async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    // state: the lookup is a mutation with no auto-run, so only a submitted sender reaches its answer
+    const canvas = within(canvasElement);
+    const user = userEvent.setup();
+    await user.type(canvas.getByLabelText(/^Sender/), "bettina@brandt.example");
+    await user.click(canvas.getByRole("button", { name: "Look up" }));
+    await canvas.findByText(answer);
+  };
 }
 
 const meta: Meta<typeof ClientSurfaceScreen> = {
@@ -75,7 +79,7 @@ export const Resting: Story = { render: story({}) };
 // A recognized sender: the mini record, with the way through to the full 360.
 export const RecognizedSender: Story = {
   render: story({ [SEARCH]: searchPage([contact, company]) }),
-  play: lookUpSender,
+  play: lookUpSender("Bettina Krause"),
 };
 
 // The honest unknown-sender state. A search that matched nobody is not an error
@@ -83,7 +87,7 @@ export const RecognizedSender: Story = {
 // from inside an inbox, capturing the sender as a lead.
 export const UnknownSender: Story = {
   render: story({ [SEARCH]: searchPage([]) }),
-  play: lookUpSender,
+  play: lookUpSender("Not in your company yet."),
 };
 
 // Dark is the theme this surface is most often SEEN in, since it lives beside a
@@ -95,7 +99,7 @@ export const UnknownSender: Story = {
 export const RecognizedSenderDark: Story = {
   globals: { theme: "dark" },
   render: story({ [SEARCH]: searchPage([contact, company]) }),
-  play: lookUpSender,
+  play: lookUpSender("Bettina Krause"),
 };
 
 // The read itself failed. The surface says so in place instead of leaving the
@@ -113,5 +117,5 @@ export const LookupFailed: Story = {
         503,
       ),
   }),
-  play: lookUpSender,
+  play: lookUpSender(/search index is being rebuilt/),
 };

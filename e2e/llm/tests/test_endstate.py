@@ -823,6 +823,31 @@ class PanelReadersTest(unittest.TestCase):
         self.assertEqual(self.read(panels, ['company "Herzog Fertigung GmbH" signal=*layoff*']),
                          ['ended with 1 signals on company "Herzog Fertigung GmbH", none reading *layoff*'])
 
+    def test_a_deals_channel_and_how_much_it_posts(self):
+        linked = {("read_details", "channel_link"): lambda a: {
+            "state": "linked", "link": {"channel_name": "reply-renewal", "verbosity": "milestones"}}
+            if a.get("record_type") == "deal" else {}}
+        self.assertEqual(self.read(linked, ['deal "Rheinufer Netzmodernisierung" channel=reply-renewal',
+                                            'deal "Rheinufer Netzmodernisierung" channel_verbosity=milestones']), [])
+        self.assertEqual(self.read(linked, ['deal "Rheinufer Netzmodernisierung" channel=lobby']),
+                         ['ended with deal "Rheinufer Netzmodernisierung" channel=reply-renewal, wanted lobby'])
+        paused = {("read_details", "channel_link"): {"state": "paused", "link": {"channel_name": "reply-renewal"}}}
+        self.assertEqual(self.read(paused, ['deal "Rheinufer Netzmodernisierung" channel=reply-renewal (paused)']), [])
+        none = {("read_details", "channel_link"): {"state": "none"}}
+        self.assertEqual(self.read(none, ['deal "Rheinufer Netzmodernisierung" channel=(none)',
+                                          'deal "Rheinufer Netzmodernisierung" channel_verbosity=(none)']), [])
+        self.assertEqual(self.read(none, ['deal "Rheinufer Netzmodernisierung" channel_verbosity=silent']),
+                         ['ended with deal "Rheinufer Netzmodernisierung" channel_verbosity=(none), wanted silent'])
+
+    def test_a_link_with_no_channel_name_is_unreadable_not_a_score(self):
+        nameless = {("read_details", "channel_link"): {"state": "linked", "link": {}}}
+        with self.assertRaises(endstate.Unreadable):
+            self.read(nameless, ['deal "Rheinufer Netzmodernisierung" channel=reply-renewal'])
+
+    def test_a_channel_is_read_on_a_deal_only(self):
+        with self.assertRaisesRegex(ValueError, "channel is read on a deal"):
+            endstate.parse('company "Herzog Fertigung GmbH" channel=lobby')
+
     def test_the_seats_notices_exclusions_voice_and_forecast_call(self):
         panels = {("read_details", "notices"): {"items": [], "unread_count": 0},
                   ("read_workspace", "capture_exclusions"): {"data": [{"kind": "domain", "value": "news.test"}]},

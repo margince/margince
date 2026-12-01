@@ -49,7 +49,7 @@ type financeSyncSweepWorker struct {
 }
 
 func (w *financeSyncSweepWorker) Work(ctx context.Context, _ *river.Job[FinanceSyncSweepArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.syncWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.syncWorkspace))
 }
 
 // financeSweepPrincipal is who the scheduled mirror pass acts as.
@@ -100,11 +100,9 @@ func financeSweepPrincipal() principal.Principal {
 	}
 }
 
-// syncWorkspace mirrors ONE workspace's source. It was the child job's Work,
-// and it still binds the workspace itself — the pass walks tenants, so the
-// binding belongs to the tenant's turn rather than to the row.
+// syncWorkspace mirrors one workspace's source. It was the child job's Work.
 func (w *financeSyncSweepWorker) syncWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := principal.WithWorkspaceID(ctx, workspace)
+	wsCtx := ctx
 	wsCtx = principal.WithActor(wsCtx, financeSweepPrincipal())
 	wsCtx = principal.WithCorrelationID(wsCtx, ids.NewV7())
 
@@ -152,10 +150,10 @@ func (w *financeSyncSweepWorker) providerFor(
 		name string
 		conn finance.SourceConnection
 	)
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT provider, id::text, created_at FROM finance_connection
-			 WHERE archived_at IS NULL AND status <> 'disconnected'
+			 WHERE status <> 'disconnected'
 			 ORDER BY created_at DESC
 			 LIMIT 1`).Scan(&name, &conn.ID, &conn.ConnectedAt)
 	})
@@ -175,23 +173,16 @@ func (w *financeSyncSweepWorker) providerFor(
 // FinanceSyncArgs runs one workspace's pass now, queued when an administrator
 // connects a source or asks for a sync.
 type FinanceSyncArgs struct {
-	Workspace ids.UUID `json:"workspace_id" river:"unique"`
 }
 
 // Kind is the stable job identifier River persists in river_job.
 func (FinanceSyncArgs) Kind() string { return "finance_sync" }
 
-// WorkspaceID binds the pass to its tenant (jobs.WorkspaceScoped).
-func (a FinanceSyncArgs) WorkspaceID() ids.UUID { return a.Workspace }
-
 // financeSyncWorker is the sweep's per-workspace pass, run for one workspace.
 type financeSyncWorker struct{ sweep *financeSyncSweepWorker }
 
 func (w *financeSyncWorker) Work(ctx context.Context, job *river.Job[FinanceSyncArgs]) error {
-	if _, err := workspaceJobCtx(ctx, job.Args); err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
-	return jobs.FaultContext(ctx, w.sweep.syncWorkspace(ctx, job.Args.Workspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.sweep.pool, w.sweep.syncWorkspace))
 }
 
 // addFinanceJobs registers the sweep and the per-workspace pass, and hands

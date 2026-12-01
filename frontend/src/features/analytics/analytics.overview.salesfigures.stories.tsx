@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { AnalyticsScreen } from "./analytics";
 import { SalesHeader } from "./analytics.overview.salesheader";
@@ -34,10 +33,5 @@ export const Loaded: Story = {
       <AnalyticsScreen />
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("region", {
-      name: "Opening readings",
-    });
-  },
 };
 export const LoadedDark: Story = { ...Loaded, globals: { theme: "dark" } };

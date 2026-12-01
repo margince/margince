@@ -43,7 +43,7 @@ import (
 // members become visible at once.
 func (w *siteDeepReadWorker) stageSiteLeads(ctx context.Context, readID ids.UUID, claim contacts.SiteReadClaim, found []siteContact, bundleID ids.UUID) ([]ids.UUID, error) {
 	var proposalIDs []ids.UUID
-	err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		var err error
 		proposalIDs, err = w.stageSiteLeadsInTx(ctx, tx, readID, claim, found, bundleID)
 		return err
@@ -166,14 +166,10 @@ func (w *siteDeepReadWorker) probeCtx(ctx context.Context) (context.Context, err
 	if !ok {
 		return nil, errors.New("site deep read: no principal to scope the already-on-file probe to")
 	}
-	workspaceID, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return nil, errors.New("site deep read: no workspace to scope the already-on-file probe to")
-	}
 	if actor.UserID.IsZero() {
 		return ctx, nil
 	}
-	member, err := authz.MemberPrincipal(ctx, w.authority, workspaceID, actor.UserID)
+	member, err := authz.MemberPrincipal(ctx, w.authority, actor.UserID)
 	if err != nil {
 		// A requester who has lost their grants since starting the read cannot
 		// lend any scope, so nothing is suppressed on their behalf.

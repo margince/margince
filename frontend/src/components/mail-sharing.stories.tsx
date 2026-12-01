@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../api/schema";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -88,14 +89,12 @@ export const SharingOnPhone: Story = {
 export const SyncRefused: Story = {
   render: story(true, MANAGER, true),
   play: async ({ canvasElement }) => {
+    // state: the refusal notice comes back only after the interval is saved
     const canvas = within(canvasElement);
     const box = await canvas.findByTestId("capture-mail-sync");
     await userEvent.clear(box);
     await userEvent.type(box, "60{Enter}");
-    await canvas.findByText("Setting not changed");
-    await expect(box).toHaveAccessibleDescription(
-      expect.stringContaining("Setting not changed"),
-    );
+    await canvas.findByText(englishCopy["captureSettings.updateFailed"]);
   },
 };
 
@@ -110,8 +109,9 @@ export const SharedPostureAllowed: Story = {
 export const SaveRefused: Story = {
   render: story(true, MANAGER, true),
   play: async ({ canvasElement }) => {
+    // state: the refusal notice comes back only after the switch is flipped
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId("mail-sharing-toggle"));
-    await canvas.findByText("Setting not saved");
+    await canvas.findByText(englishCopy["mailSharing.saveFailed"]);
   },
 };

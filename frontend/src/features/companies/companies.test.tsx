@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { listFetchLimit } from "../../components/listquery";
 import { pickOption } from "../../design-system/select-testing";
+import { en as englishCopy } from "../../i18n/en";
 import {
   company,
   emptyPage,
@@ -250,6 +251,26 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     expect(within(quiet).getAllByText("0").length).toBe(2);
   });
 
+  it("says who holds the contacts a reader cannot see beside a count of 0", async () => {
+    stubFetch(async () =>
+      jsonResponse({
+        data: [
+          {
+            ...company,
+            contact_count: 0,
+            hidden_contact_holders: [{ user_id: "u-1", display_name: "Dana" }],
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
+    render(<CompaniesScreen />);
+    await showContacts();
+    await screen.findByText(
+      "Dana has contacts here you cannot see. Ask for an introduction.",
+    );
+  });
+
   it("leaves the deal count blank when the server withheld it", async () => {
     // A role without computed_field:read gets no key at all (STATE-4), and
     // the column must not turn that absence into a confident 0.
@@ -291,9 +312,9 @@ describe("CompaniesScreen — default columns", () => {
       "Select every row on this pageCompany",
       "Open deals",
       "Lifecycle",
-      "Relationship type",
+      englishCopy["company.relationshipTypes"],
       "Owner",
-      "Last activity",
+      englishCopy["standing.exchange.last.other"],
       "Created",
     ]);
     const step = within(await openViewStep(user, "Columns"));
@@ -407,7 +428,7 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: "Rows per page" }),
+      screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
       "50 per page",
     );
 
@@ -449,7 +470,7 @@ describe("CompaniesScreen — rich create (P-15)", () => {
     );
     await pickOption(
       user,
-      screen.getByLabelText("Company size"),
+      screen.getByLabelText(englishCopy["co.aside.size"]),
       "11–50 employees",
     );
     await user.click(screen.getByText("Add domain"));
@@ -508,9 +529,9 @@ describe("CompaniesScreen — dedupe view-existing link (P-16)", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     await waitFor(() =>
-      expect(screen.getByText("View existing record")).toBeTruthy(),
+      expect(screen.getByText(englishCopy["dedupe.viewExisting"])).toBeTruthy(),
     );
-    await user.click(screen.getByText("View existing record"));
+    await user.click(screen.getByText(englishCopy["dedupe.viewExisting"]));
     expect(window.location.hash).toBe("#/companies/01X");
   });
 });

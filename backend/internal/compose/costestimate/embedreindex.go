@@ -66,7 +66,7 @@ type EmbedModelResolver interface {
 // BudgetReader is ai.BudgetPolicy.MonthlyTokenBudget — the workspace's
 // calendar-month token pool, the utilization_impact denominator.
 type BudgetReader interface {
-	MonthlyTokenBudget(ctx context.Context, workspaceID ids.WorkspaceID) (int64, error)
+	MonthlyTokenBudget(ctx context.Context) (int64, error)
 }
 
 // SpentReader is ai.Meter.MonthTokens — the workspace's calendar-month spend
@@ -207,7 +207,7 @@ func (e *EmbedReindexEstimator) priceWorkspaceRow(ctx context.Context, wsID ids.
 		}
 	}
 
-	monthly, err := e.budget.MonthlyTokenBudget(wsCtx, wsID)
+	monthly, err := e.budget.MonthlyTokenBudget(wsCtx)
 	if err != nil {
 		return Row{}, err
 	}
@@ -247,10 +247,9 @@ func sortedWorkspaceIDs(counts map[ids.WorkspaceID]int) []ids.WorkspaceID {
 // uses: a per-workspace ai_model_rate/budget/spend read during index
 // maintenance must see the workspace regardless of any one caller's row
 // scope. The actual GUC bind happens inside RateFor/MonthlyTokenBudget/
-// MonthTokens themselves (database.WithWorkspaceTx), keyed off the
+// MonthTokens themselves (database.WithTx), keyed off the
 // workspace id this context now carries.
 func systemWorkspaceContext(ctx context.Context, wsID ids.UUID) context.Context {
-	ctx = principal.WithWorkspaceID(ctx, wsID)
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: systemPrincipalID})
 }
 

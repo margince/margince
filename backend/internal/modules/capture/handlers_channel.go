@@ -14,8 +14,10 @@ package capture
 // response text onto the wire.
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -30,7 +32,12 @@ import (
 // RBAC gate, the connect ordering, and the write shape; this layer only decodes,
 // maps and writes.
 type ChannelHandlers struct {
-	store *ChannelStore
+	store          *ChannelStore
+	webhookBaseURL string
+	chatRetry      ChatRetry
+	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
+	// channel route. It stays zero, and answers 503, until composed.
+	ZaloEventHandlers
 }
 
 // NewChannelHandlers wires the transport over a channel store.
@@ -87,7 +94,7 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	conn, err := h.store.Connect(r.Context(), ConnectRequest{
+	conn, err := h.ConnectBot(r.Context(), ConnectRequest{
 		Provider:     string(req.Provider),
 		BotToken:     req.BotToken,
 		Address:      deref(req.Address),
@@ -218,5 +225,42 @@ func optionalString(value string) *string {
 	if value == "" {
 		return nil
 	}
+	return &value
+}
+
+// ConnectBot shares bot-connection validation with the composition transport.
+func (h ChannelHandlers) ConnectBot(ctx context.Context, req ConnectRequest) (ChannelConnection, error) {
+	if h.store == nil {
+		return ChannelConnection{}, ErrChannelWiringIncomplete
+	}
+	if req.Provider == "slack" || req.Provider == "teams" {
+		connections, err := h.store.List(ctx)
+		if err != nil {
+			return ChannelConnection{}, err
+		}
+		for _, current := range connections {
+			if current.Provider != req.Provider {
+				continue
+			}
+			if err := h.store.ReplaceToken(ctx, current.ID, req.BotToken, req.EventsSecret); err != nil {
+				return ChannelConnection{}, err
+			}
+			return h.store.Get(ctx, current.ID)
+		}
+	}
+	return h.store.Connect(ctx, req)
+}
+
+// WithWebhookBaseURL uses the configured origin so webhook addresses cannot come from request headers.
+func (h ChannelHandlers) WithWebhookBaseURL(base string) ChannelHandlers {
+	h.webhookBaseURL = strings.TrimRight(base, "/")
+	return h
+}
+
+func (h ChannelHandlers) webhookURL(path string) *string {
+	if h.webhookBaseURL == "" {
+		return nil
+	}
+	value := h.webhookBaseURL + path
 	return &value
 }

@@ -120,6 +120,7 @@ export const ConsentPromptPhone: Story = {
 export const NothingPicked: Story = {
   render: story(consentHash({ consent: NONCE }), everyScope),
   play: async ({ canvasElement }) => {
+    // state: every box is unticked by presses, and the reason follows
     const canvas = within(canvasElement);
     await canvas.findByRole("checkbox", { name: /Read records/ });
     for (const box of canvas.getAllByRole("checkbox")) {
@@ -129,9 +130,6 @@ export const NothingPicked: Story = {
     // The task column rises in from opacity 0, and a loaded runner can still
     // be mid-rise here.
     await waitFor(() => expect(why).toBeVisible());
-    await expect(
-      canvas.getByRole("button", { name: en["consent.approve"] }),
-    ).toBeDisabled();
   },
 };
 

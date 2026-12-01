@@ -162,10 +162,6 @@ func (w *controllerPayloadSweepWorker) destroyErasedMeetingLinks(ctx context.Con
 }
 
 func (w *controllerPayloadSweepWorker) Work(ctx context.Context, _ *river.Job[ControllerPayloadSweepArgs]) error {
-	ctx, err := installationJobCtx(ctx, w.identity)
-	if err != nil {
-		return jobs.FaultContext(ctx, fmt.Errorf("comms_controller_payload_sweep: resolving the installation: %w", err))
-	}
 	ctx = sendWorkerScope(ctx)
 
 	if err := w.alarmMissedReceipts(ctx); err != nil {
@@ -263,7 +259,7 @@ func addControllerPayloadSweepJob(reg *jobRegistry, pool *pgxpool.Pool, cfg JobR
 	worker := newControllerPayloadSweepWorker(
 		identity.NewService(pool),
 		comms.NewStore(db, time.Now, activities.NewStore(db)),
-		controllerPayloads{v: cfg.ControllerVault},
+		controllerPayloads{v: cfg.ControllerVault, pool: pool},
 		activities.NewStore(db).WithMeetingVault(cfg.ControllerVault),
 		receiptAlarm{db: db},
 		consent.NewStore(db),

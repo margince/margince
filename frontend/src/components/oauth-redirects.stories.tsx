@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Panel, PanelBody } from "../design-system/panel";
+import { en as englishCopy } from "../i18n/en";
 import {
   expectFoldedRowsUnderSummary,
   StoryProviders,
@@ -61,29 +62,26 @@ export const InAPanelNoApp: Story = {
       </Panel>
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await expect(
-      canvas.getByText("Authorized redirect URIs").closest("summary"),
-    ).toHaveAttribute("aria-expanded", "true");
-  },
 };
 
 export const InAPanelNoAppPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: InAPanelNoApp.render,
-  play: InAPanelNoApp.play,
 };
 
 const openFold = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
-  await userEvent.click(
-    await within(canvasElement).findByText("Authorized redirect URIs"),
-  );
-  await within(canvasElement).findByRole("table");
+  // state: the fold opens only on a press of its summary
+  const summary = (
+    await within(canvasElement).findByText(
+      englishCopy["oauthApp.redirectTitle"],
+    )
+  ).closest("summary");
+  if (!summary) throw new Error("the redirect group has no summary to press");
+  await userEvent.click(summary);
+  await waitFor(() => expect(summary).toHaveAttribute("aria-expanded", "true"));
 };
 
 export const InAPanelOpen: Story = {
@@ -97,6 +95,7 @@ export const InAPanelPhone: Story = {
   tags: ["uat-phone"],
   render: InAPanel.render,
   play: async (context) => {
+    // browser: layout, each folded address row starts where its summary starts
     await openFold(context);
     await expectFoldedRowsUnderSummary(context.canvasElement);
   },

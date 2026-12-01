@@ -127,6 +127,33 @@ func TestDealMergeMovesTheFactsAndLeavesThePathOnTheLoser(t *testing.T) {
 	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE action = 'merge' AND entity_id IN ($1, $2)`, source, target); n != 2 {
 		t.Errorf("merge audit rows = %d, want one on each deal", n)
 	}
+	assertMergedAwayDealWriteShape(t, source.UUID, target.UUID)
+}
+
+// assertMergedAwayDealWriteShape reads the deal.merged event on the merged-away
+// deal, the audit row its trace names and that deal's row. One transaction
+// wrote all three, and the event points at the survivor.
+func assertMergedAwayDealWriteShape(t *testing.T, source, target ids.UUID) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, mergedInto string
+	if err := OwnerConn(t).QueryRow(context.Background(), `
+		SELECT d.xmin::text, a.xmin::text, a.action, o.xmin::text, o.envelope #>> '{payload,merged_into_id}'
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN deal d ON d.id = a.entity_id AND a.entity_type = 'deal'
+			 AND a.entity_id::text = o.envelope #>> '{entity,id}'
+		 WHERE o.envelope->>'type' = 'deal.merged' AND o.envelope #>> '{entity,id}' = $1::text`, source).Scan(
+		&rowXact, &auditXact, &auditAction, &eventXact, &mergedInto); err != nil {
+		t.Fatalf("reading the deal.merged event with its audit row and the merged-away deal: %v", err)
+	}
+	if auditAction != "merge" || mergedInto != target.String() {
+		t.Errorf("deal.merged sits beside a %q audit row and names survivor %s, want merge into %s",
+			auditAction, mergedInto, target)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("the merged-away deal, audit and event were written by transactions %s, %s and %s; they must be one",
+			rowXact, auditXact, eventXact)
+	}
 }
 
 func TestDealMergeRefusesWhatCannotJoin(t *testing.T) {

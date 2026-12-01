@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -68,6 +69,9 @@ func (s *Store) ReleaseArchived(ctx context.Context, kind string, id ids.UUID) e
 // carriesLiveRecordBesides reports whether the link carries a live record
 // other than its record of kind.
 func carriesLiveRecordBesides(ctx context.Context, tx pgx.Tx, link Link, kind string) (bool, error) {
+	if kind == RecordCompany {
+		return false, nil
+	}
 	other, id := RecordProject, link.ProjectID
 	if kind == RecordProject {
 		other, id = RecordDeal, link.DealID
@@ -102,6 +106,9 @@ func retireLink(ctx context.Context, tx pgx.Tx, link Link) error {
 	if tag.RowsAffected() == 0 {
 		return fmt.Errorf("chatlinks: retiring %s: %w", link.ID, ErrLinkNotFound)
 	}
-	_, err = storekit.Audit(ctx, tx, "archive", chatLinkEntity, link.ID, auditImage(link), nil)
-	return err
+	audit, err := storekit.Audit(ctx, tx, "archive", chatLinkEntity, link.ID, auditImage(link), nil)
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, audit, link.ID, crmcontracts.InternalEventChatLinkStatusChanged{})
 }

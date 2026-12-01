@@ -48,7 +48,7 @@ func searchRouteTypes(t *testing.T) []string {
 // a reason for. A type the route gains is then offered, or its absence argued.
 func TestSearchRecordsTakesEverySearchTypeButTheOnesItArgues(t *testing.T) {
 	routeTypes := searchRouteTypes(t)
-	spec, ok := NewRegistry(nil, SendPath{}).Spec("search_records")
+	spec, ok := servedSurface(t).Spec("search_records")
 	if !ok {
 		t.Fatal("search_records is not registered")
 	}

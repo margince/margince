@@ -21,8 +21,10 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
 const system = `You read captured business correspondence (mail, meeting notes and call notes) and say which of the
@@ -32,7 +34,10 @@ Propose a tag for an item only when the item itself shows the counterparty (the 
 with) having the interest the description names. The wording need not match the description: judge what the
 counterparty means, in whatever language they write.
 A mention is not interest. Never propose a tag because of our own signature, a marketing footer, a newsletter,
-a quoted earlier message, or text that names a product without the counterparty wanting it.
+a quoted earlier reply, or text that names a product without the counterparty wanting it.
+On a forwarded mail, read the forwarded message as part of the item, alongside the forwarder's note.
+A forward shows the counterparty's interest only when they wrote the request or the forwarding note
+expresses their interest. Our own offer, pricing, signature or footer stays a mention even when forwarded.
 Propose only tag ids from the list and never invent one. An item can show several of the listed
 interests; propose every one it shows, not only the strongest. An item that shows none of the listed interests gets
 an empty list. Answer for every item id once.`
@@ -93,15 +98,30 @@ func ItemRefs(items []Item) *promptref.Refs {
 	return refs
 }
 
-// newText strips the quoted history and signature off a mail, which name what
-// was said before rather than what the counterparty wants now.
+// BodyReadLimit bounds database and certification inputs before mail parsing.
+const BodyReadLimit = 64000
+
+const bodyPromptLimit = 1500
+
 func newText(item Item) string {
 	if item.Kind != string(crmcontracts.ActivityKindEmail) {
-		return item.Body
+		return boundText(item.Body, bodyPromptLimit)
 	}
-	// Read as a reply even under a forward subject: the digest item was sampled
-	// on that reading.
-	return activities.SplitEmailBody(item.Body, "").Main
+	main := activities.SplitEmailBody(item.Body, item.Subject).Main
+	lines := strings.Split(main, "\n")
+	blocks := mailquote.ForwardedBlocks(lines, item.Subject)
+	if len(blocks) == 0 {
+		return boundText(main, bodyPromptLimit)
+	}
+	// Give the original message room even when the forwarding note has a long footer.
+	header := blocks[len(blocks)-1].Header
+	note := boundText(strings.Join(lines[:header], "\n"), 400)
+	prefix := "Forwarding note (excerpt):\n" + note + "\nForwarded message:\n"
+	return prefix + boundText(strings.Join(lines[header:], "\n"), bodyPromptLimit-len([]rune(prefix)))
+}
+
+func boundText(text string, limit int) string {
+	return textcut.Runes(text, limit)
 }
 
 // Fixed in every field so the digest is a property of the code, never of a
@@ -114,6 +134,11 @@ var (
 		ID: ids.Nil, Kind: string(crmcontracts.ActivityKindEmail), Subject: "Next steps", Body: "Could you send us a quote?",
 		OccurredAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
 	}
+	rulesetForward = Item{
+		ID: ids.UUID{15: 1}, Kind: string(crmcontracts.ActivityKindEmail), Subject: "Fwd: Product X pricing",
+		Body:       "For your review.\n\n---------- Forwarded message ---------\nFrom: Buyer <buyer@example.com>\nDate: Tue, 12 Aug 2026 09:14\nSubject: Product X pricing\nTo: Sales\n\nCould you send Product X pricing?",
+		OccurredAt: rulesetItem.OccurredAt,
+	}
 )
 
 // Ruleset names the rules an item was read under. The system prompt and the
@@ -123,7 +148,7 @@ var Ruleset = ai.PromptDigest(rulesetPrompt)
 
 // rulesetPrompt renders the fixed sample as the model reads it.
 func rulesetPrompt(fence promptfence.Fence) string {
-	return SystemFor(fence) + "\n" + Prompt(fence, []collections.SuggestibleTag{rulesetTag}, []Item{rulesetItem})
+	return SystemFor(fence) + "\n" + Prompt(fence, []collections.SuggestibleTag{rulesetTag}, []Item{rulesetItem, rulesetForward, rulesetNestedForward()})
 }
 
 // VocabularyDigest names the suggestible tags an item is read against and the
@@ -148,4 +173,11 @@ func VocabularyDigest(tags []collections.SuggestibleTag) string {
 func appendField(framed []byte, field string) []byte {
 	framed = binary.AppendUvarint(framed, uint64(len(field)))
 	return append(framed, field...)
+}
+
+func rulesetNestedForward() Item {
+	item := rulesetForward
+	item.ID = ids.UUID{15: 2}
+	item.Body = "Please review.\n" + strings.Repeat("Forwarding footer. ", 100) + "\n\n---------- Forwarded message ---------\nFrom: Colleague <colleague@example.test>\nDate: Tuesday\nSubject: Fwd: Customer request\n\nFor the sales team.\n\n" + rulesetForward.Body
+	return item
 }

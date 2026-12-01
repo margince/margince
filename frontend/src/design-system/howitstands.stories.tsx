@@ -144,16 +144,6 @@ export const CompanyWithRing: Story = {
       }
     />
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("heading", {
-        name: "How it stands · 13 Aug",
-      }),
-    ).toBeVisible();
-    await expect(
-      within(canvasElement).getByText("From CRM records"),
-    ).toBeVisible();
-  },
 };
 
 /** At 390px the pane takes the phone inset, and the figures still run to its
@@ -163,6 +153,7 @@ export const CompanyWithRingPhone: Story = {
   tags: ["uat-phone"],
   render: CompanyWithRing.render,
   play: async ({ canvasElement }) => {
+    // browser: layout, the phone inset and the figures' full-bleed edges
     await within(canvasElement).findByRole("heading", {
       name: "How it stands · 13 Aug",
     });
@@ -327,6 +318,29 @@ export const ContactWithLatestMail: Story = {
   ),
 };
 
+/** A contact whose line a model wrote from one mail: the mail opens from
+ *  under the sentence, so a reader can check the line against it. */
+export const ContactWithStatusLineSource: Story = {
+  render: () => (
+    <HowItStands
+      date="11 Nov"
+      sources={{ by: "model", count: 1 }}
+      verdict={{
+        word: "Warm",
+        sentence:
+          "In her last mail Sonya Beck agreed to the first two parts and asked for the revised offer by Friday.",
+        tone: "success",
+      }}
+      citations={[{ id: "a-1", label: "Email · 10 Nov", onOpen: noop }]}
+    />
+  ),
+};
+
+export const ContactWithStatusLineSourceDark: Story = {
+  ...ContactWithStatusLineSource,
+  globals: { theme: "dark" },
+};
+
 export const DealWithLatestWordDark: Story = {
   ...DealWithLatestWord,
   globals: { theme: "dark" },
@@ -429,6 +443,7 @@ export const UnbrokenSentencePhone: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, an unbroken subject wraps inside the sheet
     const sentence = await within(canvasElement).findByText(
       `You owe Greta Schilling: ${UNBROKEN_SUBJECT}`,
     );

@@ -65,6 +65,9 @@ type EnsureChannelCounterpartyInput struct {
 	ActivityID ids.ActivityID // the captured activity to link
 	Source     string         // provenance channel, e.g. "telegram:<bot>:<chat>:<msg>"
 	CapturedBy string         // "connector:<provider>"
+	// LinkOnly files the activity under the contact the identity already names
+	// and creates none.
+	LinkOnly bool
 }
 
 // EnsureChannelCounterpartyResult reports what the ensure did. It carries no
@@ -76,6 +79,8 @@ type EnsureChannelCounterpartyResult struct {
 	// does. No contact was made, and the message is filed on the lead.
 	LeadID         ids.LeadID
 	DedupeRecorded bool
+	// Unresolved says LinkOnly found no contact, and the activity was left unlinked.
+	Unresolved bool
 	// Conflict is non-nil only when a later exact lane named a different
 	// contact than the one routing chose (dedupe.go's routeExact). It is a
 	// REPORT the caller decides what to do with (design §7.3/D8) — this
@@ -119,17 +124,10 @@ func (s *Store) EnsureChannelCounterparty(ctx context.Context, in EnsureChannelC
 // message never leaves behind a contact nobody is bound to or a binding no
 // message points at.
 func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput) (EnsureChannelCounterpartyResult, error) {
-	// The probe below is a READ COMMITTED read followed by a dependent write, so
-	// it needs the lock the eraser holds across its whole purge: without it this
-	// transaction can pass the probe and then bind a LIVE identity to a new
-	// contact while the erasure destroys the old one. uq_contact_channel_identity
-	// is partial on archived_at IS NULL, so nothing in the database refuses that
-	// second binding — and the erasure writes by contact_id, so the rival it
-	// never named keeps the erased human's account and name for good.
+	// The subject lock keeps a new binding out of an erasure between the
+	// suppression probe and the write. A partial identity index cannot do that.
 	if err := storekit.LockSubjectKeys(ctx, tx,
-		[]storekit.ChannelIdentityKey{
-			{Provider: in.Identity.Provider, ChannelUserID: in.Identity.ChannelUserID},
-		},
+		channelKeysOf(in.Identity),
 		// The address is locked too, and it is the half that covers the subject
 		// this path can otherwise reach mid-erasure: a human known only from
 		// mail holds no channel account, so an eraser locking accounts alone
@@ -156,6 +154,9 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 	var res EnsureChannelCounterpartyResult
 	if err := s.resolveChannelContact(ctx, tx, in, &res); err != nil {
 		return EnsureChannelCounterpartyResult{}, err
+	}
+	if res.Unresolved {
+		return res, nil
 	}
 	if !res.LeadID.IsZero() {
 		allowed, err := mayReadLead(ctx)
@@ -186,26 +187,18 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 	if err := s.linkActivityToContact(ctx, tx, in.ActivityID, res.ContactID); err != nil {
 		return EnsureChannelCounterpartyResult{}, err
 	}
+	// The identity the record names beside the main one belongs to the same
+	// human, so the contact holds both and an erasure suppresses both.
+	// One another contact already holds stays with that contact.
+	if alias := in.Identity.Alias; alias != nil {
+		if _, err := ResolveOrCreateChannelIdentity(ctx, tx, res.ContactID, *alias); err != nil {
+			return EnsureChannelCounterpartyResult{}, err
+		}
+	}
+	if _, err := materializeChannelPhone(ctx, tx, res.ContactID, in.Identity); err != nil {
+		return EnsureChannelCounterpartyResult{}, err
+	}
 	return res, nil
-}
-
-// channelSubjectSuppressed asks both keys the subject can have been erased by.
-//
-// The channel key is the one this path always has. The address is asked only
-// when the record carries one, and asking it is not optional politeness: an
-// erasure keyed on an address would otherwise be undone by the subject's next
-// direct message, which arrives naming them by an account the suppression list
-// has never heard of. A13 says deletion sticks; it has to stick on every key the
-// record can be recognised by, not on the one this path happened to start with.
-func (s *Store) channelSubjectSuppressed(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput) (bool, error) {
-	suppressed, err := storekit.ChannelIdentitySuppressed(ctx, tx, in.Identity.Provider, in.Identity.ChannelUserID)
-	if err != nil || suppressed {
-		return suppressed, err
-	}
-	if in.CorroboratingEmail == "" {
-		return false, nil
-	}
-	return storekit.EmailSuppressed(ctx, tx, in.CorroboratingEmail)
 }
 
 // resolveChannelContact runs PO-F-1 over the channel identity and, when nothing
@@ -216,20 +209,18 @@ func (s *Store) resolveChannelContact(ctx context.Context, tx pgx.Tx, in EnsureC
 		return err
 	}
 	name := channelCounterpartyName(in.DisplayName, in.Identity)
-	match, err := DedupeContact(ctx, tx, channelCandidate(in, name))
+	candidate := channelCandidate(in, name)
+	if err := lockPhoneLane(ctx, tx, candidate.Phones); err != nil {
+		return err
+	}
+	match, err := DedupeContact(ctx, tx, candidate)
 	if err != nil {
 		return err
 	}
-	if match.Decision == DecisionExactCollision && match.MatchedLane == LaneEmail {
-		// The address found a human the channel lane could not, which means
-		// they exist from mail capture and hold no binding for this account
-		// yet. Routing alone would leave them unbound — unreachable for a
-		// reply, invisible to a channel-keyed erasure, and re-resolved by
-		// address on every later message. Adopting them is what makes the two
-		// captures one contact rather than one contact and one alias.
-		return s.adoptEmailRoutedIncumbent(ctx, tx, in, match, res)
+	if match.Decision == DecisionExactCollision && (match.MatchedLane == LaneEmail || (match.MatchedLane == lanePhone && match.Conflict == nil)) {
+		return s.adoptAddressRoutedIncumbent(ctx, tx, in, match, res)
 	}
-	if match.Decision == DecisionExactCollision {
+	if match.Decision == DecisionExactCollision && match.MatchedLane != lanePhone {
 		// A live binding already names this human; every later message from the
 		// same sender takes this branch. Conflict rides along unread here —
 		// routing is this function's whole job, and design §7.3/D8 puts the
@@ -249,6 +240,10 @@ func (s *Store) resolveChannelContact(ctx context.Context, tx pgx.Tx, in EnsureC
 		return nil
 	}
 
+	if in.LinkOnly {
+		res.Unresolved = true
+		return nil
+	}
 	// The mail path's decision: a live lead holding the vouched address is the
 	// record, and no contact is made beside it.
 	if in.CorroboratingEmail != "" {
@@ -374,10 +369,14 @@ func channelContactEmails(email string) []ContactEmailInput {
 	}}
 }
 
-// recordChannelDedupeCandidate stores the fuzzy pair the review queue renders,
-// with the detection-time snapshot of the incumbent (DH-N-8) — never re-derived
-// later. A decision other than fuzzy review records nothing.
+// The review keeps the evidence that caused a separate channel contact to be
+// created, rather than choosing an owner of an ambiguous phone number.
 func (s *Store) recordChannelDedupeCandidate(ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput, name string, id ids.ContactID, match ContactResolution) (bool, error) {
+	if match.Decision == DecisionExactCollision && match.MatchedLane == lanePhone {
+		return recordIdentityConflictTx(ctx, tx, LaneConflict{
+			RoutedTo: id, Rival: match.ContactID, RoutedLane: laneChannelIdentity, RivalLane: lanePhone,
+		}, in.Source, in.CapturedBy)
+	}
 	if match.Decision != DecisionFuzzyReview {
 		return false, nil
 	}

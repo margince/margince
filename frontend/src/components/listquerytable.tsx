@@ -17,6 +17,7 @@ import {
 import { stable } from "../format/collate";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
 import { problemMessageOf, problemStatus } from "../lib/problem";
 import {
@@ -33,6 +34,7 @@ import {
   useNarrowedFromOutside,
   useUrlParams,
 } from "../lib/urlstate";
+import { useListCustomFields } from "./listcustomfields";
 import type {
   FilterSpec,
   ListState,
@@ -52,6 +54,7 @@ import {
   translateChip,
   translateView,
   useActiveView,
+  withOpenedView,
 } from "./listqueryviews";
 
 /**
@@ -66,12 +69,12 @@ import {
  */
 export function ListTable<Row>({
   title,
+  customFieldsKind,
   state,
   columns,
   rowKey,
   rowRoute,
   unit,
-  unitOne,
   layoutKey = unit,
   chips = [],
   dataChips = [],
@@ -105,6 +108,7 @@ export function ListTable<Row>({
    * comes with it: the screen also joins `SELF_HEADED_SCREENS`.
    */
   title?: ReactNode;
+  customFieldsKind?: CfObject;
   state: ListState<Row>;
   columns: readonly ListColumn<Row>[];
   rowKey: (row: Row) => string;
@@ -132,10 +136,8 @@ export function ListTable<Row>({
    * a new tab. Declaring them separately is how the two drift apart.
    */
   rowRoute?: (row: Row) => Route;
-  /** Message key for the plural noun in the count and the empty state. */
+  /** Message key for the plural noun in the empty state. */
   unit: MessageKey;
-  /** The noun for a list that holds one row: "1 to 1 of 1 lead". */
-  unitOne?: MessageKey;
   /**
    * Names the table for the column widths and order it remembers. Defaults to
    * `unit`; two tables that share a unit pass keys of their own.
@@ -198,6 +200,7 @@ export function ListTable<Row>({
   // The rendered page is a dial like the rest, so it comes from the address.
   // Read here rather than threaded through ListState: it is the only dial the
   // table owns by default.
+  const custom = useListCustomFields<Row>(customFieldsKind, query.filters);
   const [params, setParams] = useUrlParams();
   const narrowedFromOutside = useNarrowedFromOutside(JSON.stringify(query));
   // Where the reader was in the rows, which the shell cannot remember for them.
@@ -242,7 +245,7 @@ export function ListTable<Row>({
     })),
     ...dataViews,
   ];
-  const [view, pickView] = useActiveView(railViews, query);
+  const [view, pickView, openedView] = useActiveView(railViews, query, state);
   // No tab lit means the list departs from every view this rail offers.
   const changed = railViews.length > 0 && view < 0;
   // Every chip on the surface, declared and data-driven alike. The owner dial
@@ -253,21 +256,11 @@ export function ListTable<Row>({
   const allChips: readonly ListChip[] = [
     ...chips.map((chip) => translateChip(chip, t)),
     ...dataChips,
+    ...custom.chips,
   ];
   // Keyed on the filters, which are what the list reads. The table treats a
   // new `chosen` identity as the reader narrowing the list and resets to
   // page 1. So this identity must change only when the answer changes.
-  //
-  // Keying on the chip options made the roster do it. The team dial names the
-  // workspace's teams, which arrive on their own query. A chip gained an
-  // option seconds after the list rendered and threw the reader from page 2
-  // back to page 1 with nothing touched.
-  //
-  // Keying on chosenFor's result is not enough either, and the saved views are
-  // why. A restored view sets `owner_team_id=t-9` before the roster answers.
-  // So the filter is already there when the matching option arrives. chosenFor
-  // then adds the chip's own key, and the result changes shape. The query and
-  // every row stay as they were.
   //
   // The filters are the true signal: the fetch reads them and nothing else.
   // So an identity that follows them resets when the rows change and never
@@ -410,12 +403,11 @@ export function ListTable<Row>({
     <ListSurface<Row>
       title={title}
       rows={rows}
-      columns={columns}
+      columns={[...columns, ...custom.columns]}
       rowKey={rowKey}
       onRowClick={rowRoute ? (row) => navigate(rowRoute(row)) : undefined}
       rowHref={rowRoute ? (row) => routeHash(rowRoute(row)) : undefined}
       unit={t(unit)}
-      unitOne={unitOne && t(unitOne)}
       emptyNote={emptyNote}
       emptyLine={emptyLine}
       action={action}
@@ -426,7 +418,7 @@ export function ListTable<Row>({
       layout={layout}
       viewRows={viewRows}
       changed={changed}
-      saveView={saveView}
+      saveView={withOpenedView(saveView, openedView)}
       notice={notice}
       search={
         searchable
@@ -466,6 +458,7 @@ export function ListTable<Row>({
       hideShortChrome={hideShortChrome}
       onLoadMore={state.loadMore}
       total={state.total}
+      jumped={state.jumped}
       // The page size is part of the server query. Changing it re-asks the
       // server, so it lives in the ListQuery the fetchers read their `limit`
       // from, with no second slice on top.

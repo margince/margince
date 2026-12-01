@@ -3,6 +3,7 @@ import { useState } from "react";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { ImportWindowPicker } from "./window-picker";
 
 type ImportWindow = components["schemas"]["StartBackfillRequest"]["window"];
@@ -43,8 +44,11 @@ export const TenYearsDark: Story = { ...TenYears, globals: { theme: "dark" } };
 // before the list this story is named for has opened. The `render` can still be
 // spread; nothing is keyed on it.
 const openTheList: Story["play"] = async ({ canvasElement }) => {
+  // state: the list opens on a press of the picker
   await userEvent.click(
-    within(canvasElement).getByRole("combobox", { name: "How far back" }),
+    within(canvasElement).getByRole("combobox", {
+      name: englishCopy["backfill.windowLabel"],
+    }),
   );
   await within(canvasElement.ownerDocument.body).findByRole("option", {
     name: "10 years",

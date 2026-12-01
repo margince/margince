@@ -33,8 +33,23 @@ const composeRootDir = "internal/compose"
 //
 // The ceilings below hold develop and main together: each side's additions
 // stayed under its own ceilings, and the two sets of additions sum to these.
+// Recovery fixtures use the private tool registry. Owner notices bind the
+// private intake and mail-worker wiring; their tests need those same bindings.
 const (
-	composeRootProductionFiles = 1384
+	// Raised by 1 for the history-narrowing fleet worker, which binds each
+	// workspace through this package's unexported job helpers. Raised by 1 for
+	// main's managed corpus port, which wraps the unexported call runtime.
+	// Raised by 1 production file for agentfor.go, the one seam that binds the
+	// product acting for a named colleague, split out of the deal-owner seam.
+	// Raised by 1 for the Zalo ingest and token renewal job args, which the
+	// generated job kinds require in this package.
+	// Raised by 1 for reportexactrange.go, which withholds a report number past the
+	// exact range at every scan that puts report numbers on the wire.
+	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
+	// Raised by the files develop's import, analytics and release fixes added,
+	// met with main's in the back-sync.
+	// Provider callbacks bind private Server state; shared engines live in subpackages.
+	composeRootProductionFiles = 1_402
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -43,7 +58,25 @@ const (
 	// test file for the data reset cases of an event the sweep orphaned. Raised by
 	// 1 test file for the extension notice kind cases. Raised by 1 test file for
 	// the unit tool coverage cases, which read the unexported tool coverage census.
-	composeRootTestFiles = 1920
+	// Raised by 2 test files for the row scope cases of an owned extension kind.
+	// They drive unexported readers of the kind.
+	// Raised by 2 test files for the agent seam's id check and for the billing case.
+	// That case drives the unexported finance billing adapter, so the finance
+	// card and the company page withhold the same billing contacts. Raised by 1
+	// test file for main's managed corpus port cases, met with develop's in the sync.
+	// Raised by 2 test files for the seat-bound deal reads and the stored-object
+	// count, whose cases drive the unexported seat and ledger wiring. Raised by 1
+	// for the exact-range cases, which drive the unexported report scan.
+	// Raised by 8 test files for the agent-for-a-colleague cases of the converted
+	// jobs, which drive the unexported job and effect wiring.
+	// Raised by 1 test file for the link suggestion tools an agent reads and
+	// answers through, which read the unexported tool registry.
+	// Raised by 2 production and 2 test files for the How it stands job and the
+	// task explanation's certification case, which reuses the unexported contact
+	// brief fixture.
+	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
+	// unexported knowledge ingest worker.
+	composeRootTestFiles = 1_941
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -76,6 +109,10 @@ const (
 	// Raised by 12 production and 73 test lines for the reading refusal that
 	// names its cause per question. Its cases drive the unexported document
 	// extractor and transcript proposer.
+	// Raised by 49 test lines for the gate that keeps an agent's offered text from
+	// naming a tool it is not offered. It drives the unexported scheduled catalog.
+	// Raised by 64 test lines for the offer draft cases that read the tax from the
+	// sheet. They drive the unexported offer drafter and its staged line.
 	// Raised by 244 test lines for the data reset cases of an event the sweep
 	// orphaned, which drive the unexported reset handlers.
 	// Raised by 21 test lines when main's root compose cases met develop's in the
@@ -99,10 +136,79 @@ const (
 	// Raised by 240 production and 260 test lines for the extension card's setup
 	// state and the schedule book's time zone. Both drive the unexported
 	// inventory handler, schedule book and catch-up schedule.
+	// Raised by 79 production lines for the WhatsApp ingest args, its server option and
+	// the raw subjects a polled Telegram update records.
+	// Raised by 61 production and 2 test lines for the history-narrowing fleet
+	// worker.
+	// Raised by 76 production and 459 test lines for the row scope of an owned
+	// extension kind and its cases. They drive the unexported report runner,
+	// History query, boot owner check and filter preview handler.
+	// Raised by 63 production and 31 test lines when main's managed corpus port
+	// and its cases met develop in the sync. The port wraps the unexported call runtime.
+	// Raised by 44 production and 99 test lines for the agent-for-a-colleague
+	// seam, the finance card's hidden billing count and their cases.
+	// Raised by 94 production lines for the Zalo ingest and token renewal job args.
+	// Raised by 101 production and 118 test lines for the exact-range withholding
+	// of report numbers and the call-flow certification, and their cases.
+	// Raised by 23 production and 11 test lines for the date-only precision a
+	// company route and a quiet reason carry, and their cases.
+	// Raised by 259 production and 267 test lines for the seat-bound deal reads
+	// and the stored-object ledger wiring, and the cases that drive them.
+	// Raised by 14 production and 14 test lines for the date-only precision the
+	// close silence and the customer-progress reads carry, and their case.
+	// Raised by 1 production line for the retain policy of a link suggestion's
+	// colleague in the member reference registry.
+	// Raised by 153 production and 829 test lines for the jobs that run as an agent
+	// for a named colleague, and their cases.
+	// Raised by 1 production and 27 test lines for main's unread mail notice
+	// and its cases, met with develop's in the sync.
+	// Raised by 64 production lines and 1 test line when develop's chat
+	// clarification ask met the sync; develop's own ceiling already covers them.
 	// Raised by 2 production and 27 test lines for the unread mail period on the
 	// owner's connection row, mapped and checked in the unexported connection wire.
-	composeRootProductionLines = 231_231
-	composeRootTestLines       = 361_893
+	// Raised by 44 test lines for the contact page reads the plan reuse census
+	// drives through its unexported statement recorder and partial index check.
+	// Raised by 1 production line when main's forecast scope label met develop
+	// in the sync.
+	// Raised by 231 production and 190 test lines. They hold
+	// the How it stands job and its page case, and the task explanation's
+	// certification case and its test. The job needs the unexported job
+	// context; the cases drive the contact page.
+	// Raised by develop's import, analytics and release fixes met with main's.
+	// Raised by 1 production line for the notices handlers' mail delivery, set on
+	// the unexported server options.
+	composeRootProductionLines = 233_827
+	// Raised by 18 test lines for the link suggestion tool cases.
+	// Raised by 2 test lines for the actor census waivers of the two jobs that
+	// bind their colleague inside a method.
+	// Raised by 48 test lines for main's gate that keeps an agent's offered text
+	// from naming a tool it is not offered.
+	// Raised by 37 test lines for main's unread mail period and contact page
+	// census cases, met with develop's in the sync.
+	// Raised by 1 test line when main's forecast scope label case met develop
+	// in the sync.
+	// Raised by 11 test lines for develop's shared-calendar meeting party cases.
+	// Raised by 5 test lines for the full seat a take test now binds.
+	// Raised by 64 test lines for the offer draft cases that read the tax from the
+	// sheet. They drive the unexported offer drafter and its staged line.
+	// Raised by 197 test lines for the re-ingest vector reuse cases, which drive
+	// the unexported knowledge ingest worker and its embedder fixture.
+	// Raised by 3 test lines for the generated Prefer parameter the unwired
+	// transcript read now takes.
+	// Raised by 1 test line for the second staged approval in the site-read
+	// finish case, which checks a repeated id keeps its first place.
+	// Raised by 21 test lines for the case that reads a timeline entry's request
+	// state into the deal status input, which is unexported.
+	// Raised by 58 test lines for the crawl's unexported rank order under a
+	// sitemap nudge and the debug probe's refusal of an http vendor host.
+	// Raised by 24 test lines for the document copy's PDF text for open models,
+	// which drives unexported compose code.
+	// Raised by 14 for the Messenger linked-record cases, which drive the
+	// unexported dispatch wiring.
+	// Raised by 38 for seeds copied past the waiting and task caps, each with
+	// its census, which replace writing every row through the writers.
+	// Raised by 1 for the decisions test's check that its census stops at depth.
+	composeRootTestLines = 364_405
 )
 
 // A read under these floors stopped early or read the wrong place, and would

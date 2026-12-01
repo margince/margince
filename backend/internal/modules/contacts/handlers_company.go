@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
+
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -43,6 +45,7 @@ func (h Handlers) MergeCompany(w http.ResponseWriter, r *http.Request, id crmcon
 func (h Handlers) ListCompanies(w http.ResponseWriter, r *http.Request, params crmcontracts.ListCompaniesParams) {
 	in := ListCompaniesInput{
 		Cursor:           params.Cursor,
+		Offset:           params.Offset,
 		Limit:            params.Limit,
 		Query:            params.Q,
 		IncludeArchived:  params.IncludeArchived != nil && *params.IncludeArchived,
@@ -95,8 +98,8 @@ func (h Handlers) CreateCompany(w http.ResponseWriter, r *http.Request, _ crmcon
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	// A declared importer (a HUMAN holding import_run:create) may stamp the
-	// reserved mirror: namespace; everyone else, an agent carrying that human's
+	// A declared importer (auth.DeclaredImporter) may stamp the reserved
+	// mirror: namespace; everyone else, an agent carrying that human's
 	// grants included, gets the closed door.
 	mapInput := CompanyCreationInput
 	if auth.DeclaredImporter(r.Context()) {
@@ -181,10 +184,10 @@ func (h Handlers) ListCompanyProfileFields(w http.ResponseWriter, r *http.Reques
 // EU register answered, and the receipt for having asked. A company whose
 // number was never consulted is a 404 rather than an empty body: "never asked"
 // and "asked and told no" are different facts, and only one of them is evidence.
-func (h Handlers) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+func (h Handlers) GetCompanyVatCheck(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.GetCompanyVatCheckParams) {
 	check, err := h.store.VatCheckFor(r.Context(), pathID[ids.CompanyKind](id))
 	if errors.Is(err, ErrVatCheckNotRecorded) {
-		writeStoreErr(w, r, apperrors.ErrNotFound)
+		writeStoreErr(w, r, apperrors.ErrNothingYet)
 		return
 	}
 	if err != nil {
@@ -231,6 +234,7 @@ func (h Handlers) RequestCompanyVatCheck(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	if errors.Is(err, apperrors.ErrBudgetExceeded) {
+		ratelimit.SetHeaders(w.Header(), 1, int(vatRecheckCooldown.Seconds()))
 		// Written here rather than let through the default path, which passes
 		// the wrapped error's own text to the client — and that text ends in
 		// the sentinel's name. A rep reading "budget exceeded" learns nothing

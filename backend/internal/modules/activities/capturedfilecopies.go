@@ -31,6 +31,48 @@ type storedCopy struct {
 	size     int
 }
 
+const reusableAttachmentSQL = "archived_at IS NULL AND NOT bytes_withheld"
+
+func capturedFingerprint(body []byte) storedCopy {
+	sum := sha256.Sum256(body)
+	return storedCopy{checksum: hex.EncodeToString(sum[:]), size: len(body)}
+}
+
+// MissingCapturedMailParts finds parts that neither this message's own rows
+// nor identical live files on the mail already represent. A caller holds the
+// live activity lock for the authoritative check before filing.
+func MissingCapturedMailParts(ctx context.Context, tx pgx.Tx, id ids.ActivityID, from CapturedFileSource, files []CapturedFile) ([]string, error) {
+	rows, err := tx.Query(ctx, `SELECT coalesce(CASE WHEN external_source_id = @source THEN external_part_id END, ''),
+		coalesce(CASE WHEN `+reusableAttachmentSQL+` AND contract_id IS NULL THEN checksum END, ''), coalesce(byte_size, 0)
+		FROM attachment WHERE entity_type = 'activity' AND entity_id = @id
+		  AND (external_source_id = @source OR (`+reusableAttachmentSQL+` AND contract_id IS NULL))`, pgx.StrictNamedArgs{
+		"id": id, ledgerSourceKey: providerMessageKey(from),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("find attachments on the imported mail: %w", err)
+	}
+	defer rows.Close()
+	parts, copies := map[string]bool{}, map[storedCopy]bool{}
+	for rows.Next() {
+		var part string
+		var copyOf storedCopy
+		if err := rows.Scan(&part, &copyOf.checksum, &copyOf.size); err != nil {
+			return nil, fmt.Errorf("read an attachment on the imported mail: %w", err)
+		}
+		parts[part], copies[copyOf] = true, true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read attachments on the imported mail: %w", err)
+	}
+	var missing []string
+	for _, file := range files {
+		if !parts[file.PartID] && !copies[capturedFingerprint(file.Body)] {
+			missing = append(missing, file.PartID)
+		}
+	}
+	return missing, nil
+}
+
 // ErrReusedFileGone is a capture that meant to point at an object another row
 // held, after that row lost it to an erasure or a strip. The sync retries, and
 // the retry stores the bytes fresh.
@@ -41,13 +83,10 @@ var ErrReusedFileGone = errors.New("a stored copy of this file was removed while
 func (s *Store) storedCopies(ctx context.Context, workspace ids.WorkspaceID, files []CapturedFile) (map[storedCopy]string, error) {
 	sums := make([]string, 0, len(files))
 	for _, file := range files {
-		sum := sha256.Sum256(file.Body)
-		sums = append(sums, hex.EncodeToString(sum[:]))
+		sums = append(sums, capturedFingerprint(file.Body).checksum)
 	}
 	held := make(map[storedCopy]string, len(files))
-	// Bound to the context's workspace, as the intent ledger is: the capture
-	// path reaches this from an installation-wide handle.
-	err := s.db.ForWorkspace(workspace).Tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT DISTINCT ON (checksum, byte_size) checksum, byte_size, storage_key
 			  FROM attachment

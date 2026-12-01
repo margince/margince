@@ -95,7 +95,7 @@ func TestAColleagueTakesOverAPromiseNobodyWasAskedToKeep(t *testing.T) {
 	}
 
 	var claims []crmcontracts.ConversationClaim
-	if err := database.WithWorkspaceTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		claims, err = f.e.Contacts.ClaimsForContact(f.priya, tx, ids.From[ids.ContactKind](f.contact), nil, 10)
 		return err
@@ -267,7 +267,7 @@ func TestAPromiseTheScanCouldNotPlaceIsStillTakenOver(t *testing.T) {
 	// whatever this records.
 	scan := principal.SystemActing(f.e.Admin(), "signal-scan")
 	var outcome CommitmentOutcome
-	if err := database.WithWorkspaceTx(scan, f.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(scan, f.e.Pool, func(tx pgx.Tx) error {
 		var err error
 		outcome, _, err = NewCommitmentDispatcher(f.e.Pool, approvals.NewService(f.e.DB())).
 			DispatchTx(scan, tx, c, ids.NewV7())
@@ -327,10 +327,26 @@ func TestAPromiseAnAgentRecordedIsOpenOnItsContact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var claimXact, auditXact, eventXact string
+	if err := f.e.Pool.QueryRow(context.Background(), `
+		SELECT c.xmin::text, a.xmin::text, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN conversation_claim c ON c.id::text = o.envelope #>> '{payload,claim_id}'
+		 WHERE o.envelope->>'type' = 'conversation_claim.captured' AND c.id = $1
+		   AND a.action = 'create' AND a.entity_type = 'contact' AND a.entity_id = c.contact_id
+		   AND o.envelope #>> '{entity,id}' = a.entity_id::text`,
+		ids.UUID(claim.Id)).Scan(&claimXact, &auditXact, &eventXact); err != nil {
+		t.Fatalf("reading back the recorded promise with its audit row: %v", err)
+	}
+	if auditXact != claimXact || eventXact != claimXact {
+		t.Errorf("the claim, audit and event were written by transactions %s, %s and %s; they must be one",
+			claimXact, auditXact, eventXact)
+	}
 	isOpen := func() bool {
 		t.Helper()
 		var open []crmcontracts.ConversationClaim
-		if err := database.WithWorkspaceTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(f.priya, f.e.Pool, func(tx pgx.Tx) error {
 			var err error
 			open, err = f.h.claims.OpenCommitmentsForContact(f.priya, tx, ids.From[ids.ContactKind](f.contact), nil, 50)
 			return err
@@ -364,7 +380,7 @@ func TestAPromiseFromAQuotedSubjectIsTakenOverOnceWithoutBackslashes(t *testing.
 		t.Fatalf("two presses wrote %d tasks, want 1", n)
 	}
 	body := f.e.WsScalar(t, `SELECT body FROM activity WHERE id = $1`, ids.UUID(first.TaskActivityId))
-	if want := "Promise taken over from “" + subject + "”. Nobody was asked to keep it."; body != want {
+	if want := "Commitment taken over from “" + subject + "”. Nobody was asked to keep it."; body != want {
 		t.Errorf("the task body reads %s, want %s", body, want)
 	}
 	if bound := f.e.WsCount(t, `SELECT count(*) FROM activity WHERE id = $1 AND system_text ? 'body'`, ids.UUID(first.TaskActivityId)); bound != 1 {

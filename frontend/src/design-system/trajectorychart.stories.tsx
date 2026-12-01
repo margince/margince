@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { TrajectoryChart, type TrajectoryChartProps } from "./trajectorychart";
 
@@ -59,11 +58,14 @@ const quarter: TrajectoryChartProps = {
 
 export const QuarterShortOfTarget: Story = {
   render: () => <TrajectoryChart {...quarter} />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      canvasElement.querySelector(".trajectory-chart-gap"),
-    ).not.toBeNull();
-  },
+};
+
+// The pace to the goal drawn in, and the projection leading. Hover the plot
+// for the week's readout beside that day's even pace.
+export const PaceAndProjectionLeading: Story = {
+  render: () => (
+    <TrajectoryChart {...quarter} pace="Even pace" emphasis="projection" />
+  ),
 };
 
 export const QuarterShortOfTargetDark: Story = {

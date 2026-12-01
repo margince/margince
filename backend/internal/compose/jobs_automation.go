@@ -19,7 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // TimeScanArgs schedules one clock-trigger scan pass (Task 14a): the
@@ -44,15 +43,15 @@ type timeScanWorker struct {
 }
 
 func (w *timeScanWorker) Work(ctx context.Context, _ *river.Job[TimeScanArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.scanWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.scanWorkspace))
 }
 
 func (w *timeScanWorker) scanWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := principal.WithWorkspaceID(ctx, workspace)
+	wsCtx := ctx
 	// Built per WORKSPACE: this is a fleet pass, so the scanner's engine binds
 	// the workspace this turn is for rather than whatever an installation
 	// resolver would answer (ADR-0091 §9 step 3).
-	db := database.BindTo(w.pool, ids.From[ids.WorkspaceKind](workspace))
+	db := database.ForInstallation(w.pool)
 	scanner := NewTimeScanner(db, w.log)
 	if err := scanner.ScanWorkspace(wsCtx, workspace); err != nil {
 		return err

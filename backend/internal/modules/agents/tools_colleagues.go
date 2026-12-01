@@ -131,7 +131,7 @@ func attachEveryColleague(ctx context.Context, list ColleagueLister, out *ListCo
 	if err != nil {
 		noteWarning(ctx, CodeRosterUnreadable,
 			"Nobody here is spelled that way. The rest of the roster could not be read to show "+
-				"you who is, so treat this as unknown rather than as an empty workspace.")
+				"you who is, so treat this as unknown rather than as an empty company.")
 		return
 	}
 	if everyone == nil {
@@ -140,13 +140,13 @@ func attachEveryColleague(ctx context.Context, list ColleagueLister, out *ListCo
 	out.AllColleagues, out.AllColleaguesTruncated = &everyone, truncated
 	if len(everyone) == 0 {
 		noteWarning(ctx, CodeNameMatchedNoColleague,
-			"This workspace has no colleagues who can receive work.")
+			"This company has no colleagues who can receive work.")
 		return
 	}
 	if truncated {
 		noteWarning(ctx, CodeNameMatchedNoColleague,
 			"Nobody here is spelled that way. `all_colleagues` is a CAPPED page of the roster, "+
-				"not all of it, so do not conclude from it that the colleague has no seat — narrow "+
+				"not all of it, so do not conclude from it that the colleague has no seat. Narrow "+
 				"differently, on a surname or an email fragment.")
 		return
 	}

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type CSSProperties, type ReactNode, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { identifierNumber } from "../format/format";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import {
   AutonomyDot,
   ConfidenceMeter,
@@ -162,7 +163,10 @@ export const AutonomyWithLabel: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const word = await within(canvasElement).findByText("Approval first");
+    // browser: layout, the dot sits on the word's one line
+    const word = await within(canvasElement).findByText(
+      englishCopy["autonomy.confirm"],
+    );
     const dot = word.querySelector(".dot");
     if (!dot) throw new Error("the tier's word drew without its dot");
     const line = word.getBoundingClientRect();
@@ -175,23 +179,6 @@ export const AutonomyWithLabel: Story = {
 
 export const Evidence: Story = {
   render: () => <EvidenceDemo />,
-  play: async ({ canvasElement }) => {
-    const toggle = within(canvasElement).getByRole("button", {
-      name: "Evidence from transcript",
-    });
-    const chip = toggle.parentElement;
-    await expect(toggle.lastElementChild).toHaveClass("expander-chevron");
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      chip?.querySelector(".evidence-chip-snippet"),
-    ).toHaveTextContent("I'll send the revised quote on Monday.");
-    await userEvent.click(toggle);
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() =>
-      expect(chip?.querySelector(".evidence-chip-snippet")).toBeNull(),
-    );
-  },
 };
 
 // A stored value can be a whole jsonb document, so the long side is capped and

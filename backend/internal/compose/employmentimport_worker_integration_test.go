@@ -6,7 +6,6 @@
 package compose
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -28,7 +27,7 @@ func TestEmploymentWorkerReconcilesRetainedClaimsWithoutVendorAccess(t *testing.
 		t.Fatal(err)
 	}
 	contact := ids.From[ids.ContactKind](ids.UUID(created.Id))
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		args := []any{contact}
 		var run string
 		if err := tx.QueryRow(e.Admin(), storekit.SQLf(`INSERT INTO provider_run(subject_kind,contact_id,provider,trigger,state,input_fingerprint,external_correlation_id,connection_version,connection_epoch,configuration_snapshot,requested_categories,completed_at)
@@ -40,7 +39,7 @@ func TestEmploymentWorkerReconcilesRetainedClaimsWithoutVendorAccess(t *testing.
 		t.Fatal(err)
 	}
 	worker := employmentImportWorker{pool: e.Pool}
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	report, err := store.PreviewEmploymentImport(e.Admin(), contact)
@@ -50,7 +49,7 @@ func TestEmploymentWorkerReconcilesRetainedClaimsWithoutVendorAccess(t *testing.
 	if len(report.Items) != 1 || report.Items[0].State != "linked" {
 		t.Fatalf("worker did not link retained evidence: %+v", report)
 	}
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	replay, err := store.PreviewEmploymentImport(e.Admin(), contact)

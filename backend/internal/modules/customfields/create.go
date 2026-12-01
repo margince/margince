@@ -43,10 +43,10 @@ func lockTimedOut(err error) bool {
 // on the owner-privileged schema pool — Postgres transactional DDL makes
 // the three land or roll back together.
 //
-// Deliberately NOT database.WithWorkspaceTx: that helper runs on the app
-// pool, whose margince_app role carries DML-only grants and cannot ALTER
-// a core table. The whole transaction runs as the owner role and never
-// SET ROLEs: the owner is not a member of margince_app on a real install.
+// This does not use database.WithTx. That helper runs on the app pool, whose
+// margince_app role carries DML-only grants and cannot ALTER a core table.
+// The whole transaction runs as the owner role and never uses SET ROLE. The
+// owner is not a member of margince_app on a real install.
 func (s *Service) Create(ctx context.Context, spec FieldSpec) (crmcontracts.CustomField, error) {
 	if err := auth.Require(ctx, rbacObject, principal.ActionCreate); err != nil {
 		return crmcontracts.CustomField{}, err
@@ -64,21 +64,19 @@ func (s *Service) Create(ctx context.Context, spec FieldSpec) (crmcontracts.Cust
 	if s.schemaPool == nil {
 		return crmcontracts.CustomField{}, ErrSchemaChangesUnavailable
 	}
-	if _, ok := principal.WorkspaceID(ctx); !ok {
-		return crmcontracts.CustomField{}, errors.New("customfields: no workspace bound to context")
-	}
 	creator, err := createdBy(ctx)
 	if err != nil {
 		return crmcontracts.CustomField{}, err
 	}
 
+	// pool-exempt: DDL runs as the schema owner, so the owner pool opens the transaction; the catalog row and its audit row commit in it.
 	tx, err := s.schemaPool.Begin(ctx)
 	if err != nil {
 		return crmcontracts.CustomField{}, fmt.Errorf("customfields: begin schema tx: %w", err)
 	}
-	// Error-path safety net only; after Commit this is pgx's ErrTxClosed
-	// no-op, and on the error path the operation's own error is the one
-	// the caller must see (the WithWorkspaceTx spelling).
+	// Error-path safety net only. After Commit this is pgx's ErrTxClosed
+	// no-op, and on the error path the caller must see the operation's own
+	// error (the WithTx spelling).
 	//craft:ignore swallowed-errors deferred rollback of a committed tx is a designed no-op; real failures already left through the operation error
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -95,6 +93,10 @@ func (s *Service) Create(ctx context.Context, spec FieldSpec) (crmcontracts.Cust
 // createInTx is Create's transaction body: add the column, then write the
 // catalog row and audit entry, all as the schema pool's owner role.
 func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, creator ids.UUID, slug string) (crmcontracts.CustomField, error) {
+	spec.PipelineIDs = storedPipelines(spec.PipelineIDs)
+	if err := livePipelines(ctx, tx, spec.PipelineIDs); err != nil {
+		return crmcontracts.CustomField{}, err
+	}
 	column, err := addColumn(ctx, tx, spec, slug)
 	if err != nil {
 		return crmcontracts.CustomField{}, err
@@ -117,6 +119,7 @@ func (s *Service) createInTx(ctx context.Context, tx pgx.Tx, spec FieldSpec, cre
 		{fieldOptions, optionsArg},
 		{fieldShow, spec.ShowInCreate == nil || *spec.ShowInCreate},
 		{fieldKinds, storedKinds(spec.ActivityKinds)},
+		{fieldPipelines, spec.PipelineIDs},
 		{"created_by", creator},
 	})
 	if storekit.IsUniqueViolation(err) {
@@ -151,6 +154,9 @@ func auditCreate(ctx context.Context, tx pgx.Tx, out crmcontracts.CustomField, c
 	}
 	if out.ActivityKinds != nil {
 		after[fieldKinds] = *out.ActivityKinds
+	}
+	if out.PipelineIds != nil {
+		after[fieldPipelines] = *out.PipelineIds
 	}
 	// Audit-only by ratification: the closed event catalog (events.md §5)
 	// defines no custom_field.* type — the spec's custom-fields.md §Events

@@ -15,7 +15,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
-	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,20 +28,16 @@ type sweepSeed struct {
 	owner  string
 }
 
-// call sends one route as the signed-in admin and stops the sweep on any
-// failure. A seed that fails would leave its calls reading as measured.
+// call sends one route as the signed-in seat and stops the sweep on failure.
+// A seed that fails would leave its calls reading as measured.
 //
 //craft:ignore naked-any a request body is whichever JSON shape the route takes
 func (s sweepSeed) call(method, path string, body any, headers map[string]string, out any) {
 	s.t.Helper()
 	var raw json.RawMessage
+	// CallUntilSettled sends a refusal that clears on its own again, such as a
+	// schema change that met another role's writes.
 	status := s.e.CallUntilSettled(s.t, method, path, body, headers, &raw)
-	// The roles seed in parallel, so a schema change can meet another role's
-	// writes. The server answers that it may be retried, and each try waits out
-	// its lock timeout first.
-	for try := 1; try < tableBusyTries && tableBusy(status, raw); try++ {
-		status = s.e.CallUntilSettled(s.t, method, path, body, headers, &raw)
-	}
 	if status < 200 || status >= 300 {
 		s.t.Fatalf("seeding %s %s → %d %s", method, path, status, raw)
 	}
@@ -51,17 +46,6 @@ func (s sweepSeed) call(method, path string, body any, headers map[string]string
 			s.t.Fatalf("seeding %s %s answered %s: %v", method, path, raw, err)
 		}
 	}
-}
-
-const tableBusyTries = 10
-
-// tableBusy reports the custom-field answer that asks for the schema change again.
-func tableBusy(status int, raw json.RawMessage) bool {
-	var problem struct {
-		Detail string `json:"detail"`
-	}
-	return status == http.StatusConflict && json.Unmarshal(raw, &problem) == nil &&
-		problem.Detail == customfields.ErrTableBusy.Error()
 }
 
 // asCallerWhereItMay makes a record as the call's own passport. A role refused that
@@ -234,7 +218,7 @@ func (s sweepSeed) asRoles(keys ...string) func() {
 	user := apptest.SessionUserID(s.t, s.e)
 	email := s.ownerScalar(`SELECT email FROM app_user WHERE id = $1`, user)
 	held := s.ownerScalar(`SELECT coalesce(string_agg(r.key, ','), '') FROM role r JOIN role_assignment a ON a.role_id = r.id
-		WHERE a.team_id IS NULL AND a.user_id = $1`, user)
+		WHERE a.user_id = $1`, user)
 	apptest.AssignRoleTo(s.t, s.e, email, keys...)
 	return func() { apptest.AssignRoleTo(s.t, s.e, email, strings.Split(held, ",")...) }
 }

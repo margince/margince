@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -115,11 +116,7 @@ type Story = StoryObj<typeof meta>;
 
 // Two of three keyed, the bound one without a key in the danger ink, and when
 // a vendor last answered.
-export const Operator: Story = {
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(/^last call/);
-  },
-};
+export const Operator: Story = {};
 
 export const OperatorDark: Story = { globals: { theme: "dark" } };
 
@@ -140,8 +137,9 @@ export const TraceWithheld: Story = {
 export const AnsweringFromTestProvider: Story = {
   args: { served: ["fake"] },
   play: async ({ canvasElement }) => {
+    // state: the stand-in note arrives with the provider health read
     await within(canvasElement).findByText(
-      "answering from the built-in test provider",
+      englishCopy["aiSettings.providers.standIn"],
     );
   },
 };

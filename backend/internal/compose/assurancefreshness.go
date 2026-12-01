@@ -14,7 +14,7 @@ package compose
 // Coalesced: one read of the stream is one statement, one row per distinct
 // subject, so a burst of edits to one deal writes one row. A redelivered event
 // marks its subject again, which can make it out of date but never current.
-// So events.Dedupe in front of it is a cache and not the guarantee.
+// So the subscriber's dedupe in front of it is a cache and not the guarantee.
 
 import (
 	"context"
@@ -61,7 +61,7 @@ func (f *AssuranceFreshness) WithRescans(rescans assuranceRescanEnqueuer) *Assur
 
 // NewAssuranceFreshness builds the consumer over the installation's handle.
 func NewAssuranceFreshness(pool *pgxpool.Pool, ident *identity.Service) *AssuranceFreshness {
-	db := database.Bind(pool, ident.InstallationWorkspace)
+	db := database.ForInstallation(pool)
 	return &AssuranceFreshness{db: db, store: assurance.NewStore(db), identity: ident}
 }
 
@@ -77,11 +77,10 @@ func (f *AssuranceFreshness) HandleBatch(ctx context.Context, envs []events.Enve
 		return err
 	}
 	// The envelope carries no tenant, and the subscriber binds none.
-	ws, err := f.identity.InstallationWorkspace(ctx)
+	_, err = f.identity.InstallationWorkspace(ctx)
 	if err != nil {
 		return err
 	}
-	ctx = principal.WithWorkspaceID(ctx, ws.UUID)
 	ctx = principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalSystem, ID: assuranceFreshnessActor})
 	return f.db.Tx(ctx, func(tx pgx.Tx) error {
 		subjects, err := changes.resolve(ctx, tx)
@@ -91,7 +90,7 @@ func (f *AssuranceFreshness) HandleBatch(ctx context.Context, envs []events.Enve
 		if err := f.store.MarkInputsChanged(ctx, tx, subjects); err != nil {
 			return err
 		}
-		if err := f.queueRescans(ctx, tx, ws.UUID, subjects); err != nil {
+		if err := f.queueRescans(ctx, tx, subjects); err != nil {
 			return err
 		}
 		eventIDs := make([]ids.UUID, len(envs))
@@ -103,12 +102,12 @@ func (f *AssuranceFreshness) HandleBatch(ctx context.Context, envs []events.Enve
 }
 
 // queueRescans queues one pass per changed deal, at most
-// assuranceRescanBatchLimit of them and never past the workspace's backlog
-// limit (assuranceRescanRoom). A workspace nobody started is not
+// assuranceRescanBatchLimit of them and never past the backlog
+// limit (assuranceRescanRoom). An installation nobody started is not
 // checked, so nothing is queued there. A change that reaches every deal queues
 // nothing: that is the nightly pass's work.
 func (f *AssuranceFreshness) queueRescans(
-	ctx context.Context, tx pgx.Tx, workspace ids.UUID, subjects []assurance.ChangedSubject,
+	ctx context.Context, tx pgx.Tx, subjects []assurance.ChangedSubject,
 ) error {
 	if f.rescans == nil {
 		return nil
@@ -126,13 +125,13 @@ func (f *AssuranceFreshness) queueRescans(
 	if err != nil || !enrolled {
 		return err
 	}
-	room, err := assuranceRescanRoom(ctx, tx, workspace)
+	room, err := assuranceRescanRoom(ctx, tx)
 	if err != nil {
 		return err
 	}
 	slices.SortFunc(changed, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
 	for _, deal := range changed[:min(len(changed), room)] {
-		args := AssuranceDealRescanArgs{Workspace: workspace, Deal: deal}
+		args := AssuranceDealRescanArgs{Deal: deal}
 		if err := f.rescans.EnqueueTx(ctx, tx, args, assuranceRescanInsertOpts()); err != nil {
 			return err
 		}
@@ -164,6 +163,9 @@ func (c inputChanges) empty() bool {
 func inputChangesOf(envs []events.Envelope) (inputChanges, error) {
 	var out inputChanges
 	for _, env := range envs {
+		if env.Type == "offer.updated" && crmcontracts.OfferSourceOnly(env.Payload) {
+			continue
+		}
 		change, ok := assurance.InputChangeOf(env.Type)
 		if !ok {
 			continue

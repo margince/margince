@@ -89,7 +89,7 @@ func (p *preflightEnv) theyWrite(t *testing.T, mail inbound) ids.UUID {
 func (p *preflightEnv) mailboxCtx(t *testing.T) context.Context {
 	t.Helper()
 	rep := uuidOf(t, p.user)
-	ctx := principal.WithWorkspaceID(context.Background(), p.workspaceID(t))
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: rep, OnBehalfOf: rep,
@@ -150,6 +150,7 @@ func TestAReplyPausesAScheduledDealFollowUp(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p := setupPreflight(t)
 			p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+			p.stakeADeal(t)
 			id := p.scheduleClaimingAt(t, tc.claim, "/v1/emails")
 
 			p.theyWrite(t, tc.mail(clocktest.Now(t).UTC().Add(time.Second)))
@@ -185,6 +186,7 @@ func checkScheduledReplyThread(t *testing.T, sameThread bool) {
 	t.Helper()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
+	p.stakeADeal(t)
 	if err := apptest.InWorkspace(p.AppEnv, t, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET thread_key = 'the-quote-thread' WHERE id = $1`, uuidOf(t, p.activityID))

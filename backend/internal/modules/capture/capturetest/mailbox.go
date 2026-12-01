@@ -14,7 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -52,7 +54,7 @@ func NewMailbox(t *testing.T, provider, address string) Mailbox {
 		t.Fatal(err)
 	}
 	workspace, seat := ids.NewV7(), ids.NewV7()
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, workspace); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, workspace, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx, `INSERT INTO app_user (id,email,display_name,email_domain_folded) VALUES ($1,$2,'Mailbox owner',$3)`,
@@ -67,7 +69,7 @@ func NewMailbox(t *testing.T, provider, address string) Mailbox {
 		t.Fatal(err)
 	}
 	testdb.AssertPoolsQuiesced(t)
-	ctx = principal.WithCorrelationID(principal.WithWorkspaceID(ctx, workspace), ids.NewV7())
+	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:" + provider, UserID: seat, OnBehalfOf: seat,
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"activity": {Create: true, Read: true}}, RowScope: principal.RowScopeAll},

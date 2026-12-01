@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -114,6 +115,7 @@ export const TeamsPhone: Story = {
 export const NewTeamDialog: Story = {
   render: story(listed(TEAMS)),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press of New team; no arg opens it.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "New team" }),
@@ -131,6 +133,7 @@ export const MembershipWithheld: Story = {
 export const MembersDialog: Story = {
   render: story(listed(TEAMS)),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens on a press of a team name; no arg opens it.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "DACH Sales" }),
@@ -142,11 +145,16 @@ export const MembersDialog: Story = {
 export const RowMenu: Story = {
   render: story(listed(TEAMS)),
   play: async ({ canvasElement }) => {
+    // state: the menu opens on a press; no arg opens it.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for DACH Sales",
       }),
     );
+    await within(canvasElement).findByRole("button", {
+      name: "Actions for DACH Sales",
+      expanded: true,
+    });
   },
 };
 
@@ -171,9 +179,12 @@ const withArchived = (_body: unknown, url: URL) =>
 export const ArchivedTeamsShown: Story = {
   render: story(withArchived),
   play: async ({ canvasElement }) => {
+    // state: archived teams load after the switch is turned; no arg flips it.
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("switch", { name: "Show archived teams" }),
+      await canvas.findByRole("switch", {
+        name: englishCopy["users.showArchivedTeams"],
+      }),
     );
     await canvas.findByRole("button", { name: "Restore" });
   },
@@ -182,6 +193,7 @@ export const ArchivedTeamsShown: Story = {
 export const ArchiveConfirm: Story = {
   render: story(listed(TEAMS)),
   play: async ({ canvasElement }) => {
+    // state: the confirm opens from the row menu; no arg opens it.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "Actions for DACH Sales",

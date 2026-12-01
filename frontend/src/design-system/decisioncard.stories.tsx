@@ -2,14 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import {
   type DecisionApproval,
   DecisionCard,
   type DecisionCardLabels,
-  type DecisionCardProps,
   DecisionProposal,
   DecisionStatusChip,
   type DecisionStatusLabels,
@@ -211,11 +209,12 @@ export const CompactRow: Story = {
 export const CompactRowOpen: Story = {
   args: CompactRow.args,
   play: async ({ canvasElement }) => {
+    // state: the proposal opens only from a press, in a panel portalled beside the row.
     const canvas = within(canvasElement);
-    // The panel is portalled to the body, so the frame is the OPEN row rather
-    // than the panel — which is what a reader of the catalog is checking here.
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Proposal" }),
+    const trigger = await canvas.findByRole("button", { name: "Proposal" });
+    await userEvent.click(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
   },
 };
@@ -257,46 +256,28 @@ export const CompactRowExpired: Story = {
   },
 };
 
-function HoldingCard(args: DecisionCardProps) {
-  const [held, setHeld] = useState(false);
-  return (
-    <DecisionCard
-      {...args}
-      onReject={() => setHeld(true)}
-      heldRejection={
-        held
-          ? { label: "Rejected", undo: "Undo", onUndo: () => setHeld(false) }
-          : undefined
-      }
-    />
-  );
-}
-
-async function pressReject(canvasElement: HTMLElement) {
-  const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("button", { name: "Reject" }));
-  await expect(await canvas.findByText("Rejected")).toHaveFocus();
-  await expect(canvas.getByRole("button", { name: "Undo" })).toBeVisible();
-}
-
 // A rejection in its undo window: the verbs give way to the bar until the
 // caller sends it or the reader takes it back.
 export const HeldRejection: Story = {
-  args: Deck.args,
-  render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  args: {
+    ...Deck.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 export const HeldRejectionCompact: Story = {
-  args: CompactRow.args,
-  render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  args: {
+    ...CompactRow.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 export const HeldRejectionPhone: Story = {
   ...CompactRowPhone,
-  render: (args) => <HoldingCard {...args} />,
-  play: async ({ canvasElement }) => pressReject(canvasElement),
+  args: {
+    ...CompactRowPhone.args,
+    heldRejection: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
+  },
 };
 
 // Under six hours: the edge takes the warning tone. The countdown badge is the
@@ -598,7 +579,7 @@ export const DecidedRejected: Story = {
 const FOLLOW_UP = approval({
   kind: "deal_follow_up",
   summary:
-    'Draft a follow-up on "Helvetia Rail pilot" — the email on 9 Nov 2026 left no next step planned',
+    'Draft a follow-up on "Helvetia Rail pilot": the email on 9 Nov 2026 left no next step planned',
   proposed_change: {
     subject: "Follow up on Helvetia Rail pilot",
     due_date: "2026-11-12",
@@ -630,15 +611,4 @@ export const ProposalWithoutCard: Story = {
       display={FOLLOW_UP_DISPLAY}
     />
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Task")).toBeVisible();
-    await expect(
-      canvas.getByText("Follow up on Helvetia Rail pilot"),
-    ).toBeVisible();
-    await expect(canvas.getByText("12 Nov 2026")).toBeVisible();
-    await expect(
-      canvas.queryByRole("button", { name: "Accept" }),
-    ).not.toBeInTheDocument();
-  },
 };

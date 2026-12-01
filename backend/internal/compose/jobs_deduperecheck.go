@@ -32,15 +32,15 @@ func (DedupeRecheckArgs) FleetWide() {}
 type dedupeRecheckWorker struct{ pool *pgxpool.Pool }
 
 func (w *dedupeRecheckWorker) Work(ctx context.Context, _ *river.Job[DedupeRecheckArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.recheckWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.recheckWorkspace))
 }
 
 // recheckWorkspace closes before it scans, so a pair closed tonight is not
 // filed again by the same run.
 func (w *dedupeRecheckWorker) recheckWorkspace(ctx context.Context, workspace ids.UUID) error {
-	store := contacts.NewStore(database.BindTo(w.pool, ids.From[ids.WorkspaceKind](workspace))).
+	store := contacts.NewStore(database.ForInstallation(w.pool)).
 		WithConsumerMail(capture.MatcherTx)
-	actor := principal.SystemActing(principal.WithWorkspaceID(ctx, workspace), "dedupe_recheck")
+	actor := principal.SystemActing(ctx, "dedupe_recheck")
 	if err := w.retractUnsupportedPhones(actor); err != nil {
 		return err
 	}
@@ -63,7 +63,7 @@ func (w *dedupeRecheckWorker) retractUnsupportedPhones(ctx context.Context) erro
 	after := ids.Nil
 	for {
 		var page contacts.SignaturePhoneRepairPage
-		if err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 			var err error
 			page, err = contacts.RetractUnsupportedSignaturePhonesTx(ctx, tx, after, limit)
 			return err

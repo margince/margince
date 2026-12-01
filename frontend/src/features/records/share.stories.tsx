@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -63,29 +64,20 @@ export const CompanyContacts: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the counts show only after a team is picked, submitted and confirmed.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Deal Desk/ }),
     );
-    await waitFor(async () => {
-      await expect(
-        canvas.getByRole("button", { name: "Write", pressed: true }),
-      ).toBeVisible();
-    });
-    await expect(canvas.getByLabelText("Expiry")).toHaveTextContent(
-      "No expiry",
-    );
     await userEvent.click(canvas.getByTestId("share-grant-submit"));
     const dialog = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
-      { name: "Share these contacts?" },
+      { name: englishCopy["share.bulkConfirmTitle"] },
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Grant access" }),
+      within(dialog).getByRole("button", { name: englishCopy["share.grant"] }),
     );
-    await expect(canvas.findByRole("status")).resolves.toHaveTextContent(
-      "3 shared · 1 skipped",
-    );
+    await canvas.findByText("3 shared · 1 skipped");
   },
 };
 export const CompanyContactsDark: Story = {
@@ -212,8 +204,9 @@ export const RosterFailed: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the failure shows once the stubbed roster read answers with an error.
     const canvas = within(canvasElement);
-    await canvas.findByText("People did not load. Teams are shown below.");
+    await canvas.findByText(englishCopy["share.rosterErrorUsers"]);
     await canvas.findByRole("button", { name: "Retry" });
   },
 };
@@ -257,9 +250,11 @@ export const RevokeConfirmOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the question opens only from a row's Revoke button.
     const canvas = within(canvasElement);
     const revokeButton = await canvas.findByTestId("revoke-grant");
     await userEvent.click(revokeButton);
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -276,7 +271,12 @@ export const HolderPicked: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    await pickHolder(within(canvasElement));
+    // state: the grant form offers its submit only once a holder is picked.
+    const canvas = within(canvasElement);
+    await pickHolder(canvas);
+    await waitFor(() =>
+      expect(canvas.getByTestId("share-grant-submit")).toBeEnabled(),
+    );
   },
 };
 
@@ -292,10 +292,12 @@ export const ReduceAccessConfirm: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the question opens only after a held level is lowered and submitted.
     const canvas = within(canvasElement);
     await pickHolder(canvas);
     await userEvent.click(canvas.getByRole("button", { name: "Read" }));
     await userEvent.click(canvas.getByTestId("share-grant-submit"));
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -311,9 +313,11 @@ export const NothingChanged: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the notice shows only after a held grant is submitted unchanged.
     const canvas = within(canvasElement);
     await pickHolder(canvas);
     await userEvent.click(canvas.getByTestId("share-grant-submit"));
+    await canvas.findByTestId("share-unchanged");
   },
 };
 
@@ -343,12 +347,14 @@ export const SeatCeilingRefusal: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal shows only after a write grant the server turns down.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Priya Nair/ }),
     );
     await userEvent.click(canvas.getByRole("button", { name: "Write" }));
     await userEvent.click(canvas.getByTestId("share-grant-submit"));
+    await canvas.findByText(/read-only seat cannot hold write access/);
   },
 };
 

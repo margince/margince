@@ -40,6 +40,9 @@ import (
 // selector is what identifies it.
 var vaultPut = regexp.MustCompile(`\bvault\.Put\(`)
 
+// vaultPutWords holds a word of every vaultPut match, so a file without one is not scanned.
+var vaultPutWords = requiredWords(vaultPut)
+
 // vaultWriters records, for each non-test caller that seals a secret, the ledger
 // its act lands in. TestEveryKeyVaultWriterHasAVerdict below is what holds it
 // complete — a path here with no call, or a call with no path here, both fail,
@@ -49,6 +52,9 @@ var vaultPut = regexp.MustCompile(`\bvault\.Put\(`)
 // tree, not a cost anybody is choosing to pay. The single exception is marked
 // NOTHING and carries its issue on the line above it.
 var vaultWriters = map[string]string{
+	"internal/modules/capture/channelbotrefresh.go": "audit_log through auditLifecycle, recording channel connection images without secret bytes",
+	"internal/modules/chatlinks/membergrants.go":    "audit_log under the member grant create or update; failed row writes destroy the detached credential",
+	"internal/modules/chatlinks/memberrefresh.go":   "audit_log under the member grant update after the held consent generation is verified",
 	// The domain act is connecting or reconnecting a channel, audited under
 	// those verbs by the store that performs it.
 	"internal/modules/capture/registry_grant.go":       "audit_log, under the connect/disconnect verbs",
@@ -112,7 +118,7 @@ func TestEveryKeyVaultWriterHasAVerdict(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if vaultPut.Match(body) {
+		if mayHoldFolded(string(body), vaultPutWords...) && vaultPut.Match(body) {
 			found[filepath.ToSlash(path)] = true
 		}
 		return nil

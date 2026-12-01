@@ -78,8 +78,9 @@ func timelinePageAt(ctx context.Context, in ListActivitiesInput, limit, foldRows
 	}
 	if !in.CollapseSeatCopies {
 		// Bound the candidate rows before the fenced content decision.
-		from = BoundActivityPage(from, strings.Join(where, " AND "), order, limit+1)
-		where = []string{sqlTrue}
+		var bound string
+		from, bound = BoundActivityPage(from, strings.Join(where, " AND "), order, limit+1)
+		where = []string{bound}
 	}
 	from, content = ActivityContentFrom(from, content)
 	columns, err := activityColumns(ctx, content, arg)

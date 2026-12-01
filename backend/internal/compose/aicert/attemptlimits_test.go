@@ -156,8 +156,11 @@ func TestTheLaneMeasuresAWaitedTaskWithoutItsLimit(t *testing.T) {
 	reference, cancel := context.WithTimeout(context.Background(), ai.CallCeiling-time.Second)
 	defer cancel()
 	referenceDeadline, _ := reference.Deadline()
-	_, err = certifyTask(wsContext(t), row.Task, []Scenario{scenario}, censusOfSites(t, site),
-		ai.ProviderConfig{Provider: row.Slowest.Provider, Model: row.Slowest.Model}, ai.ProviderConfig{Provider: ai.ProviderFake, Model: "judge"},
+	// A broker or self-hosted record binds only with a host. The fake client
+	// below answers, so nothing dials it.
+	slowest := ai.ProviderConfig{Provider: row.Slowest.Provider, Model: row.Slowest.Model, BaseURL: "https://example.test"}
+	_, err = certifyTask(t.Context(), row.Task, []Scenario{scenario}, censusOfSites(t, site),
+		slowest, ai.ProviderConfig{Provider: ai.ProviderFake, Model: "judge"},
 		ai.ProfileCloudFrontier, 1, quietLogger(),
 		&certifyHooks{
 			candidateOpts: []ai.LocalOption{ai.WithHarnessClient(row.Slowest.Provider, candidate)},

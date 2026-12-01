@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../design-system/atoms";
+import { en as englishCopy } from "../i18n/en";
 import { StoryProviders } from "../testing/story-utils";
 import type { CreateField } from "./create";
 import type { RailEdit } from "./railfield";
@@ -101,16 +102,8 @@ async function openSection(canvasElement: HTMLElement) {
 export const Dialog: Story = {
   render: () => <Section />,
   play: async ({ canvasElement }) => {
-    const { dialog } = await openSection(canvasElement);
-    await expect(
-      dialog.getByRole("textbox", { name: "Job title" }),
-    ).toHaveValue("Head of fleet");
-    await expect(
-      dialog.getByRole("group", { name: "Value" }),
-    ).toHaveAccessibleDescription("Set by the signed offer");
-    await expect(
-      dialog.getByRole("button", { name: "Change Owner" }),
-    ).toBeVisible();
+    // state: the section dialog opens only on a press of Edit
+    await openSection(canvasElement);
   },
 };
 
@@ -129,13 +122,13 @@ export const DialogPhone: Story = {
 export const FlowLeaves: Story = {
   render: () => <Section />,
   play: async ({ canvasElement }) => {
+    // state: the flow's status line fills only once the section dialog hands over
     const { canvas, user, dialog } = await openSection(canvasElement);
     await user.click(dialog.getByRole("button", { name: "Change Owner" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "The owner handover opened.",
-    );
     await waitFor(() =>
-      expect(screen.queryByRole("dialog", { name: "About" })).toBeNull(),
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "The owner handover opened.",
+      ),
     );
   },
 };
@@ -144,11 +137,12 @@ export const FlowLeaves: Story = {
 export const FlowAsksFirst: Story = {
   render: () => <Section />,
   play: async ({ canvasElement }) => {
+    // state: the question opens only when a flow is pressed over a typed draft
     const { user, dialog } = await openSection(canvasElement);
     await user.type(dialog.getByRole("textbox", { name: "Job title" }), "s");
     await user.click(dialog.getByRole("button", { name: "Change Owner" }));
     const question = await screen.findByRole("dialog", {
-      name: "Discard unsaved changes?",
+      name: englishCopy["unsaved.title"],
     });
     await waitFor(() => expect(question).toBeVisible());
   },
@@ -158,12 +152,14 @@ export const FlowAsksFirst: Story = {
 export const OnlyAFlow: Story = {
   render: () => <Section canEdit={false} />,
   play: async ({ canvasElement }) => {
+    // state: a reader who may change only the flow reaches it from Edit alone
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(await canvas.findByRole("button", { name: "Edit About" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "The owner handover opened.",
+    await waitFor(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "The owner handover opened.",
+      ),
     );
-    await expect(screen.queryByRole("dialog")).toBeNull();
   },
 };

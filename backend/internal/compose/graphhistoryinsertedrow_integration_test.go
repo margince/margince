@@ -68,15 +68,15 @@ func assertHistorySurvivesFirstGraphFold(t *testing.T, table string, parties int
 	b := setupBackfillWire(t)
 	firstRun := strandedBackfill(t, b)
 	other, secondRun := startSecondHistory(t, b)
-	dispatch := backfillWorkContext(principal.WithWorkspaceID(context.Background(), b.env.WS), t, b)
-	if err := b.registry.DispatchBackfills(dispatch, backfillScheduler(b.env.WS), false); err != nil {
+	dispatch := backfillWorkContext(context.Background(), t, b)
+	if err := b.registry.DispatchBackfills(dispatch, backfillScheduler(), false); err != nil {
 		t.Fatal(err)
 	}
 	blockers, targets := graphContactSets(t, b, parties)
 	oldSource := storekit.WithBatch(b.env.Admin(), secondRun)
 	blocker := logHistoryGraphMail(oldSource, t, b, blockers, clocktest.Now(t).Add(-72*time.Hour))
 	first := logHistoryGraphMail(oldSource, t, b, targets, clocktest.Now(t).Add(-48*time.Hour))
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), b.env.WS), "system:graph_edge_reconcile")
+	system := principal.SystemActing(context.Background(), "system:graph_edge_reconcile")
 	ctx, cancel := context.WithTimeout(system, 10*time.Second)
 	defer cancel()
 	commitBlocker := holdGraphRecompute(ctx, t, b.env.Pool, []ids.UUID{blocker})
@@ -128,7 +128,7 @@ func assertHistorySurvivesFirstGraphFold(t *testing.T, table string, parties int
 	if _, err := releaseTerminalImportWork(system, b.env.Pool); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.WithWorkspaceTx(system, b.env.Pool, func(tx pgx.Tx) error { _, err := search.DrainPendingGraphTx(system, tx, 100); return err }); err != nil {
+	if err := database.WithTx(system, b.env.Pool, func(tx pgx.Tx) error { _, err := search.DrainPendingGraphTx(system, tx, 100); return err }); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.env.WsCount(t, `SELECT count(*) FROM graph_interaction_edge WHERE count_total=2 AND requested_generation=processed_generation`); got != parties {
@@ -138,7 +138,7 @@ func assertHistorySurvivesFirstGraphFold(t *testing.T, table string, parties int
 		t.Fatalf("first fold lost contact arrivals: %d", got)
 	}
 	drained := graphProjectionSnapshot(system, t, b.env.Pool)
-	if err := database.WithWorkspaceTx(system, b.env.Pool, func(tx pgx.Tx) error { return search.RebuildEdges(system, tx) }); err != nil {
+	if err := database.WithTx(system, b.env.Pool, func(tx pgx.Tx) error { return search.RebuildEdges(system, tx) }); err != nil {
 		t.Fatal(err)
 	}
 	if rebuilt := graphProjectionSnapshot(system, t, b.env.Pool); !maps.Equal(drained, rebuilt) {

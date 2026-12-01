@@ -31,7 +31,7 @@ var companyCRUD = principal.ObjectGrant{Create: true, Read: true, Update: true, 
 // one row scope. The vocabulary grant rides along because the role picker
 // reads under it; nothing here exercises it.
 func (e *roleEnv) actingAs(user ids.UUID, grant principal.ObjectGrant, scope principal.RowScope) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -91,6 +91,30 @@ func staffing(company, colleague, role ids.UUID) CreateAssignmentInput {
 	}
 }
 
+// assertAssignmentWriteReadsBack reads the newest eventType on the assignment
+// and the audit row its trace names. The assignment row must share their transaction.
+func (e *roleEnv) assertAssignmentWriteReadsBack(t *testing.T, assignment ids.UUID, eventType, action string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT r.xmin::text, a.xmin::text, o.xmin::text, a.action
+		  FROM record_assignment r
+		  JOIN audit_log a ON a.entity_type = 'record_assignment' AND a.entity_id = r.id
+		  JOIN event_outbox o ON o.envelope #>> '{trace,audit_log_id}' = a.id::text
+		 WHERE r.id = $1 AND o.envelope->>'type' = $2
+		 ORDER BY o.seq DESC LIMIT 1`, assignment, eventType).Scan(
+		&rowXact, &auditXact, &eventXact, &auditAction); err != nil {
+		t.Fatalf("reading back the %s event on assignment %s with its audit row: %v", eventType, assignment, err)
+	}
+	if auditAction != action {
+		t.Errorf("the %s event names an audit row of %s, want %s", eventType, auditAction, action)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the row, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 func (e *roleEnv) listCompany(ctx context.Context, company ids.UUID) ([]crmcontracts.RecordAssignment, error) {
 	return e.store.ListForRecord(ctx, crmcontracts.AssignmentRecordTypeCompany, company)
 }
@@ -141,6 +165,7 @@ func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
 // TestOneColleagueHoldsARoleOncePerCompany holds live uniqueness and the end of
 // a responsibility: the same staffing twice is a conflict, an ended one leaves
 // the list, and ending it again is a conflict rather than a second timestamp.
+// Each staffing, handover and end commits its row, audit and event together.
 func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	e := setupRoleEnv(t)
 	ctx := e.actingAs(e.admin, companyCRUD, principal.RowScopeAll)
@@ -151,13 +176,20 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	if err != nil {
 		t.Fatalf("staffing a company: %v", err)
 	}
+	e.assertAssignmentWriteReadsBack(t, ids.UUID(created.Id), "record_assignment.created", "create")
 	if _, err := e.store.CreateAssignment(ctx, in); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("the same staffing twice: err=%v, want ErrConflict", err)
 	}
 
+	successor := e.seedColleague(t, "Ines")
+	if _, err := e.store.UpdateAssignment(ctx, ids.UUID(created.Id), UpdateAssignmentInput{SubjectID: &successor}); err != nil {
+		t.Fatalf("handing the responsibility to a colleague: %v", err)
+	}
+	e.assertAssignmentWriteReadsBack(t, ids.UUID(created.Id), "record_assignment.updated", "update")
 	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); err != nil {
 		t.Fatalf("ending the responsibility: %v", err)
 	}
+	e.assertAssignmentWriteReadsBack(t, ids.UUID(created.Id), "record_assignment.archived", "archive")
 	listed, err := e.listCompany(ctx, company)
 	if err != nil {
 		t.Fatalf("listing after the end: %v", err)
@@ -168,9 +200,9 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); err != nil {
 		t.Fatalf("ending it twice: err=%v, want a no-op", err)
 	}
-	// Ended is not gone: the row is history, and the same colleague can be
+	// Ended is not gone: the row is history. The colleague who held it can be
 	// staffed again without the old row standing in the way.
-	if _, err := e.store.CreateAssignment(ctx, in); err != nil {
+	if _, err := e.store.CreateAssignment(ctx, staffing(company, successor, in.RoleID)); err != nil {
 		t.Fatalf("staffing again after the end: %v", err)
 	}
 }

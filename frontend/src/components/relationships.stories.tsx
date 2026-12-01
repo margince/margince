@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import { translate } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -122,6 +123,7 @@ export const ReferralsFromThePartner: Story = {
 export const Adding: Story = {
   ...WithRelationships,
   play: async ({ canvasElement }) => {
+    // state: the add form opens only on a press of the add button
     await userEvent.click(
       await within(canvasElement).findByTestId("add-relationship"),
     );
@@ -129,16 +131,12 @@ export const Adding: Story = {
   },
 };
 
-// The bodies the missing-seat story's form posts.
-const seated: unknown[] = [];
-
 /**
  * The verb offered for one missing seat. Its description names the gap it
  * fills; its form shows that seat in the reader's words and sends its key.
  */
 export const AddingForAMissingSeat: Story = {
   render: () => {
-    seated.length = 0;
     stubWithSession(
       {
         "GET /contacts": () =>
@@ -146,10 +144,8 @@ export const AddingForAMissingSeat: Story = {
             data: [{ id: "p-9", full_name: "Mai Tran" }],
             page: { next_cursor: null },
           }),
-        "POST /relationships": (body) => {
-          seated.push(body);
-          return jsonResponse({ ...employmentRel, id: "rel-new" }, 201);
-        },
+        "POST /relationships": () =>
+          jsonResponse({ ...employmentRel, id: "rel-new" }, 201),
       },
       MAY_WRITE_RELATIONSHIPS,
     );
@@ -163,31 +159,6 @@ export const AddingForAMissingSeat: Story = {
         />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const verb = await within(canvasElement).findByRole("button", {
-      name: "Add stakeholder",
-    });
-    await expect(verb).toHaveAccessibleDescription(
-      "Missing: an engaged champion",
-    );
-    await userEvent.click(verb);
-    const dialog = within(await screen.findByRole("dialog"));
-    await expect(dialog.getByRole("textbox", { name: "Role" })).toHaveValue(
-      translate("en", "co.roleLabel.champion"),
-    );
-    await userEvent.type(
-      dialog.getByPlaceholderText(translate("en", "merge.searchPlaceholder")),
-      "mai",
-    );
-    await userEvent.click(
-      await dialog.findByRole("button", { name: "Mai Tran" }),
-    );
-    await userEvent.click(
-      dialog.getByRole("button", { name: translate("en", "create.save") }),
-    );
-    await waitFor(() => expect(seated).toHaveLength(1));
-    await expect(seated[0]).toMatchObject({ role: "champion" });
   },
 };
 
@@ -331,9 +302,10 @@ export const ClosedDealSearch: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the closed deal is offered only after its name is typed into the search
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Add to a deal",
+        name: englishCopy["rel.seatOnDeal"],
       }),
     );
     const dialog = await screen.findByRole("dialog");

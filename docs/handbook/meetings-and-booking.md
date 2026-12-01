@@ -60,11 +60,15 @@ moved to today at an hour still to come is filed a minute before you save. **It 
 wait for the meeting to start. A meeting with a date but no time waits until that day is over.
 
 Press **Did not happen** on the row for a meeting that did not take place; it is recorded as canceled.
-A meeting with a Margince invitation takes only **It happened** or **No-show**, because its notes and date follow the invitation.
+A meeting with a Margince invitation takes only **It happened** or **No-show**. Its title and date follow the invitation. Internal notes stay in Margince and do not change the invitation or send email.
 
 A held meeting shows **Add notes** on the timeline and the **Meetings** tab, or **Edit notes** when it has some.
 Write the notes the next day if you need to, then press **Log**. Anyone who may change the meeting can do this.
-A meeting with a Margince invitation does not offer them.
+The same notes controls work on calendar meetings. Before saving, the editor explains that the notes are visible to readers who may read the content of the meeting.
+
+Choose **Notes and transcripts** on the meeting row in the timeline or **Meetings** tab to read the outcome, internal notes and linked transcripts together. Paste a transcript or choose a `.txt` file, then press **Log**. The original file attaches to this meeting.
+
+If its upload fails after the text was saved, the dialog keeps the draft and lets you retry the file without creating another transcript. Notes can be edited without changing a transcript. Read-only participants can read this material and see why they cannot edit it. Google Meet transcripts remain linked separately.
 
 A meeting whose subject only arranges how you get somewhere, such as "Airport drop-off" or "Flug nach Hamburg", does not ask for an outcome. It still asks when it is on a deal, lead or project.
 
@@ -198,3 +202,8 @@ Also called: undo an erasure, unblock an erased address, store a contact again.
 Your booking link can use Google Meet or Microsoft Teams as its **Video call**. Then Margince asks your calendar for the link when the meeting is created. You pick it under **Edit link**. Google Meet needs bookings to land in a Google calendar, and Microsoft Teams in a Microsoft 365 calendar.
 
 The link can take a few seconds to appear. Until then the meeting says "The link appears once the calendar accepts the invitation." If the calendar makes no link, the invitation still goes out. The meeting says "The calendar did not add a video link. Add one in your calendar."
+
+The guest's consent box shows the installation's privacy page, or its data protection
+contact when no page is set. The consent proof keeps the wording and the address the form
+showed. A later change to the address does not change that proof. When neither address is
+set, booking still works and the host's booking settings show a warning.

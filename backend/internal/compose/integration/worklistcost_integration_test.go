@@ -45,7 +45,7 @@ const worklistOutsideStatements = 10
 // waiting_customers reads the private_mail_requests setting once a transaction.
 // needs_you reads the reader's duplicate pairs and their count in one statement.
 // The reader's time zone takes two exchanges, and so does the introductions lane.
-const worklistExchangeBudget = 79
+const worklistExchangeBudget = 80
 
 const worklistRoundTripBudget = worklistExchangeBudget
 
@@ -58,9 +58,11 @@ type stageDelta struct {
 }
 
 // meterRead keeps both meters on the same read, so statements
-// outside the stages remain visible.
+// outside the stages remain visible. The installation proof lapses on the wall
+// clock, so every metered read pays it cold and two reads compare equal.
 func meterRead(ctx context.Context, t *testing.T, read func(context.Context) error) (stageDelta, database.StatementCost) {
 	t.Helper()
+	database.ForgetInstallationProofs()
 	ctx, meter := database.WithStatementMeter(ctx)
 	before := attention.StageCosts()
 	if err := read(ctx); err != nil {
@@ -195,8 +197,8 @@ func TestAWorklistReadsStatementsAddUpToWhatThePoolSaw(t *testing.T) {
 // Both count the time zone, private_mail_requests, needs_you's pairs, the
 // introductions lane, and the planned, row_names and subject_labels task reads.
 const (
-	homeReadStatementCeiling = 107
-	homeReadRoundTripCeiling = 73
+	homeReadStatementCeiling = 108
+	homeReadRoundTripCeiling = 74
 )
 
 // homeStages are the stages Home's read runs. A lane that stops running lowers

@@ -62,6 +62,11 @@ type Sink struct {
 	// purgeRemoved acts on a message the provider says the owner deleted. Nil
 	// captures mail and acts on no deletions.
 	purgeRemoved MessagePurger
+	// editChat and purgeChat act on a chat message the provider edited or
+	// deleted after it was filed. Nil acts on neither.
+	editChat  ChatEditor
+	purgeChat ChatPurger
+	memberAccounts
 	// tracePayloads is the deployment's capture.trace_payloads posture: with it
 	// on, the 24-hour trace keeps each message's sender and subject. Off is the
 	// default and the only value a member can cause.
@@ -98,6 +103,7 @@ type Sink struct {
 	// an importer asserted. Nil leaves an asserted incumbent alone, which is
 	// the behaviour that predates the take-over.
 	takeOverAsserted AssertedTakeOver
+	proveTakeOver    AssertedTakeOverProof
 	// claimOwnSentMail corrects a colleague's earlier reading of this seat's
 	// sent mail; nil leaves the first reading standing.
 	claimOwnSentMail OwnSentMailClaim

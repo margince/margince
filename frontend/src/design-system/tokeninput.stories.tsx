@@ -362,8 +362,12 @@ export const OfferingInGroups: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: colleagues are offered only once two letters are typed
     await userEvent.click(within(canvasElement).getByRole("combobox"));
     await userEvent.keyboard("el");
+    await within(canvasElement.ownerDocument.body).findByRole("group", {
+      name: "Colleagues",
+    });
   },
 };
 
@@ -438,9 +442,13 @@ export const Parsing: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // state: the split and the refusal come only from a paste
     await userEvent.click(within(canvasElement).getByRole("textbox"));
     await userEvent.paste(
       "dana@nordwand.example; not-an-address milo@nordwand.example DANA@NORDWAND.EXAMPLE",
+    );
+    await within(canvasElement).findByText(
+      /Not an email address: not-an-address/,
     );
   },
 };

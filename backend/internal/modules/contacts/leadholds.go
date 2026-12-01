@@ -20,6 +20,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -152,7 +153,7 @@ func admitLeadHolders(ctx context.Context, tx pgx.Tx, keys storekit.IdentityKeys
 	}
 	if len(holders.Leads) == 0 {
 		if len(convert) > 0 {
-			return nil, &LeadHoldsIdentityError{LeadIDs: []ids.LeadID{}}
+			return nil, unmatchedLeadConversion()
 		}
 		return nil, nil
 	}
@@ -170,6 +171,13 @@ func admitLeadHolders(ctx context.Context, tx pgx.Tx, keys storekit.IdentityKeys
 		return nil, apperrors.ErrPermissionDenied
 	}
 	return holders.Leads, nil
+}
+
+func unmatchedLeadConversion() *values.ParseError {
+	return &values.ParseError{
+		Field: fieldConvertLeadIDs, Code: "reference_not_found",
+		Message: "convert_lead_ids names no live lead that holds an address or profile this write gives the contact; leave it out",
+	}
 }
 
 func sameLeads(holders, convert []ids.LeadID) bool {
@@ -254,7 +262,7 @@ func admitEditLeadHolders(ctx context.Context, tx pgx.Tx, id ids.ContactID, curr
 	keys := freshEditKeys(current, *in)
 	if len(keys.Emails) == 0 && len(keys.LinkedInURLs) == 0 {
 		if len(in.ConvertLeadIDs) > 0 {
-			return &LeadHoldsIdentityError{LeadIDs: []ids.LeadID{}}
+			return unmatchedLeadConversion()
 		}
 		return nil
 	}
@@ -277,7 +285,7 @@ func freshEditKeys(current crmcontracts.Contact, in UpdateContactInput) storekit
 	}
 	var keys storekit.IdentityKeys
 	for _, e := range in.Emails {
-		if !held[strings.ToLower(strings.TrimSpace(e.Email))] {
+		if !held[correspondence.Fold(e.Email)] {
 			keys.Emails = append(keys.Emails, e.Email)
 		}
 	}

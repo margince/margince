@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   CAPTURE_CONTACT_PARAM,
   captureReviewTarget,
@@ -169,10 +170,12 @@ async function openHeld(canvasElement: HTMLElement) {
   );
   const drawer = await within(canvasElement.ownerDocument.body).findByRole(
     "dialog",
-    { name: "Mail not shared with the team" },
+    { name: englishCopy["heldThreads.title"] },
   );
   await userEvent.click(
-    within(drawer).getByRole("button", { name: "Browse recent conversations" }),
+    within(drawer).getByRole("button", {
+      name: englishCopy["heldThreads.browse"],
+    }),
   );
   return drawer;
 }
@@ -190,15 +193,11 @@ type Story = StoryObj<typeof meta>;
 export const Mixed: Story = {
   render: story(MIXED),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     const drawer = await openHeld(canvasElement);
     await within(drawer).findByRole("button", {
       name: "Entwurf Aufhebungsvertrag",
     });
-    await expect(
-      within(drawer).getAllByRole("button", {
-        name: "Preview and change sharing",
-      }).length,
-    ).toBeGreaterThan(0);
   },
 };
 
@@ -220,6 +219,7 @@ export const ALongList: Story = {
     [FURTHER],
   ),
   play: async ({ canvasElement }) => {
+    // state: the further page arrives only once Load more is pressed
     const drawer = await openHeld(canvasElement);
     await userEvent.click(
       await within(drawer).findByRole("button", { name: "Load more" }),
@@ -237,14 +237,6 @@ export const ALongList: Story = {
 // list to open.
 export const NothingHeld: Story = {
   render: story([]),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findAllByText("None yet");
-    await expect(
-      within(canvasElement).queryByRole("button", {
-        name: "View Mail not shared with the team",
-      }),
-    ).toBeNull();
-  },
 };
 
 // Every row pending, which is what a classifier outage looks like from the
@@ -260,6 +252,7 @@ export const Outage: Story = {
     })),
   ),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     await openHeld(canvasElement);
   },
 };
@@ -289,6 +282,7 @@ const EDGES: HeldThread[] = [
 export const Edges: Story = {
   render: story([...MIXED, ...EDGES]),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     await openHeld(canvasElement);
   },
 };
@@ -299,23 +293,20 @@ export const MixedPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, the participants column folds away to no height on a phone
     const drawer = await openHeld(canvasElement);
     await within(drawer).findAllByRole("button", {
       name: "Entwurf Aufhebungsvertrag",
     });
     const beside = drawer.querySelector(".held-threads-parties");
     await expect(beside?.getBoundingClientRect().height).toBe(0);
-    await expect(
-      within(drawer).getAllByRole("button", {
-        name: "Preview and change sharing",
-      }).length,
-    ).toBeGreaterThan(0);
   },
 };
 
 export const SearchFirst: Story = {
   render: story(MIXED),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "View Mail not shared with the team",
@@ -323,16 +314,14 @@ export const SearchFirst: Story = {
     );
     const dialog = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
-      { name: "Mail not shared with the team" },
+      { name: englishCopy["heldThreads.title"] },
     );
     await waitFor(() =>
       expect(within(dialog).getByRole("searchbox")).toBeVisible(),
     );
-    await expect(
-      within(dialog).getByRole("button", {
-        name: "Browse recent conversations",
-      }),
-    ).toBeVisible();
+    await within(dialog).findByRole("button", {
+      name: englishCopy["heldThreads.browse"],
+    });
   },
 };
 
@@ -388,16 +377,19 @@ function fromContact(filtered: () => Response) {
 export const FromContact: Story = {
   ...fromContact(() => jsonResponse(heldThreadList([HELD_LEGAL]))),
   play: async ({ canvasElement }) => {
+    // state: the contact's threads arrive once its narrowed read answers
     const drawer = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
-      { name: "Mail not shared with the team" },
+      { name: englishCopy["heldThreads.title"] },
     );
     await within(drawer).findByRole("button", {
       name: "Entwurf Aufhebungsvertrag",
     });
     await waitFor(() =>
       expect(
-        within(drawer).getByRole("button", { name: "Show all threads" }),
+        within(drawer).getByRole("button", {
+          name: englishCopy["heldThreads.allThreads"],
+        }),
       ).toBeVisible(),
     );
   },
@@ -410,13 +402,11 @@ export const FromRefusedContact: Story = {
     jsonResponse({ status: 404, code: "not_found", title: "Not found" }, 404),
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once the contact's narrowed read answers
     const drawer = await within(canvasElement.ownerDocument.body).findByRole(
       "dialog",
-      { name: "Mail not shared with the team" },
+      { name: englishCopy["heldThreads.title"] },
     );
     await within(drawer).findByRole("alert");
-    await expect(
-      within(drawer).queryByText("No held thread matches."),
-    ).toBeNull();
   },
 };

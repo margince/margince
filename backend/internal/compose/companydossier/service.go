@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -165,6 +164,17 @@ func newestSource(in Input) time.Time {
 	return newest
 }
 
+// read builds what the dossier is written from and what that fingerprints as.
+// The save runs it again, so both must derive the fingerprint the same way.
+func (s *Service) read(ctx context.Context, companyID ids.CompanyID, lang string) (Input, string, error) {
+	in, err := BuildInput(ctx, s.facts, companyID)
+	if err != nil {
+		return Input{}, "", err
+	}
+	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	return in, fingerprint, err
+}
+
 // Get serves the dossier, reassembling first when the cache no longer describes
 // the company's current facts.
 func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) (crmcontracts.CompanyDossier, error) {
@@ -179,12 +189,10 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	// The gates that matter run HERE, in the caller's own reads: a dossier can
 	// only be written from records this caller could already fetch themselves,
 	// and a company they cannot read refuses before any cache is consulted.
-	in, err := BuildInput(ctx, s.facts, companyID)
-	if err != nil {
-		return zero, err
-	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
-	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
+	// Written in the reader's language: the cache is per reader and its
+	// fingerprint names the language, so another language writes it again.
+	lang := readerLanguage(ctx, s.pool)
+	in, fingerprint, err := s.read(ctx, companyID, lang)
 	if err != nil {
 		return zero, err
 	}
@@ -226,7 +234,11 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID, force bool) 
 	if laneFailed || withheld {
 		return s.enrich(ctx, written.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromGenerated))
 	}
-	if err := s.save(ctx, userID, companyID, written); err != nil {
+	standing := func(ctx context.Context) (string, error) {
+		_, current, err := s.read(ctx, companyID, lang)
+		return current, err
+	}
+	if err := s.save(ctx, userID, companyID, written, standing); err != nil {
 		return zero, err
 	}
 	return s.enrich(ctx, written.wire(companyID, s.now().UTC(), crmcontracts.AssemblyServedFromGenerated))
@@ -391,7 +403,9 @@ func (s *Service) cached(ctx context.Context, userID ids.UserID, companyID ids.C
 	return out, true, nil
 }
 
-func (s *Service) save(ctx context.Context, userID ids.UserID, companyID ids.CompanyID, dossier stored) error {
+func (s *Service) save(
+	ctx context.Context, userID ids.UserID, companyID ids.CompanyID, dossier stored, standing generatedsummary.Standing,
+) error {
 	// The whole envelope, so a later read can tell which shape it is holding.
 	payload, err := json.Marshal(dossier)
 	if err != nil {
@@ -403,7 +417,7 @@ func (s *Service) save(ctx context.Context, userID ids.UserID, companyID ids.Com
 			GeneratedAt: dossier.GeneratedAt,
 			GeneratedBy: dossier.GeneratedBy,
 			Payload:     payload,
-		})
+		}, standing)
 }
 
 // actingUser resolves the human an assembly belongs to. That these assemblies

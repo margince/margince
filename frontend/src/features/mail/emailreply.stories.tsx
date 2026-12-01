@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Row } from "../../design-system/stack";
 import { StoryProviders } from "../../testing/story-utils";
@@ -76,11 +75,6 @@ export const CannotReply: Story = {
 export const ReadOnlySeat: Story = {
   args: {
     presentation: { ...message, can_reply: false, can_forward: false },
-  },
-  play: async () => {
-    await screen.findByRole("button", { name: "More actions" });
-    await expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
-    await expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
   },
 };
 

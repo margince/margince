@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -45,7 +46,7 @@ const (
 	// importBlobKind namespaces uploaded sources inside the workspace's blob
 	// prefix, beside attachments and logos.
 	importBlobKind = "import"
-	// importSourceProvenance is the `source` every run row carries: this
+	// importSourceProvenance is the `source` every served run names: this
 	// surface, not the connector, which lives in its own column.
 	importSourceProvenance = "import_api"
 	// importPredictPage bounds one prediction read; the same page size the
@@ -65,6 +66,9 @@ type importHandlers struct {
 	// registryForTest are tool registry options only the integration harness
 	// sets, such as how long preview_import waits for its test's report.
 	registryForTest []agents.RegistryOption
+	// importSliceRowsForTest is the ImportSliceRows of the import workers the
+	// integration harness builds beside this server.
+	importSliceRowsForTest int
 	// routesForTest wraps each /v1 route, signed in or public, in the
 	// integration harness only. It can record what their gates ask. Nil serves
 	// them as they are.
@@ -322,7 +326,7 @@ func (h importHandlers) commitRun(
 	if err := refuseAuthorFromNonImporter(ctx, *run.Mapping); err != nil {
 		return crmcontracts.ImportRun{}, err
 	}
-	queue, ws, err := h.jobQueue(ctx)
+	queue, err := h.jobQueue()
 	if err != nil {
 		return crmcontracts.ImportRun{}, err
 	}
@@ -337,7 +341,7 @@ func (h importHandlers) commitRun(
 		return crmcontracts.ImportRun{}, importwire.Problem(err)
 	}
 
-	approved, err := h.startOrResume(ctx, migration.NewRunStore(h.db), run, version, queue.commits(ws))
+	approved, err := h.startOrResume(ctx, migration.NewRunStore(h.db), run, version, queue.commits())
 	if err != nil {
 		return crmcontracts.ImportRun{}, h.sessionRefusal(ctx, err)
 	}
@@ -361,15 +365,11 @@ func (h importHandlers) startOrResume(
 
 // jobQueue answers the queue an attempt's job goes on, and the workspace the
 // job names: the one this handler's database is bound to.
-func (h importHandlers) jobQueue(ctx context.Context) (*importEnqueuer, ids.UUID, error) {
+func (h importHandlers) jobQueue() (*importEnqueuer, error) {
 	if h.queue == nil {
-		return nil, ids.UUID{}, errNoImportQueue
+		return nil, errNoImportQueue
 	}
-	ws, err := h.db.Workspace(ctx)
-	if err != nil {
-		return nil, ids.UUID{}, err
-	}
-	return h.queue, ws.UUID, nil
+	return h.queue, nil
 }
 
 // staged is the read every id-bearing operation starts from: the store's own
@@ -428,9 +428,9 @@ var errNoObjectStore = fmt.Errorf("this role stores no objects, so it cannot run
 // reference obtained anywhere could be dry-run and approved here, importing
 // somebody else's estate into this one.
 func (h importHandlers) ownsSource(ctx context.Context, sourceRef string) error {
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return fmt.Errorf("no workspace is bound to this request: %w", apperrors.ErrPermissionDenied)
+	ws, err := storekit.StoredKeyWorkspaceOn(ctx, h.db)
+	if err != nil {
+		return err
 	}
 	if sourceRef != blobstore.WorkspaceKey(ids.From[ids.WorkspaceKind](ws), importBlobKind, path.Base(sourceRef)) {
 		// Not-found, not forbidden: a caller may not learn whether a reference

@@ -82,7 +82,7 @@ func TestListRecordsAndSearchRecordsBothOfferTheTimelineByName(t *testing.T) {
 // it starts to list is checked without anyone adding it here.
 func listedRecordTypes(t *testing.T) []datasource.EntityType {
 	t.Helper()
-	spec, listed := NewRegistry(nil, SendPath{}).Spec("list_records")
+	spec, listed := servedSurface(t).Spec("list_records")
 	if !listed {
 		t.Fatal("list_records is not registered, so no record type can be checked")
 	}

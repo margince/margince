@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -108,7 +109,16 @@ func fromRootKey(ctx context.Context, pool *pgxpool.Pool, encoded string) (vault
 	if err != nil {
 		return nil, false, err
 	}
-	return v, true, nil
+	pinned := pin(v, func(ctx context.Context) (ids.WorkspaceID, error) {
+		stored, err := storekit.ReadStoredKeyWorkspace(ctx, pool)
+		return ids.From[ids.WorkspaceKind](stored), err
+	})
+	// An installation with no company yet has no id to read. The first call
+	// after setup reads it then.
+	if err := pinned.prime(ctx); err != nil && !errors.Is(err, storekit.ErrNoStoredKeyWorkspace) {
+		return nil, false, fmt.Errorf("keyvault: reading the installation's stored-key id: %w", err)
+	}
+	return pinned, true, nil
 }
 
 // newAEAD builds the AES-256-GCM AEAD from the root key. The error names the
@@ -180,8 +190,8 @@ func (v *localVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte)
 	// unreferenced, and benign (there is no vault_secret sweeper today; if one
 	// is ever added it reclaims these, but nothing depends on that).
 	if _, err := v.pool.Exec(ctx,
-		`INSERT INTO vault_secret (ref, ciphertext, key_version) VALUES ($1, $2, $3)`,
-		string(ref), sealed, currentKeyVersion); err != nil {
+		`INSERT INTO vault_secret (ref, ciphertext) VALUES ($1, $2)`,
+		string(ref), sealed); err != nil {
 		return "", fmt.Errorf("keyvault: storing secret %s: %w", refLogSafe(ref), err)
 	}
 	return ref, nil

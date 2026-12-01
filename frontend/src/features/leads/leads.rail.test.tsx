@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import { LeadScreen } from "./leads";
@@ -91,7 +92,11 @@ function stubFetch(onPatch: (body: unknown) => Response) {
       if (pathname.endsWith("/v1/leads/settings")) {
         return jsonResponse({ first_response_enabled: false });
       }
-      if (pathname.includes("/history") || pathname.includes("/activities")) {
+      if (
+        pathname.includes("/history") ||
+        pathname.includes("/activities") ||
+        pathname.endsWith("/v1/custom-fields")
+      ) {
         return jsonResponse({ data: [], page: { next_cursor: null } });
       }
       return jsonResponse(lead);
@@ -126,7 +131,9 @@ async function pickOwner(
 /** Start an override from the score card's head. */
 async function openOverride(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    await screen.findByRole("button", { name: "Override score" }),
+    await screen.findByRole("button", {
+      name: englishCopy["lead.overrideScore"],
+    }),
   );
 }
 

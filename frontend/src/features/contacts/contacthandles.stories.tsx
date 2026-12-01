@@ -66,6 +66,7 @@ export const LongAddressEndsInATip: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // browser: layout, a long address ends in an ellipsis and focus shows its full text in a tip
     await document.fonts.ready;
     const link = await within(canvasElement).findByRole("link", { name: LONG });
     const face = link.querySelector<HTMLElement>(".contactlink-email");

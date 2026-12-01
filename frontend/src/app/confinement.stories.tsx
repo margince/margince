@@ -20,6 +20,7 @@ const meta: Meta<typeof ConfinedAccountScreen> = {
 export default meta;
 type Story = StoryObj<typeof ConfinedAccountScreen>;
 async function ready({ canvasElement }: { canvasElement: HTMLElement }) {
+  // browser: css-visibility, the button shows once the page's intro has run
   const button = await within(canvasElement).findByRole("button", {
     name: "Set up",
   });

@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   composedExtensions,
-  EXTENSION_SCREEN,
   type ExtensionDescriptor,
   extensionRbacObject,
   extensionTitle,
   findExtension,
   isExtensionRbacObject,
+  unitCopyPrefix,
   unitsForSecretScope,
 } from "./extensions";
+import { EXTENSION_SCREEN } from "./extensionscreen";
 import { parseHash } from "./router";
 
 // A unit's copy as gen-composition merges it, so a title resolves as it would composed.
@@ -219,5 +220,14 @@ describe("naming a unit", () => {
   it("reads the name as words for a unit this installation does not compose", () => {
     expect(extensionTitle("retired-unit", "en", REGISTRY)).toBe("Retired unit");
     expect(extensionTitle("dispact-connector", "en")).toBe("Dispact connector");
+  });
+});
+
+describe("the copy prefix of a unit", () => {
+  it("follows the generator's rule", () => {
+    expect(unitCopyPrefix("crm-hello")).toBe("extCrmHello.");
+    expect(unitCopyPrefix("deal-rules")).toBe("extDealRules.");
+    expect(unitCopyPrefix("openchannel")).toBe("extOpenchannel.");
+    expect(unitCopyPrefix("3d-print")).toBe("ext_3dPrint.");
   });
 });

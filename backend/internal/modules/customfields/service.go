@@ -18,6 +18,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -82,14 +83,10 @@ var ErrNotPicklist = errors.New("customfields: only a picklist field's options c
 // message is the wire detail, so no package prefix.
 var ErrFieldRetired = fmt.Errorf("the field is retired; a retired field cannot be renamed or have its options edited: %w", apperrors.ErrConflict)
 
-// ErrTableBusy reports that a schema-change transaction hit its bounded
-// lock wait (SQLSTATE 55P03 under the SET LOCAL lock_timeout) instead of
-// queueing an ACCESS EXCLUSIVE request behind a long-running reader — a
-// retryable condition, not a fault. Wraps the conflict sentinel (409);
-// the message is the wire detail, so no package prefix. Deliberately
-// does NOT wrap the pg error: httperr scrubs a sentinel whose chain
-// carries an infrastructure cause, and this detail must stay actionable.
-var ErrTableBusy = fmt.Errorf("the target table is busy with concurrent activity; retry the schema change: %w", apperrors.ErrConflict)
+// ErrTableBusy reports a schema change that hit its bounded lock wait (SQLSTATE
+// 55P03) and changed nothing. The same change a moment later can succeed. It
+// does not wrap the pg error, since httperr withholds the detail of one.
+var ErrTableBusy error = httperr.WriteContention("the target table is busy with concurrent activity; send the same schema change again")
 
 // ErrLastOption refuses an empty replacement option set — a picklist
 // always keeps at least one allowed value.
@@ -159,9 +156,9 @@ func (e *ColumnTakenError) MessageFault() (code, message string) {
 
 // catalogColumns is the ONE spelling of the custom_field row selection,
 // in scanCustomField's scan order.
-const catalogColumns = `id, object, slug, label, type, status, archived_at,
+const catalogColumns = `id, object, slug, label, type, status,
 	column_name, currency, options, label_translations, option_translations,
-	show_in_create, reportable, activity_kinds, created_by, created_at, updated_at, version`
+	show_in_create, reportable, activity_kinds, pipeline_ids, created_by, created_at, updated_at, version`
 
 // scanCustomFieldPage scans one row of a sorted page: the catalog columns, and
 // the sort's cursor key where the sort appends one.
@@ -199,12 +196,13 @@ func scanCustomField(row pgx.Row) (crmcontracts.CustomField, error) {
 		currency                     *string
 		optionsRaw                   []byte
 		activityKinds                []string
+		pipelineIDs                  []ids.UUID
 		version                      int64
 		labelTranslations            map[string]string
 		optionTranslations           map[string]map[string]string
 	)
-	err := row.Scan(&id, &object, &out.Slug, &out.Label, &typ, &status, &out.ArchivedAt,
-		&colName, &currency, &optionsRaw, &labelTranslations, &optionTranslations, &out.ShowInCreate, &out.Reportable, &activityKinds, &createdBy, &out.CreatedAt, &out.UpdatedAt, &version)
+	err := row.Scan(&id, &object, &out.Slug, &out.Label, &typ, &status,
+		&colName, &currency, &optionsRaw, &labelTranslations, &optionTranslations, &out.ShowInCreate, &out.Reportable, &activityKinds, &pipelineIDs, &createdBy, &out.CreatedAt, &out.UpdatedAt, &version)
 	if err != nil {
 		return crmcontracts.CustomField{}, err
 	}
@@ -231,6 +229,13 @@ func scanCustomField(row pgx.Row) (crmcontracts.CustomField, error) {
 			kinds[i] = crmcontracts.CustomFieldActivityKinds(kind)
 		}
 		out.ActivityKinds = &kinds
+	}
+	if pipelineIDs != nil {
+		wire := make([]openapi_types.UUID, len(pipelineIDs))
+		for i, id := range pipelineIDs {
+			wire[i] = openapi_types.UUID(id)
+		}
+		out.PipelineIds = &wire
 	}
 	return out, nil
 }

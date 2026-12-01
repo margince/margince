@@ -10,7 +10,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider, translate } from "../i18n";
+import { type Locale, LocaleProvider, translate } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
 import { permissionDenied } from "../testing/story-utils";
 import { MailSharingCard, MailSharingPlate } from "./mail-sharing";
@@ -88,13 +89,13 @@ function backendFor(
   return { fetchMock, getCapturedPatch: () => capturedPatch };
 }
 
-const render = (ui: ReactNode) => {
+const render = (ui: ReactNode, locale: Locale = "en") => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{ui}</LocaleProvider>
+      <LocaleProvider initial={locale}>{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
 };
@@ -137,11 +138,12 @@ describe("MailSharingCard", () => {
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
 
+  // Read in German: the warning names the works agreement a DACH reader needs.
   it("writes the shared-posture opt-in on its own, with the works-council warning", async () => {
     const backend = backendFor(SETTINGS_EDITOR, true, false);
     vi.stubGlobal("fetch", backend.fetchMock);
     const user = userEvent.setup();
-    render(<MailSharingCard />);
+    render(<MailSharingCard />, "de");
 
     const toggle = await waitFor(() =>
       screen.getByTestId<HTMLButtonElement>("shared-posture-allowed-toggle"),
@@ -149,7 +151,7 @@ describe("MailSharingCard", () => {
     // Off by default, and the warning belongs to ON: it is the permissive
     // answer on this row, unlike the sharing switch above it.
     expect(toggle.getAttribute("aria-checked")).toBe("false");
-    expect(screen.queryByText(/works-council/)).toBeNull();
+    expect(screen.queryByText(/Betriebsvereinbarung/)).toBeNull();
 
     await user.click(toggle);
     // The PATCH carries only this setting: the opt-in must not also rewrite
@@ -159,7 +161,8 @@ describe("MailSharingCard", () => {
         shared_posture_allowed: true,
       }),
     );
-    expect(await screen.findByText(/works-council/)).toBeTruthy();
+    const warning = await screen.findByText(/Betriebsvereinbarung/);
+    expect(warning.textContent).toContain("Margince prüft das nicht.");
   });
 
   it("says a refused flip once for the card and shows the stored posture again", async () => {
@@ -174,7 +177,9 @@ describe("MailSharingCard", () => {
     );
     await userEvent.click(toggle);
 
-    expect(await screen.findByText("Setting not saved")).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["mailSharing.saveFailed"]),
+    ).toBeTruthy();
     await waitFor(() =>
       expect(toggle.getAttribute("aria-checked")).toBe("true"),
     );
@@ -350,10 +355,12 @@ describe("MailSharingPlate", () => {
         /^Test Workspace shares newly captured mail with colleagues/,
       ),
     ).toBeTruthy();
-    expect(screen.getByText("Whole company")).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["mailSharing.plate.scope"]),
+    ).toBeTruthy();
     expect(
       screen
-        .getByRole("link", { name: "Change in Mail capture" })
+        .getByRole("link", { name: englishCopy["mailSharing.posture.where"] })
         .getAttribute("href"),
     ).toBe("/#/settings/capture");
   });

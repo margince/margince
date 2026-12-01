@@ -27,6 +27,7 @@ const ownerIDColumn = "owner_id"
 // Store owns this module's tables (data-seam ownership, ADR-0014 Am.1);
 // every write rides the storekit audit+outbox shape in one transaction.
 type Store struct {
+	companyReferenceCarrier CompanyReferenceCarrier
 	privacyReviewer         PrivacyReviewer
 	signaturePreview        func(string) (string, error)
 	floorCarry              FloorCarry
@@ -291,10 +292,11 @@ func uuidPtr(id *ids.UUID) *openapi_types.UUID {
 	return &converted
 }
 
-// workspaceID types the tx-bound workspace GUC (storekit hands it out
-// untyped) for the helpers that carry it as an entity parameter.
-func workspaceID(ctx context.Context) ids.WorkspaceID {
-	return ids.From[ids.WorkspaceKind](storekit.MustWorkspace(ctx))
+// workspaceID is the installation's company as tx proves it, for the helpers
+// that carry it as an entity parameter.
+func workspaceID(ctx context.Context, tx pgx.Tx) (ids.WorkspaceID, error) {
+	ws, err := storekit.Workspace(ctx, tx)
+	return ids.From[ids.WorkspaceKind](ws), err
 }
 
 // SetClock keeps event timestamps reproducible for reporting attribution.

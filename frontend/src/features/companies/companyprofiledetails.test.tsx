@@ -36,6 +36,28 @@ const writableSeat = () =>
   });
 
 describe("CompanyProfileDetails", () => {
+  it("reads the same rows and offers no Change when the record cannot be edited", async () => {
+    stub();
+    render(
+      <CompanyProfileDetails
+        company={{
+          ...company,
+          linkedin_url: "https://www.linkedin.com/company/brandt-automotive",
+          archived_at: "2026-07-15T00:00:00Z",
+        }}
+        edit={{ canEdit: false, reason: "This company is archived." }}
+        {...NO_FIELDS}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("link", { name: /on LinkedIn$/ }),
+    ).toBeVisible();
+    expect(screen.queryAllByRole("button", { name: /^Change / })).toHaveLength(
+      0,
+    );
+  });
+
   it("draws the seven fields the details column leaves out, set or not", async () => {
     stub();
     render(
@@ -97,7 +119,9 @@ describe("CompanyProfileDetails", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Change LinkedIn URL" }),
     );
-    const input = screen.getByRole("textbox", { name: "LinkedIn URL" });
+    const input = screen.getByRole("textbox", {
+      name: en["create.linkedinUrl"],
+    });
     await userEvent.clear(input);
     await userEvent.type(
       input,

@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestTheMachineNeverOverwritesAContactsDecision(t *testing.T) {
@@ -39,7 +38,7 @@ func TestTheMachineNeverOverwritesAContactsDecision(t *testing.T) {
 	// A brain that would answer `spam` — and must never be asked.
 	brain := &scriptedVerdictBrain{verdicts: map[string]string{dispositionID.String(): capture.KindSpam}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -63,7 +62,7 @@ func TestKeepingASenderOutSurvivesTheClassifier(t *testing.T) {
 	// A brain that would call them a contact. The owner disagrees.
 	brain := &scriptedVerdictBrain{verdicts: map[string]string{dispositionID.String(): capture.KindContact}}
 	engine := NewCounterpartyVerdictEngine(e.Pool, brain, CaptureConfig{}, slog.Default())
-	if err := engine.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("verdict pass: %v", err)
 	}
 
@@ -131,7 +130,7 @@ func setDecision(t *testing.T, e *integration.Env, user ids.UUID, address, decis
 func dispositionKind(t *testing.T, e *integration.Env, id ids.UUID) string {
 	t.Helper()
 	var kind string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT coalesce(kind, '') FROM capture_pending_counterparty WHERE id = $1`, id).Scan(&kind)
 	}); err != nil {
@@ -182,7 +181,7 @@ func TestAnOverrideDoesNotRevealAColleaguesVerdict(t *testing.T) {
 // setDispositionOutcome writes what the classifier concluded about a sender.
 func setDispositionOutcome(t *testing.T, e *integration.Env, id ids.UUID, kind, status string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			UPDATE capture_pending_counterparty SET kind = $2, status = $3 WHERE id = $1`,
 			id, kind, status)

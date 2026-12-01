@@ -91,7 +91,6 @@ backend/internal/compose/integration/signalscan_integration_test.go migration 00
 backend/internal/compose/participantbackfilljob.go migration 0157
 backend/internal/compose/serverassembly.go core 0235
 backend/internal/compose/signalscan.go migration 0047
-backend/internal/modules/activities/activitylinks.go migration 1787032690
 backend/internal/modules/activities/commitments.go core 0008
 backend/internal/modules/activities/lasttouch.go migration 1787032690
 backend/internal/modules/activities/participantbackfill.go migration 0157
@@ -136,7 +135,6 @@ backend/internal/modules/privacy/retentionpolicystore.go core 0217
 backend/internal/modules/privacy/retentionrestricted.go migration 0291
 backend/internal/modules/privacy/subjectcolumns.go core 0229
 backend/internal/modules/privacy/transcriptreadings.go core 0245
-backend/internal/modules/search/binding.go migration 0114
 backend/internal/modules/search/graphactivitysubjects.go core 0038
 backend/internal/modules/search/graphactivitysubjects.go migration 0157
 backend/internal/modules/search/pending.go migration 0114
@@ -174,7 +172,6 @@ backend/internal/platform/events/relay.go migration 0016
 backend/internal/platform/httperr/constraintfault.go migration 0289
 backend/internal/platform/jobs/jobs_integration_test.go core 0015
 backend/internal/platform/jobs/migrate.go migration 0015
-backend/internal/platform/testdb/reset.go migration 0240
 backend/internal/platform/testdb/reset_integration_test.go migration 0240
 backend/internal/shared/kernel/pipelinetrace/registry.go migration 0258
 backend/internal/shared/ports/datasource/datasource.go core 0171
@@ -196,7 +193,6 @@ docs/explanation/company-context.md migration 0102
 docs/explanation/company-context.md migration 0103
 docs/explanation/company-context.md migration 0105
 docs/how-to/add-an-extension.md migration 0003
-frontend/e2e/leads.spec.ts migration 0038
 frontend/src/components/relationships.edges.tsx migration 0007
 frontend/src/components/relationships.test.tsx migration 0007
 frontend/src/design-system/recordtimeline.ts migration 0038

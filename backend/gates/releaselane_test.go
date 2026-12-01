@@ -23,8 +23,6 @@ import (
 	"strings"
 	"testing"
 
-	"gopkg.in/yaml.v3"
-
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -48,7 +46,7 @@ var siblingScript = regexp.MustCompile(`\$\{?SCRIPT_DIR\}?/([\w.-]+)`)
 // releaseTests lists the release script tests in the tree, repository-relative.
 func releaseTests(t *testing.T) []string {
 	t.Helper()
-	paths, err := filepath.Glob(releaseTestGlob)
+	paths, err := gatekit.Glob(releaseTestGlob)
 	if err != nil {
 		t.Fatalf("listing %s: %v", releaseTestGlob, err)
 	}
@@ -94,8 +92,9 @@ func TestEveryReleaseScriptTestRunsInCheckReleaseAndNotInCheck(t *testing.T) {
 }
 
 // releaseLaneInputs lists the paths that must trigger `make check-release`.
-// These are the scripts the Makefile names, the files each test opens next to
-// itself, and the workflows that call a release script.
+// They are the scripts the Makefile names, the files each test opens next to
+// itself and the helpers those source. The workflows that call a release
+// script count too.
 func releaseLaneInputs(t *testing.T, lane filteredLane) []string {
 	t.Helper()
 	inputs := map[string]bool{}
@@ -118,13 +117,13 @@ func releaseLaneInputs(t *testing.T, lane filteredLane) []string {
 	for _, workflow := range releaseWorkflows(t) {
 		inputs[workflow] = true
 	}
-	return sorted(inputs)
+	return withSourcedHelpers(t, sorted(inputs))
 }
 
 // releaseWorkflows lists the workflows whose text calls a release script.
 func releaseWorkflows(t *testing.T) []string {
 	t.Helper()
-	paths, err := filepath.Glob(workflowGlob)
+	paths, err := gatekit.Glob(workflowGlob)
 	if err != nil {
 		t.Fatalf("listing %s: %v", workflowGlob, err)
 	}
@@ -146,7 +145,7 @@ func TestTheReleaseLaneRunsOnAChangeToWhatItTests(t *testing.T) {
 	workflow := readWorkflow(t, classifierWorkflow)
 	scopes := filterScopes(t, workflow)
 	var runners []filteredLane
-	for _, lane := range filteredLanes(t, workflow) {
+	for _, lane := range filteredLanes(t, workflow, scopes) {
 		commands := jobCommands(t, workflow, workflow.Jobs[lane.name].Uses, lane.name)
 		if strings.Contains(strings.Join(commands, "\n"), releaseLaneMake) {
 			runners = append(runners, lane)
@@ -251,7 +250,7 @@ func TestEveryReleaseWorkflowTestsItsScriptsBeforeItCallsThem(t *testing.T) {
 		var parsed struct {
 			Jobs map[string]releaseJob `yaml:"jobs"`
 		}
-		if err := yaml.Unmarshal(body, &parsed); err != nil {
+		if err := unmarshalYAML(body, &parsed); err != nil {
 			t.Fatalf("parsing %s: %v", path, err)
 		}
 		untested, found := untestedReleaseJobs(parsed.Jobs)

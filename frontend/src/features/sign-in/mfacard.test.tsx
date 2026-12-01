@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingList } from "../../design-system/settingrow";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import type { MfaStatus } from "./mfa.queries";
 import { MfaSettingRow } from "./mfacard";
 
@@ -90,6 +91,8 @@ const ENROL: Answer = () =>
   });
 
 const codeField = () => screen.getByRole("textbox", { name: /code/i });
+const PASSWORD = "the member's own password";
+const passwordField = () => screen.getByLabelText(/current password/i);
 
 afterEach(() => {
   cleanup();
@@ -121,6 +124,7 @@ describe("the two-step sign-in row", () => {
       within(dialog).getByRole("textbox", { name: "Secret key" }),
     ).toHaveTextContent(SECRET);
 
+    await user.type(passwordField(), PASSWORD);
     await user.type(codeField(), "000 000");
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     expect(
@@ -131,14 +135,14 @@ describe("the two-step sign-in row", () => {
     await user.type(codeField(), "123 456");
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     const codes = await within(dialog).findByRole("textbox", {
-      name: "Recovery codes",
+      name: englishCopy["mfa.codesLabel"],
     });
     expect(codes).toHaveTextContent(CODES[0]);
     expect(codes).toHaveTextContent(CODES[1]);
     expect(within(dialog).getByText(/not shown again/i)).toBeInTheDocument();
     expect(server.sent).toContainEqual({
       route: "POST /v1/me/mfa/totp/confirm",
-      body: { code: "123456" },
+      body: { current_password: PASSWORD, code: "123456" },
     });
 
     const readsBefore = server.statusReads;
@@ -156,6 +160,66 @@ describe("the two-step sign-in row", () => {
           .map((q) => q.state.data),
       ),
     ).not.toContain(SECRET);
+  });
+
+  it("refuses a wrong password on its own field and keeps the code", async () => {
+    const user = userEvent.setup();
+    const server = serve(OFF, {
+      "POST /v1/me/mfa/totp": [ENROL],
+      "POST /v1/me/mfa/totp/confirm": [
+        () => problem(401, "current_password_invalid"),
+        () => json({ recovery_codes: CODES }),
+      ],
+    });
+    mount();
+
+    await user.click(await screen.findByRole("button", { name: "Set up" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      await within(dialog).findByLabelText(/current password/i),
+      "wrong",
+    );
+    await user.type(codeField(), "123456");
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    expect(
+      await within(dialog).findByText(/current password did not match/i),
+    ).toBeInTheDocument();
+    expect(passwordField()).toHaveValue("");
+    expect(codeField()).toHaveValue("123456");
+    expect(within(dialog).queryByText(/code was not accepted/i)).toBeNull();
+
+    await user.type(passwordField(), PASSWORD);
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    await within(dialog).findByRole("textbox", {
+      name: englishCopy["mfa.codesLabel"],
+    });
+    expect(server.sent).toContainEqual({
+      route: "POST /v1/me/mfa/totp/confirm",
+      body: { current_password: PASSWORD, code: "123456" },
+    });
+  });
+
+  it("says the password is required when Turn on is pressed without it, and sends nothing", async () => {
+    const user = userEvent.setup();
+    const server = serve(OFF, { "POST /v1/me/mfa/totp": [ENROL] });
+    mount();
+
+    await user.click(await screen.findByRole("button", { name: "Set up" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      await within(dialog).findByRole("textbox", {
+        name: /code from the app/i,
+      }),
+      "123456",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    expect(
+      within(dialog).getByText("Current password is required."),
+    ).toBeInTheDocument();
+    expect(passwordField()).toHaveFocus();
+    expect(server.sent).not.toContainEqual(
+      expect.objectContaining({ route: "POST /v1/me/mfa/totp/confirm" }),
+    );
   });
 
   it("says why setup cannot start when a factor is already on", async () => {
@@ -178,7 +242,7 @@ describe("the two-step sign-in row", () => {
     expect(
       await screen.findByText("On · 1 recovery code left"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Few recovery codes left")).toBeInTheDocument();
+    expect(screen.getByText(englishCopy["mfa.lowTitle"])).toBeInTheDocument();
     expect(
       screen.getByText(/remove two-step sign-in and set it up again/i),
     ).toBeInTheDocument();
@@ -189,7 +253,7 @@ describe("the two-step sign-in row", () => {
     mount();
 
     await screen.findByText("On · 10 recovery codes left");
-    expect(screen.queryByText("Few recovery codes left")).toBeNull();
+    expect(screen.queryByText(englishCopy["mfa.lowTitle"])).toBeNull();
     expect(screen.queryByRole("button", { name: "Set up" })).toBeNull();
   });
 
@@ -224,7 +288,7 @@ describe("the two-step sign-in row", () => {
     await user.type(codeField(), " 654 321 {Enter}");
 
     expect(
-      await screen.findByText("Two-step sign-in removed"),
+      await screen.findByText(englishCopy["mfa.removed"]),
     ).toBeInTheDocument();
     expect(server.sent).toEqual([
       { route: "DELETE /v1/me/mfa", body: { code: "654321" } },
@@ -242,7 +306,7 @@ describe("the two-step sign-in row", () => {
     await user.click(await screen.findByRole("button", { name: "Remove" }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
-      name: "Remove two-step sign-in",
+      name: englishCopy["mfa.removeConfirm"],
     });
     await user.type(codeField(), "111111");
     await user.click(confirm);
@@ -274,16 +338,20 @@ describe("the two-step sign-in row", () => {
     );
     mount();
 
-    expect(await screen.findByText("Not finished")).toBeInTheDocument();
+    expect(
+      await screen.findByText(englishCopy["mfa.pending"]),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Set up" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("textbox")).toBeNull();
     await user.click(
-      within(dialog).getByRole("button", { name: "Discard setup" }),
+      within(dialog).getByRole("button", { name: englishCopy["mfa.discard"] }),
     );
 
-    expect(await screen.findByText("Setup discarded")).toBeInTheDocument();
+    expect(
+      await screen.findByText(englishCopy["mfa.discarded"]),
+    ).toBeInTheDocument();
     expect(server.sent).toEqual([
       { route: "DELETE /v1/me/mfa", body: { code: "" } },
     ]);
@@ -299,12 +367,17 @@ describe("the two-step sign-in row", () => {
     await user.click(await screen.findByRole("button", { name: "Set up" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      await within(dialog).findByRole("textbox", {
-        name: /code from the app/i,
-      }),
-      "123456{Enter}",
+      await within(dialog).findByLabelText(/current password/i),
+      PASSWORD,
     );
-    await within(dialog).findByRole("textbox", { name: "Recovery codes" });
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /code from the app/i }),
+      "123456",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    await within(dialog).findByRole("textbox", {
+      name: englishCopy["mfa.codesLabel"],
+    });
 
     await user.keyboard("{Escape}");
     await user.click(within(dialog).getByRole("button", { name: /close/i }));
@@ -312,7 +385,7 @@ describe("the two-step sign-in row", () => {
     if (overlay) await user.click(overlay);
     expect(screen.getByRole("dialog")).toHaveTextContent(CODES[0]);
     expect(
-      within(dialog).getByText("Save the codes, then choose Done."),
+      within(dialog).getByText(englishCopy["mfa.keepCodes"]),
     ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
@@ -336,11 +409,14 @@ describe("the two-step sign-in row", () => {
     await user.click(await screen.findByRole("button", { name: "Set up" }));
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      await within(dialog).findByRole("textbox", {
-        name: /code from the app/i,
-      }),
-      "123456{Enter}",
+      await within(dialog).findByLabelText(/current password/i),
+      PASSWORD,
     );
+    await user.type(
+      within(dialog).getByRole("textbox", { name: /code from the app/i }),
+      "123456",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await user.keyboard("{Escape}");
     const overlay = dialog.parentElement;
     if (overlay) await user.click(overlay);
@@ -348,7 +424,9 @@ describe("the two-step sign-in row", () => {
 
     answer(json({ recovery_codes: CODES }));
     expect(
-      await within(dialog).findByRole("textbox", { name: "Recovery codes" }),
+      await within(dialog).findByRole("textbox", {
+        name: englishCopy["mfa.codesLabel"],
+      }),
     ).toHaveTextContent(CODES[1]);
   });
 
@@ -370,7 +448,7 @@ describe("the two-step sign-in row", () => {
     await user.click(await screen.findByRole("button", { name: "Remove" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(
-      within(dialog).getByRole("button", { name: "Discard setup" }),
+      within(dialog).getByRole("button", { name: englishCopy["mfa.discard"] }),
     );
 
     expect(
@@ -394,7 +472,7 @@ describe("the two-step sign-in row", () => {
     await user.click(await screen.findByRole("button", { name: "Remove" }));
     await screen.findByRole("dialog");
     await user.type(codeField(), "654321{Enter}");
-    await screen.findByText("Two-step sign-in removed");
+    await screen.findByText(englishCopy["mfa.removed"]);
 
     expect(client.getQueryState(["me"])?.isInvalidated).toBe(true);
   });

@@ -16,7 +16,7 @@ import (
 // protocol sits in no area of work.
 func TestEveryCoreToolIsPlacedInAnArea(t *testing.T) {
 	t.Parallel()
-	specs := NewRegistry(nil, SendPath{}).Specs()
+	specs := servedSurface(t).Specs()
 	if len(specs) < 300 {
 		t.Fatalf("the registry serves %d tools; the census lost them", len(specs))
 	}
@@ -36,7 +36,7 @@ func TestEveryCoreToolIsPlacedInAnArea(t *testing.T) {
 func TestEveryRecordTypeAVerbInSeveralAreasTakesIsPlaced(t *testing.T) {
 	t.Parallel()
 	checked := 0
-	for _, spec := range NewRegistry(nil, SendPath{}).Specs() {
+	for _, spec := range servedSurface(t).Specs() {
 		if len(spec.Areas) < 2 {
 			continue
 		}

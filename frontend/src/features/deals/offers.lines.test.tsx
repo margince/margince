@@ -3,6 +3,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { jsonResponse, type Offer, offer, render } from "./deals.testkit";
 import { type OfferLineItem, OfferScreen } from "./offers";
@@ -135,7 +136,9 @@ describe("the Add line form", () => {
     await pickOption(user, billing(), "Recurring");
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: "Billing period" }),
+      screen.getByRole("combobox", {
+        name: englishCopy["product.billingInterval"],
+      }),
       "Yearly",
     );
     await user.type(screen.getByRole("spinbutton", { name: "Periods" }), "2");
@@ -150,9 +153,15 @@ describe("the Add line form", () => {
       billing_interval_months: 12,
       interval_count: 2,
     });
-    await waitFor(() => expect(billing().textContent).toBe("Not specified"));
+    await waitFor(() =>
+      expect(billing().textContent).toBe(
+        englishCopy["product.billingNoInterval"],
+      ),
+    );
     expect(
-      screen.queryByRole("combobox", { name: "Billing period" }),
+      screen.queryByRole("combobox", {
+        name: englishCopy["product.billingInterval"],
+      }),
     ).toBeNull();
     expect(screen.queryByRole("spinbutton", { name: "Periods" })).toBeNull();
   });
@@ -174,7 +183,7 @@ describe("the Add line form's unit price", () => {
     await user.type(screen.getByTestId("new-line-quantity"), "1");
     await user.click(screen.getByTestId("add-line"));
     expect(
-      await screen.findByText("Enter a unit price or pick a product."),
+      await screen.findByText(englishCopy["offer.unitPriceRequired"]),
     ).toBeTruthy();
     expect(calls).toHaveLength(0);
 
@@ -211,7 +220,6 @@ describe("a line row", () => {
     await screen.findByText("ANG-2026-0007");
 
     for (const column of [
-      "Position",
       "Description",
       "Unit",
       "Quantity",
@@ -224,6 +232,46 @@ describe("a line row", () => {
     expect(screen.getByRole("button", { name: "Remove line 2" })).toBe(
       screen.getByTestId("remove-line-li-2"),
     );
+    expect(
+      screen.getByRole("button", { name: "Move Workshop, line 2 of 2" }),
+    ).toBeTruthy();
+  });
+
+  it("moves a line up by its grip and sends only its new place", async () => {
+    const user = userEvent.setup();
+    const moved = draft([
+      { ...line2, position: 1 },
+      { ...line1, position: 2 },
+    ]);
+    const calls = serve(draft([line1, line2]), () => ({
+      status: 200,
+      body: moved,
+    }));
+    renderOffer();
+    const grip = await screen.findByRole("button", {
+      name: "Move Workshop, line 2 of 2",
+    });
+    grip.focus();
+    await user.keyboard("{ArrowUp}");
+
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].url).toMatch(/\/offers\/o-1\/line-items\/li-2$/);
+    expect(calls[0].body).toEqual({ position: 1 });
+    expect(
+      await screen.findByRole("button", { name: "Move Workshop, line 1 of 2" }),
+    ).toBeTruthy();
+  });
+
+  it("names the grip of a line with no description by its place", async () => {
+    serve(draft([line1, { ...line2, description: "  " }]), () => ({
+      status: 500,
+      body: {},
+    }));
+    renderOffer();
+
+    expect(
+      await screen.findByRole("button", { name: "Move line 2 of 2" }),
+    ).toBeTruthy();
   });
 
   it("names each line's own unit box after its line", async () => {

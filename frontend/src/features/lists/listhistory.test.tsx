@@ -7,8 +7,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatDateTimeAbbrev } from "../../format/format";
 import { en } from "../../i18n/en";
 import type { ListHistoryEntry } from "../../lib/lists.queries";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import {
   listsMe,
   liveHistory,
@@ -38,7 +40,9 @@ function panel(rows: readonly ListHistoryEntry[]) {
   });
   render(
     <StoryProviders>
-      <ListHistoryPanel list={liveList} />
+      <ViewerZoneProvider zone="UTC">
+        <ListHistoryPanel list={liveList} />
+      </ViewerZoneProvider>
     </StoryProviders>,
   );
 }
@@ -55,7 +59,9 @@ describe("ListHistoryPanel", () => {
   it("dates a change in the short form with its time", async () => {
     panel(liveHistory);
     expect(
-      await screen.findByText(/^29 Sept? 2026, 08:15$/),
+      await screen.findByText(
+        formatDateTimeAbbrev(liveHistory[0].occurred_at, "en", "UTC"),
+      ),
     ).toBeInTheDocument();
   });
 

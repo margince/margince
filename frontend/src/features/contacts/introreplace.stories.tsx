@@ -81,6 +81,7 @@ type Story = StoryObj<typeof IntroReplacement>;
 export const ChooseAFreshRoute: Story = {
   render: chooseRoute,
   play: async () => {
+    // state: the chooser is a modal portalled to the body, so it mounts after the story root
     const dialog = within(await screen.findByRole("dialog"));
     const ask = await dialog.findByRole("button", {
       name: "Ask Sofia Meier to introduce you",

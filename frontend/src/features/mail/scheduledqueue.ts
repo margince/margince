@@ -59,17 +59,54 @@ export function useScheduledSend(id: string | undefined) {
   });
 }
 
+/** The three tabs the queue page draws; every row belongs to one. */
+export type QueueTab = "upcoming" | "attention" | "history";
+
 /**
- * What is still going to happen to a message. `waiting` is the queue proper and
- * `held` is the only status that waits on the sender; every other status has
- * already settled.
+ * Which tab a message belongs to.
+ *
+ * Upcoming is work still going out: waiting messages and those handed to
+ * delivery that the provider has not answered. Needs attention waits on the
+ * sender: held messages and deliveries that gave up. History is closed: sent
+ * and deleted.
  */
-export function queueCounts(sends: readonly ScheduledSend[]): {
-  waiting: number;
-  held: number;
-} {
+export function tabOf(send: ScheduledSend): QueueTab {
+  switch (send.status) {
+    case "scheduled":
+      return "upcoming";
+    case "held":
+      return "attention";
+    case "released":
+      return send.delivery_status === "parked" ? "attention" : "upcoming";
+    default:
+      return "history";
+  }
+}
+
+/** The queue cut into its tabs, in the order the server sent it. */
+export function partitionQueue(sends: readonly ScheduledSend[]) {
+  const cut: Record<QueueTab, ScheduledSend[]> = {
+    upcoming: [],
+    attention: [],
+    history: [],
+  };
+  for (const send of sends) {
+    cut[tabOf(send)].push(send);
+  }
+  return cut;
+}
+
+/**
+ * How many rows each tab lists, from the same cut the tabs draw, so a figure
+ * can never describe rows the tab does not show.
+ */
+export function queueCounts(
+  sends: readonly ScheduledSend[],
+): Record<QueueTab, number> {
+  const cut = partitionQueue(sends);
   return {
-    waiting: sends.filter((send) => send.status === "scheduled").length,
-    held: sends.filter((send) => send.status === "held").length,
+    upcoming: cut.upcoming.length,
+    attention: cut.attention.length,
+    history: cut.history.length,
   };
 }

@@ -35,7 +35,7 @@ func TestAnImportCannotAdoptAnObjectDuringOrAfterItsReap(t *testing.T) {
 	assertRefused := func() {
 		t.Helper()
 		_, err := runs.CreateDraftRun(ctx, migration.CreateDraftRunInput{
-			SourceRef: key, Source: "import_api", Profile: []byte(`{"files":[]}`),
+			SourceRef: key, Profile: []byte(`{"files":[]}`),
 		})
 		if !errors.Is(err, apperrors.ErrNotFound) {
 			t.Fatalf("adopting a condemned source = %v, want upload-again refusal", err)
@@ -49,7 +49,7 @@ func TestAnImportCannotAdoptAnObjectDuringOrAfterItsReap(t *testing.T) {
 		}
 		return nil
 	}
-	if err := reapWorkerOver(e, blob).reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := reapWorkerOver(e, blob).reap(context.Background(), unbudgeted); err != nil {
 		t.Fatal(err)
 	}
 	if !called || !blob.deleted[key] {
@@ -96,7 +96,7 @@ func TestAnAdopterHoldingTheIntentMakesTheSweepLeaveItsBytes(t *testing.T) {
 		finished <- err
 		t.Fatalf("adopter did not acquire its intent: %v", err)
 	}
-	if err := reapWorkerOver(e, blob).reapWorkspace(ctx, e.WS, unbudgeted); err != nil {
+	if err := reapWorkerOver(e, blob).reap(ctx, unbudgeted); err != nil {
 		t.Fatal(err)
 	}
 	if blob.deleted[key] {
@@ -111,16 +111,16 @@ func TestAnImportCannotAdoptWhileAClaimedDeleteNeedsARetry(t *testing.T) {
 	orphanedObjectOfKind(t, e, blob, key, storedobjects.KindImport)
 	blob.refuseDelete = errors.New("temporary object-store failure")
 	worker := reapWorkerOver(e, blob)
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatal(err)
 	}
 	runs := migration.NewRunStore(e.DB())
-	_, err := runs.CreateDraftRun(e.As(e.Rep1, nil, importerPerms()), migration.CreateDraftRunInput{SourceRef: key, Source: "import_api", Profile: []byte(`{"files":[]}`)})
+	_, err := runs.CreateDraftRun(e.As(e.Rep1, nil, importerPerms()), migration.CreateDraftRunInput{SourceRef: key, Profile: []byte(`{"files":[]}`)})
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("adoption during delete retry was not refused: %v", err)
 	}
 	blob.refuseDelete = nil
-	if err := worker.reapWorkspace(context.Background(), e.WS, unbudgeted); err != nil {
+	if err := worker.reap(context.Background(), unbudgeted); err != nil {
 		t.Fatal(err)
 	}
 	if !blob.deleted[key] {

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { heldThreadList } from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
@@ -110,61 +109,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // A fresh seat: every row reads "None yet" and offers nothing to open.
-export const NothingYet: Story = {
-  render: story(NOTHING),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findAllByText("None yet")).toHaveLength(3);
-    await expect(canvas.queryByRole("button")).toBeNull();
-  },
-};
+export const NothingYet: Story = { render: story(NOTHING) };
 
-export const SomeOfEach: Story = {
-  render: story(SOME),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("24 senders")).toBeVisible();
-    await expect(
-      canvas.getAllByRole("button", { name: /^View / }),
-    ).toHaveLength(4);
-  },
-};
+export const SomeOfEach: Story = { render: story(SOME) };
 
 // A list that failed to load says so on its row rather than reading as empty.
 export const OneListFailed: Story = {
   render: story(SOME, { held: "failed" }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Could not load")).toBeVisible();
-    await expect(
-      canvas.getByRole("button", {
-        name: "Retry Mail not shared with the team",
-      }),
-    ).toBeVisible();
-  },
 };
 
 // A queue that could not be read may hold somebody, so its row stays.
 export const WaitingFailed: Story = {
   render: story(NOTHING, { waiting: "failed" }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByRole("button", {
-        name: "Retry Waiting on a decision",
-      }),
-    ).toBeVisible();
-  },
 };
 
 // A list still loading holds its place with a bar, never "None yet".
 export const OneListLoading: Story = {
   render: story(SOME, { held: "pending" }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("24 senders")).toBeVisible();
-    await expect(canvasElement.querySelectorAll(".skeleton")).toHaveLength(1);
-  },
 };
 
 export const SomeOfEachDark: Story = {

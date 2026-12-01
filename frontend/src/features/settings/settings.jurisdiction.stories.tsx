@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -130,10 +131,12 @@ const TWO_ENTITIES = {
   ],
 };
 
+const NO_ENTITIES = { data: [] };
+
 function story(
   jurisdiction: Jurisdiction,
   actions: GrantSpec["installation_settings"] = ["read", "update"],
-  entities: object = { data: [] },
+  entities: object = NO_ENTITIES,
 ) {
   return () => {
     stubWithSession(
@@ -187,12 +190,17 @@ export const ReadOnly: Story = { render: story(UNSET, ["read"]) };
 export const ChangeDialog: Story = {
   render: story(UNSET),
   play: async ({ canvasElement }) => {
+    // state: the confirm lists its changes only after a new jurisdiction is picked in the dialog.
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await body.findByRole("button", { name: "Change jurisdiction" }),
+      await body.findByRole("button", {
+        name: englishCopy["jurisdiction.change.label"],
+      }),
     );
     await userEvent.click(
-      await body.findByRole("combobox", { name: "Jurisdiction" }),
+      await body.findByRole("combobox", {
+        name: englishCopy["jurisdiction.card.title"],
+      }),
     );
     await userEvent.click(await body.findByRole("option", { name: "Vietnam" }));
     await body.findByText(/becomes no floor/);

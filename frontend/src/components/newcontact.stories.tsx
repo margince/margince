@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   emptyPage,
   installFetchStub,
@@ -56,10 +57,13 @@ async function openWith(
 }
 
 async function open(context: Canvas) {
+  // state: the form opens only on a press of New contact
   await openWith(userEvent.setup(), context);
+  await within(document.body).findByRole("dialog");
 }
 
 async function typeWorkEmail(context: Canvas) {
+  // state: the company is prefilled only after a work email is typed
   const user = userEvent.setup();
   await openWith(user, context);
   const body = within(document.body);
@@ -69,11 +73,7 @@ async function typeWorkEmail(context: Canvas) {
     body.getByLabelText("Email *"),
     "dana.buyer@nordlicht-logistik.de",
   );
-  await expect(
-    await body.findByText(
-      "Matched to an existing company by the work email domain.",
-    ),
-  ).toBeVisible();
+  await body.findByText(englishCopy["create.companyPrefilled"]);
 }
 
 const meta: Meta = {
@@ -125,34 +125,19 @@ export const OnCompanyPage: Story = {
 // The Contacts list's own create: its address opens it, and its button names `C`.
 export const OpenedByItsAddress: Story = {
   render: form(undefined, undefined, { open: true }),
-  play: async () => {
-    const body = within(document.body);
-    const dialog = await body.findByRole("dialog", { name: "New contact" });
-    // The overlay fades in from transparent, so visible is a state it reaches.
-    await waitFor(() => expect(dialog).toBeVisible());
-    await expect(
-      body.getByRole("button", { name: "New contact", hidden: true }),
-    ).toHaveAttribute("aria-keyshortcuts", "c");
-  },
 };
 
 export const NameOnly: Story = {
   render: form(),
   play: async (context: Canvas) => {
+    // state: the channel refusal shows only after the name is typed and Create pressed
     const user = userEvent.setup();
     await openWith(user, context);
     const body = within(document.body);
     await user.type(await body.findByLabelText("Full name *"), "Dana Buyer");
-    await expect(
-      body.getByText("Add at least one email, phone or LinkedIn URL."),
-    ).toBeVisible();
     await user.click(body.getByRole("button", { name: "Create" }));
-    await expect(document.activeElement).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
-    await expect(document.activeElement).toHaveAccessibleDescription(
-      expect.stringContaining("Add at least one email, phone or LinkedIn URL."),
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute("aria-invalid", "true"),
     );
   },
 };

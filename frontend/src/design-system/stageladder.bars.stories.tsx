@@ -7,6 +7,7 @@ import { LocaleProvider } from "../i18n";
 import type { StageStep } from "./stageladder";
 import { LadderBars } from "./stageladder.bars";
 import "./stageladder.css";
+import { en as englishCopy } from "../i18n/en";
 
 // The bars shape of the stage ladder alone, as How it stands draws it.
 const meta: Meta<typeof LadderBars> = {
@@ -58,11 +59,14 @@ export const LongRunInANarrowCard: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: layout, a bar keeps its whole name and the run scrolls under a button
     const ladder = within(
       await within(canvasElement).findByRole("group", { name: "Stage" }),
     );
     await expect(
-      await ladder.findByRole("button", { name: "Show later stages" }),
+      await ladder.findByRole("button", {
+        name: englishCopy["stageLadder.later"],
+      }),
     ).toBeVisible();
     for (const name of canvasElement.querySelectorAll<HTMLElement>(
       ".stage-ladder-bars .stage-ladder-label",
@@ -86,12 +90,4 @@ export const ReadingOnly: Story = {
       />
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    const ladder = within(
-      await within(canvasElement).findByRole("group", { name: "Stage" }),
-    );
-    await expect(ladder.getByText("Proposal Sent")).toBeVisible();
-    await expect(ladder.queryByText("Closed Won")).toBeNull();
-    await expect(ladder.queryByText(/Move to/)).toBeNull();
-  },
 };

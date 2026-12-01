@@ -76,14 +76,10 @@ const (
 // pack with deadlines of its own. Its source_id names the request's act.
 const PrivacyRequestTaskSource = "privacy_request"
 
-// WhichDealSource names the one "Which deal is this about?" task capture raises
-// for a mail several open deals fit. Its source_id is the mail's thread, so a
-// thread is asked about once.
+// WhichDealSource is the source stored on old "Which deal is this about?"
+// tasks. No code writes it, since the question waits in the link suggestion
+// queue. It stays reserved so no caller can spell it.
 const WhichDealSource = "which_deal"
-
-// WhichDealOfferedKey names, in the raw of a WhichDealSource task, the ids of
-// the deals the question offered.
-const WhichDealOfferedKey = "offered_deal_ids"
 
 // WebsiteLeadSource names a lead read off a company's website and accepted by
 // a human. Only that accept writes it. A lead under it is sent an Art. 14
@@ -99,7 +95,11 @@ const WebFormSource = "web_form"
 // is the channel, the talk's first message and the record, so a replay files
 // nothing. A client that could spell it would claim a summary before it is
 // written.
-const ChatSummarySource = "dispact"
+const (
+	ChatSummarySource = "dispact"
+	// ChatSummaryOrigin identifies recaps whose source provenance must remain traceable.
+	ChatSummaryOrigin = "chat_links"
+)
 
 // WebsiteInquirySource binds a task and its handling run to one accepted submission.
 const WebsiteInquirySource = "website_inquiry"
@@ -210,8 +210,27 @@ func EngineTaskSources() []string {
 	return append(EngineReminderSources(), WebsiteInquirySource, LeadForContactSource)
 }
 
+// SystemTaskSources are the identities of the work the system opens under its
+// own name, which a follow-up completes. Such work may also name none. Another
+// writer's task, such as a commitment's, keeps its own lifecycle.
+func SystemTaskSources() []string {
+	return append(EngineTaskSources(), LeadSLATaskSource, AssuranceTaskSource, LeadRepliedSource)
+}
+
 // EngineTaskSource reports whether source is one of EngineTaskSources.
 func EngineTaskSource(source string) bool { return slices.Contains(EngineTaskSources(), source) }
+
+// RoutedTaskSource reports whether the writer that filed a task of this source
+// system routes it. It goes to a privacy operator, a lead's owner, a promise's
+// claim or an assurance bundle. Nobody else may take such a task.
+func RoutedTaskSource(source string) bool {
+	switch source {
+	case PrivacyRequestTaskSource, LeadSLATaskSource, LeadQualifyTaskSource, AssuranceTaskSource,
+		OvernightReconcileSource, LeadRepliedSource, CommitmentTaskSource:
+		return true
+	}
+	return EngineTaskSource(source)
+}
 
 // RetiredTaskSources are automatic task families whose writers were removed.
 // Their rows remain current until a user completes them.
@@ -309,8 +328,18 @@ func ImportedFrom(sourceSystem *string) *string {
 		name = ""
 	}
 	name = strings.TrimPrefix(name, csvImportConnector+":")
+	if seated, ok := strings.CutPrefix(name, OwnImportSeatSegment); ok && len(seated) >= seatIDLength {
+		name = strings.TrimPrefix(seated[seatIDLength:], ":")
+	}
 	return &name
 }
+
+// OwnImportSeatSegment opens the segment that keeps one seat's own imports in
+// a namespace of their own. ImportedFrom drops it, so the screen shows the
+// source name the importer typed.
+const OwnImportSeatSegment = "seat-"
+
+const seatIDLength = 36
 
 // RefuseWire guards BOTH provenance fields a create wire can carry, in one
 // statement so a mapper spends one line rather than two `if err != nil` blocks.
@@ -333,7 +362,7 @@ func RefuseWireAdmitting(source string, sourceSystem *string, importer bool) err
 			return err
 		}
 	}
-	return Refuse("source", source)
+	return RefuseSource(source)
 }
 
 // Refuse guards ONE provenance field on a create wire. The flip stamps

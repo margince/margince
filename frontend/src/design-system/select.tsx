@@ -64,6 +64,11 @@ export type SelectOption = Readonly<{
   lang?: string;
   /** More words the list's filter matches, such as a colleague's email. */
   keywords?: readonly string[];
+  /**
+   * The closed face's words while this option is picked, for a face with no
+   * room for the label ("25" for "25 per page"). The list keeps the label.
+   */
+  faceLabel?: string;
 }>;
 
 export type SelectProps = Readonly<{
@@ -100,14 +105,12 @@ export type SelectProps = Readonly<{
   // cancel must not also do that here — that would fight the very key that
   // just moved focus away.
   onLeave?: () => void;
-  // The closed face's SHAPE. `field` (the default) is the form-column box every
-  // other dropdown wears. `button` draws the same trigger as a filled
-  // `--controlHeight` button: a value that is the one thing a reader sets on a
-  // record and stands beside its name, where a field box reads as a form that
-  // wandered into the header and a pale chip reads as metadata nobody can act
-  // on. The listbox, the keyboard contract and the ARIA are the same either
-  // way; only the face changes.
-  appearance?: "field" | "button";
+  // The closed face. `field` (the default) is the form-column box. `button` is
+  // a filled `--controlHeight` button, for the one value set beside a record's
+  // name, where a field box reads as a form in the header. `compact` is the
+  // field face at `--controlHeight`, for a view filter in a card head. The
+  // listbox, the keys and the ARIA are the same whatever the face.
+  appearance?: "field" | "button" | "compact";
   // Busy, as opposed to refused: a write the pick started has not answered.
   // The field face pairs it with the caller's `disabled`; the button face
   // hands it to Button as `pending`, which refuses the press while keeping
@@ -300,7 +303,8 @@ function SelectTrigger({
   // floor: it needs no copy (every user-facing string here comes from the
   // catalog) and the suite can assert it, which it cannot do for a stylesheet
   // jsdom never applies.
-  const face = selected?.label ?? field.placeholder ?? "\u00a0";
+  const face =
+    selected?.faceLabel ?? selected?.label ?? field.placeholder ?? "\u00a0";
   return (
     <TriggerButton
       field={field}
@@ -330,7 +334,7 @@ function TriggerButton({
   field: Readonly<{
     id?: string;
     className?: string;
-    appearance?: "field" | "button";
+    appearance?: "field" | "button" | "compact";
     testId?: string;
     disabled?: boolean;
     required?: boolean;
@@ -431,7 +435,12 @@ function TriggerButton({
     <button
       type="button"
       {...trigger}
-      className={["input", "select-control", field.className ?? ""]
+      className={[
+        "input",
+        "select-control",
+        field.appearance === "compact" ? "select-compact" : "",
+        field.className ?? "",
+      ]
         .filter(Boolean)
         .join(" ")}
       aria-busy={field["aria-busy"]}

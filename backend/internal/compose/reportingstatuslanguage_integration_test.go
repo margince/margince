@@ -81,9 +81,11 @@ func TestUnconfiguredReportingFrameworkUsesRecordLanguage(t *testing.T) {
 	}
 }
 
+// One language other than the one the base switches back to proves the reason
+// keeps its written language; statuscopy holds each language's phrase.
 func TestReportingCatchUpKeepsItsWrittenLanguage(t *testing.T) {
 	for _, tc := range []struct{ language, prefix string }{
-		{"en", "Skipped 2 overdue periods"}, {"de", "2 überfällige Zeiträume"}, {"vi", "Đã bỏ qua 2 kỳ quá hạn"},
+		{"de", "2 überfällige Zeiträume"},
 	} {
 		t.Run(tc.language, func(t *testing.T) {
 			f := reportingBusiness(t)

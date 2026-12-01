@@ -1,0 +1,63 @@
+<!-- prose:plain -->
+<!-- describes: frontend/src/features/settings/chatidentities.tsx backend/internal/modules/identity/chatidentity.go backend/internal/modules/capture/chatforward.go backend/internal/modules/capture/chatasker.go backend/internal/modules/capture/chatclarifyreply.go -->
+# Your chat accounts
+
+The code you enter here only tells Margince who forwarded a customer message to a company account. It does not connect your account to Margince or sync its chats. Confirm each of your own WhatsApp, Telegram and Zalo accounts before you forward customer messages to a company account. Forwarded messages are filed when Margince knows who the customer is. Messages whose writer Margince cannot name wait for your answer instead of creating a colleague contact.
+
+### How do I confirm my chat account?
+To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Verify your chat accounts for forwarding** card.
+1. Find the row for your network: **Your WhatsApp account**, **Your Telegram account** or **Your Zalo account**. Click **Confirm with a code** on it.
+2. Margince shows a short code. It works for 10 minutes.
+3. Send that code as a message from your own account to a company account on the same network.
+
+Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.
+
+An administrator sets up the company accounts you forward to (WhatsApp Business, Telegram Business and Zalo OA) under **Settings**, **Integrations**, **Messaging accounts**. The card links there for those who may open that page.
+
+Also called: link my WhatsApp, link my Telegram.
+
+### What happens when I pass on a customer's message?
+That depends on what the network says about who wrote it.
+- When Telegram names the writer, the message goes on that customer's contact. It carries the time the customer wrote it.
+- When Telegram hides the writer, or you use WhatsApp or Zalo, the network does not say who wrote it. Margince keeps the message for you alone, makes no contact and asks you who wrote it (see below). It is deleted after 7 days if nobody files it.
+
+If your account is not confirmed, the message is filed as yours, and you appear as a contact.
+
+### How does Margince ask who wrote a message?
+Margince asks in the same chat, from the same company account.
+1. You pass on one or more customer messages. Messages you pass on within 2 minutes of each other count as one set.
+2. Two minutes after the last one, the company account writes to you: "Who wrote this? Reply with their contact card or phone number." On Telegram and Zalo it asks for the contact card only. Those networks know a customer by account, not by phone number.
+3. Reply to that question with the customer's contact card or, on WhatsApp, with their phone number.
+4. Margince finds the customer's contact, or creates it, and files every message of the set on it.
+5. You are recorded as the one who passed them on.
+
+Send messages from one customer at a time. Wait for that question before sending another customer's messages.
+
+The question, your reply and any copy of them that the network sends back are not customer messages. They never show in a customer's history and never create a contact. Margince deletes the stored copies once it has used them.
+
+If you have passed on several sets and answer without replying to a question, Margince files nothing. It sends you one message that lists the sets, each with the time and the start of its first message. Then reply to the question you mean. If only one set is waiting, your reply goes to that one.
+
+On WhatsApp and Telegram, a confirmed colleague's own messages are not customer messages. Replies to that colleague from the provider app are excluded on all three networks. Margince deletes the stored copy when it is no code, forward or answer. If a set is waiting for you to say who wrote it, Margince sends one short reminder to reply with the customer's contact card.
+
+If you file the messages by hand in Margince first, the set is closed. A later reply to its question is used up and changes nothing.
+
+WhatsApp lets a company account write to you for 24 hours after you last wrote to it, and Zalo for 48 hours. After that Margince cannot ask, and the messages wait until they expire. If the network refuses the question for another reason, such as a limit, Margince tries again after a pause. It never sends the same question twice when it does not know whether the first one arrived.
+
+The question is in your language in Margince: English, German or Vietnamese.
+
+### Can someone else confirm my account?
+No. One account belongs to one member. A member has one Zalo account, and it counts for one Zalo company account.
+
+### How do I send customer messages through Zalo?
+Zalo does not mark forwards. After you confirm your Zalo account, new messages you send to that company OA wait for you to say who wrote them. Use that chat for customer messages rather than ordinary colleague chatter. Reply to the question about who wrote it with a customer contact card carrying the account ID. A card without that ID cannot file the set.
+
+Record the customer information on the contact if the card cannot name them.
+Also called: Zalo forwards, missing writer, contact card with no account ID.
+
+### Why does my profile still show a confirmation code?
+The profile checks for confirmation while a code is waiting. After sending the code to the company account, keep the profile open until it shows the confirmed account. If it does not change, check that you used the right network and company account before the code expired. Never send another colleague's code.
+Also called: chat confirmation waiting, link my account.
+
+### Which accounts can I confirm?
+WhatsApp confirmation needs the network to give your phone number; a business-scoped user ID alone cannot confirm your account. Telegram confirmation uses the account ID. A Zalo confirmation covers the company OA you sent the code to. Confirm through the OA you will use for customer messages; another OA does not know you from that code.
+Also called: WhatsApp account without a phone, confirm Zalo for another company account.

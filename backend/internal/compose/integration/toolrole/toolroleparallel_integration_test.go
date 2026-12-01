@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // A seeded role's seat: its own signed-in user, so each role's passes run at
@@ -155,9 +156,23 @@ func callAsSeat(t *testing.T, seat roleSeat, client *apptest.MCPClient, call too
 	var releaseRefused []string
 	withArgs(t, seat, call, pool, func(args map[string]any) {
 		got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
+		for try := 1; try < contentionTries && answeredWriteContention(got); try++ {
+			got, releaseRefused = callThroughApproval(t, seat.e, client, call.verb, args)
+		}
 	})
 	holdNoBusyForm(t, call.verb, got)
 	return got, releaseRefused
+}
+
+// contentionTries bounds how often the sweep sends a call that met another
+// role's concurrent work again.
+const contentionTries = 10
+
+// answeredWriteContention reports a call that met another role's concurrent
+// work and changed nothing, such as a schema change on a busy table. The agent
+// reads each refusal's code before its detail.
+func answeredWriteContention(got apptest.MCPResult) bool {
+	return got.IsError && strings.Contains(got.Text, httperr.WriteContentionCode+": ")
 }
 
 // withArgs runs run with call's arguments, as the seat's role. A call that

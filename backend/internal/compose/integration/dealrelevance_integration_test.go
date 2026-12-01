@@ -116,7 +116,7 @@ func TestALinkTheClassifierDoubtsDoesNotWarmTheDeal(t *testing.T) {
 	w.meeting(t, "budget review", reviewAt, false)
 	dinner := w.meeting(t, "dinner", dinnerAt, false)
 	system := principal.SystemActing(w.e.Admin(), "system:dealrelevance-test")
-	if err := database.WithWorkspaceTx(system, w.e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(system, w.e.Pool, func(tx pgx.Tx) error {
 		changed, err := activities.MarkDealLinkTx(system, tx, ids.From[ids.ActivityKind](dinner), w.deal.UUID, "uncertain", nil)
 		if err == nil && !changed {
 			t.Error("the classifier's first mark changed nothing")
@@ -163,7 +163,6 @@ func TestADealMarkAnswersByTheCallersRights(t *testing.T) {
 	dinner := w.meeting(t, "dinner", w.now.AddDate(0, 0, -2), false)
 
 	otherTeam := w.e.As(w.e.Rep3, []ids.UUID{w.e.Team2}, dealMarkPerms)
-	elsewhere, ws := w.otherWorkspace(t)
 	noDealUpdate := dealMarkPerms
 	noDealUpdate.Objects = map[string]principal.ObjectGrant{
 		"contact": {Read: true}, "deal": {Read: true}, "activity": {Read: true, Update: true},
@@ -174,7 +173,6 @@ func TestADealMarkAnswersByTheCallersRights(t *testing.T) {
 	}{
 		"a seat that may not change the deal":  {otherTeam, apperrors.ErrPermissionDenied},
 		"a seat without the deal update grant": {w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, noDealUpdate), apperrors.ErrPermissionDenied},
-		"a seat of another workspace":          {elsewhere, apperrors.ErrPermissionDenied},
 	}
 	// Each refusal is asked of the mark and of its undo, and leaves the link as it was.
 	for _, step := range []struct{ relevance, before string }{{"unrelated", ""}, {"relevant", "unrelated/human"}} {
@@ -182,11 +180,7 @@ func TestADealMarkAnswersByTheCallersRights(t *testing.T) {
 			w.mark(t, dinner, "unrelated")
 		}
 		for name, c := range refused {
-			store := w.e.Activities
-			if c.ctx == elsewhere {
-				store = activities.NewStore(w.e.DBFor(ws))
-			}
-			_, err := store.SetDealRelevance(c.ctx, ids.From[ids.ActivityKind](dinner), w.deal.UUID, step.relevance)
+			_, err := w.e.Activities.SetDealRelevance(c.ctx, ids.From[ids.ActivityKind](dinner), w.deal.UUID, step.relevance)
 			if !errors.Is(err, c.want) {
 				t.Errorf("%s, %s: the mark answered %v, want %v", name, step.relevance, err, c.want)
 			}
@@ -198,21 +192,6 @@ func TestADealMarkAnswersByTheCallersRights(t *testing.T) {
 	if _, err := w.e.Activities.SetDealRelevance(w.owner(), ids.From[ids.ActivityKind](dinner), ids.NewV7(), "unrelated"); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a deal the activity has no link to answered %v, want not found", err)
 	}
-}
-
-// otherWorkspace is a rep of a second workspace, seeded beside this one, and
-// that workspace. Tables carry no workspace, so the rep's row scope is what
-// keeps the deal from them.
-func (w dealEvidenceWorld) otherWorkspace(t *testing.T) (context.Context, ids.UUID) {
-	t.Helper()
-	ws, user := ids.NewV7(), ids.NewV7()
-	if _, err := OwnerConn(t).Exec(context.Background(), `INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-		t.Fatalf("seeding the second workspace: %v", err)
-	}
-	ctx := principal.WithCorrelationID(principal.WithWorkspaceID(context.Background(), ws), ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, Permissions: dealMarkPerms,
-	}), ws
 }
 
 // A deal link inserted already marked moves the deal clock no further, though

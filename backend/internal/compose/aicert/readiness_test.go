@@ -246,6 +246,7 @@ func TestACurrentRecordOffersNoReason(t *testing.T) {
 // the per-site split is made — so a bug here reports every row's coverage
 // wrongly at once, which is exactly what shipped before the split existed.
 func TestCurrentStampsAreSplitPerSiteAndFoldToTheTaskStamp(t *testing.T) {
+	t.Parallel()
 	census, err := compose.NewTaskCensus()
 	if err != nil {
 		t.Fatalf("building the task census: %v", err)

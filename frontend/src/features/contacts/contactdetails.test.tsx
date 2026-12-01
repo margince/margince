@@ -1,4 +1,6 @@
 /** @vitest-environment happy-dom */
+
+import { QueryClient } from "@tanstack/react-query";
 import {
   cleanup,
   render,
@@ -152,7 +154,7 @@ it("keeps a refused correction and offers the existing record on a duplicate", a
   await user.clear(input);
   await user.type(input, "taken@example.test");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await screen.findByRole("button", { name: "View existing record" });
+  await screen.findByRole("button", { name: en["dedupe.viewExisting"] });
   expect(
     within(screen.getByRole("dialog", { name: "Email" })).getByDisplayValue(
       "taken@example.test",
@@ -382,7 +384,7 @@ it("converts the lead that holds an edited address by saving again", async () =>
   await user.type(input, "dana@lead.example");
   await user.click(screen.getByRole("button", { name: "Save" }));
   await user.click(
-    await screen.findByRole("button", { name: "Convert the lead" }),
+    await screen.findByRole("button", { name: en["contact.leadHeld.convert"] }),
   );
   await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[1]).toMatchObject({
@@ -415,11 +417,15 @@ describe("the left column's sections", () => {
       "GET /me": meRoute(allow, { seat: "full" }),
       "PATCH /contacts/p-1": patch,
     });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
-      <StoryProviders>
+      <StoryProviders client={client}>
         <Column page={{ ...view, contact: placed }} />
       </StoryProviders>,
     );
+    return client;
   }
 
   it("offers one Edit per section, and rests every value as a reading", async () => {
@@ -436,8 +442,10 @@ describe("the left column's sections", () => {
   });
 
   it("offers no Edit to a reader who may not change the contact", async () => {
-    showColumn({ contact: ["read"] });
+    const client = showColumn({ contact: ["read"] });
     await screen.findByText("Director");
+    // Director draws before the session answers; only the session read sets this.
+    await waitFor(() => expect(client.getQueryData(["me"])).toBeDefined());
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
@@ -476,6 +484,7 @@ describe("the left column's sections", () => {
     );
     expect(dialog.queryByRole("textbox", { name: "Job title" })).toBeNull();
     const city = dialog.getByRole("textbox", { name: "City" });
+    expect(city).toHaveValue("Berlin");
     await user.clear(city);
     await user.type(city, "Hamburg");
     await user.click(dialog.getByRole("button", { name: "Save" }));

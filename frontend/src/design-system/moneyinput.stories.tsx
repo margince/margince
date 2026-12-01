@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
-import { formatAnalyticsMoney, formatNumber } from "../format/format";
+import { userEvent, within } from "storybook/test";
+import { formatMoneyWhole, formatNumber } from "../format/format";
 import { LocaleProvider, useLocale } from "../i18n";
 import { MoneyInput } from "./moneyinput";
 
@@ -45,7 +45,7 @@ function DisplayDemo() {
         currency="EUR"
         valueMinor={minor}
         onChangeMinor={setMinor}
-        display={(amount) => formatAnalyticsMoney(amount, "EUR", locale)}
+        display={(amount) => formatMoneyWhole(amount, "EUR", locale)}
         aria-label="Monthly goal"
       />
     </div>
@@ -68,13 +68,12 @@ export const RefusesAnAmbiguousAmount: Story = {
     </LocaleProvider>
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal shows only once the amount is typed and the box is left
     const canvas = within(canvasElement);
     const box = await canvas.findByLabelText("Unit price");
     await userEvent.clear(box);
     await userEvent.type(box, "1.500");
     await userEvent.tab();
-    await expect(
-      await canvas.findByText("Gib den Betrag als 1500 oder 1500,00 ein."),
-    ).toBeTruthy();
+    await canvas.findByText("Gib den Betrag als 1500 oder 1500,00 ein.");
   },
 };

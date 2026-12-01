@@ -68,8 +68,52 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "components/meetingsheld.test.tsx",
+    why: "A day entry must read its own date for a viewer zone at UTC+14, where its stored noon is already the next day; only a named zone that far east tells that apart from the instant's day.",
+  },
+  {
+    file: "design-system/timelinechat.stories.tsx",
+    why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
+  },
+  {
+    file: "features/companies/companyactivity.test.ts",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/companies/company360.suggestions.test.tsx",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/companies/companycontacts/contacts.test.tsx",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/companies/companyhowitstands.test.tsx",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/contacts/contacthowitstands.dayonly.test.tsx",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/contacts/contactnetwork/receipts.test.tsx",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/contacts/contactstanding.peeks.test.ts",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
+    file: "features/deals/deal360/dealverdict.test.ts",
+    why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
+  },
+  {
     file: "features/capture/connection-account.test.tsx",
     why: "The unread mail notice prints its dates in the reader's zone; a named zone apart from UTC proves the wire instants are converted, whatever zone the runner is in.",
+  },
+  {
+    file: "features/lists/listhistory.test.tsx",
+    why: "Pins the reader's zone so the abbreviated history timestamp is checked independently of the contributor's browser zone.",
   },
   {
     file: "features/companies/companystanding.events.test.ts",
@@ -108,7 +152,11 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Serves an installation zone far east of UTC so the Review on field's earliest day is checked against the installation's today, not the runner's.",
   },
   {
-    file: "app/palettestanding.test.ts",
+    file: "components/taskmeta.late.test.ts",
+    why: "Pins the record zone so a late task's due day and its count of days late read the same on every runner: the line under test prints a day.",
+  },
+  {
+    file: "lib/searchstanding.test.ts",
     why: "Pins the reader's zone so a hit's close and due dates read the same on every runner: the lines under test print a day.",
   },
   {
@@ -543,6 +591,10 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "design-system/timelinelist.stories.tsx",
     why: "TimelineList and GroupedTimelineList take their zone as a prop; the story has to hand them a named one to show the day and time each row renders.",
+  },
+  {
+    file: "design-system/timelinelist.test.tsx",
+    why: "Same prop, asserted: a day-dated row and a minute-dated row are told apart only against a zone the test chose.",
   },
   {
     file: "design-system/composed.test.tsx",

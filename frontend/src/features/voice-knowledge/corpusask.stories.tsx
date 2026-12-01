@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -208,6 +209,7 @@ async function pressAsk() {
 
 function seeAnswer(settled: RegExp) {
   return async () => {
+    // state: Ask is pressed once a set is chosen, and the answer arrives
     await pressAsk();
     await dialog().findByText(settled);
   };
@@ -316,6 +318,7 @@ export const Asking: Story = {
     () => new Promise<Response>(() => {}),
   ),
   play: async () => {
+    // state: Ask is pressed, and the answer never arrives
     const submit = await pressAsk();
     await waitFor(() => expect(submit).toHaveAttribute("aria-busy", "true"));
   },
@@ -328,6 +331,7 @@ export const Asking: Story = {
 // answered pair: a `play` inherited through a spread loses its `play-fn` tag.
 const idleCard = askCard("", () => jsonResponse(ANSWERED));
 const askStaysRefused: Story["play"] = async () => {
+  // state: Ask stays refused until a question that fits is typed
   const submit = await dialog().findByRole("button", { name: "Ask" });
   await waitFor(() => expect(submit).toHaveAttribute("disabled"));
 };
@@ -352,9 +356,10 @@ export const IdleDark: Story = {
 export const HandTyped: Story = {
   render: askCard("", () => jsonResponse(ANSWERED)),
   play: async () => {
+    // state: the question is typed and Ask is pressed
     const canvas = dialog();
     await userEvent.type(
-      await canvas.findByLabelText("Your question"),
+      await canvas.findByLabelText(englishCopy["corpusAsk.question"]),
       "how long are captured messages kept",
     );
     await pressAsk();
@@ -387,6 +392,7 @@ export const WhichSet: Story = {
 export const CitationOpen: Story = {
   render: answeredCard,
   play: async () => {
+    // state: the source is opened from the answer by a press
     await readTheAnswer();
     const canvas = dialog();
     await userEvent.click(

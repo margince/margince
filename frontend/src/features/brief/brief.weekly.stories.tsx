@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { expect, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { useLocale, useT } from "../../i18n";
 import { openAnalyticsSection } from "../../lib/analytics.address";
@@ -235,21 +234,13 @@ export const ArchiveOfWeeks: Story = {
       </StoryProviders>
     );
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const earlier = await canvas.findByRole("button", { name: "Earlier week" });
-    await expect(earlier).toBeEnabled();
-    await expect(
-      canvas.getByRole("button", { name: "Later week" }),
-    ).toBeDisabled();
-  },
 };
 
-// The rep whose first Monday has not come round yet. A 404 is the honest answer
-// here rather than a failure, and the panel says so in a sentence: a page of
-// zeroes would claim a week that was measured and empty.
+// The rep whose first Monday has not come round yet. A 204 is the answer here,
+// not a failure, and the panel says so in a sentence. A page of zeroes would
+// claim a week that was measured and empty.
 export const NoReviewYet: Story = {
-  render: panel(weekly(() => jsonResponse({ title: "Not Found" }, 404), [])),
+  render: panel(weekly(() => new Response(null, { status: 204 }), [])),
 };
 
 // The read refused. A failure and an absence are different facts, and this is

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -118,9 +119,12 @@ export const ImportedDark: Story = {
 export const NoticePreview: Story = {
   render: duty(IMPORTED),
   play: async ({ canvasElement }) => {
+    // state: the preview opens only on a press of Send notice.
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Send privacy notice" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["noticeDuty.sendNotice"],
+      }),
     );
     await within(canvasElement.ownerDocument.body).findByText("steve@kps.test");
   },

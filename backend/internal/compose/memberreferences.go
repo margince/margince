@@ -21,13 +21,10 @@ import (
 const (
 	memberScopeColumn    = "scope_id"
 	memberSourceArgument = "source_id"
-)
-
-const (
-	referenceRetain   = "retain"
-	referenceHandover = "handover"
-	referenceResolve  = "resolve"
-	memberLiveRows    = "archived_at IS NULL"
+	referenceRetain      = "retain"
+	referenceHandover    = "handover"
+	referenceResolve     = "resolve"
+	memberLiveRows       = "archived_at IS NULL"
 )
 
 type memberReference struct {
@@ -49,6 +46,7 @@ var memberReferences = map[string]memberReference{
 	"activity_participant.roster_seat":         {disposition: referenceRetain},
 	"activity_participant.user_id":             {disposition: referenceRetain},
 	"activity_reader_state.reader_id":          {disposition: referenceRetain},
+	"activity_link_suggestion.for_user":        {disposition: referenceRetain},
 	"activity_retention_evidence.decided_by":   {disposition: referenceRetain},
 	"agent_standing_grant.user_id":             {disposition: referenceRetain},
 	"ai_task_run.actor_user_id":                {disposition: referenceRetain},
@@ -62,6 +60,7 @@ var memberReferences = map[string]memberReference{
 	"approval_preference.user_id":              {disposition: referenceRetain},
 	"assurance_resolution.actor_id":            {disposition: referenceRetain},
 	"audit_log.on_behalf_of":                   {disposition: referenceRetain},
+	"auth_token.counterpart_user_id":           {disposition: referenceRetain},
 	"auth_token.user_id":                       {disposition: referenceRetain},
 	"automation.owner_id":                      {disposition: referenceResolve, live: `enabled AND archived_at IS NULL`, remedy: "automations"},
 	"booking_page.host_user_id":                {disposition: referenceResolve, live: jsonTrue, remedy: "booking_pages"},
@@ -83,6 +82,8 @@ var memberReferences = map[string]memberReference{
 	"capture_thread_verdict.user_id":           {disposition: referenceRetain},
 	"channel_connection.connected_by":          {disposition: referenceRetain},
 	"channel_connection.owner_user_id":         {disposition: referenceRetain},
+	"chat_member_grant.user_id":                {disposition: referenceRetain},
+	"chat_send_attempt.user_id":                {disposition: referenceRetain},
 	"chat_link.linked_by":                      {disposition: referenceRetain},
 	"comms_outbound.user_id":                   {disposition: referenceRetain},
 	"communication_instruction.directed_by":    {disposition: referenceRetain},
@@ -95,7 +96,6 @@ var memberReferences = map[string]memberReference{
 	"contact.owner_id":                         {disposition: referenceHandover, live: memberLiveRows},
 	"contact.source_author_id":                 {disposition: referenceRetain},
 	"contact_moment_dismissal.user_id":         {disposition: referenceRetain},
-	"conversation_claim.corrected_by_user_id":  {disposition: referenceRetain},
 	"conversation_claim.taken_by_user_id":      {disposition: referenceRetain},
 	"custom_field.created_by":                  {disposition: referenceRetain},
 	"data_subject_request.assignee_id":         {disposition: referenceResolve, live: `status IN ('open','in_progress')`, remedy: "data_requests"},
@@ -162,7 +162,7 @@ var memberReferences = map[string]memberReference{
 	"role_assignment.user_id":                  {disposition: referenceRetain},
 	"sales_goal_plan.owner_id":                 {disposition: referenceRetain},
 	"sales_goal_plan_revision.created_by":      {disposition: referenceRetain},
-	"sales_initiative.owner_id":                {disposition: referenceResolve, live: memberLiveRows, remedy: "reports"},
+	"sales_initiative.owner_id":                {disposition: referenceResolve, live: jsonTrue, remedy: "reports"},
 	"sales_target_revision.created_by":         {disposition: referenceRetain},
 	"saved_view.owner_id":                      {disposition: referenceRetain, live: memberLiveRows},
 	"scheduled_send.agent_on_behalf_of":        {disposition: referenceRetain},
@@ -189,6 +189,7 @@ var memberReferences = map[string]memberReference{
 	"worklist_snapshot.reader_id":              {disposition: referenceRetain},
 	"home_read_cache.reader_id":                {disposition: referenceRetain},
 	"home_read_forgotten.reader_id":            {disposition: referenceRetain},
+	"task_explanation.user_id":                 {disposition: referenceRetain},
 }
 
 // memberRetirementBlockers reads every resolve reference to the member. A record

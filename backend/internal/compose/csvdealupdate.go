@@ -41,8 +41,8 @@ func (p dealPlan) unchanged() bool { return p.changed == 0 && p.stakeholder == n
 
 // storedDeal is the part of the stored deal a plan decides on.
 type storedDeal struct {
-	PipelineID string `json:"pipeline_id"`
-	Status     string `json:"status"`
+	PipelineID ids.UUID `json:"pipeline_id"`
+	Status     string   `json:"status"`
 }
 
 // planDealUpdate reads the stored deal and decides what the row changes. A
@@ -66,13 +66,16 @@ func (w *csvWriters) planDealUpdate(
 	}
 	plan := dealPlan{patch: dealUpdateFrom(changed, typed), changed: len(changed), closedAt: dealCloseDate(fields, typed)}
 	if move := plan.patch.Move; move != nil {
-		if pipeline, ok := typed[dealTargetPipeline].(ids.PipelineID); ok && pipeline.String() != stored.PipelineID {
+		if pipeline, ok := typed[dealTargetPipeline].(ids.PipelineID); ok && pipeline.UUID != stored.PipelineID {
 			return plan, migration.Why(migration.ReasonDealPipelineFixed), nil
 		}
 		if stored.Status != string(deals.DealOpen) {
 			return plan, migration.Why(migration.ReasonDealAlreadyClosed), nil
 		}
 		move.LostReason = importString(fields, dealTargetLostReason)
+	}
+	if why, refused := w.dealRefusal(w.cols.deals.RefuseOutsidePipeline(stored.PipelineID, plan.patch.Deal.CustomFields), fields); refused {
+		return plan, why, nil
 	}
 	if w.staysOpenOnPastDate(fields, plan.patch, stored) {
 		return plan, migration.Why(migration.ReasonCloseDatePast, "value", fields[dealTargetCloseDate]), nil
@@ -106,7 +109,7 @@ func (w *csvWriters) stakeholderToSeat(ctx context.Context, dealID ids.UUID, typ
 		return ids.UUID{}, false, nil
 	}
 	var seated bool
-	if err := database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		// Not read through the caller's edge scope: an invisible edge is still
 		// a seat, and counting it absent would add a second one.
 		return tx.QueryRow(ctx, `
@@ -158,7 +161,7 @@ func (w *csvWriters) reconcileDeal(
 func (w *csvWriters) writeDealUpdate(ctx context.Context, id ids.UUID, plan dealPlan, typed map[string]any, source string) error {
 	ctx = contacts.WithBulkWrite(ctx)
 	deal := ids.From[ids.DealKind](id)
-	return database.WithWorkspaceTx(ctx, w.pool, func(tx pgx.Tx) error {
+	return database.WithTx(ctx, w.pool, func(tx pgx.Tx) error {
 		if plan.patch.Move != nil {
 			plan.patch.Move.IfVersion = w.reviewedVersion(id)
 			if _, err := w.deals.ImportAdvanceDealTx(ctx, tx, deal, *plan.patch.Move, plan.closedAt, w.cols.deals); err != nil {

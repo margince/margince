@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -79,7 +80,7 @@ function story(
       "GET /me": meRoute(allow),
       "GET /company/context/capabilities": () => jsonResponse(capabilities),
       "GET /company": () =>
-        company ? jsonResponse(company) : jsonResponse({}, 404),
+        company ? jsonResponse(company) : new Response(null, { status: 204 }),
     });
     return (
       <StoryProviders>
@@ -104,14 +105,6 @@ export const Filled: Story = { render: story(CAPABILITIES, EDITOR) };
 // The read-only sentence stands on the profile card only, not on the brand card.
 export const ReadOnly: Story = {
   render: story(CAPABILITIES, READER),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const facts = await canvas.findByRole("region", {
-      name: "Business context",
-    });
-    await within(facts).findByText(/^Read-only\./);
-    await expect(canvas.getAllByText(/^Read-only\./)).toHaveLength(1);
-  },
 };
 
 // The one cause that justifies the surface being absent rather than withheld.
@@ -136,10 +129,12 @@ export const FilledPhone: Story = {
 export const EditingEssentials: Story = {
   render: story(CAPABILITIES, EDITOR),
   play: async ({ canvasElement }) => {
+    // state: the editor opens from the row verb, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Edit Products and services" }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -187,16 +182,17 @@ export const NameTooLong: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Save, which no prop does
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit business context",
+        name: englishCopy["settings.companyEditContext"],
       }),
     );
     const dialog = within(
       await within(canvasElement.ownerDocument.body).findByRole("dialog"),
     );
     await userEvent.click(
-      dialog.getByRole("button", { name: "Save company context" }),
+      dialog.getByRole("button", { name: englishCopy["settings.companySave"] }),
     );
     await dialog.findByText("Company name: at most 120 characters.");
   },

@@ -29,7 +29,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // TestCallMeterWritesTraceAndOptInPayload proves the two-row invariant: a
@@ -37,7 +36,7 @@ import (
 // round-tripping, and a call without a Payload writes ai_call only.
 func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	corr := ids.NewV7()
@@ -72,7 +71,7 @@ func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 	if n := e.WsCount(t, `SELECT count(*) FROM ai_call_payload`); n != 1 {
 		t.Fatalf("ai_call_payload rows = %d, want 1", n)
 	}
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var provider, modelID, storedCorr string
 		var tokensIn, tokensOut int64
 		if err := tx.QueryRow(context.Background(),
@@ -125,7 +124,7 @@ func TestCallMeterWritesTraceAndOptInPayload(t *testing.T) {
 // with a mail's text on it is traced, and its content is not kept.
 func TestCallMeterKeepsNoPayloadForANoPayloadTask(t *testing.T) {
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	if !ai.NoPayload(ai.TaskEmbeddings) {
 		t.Fatal("the embed workload is no longer no_payload; pick a task that is")
 	}
@@ -156,7 +155,7 @@ func TestCallMeterKeepsNoPayloadForANoPayloadTask(t *testing.T) {
 // terminal rungs) get none even though they share the transaction.
 func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) {
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	logical := ids.NewV7()
@@ -187,7 +186,7 @@ func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) 
 		t.Fatalf("ai_call_payload rows = %d, want 1 (terminal attempt only)", n)
 	}
 
-	err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		rows, qerr := tx.Query(context.Background(),
 			`SELECT attempt, is_terminal, attempt_reason, tier FROM ai_call WHERE logical_call_id = $1 ORDER BY attempt`, logical)
 		if qerr != nil {
@@ -233,7 +232,7 @@ func TestRecordWritesEveryAttemptOfOneLogicalCallInOneTransaction(t *testing.T) 
 // naming that hash satisfies the FK.
 func TestEnsureConfigIsIdempotentAndFKsFromAICall(t *testing.T) {
 	e := Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	meter := ai.NewCallMeter(e.DB())
 
 	snap := ai.ConfigSnapshot{

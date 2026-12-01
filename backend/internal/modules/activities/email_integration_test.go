@@ -20,10 +20,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -74,13 +77,26 @@ func (g *recordingConsentGate) RequireGrantedForRecipients(_ context.Context, re
 // recordingStager captures what the send path hands the delivery machinery,
 // and can refuse, so a staging failure's effect on the activity is provable.
 type recordingStager struct {
-	staged []DeliveryRequest
-	err    error
+	staged     []DeliveryRequest
+	err        error
+	preflights int
 }
 
 func (r *recordingStager) StageTx(_ context.Context, _ pgx.Tx, in DeliveryRequest) error {
 	r.staged = append(r.staged, in)
 	return r.err
+}
+
+// PreflightSend allows every message: these tests are about what the send path
+// writes, and the engine's answer is covered where the engine runs.
+func (r *recordingStager) PreflightSend(context.Context, pgx.Tx, commsauthz.Request) error {
+	r.preflights++
+	return nil
+}
+
+// FireAuthority acts as the caller, which these tests already are.
+func (r *recordingStager) FireAuthority(ctx context.Context, _ Scheduler) (context.Context, error) {
+	return ctx, nil
 }
 
 // only returns the single staged request, failing the test when the send
@@ -158,8 +174,7 @@ func setupSend(t *testing.T) *sendEnv {
 	emptyDatabase(t)
 
 	e := &sendEnv{owner: owner, ws: ids.NewV7(), rep: ids.NewV7(), other: ids.NewV7()}
-	if _, err := owner.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if err := storekit.RecordInstallationTx(ctx, owner, e.ws, clocktest.Now(t)); err != nil {
 		t.Fatal(err)
 	}
 	for _, user := range []ids.UUID{e.rep, e.other} {
@@ -192,7 +207,7 @@ func (e *sendEnv) store(linker UnsubscribeLinker) *Store {
 // as binds an authenticated rep at the given row scope. Sending is a human
 // act: the delivery's sending identity is derived from this principal.
 func (e *sendEnv) as(scope principal.RowScope) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
@@ -229,7 +244,7 @@ func (e *sendEnv) seedAnchor(t *testing.T, sourceID, threadKey string) ids.Activ
 // readOnly binds the same rep with the anchor readable but no create grant —
 // the caller who may look at the conversation and may not answer it.
 func (e *sendEnv) readOnly() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,

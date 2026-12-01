@@ -3,7 +3,7 @@
 
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { translate } from "../i18n";
+import { type Locale, translate } from "../i18n";
 
 /** One row of a named table, found by text in it, as cells keyed by heading. */
 export async function tableRowCells(
@@ -28,9 +28,13 @@ export async function tableRowCells(
 }
 
 /** The menu one row's "…" opened, named by the row so no other row's can pass. */
-export async function openRowMenu(user: UserEvent, name: string) {
+export async function openRowMenu(
+  user: UserEvent,
+  name: string,
+  locale: Locale = "en",
+) {
   const trigger = await screen.findByRole("button", {
-    name: translate("en", "table.rowActions", { name }),
+    name: translate(locale, "table.rowActions", { name }),
   });
   await user.click(trigger);
   const items = document.getElementById(

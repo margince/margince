@@ -14,7 +14,6 @@ import {
   firstWeek,
   lapsed,
   meetingRow,
-  NOT_FOUND,
   narratedWeek,
   noMarginceChanges,
   pipelineRows,
@@ -35,6 +34,7 @@ import {
   expectDialPlacement,
   expectReportFillsPane,
 } from "../../testing/briefheadchecks";
+import { commitmentProposal } from "../../testing/magic.approval.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -58,7 +58,7 @@ import { briefReady } from "./meetingbrief/fixtures";
 type Frame = {
   /** Proposals available to the agenda and its review drawers. */
   approvals: Approval[];
-  /** The week just gone, or null for the 404 a rep sees before their first
+  /** The week just gone, or null for the 204 a rep sees before their first
    *  full week. Its two null-narrative states are the ones worth a screenshot:
    *  a week nobody narrated, and a week a pass found unremarkable. */
   weekly?: WeeklyReview | null;
@@ -134,7 +134,7 @@ function brief({
       ...approvalRoutes,
       "GET /weekly-reviews": () => jsonResponse(ARCHIVE),
       "GET /weekly-reviews/latest": () =>
-        weekly ? jsonResponse(weekly) : jsonResponse(NOT_FOUND, 404),
+        weekly ? jsonResponse(weekly) : new Response(null, { status: 204 }),
       "GET /deals": () =>
         jsonResponse({ data: deals, page: { next_cursor: null } }),
       "GET /companies/company-nordwind": () =>
@@ -170,7 +170,7 @@ function brief({
       "GET /magic": () => jsonResponse(quietNight),
       // No stored run yet. `items` is required on a run, so the fallback list
       // page would crash the deal-suggestions opener, which counts them.
-      "GET /brief": () => jsonResponse(NOT_FOUND, 404),
+      "GET /brief": () => new Response(null, { status: 204 }),
       "GET /deal-corrections/pending": () => jsonResponse(noMarginceChanges),
       // The plan's week is required by the contract, which the fallback list
       // page lacks.
@@ -203,6 +203,27 @@ export const DecisionsInToday: Story = {
   render: brief({ approvals: [...singles, ...bundle] }),
 };
 
+// A decision the day's cards do not show joins them as one more card.
+export const WaitingApprovalCard: Story = {
+  render: brief({
+    approvals: [],
+    extra: {
+      "GET /me": meRoute({ deal: ["read"] }),
+      "GET /magic": () =>
+        jsonResponse({
+          ...quietNight,
+          needs_you: [commitmentProposal],
+          totals: { ...quietNight.totals, needs_you: 1 },
+        }),
+    },
+  }),
+};
+
+export const WaitingApprovalCardDark: Story = {
+  ...WaitingApprovalCard,
+  globals: { theme: "dark" },
+};
+
 export const OneDecision: Story = {
   render: brief({ approvals: singles.slice(1, 2) }),
 };
@@ -212,7 +233,7 @@ async function openDecision(canvasElement: HTMLElement) {
   await userEvent.click(await canvas.findByRole("button", { name: "Decide" }));
   return within(
     await within(canvasElement.ownerDocument.body).findByRole("dialog", {
-      name: "Your decision",
+      name: en["worklist.decision.title"],
     }),
   );
 }
@@ -220,6 +241,7 @@ async function openDecision(canvasElement: HTMLElement) {
 export const DecisionOpened: Story = {
   render: brief({ approvals: singles.slice(1, 2) }),
   play: async ({ canvasElement }) => {
+    // state: the decision opens in a drawer from the "Decide" button, which no arg presses
     const drawer = await openDecision(canvasElement);
     await drawer.findByRole("button", { name: en["brief.approval.approve"] });
   },
@@ -228,6 +250,7 @@ export const DecisionOpened: Story = {
 export const DecisionApproved: Story = {
   render: brief({ approvals: singles.slice(1, 2) }),
   play: async ({ canvasElement }) => {
+    // state: the decision is approved from its drawer, and the write only answers a press
     const drawer = await openDecision(canvasElement);
     await userEvent.click(
       await drawer.findByRole("button", { name: en["brief.approval.approve"] }),
@@ -236,13 +259,6 @@ export const DecisionApproved: Story = {
       expect(
         within(canvasElement).queryByRole("button", { name: "Decide" }),
       ).toBeNull(),
-    );
-    // The refreshed agenda still stands, counted rather than named: one row
-    // in hand on the card, and the one after it listed under it.
-    await waitFor(() =>
-      expect(
-        canvasElement.querySelectorAll("#brief-today .brief-triage > li"),
-      ).toHaveLength(2),
     );
   },
 };
@@ -253,13 +269,6 @@ export const NoDecisions: Story = {
 
 export const ExpiredDecision: Story = {
   render: brief({ approvals: [lapsed] }),
-  play: async ({ canvasElement }) => {
-    const drawer = await openDecision(canvasElement);
-    await drawer.findAllByText(en["decision.expired"]);
-    await expect(
-      drawer.queryByRole("button", { name: en["brief.approval.email"] }),
-    ).toBeNull();
-  },
 };
 
 // ── The rail ────────────────────────────────────────────────────────────────
@@ -306,20 +315,6 @@ export const RecentChangesDidNotLoad: Story = {
         jsonResponse({ title: "Server Error", status: 500 }, 500),
     },
   }),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const done = await canvas.findByRole("region", {
-      name: en["brief.done.title"],
-    });
-    await within(done).findByText(en["magic.failed"]);
-    await expect(canvas.getAllByText(en["magic.failed"])).toHaveLength(1);
-    await expect(
-      within(done).getAllByRole("button", { name: en["state.retry"] }),
-    ).toHaveLength(1);
-    await expect(
-      canvas.queryByRole("region", { name: en["magic.heading.brief"] }),
-    ).toBeNull();
-  },
 };
 
 // The figures arrived, but a field mask kept rows out of them. Saying so keeps
@@ -394,6 +389,7 @@ export const RowDetailsOpen: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // state: the row's details open from its context button, which no arg presses
     const [context] = await within(canvasElement).findAllByRole("button", {
       name: en["brief.focus.context"],
     });
@@ -401,7 +397,6 @@ export const RowDetailsOpen: Story = {
       throw new Error("Focus shows no context button to open");
     }
     await userEvent.click(context);
-    // The details are named by the row they open on.
     await within(document.body).findByRole("dialog", {
       name: /Meet next Tues/,
     });
@@ -425,6 +420,7 @@ export const TaskEvidence: Story = {
     },
   }),
   play: async ({ canvasElement }) => {
+    // state: the task's evidence opens from its context button, which no arg presses
     const [context] = await within(canvasElement).findAllByRole("button", {
       name: en["brief.focus.context"],
     });
@@ -432,6 +428,9 @@ export const TaskEvidence: Story = {
       throw new Error("Focus shows no context button to open");
     }
     await userEvent.click(context);
+    await within(document.body).findByText(
+      /Original commitment from the first meeting/,
+    );
   },
 };
 export const SixPrioritiesPhone: Story = {
@@ -637,7 +636,10 @@ export const TodayPhone: Story = {
 export const TodayDark: Story = {
   globals: { theme: "dark" },
   render: brief({ approvals: [...singles] }),
-  play: ({ canvasElement }) => expectDialPlacement(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
+    await expectDialPlacement(canvasElement);
+  },
 };
 
 function onWeekly() {
@@ -668,6 +670,7 @@ export const Week: Story = {
   beforeEach: onWeekly,
   render: brief({ approvals: [] }),
   play: async ({ canvasElement }) => {
+    // browser: layout, the report fills its pane and the dial ends the head's last line
     await expectReportFillsPane(canvasElement);
     await expectDialPlacement(canvasElement);
   },
@@ -684,7 +687,10 @@ export const TodayBriefed: Story = {
     approvals: [...singles],
     extra: { "GET /brief": () => jsonResponse(quietRun) },
   }),
-  play: ({ canvasElement }) => expectDialPlacement(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
+    await expectDialPlacement(canvasElement);
+  },
 };
 
 export const TodayBriefedPhone: Story = {

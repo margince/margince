@@ -3,7 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fireEvent, within } from "storybook/test";
+import { fireEvent, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -42,11 +43,6 @@ const meta: Meta<typeof LogActivityFilesField> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Pdf: Story = {
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("Call notes.pdf"),
-    ).toBeVisible();
-  },
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["create", "update"] }),
@@ -66,6 +62,7 @@ export const PdfDark: Story = { ...Pdf, globals: { theme: "dark" } };
 export const RefusedAsDropped: Story = {
   render: Pdf.render,
   play: async ({ canvasElement }) => {
+    // browser: drag, a drop carries a real DataTransfer that the form refuses
     const canvas = within(canvasElement);
     // A browser builds a DragEvent only from a real DataTransfer.
     const dataTransfer = new DataTransfer();
@@ -73,11 +70,9 @@ export const RefusedAsDropped: Story = {
       new File(["MZ"], "setup.exe", { type: "application/x-msdownload" }),
     );
     fireEvent(
-      await canvas.findByLabelText("Attach files"),
+      await canvas.findByLabelText(englishCopy["log.files"]),
       new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }),
     );
-    await expect(
-      await canvas.findByText(/^setup\.exe was not added\./),
-    ).toBeVisible();
+    await canvas.findByText(/^setup\.exe was not added\./);
   },
 };

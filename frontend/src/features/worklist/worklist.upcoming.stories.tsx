@@ -105,6 +105,7 @@ type Story = StoryObj<typeof UpcomingSection>;
 export const Opened: Story = {
   render: frame(later),
   play: async ({ canvasElement }) => {
+    // state: the fold's rows load only after it is opened.
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText(en["worklist.filter.upcoming"]));
     await canvas.findByText("Prepare the renewal offer");
@@ -117,6 +118,7 @@ export const Opened: Story = {
 export const NothingPlanned: Story = {
   render: frame([]),
   play: async ({ canvasElement }) => {
+    // state: the fold opens only from its summary.
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByText(en["worklist.filter.upcoming"]));
     await canvas.findByText(en["worklist.upcoming.empty"]);

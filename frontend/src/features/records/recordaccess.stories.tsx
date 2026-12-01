@@ -85,7 +85,7 @@ function Access({
 }
 
 async function openChip() {
-  // The panel portals to the body, so it is reached through `screen`.
+  // state: the panel opens only from the access chip, and portals to the body.
   await userEvent.click(
     await screen.findByRole("button", { name: /Who can see this contact/ }),
   );
@@ -163,6 +163,7 @@ export const WriteRefused: Story = {
     <Access contact={{ ...base, visibility: "workspace" }} patchStatus={500} />
   ),
   play: async () => {
+    // state: the refusal shows only after a Save the server answers with an error.
     await openChip();
     await userEvent.click(
       await screen.findByRole("radio", { name: /^Only the owner/ }),
@@ -233,6 +234,7 @@ export const AccountPrivateOpen: Story = {
     );
   },
   play: async () => {
+    // state: the panel opens only from the access chip.
     await userEvent.click(
       await screen.findByRole("button", { name: /Who can see this company/ }),
     );

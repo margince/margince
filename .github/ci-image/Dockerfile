@@ -78,6 +78,7 @@ RUN rm /etc/apt/sources.list.d/ubuntu.sources \
       perl=5.38.2-3.2ubuntu0.6 \
       procps=2:4.0.4-4ubuntu3.3 \
       python3=3.12.3-0ubuntu2.1 \
+      rsync=3.2.7-1ubuntu1.5 \
       shellcheck=0.9.0-1 \
       tzdata=2026e-0ubuntu0.24.04.1 \
       unzip=6.0-28ubuntu4.1 \
@@ -132,10 +133,10 @@ RUN bash -e /tmp/tools.sh && rm /tmp/tools.sh
 # publishes no checksum for it, so the sha256 is recorded here, and
 # ciimagepins_test.go fails when the lockfile moves Playwright off this version.
 FROM ubuntu AS chromium
-ARG PLAYWRIGHT_VERSION=1.63.0
-ARG CHROMIUM_REVISION=1243
-ARG CHROMIUM_VERSION=153.0.8010.12
-ARG CHROMIUM_SHA256=a9da028861a0cf789ff25c2fed45f5f1aaf969ed9247835b6a7821a4f7af9d1d
+ARG PLAYWRIGHT_VERSION=1.65.1
+ARG CHROMIUM_REVISION=1255
+ARG CHROMIUM_VERSION=159.0.8154.6
+ARG CHROMIUM_SHA256=77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458
 RUN dir="/ms-playwright/chromium_headless_shell-${CHROMIUM_REVISION}" \
  && mkdir -p "$dir" \
  && curl -fsSL --proto =https --proto-redir =https --retry 5 -o /tmp/shell.zip \

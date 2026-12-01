@@ -43,6 +43,7 @@ const TAB_LABELS: {
     mail: "settings.part.connections.mail",
     addresses: "settings.part.connections.addresses",
     linkedin: "settings.part.connections.linkedin",
+    messenger: "messenger.verb",
     accounts: "settings.part.connections.accounts",
     activity: "settings.part.connections.activity",
   },
@@ -90,6 +91,7 @@ const TAB_LABELS: {
     tiers: "settings.part.models.tiers",
     tasks: "settings.part.models.tasks",
     prices: "settings.part.models.prices",
+    rules: "settings.part.models.rules",
   },
   usage: {
     allowance: "settings.part.usage.allowance",

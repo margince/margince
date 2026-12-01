@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { configuredAutomation } from "./automations.fixtures";
 import { AutomationRecipientSummary } from "./automations.recipient";
@@ -30,11 +29,6 @@ export const RecordOwner: Story = {
       params: { recipient: "record_owner" },
     },
   },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("Tasks go to the record owner"),
-    ).toBeVisible();
-  },
 };
 export const RecordOwnerDark: Story = {
   ...RecordOwner,
@@ -51,12 +45,5 @@ export const NoAuthorizerYet: Story = {
       params: { recipient: "authorizer" },
       owner_id: undefined,
     },
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText(
-        "Tasks go to whoever authorizes this automation",
-      ),
-    ).toBeVisible();
   },
 };

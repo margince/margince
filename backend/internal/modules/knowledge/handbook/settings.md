@@ -2,14 +2,12 @@
 <!-- describes: frontend/src/features/automations backend/internal/modules/automation frontend/src/features/settings frontend/src/lib/settingscatalog.ts frontend/src/lib/settingscapability.ts frontend/src/App.settings.tsx backend/internal/platform/settings backend/internal/modules/identity/internal/policy/defaults.go backend/internal/modules/contacts/contactcasesettings.go -->
 # Settings
 
-Margince settings open from the **account menu** at the top right. They are not in the sidebar. Which settings pages you see follows your permissions.
-
 ### How do I open Settings?
 To open Settings in Margince, open the account menu at the top right of the screen and choose **Settings**.
 Settings opens on **Overview**, which lists every page you can open. The page list down the side is in groups: **You**, **Company**, **People**, **Sales**, **Data**, **AI**, **Compliance** and **System**.
 
 A long page splits into tabs at its top, such as **Booking links**, **Availability** and **Guest page** on **Meetings**. Each tab has its own address, so a link can open one tab.
-To go right to one page, press ⌘K (Ctrl+K) and type its name, or the name of a setting on it. Or type into **Search settings** at the top of the settings list. When the page was found by one of its settings, **Search settings** shows that setting under the page name.
+To go right to one page, press ⌘K (Ctrl+K) and type its name, or the name of a setting on it. Or type into **Search settings** at the top of the settings list. When the page was found by one of its settings, **Search settings** shows that setting under the page name. When it finds one page, Enter opens that page.
 
 ### What settings pages are there?
 Margince Settings puts its pages in these groups:
@@ -22,15 +20,12 @@ Margince Settings puts its pages in these groups:
 - **Compliance**: Privacy and retention, Jurisdiction, Audit log.
 - **System**: System health, [Configuration](configuration.md), Extensions, Reset data, About Margince.
 
-Some pages joined others as tabs. Search still finds them by their old names:
 - **Pipelines**, **Acquisition sources**, **Loss reasons** and **Outcome reviews** are tabs of **Deals**.
 - **Fields**, **Tags** and **Responsibility roles** are tabs of **Records and fields**.
 - **Capture activity** is the **Activity** tab of **Connections**.
 
 You see only the pages your permissions open. **About Margince** is open to everyone. The Reset data page appears only where the installation turns it on.
-
 ### Which settings page do I need for my own account?
-Your own things in Margince are under **You** in Settings.
 - Change your password, display name, profile picture, email signature, language or theme (appearance): **Account**.
 - Turn on two-step sign-in, with a code from your phone: **Account**.
 - Set when customers can book you, and share your booking link: **Meetings**, in **When people can book** and **Booking links**.
@@ -135,7 +130,7 @@ Seeing the rates needs the permission to read exchange rates. The Admin and Ops 
 ### How do I add a second company we work under?
 <!-- opens: settings/company -->
 
-**Legal entities** lists the companies you work under, each with its **Country** and **Jurisdiction**. Every installation starts with one, marked **Default**. It takes its name, address, VAT ID and logo from the company above, so you change those on the company form. A colleague nobody has assigned works for the default. A colleague's booking page shows the company they work for.
+**Legal entities** lists the companies you work under, each with its **Country** and **Jurisdiction**. Every installation starts with one, marked **Default**. It takes its name, address, VAT ID and logo from the company profile, so you change those on the company form. A colleague nobody has assigned works for the default. A colleague's booking page shows the company they work for. Where the default has no legal name or **Country** of its own, its row says **From the company profile**.
 
 An Admin adds another with **New legal entity**: its name, legal name, **Country** (where its address is) and **Jurisdiction** (the law it follows). Of the roles Margince ships, only Admin may change them, and a custom role can be given that permission too. Every other role sees the list and cannot change it. The ones you add can also say what they sell and to whom. On a company you can then choose which of them its fit rating is measured against. A new offer is issued by the company its writer works for; see [Offers and the rate card](offers-and-products.md).
 
@@ -180,7 +175,11 @@ The Integrations page in Settings (group **Data**) shows what the installation i
 
 **Contact data** is a licensed provider of contact data, with its budget and a policy for how often it refreshes the data. **Accounting source** connects the system your invoices come from and links its customers to companies; see [Contracts and invoices](contracts-and-invoices.md#how-do-i-connect-my-accounting-system). **Webhooks** send a signed message to another system when events you picked happen, and you can look at each one sent and send it again. How to set one up, such as a message to a chat channel when a deal is won: [Sending events to other tools](sending-events-to-other-tools.md).
 
+**Messaging accounts** has two groups. **Team messaging service** chooses Dispact, Slack or Microsoft Teams for shared channel links and shows that service's shared setup under the choice. **Customer messaging** holds the accounts customers write to. Your own Messenger sign-in is separate from the shared setup and sits under **Connections**, **Messenger**. See [Chat channels](chat-channels.md) for record history and automatic posts, and [Messenger](messenger.md) for sending as yourself.
+
 **Telegram bot** is the one bot that sends and receives messages for the whole company. Admin and Ops connect or change it; other readers see which bot it is. Forms on your website have a page of their own, **Website forms**; see [Connecting your website](connect-your-website.md). **Shared mailboxes** are mailboxes no one user owns, such as sales@, each read by one team. Only admins connect one, change its team or whether its mail is held or shared, import its older mail, or disconnect it. See [Shared mailboxes](who-can-see-an-email.md#shared-mailboxes).
+
+The **Customer messaging** group of **Messaging accounts** connects company accounts and chooses the team that reads their messages. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md).
 
 ## Extensions
 
@@ -228,7 +227,7 @@ Every seat can read all of them. All but one are for Admin and Ops to change, so
 
 ## AI usage, AI models and AI call log
 
-The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks** and **Prices**. **AI usage** has **Allowance**, **Agent limits** and **Spend**.
+The AI group in Settings has the pages **AI models**, **AI tool access**, **AI usage** and **AI call log**. **AI models** has the tabs **Providers**, **Model tiers**, **AI tasks**, **Prices** and **Rules**. **AI usage** has **Allowance**, **Agent limits** and **Spend**.
 
 **Model routing**, on **AI models**, shows which model does each kind of work, listed by activity. What you see is the current setting; **AI call log** shows what ran. Settings that several kinds of work share sit under **Advanced**, and changing one can move several kinds of work at once. Prices show the cost of the text sent in and the text that comes back, per million tokens. To know where data goes and what it costs, check the model and provider shown on each row, not the tier name.
 

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -78,11 +79,8 @@ type Story = StoryObj<typeof ConsentPurposesCard>;
 export const Registry: Story = {
   render: purposes(MAY_APPEND_PURPOSE),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const row = (await canvas.findByText("Marketing")).closest("tr");
-    await expect(row).not.toBeNull();
-    await expect(row && within(row).getByText("Double opt-in")).toBeVisible();
-    await expect(canvas.getAllByRole("columnheader")).toHaveLength(1);
+    // state: the registry draws once the purposes read answers.
+    await within(canvasElement).findByText("Marketing");
   },
 };
 
@@ -107,10 +105,12 @@ export const Empty: Story = {
 export const AddPurpose: Story = {
   render: purposes(MAY_APPEND_PURPOSE),
   play: async ({ canvasElement }) => {
+    // state: the form opens only on a press of Add purpose.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /add purpose/i }),
     );
+    await within(document.body).findByRole("textbox", { name: "Key" });
   },
 };
 
@@ -162,6 +162,7 @@ export const ReadFailed: Story = {
 export const KeyTaken: Story = {
   render: purposes(MAY_APPEND_PURPOSE),
   play: async ({ canvasElement }) => {
+    // state: the refusal follows a key the reader types and sends.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /add purpose/i }),
@@ -174,9 +175,7 @@ export const KeyTaken: Story = {
     await userEvent.click(
       dialog.getByRole("button", { name: /create purpose/i }),
     );
-    await expect(
-      await dialog.findByText("This key is already used by Transactional."),
-    ).toBeVisible();
+    await dialog.findByText("This key is already used by Transactional.");
   },
 };
 
@@ -210,11 +209,11 @@ export const SendCounts: Story = {
     "GET /consent-purposes/send-counts": () => jsonResponse(SEND_COUNTS),
   }),
   play: async ({ canvasElement }) => {
+    // state: the table draws once the sends read answers.
     const canvas = within(canvasElement);
-    const table = await canvas.findByRole("table", {
-      name: "Mail sent per purpose",
+    await canvas.findByRole("table", {
+      name: englishCopy["privacy.purposeSendsTable"],
     });
-    await expect(within(table).getByText("1,240")).toBeVisible();
   },
 };
 

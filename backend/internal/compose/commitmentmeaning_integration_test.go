@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestCommitmentMeaningControlsTheRealWriterAndSurvivesReplay(t *testing.T) {
@@ -58,14 +57,14 @@ func TestCommitmentMeaningControlsTheRealWriterAndSurvivesReplay(t *testing.T) {
 				Seat: &e.Rep1, Confidence: 1, Meaning: meaning,
 				Locator: commitmentLocator(sourceID, claimKindOurs, e.Rep1.String(), body),
 			}
-			ctx := withTranscriptReader(principal.WithWorkspaceID(context.Background(), e.WS), "human:"+e.Rep1.String(), ids.NewV7())
+			ctx := withTranscriptReader(context.Background(), "human:"+e.Rep1.String(), ids.NewV7())
 			dispatcher := NewCommitmentDispatcher(e.Pool, approvals.NewService(e.DB()))
 			want := meaning.withheldOutcome()
 			if state == "open" {
 				want = CommitmentTaskWritten
 			}
 			for pass := range 2 {
-				err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+				err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 					got, _, err := dispatcher.DispatchTx(ctx, tx, c, ids.NewV7())
 					if err == nil && got != want && (pass != 1 || state != "open" || got != CommitmentRemembered) {
 						t.Errorf("dispatch = %s, want %s", got, want)

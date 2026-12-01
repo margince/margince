@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -84,6 +85,7 @@ export const DealsTab: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the Deals tab opens on a press
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Deals" }));
     await canvas.findByRole("heading", { name: "Deals" });
@@ -110,10 +112,14 @@ export const HistoryTab: Story = {
 export const HistorySearchOpen: Story = {
   ...HistoryTab,
   play: async ({ canvasElement }) => {
+    // state: the search row opens from its toggle on a press
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Search this timeline" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["timeline.filters.search"],
+      }),
     );
+    await canvas.findByRole("searchbox");
   },
 };
 

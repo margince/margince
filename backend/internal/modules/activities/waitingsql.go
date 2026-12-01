@@ -49,10 +49,12 @@ func waitingContactRank(contact string) string {
 // so it runs before the cap like every other rule. No hidden figure counts it,
 // as none counts an archived message.
 const filedUnderALiveContactSQL = `(NOT EXISTS (SELECT 1 FROM activity_link wl
-	         WHERE wl.activity_id = a.id AND wl.contact_id IS NOT NULL AND (%[3]s))
-	     OR EXISTS (SELECT 1 FROM activity_link wl
-	         JOIN contact liveContact ON liveContact.id = wl.contact_id
-	        WHERE wl.activity_id = a.id AND liveContact.archived_at IS NULL AND (%[3]s)))`
+	         WHERE wl.activity_id = a.id AND wl.contact_id IS NOT NULL AND (%[3]s) OFFSET 0)
+	     OR EXISTS (SELECT 1 FROM (SELECT wl.contact_id FROM activity_link wl
+	                                WHERE wl.activity_id = a.id AND wl.contact_id IS NOT NULL AND (%[3]s) OFFSET 0) wl
+	         CROSS JOIN LATERAL (SELECT liveContact.archived_at FROM contact liveContact
+	                              WHERE liveContact.id = wl.contact_id OFFSET 0) liveContact
+	        WHERE liveContact.archived_at IS NULL))`
 
 // withinWaitingHorizonSQL is whether message a is young enough for the queue.
 // Age retires every wait unless a human kept the request; old mail stays on the
@@ -222,7 +224,9 @@ var waitingSelectSQL = `
 	       -- of ours wrote on its thread first.
 	       %[23]s
 	  FROM activity a
-	  LEFT JOIN activity_link wl ON wl.activity_id = a.id AND (%[3]s)
+	  -- Fenced as readableLinksJoinSQL fences its links. Not that helper: slot 3's clause also serves filedUnderALiveContactSQL.
+	  LEFT JOIN LATERAL (SELECT wl.id, wl.entity_type, wl.contact_id, wl.company_id, wl.deal_id, wl.lead_id
+	                       FROM activity_link wl WHERE wl.activity_id = a.id AND (%[3]s) OFFSET 0) wl ON true
 	  -- Who wrote. The sender participant is where capture records the address,
 	  -- and it is the only evidence at this level that tells a contact apart
 	  -- from a notification service.
@@ -301,16 +305,13 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- that join is filtered by what the reader may SEE. Qualifying through it
 	   -- would make eligibility depend on the reader, so the same message would
 	   -- be work for one colleague and personal mail for another.
-	   AND (%[12]s OR EXISTS (
-	         SELECT 1 FROM activity_link sales
-	          WHERE sales.activity_id = a.id
-	            AND ((sales.contact_id IS NOT NULL AND EXISTS (
-	                    SELECT 1 FROM contact sc WHERE sc.id = sales.contact_id AND ` + relationshipmark.NotMarkedSQL("sc") + `))
+	   AND (%[12]s OR ` + salesLinkSQL("a", `((sales.contact_id IS NOT NULL AND EXISTS (
+	                    SELECT 1 FROM contact sc WHERE sc.id = sales.contact_id AND `+relationshipmark.NotMarkedSQL("sc")+`))
 	              OR sales.company_id IS NOT NULL
 	              OR EXISTS (SELECT 1 FROM deal d
-	                          WHERE d.id = sales.deal_id AND ( %[6]s OR (d.archived_at IS NULL AND (` + requestCandidateSQL + `))))
+	                          WHERE d.id = sales.deal_id AND ( %[6]s OR (d.archived_at IS NULL AND (`+requestCandidateSQL+`))))
 	              OR EXISTS (SELECT 1 FROM lead ld
-	                          WHERE ld.id = sales.lead_id AND ( %[7]s OR (ld.archived_at IS NULL AND (` + requestCandidateSQL + `)))))))
+	                          WHERE ld.id = sales.lead_id AND ( %[7]s OR (ld.archived_at IS NULL AND (`+requestCandidateSQL+`)))))`) + `)
 	   -- A COLLEAGUE is not a customer waiting.
 	   --
 	   -- Our own domains are read through the seam that owns them and passed in
@@ -328,6 +329,10 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- way the seam's own set does — mail from a departmental host is still
 	   -- from a colleague.
 	   AND (%[13]s OR NOT ` + ownDomainSenderAtSQL("a", "%[14]s") + `)
+	   -- Mail a reply already settled stops here, ahead of the dearer rules
+	   -- below, unless it still holds a request; that test reads activity and
+	   -- audit_log. owedSQL asks the same again.
+	   AND ` + settledOrIntendedSQL("$%[1]d") + `
 	   -- Owed a reply at all, before the cap like every rule above. The
 	   -- obvious machine senders go here: two hundred notification threads
 	   -- must not fill the scan and push a real customer past it. The

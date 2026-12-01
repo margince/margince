@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -114,20 +115,12 @@ export const Mixed: Story = { render: story([gemini, anthropic]) };
 
 export const InUse: Story = {
   render: story([gemini, anthropic, jevCompatible, vertex], MANAGER, ROUTING),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table");
-    await canvas.findByText("Everyday cloud");
-  },
 };
 
 export const InUsePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: story([gemini, anthropic, jevCompatible, vertex], MANAGER, ROUTING),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("table");
-  },
 };
 
 export const InUseDark: Story = {
@@ -177,6 +170,7 @@ export const Withheld: Story = {
 export const ServiceAccount: Story = {
   render: story([gemini, vertex, anthropic]),
   play: async ({ canvasElement }) => {
+    // state: the key-file field opens only on Replace, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       within(
@@ -188,6 +182,7 @@ export const ServiceAccount: Story = {
     await userEvent.click(
       await body.findByRole("button", { name: /^replace$/i }),
     );
+    await body.findAllByLabelText(englishCopy["serviceAccountKey.label"]);
   },
 };
 
@@ -195,6 +190,7 @@ export const ServiceAccountDark: Story = {
   globals: { theme: "dark" },
   render: story([gemini, vertex, anthropic]),
   play: async ({ canvasElement }) => {
+    // state: the key-file field opens only on Replace, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       within(
@@ -206,6 +202,7 @@ export const ServiceAccountDark: Story = {
     await userEvent.click(
       await body.findByRole("button", { name: /^replace$/i }),
     );
+    await body.findAllByLabelText(englishCopy["serviceAccountKey.label"]);
   },
 };
 
@@ -223,6 +220,7 @@ export const MixedDark: Story = {
 export const Tested: Story = {
   render: story([gemini, anthropic]),
   play: async ({ canvasElement }) => {
+    // state: the outcome answers only a press of Test, so no arg reaches it
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       within(await body.findByTestId("ai-provider-row-gemini")).getByRole(
@@ -233,6 +231,7 @@ export const Tested: Story = {
       ),
     );
     await userEvent.click(await body.findByRole("button", { name: /^test$/i }));
+    await body.findByText(/42 models available/);
   },
 };
 
@@ -266,11 +265,6 @@ export const AnsweringFromTestProvider: Story = {
       <StoryProviders>
         <AiProviderKeysCard />
       </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText(
-      "answering from the built-in test provider",
     );
   },
 };

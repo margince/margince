@@ -50,7 +50,7 @@ func setupDispactPush(t *testing.T) *connectorEnv {
 		compose.WithChatEvents(replayguard.New(rdb), lastseen.New(rdb)), compose.WithChatLinks(inserter, true, nil))
 	ctx := context.Background()
 	var ws, admin ids.UUID
-	if err := e.Owner.QueryRow(ctx, `SELECT w.id, u.id FROM workspace w, app_user u WHERE u.email = $1`, dispactAdmin).Scan(&ws, &admin); err != nil {
+	if err := e.Owner.QueryRow(ctx, `SELECT (s.value->>'id')::uuid, u.id FROM installation_state s, app_user u WHERE s.key = 'installation_company' AND u.email = $1`, dispactAdmin).Scan(&ws, &admin); err != nil {
 		t.Fatal(err)
 	}
 	ref, err := vault.Put(ctx, ids.From[ids.WorkspaceKind](ws), []byte(pushSecret))

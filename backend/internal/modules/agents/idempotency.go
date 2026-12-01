@@ -18,7 +18,7 @@ package agents
 // window, a digest mismatch refusal and a retention sweep — so this module
 // declares the seam and compose adapts its OWN claim transaction to it. One
 // claim, one window, one sweep, two doors. The claim runs inside the caller's
-// workspace transaction (`database.WithWorkspaceTx`), which keeps it tenant-safe.
+// workspace transaction (`database.WithTx`), which keeps it tenant-safe.
 //
 // AT MOST ONCE IS THE WHOLE PROMISE, so every branch that cannot keep it
 // REFUSES rather than proceeding: no claim store, a claim that errored, a
@@ -46,6 +46,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -162,9 +163,7 @@ func (r *Registry) claimFor(ctx context.Context, spec mcp.ToolSpec, res reserved
 		// promise the retry then discovers was never kept.
 		slog.ErrorContext(ctx, "the idempotency claim failed; refusing the call rather than running it unprotected",
 			"tool", spec.Name, "err", err)
-		return false, "", nil, 0, fmt.Errorf(
-			"%s could not be made safe to retry just now, so it was not run; retry the identical call: %w",
-			spec.Name, apperrors.ErrConflict)
+		return false, "", nil, 0, httperr.IdempotencyUnavailable(spec.Name)
 	}
 	switch claim.State {
 	case ClaimFresh:
@@ -228,13 +227,13 @@ func firstUse(claim Claim) string {
 func (r *Registry) refuseUnkeyableCall(spec mcp.ToolSpec) error {
 	if spec.ReadOnly() {
 		return &BadArgsError{Cause: fmt.Errorf(
-			"%s only reads, so it takes no `%s` — a read changes nothing there is anything to repeat",
+			"%s only reads, so it takes no `%s`: a read changes nothing, so there is nothing to repeat",
 			spec.Name, idempotencyKeyArg)}
 	}
 	if r.unitOwnedTool(spec.Name) {
 		return &BadArgsError{Cause: fmt.Errorf(
 			"%s is served by an extension, whose records this surface cannot re-check when handing a "+
-				"recorded result back, so it does not offer `%s` and will not pretend to honour one; "+
+				"recorded result back, so it does not offer `%s` and will not pretend to honor one; "+
 				"omit it and check whether the first attempt took effect before repeating the call",
 			spec.Name, idempotencyKeyArg)}
 	}

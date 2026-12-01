@@ -285,11 +285,10 @@ func TestACredentialReleasesOnlyTheUndoableProposalItMade(t *testing.T) {
 		Type: principal.PrincipalAgent, ID: "agent:test", UserID: lender, OnBehalfOf: lender,
 		PassportID: mine, Scopes: principal.NewScopeSet(principal.ScopeWrite),
 	}
-	// A staging carries BOTH halves, because an agent one always does:
-	// attributableStager refuses a passport-less agent staging, and
-	// insertProposalInTx writes on_behalf_of from the same principal. A fixture
-	// omitting the human is a shape production cannot produce, and it is the
-	// shape under which a rule about that human passes without being asked.
+	// A credential's staging carries both halves. AgentIdentity.Principal always
+	// sets the passport. insertProposalInTx writes on_behalf_of from the same
+	// principal. A fixture omitting the human is a shape production cannot
+	// produce. Under it, a rule about that human passes without being asked.
 	stagedBy := func(passportID, human ids.UUID) row {
 		passport := ids.From[ids.PassportKind](passportID)
 		on := ids.From[ids.UserKind](human)
@@ -510,42 +509,6 @@ func TestKindHasDecisionGrantsMatchesTheMap(t *testing.T) {
 	}
 	if KindHasDecisionGrants("summon_demon") {
 		t.Error("an unknown kind must not report a mapping")
-	}
-}
-
-// A rate-refresh proposal targets the workspace itself and is decidable ONLY
-// in the workspace it names: a foreign or absent workspace context must not see
-// or decide it. This is the tenant-isolation floor for the fx_rate /
-// ai_model_rate branch of targetVisible, which touches no tx (the nil tx here
-// is never dereferenced) — the sheet's read grant is held throughout, so the
-// workspace comparison is what each case measures.
-func TestRateProposalDecidableOnlyForOwningWorkspace(t *testing.T) {
-	ws := ids.NewV7()
-	other := ids.NewV7()
-	for _, targetType := range []string{"fx_rate", "ai_model_rate"} {
-		tt := targetType
-		a := row{TargetType: &tt, TargetID: &ws}
-		reader := humanCtx(grants(map[string]principal.ObjectGrant{tt: {Read: true}}))
-		cases := []struct {
-			name string
-			ctx  context.Context
-			want bool
-		}{
-			{"owning workspace", principal.WithWorkspaceID(reader, ws), true},
-			{"foreign workspace", principal.WithWorkspaceID(reader, other), false},
-			{"no workspace context", reader, false},
-		}
-		for _, c := range cases {
-			t.Run(targetType+"/"+c.name, func(t *testing.T) {
-				got, err := targetVisible(c.ctx, nil, a.TargetType, a.TargetID)
-				if err != nil {
-					t.Fatalf("targetVisible: %v", err)
-				}
-				if got != c.want {
-					t.Errorf("decidable = %v, want %v", got, c.want)
-				}
-			})
-		}
 	}
 }
 

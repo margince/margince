@@ -6,60 +6,35 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { sessionOptions } from "../../lib/session";
 import { meFixture } from "../../testing/mefixture";
-import { MoveButton, type PerformableMove } from "./movebutton";
+import { DEAL, mountMove } from "./movebutton.testkit";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-const [DEAL, MEETING, CONTACT] = [
-  "01a05500-0000-7000-8000-0000000000b1",
+const [MEETING, CONTACT] = [
   "01a05500-0000-7000-8000-0000000000e1",
   "01a05500-0000-7000-8000-0000000000d1",
 ];
 
-function mount(move: PerformableMove, client = new QueryClient()) {
-  const writes: string[] = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL) => {
-      const request = input instanceof Request ? input : null;
-      const url = String(request ? request.url : input);
-      if (request && request.method !== "GET") writes.push(url);
-      if (url.endsWith("/v1/me")) {
-        return Response.json(meFixture({ allow: { activity: ["read"] } }));
-      }
-      return Response.json({ data: [] });
-    }),
-  );
-  render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <MoveButton dealId={DEAL} move={move} />
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
-  return writes;
-}
-
 it("draws a refused task move with the server's reason and writes no task", async () => {
   const reason =
     "Your role can only read. Ask an administrator for another role.";
-  const writes = mount({
+  const writes = mountMove({
     action: "create_task",
     arguments: { subject: "Send the revised quote" },
     blocked_reason: reason,
   });
   const button = await screen.findByRole("button", {
-    name: "Create follow-up",
+    name: englishCopy["deal360.createTask"],
   });
   expect(button).toBeDisabled();
   expect(button).toHaveAccessibleDescription(reason);
@@ -70,7 +45,7 @@ it("draws a refused task move with the server's reason and writes no task", asyn
 it("draws a refused follow-up with the server's reason", async () => {
   const reason =
     "Your role can only read. Ask an administrator for another role.";
-  mount({
+  mountMove({
     action: "draft_email",
     arguments: {
       activity_id: MEETING,
@@ -95,15 +70,15 @@ it("offers a task move the server did not refuse", async () => {
     sessionOptions.queryKey,
     meFixture({ allow: { activity: ["read"] } }),
   );
-  mount(
+  mountMove(
     {
       action: "create_task",
       arguments: { subject: "Send the revised quote" },
     },
-    client,
+    { client },
   );
   const button = await screen.findByRole("button", {
-    name: "Create follow-up",
+    name: englishCopy["deal360.createTask"],
   });
   expect(button).toBeEnabled();
   expect(button).not.toHaveAccessibleDescription();
@@ -111,7 +86,7 @@ it("offers a task move the server did not refuse", async () => {
 
 it("draws a refused bring-in-the-manager move with the server's reason and writes no request", async () => {
   const reason = "You do not have permission to change deals";
-  const writes = mount({
+  const writes = mountMove({
     action: "bring_in_manager",
     arguments: { deal_id: DEAL, reasons: ["stuck"] },
     blocked_reason: reason,

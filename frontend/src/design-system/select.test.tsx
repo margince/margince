@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { join } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
+import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
 import { Select } from "./select";
@@ -265,6 +268,38 @@ describe("the button appearance", () => {
     await user.keyboard(" ");
     await user.keyboard("{ArrowDown}");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});
+
+describe("the compact appearance", () => {
+  it("wears the field's box on the button height, and stays a combobox", async () => {
+    const user = userEvent.setup();
+    const { trigger, changes } = renderSelect({
+      appearance: "compact",
+      value: "qualify",
+    });
+    expect(trigger.classList.contains("select-control")).toBe(true);
+    expect(trigger.classList.contains("select-compact")).toBe(true);
+    expect(trigger.classList.contains("btn")).toBe(false);
+    await pickOption(user, trigger, "Won");
+    expect(changes).toEqual(["won"]);
+  });
+
+  // `.select-control` sets the field height with one class, so the compact
+  // rule wins only by coming after it in the same sheet.
+  it("takes --controlHeight in the sheet that holds the field height, after it", () => {
+    const rules = rulesOf([join(__dirname, "atoms.css")]);
+    const field = rules.findIndex(
+      (rule) => rule.selector === ".select-control",
+    );
+    const compact = rules.findIndex(
+      (rule) => rule.selector === ".select-compact",
+    );
+    expect(field).toBeGreaterThanOrEqual(0);
+    expect(compact).toBeGreaterThan(field);
+    expect(
+      declaredValues(rules[compact]?.body ?? "", "min-block-size"),
+    ).toEqual(["var(--controlHeight)"]);
   });
 });
 
@@ -924,11 +959,32 @@ describe("pickOption", () => {
   // pick from — which it says out loud, because a helper that returned quietly
   // here would leave a suite asserting an untouched form and passing.
   it("refuses an already-open control rather than closing it and going quiet", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const { trigger, changes } = renderSelect();
 
     await user.click(trigger);
     await expect(pickOption(user, trigger, "Won")).rejects.toThrow();
     expect(changes).toEqual([]);
+  });
+});
+
+describe("a face shorter than the label", () => {
+  it("shows the picked option's face words and keeps its label in the list", async () => {
+    const user = userEvent.setup();
+    render(
+      <Select
+        aria-label="Rows per page"
+        value="25"
+        onChange={() => undefined}
+        options={[
+          { value: "25", label: "25 per page", faceLabel: "25" },
+          { value: "50", label: "50 per page", faceLabel: "50" },
+        ]}
+      />,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Rows per page" });
+    expect(trigger.textContent).toBe("25");
+    await user.click(trigger);
+    expect(screen.getByRole("option", { name: "25 per page" })).toBeTruthy();
   });
 });

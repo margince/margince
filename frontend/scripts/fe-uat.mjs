@@ -1,6 +1,7 @@
 // Usage: node frontend/scripts/fe-uat.mjs [--allow-missing | --all-stories]
 //   --allow-missing  do not fail when a changed component has no story yet
 //   --all-stories    render every story the build registers, whatever the diff
+//   --shard i/n      with --all-stories, render only the i-th of n even slices
 //   FE_UAT_WORKERS   pages capturing at once (default: half the cores, max 4)
 import { spawnSync } from "node:child_process";
 import {
@@ -25,7 +26,10 @@ import {
 } from "./lib/storybook-harness.mjs";
 import { startupModules } from "./lib/uat-entry.mjs";
 import {
+  captureThrew,
   EXPECTED_ERROR_TAG,
+  messageOf,
+  openPage,
   PAINTED,
   paintCensus,
   renderPhase,
@@ -42,6 +46,7 @@ import {
   uatVerdict,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
+import { censusOf, shardFor, storiesOfShard } from "./lib/uat-shards.mjs";
 import {
   drainInOrder,
   renewingBroken,
@@ -63,11 +68,14 @@ const allowMissing = process.argv.includes("--allow-missing");
 let scope = scopeFor(process.argv);
 
 let requested;
+let shard;
+let indexCensus = null;
 try {
   requested = requestedWorkers(
     process.env.FE_UAT_WORKERS,
     availableParallelism(),
   );
+  shard = shardFor(process.argv);
 } catch (error) {
   console.error(`fe-uat: ${error.message}`);
   process.exit(2);
@@ -131,7 +139,7 @@ if (scope === "diff") {
     base = git(`merge-base ${baseRef} HEAD`);
   } catch {
     console.error(
-      `fe-uat: cannot compute merge-base with ${baseRef} (shallow/detached?) — fall back to full-stack UAT`,
+      `fe-uat: cannot compute merge-base with ${baseRef} (shallow/detached?) — fall back to the full stack`,
     );
     process.exit(2);
   }
@@ -334,22 +342,6 @@ async function captureStory(page, port, story) {
   };
 }
 
-async function openPage(browser, lane) {
-  lane.page = await browser.newPage({
-    viewport: viewportFor([]),
-    deviceScaleFactor: 2,
-  });
-  lane.crashed = false;
-  lane.page.once("crash", () => {
-    lane.crashed = true;
-  });
-  return lane;
-}
-
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-
 async function captureOnLane(lane, port, story) {
   try {
     return await captureStory(lane.page, port, story);
@@ -357,12 +349,6 @@ async function captureOnLane(lane, port, story) {
     if (!lane.crashed) throw error;
     throw new Error(`the page crashed: ${messageOf(error)}`, { cause: error });
   }
-}
-
-function captureThrew(story, error) {
-  const message = `capture threw: ${messageOf(error)}`;
-  console.log(`✗ ${story.id} — ${message}`);
-  return { id: story.id, pass: false, png: null, errors: [message] };
 }
 
 function writeManifest(fields) {
@@ -373,6 +359,8 @@ function writeManifest(fields) {
     base,
     head,
     requestedTheme: theme,
+    shard,
+    census: indexCensus,
     fanOut: fanOutMap,
     ...fields,
   };
@@ -406,19 +394,21 @@ if (scope === "all" || storyFiles.size > 0) {
   // show the previous source and green-light a broken change.
   buildStaticStorybook(repoRoot, staticDir, { force: true });
 
-  const inScope = storiesInScope(
+  const registered = storiesInScope(
     readStoryIndex(staticDir),
     scope,
     wantImportPaths,
   );
+  if (scope === "all") indexCensus = censusOf(registered);
+  const inScope = storiesOfShard(registered, shard);
   // A changed/added story file the fresh build did not register (bad glob, no
   // exported stories, malformed meta) must FAIL — never silently drop it.
-  unresolved = unresolvedStoryFiles(wantImportPaths, inScope);
+  unresolved = unresolvedStoryFiles(wantImportPaths, registered);
 
   workers = workersFor(requested, inScope.length);
   const scopeLine =
     scope === "all"
-      ? `fe-uat scope: every story the build registers, ${inScope.length} stories, ${workers} worker(s).`
+      ? `fe-uat scope: every story the build registers, ${shard ? `shard ${shard.index}/${shard.count}: ` : ""}${inScope.length} of ${registered.length} stories, ${workers} worker(s).`
       : `fe-uat scope: ${fanOut.size} changed module(s) → ${storyFiles.size} story file(s), ${inScope.length} stories, ${workers} worker(s). Fan-out: every story file that directly imports a changed module, or sits beside it, is rendered.`;
   console.log(scopeLine);
   for (const [module, stories] of fanOutByReach) {
@@ -443,7 +433,7 @@ if (scope === "all" || storyFiles.size > 0) {
         lanes,
         renewingBroken((story, lane) => captureOnLane(lane, port, story), {
           isBroken: (lane) => lane.crashed || lane.page.isClosed(),
-          // The crashed page is left to browser.close(): its renderer is gone.
+          // openPage closes the crashed page's context before it opens the next.
           renew: (lane) => openPage(browser, lane),
         }),
         captureThrew,
@@ -470,7 +460,7 @@ const took = `${results.length} story(ies) in ${captureSeconds.toFixed(1)}s on $
 if (!pass) {
   if (emptyCensus)
     console.error(
-      "fe-uat FAIL — the build registered no story to render (storybook-static/index.json)",
+      "fe-uat FAIL — nothing to render: the build registered no story (storybook-static/index.json), or this shard holds none",
     );
   const failed = results.filter((r) => !r.pass).map((r) => r.id);
   if (failed.length)

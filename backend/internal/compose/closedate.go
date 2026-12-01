@@ -46,7 +46,7 @@ type closeDatePolicy struct {
 // forecast reader applies whatever the reader's grants.
 func (p closeDatePolicy) LikelyThreshold(ctx context.Context) (int, error) {
 	var threshold int
-	err := database.WithWorkspaceTx(ctx, p.owner.db.Pool(), func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, p.owner.db.Pool(), func(tx pgx.Tx) error {
 		var err error
 		threshold, err = identity.ForecastLikelyThresholdTx(ctx, tx)
 		return err
@@ -76,7 +76,7 @@ func (p closeDatePolicy) CorrectsWithoutAsking(ctx context.Context, tx pgx.Tx, o
 // deal writers do. An owner who no longer holds a seat answers
 // apperrors.ErrNotFound, and the sweep leaves their deal alone.
 func (p closeDatePolicy) ActForOwner(owner ids.UUID) deals.OwnerAuthorityTx {
-	return ownersAgentTx(p.owner.users, owner, marginceActorID)
+	return agentForTx(p.owner.users, owner, marginceActorID)
 }
 
 // quietReviewReader adapts the deals module's QuietReviewReader seam: read one

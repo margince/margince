@@ -148,6 +148,7 @@ export const Surfaces: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, each pane paints the rung its depth names
     const paint = (element: Element | null) =>
       element === null ? "" : getComputedStyle(element).backgroundColor;
     const edge = (element: Element | null) =>

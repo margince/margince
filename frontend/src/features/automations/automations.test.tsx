@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { AutomationsAdmin } from "./automations";
@@ -46,14 +46,14 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-const render = (ui: ReactNode) => {
+const render = (ui: ReactNode, locale: Locale = "en") => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{children}</LocaleProvider>
+        <LocaleProvider initial={locale}>{children}</LocaleProvider>
       </QueryClientProvider>
     ),
   });
@@ -124,10 +124,11 @@ async function openRowMenu(name = "Nudge stalled fleet deals") {
 // together, so it lives in a dialog behind the library's verb. A test whose
 // subject is one of those fields opens the dialog first and scopes its queries
 // to it — the card behind it still carries the library the verb came from.
-async function openCreateDialog(index = 0): Promise<HTMLElement> {
-  await userEvent.click(
-    screen.getAllByRole("button", { name: /^Use template/ })[index],
-  );
+async function openCreateDialog(
+  index = 0,
+  verb = /^Use template/,
+): Promise<HTMLElement> {
+  await userEvent.click(screen.getAllByRole("button", { name: verb })[index]);
   return screen.getByRole("dialog");
 }
 
@@ -227,20 +228,19 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     ).toBeNull();
   });
 
+  // In German, the catalog the app ships, from here to the enable below.
   it("anti-DSL guard: form fields derive only from params_schema + name — no rule body, no trigger input", async () => {
     vi.stubGlobal("fetch", automationsBackend([], []));
-    render(<AutomationsAdmin view="library" />);
+    render(<AutomationsAdmin view="library" />, "de");
     await waitFor(() =>
       expect(screen.getByText("Stalled-deal nudge")).toBeTruthy(),
     );
-    const dialog = await openCreateDialog();
+    const dialog = await openCreateDialog(0, /^Vorlage verwenden/);
     // exactly the name field + the one schema-derived integer parameter
     expect(within(dialog).getAllByRole("textbox")).toHaveLength(1);
     expect(within(dialog).getAllByRole("spinbutton")).toHaveLength(1);
     expect(
-      within(dialog).getByRole("spinbutton", {
-        name: en["auto.param.dueInDays"],
-      }),
+      within(dialog).getByRole("spinbutton", { name: "Fällig nach (Tagen)" }),
     ).toBeTruthy();
     // No free-form rule body, no user-defined trigger, anywhere on the page —
     // the DOCUMENT, not the render container: the dialog is portalled to the
@@ -250,7 +250,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     expect(screen.queryByRole("textbox", { name: /trigger/i })).toBeNull();
     // the schema bounds reach the input verbatim
     const param = screen.getByRole("spinbutton", {
-      name: en["auto.param.dueInDays"],
+      name: "Fällig nach (Tagen)",
     });
     expect(param.getAttribute("min")).toBe("1");
     expect(param.getAttribute("max")).toBe("30");
@@ -274,12 +274,15 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     const automations: Automation[] = [];
     const calls: Recorded[] = [];
     vi.stubGlobal("fetch", automationsBackend(automations, calls));
-    const { rerender } = render(<AutomationsAdmin view="library" />);
+    const { rerender } = render(<AutomationsAdmin view="library" />, "de");
     await waitFor(() =>
       expect(screen.getByText("Stalled-deal nudge")).toBeTruthy(),
     );
-    await openCreateDialog();
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    const dialog = await openCreateDialog(0, /^Vorlage verwenden/);
+    expect(
+      within(dialog).getByRole("spinbutton", { name: "Fällig nach (Tagen)" }),
+    ).toHaveValue(3);
+    await userEvent.click(screen.getByRole("button", { name: "Erstellen" }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].body).toMatchObject({
       key: "stalled_deal_nudge",
@@ -289,14 +292,16 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     // The new row lands on the other tab, so the library says where.
     expect(
       await screen.findByText(
-        "Created paused. Turn it on under Your automations.",
+        "Pausiert erstellt. Schalte sie unter „Deine Automatisierungen“ ein.",
       ),
     ).toBeTruthy();
     rerender(<AutomationsAdmin view="mine" />);
     // the honest post-create state: paused until the user enables it
     await waitFor(() =>
       expect(
-        screen.getByText("Created paused. Nothing runs until it is enabled."),
+        screen.getByText(
+          "Pausiert erstellt. Nichts läuft, bis die Automatisierung aktiviert ist.",
+        ),
       ).toBeTruthy(),
     );
     const row = await screen.findByTestId("automation-au-1");
@@ -304,11 +309,11 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     // in a second vocabulary: a created automation arrives off.
     expect(
       within(row)
-        .getByRole("switch", { name: /is enabled$/ })
+        .getByRole("switch", { name: /ist aktiv$/ })
         .getAttribute("aria-checked"),
     ).toBe("false");
     await userEvent.click(
-      screen.getByRole("switch", { name: "Stalled-deal nudge is enabled" }),
+      screen.getByRole("switch", { name: "Stalled-deal nudge ist aktiv" }),
     );
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(calls[1].body).toMatchObject({ status: "enabled" });
@@ -338,13 +343,17 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     );
     const confirmationRequired = screen.getByTestId("automation-au-1");
     const autoExecute = screen.getByTestId("automation-au-2");
-    const badge = within(confirmationRequired).getByText("Needs approval");
+    const badge = within(confirmationRequired).getByText(
+      en["auto.tier.approval"],
+    );
     expect(
       within(confirmationRequired)
         .getByText("Confirmation-required one")
         .parentElement?.contains(badge),
     ).toBe(true);
-    expect(within(autoExecute).queryByText("Needs approval")).toBeNull();
+    expect(
+      within(autoExecute).queryByText(en["auto.tier.approval"]),
+    ).toBeNull();
     expect(screen.queryByRole("columnheader", { name: "Mode" })).toBeNull();
   });
 
@@ -390,11 +399,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     await waitFor(() =>
       expect(screen.getByText("Nudge stalled fleet deals")).toBeTruthy(),
     );
-    expect(
-      screen.getByText(
-        "Read-only: you do not have permission to change automations.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(en["auto.readOnly"])).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Use template/ })).toBeNull();
     // No switch to flip, and the badge in its place so the state is still a
     // read this row answers.
@@ -468,8 +473,11 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     // The dialog names the automation and says what pausing would do instead;
     // nothing has been written yet.
     expect(
-      screen.getByRole("heading", { name: "Delete this automation?" }),
+      screen.getByRole("heading", { name: en["auto.deleteTitle"] }),
     ).toBeTruthy();
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Nudge stalled fleet deals",
+    );
     expect(calls.filter((call) => call.method === "DELETE")).toHaveLength(0);
   });
 
@@ -501,17 +509,17 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     await screen.findByText("Nudge stalled fleet deals");
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["Configured automations"]);
+    ).toEqual([en["auto.instances"]]);
     expect(
-      screen.getByRole("region", { name: "Configured automations" }),
+      screen.getByRole("region", { name: en["auto.instances"] }),
     ).toBeTruthy();
     rerender(<AutomationsAdmin view="library" />);
     await screen.findByText("Stalled-deal nudge");
     expect(
       screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
-    ).toEqual(["Starter library"]);
+    ).toEqual([en["auto.catalog"]]);
     expect(
-      screen.getByRole("region", { name: "Starter library" }),
+      screen.getByRole("region", { name: en["auto.catalog"] }),
     ).toBeTruthy();
   });
 
@@ -530,7 +538,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     expect(stalled).not.toHaveTextContent(/The dialog says|send_email|->/);
     expect(
       within(screen.getByTestId("template-task_on_stage_entry")).getByText(
-        "Deal stage changed",
+        en["auto.trigger.stageChanged"],
       ),
     ).toBeTruthy();
   });
@@ -577,7 +585,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     );
     await userEvent.keyboard("{Escape}");
     expect(
-      screen.getByRole("dialog", { name: "Discard unsaved changes?" }),
+      screen.getByRole("dialog", { name: en["unsaved.title"] }),
     ).toBeTruthy();
   });
 
@@ -633,11 +641,7 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
     await waitFor(() =>
       expect(screen.getByText("Nudge stalled fleet deals")).toBeTruthy(),
     );
-    expect(
-      screen.queryByText(
-        "Read-only: you do not have permission to change automations.",
-      ),
-    ).toBeNull();
+    expect(screen.queryByText(en["auto.readOnly"])).toBeNull();
     expect(screen.getByRole("switch", { name: /is enabled$/ })).toBeTruthy();
     await openRowMenu();
     expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
@@ -737,12 +741,10 @@ describe("ConfiguredAutomations — Runs/Preview toggles", () => {
         canDelete
       />,
     );
-    expect(screen.queryByText("This automation has not fired yet.")).toBeNull();
+    expect(screen.queryByText(en["auto.runs.empty"])).toBeNull();
     await openRowMenu();
     await userEvent.click(screen.getByRole("button", { name: "Runs" }));
-    expect(
-      await screen.findByText("This automation has not fired yet."),
-    ).toBeTruthy();
+    expect(await screen.findByText(en["auto.runs.empty"])).toBeTruthy();
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByText(/estimate/i)).toBeNull();
   });

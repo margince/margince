@@ -140,7 +140,7 @@ func (a autoApplier) applyAs(ownerCtx context.Context, decision autoApplyDecisio
 // ownerNow is how a decided apply acts for its owner in each of its
 // transactions.
 func (a autoApplier) ownerNow(decision autoApplyDecision) ownerPolicy {
-	return ownerPolicy{bind: ownersAgentTx(a.users, decision.owner, autoApplyActorID), decision: decision}
+	return ownerPolicy{bind: agentForTx(a.users, decision.owner, autoApplyActorID), decision: decision}
 }
 
 // ownerPolicy binds the owner's agent as of a transaction. It holds the record,
@@ -188,7 +188,7 @@ func (a autoApplier) proposalToApply(ctx context.Context, approvalID ids.Approva
 	var out proposalTarget
 	var entityType *string
 	var entityID *ids.UUID
-	err := database.WithWorkspaceTx(ctx, a.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT kind, target_entity_type, target_entity_id
 			  FROM approval
@@ -216,7 +216,7 @@ func (a autoApplier) proposalToApply(ctx context.Context, approvalID ids.Approva
 // authority nobody currently holds.
 func (a autoApplier) ownerOf(ctx context.Context, entityType string, entityID ids.UUID) (ids.UUID, error) {
 	var owner ids.UUID
-	err := database.WithWorkspaceTx(ctx, a.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
 		var err error
 		owner, err = ownerOfTx(ctx, tx, entityType, entityID, false)
 		return err
@@ -276,7 +276,7 @@ func ownerOfTx(ctx context.Context, tx pgx.Tx, entityType string, entityID ids.U
 // where an OnBehalfOf and a scope ceiling would mean nothing. This one must
 // carry both, because what it binds goes on to release a decision.
 func (a autoApplier) asOwnersAgent(ctx context.Context, owner ids.UUID) (context.Context, error) {
-	return ownersAgent(ctx, a.users, owner, autoApplyActorID)
+	return agentFor(ctx, a.users, owner, autoApplyActorID)
 }
 
 // duePending lists pending proposals of the eligible kinds, oldest first.
@@ -291,7 +291,7 @@ func (a autoApplier) asOwnersAgent(ctx context.Context, owner ids.UUID) (context
 // decision whose work nobody performs.
 func (a autoApplier) duePending(ctx context.Context, limit int) ([]ids.ApprovalID, error) {
 	var due []ids.ApprovalID
-	err := database.WithWorkspaceTx(ctx, a.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
 		// The kinds come from the module that owns them, so the scan looks for
 		// the set the applier accepts. A stable order sends the same set twice.
 		rows, err := tx.Query(ctx, `

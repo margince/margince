@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider string, id ids.UUID,
+	build func([]byte) (string, string, error), read func(pgx.Tx) error,
+) error {
+	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
+		return err
+	}
+	if s.vault == nil {
+		return ErrChannelWiringIncomplete
+	}
+	company, err := s.db.Workspace(ctx)
+	if err != nil {
+		return err
+	}
+	ws := company.UUID
+	var prior connectionRefs
+	var token, events string
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT credential_ref, events_credential_ref FROM channel_connection
+ WHERE provider=@provider AND id=@id AND account_id IS NOT NULL AND archived_at IS NULL FOR SHARE`,
+			pgx.NamedArgs{sqlArgProvider: provider, "id": id}).Scan(&prior.token, &prior.events); err != nil {
+			return err
+		}
+		original, err := s.vault.GetOn(ctx, tx, ids.From[ids.WorkspaceKind](ws), prior.events)
+		if err != nil {
+			return err
+		}
+		token, events, err = build(original)
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperrors.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(token) == "" || strings.TrimSpace(events) == "" {
+		return apperrors.ErrInvalidArgument
+	}
+	next, err := s.sealConnectionSecrets(ctx, ws, token, events)
+	if err != nil {
+		return err
+	}
+	err = s.commitChatCredentials(ctx, provider, id, prior, next, read)
+	if err != nil {
+		if errors.Is(err, apperrors.ErrVersionSkew) {
+			s.destroyDetached(ctx, ws, provider+"-rotation-refused", next.token, next.events)
+		}
+		return err
+	}
+	s.destroyDetached(ctx, ws, provider+"-credentials-replaced", prior.token, prior.events)
+	return nil
+}
+
+func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider string, id ids.UUID, prior, next connectionRefs, read func(pgx.Tx) error) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		var status string
+		var actual connectionRefs
+		if err := tx.QueryRow(ctx, `SELECT status, credential_ref, events_credential_ref FROM channel_connection
+ WHERE provider=@provider AND id=@id AND archived_at IS NULL FOR UPDATE`, pgx.NamedArgs{sqlArgProvider: provider, "id": id}).Scan(&status, &actual.token, &actual.events); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return apperrors.ErrVersionSkew
+			}
+			return err
+		}
+		if actual != prior {
+			return apperrors.ErrVersionSkew
+		}
+		if _, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref=@token, events_credential_ref=@events, status='connected' WHERE id=@id`,
+			pgx.NamedArgs{"id": id, "token": string(next.token), sqlArgEvents: string(next.events)}); err != nil {
+			return err
+		}
+		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
+			map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}); err != nil {
+			return err
+		}
+		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
+			return err
+		}
+		return read(tx)
+	})
+}

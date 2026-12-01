@@ -2,8 +2,10 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { restoreClipboardStubs } from "./src/design-system/clipboard-testing";
 import { disarmHoverIntent } from "./src/design-system/hoverintent-testing";
 import { loadLocale } from "./src/i18n/catalogs";
+import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
+import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
   quietEmptyListAnswers,
@@ -15,6 +17,13 @@ import { ASYNC_UTIL_TIMEOUT_MS } from "./vitest.budget";
 await Promise.all([loadLocale("en"), loadLocale("de"), loadLocale("vi")]);
 
 quietEmptyListAnswers();
+
+// A case's LocaleProvider sets the language a translator without its own locale
+// reads, and a pick also stores it. Each case starts with neither.
+beforeEach(() => {
+  forgetEffectiveLocale();
+  removeStored(STORAGE_KEYS.locale);
+});
 
 // A test renders one surface at a time; none waits on Home's first paint.
 settleFirstScreen();
@@ -115,10 +124,9 @@ vi.mock(import("./src/design-system/hoverintent"), async (importOriginal) => {
 });
 afterEach(disarmHoverIntent);
 
-// The two DOM stubs below are guarded on there BEING a DOM: this setup file runs
-// for every suite, and most of them are node-environment (jsdom is opted into
-// per file with `@vitest-environment jsdom`). Unguarded, they threw
-// "window is not defined" at setup time and took 20 unrelated suites with them.
+// The DOM stubs below need a DOM. This setup file runs for every suite, and
+// most suites are node-environment; a file opts into a DOM with
+// `@vitest-environment`. Unguarded, a stub throws "window is not defined" there.
 if (typeof window !== "undefined") {
   // UNMOUNT what a case rendered. Testing Library arms this for itself only
   // when the runner has put `afterEach` on the global, and `globals` is off in
@@ -138,42 +146,6 @@ if (typeof window !== "undefined") {
   const { cleanup, configure } = await import("@testing-library/react");
   afterEach(cleanup);
   configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
-
-  // jsdom ships no matchMedia, and every motion-aware component asks it for
-  // prefers-reduced-motion on first render. Default to "no preference" so the
-  // animated path is what the tests exercise; a test that wants the reduced path
-  // overrides this per case.
-  //
-  // happy-dom HAS one, so this installs for the jsdom file alone. Its answers
-  // are the same either way — "no preference", and not narrow — which is what
-  // makes the two environments agree about which arrangement a screen is in.
-  // The viewport that decides the second of those is stated in vite.config.ts
-  // rather than inherited from whichever environment is installed.
-  if (!window.matchMedia) {
-    window.matchMedia = ((query: string) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      addListener: () => {},
-      removeListener: () => {},
-      dispatchEvent: () => false,
-    })) as typeof window.matchMedia;
-  }
-
-  // jsdom ships no ResizeObserver, and the list table watches its own body so
-  // the frozen column's edge shadow follows a resized column. A stub that never
-  // fires is the honest stand-in: the component measures once on mount either
-  // way, which is what the tests assert on. happy-dom has one, so this too
-  // installs for the jsdom file alone.
-  if (!window.ResizeObserver) {
-    window.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as unknown as typeof window.ResizeObserver;
-  }
 
   // Neither test DOM has the popover methods. A floating layer calls
   // showPopover() to reach the top layer, which a test DOM never paints, so
@@ -361,20 +333,20 @@ if (skewRequest !== "") {
     // zero arguments; the no-argument form is the one this lane moves.
     constructor(...args: [] | ConstructorParameters<typeof Date>) {
       if (args.length === 0) {
-        super(RealDate.now() + skewMs);
+        super(vi.getRealSystemTime() + skewMs);
         return;
       }
       super(...args);
     }
     static now(): number {
-      return RealDate.now() + skewMs;
+      return vi.getRealSystemTime() + skewMs;
     }
   }
   globalThis.Date = SkewedDate as DateConstructor;
   // The instrument proves itself before any test runs. Everything this lane
   // reports rests on the clock actually having moved, and that is one
   // assignment away from being true of nothing.
-  const shifted = Date.now() - RealDate.now();
+  const shifted = Date.now() - vi.getRealSystemTime();
   if (Math.abs(shifted - skewMs) > 1000) {
     throw new Error(
       `the clock-drift skew did not take: Date.now() is ${shifted}ms ahead, want ${skewMs}ms`,

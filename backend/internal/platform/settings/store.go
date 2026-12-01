@@ -58,6 +58,12 @@ type Store struct {
 	reg  *Registry
 }
 
+// WorkspaceOf names the installation's one live company, which every row s
+// holds belongs to. It fails while no company is live.
+func WorkspaceOf(ctx context.Context, s *Store) (ids.WorkspaceID, error) {
+	return database.ProvenWorkspace(ctx, s.pool)
+}
+
 // New builds the store over the pool and the assembled registry.
 func New(pool *pgxpool.Pool, reg *Registry) *Store { return &Store{pool: pool, reg: reg} }
 
@@ -80,22 +86,15 @@ func (s *Store) RawStored(ctx context.Context, key string) (json.RawMessage, boo
 	if err := RequireRead(ctx, def); err != nil {
 		return nil, false, err
 	}
-	// `setting` is non-tenant and carries no RLS, so the workspace GUC buys
-	// this read nothing directly. It still rides WithWorkspaceTx because the
-	// WRITE path must (its audit row is stamped with the workspace), and one
-	// transaction helper across both keeps the store honest about needing a
-	// resolved principal — a settings read with no workspace bound is a caller
-	// that has not authenticated, which the gate above should be judging.
-
-	// A hit opens no transaction, so the workspace check of WithWorkspaceTx is
-	// made here. A hit and a miss then refuse alike.
-	if _, ok := principal.WorkspaceID(ctx); !ok {
-		return nil, false, fmt.Errorf("settings: reading %s: %w", key, database.ErrNoWorkspace)
+	// A hit opens no transaction, so a live company is checked here. A hit and a
+	// miss then refuse alike.
+	if _, err := database.ProvenWorkspace(ctx, s.pool); err != nil {
+		return nil, false, fmt.Errorf("settings: reading %s: %w", key, err)
 	}
 	read := func() (json.RawMessage, bool, error) {
 		var raw json.RawMessage
 		var found bool
-		err := database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
+		err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			var err error
 			raw, found, err = storedValue(ctx, tx, key, "")
 			return err
@@ -133,7 +132,7 @@ func (s *Store) RawStored(ctx context.Context, key string) (json.RawMessage, boo
 // An unchanged value is a no-op — no write, no audit row — because an
 // idempotent PATCH should not litter the ledger.
 func (s *Store) SetRaw(ctx context.Context, key string, next json.RawMessage) error {
-	return database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
+	return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		return s.SetRawTx(ctx, tx, key, next)
 	})
 }
@@ -234,7 +233,11 @@ func (s *Store) SetRawTxReceipt(ctx context.Context, tx pgx.Tx, key string, next
 		// Through the entry's own image, so a setting holding the address of a
 		// secret is redacted here rather than at each writer — there is only one
 		// writer today, and the next one would not know to.
-		auditID, err := storekit.Audit(ctx, tx, def.AuditVerb(), def.Object(), storekit.MustWorkspace(ctx),
+		installation, err := storekit.Workspace(ctx, tx)
+		if err != nil {
+			return WriteReceipt{}, fmt.Errorf("settings: auditing %s: %w", key, err)
+		}
+		auditID, err := storekit.Audit(ctx, tx, def.AuditVerb(), def.Object(), installation,
 			map[string]any{key: def.AuditImage(canonical)},
 			map[string]any{key: def.AuditImage(next)})
 		if err != nil {
@@ -492,5 +495,5 @@ func SetTx[T any](ctx context.Context, s *Store, tx pgx.Tx, e *Entry[T], v T) er
 // WriteTx runs fn inside one workspace-bound transaction over the store's
 // pool, for a caller composing several SetTx writes into one commit.
 func (s *Store) WriteTx(ctx context.Context, fn func(pgx.Tx) error) error {
-	return database.WithWorkspaceTx(ctx, s.pool, fn)
+	return database.WithTx(ctx, s.pool, fn)
 }

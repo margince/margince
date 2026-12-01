@@ -55,7 +55,7 @@ func ourPromiseNotYetATask(asOf time.Time, arg func(any) int) string {
 
 // ourPromiseWithNoTask is ourPromiseNotYetATask whatever its status: the
 // claims a Worklist promise row names, open or settled since.
-const ourPromiseWithNoTask = `c.kind = 'commitment_ours' AND NOT c.needs_review AND c.task_activity_id IS NULL`
+const ourPromiseWithNoTask = `c.kind = 'commitment_ours' AND c.task_activity_id IS NULL`
 
 // RecordConversationClaimTx files an extracted claim inside the caller's
 // transaction, so the claim commits with whatever the extraction did about it.
@@ -70,9 +70,9 @@ func (s *Store) RecordConversationClaimTx(
 	if err := validateClaim(in); err != nil {
 		return crmcontracts.ConversationClaim{}, false, err
 	}
-	// Admits a user, their agent, and the product's own passes, which is what
-	// an extractor runs as.
-	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
+	// Admits a user, their agent, and the product's own passes. An extractor
+	// runs as one of those, for no one or for the colleague who asked.
+	if err := auth.RequireHumanOrAgentFor(ctx); err != nil {
 		return crmcontracts.ConversationClaim{}, false, err
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionUpdate); err != nil {
@@ -195,13 +195,13 @@ func filedClaim(
 	var taskID *ids.UUID
 	err := tx.QueryRow(ctx, `
 		SELECT id, kind, body, source_activity_id, source_quote, status, due_at,
-		       needs_review, corrected_at, task_activity_id
+		       corrected_at, task_activity_id
 		  FROM conversation_claim
 		 WHERE contact_id = $1 AND source_activity_id = $2 AND evidence_fingerprint = $3
 		   AND archived_at IS NULL FOR UPDATE`,
 		in.ContactID, in.ActivityID, fingerprint).Scan(&id, &claim.Kind, &claim.Body,
 		&activityID, &claim.SourceQuote, &claim.Status, &claim.DueAt,
-		&claim.NeedsReview, &claim.CorrectedAt, &taskID)
+		&claim.CorrectedAt, &taskID)
 	if err != nil {
 		return crmcontracts.ConversationClaim{}, fmt.Errorf("read the claim already filed for this evidence: %w", err)
 	}

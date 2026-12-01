@@ -28,7 +28,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // DueChannelConnection names one connection the dispatcher schedules a poll
@@ -53,53 +52,38 @@ type ChannelPollTarget struct {
 	PollOffset    int64
 }
 
-// DueChannelConnections lists every live connection of one provider across the
-// fleet. Only a `connected`, un-archived row is due: a disconnected or
-// reauth-required connection has nothing this installation may still poll, and
-// leaving it out of the scan is what stops the poll retrying a bot whose token
-// Telegram has already refused.
-//
-// One workspace's probe failing does NOT abandon the rest — the scan accumulates
-// and returns what it found alongside the joined error, the posture the push
-// walk takes. A single broken tenant must not stop every other workspace's
-// messages arriving.
+// DueChannelConnections lists every live connection of one provider. Only a
+// `connected`, un-archived row is due. A disconnected or reauth-required
+// connection is left out, which stops the poll retrying a bot whose token the
+// provider has already refused.
 func DueChannelConnections(ctx context.Context, pool *pgxpool.Pool, provider string) ([]DueChannelConnection, error) {
-	// rls-exempt: fleet enumeration — the workspace table is not workspace-scoped; a scheduled poll carries no tenant, so every workspace is scanned under its own GUC.
-	rows, err := pool.Query(ctx, `SELECT id FROM workspace WHERE archived_at IS NULL`)
-	if err != nil {
-		return nil, fmt.Errorf("capture: listing workspaces for the channel poll scan: %w", err)
-	}
-	workspaces, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
+	wsID, ok, err := database.LiveWorkspace(ctx, pool)
+	if err != nil || !ok {
 		return nil, err
 	}
 
 	var due []DueChannelConnection
-	var errs error
-	for _, wsID := range workspaces {
-		wsCtx := principal.WithWorkspaceID(ctx, wsID)
-		err := database.WithWorkspaceTx(wsCtx, pool, func(tx pgx.Tx) error {
-			rows, err := tx.Query(ctx, `
-				SELECT id FROM channel_connection
-				 WHERE provider = $1 AND status = $2 AND archived_at IS NULL AND `+botConnectionRow,
-				provider, channelStatusConnected)
-			if err != nil {
-				return err
-			}
-			live, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-			if err != nil {
-				return err
-			}
-			for _, id := range live {
-				due = append(due, DueChannelConnection{WorkspaceID: wsID, ID: id})
-			}
-			return nil
-		})
+	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT id FROM channel_connection
+			 WHERE provider = $1 AND status = $2 AND archived_at IS NULL AND `+botConnectionRow,
+			provider, channelStatusConnected)
 		if err != nil {
-			errs = errors.Join(errs, fmt.Errorf("capture: channel poll scan in workspace %s: %w", wsID, err))
+			return err
 		}
+		live, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+		if err != nil {
+			return err
+		}
+		for _, id := range live {
+			due = append(due, DueChannelConnection{WorkspaceID: wsID, ID: id})
+		}
+		return nil
+	})
+	if err != nil {
+		return due, fmt.Errorf("capture: channel poll scan: %w", err)
 	}
-	return due, errs
+	return due, nil
 }
 
 // LoadChannelPollTarget reads the connection a poll is about to run, under the
@@ -117,16 +101,14 @@ func DueChannelConnections(ctx context.Context, pool *pgxpool.Pool, provider str
 func LoadChannelPollTarget(ctx context.Context, pool *pgxpool.Pool, provider string, id ids.UUID) (ChannelPollTarget, error) {
 	var out ChannelPollTarget
 	var credentialRef string
-	// The workspace comes from the ctx the caller already established from the
-	// job's args, not from the row: the poll runs bound to a tenant before it
-	// asks which connection to poll, so reading it back would only re-state what
-	// the transaction is already scoped to.
-	ws, ok := principal.WorkspaceID(ctx)
-	if !ok {
-		return ChannelPollTarget{}, errors.New("capture: loading a channel poll target outside workspace context")
+	// The workspace is the installation's live company, not a column of the
+	// row: no table carries one.
+	company, err := database.ProvenWorkspace(ctx, pool)
+	if err != nil {
+		return ChannelPollTarget{}, fmt.Errorf("capture: loading a channel poll target: %w", err)
 	}
-	out.WorkspaceID = ws
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	out.WorkspaceID = company.UUID
+	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT id, channel_id, credential_ref, poll_offset
 			  FROM channel_connection
@@ -180,7 +162,7 @@ func AdvanceChannelPollOffsetTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bot
 }
 
 // StopPollingChannelConnection takes a connection out of the poll rotation and
-// records why, under the workspace bound to ctx.
+// records why, under the the installation's workspace.
 //
 // status must be one the due-scan does not select, which is what actually stops
 // the polling — there is no separate "enabled" flag to clear, and a second flag
@@ -196,7 +178,7 @@ func AdvanceChannelPollOffsetTx(ctx context.Context, tx pgx.Tx, id ids.UUID, bot
 // comes back — refusing here would instead leave a connection nothing ever
 // reports on.
 func StopPollingChannelConnection(ctx context.Context, pool *pgxpool.Pool, id ids.UUID, status, reason string) error {
-	err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		if _, err := storekit.LockRow(ctx, tx, "channel_connection", id, storekit.LiveOnly); err != nil {
 			return err
 		}

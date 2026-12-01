@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import { jsonResponse } from "../../testing/story-utils";
@@ -70,26 +71,6 @@ function stubBackend(writes: { method: string; body: unknown }[]) {
               activity: ["read", "create"],
             },
           }).authorization,
-        });
-      }
-      if (url.endsWith("/v1/lead-sources")) {
-        return jsonResponse({
-          data: [
-            {
-              id: "src-manual",
-              key: "manual",
-              label: "Created manually",
-              intent: "neutral",
-              sort_order: 10,
-              active: true,
-              system: true,
-              lead_count: 0,
-              version: 1,
-              created_at: "2026-01-01T00:00:00Z",
-              updated_at: "2026-01-01T00:00:00Z",
-            },
-          ],
-          page: { next_cursor: null, has_more: false },
         });
       }
       if (url.includes("/contacts?")) {
@@ -160,7 +141,9 @@ describe("a lead's identity is typed, never offered from the contacts", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "More actions" }),
+      await screen.findByRole("button", {
+        name: englishCopy["record.moreActions"],
+      }),
     );
     await screen.findByRole("button", { name: "Share" });
     expect(

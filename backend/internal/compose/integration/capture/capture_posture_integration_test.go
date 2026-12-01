@@ -44,7 +44,7 @@ func setPosture(t *testing.T, env captureEnv, user ids.UUID, posture string) {
 // allowSharedPosture is the admin turning on the workspace opt-in.
 func allowSharedPosture(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
@@ -65,9 +65,9 @@ func allowSharedPosture(t *testing.T, e *integration.SearchEnv) {
 func postureOf(t *testing.T, e *integration.SearchEnv, user ids.UUID) string {
 	t.Helper()
 	var posture string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
-			`SELECT mail_posture FROM capture_connection WHERE user_id = $1 AND archived_at IS NULL`,
+			`SELECT mail_posture FROM capture_connection WHERE user_id = $1`,
 			user).Scan(&posture)
 	}); err != nil {
 		t.Fatalf("reading the mailbox posture: %v", err)
@@ -163,7 +163,7 @@ func TestAnOwnerHoldOnAMessageBornOpenStillShowsItsEvidence(t *testing.T) {
 	sync(t, customerMail("owner-hold-open-1@acme.example"))
 	activityID := oneActivityID(t, e)
 	var threadKey string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT coalesce(thread_key, '') FROM activity WHERE id = $1`, activityID).Scan(&threadKey)
 	}); err != nil {
@@ -230,7 +230,7 @@ func TestAConfidentialMarkerHoldsTheMessageInsideTheCaptureTransaction(t *testin
 	// And the audit trail of the capture never says it was anything else: one
 	// create row, and no update moving the audience.
 	var moves int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
 			SELECT count(*) FROM audit_log
 			 WHERE entity_type = 'activity' AND entity_id = $1 AND action = 'update'`,
@@ -299,30 +299,6 @@ func TestACounterpartyHoldIsOneSeatsAlone(t *testing.T) {
 	}
 }
 
-func TestACaptureWithNoIdentifiableConnectionIsBornHeld(t *testing.T) {
-	env := newCaptureEnv(t)
-	e, sync := env.e, env.sync
-	allowSharedPosture(t, e)
-	setPosture(t, env, e.Rep1, capturemod.PostureShared)
-
-	// Archive the connection out from under the sync. The seat can no longer be
-	// asked what they want, and a message whose provenance the product cannot
-	// establish is the last one to publish on a guess.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(),
-			`UPDATE capture_connection SET archived_at = now() WHERE user_id = $1`, e.Rep1)
-		return err
-	}); err != nil {
-		t.Fatalf("archiving the connection: %v", err)
-	}
-
-	sync(t, customerMail("noconn-1@acme.example"))
-	activityID := oneActivityID(t, e)
-	if got, reason := audienceOf(t, e, activityID); got != "participants" || reason != "posture" {
-		t.Fatalf("a capture with no identifiable mailbox is %q / %q, want participants", got, reason)
-	}
-}
-
 func TestACalendarEventFollowsTheWorkspaceDefaultNotTheMailPosture(t *testing.T) {
 	env := newCaptureEnv(t)
 	e, syncAsKind := env.e, env.syncAsKind
@@ -335,7 +311,7 @@ func TestACalendarEventFollowsTheWorkspaceDefaultNotTheMailPosture(t *testing.T)
 	syncAsKind(t, map[string]string{"cal-1@acme.example": "meeting"},
 		customerMail("cal-1@acme.example"))
 	var activityID ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT id FROM activity WHERE kind = 'meeting'`).Scan(&activityID)
 	}); err != nil {
@@ -401,11 +377,21 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 		t.Fatalf("%d open messages before the change, want 3", n)
 	}
 
-	// Narrowing WITH apply_to_history reaches back over them.
-	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+	// Narrowing with apply_to_history answers at once, and reaches back over
+	// them once the background narrowing has run.
+	view, err := env.registry.SetMailPosture(
+		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true)
+	if err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
 	}
+	pending := view.HistoryNarrowing
+	if pending == nil || pending.Posture != capturemod.PostureHeld || pending.Remaining != 3 {
+		t.Fatalf("the answer shows %+v, want three messages left to hold", pending)
+	}
+	if n := openActivityCount(t, e); n != 3 {
+		t.Fatalf("%d open messages before the narrowing ran, want 3: mail the job has not reached keeps its audience", n)
+	}
+	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
 	if n := openActivityCount(t, e); n != 0 {
 		t.Fatalf("%d messages are still open after applying the posture to history", n)
 	}
@@ -416,6 +402,9 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, true); err != nil {
 		t.Fatalf("widening with apply_to_history: %v", err)
 	}
+	if batches := integration.NarrowHistoryToTheEnd(t, e.WS, env.registry); batches != 0 {
+		t.Fatalf("widening queued %d batches of narrowing", batches)
+	}
 	if n := openActivityCount(t, e); n != 0 {
 		t.Fatalf("widening re-opened %d messages of history; only narrowing reaches back", n)
 	}
@@ -425,7 +414,7 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 func openActivityCount(t *testing.T, e *integration.SearchEnv) int {
 	t.Helper()
 	var n int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM activity WHERE kind = 'email' AND audience = 'workspace'`).Scan(&n)
 	}); err != nil {
@@ -447,6 +436,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("holding the history: %v", err)
 	}
+	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
 	if got := importPostureOf(t, e, activityID, e.Rep1); got != capturemod.PostureHeld {
 		t.Fatalf("the import row is %q after holding the history, want held", got)
 	}
@@ -459,6 +449,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureClassified, true); err != nil {
 		t.Fatalf("applying classified to history: %v", err)
 	}
+	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
 	if got := importPostureOf(t, e, activityID, e.Rep1); got != capturemod.PostureHeld {
 		t.Fatalf("applying classified to history loosened a held row to %q", got)
 	}
@@ -468,7 +459,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 func importPostureOf(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID) string {
 	t.Helper()
 	var posture *string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT posture_at_import FROM capture_import WHERE activity_id = $1 AND user_id = $2`,
 			activityID, user).Scan(&posture)
@@ -570,7 +561,7 @@ func TestACounterpartyHoldSurvivesAnotherSeatsClearedVerdict(t *testing.T) {
 // different contributor's answer wins, and the state a hold has to survive.
 func clearRowReason(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE activity SET audience_reason = NULL WHERE id = $1`, activityID)
 		return err
@@ -585,7 +576,7 @@ func clearRowReason(t *testing.T, e *integration.SearchEnv, activityID ids.UUID)
 // the capture already decided, rather than replacing it.
 func setImportVerdictKeepingPosture(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID, status string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE capture_import SET verdict_status = $3 WHERE activity_id = $1 AND user_id = $2`,
 			activityID, user, status)
@@ -639,7 +630,7 @@ func TestAClearedThreadIsInheritedOnlyBySendersTheVerdictSaw(t *testing.T) {
 // shape it must produce, asserted now so that change inherits a spec.
 func seedThreadVerdict(t *testing.T, e *integration.SearchEnv, user ids.UUID, threadKey, status string, seen []string) {
 	t.Helper()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO capture_thread_verdict (thread_key, user_id, status, seen_addresses, resolved_at)
 			VALUES ($1, $2, $3, $4, now())`, threadKey, user, status, seen)
@@ -653,7 +644,7 @@ func seedThreadVerdict(t *testing.T, e *integration.SearchEnv, user ids.UUID, th
 func threadVerdictStatus(t *testing.T, e *integration.SearchEnv, user ids.UUID, threadKey string) string {
 	t.Helper()
 	var status string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT status FROM capture_thread_verdict WHERE thread_key = $1 AND user_id = $2`,
 			threadKey, user).Scan(&status)
@@ -734,7 +725,7 @@ func recordThreadVerdict(
 ) {
 	t.Helper()
 	ctx := seatContext(e, seat)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var threadKey string
 		if err := tx.QueryRow(ctx,
 			`SELECT coalesce(thread_key, '') FROM activity WHERE id = $1`, activityID).Scan(&threadKey); err != nil {
@@ -768,7 +759,7 @@ func shareThreadAsOwner(t *testing.T, e *integration.SearchEnv, seat, activityID
 	t.Helper()
 	ctx := sharingContext(e, seat)
 	var threadKey string
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
 			`SELECT coalesce(thread_key, '') FROM activity WHERE id = $1`, activityID).Scan(&threadKey)
 	}); err != nil {
@@ -804,7 +795,7 @@ func sharingContext(e *integration.SearchEnv, user ids.UUID) context.Context {
 func recomputeAudience(t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID) {
 	t.Helper()
 	ctx := seatContext(e, seat)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return activitiesmod.RecomputeAudienceTx(
 			ctx, tx, ids.From[ids.ActivityKind](activityID))
 	}); err != nil {
@@ -899,7 +890,7 @@ func setImportVerdictReason(
 ) {
 	t.Helper()
 	ctx := seatContext(e, seat)
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE capture_import SET verdict_reason = $3
 			 WHERE activity_id = $1 AND user_id = $2`, activityID, seat, reason)
@@ -920,7 +911,7 @@ func TestAnAgentHoldsAThreadOfItsUsersMailbox(t *testing.T) {
 	sync(t, customerMail("agent-hold-open-1@acme.example"))
 	activityID := oneActivityID(t, e)
 	var threadKey string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT coalesce(thread_key, '') FROM activity WHERE id = $1`, activityID).Scan(&threadKey)
 	}); err != nil {

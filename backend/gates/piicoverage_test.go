@@ -183,6 +183,7 @@ var piiTables = map[string]piiHandling{
 		sarWithholds: []string{"system_text"},
 		retentionErasures: []string{
 			"body = NULL",
+			"meeting_notes = NULL",
 			"system_text = @system_text",
 			"raw = NULL",
 			// The tombstone is part of the erasure, not decoration beside it:
@@ -325,7 +326,7 @@ var piiTables = map[string]piiHandling{
 	"conversation_claim": {
 		erasureWrite: true,
 		sarRead:      true,
-		sarWithholds: []string{"captured_by", "corrected_by_user_id", "taken_by_user_id"},
+		sarWithholds: []string{"captured_by", "taken_by_user_id"},
 	},
 	// A stage-evidence snippet quotes the message a claim about a deal was read
 	// from, so it goes when the message's text goes. The row stays.
@@ -383,7 +384,6 @@ var piiTables = map[string]piiHandling{
 		retentionErase: true,
 		retentionErasures: []string{
 			"generated_original = NULL",
-			"final_text = NULL",
 			"content_erased_at = now()",
 		},
 		sarRead: false,

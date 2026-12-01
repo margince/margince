@@ -71,6 +71,10 @@ func (s *Store) ResolveBookingPage(ctx context.Context, slug string) (BookingPag
 // publicBookingSource is the source a record written by the public booking door carries.
 const publicBookingSource = "public_booking"
 
+// publicBookingActor is the principal the public booking door runs as, and so
+// the captured_by of what it writes.
+const publicBookingActor = "system:" + publicBookingSource
+
 // ContactEnsurer is the contacts seam of the public capture path (compose
 // injects it — activities never imports a sibling).
 type ContactEnsurer interface {
@@ -169,6 +173,7 @@ func requestedPurpose(c crmcontracts.CaptureConsent) *ids.UUID {
 // operational purpose, and the marketing question admits only a purpose that
 // requires double opt-in. Folding them would give one call site two meanings.
 type ConsentCapturer interface {
+	BookingPrivacyInformation(ctx context.Context) (string, error)
 	ScopedPurpose(ctx context.Context, requested *ids.UUID) (ids.UUID, error)
 	ValidateMarketingPurpose(ctx context.Context, purposeID ids.UUID) error
 	// CaptureBookingConsent records the operational grant and, when the form

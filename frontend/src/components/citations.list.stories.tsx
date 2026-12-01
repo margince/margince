@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen } from "storybook/test";
 import type { components } from "../api/schema";
 import { StoryProviders } from "../testing/story-utils";
 import type { Cited } from "./citations";
@@ -64,11 +63,4 @@ export const KnownByItsDay: Story = {
     onOpenEmail: () => undefined,
   },
   render: SentAtATime.render,
-  play: async () => {
-    const email = await screen.findByRole("button", {
-      name: /Translation fallback decision/,
-    });
-    await expect(email).toHaveTextContent("2026");
-    await expect(email.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };

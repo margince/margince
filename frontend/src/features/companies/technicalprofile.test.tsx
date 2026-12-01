@@ -4,6 +4,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -78,7 +79,9 @@ describe("the technical profile card", () => {
 
   it("shows what the company runs, grouped by what a reader asks about", async () => {
     renderCard();
-    expect(await screen.findByText("Microsoft 365")).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["connectors.vendorMicrosoft"]),
+    ).toBeTruthy();
     expect(screen.getByText("Webshop")).toBeTruthy();
     expect(screen.getByText("E-Mail")).toBeTruthy();
     expect(screen.getByText("Dienste")).toBeTruthy();
@@ -93,7 +96,7 @@ describe("the technical profile card", () => {
       "GET /me": A_READER,
       [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
       [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
-        jsonResponse({ title: "not found" }, 404),
+        new Response(null, { status: 204 }),
     });
     renderCard();
     expect(
@@ -117,6 +120,32 @@ describe("the technical profile card", () => {
     expect(await screen.findByText(/hat nicht geantwortet/)).toBeTruthy();
   });
 
+  // A lane that never answered has no previous result to keep, so the notice
+  // does not promise one.
+  it("promises an unchanged previous result only where one was read", async () => {
+    const never = laneState("failed");
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () =>
+        jsonResponse({
+          data: [fact("mail_provider", "microsoft365", "Microsoft 365")],
+        }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({
+          ...never,
+          lanes: never.lanes.map((lane) => ({
+            ...lane,
+            last_success_at: null,
+          })),
+        }),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(/daher liegt noch kein Ergebnis vor/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/unverändert/)).toBeNull();
+  });
+
   // The card is a read. It has no button for anyone, so a reader who may not
   // write the record sees exactly what a rep sees — and the absence of a
   // control is not a permission decision the card has to make.
@@ -131,7 +160,9 @@ describe("the technical profile card", () => {
         jsonResponse(laneState()),
     });
     renderCard();
-    expect(await screen.findByText("Microsoft 365")).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["connectors.vendorMicrosoft"]),
+    ).toBeTruthy();
     // Every button on this card is an evidence mark opening a row's provenance.
     // A control that ASKS for anything would not be one.
     for (const button of screen.queryAllByRole("button")) {

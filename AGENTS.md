@@ -31,6 +31,9 @@ Do not refuse or limit normal product change because an older document disagrees
 conflict, say what it costs, and keep going. If someone other than you must decide, say who, and
 open an issue labelled `status: needs-decision`.
 
+An issue's decision is a document: check each step against current code before building it, even when the
+stated problem still holds. Check every other table, screen and caller that touches what the decision changes.
+
 The product is **Margince**; older documents call it "Gradion CRM".
 
 ## This repository is public
@@ -137,7 +140,7 @@ Three programs, all put together in `internal/compose`: `cmd/api`, `cmd/worker`,
 
 Commands and settings: [docs/reference/make-targets.md](docs/reference/make-targets.md).
 The config and endpoints: [docs/reference/configuration.md](docs/reference/configuration.md).
-CI: [docs/explanation/ci-pipeline.md](docs/explanation/ci-pipeline.md).
+[CI pipeline](docs/explanation/ci-pipeline.md) and [where to put backend tests](docs/reference/test-placement.md).
 
 ## One dev stack per worktree
 
@@ -165,14 +168,14 @@ because the sandbox may not see the host's key store. Every mutation on GitHub n
 Commands that only read (`git status`, `diff`, `log`) can run in the sandbox.
 
 1. Branch off `main`: `git switch -c <type>/<slug> origin/main`.
-2. Open a draft PR at your first push, so its `Closes #N` shows your claim, and push as you go. A
-   push to a draft skips every gate (its green `ci` proves nothing) and needs no local one.
-3. Before you mark the PR ready, run `make check`, `frontend/` and `craft static --strict` included.
-   With write access, `gh workflow run ci.yml --ref <branch>` runs the same gate on GitHub instead.
-   It tests the branch head, so merge `origin/main` first. `check` does not reach the integration
-   lane. For a Go change, run `make test-it DIR=<pkg>` for each integration package it touches, or
-   let CI run the lane. CI runs it from that command or on a non-draft PR whose diff touches
-   `backend/`; `make check-all` runs it locally.
+2. Work in a draft PR, opened at your first push so its `Closes #N` shows your claim. A draft push
+   skips the `ci.yml` gate jobs. Each push to a ready PR starts a `ci` run; the next push cancels it.
+3. Before you mark the PR ready, merge `origin/main` and run `make check` on your machine,
+   `frontend/` and `craft static --strict` included. Never start `ci.yml` by hand to test a draft.
+   A started run costs the same runners as a push to a ready PR. `check` does not reach the
+   integration lane. For a Go change, run `make test-it DIR=<pkg>` for each integration package it
+   touches. CI runs the lane once the PR is ready and its diff touches `backend/`;
+   `make check-all` runs it locally.
 4. Mark the PR ready. The release notes print its title. Use `feat(scope): …`, `fix(scope): …` or
    `perf(scope): …` for what a user or operator notices. Add `!` (`fix(api)!: …`) when it breaks a
    setting, an API client or an upgrade; such a title lists under **Breaking**.
@@ -231,10 +234,10 @@ package name is not enough.
   can use a migration if `backend/migrationrewrites.txt` states its size and why the work fits when
   the API starts. Keep each shipped task in the code for every supported upgrade. See
   [docs/how-to/add-a-data-task.md](docs/how-to/add-a-data-task.md).
-- **The `database.WithWorkspaceTx` contract**: every tenant query goes through it, and no path
-  reaches tenant data without it. `scripts/check-rls-store-path.sh` holds this. No table has
-  row-level security: a unit table declares no `workspace_id` and no policy, and `extmigrategate`
-  refuses one that does.
+- **The `database.WithTx` contract**: every module statement runs in the transaction that also writes
+  its audit and outbox rows. `scripts/check-rls-store-path.sh` holds this; its only waiver is a
+  `// pool-exempt: <reason>` line. No table has row-level security: a unit table declares no
+  `workspace_id` and no policy, and `extmigrategate` refuses one that does.
 - **`internal/shared/apperrors`**: a fixed list of error values. Add to it only together with a
   change to the error contract it serves, never for one call site.
 
@@ -247,8 +250,8 @@ it. `captured_by` comes from the signed-in user or agent, never the request body
 The HTTP code makes one `correlation_id` for each request, and `Emit` links it to the audit row ID.
 So the domain change, audit entry and event of one request can be followed as one trace. Events
 always go out through the outbox (`platform/events.Relay`), and domain code never sends an XADD of
-its own. Event handlers run through `events.Dedupe`, because the bus may send an event more than
-once.
+its own. Event handlers run behind the dedupe that `events.NewSubscriber` applies, because the bus
+may send an event more than once.
 
 Every store entry point has an RBAC gate (`auth.Require`, `auth.EnsureVisible`, and the list scope
 filters in `platform/auth`). An object denial returns `apperrors.ErrPermissionDenied` (403). A

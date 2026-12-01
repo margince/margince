@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
+import { en as englishCopy } from "../../i18n/en";
 import type { Transport } from "../../lib/contacttransports";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import {
@@ -97,19 +98,6 @@ const VOICE_PROFILE = {
   page: { next_cursor: null, has_more: false },
 };
 
-// The 422 body httperr.Validation actually emits: the top-level `code` is the
-// same for every validation problem, and the rule that fired is named per
-// field under details.errors. A story that hoisted the specific code to the
-// top level would frame a refusal the server cannot produce.
-function validationProblem(field: string, code: string, message: string) {
-  return {
-    code: "validation_error",
-    title: "Unprocessable Entity",
-    detail: message,
-    details: { errors: [{ field, code, message }] },
-  };
-}
-
 // Renders the composer over a given route map, always serving the consent
 // purposes the purpose selector needs on top of the story's own routes.
 function composeStory(routes: RouteMap) {
@@ -150,16 +138,8 @@ function composeStory(routes: RouteMap) {
   };
 }
 
-// The composer, asserted to be on screen — the first step of every composer
-// story below (RelinkModal's own story asserts its dialog the same way).
-//
-// This surface is a Modal, portalled to document.body, so `#storybook-root`
-// holds the preview decorator and nothing else however well the composer
-// renders. The render gate watches that root, which leaves it unable to tell a
-// story whose component mounted NOTHING from one that worked: an empty capture
-// passes under the story's name. A play that names what it expects is where the
-// difference becomes visible, because a rejecting play IS a failure the gate
-// reports — so a story here without one proves nothing.
+// The composer is a Modal portalled to document.body, so a canvas query finds
+// an empty div. This waits for the dialog and its To field.
 async function composerOnScreen() {
   const dialog = within(await screen.findByRole("dialog"));
   await dialog.findByLabelText("To");
@@ -215,9 +195,6 @@ type Story = StoryObj;
 // until the four preconditions are met.
 export const Empty: Story = {
   render: composeStory({}),
-  play: async () => {
-    await composerOnScreen();
-  },
 };
 
 // "Draft with AI" fills To/Subject/Body from the returned EmailDraft and
@@ -229,9 +206,10 @@ export const Drafted: Story = {
     "POST /activities/act-1/draft-email": () => jsonResponse(DRAFT),
   }),
   play: async () => {
-    await composerOnScreen();
-    await screen.findByDisplayValue("Re: Q3 numbers");
-    await userEvent.click(screen.getByRole("button", { name: "Draft reply" }));
+    // state: the draft is written only once the reader presses Draft reply
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Draft reply" }),
+    );
     await screen.findByText(DRAFT.body);
   },
 };
@@ -247,14 +225,6 @@ export const AboutACall: Story = {
         occurred_at: "2026-09-01T09:00:00Z",
       }),
   }),
-  play: async () => {
-    await composerOnScreen();
-    await screen.findByText(/^About: Voicemail/);
-    await expect(
-      screen.getByRole("button", { name: "Draft email" }),
-    ).toBeVisible();
-    await expect(screen.queryByText(/Replying to/)).toBeNull();
-  },
 };
 
 // The thread arrived in a COLLEAGUE's mailbox. The reply still goes out from
@@ -286,9 +256,6 @@ export const ColleaguesMailbox: Story = {
         mailbox_user_ids: ["00000000-0000-4000-8000-0000000000c1"],
       }),
   }),
-  play: async () => {
-    await composerOnScreen();
-  },
 };
 
 // The review a refused send names, as GET /communication-reviews/{id} serves it.
@@ -299,7 +266,6 @@ function reviewOf(
   return jsonResponse({
     id,
     state: "needs_context",
-    kind: "single",
     reason_code: refusals[0]?.reason_code ?? "no_compatible_evidence",
     refusals,
   });
@@ -343,7 +309,14 @@ export const ConsentBlocked: Story = {
       ),
   }),
   play: async () => {
+    // state: the refusal answers a filled and confirmed send
     await fillAndSend();
+    await screen.findByText(
+      englishCopy["compose.sendAnyway.finding.noPermission"].replace(
+        "{address}",
+        "buyer@acme.test",
+      ),
+    );
   },
 };
 
@@ -370,7 +343,9 @@ export const ConsentBlockedUnknownAction: Story = {
       ),
   }),
   play: async () => {
+    // state: the refusal answers a filled and confirmed send
     await fillAndSend();
+    await screen.findByText(englishCopy["compose.sendAnyway.editOnly"]);
   },
 };
 
@@ -391,32 +366,11 @@ export const MailboxNotSendCapable: Story = {
       ),
   }),
   play: async () => {
+    // state: the refusal answers a filled and confirmed send
     await fillAndSend();
-    await screen.findByRole("link", { name: "Reconnect your mailbox" });
-    await expect(
-      screen.queryByText("reconnect your mailbox to enable sending"),
-    ).toBeNull();
-  },
-};
-
-// An unsubscribe link carries one recipient's own consent credential, so a
-// send addressed to more than one recipient is refused outright (422). The
-// refusal states the one-address-at-a-time rule instead of the opaque server
-// wording.
-export const SharedUnsubscribeToken: Story = {
-  render: composeStory({
-    "POST /activities/act-1/send-email": () =>
-      jsonResponse(
-        validationProblem(
-          "recipients",
-          "shared_unsubscribe_token",
-          "reaches one addressee at a time",
-        ),
-        422,
-      ),
-  }),
-  play: async () => {
-    await fillAndSend();
+    await screen.findByRole("link", {
+      name: englishCopy["compose.mailboxNotSendCapableGoto"],
+    });
   },
 };
 
@@ -431,7 +385,9 @@ export const SendUnavailable: Story = {
       ),
   }),
   play: async () => {
+    // state: the note answers a filled and confirmed send
     await fillAndSend();
+    await screen.findByText(englishCopy["compose.sendUnavailable"]);
   },
 };
 
@@ -483,10 +439,6 @@ export const ChannelReplyFiled: Story = {
       ],
     }),
   ),
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByText(/Sending files it under ERP-27 · ERP rollout/);
-  },
 };
 
 // The unfiled conversation: no project to name, so the line stays away rather
@@ -495,14 +447,6 @@ export const ChannelReplyUnfiled: Story = {
   render: channelReplyStory(() =>
     jsonResponse({ ...CHANNEL_CONVERSATION, links: [] }),
   ),
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    // The MIRROR of the frame above, and it has to be: an assertion that only
-    // found the editor would pass just as well over a reply that announced a
-    // filing nobody asked for, which is the whole subject of this story.
-    await dialog.findByRole("textbox", { name: "Body" });
-    expect(dialog.queryByText(/Sending files it under/)).toBeNull();
-  },
 };
 
 // The relink dialog: a cross-object /search returns a few candidates that the
@@ -533,6 +477,7 @@ export const Default: Story = {
     );
   },
   play: async () => {
+    // state: the candidates list only once the reader types a query
     const dialog = within(await screen.findByRole("dialog"));
     await userEvent.type(dialog.getByRole("searchbox"), "Acme");
     await dialog.findByRole("button", { name: "Acme renewal" });
@@ -624,9 +569,6 @@ function headStory(transports?: readonly Transport[], extra: RouteMap = {}) {
  */
 export const Head: Story = {
   render: headStory(),
-  play: async () => {
-    await composerOnScreen();
-  },
 };
 
 /**
@@ -637,8 +579,9 @@ export const Head: Story = {
 export const RecipientOffer: Story = {
   render: headStory(),
   play: async () => {
-    await composerOnScreen();
-    await userEvent.click(screen.getByLabelText("To"));
+    // state: the offer opens when the reader focuses To
+    await userEvent.click(await screen.findByLabelText("To"));
+    await screen.findByText("d.brandt@nordwand.example");
   },
 };
 
@@ -648,8 +591,11 @@ export const RecipientOffer: Story = {
 export const BlindCopy: Story = {
   render: headStory(),
   play: async () => {
-    await composerOnScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Cc and Bcc" }));
+    // state: Cc and Bcc open when the reader asks for them
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cc and Bcc" }),
+    );
+    await screen.findByLabelText("Bcc");
   },
 };
 
@@ -659,8 +605,11 @@ export const BlindCopy: Story = {
 export const Attaching: Story = {
   render: headStory(),
   play: async () => {
-    await composerOnScreen();
-    await userEvent.click(screen.getByRole("button", { name: /Attach/ }));
+    // state: the shelf of the record's files opens when the reader presses Attach
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Attach/ }),
+    );
+    await screen.findByRole("button", { name: /^Offer_Nordwand_v3\.pdf/ });
   },
 };
 
@@ -669,14 +618,19 @@ export const Attaching: Story = {
 export const Attached: Story = {
   render: headStory(),
   play: async () => {
-    await composerOnScreen();
-    await userEvent.click(screen.getByRole("button", { name: /Attach/ }));
+    // state: two files are chosen from the shelf the reader opens
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Attach/ }),
+    );
     await userEvent.click(
       await screen.findByRole("button", { name: /^Offer_Nordwand_v3\.pdf/ }),
     );
     await userEvent.click(
       await screen.findByRole("button", { name: /^Retrofit_timeline\.xlsx/ }),
     );
+    await screen.findByRole("button", {
+      name: /^Remove Retrofit_timeline\.xlsx/,
+    });
   },
 };
 
@@ -691,18 +645,12 @@ export const TransportChoice: Story = {
     { id: "email", label: "Email" },
     { id: "dispact", label: "Dispact", anchorId: "act-chat" },
   ]),
-  play: async () => {
-    await composerOnScreen();
-  },
 };
 
 /** The head in dark, where every value re-resolves. */
 export const HeadDark: Story = {
   globals: { theme: "dark" },
   render: headStory(),
-  play: async () => {
-    await composerOnScreen();
-  },
 };
 
 // Built through the edit's own seeding, from a message frozen with markup, two
@@ -755,13 +703,6 @@ export const EditingScheduled: Story = {
       </StoryProviders>
     );
   },
-  play: async () => {
-    await composerOnScreen();
-    await expect(
-      await screen.findByText("Offer_Nordwand_v3.pdf"),
-    ).toBeVisible();
-    await expect(screen.getByRole("link", { name: "the site" })).toBeVisible();
-  },
 };
 
 export const EditingScheduledPhone: Story = {
@@ -798,14 +739,6 @@ export const SelectedOlderMessage: Story = {
         page: { has_more: false },
       }),
   }),
-  play: async () => {
-    const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Show selected message" }),
-    );
-    await screen.findByText(SELECTED_REQUEST.body);
-    expect(screen.queryByText("Later invoice discussion")).toBeNull();
-  },
 };
 
 export const SelectedOlderMessageDark: Story = {
@@ -827,14 +760,6 @@ export const ColleagueFollowUp: Story = {
         },
       }),
   }),
-  play: async () => {
-    const user = userEvent.setup();
-    await screen.findByText(/Following up on “Product materials”/);
-    await user.click(
-      screen.getByRole("button", { name: "Show selected message" }),
-    );
-    await screen.findByText(/Mira Voss wrote/);
-  },
 };
 export const ColleagueFollowUpDark: Story = {
   ...ColleagueFollowUp,

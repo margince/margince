@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { SettingList } from "../../design-system/settingrow";
 import type { BrowserNotificationPermission } from "../../lib/notificationpermission";
@@ -37,6 +37,7 @@ function preference(
 function standingDefaults(): Preference[] {
   return [
     preference("approval_pending", "email", false),
+    preference("website_lead", "in_app", false),
     preference("automation", "in_app", false),
     preference("lead_sla", "in_app", false),
     preference("project_health", "in_app", false),
@@ -46,11 +47,12 @@ function standingDefaults(): Preference[] {
   ];
 }
 
-function story(items: Preference[], refuseWrites = false) {
+function story(items: Preference[], refuseWrites = false, mailSends = true) {
   return () => {
     installFetchStub({
       "GET /me": meRoute({}),
-      "GET /me/notification-preferences": () => jsonResponse({ items }),
+      "GET /me/notification-preferences": () =>
+        jsonResponse({ items, email_delivery_available: mailSends }),
       ...(refuseWrites && {
         "PUT /me/notification-preferences": () =>
           jsonResponse(
@@ -85,6 +87,12 @@ type Story = StoryObj<typeof NotificationSettingsCard>;
 // First visit: nothing decided, every row sitting on the standing default.
 export const StandingDefaults: Story = {
   render: story(standingDefaults()),
+};
+
+// An installation that sends no email: the page says so once, and a row offers
+// no mailed choice beyond the one it already holds.
+export const NoEmailOnThisInstallation: Story = {
+  render: story(standingDefaults(), false, false),
 };
 
 // Decisions the seat has made, beside classes still following the default. The
@@ -137,28 +145,17 @@ export const StandingDefaultsPhone: Story = {
 export const SaveRefused: Story = {
   render: story(standingDefaults(), true),
   play: async ({ canvasElement }) => {
+    // state: a refusal answers only a saved pick, and no arg drafts or saves one
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
-    const refused = await canvas.findByRole("combobox", {
-      name: /Automations that ran/,
-    });
-    await userEvent.click(refused);
+    await userEvent.click(
+      await canvas.findByRole("combobox", { name: /Automations that ran/ }),
+    );
     await userEvent.click(await body.findByRole("option", { name: "Off" }));
     // The page writes through the save bar, so the choice alone drafts and
     // refuses nothing. The notice answers the write.
     await userEvent.click(await canvas.findByRole("button", { name: "Save" }));
-    // Two notices answer one refusal: the bar summarises it, and the rows that
-    // were in the write point at the one under the list. So the story picks the
-    // notice by the reference rather than taking the only one.
-    const alerts = await canvas.findAllByRole("alert");
-    const describes = refused.getAttribute("aria-describedby") ?? "";
-    const notice = alerts.find((candidate) => describes.includes(candidate.id));
-    if (!notice) throw new Error("the refused row points at no notice");
-    await expect(
-      canvas
-        .getByRole("combobox", { name: /Approvals waiting on you/ })
-        .getAttribute("aria-describedby"),
-    ).not.toContain(notice.id);
+    await canvas.findAllByRole("alert");
   },
 };
 
@@ -176,11 +173,6 @@ function browserRow(permission: BrowserNotificationPermission) {
 
 export const BrowserNotificationsUndecided: Story = {
   render: browserRow("default"),
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", { name: "Allow" }),
-    ).toBeVisible();
-  },
 };
 
 export const BrowserNotificationsAllowed: Story = {

@@ -12,13 +12,13 @@ package agents
 // carrying a list that would be wrong for somebody. The refusal path makes
 // that safe: an unknown name is refused by name with the allowed set.
 var runAnalyticsQueryCopy = toolCopy{
-	Purpose: "Compute a grouped aggregate — counts, sums, averages, medians — over a " +
+	Purpose: "Compute a grouped aggregate (counts, sums, averages, medians) over a " +
 		"governed population, in the database. The answer carries its columns, rows and " +
 		"schema version; groups too small to disclose are withheld, never estimated.",
 	Limits: "Populations, dimensions and measures come from margince://schema/analytics, " +
 		"derived for this seat and answered by describe_analytics_vocabulary; a name outside " +
 		"it is refused with what would work. Money measures are minor units. An omitted scope " +
-		"is this seat's own default population, never the workspace. A converted sum adds " +
+		"is this seat's own default population, never the company. A converted sum adds " +
 		"the deals that convert. When a row's `_coverage.partial` is true, state in words how " +
 		"many deals have no value (`no_value_deals`), how many have no exchange rate " +
 		"(`no_rate_deals`) and which currencies lack one (`missing_currencies`); never " +

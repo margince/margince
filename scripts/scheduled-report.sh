@@ -514,23 +514,77 @@ elif [[ "${GROWTH_RESULT:-}" = "success" ]]; then
   resolve "a Home growth budget is breaching on main"
 fi
 
+# Split two ways like the growth arms: PLANS_OUTCOME is "breach" only when a
+# test ran and failed, so a lane that never reached a test is never reported as
+# a read that broke.
+if [[ "${PLANS_RESULT:-}" = "failure" ]] && [[ "${PLANS_OUTCOME:-}" != "breach" ]]; then
+  report "the nightly read-plan bench could not complete" "priority: normal,area: ci-tests,bug" \
+"\`make bench-plans\` failed on the nightly run of \`main\` WITHOUT a test failing: $RUN_URL
+
+No read is known to pass its bound at volume, and none is known to hold it. Read
+the log for the first failure: the database, the build, or the \`go test\` timeout.
+
+Reproduce with \`make db-up && make bench-plans\`."\
+    || unreported=1
+elif [[ "${PLANS_RESULT:-}" = "success" ]] || [[ "${PLANS_OUTCOME:-}" = "breach" ]]; then
+  resolve "the nightly read-plan bench could not complete"
+fi
+
+if [[ "${PLANS_OUTCOME:-}" = "breach" ]]; then
+  report "a read-plan test fails at volume on main" "priority: normal,area: ci-tests,bug" \
+"\`make bench-plans\` failed a test on the nightly run of \`main\`: $RUN_URL
+
+Each \`--- FAIL\` line names the test, and the line before it says why. A message
+about rows, buffers or a scan means the plan Postgres picks on a seed the size of
+a real installation reads past the bound. The test's twin in the integration
+lane holds the same bound on a small seed, so a green twin means the planner
+takes another path only at volume. A message from the seed or the database means
+the test never reached its read.
+
+Reproduce with \`make db-up && make bench-plans\`."\
+    || unreported=1
+elif [[ "${PLANS_RESULT:-}" = "success" ]]; then
+  resolve "a read-plan test fails at volume on main"
+fi
+
 if [[ "${STORIES_RESULT:-}" = "failure" ]]; then
   report "a story does not render clean on main" "priority: normal,area: ci-tests,bug" \
-"\`make fe-uat ARGS=--all-stories\` failed on the scheduled run of \`main\`: $RUN_URL
+"\`make fe-uat ARGS=--all-stories\`, split into shards, failed on the scheduled run of \`main\`: $RUN_URL
 
 On a branch, \`make fe-uat\` renders only the stories the diff reaches, so a story
 that fails on \`main\` stays hidden until some change reaches it, and then reads
-as that change's fault. The run's \`fe-uat-failures\` artifact holds the manifest, which
-names each failing story and its errors, and the capture of each one.
+as that change's fault. The job \`every story renders (main)\` lists each failing story
+and its errors. Each shard's \`fe-uat-shard-<i>\` artifact holds its manifest and the
+capture of each failing story.
 
-No manifest in the artifact means the lane failed before it rendered: the install,
-the app build, the Chromium download or the Storybook build. The step log names
-which.
+A shard with no manifest failed before it rendered (the install, the app build,
+the Chromium download or the Storybook build), or its 40-minute limit stopped it.
+Its step log names which.
 
-Reproduce locally with \`make fe-uat ARGS=--all-stories\`."\
+Reproduce one shard locally with \`make fe-uat ARGS='--all-stories --shard <i>/<n>'\`."\
     || unreported=1
 elif [[ "${STORIES_RESULT:-}" = "success" ]]; then
   resolve "a story does not render clean on main"
+fi
+
+if [[ "${SECONDARY_RESULT:-}" = "failure" ]]; then
+  report "a smoke flow fails in WebKit or Firefox on main" "priority: normal,area: ci-tests,bug" \
+"\`make e2e-secondary\` failed on the scheduled run of \`main\`: $RUN_URL
+
+Pull requests run the end-to-end lane in Chromium only, so a flow that breaks in
+WebKit or Firefox shows up here the day after the merge. The run's
+\`secondary-browsers-failures\` artifact holds the screenshot of each failing
+test. The failing test's name says which flow broke, and the project in front of
+it (\`webkit\` or \`firefox\`) says which engine.
+
+No artifact means the lane failed before a test ran: the install of the browsers
+or their system libraries, or the app build. The step log names which.
+
+Reproduce locally with \`cd frontend && pnpm exec playwright install webkit firefox\`,
+then \`make e2e-secondary\`."\
+    || unreported=1
+elif [[ "${SECONDARY_RESULT:-}" = "success" ]]; then
+  resolve "a smoke flow fails in WebKit or Firefox on main"
 fi
 
 if [[ "${TREND_RESULT:-}" = "failure" ]]; then

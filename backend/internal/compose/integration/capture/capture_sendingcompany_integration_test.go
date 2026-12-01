@@ -54,7 +54,7 @@ func twoCompanies(t *testing.T) companyEnv {
 	exec(t, e, `INSERT INTO legal_entity (id, display_name, legal_name, country, captured_by) VALUES ($1, 'Branch', 'Branch Ltd', 'vn', 'human:x')`, c.branch)
 	exec(t, e, `INSERT INTO legal_entity_member (user_id, legal_entity_id, assigned_by) VALUES ($1, $2, 'human:x')`, e.Rep3, c.branch)
 	exec(t, e, `UPDATE capture_connection SET legal_entity_id = NULL WHERE user_id = $1`, e.Rep1)
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return consent.SeedDefaultPurposesTx(e.Admin(), tx)
 	}); err != nil {
 		t.Fatalf("seeding the purpose catalog: %v", err)
@@ -80,7 +80,7 @@ func partnerContact(t *testing.T, e *integration.SearchEnv, address string) ids.
 // guardAs reads the send guard's answer for business correspondence as one member.
 func guardAs(t *testing.T, e *integration.SearchEnv, user, contact ids.UUID) (verdict, reason string) {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -124,7 +124,7 @@ func scopeOlderImports(t *testing.T, e *integration.SearchEnv) int {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	var scoped []ids.UUID
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		scoped, err = capture.ScopeImportsTx(ctx, tx, ids.Nil, 100)
 		return err
@@ -146,8 +146,10 @@ func TestMailFromAMailboxConnectedBeforeTheScopeCountsForItsOwnersCompany(t *tes
 	c := twoCompanies(t)
 	e := c.e
 	old, fresh := partnerContact(t, e, oldMailAuthor), partnerContact(t, e, newMailAuthor)
+	// A month back is past and inside the guard's reply window at any clock the drift lane moves.
+	sent := clocktest.Now(t).AddDate(0, -1, 0).Truncate(time.Hour)
 
-	c.sync(t, email(oldMailAuthor, "Olivia", captureOwner, "old-mail@partner.example", ""))
+	c.sync(t, emailAt(oldMailAuthor, "Olivia", captureOwner, "old-mail@partner.example", "", sent))
 	if got := importCompany(t, e, old); got != nil {
 		t.Fatalf("the old connection scoped its import to %s", got)
 	}
@@ -162,7 +164,7 @@ func TestMailFromAMailboxConnectedBeforeTheScopeCountsForItsOwnersCompany(t *tes
 		t.Fatalf("the reconnected mailbox has company %v, want the owner's %s", connection, c.defaultEntity)
 	}
 
-	c.sync(t, email(newMailAuthor, "Nina", captureOwner, "new-mail@partner.example", ""))
+	c.sync(t, emailAt(newMailAuthor, "Nina", captureOwner, "new-mail@partner.example", "", sent))
 	if got := importCompany(t, e, fresh); got == nil || *got != c.defaultEntity {
 		t.Fatalf("mail captured after the reconnect has company %v, want %s", got, c.defaultEntity)
 	}

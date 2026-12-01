@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -123,6 +124,7 @@ export const ProofLogOpen: Story = {
     "GET /me": () => jsonResponse(MAY_WRITE),
   }),
   play: async ({ canvasElement }) => {
+    // state: the proof log opens only on a press of its toggle.
     const canvas = within(canvasElement);
     const row = (await canvas.findByText("Deal messages")).closest(
       ".consent-row",
@@ -133,6 +135,7 @@ export const ProofLogOpen: Story = {
     await userEvent.click(
       within(row).getByRole("button", { name: /proof log/i }),
     );
+    await canvas.findByText(/booking form/i);
   },
 };
 
@@ -175,9 +178,14 @@ async function openPreview(canvasElement: HTMLElement) {
 }
 
 async function askAndSend({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the sent note follows a confirm the reader presses in the preview.
   const dialog = await openPreview(canvasElement);
   await dialog.findByText("Ihre Kontaktdaten prüfen");
-  await userEvent.click(dialog.getByRole("button", { name: "Send request" }));
+  await userEvent.click(
+    dialog.getByRole("button", {
+      name: englishCopy["controllerMail.confirmSend"],
+    }),
+  );
   await within(canvasElement).findByTestId("confirm-details-sent");
 }
 
@@ -234,6 +242,7 @@ export const ConfirmDetailsUndelivered: Story = {
 export const ConfirmDetailsPreview: Story = {
   render: section({ ...ROWS, "GET /me": () => jsonResponse(MAY_WRITE) }),
   play: async ({ canvasElement }) => {
+    // state: the mail preview opens only on a press of the ask.
     const dialog = await openPreview(canvasElement);
     await dialog.findByText("Ihre Kontaktdaten prüfen");
   },
@@ -249,6 +258,7 @@ export const ConfirmDetailsRefused: Story = {
       jsonResponse(NO_ADDRESS_PROBLEM, 422),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers the preview the ask opens.
     const dialog = await openPreview(canvasElement);
     await dialog.findByText(/no live email address/);
   },

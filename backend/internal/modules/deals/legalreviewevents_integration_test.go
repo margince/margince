@@ -49,6 +49,32 @@ func reviewEnvelopes(t *testing.T, e *reviewEnv, eventType string) []events.Enve
 	return out
 }
 
+// assertReviewWriteShape reads the review's newest event of one type, the audit
+// row its trace names and the review row. One transaction wrote all three, and
+// the audit row records the act on the entity it names.
+func assertReviewWriteShape(t *testing.T, e *reviewEnv, eventType string, review ids.UUID, action, auditedType string) {
+	t.Helper()
+	var rowXact, auditXact, eventXact, auditAction, auditType string
+	if err := e.owner.QueryRow(t.Context(), `
+		SELECT r.xmin::text, a.xmin::text, a.action, a.entity_type, o.xmin::text
+		  FROM event_outbox o
+		  JOIN audit_log a ON a.id::text = o.envelope #>> '{trace,audit_log_id}'
+		  JOIN legal_review r ON r.id::text = o.envelope #>> '{entity,id}'
+		 WHERE o.envelope->>'type' = $1 AND r.id = $2
+		 ORDER BY o.seq DESC LIMIT 1`, eventType, review).Scan(
+		&rowXact, &auditXact, &auditAction, &auditType, &eventXact); err != nil {
+		t.Fatalf("reading the %s event with its audit row and the review: %v", eventType, err)
+	}
+	if auditAction != action || auditType != auditedType {
+		t.Errorf("the audit row beside %s records %q on a %s, want %q on a %s",
+			eventType, auditAction, auditType, action, auditedType)
+	}
+	if auditXact != rowXact || eventXact != rowXact {
+		t.Errorf("%s: the review, audit and event were written by transactions %s, %s and %s; they must be one",
+			eventType, rowXact, auditXact, eventXact)
+	}
+}
+
 // payloadKeys lists the fields of a payload, failing when it carries any words.
 func payloadKeys(t *testing.T, env events.Envelope) map[string]any {
 	t.Helper()
@@ -89,16 +115,19 @@ func TestALegalReviewIsPublishedAsTheFactAloneEvenWhenItHasWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	review := ids.UUID(requested.Id)
+	assertReviewWriteShape(t, e, "legal_review.requested", review, "request_legal_review", "deal")
 	comments := secretComments
 	if _, err := e.store.DecideLegalReview(e.asReviewer(decide), review, DecideLegalReviewInput{
 		Outcome: ReviewChangesNeeded, Comments: &comments,
 	}); err != nil {
 		t.Fatal(err)
 	}
+	assertReviewWriteShape(t, e, "legal_review.decided", review, "resolve", legalReviewEntity)
 	second := e.request(t, dealID, &review)
 	if _, err := e.store.WithdrawLegalReview(e.asRequester(), second); err != nil {
 		t.Fatal(err)
 	}
+	assertReviewWriteShape(t, e, "legal_review.withdrawn", second, "withdraw_legal_review", "deal")
 
 	byReview := func(eventType string, id ids.UUID) events.Envelope {
 		t.Helper()

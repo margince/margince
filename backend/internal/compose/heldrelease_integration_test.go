@@ -143,7 +143,7 @@ func seedHeldDraft(t *testing.T, e *integration.Env, svc *approvals.Service) hel
 	// The same columns the engine's own claim writes (engine_run.go): the
 	// table lost its tenant column to the A136 sweep, so a run row is named by
 	// (handler, idempotency_key) and nothing else.
-	handler := "held_draft_probe_" + ids.NewV7().String()[:8]
+	handler := "held_draft_probe_" + ids.NewV7().String()[24:]
 	e.WsExec(t, `
 		INSERT INTO workflow_run (handler, idempotency_key, trigger_event, planned, status, detail)
 		VALUES ($1, $2, $3, $4, 'requires_approval', $5)`,
@@ -362,10 +362,14 @@ func TestAPreflightRefusalLeavesTheDraftPending(t *testing.T) {
 	svc := releaseService(t, e)
 	f := seedHeldDraft(t, e, svc)
 
-	// The purpose stops being answerable while the draft waits. Archiving it is
-	// how an admin retires a basis, and it is the kind of thing that happens in
-	// the days a draft can sit in an inbox.
-	e.WsExec(t, `UPDATE consent_purpose SET archived_at = now() WHERE key = 'business_correspondence'`)
+	// A legacy installation may already hold a retired purpose referenced by a
+	// pending draft. New writes refuse this state; the release must still check it.
+	if _, err := integration.OwnerConn(t).Exec(t.Context(), `
+ALTER TABLE consent_purpose DISABLE TRIGGER used_purpose_does_not_change;
+UPDATE consent_purpose SET archived_at = now() WHERE key = 'business_correspondence';
+ALTER TABLE consent_purpose ENABLE TRIGGER used_purpose_does_not_change`); err != nil {
+		t.Fatalf("seeding a previously retired purpose: %v", err)
+	}
 
 	if _, err := svc.Decide(decider(e), f.approval, true, nil); err == nil {
 		t.Fatal("releasing with no answerable consent purpose succeeded, want a refusal")
@@ -451,7 +455,7 @@ func TestThePreflightRecordsNothing(t *testing.T) {
 	f := seedHeldDraft(t, e, svc)
 
 	var staged json.RawMessage
-	if err := database.WithWorkspaceTx(decider(e), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(decider(e), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(decider(e),
 			`SELECT proposed_change FROM approval WHERE id = $1`, f.approval).Scan(&staged)
 	}); err != nil {

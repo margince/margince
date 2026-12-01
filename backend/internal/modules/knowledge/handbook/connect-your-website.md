@@ -65,7 +65,7 @@ An existing owner keeps the lead or contact. A new or unowned lead follows the p
 
 For a form with no handling plan, **Owner of new leads** still sets who gets new leads. Its value stops deciding who gets new work once you save a handling plan.
 
-To work on past questions, save the plan first. Open **Inquiry handling**, then **Handle existing inquiries**. Choose up to 50 posts and **Review selected inquiries**. Check who gets the task and when it is due. **Create the reviewed tasks** acts only on posts shown as ready.
+To work on past questions, save the plan first. Open **Inquiry handling**, then **Handle existing inquiries**. Each post shows who sent it, their email and the first line of what they wrote. Choose up to 50 posts and **Review selected inquiries**. Check who gets the task and when it is due. **Create the reviewed tasks** acts only on posts shown as ready.
 
 A post that changed, or that you can no longer read, needs a new review. The result names each task made. This leaves a paused plan off and does not change future work.
 
@@ -172,3 +172,11 @@ To stop a form for a while, choose **Pause form** in the row's **⋯** menu. A p
 
 To stop it for good, choose **Archive**. An archived form's address stops working, and a new form gets a new address. Archiving also turns off the form's handling plan, which stays in **Settings** → **Automations** with its run history. To archive a form with a handling plan, you also need the right to change automations.
 Also called: turn off form, disable form, delete form.
+
+### Can the owner get a notice for each post?
+
+Turn on **Tell the owner about each new post** beside **Owner of new leads**. This starts off. The owner chooses email, in-app notices, the daily digest or off under **New website leads** in their notification settings. A handling plan tells the owner it assigns. An existing lead or contact keeps its own owner. An unassigned record waits for an owner.
+
+Inactive owners raise no notice.
+
+An existing contact still gets its usual task for the post. This switch adds a notice; it creates no second task. Without a handling plan, the notice goes to the owner the record has when the post lands. If lead routing assigns a lead with no owner later, it sends the notice for the post that created that lead. Later owner changes do not resend that notice.

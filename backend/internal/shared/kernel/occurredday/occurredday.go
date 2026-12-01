@@ -299,6 +299,12 @@ func StartSQL(alias string) string {
 	return StartAtSQL(alias+".occurred_at", alias+".occurred_precision")
 }
 
+// StartsOnSQL is true of the activity under alias that starts on the
+// installation's calendar day, a date expression the caller renders.
+func StartsOnSQL(alias, day string) string {
+	return TodaySQL(StartSQL(alias)) + " = " + day
+}
+
 // IsAnchorSQL is "at could be a date's Anchor": noon UTC to the microsecond. A day entry
 // is always stored there, so any other instant is a time of day.
 func IsAnchorSQL(at string) string {
@@ -390,3 +396,67 @@ func AheadAtSQL(at, precision, now string) string {
 // identity.Timezone, else that entry's default. A subquery, so a statement
 // judging many meetings reads the zone once and binds nothing.
 const InstallationZoneSQL = `COALESCE((SELECT st.value #>> '{}' FROM setting st WHERE st.key = 'installation.timezone'), 'UTC')`
+
+// ClockPrecisionSQL is the precision of the activity a stored activity clock
+// names, null when no row matches. rowsSQL is a `FROM ... WHERE` over the
+// activity rows the clock was folded from, aliased clock_row. An instant at the
+// same stored instant as a day entry wins, as LatestPrecisionSQL rules.
+func ClockPrecisionSQL(rowsSQL, clock string) string {
+	return `(SELECT ` + LatestPrecisionSQL("clock_row", "") + ` ` + rowsSQL +
+		` AND clock_row.archived_at IS NULL AND clock_row.occurred_at = ` + clock + `)`
+}
+
+// ClockIsDaySQL says the activity a stored clock names is a day entry. It is
+// false for an instant, and for a clock that names nothing.
+func ClockIsDaySQL(rowsSQL, clock string) string {
+	return `coalesce(` + ClockPrecisionSQL(rowsSQL, clock) + ` = 'day', false)`
+}
+
+// LinkedClockRowsSQL is the rows a record's stored clock is folded from: the
+// activities linked to the record through activity_link.column that the
+// clock's own writer admits. admits is the writer's per-activity function,
+// called on clock_row, which is null for a row the clock does not count. A held
+// row sets no precision anyone reads. All three are SQL the caller renders.
+func LinkedClockRowsSQL(column, record, admits string) string {
+	return `FROM activity_link clock_link JOIN activity clock_row ON clock_row.id = clock_link.activity_id
+		WHERE clock_link.` + column + ` = ` + record + ` AND clock_row.restricted_at IS NULL AND ` + admits + ` IS NOT NULL`
+}
+
+// ActivityClockAdmitsSQL is the admission the contact and project clocks
+// share, last_activity_of_activity, called on clock_row.
+const ActivityClockAdmitsSQL = "last_activity_of_activity(clock_row.id)"
+
+// DealClockAdmitsSQL is the deal clock's admission of clock_row for the deal
+// whose id is the SQL deal, last_activity_of_deal_activity.
+func DealClockAdmitsSQL(deal string) string {
+	return "last_activity_of_deal_activity(clock_row.id, " + deal + ")"
+}
+
+// ClockPrecision is the wire precision of a stored clock: nil when it holds no
+// time, else day or instant as ClockIsDaySQL read it.
+func ClockPrecision[P ~string](at *time.Time, isDay bool) *P {
+	if at == nil {
+		return nil
+	}
+	precision := P("instant")
+	if isDay {
+		precision = P(day)
+	}
+	return &precision
+}
+
+// DaysSinceSQL counts the calendar days from the date a stored activity clock
+// names to the installation's day at asOf, as DaysSince does. isDay says the
+// clock names a day entry (ClockIsDaySQL). That counts from its own UTC date,
+// and an instant counts from its date in the installation zone. It is NULL for
+// a clock that is NULL. All three are SQL the caller renders.
+func DaysSinceSQL(clock, isDay, asOf string) string {
+	return `(` + TodaySQL(asOf) + ` - CASE WHEN ` + isDay + ` THEN ` + NamedDateSQL(clock) +
+		` ELSE (` + clock + ` AT TIME ZONE ` + InstallationZoneSQL + `)::date END)`
+}
+
+// NamedDateSQL is the date a day entry stored at at names: its UTC date, the
+// same for every reader. at is SQL the caller renders.
+func NamedDateSQL(at string) string {
+	return `(` + at + ` AT TIME ZONE 'UTC')::date`
+}

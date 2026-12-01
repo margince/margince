@@ -169,7 +169,7 @@ describe("LeadOriginsCard", () => {
       </Providers>,
     );
     const manual = await screen.findByTestId("lead-origin-manual");
-    expect(within(manual).getByText("Created manually")).toBeTruthy();
+    expect(within(manual).getByText(en["lead.source.manual"])).toBeTruthy();
     expect(within(manual).queryByText("manual")).toBeNull();
     expect(within(manual).getByText("3")).toBeTruthy();
     // No always-open text box: a rename goes through the row's menu.
@@ -452,14 +452,17 @@ describe("LeadOriginsCard", () => {
     render(
       <Providers>
         <LeadOriginsCard />
+        <LeadHandlingCard />
       </Providers>,
     );
     const toggle = await screen.findByRole("switch", {
       name: "Trade show is active",
     });
+    await screen.findByTestId("lead-first-response-target");
     expect(toggle).toBeDisabled();
     expect(screen.queryByText(en["leadSources.removeOnlyTitle"])).toBeNull();
     expect(screen.queryByText(en["leadSources.addOnlyTitle"])).toBeNull();
+    expect(screen.queryByText(en["leadHandling.readOnly"])).toBeNull();
     expect(
       screen.queryByRole("button", { name: en["leadOrigins.addOpen"] }),
     ).toBeNull();
@@ -654,6 +657,7 @@ it.each([
     await user.keyboard("{Escape}");
     await openMenu(user, "Referral");
     expect(screen.getByText(many + suffix)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
   },
 );
 

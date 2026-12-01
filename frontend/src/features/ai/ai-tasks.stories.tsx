@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
 import { feature, status } from "../../testing/ai-admin.testkit";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -91,12 +90,6 @@ type Story = StoryObj<typeof meta>;
 // One table per tier, in ladder order, each headed by the tier's name.
 export const Default: Story = {
   render: story(),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("table", { name: "Everyday cloud" });
-    canvas.getByRole("table", { name: "Premium" });
-    canvas.getByRole("table", { name: "Embedding model" });
-  },
 };
 export const Dark: Story = { render: story(), globals: { theme: "dark" } };
 
@@ -104,7 +97,4 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: story(),
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("table", { name: "Premium" });
-  },
 };

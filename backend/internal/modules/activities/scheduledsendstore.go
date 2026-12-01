@@ -53,7 +53,10 @@ const scheduledSendColumns = `
 	` + scheduledSendStatusExpr + ` AS status,
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
 	anchor_activity_id, payload, scheduled_by, activity_id,
-	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind`
+	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind,
+	` + deliveryStateExpr + `,
+	` + deliveryOutcomeExpr + `,
+	` + deliverySentAtExpr
 
 // ListScheduledSends returns the caller's pending and held messages.
 func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]ScheduledSend, error) {
@@ -219,7 +222,7 @@ func readScheduledSendTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Scheduled
 //
 // The expected version is required rather than optional: two surfaces moving
 // one message must not silently resolve to whichever wrote last.
-func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched SendSchedule, expectedVersion int64, timer ScheduleTimer) (ScheduledSend, error) {
+func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched SendSchedule, expectedVersion int64, timer ScheduleTimer, gate ConsentGate, stager DeliveryStager) (ScheduledSend, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return ScheduledSend{}, err
 	}
@@ -240,7 +243,10 @@ func (s *Store) RescheduleScheduledSend(ctx context.Context, id ids.UUID, sched 
 			return ScheduledSend{}, err
 		}
 	}
-
+	// The check a new schedule passes. A refusal leaves the row as it is.
+	if err := s.PreflightWaiting(ctx, id, gate, stager); err != nil {
+		return ScheduledSend{}, err
+	}
 	if err := s.tx(ctx, func(tx pgx.Tx) error {
 		return s.RescheduleInTx(ctx, tx, id, sched, expectedVersion, current, timer)
 	}); err != nil {
@@ -262,6 +268,9 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
 		return err
 	}
 	sched = normalized
+	if unmoved, err := scheduleUnmoved(ctx, tx, id, sched, expectedVersion); err != nil || unmoved {
+		return err
+	}
 	var keptWall *time.Time
 	var keptAt time.Time
 	{
@@ -309,6 +318,31 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
 		}
 		return timer.ScheduleTx(ctx, tx, id, keptAt)
 	}
+}
+
+// scheduleUnmoved reports a pending send, at the version the caller read, that
+// the move would leave due at the moment it already holds. The moment is worked
+// out by the same update_intent_time the move uses, so the two agree. A held
+// send is never unmoved: moving it releases the hold.
+func scheduleUnmoved(ctx context.Context, tx pgx.Tx, id ids.UUID, sched SendSchedule, expectedVersion int64) (bool, error) {
+	var unmoved bool
+	err := tx.QueryRow(ctx, `
+ SELECT s.status = 'scheduled' AND s.version = @version
+    AND (s.scheduled_wall, s.scheduled_tz, s.scheduled_at) IS NOT DISTINCT FROM
+        (planned.wall_time, COALESCE(planned.timezone, @zone), planned.instant)
+   FROM scheduled_send s,
+        public.update_intent_time(s.scheduled_wall, s.scheduled_tz, s.scheduled_at, @wall::text::timestamp, @zone, @at) AS planned
+  WHERE s.id = @id
+    FOR UPDATE OF s`, pgx.NamedArgs{
+		"at": sched.At.UTC(), argZone: sched.TZ, argWall: sched.wallClock(), "id": id, fieldVersion: expectedVersion,
+	}).Scan(&unmoved)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("scheduled send: comparing the due moment: %w", err)
+	}
+	return unmoved, nil
 }
 
 // CancelScheduledSend withdraws a message before it fires, or gives up on one
@@ -407,6 +441,9 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		payloadRaw []byte
 		activityID *ids.UUID
 		heldReason *string
+		delivery   *string
+		outcome    *string
+		sentAt     *time.Time
 		// SQL NULL on a reply row, which the origin-shape CHECK requires: a
 		// reply's records come from its anchor, and the ones it adds beyond
 		// those travel in also_links, which the fire reads and this does not.
@@ -417,6 +454,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		&row.ID, &row.Status, &row.ScheduledAt, &row.ScheduledTZ, &row.ScheduledWall, &row.OriginKind,
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
 		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind,
+		&delivery, &outcome, &sentAt,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)
 	}
@@ -448,6 +486,8 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	if heldReason != nil {
 		row.HeldReason = *heldReason
 	}
+	row.DeliveryStatus, row.DeliveryOutcome = derefString(delivery), derefString(outcome)
+	row.SentAt = sentAt
 	row.Subject = payload.Subject
 	row.Recipients = payload.Recipients
 	row.Cc = payload.Cc

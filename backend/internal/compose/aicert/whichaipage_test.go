@@ -68,6 +68,7 @@ type whichAICert struct {
 }
 
 type whichAISetup struct {
+	File          string `json:"file"`
 	Title         string `json:"title"`
 	WhereDataGoes string `json:"where_data_goes"`
 	Bands         struct {
@@ -77,9 +78,15 @@ type whichAISetup struct {
 	} `json:"bands"`
 	NotMeasured int `json:"untested"`
 	Tasks       []struct {
+		Task  string `json:"task"`
 		Label string `json:"label"`
 		Band  string `json:"band"`
 		State string `json:"state"`
+		Model struct {
+			Provider string `json:"provider"`
+			Model    string `json:"model"`
+			Env      string `json:"env"`
+		} `json:"model"`
 	} `json:"tasks"`
 }
 
@@ -170,17 +177,13 @@ func writeWhichAITwoWays(p *strings.Builder, handbook bool) {
 }
 
 func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
-	best := cert.Presets[0]
-	for _, s := range cert.Presets {
-		if s.Bands.Ready > best.Bands.Ready {
-			best = s
-		}
-	}
+	best, features := mostReadySetups(cert.Presets)
 	p.WriteString("### Which AI model should I choose for Margince?\n")
-	fmt.Fprintf(p, "For Margince AI, choose the model setup with the most features ready. Today that is **%s**, "+
-		"with %d of its %d features ready. A model setup says which model does which kind of work, and the table "+
+	fmt.Fprintf(p, "For Margince AI, choose a model setup with the most features ready. Today that is %s, "+
+		"with %d of %d features ready. Not every setup was graded by the same AI judge, so a small gap "+
+		"between two setups says little. A model setup says which model does which kind of work, and the table "+
 		"below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.\n",
-		best.Title, best.Bands.Ready, len(best.Tasks))
+		best, cert.Presets[features].Bands.Ready, len(cert.Presets[features].Tasks))
 	p.WriteString("Also called: which model should I use, best model, recommended model, which LLM, " +
 		"which provider, model tiers.\n\n")
 	p.WriteString("| Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |\n")
@@ -189,7 +192,7 @@ func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
 		fmt.Fprintf(p, "| %s | %s | %d | %d | %d | %d |\n", s.Title, s.WhereDataGoes,
 			s.Bands.Ready, s.Bands.UsableWithCare, s.Bands.NotReliableYet, s.NotMeasured)
 	}
-	writeWhichAIRecheck(p, cert)
+	writeWhichAIRecheck(p, cert, handbook)
 	p.WriteString("\n### What does a grade of a Margince AI feature mean?\n")
 	fmt.Fprintf(p, "A grade of a Margince AI feature says how often it was right. **Ready** means right in at least "+
 		"%d of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over "+
@@ -201,9 +204,31 @@ func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
 	}
 }
 
+// mostReadySetups names every setup tied for the most ready features, so a tie
+// never reads as one winner picked by list order. It also returns the index of
+// the first, whose counts the others share.
+func mostReadySetups(setups []whichAISetup) (string, int) {
+	first := 0
+	for i, s := range setups {
+		if s.Bands.Ready > setups[first].Bands.Ready {
+			first = i
+		}
+	}
+	var titles []string
+	for _, s := range setups {
+		if s.Bands.Ready == setups[first].Bands.Ready {
+			titles = append(titles, "**"+s.Title+"**")
+		}
+	}
+	if last := len(titles) - 1; last > 0 {
+		return strings.Join(titles[:last], ", ") + " or " + titles[last], first
+	}
+	return titles[0], first
+}
+
 // writeWhichAIRecheck says how many grades were measured on an older version
 // of the product, so the counts above never read as all current.
-func writeWhichAIRecheck(p *strings.Builder, cert whichAICert) {
+func writeWhichAIRecheck(p *strings.Builder, cert whichAICert, handbook bool) {
 	measured, older := 0, 0
 	for _, s := range cert.Presets {
 		for _, task := range s.Tasks {
@@ -216,13 +241,17 @@ func writeWhichAIRecheck(p *strings.Builder, cert whichAICert) {
 			}
 		}
 	}
+	results := "ai-certification.md#stale-records-and-why"
+	if handbook {
+		results = "https://github.com/margince/margince/blob/main/docs/reference/" + results
+	}
 	switch older {
 	case 0:
 	case measured:
-		fmt.Fprintf(p, "\nAll %d of these grades were measured on an older version of Margince and wait for a re-check.\n", measured)
+		fmt.Fprintf(p, "\nAll [%d of these grades](%s) were measured on an older version of Margince and wait for a re-check.\n", measured, results)
 	default:
-		fmt.Fprintf(p, "\n%d of these %d grades were measured on an older version of Margince and wait for a re-check.\n",
-			older, measured)
+		fmt.Fprintf(p, "\n[%d of these %d grades](%s) were measured on an older version of Margince and wait for a re-check.\n",
+			older, measured, results)
 	}
 }
 
@@ -283,7 +312,7 @@ func jobsDone(held, run, jobs int) string {
 
 func writeWhichAITested(p *strings.Builder, cert whichAICert, r whichAIAssistants) {
 	p.WriteString("### What did you test, and what not?\n")
-	fmt.Fprintf(p, "For Margince AI we ran %d test cases. Each one is an example with a known right answer, in one "+
+	fmt.Fprintf(p, "For Margince AI we wrote %d test cases. Each one is an example with a known right answer, in one "+
 		"of the %d places in the product where a feature calls a model. For your AI assistant, we wrote %d "+
 		"everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet "+
 		"is not counted as failed. A model setup or an assistant missing from the tables above is not "+

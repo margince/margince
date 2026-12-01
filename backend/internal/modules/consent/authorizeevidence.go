@@ -66,6 +66,9 @@ type subjectRef struct {
 // never match, whatever activity_participant held.
 func recipientSubjectAddress(r connector.Recipient) (address, channelProvider, channelUserID string) {
 	if r.Channel != nil {
+		if r.Channel.AccountScope != "" {
+			return "", r.Channel.Provider, ""
+		}
 		return "", r.Channel.Provider, r.Channel.ChannelUserID
 	}
 	return r.Email, "", ""

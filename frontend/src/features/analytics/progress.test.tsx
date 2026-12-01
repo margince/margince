@@ -5,6 +5,8 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "../../design-system/select-testing";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { REPORTING_FIXTURE_ZONE } from "../../testing/reporting.fixtures";
 import {
@@ -60,7 +62,7 @@ describe("ProgressResult", () => {
       <ProgressResult
         progress={sellerMarch}
         onEvidence={vi.fn()}
-        onGoals={vi.fn()}
+        goalsHref="#/goals"
       />,
     );
     expect(screen.getByText("€60,000")).toBeTruthy();
@@ -73,7 +75,7 @@ describe("ProgressResult", () => {
       <ProgressResult
         progress={teamMarch}
         onEvidence={vi.fn()}
-        onGoals={vi.fn()}
+        goalsHref="#/goals"
       />,
     );
     expect(screen.queryByText(/below goal/)).toBeNull();
@@ -89,7 +91,7 @@ describe("ProgressResult", () => {
       <ProgressResult
         progress={{ ...sellerMarch, ...NO_GOAL }}
         onEvidence={vi.fn()}
-        onGoals={vi.fn()}
+        goalsHref="#/goals"
       />,
     );
     expect(
@@ -98,13 +100,13 @@ describe("ProgressResult", () => {
       ),
     ).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: "Set sales goals" }),
+      screen.queryByRole("link", {
+        name: englishCopy["progress.setGoals"],
+      }),
     ).toBeNull();
   });
 
-  it("opens the sales goals for a reader who may set the missing goal", async () => {
-    const onGoals = vi.fn();
-    const user = userEvent.setup();
+  it("links a reader who may set the missing goal to the sales goals", () => {
     render(
       <ProgressResult
         progress={{
@@ -113,11 +115,14 @@ describe("ProgressResult", () => {
           capabilities: { write_goals: true },
         }}
         onEvidence={vi.fn()}
-        onGoals={onGoals}
+        goalsHref="#/goals?year=2026"
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Set sales goals" }));
-    expect(onGoals).toHaveBeenCalled();
+    expect(
+      screen
+        .getByRole("link", { name: englishCopy["progress.setGoals"] })
+        .getAttribute("href"),
+    ).toBe("/#/goals?year=2026");
   });
 
   it("counts down an open period instead of calling it below goal", () => {
@@ -125,7 +130,7 @@ describe("ProgressResult", () => {
       <ProgressResult
         progress={{ ...sellerMarch, state: "current" }}
         onEvidence={vi.fn()}
-        onGoals={vi.fn()}
+        goalsHref="#/goals"
       />,
     );
     expect(screen.getByText("€40,000 to go")).toBeTruthy();
@@ -139,10 +144,14 @@ describe("ProgressResult", () => {
       <ProgressResult
         progress={sellerMarch}
         onEvidence={onEvidence}
-        onGoals={vi.fn()}
+        goalsHref="#/goals"
       />,
     );
-    await user.click(screen.getByRole("button", { name: "View won deals" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["progress.viewClosedDeals"],
+      }),
+    );
     expect(onEvidence).toHaveBeenCalledWith({
       metric: "bookings_won",
       context_id: "interval",
@@ -161,7 +170,7 @@ describe("ProgressReadings", () => {
     expect(
       screen.getByText("Fleet Suite, Telematics, Driver App and 1 more"),
     ).toBeTruthy();
-    expect(screen.getByText("Unclassified")).toBeTruthy();
+    expect(screen.getByText(englishCopy["progress.unclassified"])).toBeTruthy();
   });
 
   it("opens the sales behind a category, and shows no split while it is hidden", async () => {
@@ -185,7 +194,7 @@ describe("ProgressReadings", () => {
         onEvidence={onEvidence}
       />,
     );
-    expect(screen.queryByText("Unclassified")).toBeNull();
+    expect(screen.queryByText(englishCopy["progress.unclassified"])).toBeNull();
     expect(screen.getAllByText("Hidden").length).toBeGreaterThan(0);
   });
 });
@@ -204,7 +213,7 @@ describe("GoalEditor", () => {
     const january = screen.getByLabelText("January");
     await user.clear(january);
     await user.type(january, "5");
-    expect(screen.getByText("Save the draft first.")).toBeTruthy();
+    expect(screen.getByText(englishCopy["goals.saveFirst"])).toBeTruthy();
   });
 });
 
@@ -310,13 +319,17 @@ describe("ProgressWork", () => {
       await screen.findByRole("button", { name: /^Deals\W*3$/ }),
     );
     expect(await screen.findByText("Fleet rollout")).toBeTruthy();
-    expect(screen.getByText("Product and service")).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["progress.work.saleBoth"]),
+    ).toBeTruthy();
     expect(screen.getByText("Overdue")).toBeTruthy();
     expect(screen.getByText("Send the offer")).toBeTruthy();
-    expect(screen.getByText("Unclassified")).toBeTruthy();
-    expect(screen.getByText("Outside the period")).toBeTruthy();
+    expect(screen.getByText(englishCopy["progress.unclassified"])).toBeTruthy();
+    expect(screen.getByText(englishCopy["progress.work.outside"])).toBeTruthy();
     expect(screen.getByText("No date")).toBeTruthy();
-    expect(screen.getAllByText("No next task")).toHaveLength(2);
+    expect(
+      screen.getAllByText(englishCopy["progress.work.noNextTask"]),
+    ).toHaveLength(2);
   });
 
   it("names each deal's owner on a team and hides an amount the reader may not see", async () => {
@@ -366,6 +379,38 @@ describe("ProgressWork", () => {
 });
 
 describe("ProgressScreen", () => {
+  it("opens a colleague who is absent from Analytics' team choices", async () => {
+    const seller = "00000000-0000-4000-8000-0000000000b2";
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read"], sales_target: ["read"] }),
+      "GET /analytics/context": () => jsonResponse(CONTEXTS.leader),
+      "GET /analytics/sales-goals": () =>
+        jsonResponse({
+          year: 2026,
+          currency: "EUR",
+          data: [
+            {
+              owner_id: seller,
+              name: "Colleague without a team",
+              state: "no_goal",
+              can_edit: false,
+            },
+          ],
+        }),
+      "GET /analytics/progress": () => jsonResponse(teamMarch),
+    });
+    render(<ProgressScreen />);
+    const user = userEvent.setup();
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", {
+        name: englishCopy["progress.scope"],
+      }),
+      "Colleague without a team",
+    );
+    expect(window.location.hash).toContain(`scope=owner%3A${seller}`);
+  });
+
   it("reads the seller a team row opened, though the picker never listed them", async () => {
     const seller = "00000000-0000-4000-8000-0000000000b2";
     window.location.hash = `#/progress?scope=owner:${seller}`;
@@ -395,7 +440,9 @@ describe("ProgressScreen", () => {
     );
     // Analytics does not offer this reader the one team member, so no door.
     expect(
-      screen.queryByRole("button", { name: "Open in Analytics" }),
+      screen.queryByRole("link", {
+        name: englishCopy["palette.openAnalytics"],
+      }),
     ).toBeNull();
   });
 
@@ -431,8 +478,15 @@ describe("ProgressScreen", () => {
         /^Figures up to .+ · Central European Summer Time · UTC\+2$/,
       ),
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Team member or team")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Open in Analytics" }));
+    expect(screen.queryByLabelText(englishCopy["progress.scope"])).toBeNull();
+    // A link, so the reader can open Analytics in a new tab.
+    const analytics = screen.getByRole("link", {
+      name: englishCopy["palette.openAnalytics"],
+    });
+    expect(analytics.getAttribute("href")).toMatch(
+      /#\/analytics\/performance\?/,
+    );
+    await user.click(analytics);
     expect(window.location.hash).toMatch(/^#\/analytics\/performance\?/);
     expect(window.location.hash).toContain("from=2026-03-01");
     expect(window.location.hash).toContain("through=2026-03-31");
@@ -454,8 +508,8 @@ describe("ProgressScreen", () => {
     });
     const user = userEvent.setup();
     render(<ProgressScreen />);
-    const links = await screen.findAllByRole("button", {
-      name: "View sales goals",
+    const links = await screen.findAllByRole("link", {
+      name: englishCopy["progress.viewGoals"],
     });
     await user.click(links[links.length - 1] as HTMLElement);
     expect(window.location.hash).toMatch(/^#\/goals\?/);

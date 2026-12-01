@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/mailer"
 	"github.com/margince/margince/backend/internal/platform/ratelimit"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
 // SessionCookieName is the cookie a signed-in human's browser carries. It is
@@ -320,12 +319,16 @@ func (h Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	// would let ten bogus posts lock the real owner out of their own
 	// account from anywhere.
 	accountKey := strings.ToLower(string(req.Email)) + "|" + httpserver.ClientIP(r)
-	if !h.loginPerIP.Allow(httpserver.ClientIP(r)) || h.loginFailures.Blocked(accountKey) {
-		httperr.Write(w, r, apperrors.ErrBudgetExceeded)
+	if !h.loginPerIP.Allow(httpserver.ClientIP(r)) {
+		httperr.Write(w, r, ratelimit.Refused(h.loginPerIP))
+		return
+	}
+	if h.loginFailures.Blocked(accountKey) {
+		httperr.Write(w, r, ratelimit.Refused(h.loginFailures))
 		return
 	}
 
-	id, session, err := h.svc.Login(withUserAgent(r.Context(), r.UserAgent()), string(req.Email), req.Password, presentedDeviceProof(r))
+	id, session, err := h.svc.Login(httpserver.WithRequestOrigin(r.Context(), r), string(req.Email), req.Password, presentedDeviceProof(r))
 	if err != nil {
 		if errors.Is(err, ErrBadCredentials) {
 			h.loginFailures.Record(accountKey)
@@ -394,9 +397,12 @@ func (h Handlers) GetCurrentPrincipal(w http.ResponseWriter, r *http.Request, pa
 	httperr.WriteJSON(w, http.StatusOK, me)
 }
 
+// setSessionCookie keeps the cookie until the session's absolute expiry, so
+// closing the browser signs nobody out. Every caller has just opened the
+// session, and the server still checks the idle window and revocation.
 func setSessionCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
-		Name: SessionCookieName, Value: token,
+		Name: SessionCookieName, Value: token, MaxAge: int(absoluteTTL / time.Second),
 		Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteStrictMode,
 	})
 }

@@ -189,7 +189,7 @@ func (e *Engine) TeamReview(
 		return TeamReview{}, err
 	}
 	var review TeamReview
-	err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		if err := refuseWhileIndividualOff(ctx, tx); err != nil {
 			return err
 		}
@@ -221,7 +221,7 @@ func (e *Engine) LatestTeamReview(
 		return TeamReview{}, err
 	}
 	var review TeamReview
-	err := database.WithWorkspaceTx(ctx, e.pool, func(tx pgx.Tx) error {
+	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		if err := refuseWhileIndividualOff(ctx, tx); err != nil {
 			return err
 		}
@@ -255,7 +255,8 @@ func scanTeamReview(ctx context.Context, tx pgx.Tx, row pgx.Row) (TeamReview, er
 		&review.Quality.ProposalsAccepted, &review.Quality.ProposalsRejected,
 		&review.Quality.AutoChangeReversals, &review.Summary, &review.Language, &review.LeadsWithheld); {
 	case errors.Is(err, pgx.ErrNoRows):
-		return TeamReview{}, apperrors.ErrNotFound
+		// Both readers check the team before they scan, so no row is no week frozen yet.
+		return TeamReview{}, apperrors.ErrNothingYet
 	case err != nil:
 		return TeamReview{}, err
 	}

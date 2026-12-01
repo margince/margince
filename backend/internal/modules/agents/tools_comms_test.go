@@ -334,7 +334,7 @@ func (p *multiLinkProvider) Read(_ context.Context, ref datasource.EntityRef) (d
 // the scope arm of admission and be refused on the tier, which is the refusal
 // staging exists to catch.
 func sendCtx() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), ids.NewV7())
+	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:t", OnBehalfOf: ids.NewV7(),
 		PassportID: ids.NewV7(),
@@ -474,7 +474,7 @@ func TestAStagedSummaryNamesEveryArgumentItReleases(t *testing.T) {
 		got := describeBooking(summaryByLang[textlang.English], cmd, []RecordLink{
 			{EntityType: "deal", EntityID: deal}, {EntityType: "company", EntityID: company},
 		})
-		for _, want := range []string{host.String(), "2 record(s)", `“Review”`} {
+		for _, want := range []string{host.String(), "records it is attached to: 2", `“Review”`} {
 			if !strings.Contains(got, want) {
 				t.Errorf("summary %q does not name %q", got, want)
 			}

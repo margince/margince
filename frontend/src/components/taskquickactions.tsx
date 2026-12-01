@@ -24,6 +24,7 @@ export function snoozedDueAt(
   const choice = taskDueChoice(dueAt, hasTime, zone, intent);
   const dueDay = choice.day;
   const today = calendarDay(now, choice.zone);
+  // biome-ignore lint/complexity/useMathMinMax: Calendar days compare as strings, not numbers.
   const base = dueDay > today ? dueDay : today;
   const next = calendarDay(
     new Date(startOfDayInZone(base, choice.zone, 1)),

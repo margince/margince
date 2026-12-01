@@ -14,6 +14,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -23,12 +25,16 @@ import (
 
 // chatSeatProviders are the capture_connection providers of chat seats. A chat
 // seat has no mail connector, so the mailbox lists and sweeps leave it out.
-const chatSeatProviders = `('telegram_business', 'zalo_oa')`
+var chatSeatProviderNames = []string{"telegram_business", "zalo_oa", "whatsapp"}
+
+func isChatSeatProvider(provider string) bool {
+	return slices.Contains(chatSeatProviderNames, provider)
+}
 
 // mailSeatSQL is a shared mailbox row: a team seat that is not a chat seat.
 // Every /shared-mailboxes read and write selects through it, so a chat seat reads
 // as not found there and keeps its one door, the business connection's.
-const mailSeatSQL = `user_id IS NULL AND provider NOT IN ` + chatSeatProviders
+var mailSeatSQL = `user_id IS NULL AND provider NOT IN ('` + strings.Join(chatSeatProviderNames, "','") + `')`
 
 type chatSeatKey struct{}
 
@@ -182,7 +188,7 @@ func setChatSeatStatusTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, status s
 	var member bool
 	err := tx.QueryRow(ctx, `
 		SELECT provider, account_label, reader_team_id, mail_posture, status, (user_id IS NOT NULL) FROM capture_connection
-		 WHERE id = $1 AND archived_at IS NULL FOR UPDATE`, seat).
+		 WHERE id = $1 FOR UPDATE`, seat).
 		Scan(&before.Provider, &before.Address, &before.ReaderTeam, &before.Posture, &before.Status, &member)
 	if err != nil {
 		return fmt.Errorf("capture: reading a chat seat: %w", err)
@@ -190,7 +196,7 @@ func setChatSeatStatusTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, status s
 	if before.Status == status {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE capture_connection SET status = $2 WHERE id = $1 AND archived_at IS NULL`, seat, status); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE capture_connection SET status = $2 WHERE id = $1`, seat, status); err != nil {
 		return fmt.Errorf("capture: moving a chat seat to %s: %w", status, err)
 	}
 	if err := storekit.CaptureFactsChanged(ctx, tx); err != nil {

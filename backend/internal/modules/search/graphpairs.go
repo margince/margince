@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
@@ -64,7 +65,7 @@ func ReadablePairDates(ctx context.Context, tx pgx.Tx, contacts []ids.UUID) (Pai
 	if err != nil {
 		return out, err
 	}
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
+	query := fmt.Sprintf(`
 		WITH links AS (
 		    SELECT up.user_id AS pair_user, pp.contact_id AS pair_contact, %[1]s,
 		           %[2]s AS met, (%[3]s) AND (%[4]s) AND (%[6]s) AS dated
@@ -89,9 +90,17 @@ func ReadablePairDates(ctx context.Context, tx pgx.Tx, contacts []ids.UUID) (Pai
 		 ORDER BY c.pair_contact, c.pair_user`,
 		relstrength.FoldColumnsSQL("a"), graphMet, workforce.LiveMemberSQL("u"), readable,
 		graphCountedActivity, auth.ParticipantStandsSQL("up", "a"), interactionRoles,
-		relstrength.TheyWroteSQL("c.pair_contact", "c"), relstrength.WeWroteSQL("c")), args...)
+		relstrength.TheyWroteSQL("c.pair_contact", "c"), relstrength.WeWroteSQL("c"))
+	// The content gate makes this statement plan for longer than it runs.
+	// Postgres plans it again at every execution unless it keeps its generic plan.
+	err = database.ReuseGenericPlansTx(ctx, tx, func() error { return scanPairDates(ctx, tx, query, args, &out) })
+	return out, err
+}
+
+func scanPairDates(ctx context.Context, tx pgx.Tx, query string, args []any, out *PairReading) error {
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return out, fmt.Errorf("search: reading who talks to a contact set: %w", err)
+		return fmt.Errorf("search: reading who talks to a contact set: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -101,7 +110,7 @@ func ReadablePairDates(ctx context.Context, tx pgx.Tx, contacts []ids.UUID) (Pai
 		if err := rows.Scan(&pair.UserID, &pair.ContactID,
 			&pair.LastInboundAt, &inPrecision, &pair.LastOutboundAt, &outPrecision,
 			&pair.LastMetAt, &metPrecision, &withheld); err != nil {
-			return out, fmt.Errorf("search: reading a pair of colleague and contact: %w", err)
+			return fmt.Errorf("search: reading a pair of colleague and contact: %w", err)
 		}
 		pair.InboundPrecision, pair.OutboundPrecision, pair.MetPrecision =
 			stated(inPrecision), stated(outPrecision), stated(metPrecision)
@@ -112,7 +121,7 @@ func ReadablePairDates(ctx context.Context, tx pgx.Tx, contacts []ids.UUID) (Pai
 			out.Reach[pair.ContactID] = ReachUnknown
 		}
 	}
-	return out, rows.Err()
+	return rows.Err()
 }
 
 // stated reads a nullable precision column; "" means no date of that kind.

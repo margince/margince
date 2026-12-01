@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -222,9 +223,11 @@ export const EmptyOneVendorUnwiredAdminDark: Story = {
 async function openAddDialog(canvasElement: HTMLElement) {
   const body = within(canvasElement.ownerDocument.body);
   await userEvent.click(
-    await body.findByRole("button", { name: "Add another mailbox" }),
+    await body.findByRole("button", {
+      name: englishCopy["connectors.addOpen"],
+    }),
   );
-  await body.findByRole("dialog", { name: "Connect mail and calendar" });
+  await body.findByRole("dialog", { name: englishCopy["connectFlow.title"] });
 }
 
 // "Add another mailbox" opens the connect dialog on its first step: the account, as
@@ -233,6 +236,7 @@ async function openAddDialog(canvasElement: HTMLElement) {
 export const AddAccountDialog: Story = {
   render: cardStory([imapPolled]),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the add verb
     await openAddDialog(canvasElement);
   },
 };
@@ -244,6 +248,7 @@ export const AddAccountDialogDark: Story = {
   globals: { theme: "dark" },
   render: cardStory([gmailConnected]),
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only on a press of the add verb
     await openAddDialog(canvasElement);
   },
 };
@@ -278,6 +283,7 @@ function connectFailureStory(connections: CaptureConnection[], path: string) {
 export const AddAccountFailed: Story = {
   render: connectFailureStory([gmailConnected], "graph"),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once the connect is pressed through the dialog's steps
     await openAddDialog(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(body.getByRole("radio", { name: /^Microsoft 365/ }));
@@ -293,6 +299,7 @@ export const AddAccountFailed: Story = {
 export const ReconnectFailed: Story = {
   render: connectFailureStory([gcalReauth], "gcal"),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once Reconnect is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Reconnect/ }),

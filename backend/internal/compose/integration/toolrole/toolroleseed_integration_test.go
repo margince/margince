@@ -20,8 +20,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// seedToolRoleRecords creates what these calls will take, through the app's own
-// routes, as the admin. The session's user owns them, or the named owner does.
+// seedToolRoleRecords creates what the calls take through the app's own routes.
+// Each seed uses the authority that gives its record the required ownership.
 func seedToolRoleRecords(t *testing.T, e *apptest.AppEnv, calls []toolRoleCall, owner string) *recordPool {
 	t.Helper()
 	counting := countingPool(t)
@@ -173,7 +173,6 @@ func configSeeders(post func(string, integration.AnyMap) string, unique func(str
 	return map[string]func() string{
 		"team":                   func() string { return post("/v1/teams", integration.AnyMap{"name": unique("Role Sweep")}) },
 		"tag":                    func() string { return post("/v1/tags", integration.AnyMap{"name": unique("Sweep")}) },
-		"lead_source":            label("/v1/lead-sources"),
 		"lead_origin":            label("/v1/lead-origins"),
 		"lead_disqualify_reason": label("/v1/lead-disqualify-reasons"),
 		"acquisition_source":     label("/v1/acquisition-sources"),

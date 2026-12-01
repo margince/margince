@@ -58,7 +58,7 @@ func importedFromAnotherCRM(messageID, subject, body string) crmcontracts.Create
 		Direction:    &direction,
 		SourceSystem: &system,
 		SourceId:     &sourceID,
-		Source:       "hubspot_import:145347700",
+		Source:       "import",
 		RfcMessageId: &messageID,
 		Participants: &struct {
 			Cc   *[]string `json:"cc,omitempty"`
@@ -92,7 +92,7 @@ func captureWithTakeOver(
 	// files no cross-door identity, so a test that omitted it would prove the
 	// take-over and nothing about the deduplication it depends on.
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -129,7 +129,7 @@ func TestAConnectorWithoutUpdateCannotTakeOverItsOwnImport(t *testing.T) {
 		messageID, "Angebot", "the import's own rendering"))
 
 	// The same seat's mailbox, on a passport that may ingest but not update.
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail",
@@ -149,7 +149,7 @@ func TestAConnectorWithoutUpdateCannotTakeOverItsOwnImport(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -216,7 +216,7 @@ func TestAnErasureRacingTheTakeOverSkipsInsteadOfStalling(t *testing.T) {
 			ctx, tx, activityID, subject, body, wasCapturedBy, capturedBy, senderIsMachine)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(racing).
+		WithAssertedTakeOver(racing, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -264,7 +264,7 @@ func TestASentMessageIsNotRewrittenByAColleaguesMailbox(t *testing.T) {
 	// The sent row as the send path writes it: the mail natural key, the
 	// sender's own stamp, and no identity claim.
 	sent := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, occurred_at, direction,
 			                      source_system, source_id, source, captured_by)
@@ -292,7 +292,7 @@ func TestASentMessageIsNotRewrittenByAColleaguesMailbox(t *testing.T) {
 		t.Fatalf("parsing the message: %v", err)
 	}
 	sink := capture.NewSink(e.DB()).
-		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx).
+		WithAssertedTakeOver(activities.TakeOverAssertedActivityTx, nil).
 		WithMessageIdentity(
 			activities.IdentityKindMail,
 			// Meetings resolve on the iCal UID plus the occurrence: a provider's
@@ -369,7 +369,7 @@ func eraseImportedMessage(t *testing.T, e *integration.Env, messageID string, ke
 	imported := scalar[ids.UUID](t, e, `
 		SELECT activity_id FROM activity_identity
 		 WHERE identity_kind = 'mail' AND identity_key = $1`, messageID)
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			UPDATE activity SET archived_at = now(), body = NULL, subject = NULL
 			 WHERE id = $1`, imported); err != nil {
@@ -392,7 +392,7 @@ func eraseImportedMessage(t *testing.T, e *integration.Env, messageID string, ke
 func assertErasedStaysErased(t *testing.T, e *integration.Env, erased ids.UUID, messageID string) {
 	t.Helper()
 	var body *string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT body FROM activity WHERE id = $1`, erased).Scan(&body)
 	}); err != nil {
@@ -494,7 +494,7 @@ func importThrough(
 // makes the imported row an ASSERTION rather than an observation.
 func seatCtx(t *testing.T, e *integration.Env, seat ids.UUID) context.Context {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + seat.String(),
@@ -583,8 +583,8 @@ func TestAnImportKeepsItsOwnBookkeepingUnderTheSharedIdentity(t *testing.T) {
 		t.Fatalf("source_id is %q, want the exporting system's own record id", sourceID)
 	}
 	source := columnOfMessage[string](t, e, "source", messageID)
-	if source != "hubspot_import:145347700" {
-		t.Fatalf("source is %q, want the importer's own bookkeeping", source)
+	if source != "import" {
+		t.Fatalf("source is %q, want the import channel", source)
 	}
 }
 
@@ -627,7 +627,7 @@ func TestAPlantedMessageIDNeitherSuppressesNorTakesOverTheRealMessage(t *testing
 
 	// A different seat plants a row under a Message-ID they do not hold.
 	planter := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Planter')`,
 			planter, "planter-"+planter.String()+"@ws.example")

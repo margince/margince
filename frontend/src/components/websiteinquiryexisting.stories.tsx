@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -90,53 +91,66 @@ export const ChooseSubmissions: Story = { render: picker() };
 export const ReviewSelection: Story = {
   render: picker(),
   play: async () => {
+    // state: the review reads only after submissions are picked and reviewed
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
-        name: "Select A website question",
+        name: "Select Lena Vogel",
       }),
     );
     await user.click(
-      screen.getByRole("checkbox", { name: "Select An older question" }),
+      screen.getByRole("checkbox", { name: "Select ops@example.test" }),
     );
     await user.click(
-      screen.getByRole("button", { name: "Review selected inquiries" }),
+      screen.getByRole("button", {
+        name: englishCopy["inquiry.reviewSelection"],
+      }),
     );
-    await expect(screen.findByText("Ready to handle")).resolves.toBeVisible();
+    await expect(
+      screen.findByText(englishCopy["inquiry.result.eligible"]),
+    ).resolves.toBeVisible();
   },
 };
 export const CreatedTask: Story = {
   render: picker(),
   play: async () => {
+    // state: the result reads only after the selection is reviewed and handled
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
-        name: "Select A website question",
+        name: "Select Lena Vogel",
       }),
     );
     await user.click(
-      screen.getByRole("button", { name: "Review selected inquiries" }),
+      screen.getByRole("button", {
+        name: englishCopy["inquiry.reviewSelection"],
+      }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Create the reviewed tasks" }),
+      await screen.findByRole("button", {
+        name: englishCopy["inquiry.handleSelected"],
+      }),
     );
-    await expect(screen.findByText("Task created")).resolves.toBeVisible();
+    await expect(
+      screen.findByText(englishCopy["inquiry.result.taskCreated"]),
+    ).resolves.toBeVisible();
   },
 };
 export const PreviewRefused: Story = {
   render: picker(true),
   play: async () => {
+    // state: the refusal alert shows only after the review is pressed and the server answers
     const user = userEvent.setup();
     await user.click(
       await screen.findByRole("checkbox", {
-        name: "Select A website question",
+        name: "Select Lena Vogel",
       }),
     );
     await user.click(
-      screen.getByRole("button", { name: "Review selected inquiries" }),
+      screen.getByRole("button", {
+        name: englishCopy["inquiry.reviewSelection"],
+      }),
     );
-    await expect(
-      screen.findByRole("button", { name: "Create the reviewed tasks" }),
-    ).resolves.toBeDisabled();
+    await screen.findByRole("alert");
   },
 };

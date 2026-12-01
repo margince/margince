@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../i18n/en";
 import { HowItStands } from "./howitstands";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,9 @@ describe("How it stands", () => {
     expect(
       screen.getByRole("heading", { name: "How it stands · 13 Aug" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("From CRM records")).toBeInTheDocument();
+    expect(
+      screen.getByText(englishCopy["standing.sources.records"]),
+    ).toBeInTheDocument();
     expect(document.querySelector(".badge-ai")).toBeNull();
   });
 
@@ -153,5 +156,57 @@ describe("How it stands", () => {
     );
     expect(screen.getByText("Budget frozen")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("opens a source from under the sentence a model wrote", () => {
+    const open = vi.fn();
+    render(
+      <HowItStands
+        date="11 Nov"
+        sources={{ by: "model", count: 1 }}
+        verdict={{
+          word: "Warm",
+          sentence: "Agreed to the first two parts.",
+          tone: "success",
+        }}
+        citations={[{ id: "a-1", label: "Email · 10 Nov", onOpen: open }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Email · 10 Nov" }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the latest word's History door only when the page can open it", () => {
+    const open = vi.fn();
+    const latest = {
+      byMargince: true,
+      kind: "Note",
+      when: "11 Aug",
+      text: "Win probability set to 40%",
+    };
+    const { rerender } = render(
+      <HowItStands
+        date="13 Aug"
+        verdict={{ word: "On track", tone: "success" }}
+        latest={{ ...latest, onOpen: open }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy["standing.latest.open"] }),
+    );
+    expect(open).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <HowItStands
+        date="13 Aug"
+        verdict={{ word: "On track", tone: "success" }}
+        latest={latest}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["standing.latest.open"],
+      }),
+    ).toBeNull();
   });
 });

@@ -16,6 +16,7 @@ import {
 // verbs folded behind its overflow.
 import { Employers } from "./contactemployers";
 import "./contact360.css";
+import { en as englishCopy } from "../../i18n/en";
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -101,12 +102,16 @@ export const HeldAndEnded: Story = {
 export const VerbsOpen: Story = {
   render: () => <Rows data={view} />,
   play: async ({ canvasElement }) => {
+    // state: the verbs open from the overflow button, which no prop presses
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", {
         name: "More actions for Brandt Automotive GmbH",
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: englishCopy["contact.rail.markEnded"],
+    });
   },
 };
 
@@ -168,10 +173,14 @@ export const UnnamedEmployerVerbs: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the verbs open from the overflow button, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions",
+        name: englishCopy["record.moreActions"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("button", {
+      name: englishCopy["contact.rail.markEnded"],
+    });
   },
 };

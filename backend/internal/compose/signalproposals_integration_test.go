@@ -38,7 +38,7 @@ import (
 func seedAccountAtStage(t *testing.T, e *integration.Env, stage string) ids.UUID {
 	t.Helper()
 	company := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO company (id, display_name, status, source, captured_by, owner_id)
 			VALUES ($1, 'ScaleCommerce', $2, 'gmail:seed', 'connector:gmail', $3)`, company, stage, e.AdminUser)
@@ -79,7 +79,7 @@ func seedScopedContractEndedAt(t *testing.T, e *integration.Env, company ids.UUI
 		named = workstream[0]
 	}
 	fingerprint := ids.NewV7().String()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := signals.RecordDerived(e.Admin(), tx, signals.DerivedSignal{
 			Kind: signalKindContractEnded, CompanyID: company, Summary: "The source reports an ending.", Severity: "warn", Fingerprint: fingerprint,
 			Evidence: []signals.DerivedEvidence{{ActivityID: ids.UUID(source.Id), Snippet: "Termination reported", SourceQuote: &proof, LifecycleScope: scope, Workstream: named}},
@@ -111,7 +111,7 @@ func proposePass(t *testing.T, e *integration.Env) int {
 func stagedOffer(t *testing.T, e *integration.Env, company ids.UUID) ids.UUID {
 	t.Helper()
 	var approvalID ids.UUID
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT id FROM approval WHERE kind = 'lifecycle_change' AND target_entity_id = $1 AND status = 'pending'`,
 			company).Scan(&approvalID)
@@ -125,7 +125,7 @@ func stagedOffer(t *testing.T, e *integration.Env, company ids.UUID) ids.UUID {
 func accountStage(t *testing.T, e *integration.Env, company ids.UUID) string {
 	t.Helper()
 	var stage string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT status FROM company WHERE id = $1`, company).Scan(&stage)
 	}); err != nil {
@@ -138,7 +138,7 @@ func accountStage(t *testing.T, e *integration.Env, company ids.UUID) string {
 func signalStatus(t *testing.T, e *integration.Env, signal ids.UUID) string {
 	t.Helper()
 	var status string
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT status FROM signal WHERE id = $1`, signal).Scan(&status)
 	}); err != nil {
@@ -151,6 +151,7 @@ func signalStatus(t *testing.T, e *integration.Env, signal ids.UUID) string {
 // human is asked, and their yes moves the account and settles the signal.
 func TestAcceptingTheOfferMovesTheAccountAndSettlesTheSignal(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "prospect")
 	signal := seedOpenContractEnded(t, e, company)
 
@@ -171,6 +172,10 @@ func TestAcceptingTheOfferMovesTheAccountAndSettlesTheSignal(t *testing.T) {
 	if stage := accountStage(t, e, company); stage != "former_customer" {
 		t.Errorf("the account reads %q after the accept, want former_customer", stage)
 	}
+	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'company' AND entity_id = $1
+		AND actor_type = 'agent' AND actor_id = $2 AND on_behalf_of = $3`, company, lifecycleProposalActor, e.Rep1); n != 1 {
+		t.Errorf("%d stage moves by %s for the decider, want 1", n, lifecycleProposalActor)
+	}
 	if status := signalStatus(t, e, signal); status != "acknowledged" {
 		t.Errorf("the signal reads %q after the accept, want acknowledged — a page that "+
 			"moved the account while still shouting the signal that moved it contradicts itself",
@@ -184,6 +189,7 @@ func TestAContractEndedMailOffersTheEndToAnAccountWeDeliverFor(t *testing.T) {
 	for _, stage := range []string{"onboarding", "live"} {
 		t.Run(stage, func(t *testing.T) {
 			e := integration.Setup(t)
+			e.GrantRole(t, e.Rep1, "admin")
 			company := seedAccountAtStage(t, e, stage)
 			seedOpenContractEnded(t, e, company)
 
@@ -206,6 +212,7 @@ func TestAContractEndedMailOffersTheEndToAnAccountWeDeliverFor(t *testing.T) {
 // the system, and only a signed-in user may say the first scope is in use.
 func TestAnOfferEditedToLiveIsRefusedWhenTheSystemAppliesIt(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "onboarding")
 	seedOpenContractEnded(t, e, company)
 	proposePass(t, e)
@@ -231,6 +238,7 @@ func TestAnOfferEditedToLiveIsRefusedWhenTheSystemAppliesIt(t *testing.T) {
 // memory of the refusal the same question comes back every hour.
 func TestARefusedOfferIsNotAskedAgain(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	signal := seedOpenContractEnded(t, e, company)
 
@@ -264,6 +272,7 @@ func TestARefusedOfferIsNotAskedAgain(t *testing.T) {
 // An hourly reconciler must not stack the same question in the inbox.
 func TestTheSameContradictionIsOfferedOnce(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "opportunity")
 	seedOpenContractEnded(t, e, company)
 
@@ -288,13 +297,14 @@ func TestTheSameContradictionIsOfferedOnce(t *testing.T) {
 // under them, which is the one thing they need to know before deciding again.
 func TestAnAcceptOverACorrectedRecordIsRefused(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "prospect")
 	seedOpenContractEnded(t, e, company)
 	proposePass(t, e)
 	approvalID := stagedOffer(t, e, company)
 
 	// Someone reads the same mail and files the account as disqualified.
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE company SET status = 'disqualified' WHERE id = $1`, company)
 		return err
@@ -319,6 +329,7 @@ func TestAnAcceptOverACorrectedRecordIsRefused(t *testing.T) {
 // so, and there is nothing to offer.
 func TestNoOfferIsMadeOnAnAccountAlreadyFiledAsOver(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "former_customer")
 	seedOpenContractEnded(t, e, company)
 
@@ -329,6 +340,7 @@ func TestNoOfferIsMadeOnAnAccountAlreadyFiledAsOver(t *testing.T) {
 
 func TestAcceptingSettlesOnlyTheCitedContradiction(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	first := seedOpenContractEnded(t, e, company)
 	second := seedOpenContractEnded(t, e, company)
@@ -375,6 +387,7 @@ var teamScopedDecider = principal.Permissions{
 
 func TestHiddenContradictionBlocksAccountLifecycleDecision(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	e.WsExec(t, "UPDATE company SET owner_id = $1 WHERE id = $2", e.Rep1, company)
 	mine := seedOpenContractEnded(t, e, company)
@@ -412,7 +425,7 @@ func seedCapturePrivateContactOf(t *testing.T, e *integration.Env, owner ids.UUI
 func seedOpenContractEndedOnContact(t *testing.T, e *integration.Env, company, contact ids.UUID) ids.UUID {
 	t.Helper()
 	signal := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO signal (id, kind, source_channel, entity_type, entity_id,
 			                    resolved_company_id, resolution_state, severity, summary, status,
@@ -430,6 +443,7 @@ func seedOpenContractEndedOnContact(t *testing.T, e *integration.Env, company, c
 
 func TestNewEvidenceSupersedesThePendingLifecycleDecision(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	firstAt := time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC)
 	seedScopedContractEndedAt(t, e, company, "company", "We ended all business.", firstAt, firstAt)
@@ -452,6 +466,7 @@ func TestNewEvidenceSupersedesThePendingLifecycleDecision(t *testing.T) {
 
 func TestWhitespaceNormalizedSourceProofAllowsTheDecision(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	signal := seedScopedContractEnded(t, e, company, "company", "We are ending\nall business\twith your company.")
 	if proposePass(t, e) != 1 {
@@ -468,6 +483,7 @@ func TestWhitespaceNormalizedSourceProofAllowsTheDecision(t *testing.T) {
 
 func TestLifecycleProposalKeepsSourceWordsBehindTheSourceReader(t *testing.T) {
 	e := integration.Setup(t)
+	e.GrantRole(t, e.Rep1, "admin")
 	company := seedAccountAtStage(t, e, "customer")
 	quote := "We are ending all business, including Atlas support, with your company."
 	at := time.Date(2026, 7, 31, 12, 0, 0, 0, time.UTC)

@@ -6,17 +6,10 @@ package activities
 // The activity projection: which columns are selected, and where each one is
 // scanned, stated ONCE.
 //
-// They used to be two lists in two functions that had to track each other by
-// eye. Most neighbours differ enough in type that a transposition fails loudly
-// on scan — but five in a row here are string-ish and nullable
-// (meeting_status, source_system, source_id, source, captured_by), and
-// swapping any two of those scans cleanly and puts the wrong value on the
-// wire. No error, no failing test, a record that says its source is a meeting
-// status.
-//
-// The order is a single slice now. A column added in the middle of the SELECT
-// arrives with its own destination attached, so there is no second list to
-// forget.
+// Five neighbours (meeting_status, source_system, source_id, source,
+// captured_by) are string-ish and nullable. Two swapped in a second list would
+// scan cleanly and put the wrong value on the wire. One slice keeps each
+// column's destination next to it.
 
 import (
 	"context"
@@ -29,8 +22,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -96,11 +89,12 @@ type activityScan struct {
 	writerSeat                      *ids.UUID
 	writerSeatName, writerSeatEmail *string
 	// Who sent the row, as relstrength.Evidence reads it into automatic_kind.
-	origin          string
-	calendarMethod  *string
-	senderIsMachine bool
-	version         int64
-	audience        string
+	origin                               string
+	calendarMethod                       *string
+	senderIsMachine                      bool
+	version                              int64
+	audience                             string
+	mailboxImported, threadAudienceYours bool
 	// contentAvailable is the caller's audience test, evaluated per row: it
 	// decides whether the content columns above reach the caller at all.
 	contentAvailable bool
@@ -128,6 +122,7 @@ var activityProjection = []activityColumn{
 	{"a.channel_provider", func(s *activityScan) any { return &s.channelProvider }},
 	{"a.subject", func(s *activityScan) any { return &s.a.Subject }},
 	{"a.body", func(s *activityScan) any { return &s.a.Body }},
+	{meetingoutcome.ReadNotesSQL("a"), func(s *activityScan) any { return &s.a.MeetingNotes }},
 	{"a.ai_assisted", func(s *activityScan) any { return &s.aiAssisted }},
 	{occurredday.BookedStartSQL("a"), func(s *activityScan) any { return &s.a.OccurredAt }},
 	{"a.occurred_precision", func(s *activityScan) any { return &s.occurredPrecision }},
@@ -175,6 +170,8 @@ var activityProjection = []activityColumn{
 	{"a.audience", func(s *activityScan) any { return &s.audience }},
 	{"a.audience_reason", func(s *activityScan) any { return &s.audienceReason }},
 	{"a.raw", func(s *activityScan) any { return &s.raw }},
+	{mailboxImportedColumn, func(s *activityScan) any { return &s.mailboxImported }},
+	{threadAudienceYoursColumn, func(s *activityScan) any { return &s.threadAudienceYours }},
 	{"", func(s *activityScan) any { return &s.a.CanShareInternal }},
 	{"", func(s *activityScan) any { return &s.contentAvailable }},
 }
@@ -255,15 +252,25 @@ func activityColumns(ctx context.Context, contentArm string, arg func(any) int) 
 	if err != nil {
 		return "", err
 	}
+	importFacts := importFactColumns(ctx, "a", arg)
 	out := make([]string, len(activityProjection))
 	for i, c := range activityProjection {
 		switch c.sql {
+		case mailboxImportedColumn, threadAudienceYoursColumn:
+			out[i] = importFacts[c.sql]
 		case replyChannel:
 			out[i] = storekit.ReplyChannelSQL("a", sourceAudience)
+		case meetingoutcome.ReadNotesSQL("a"):
+			out[i] = "CASE WHEN (" + contentArm + ") THEN (" + c.sql + ") END AS meeting_notes"
 		case "a.body":
-			out[i] = "CASE WHEN (" + contentArm + ") THEN a.body END AS body"
+			out[i] = "CASE WHEN (" + contentArm + ") THEN " + c.sql + " END AS " + strings.TrimPrefix(c.sql, "a.")
 		case "a.raw":
-			out[i] = "CASE WHEN (" + contentArm + ") THEN a.raw END AS raw"
+			out[i] = "CASE WHEN (" + contentArm + ") THEN " + chatSourceReadSQL(ctx, "a.raw", safeChatMetadataSQL) + " END AS raw"
+		case "a.source_id":
+			out[i] = chatSourceReadSQL(ctx, "a.source_id", "NULL")
+			if out[i] != c.sql {
+				out[i] += " AS source_id"
+			}
 		default:
 			out[i] = c.sql
 		}
@@ -335,6 +342,7 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 		a.ImportedFrom = provenance.ImportedFrom(s.a.SourceSystem)
 		a.Author = SourceAuthorOf(s.sourceAuthorID, s.sourceAuthorSeatName, s.sourceAuthorName, s.a.SourceSystem)
 		a.Voice = writerSeatVoice(s.writerSeat, s.writerSeatName, s.writerSeatEmail)
+		a.MailboxImported, a.ThreadAudienceYours = &s.mailboxImported, &s.threadAudienceYours
 	}
 	// Said of a mail's body, so it goes where the body goes. A withheld reader
 	// does not get it, nor does a row whose body an erasure removed, nor any
@@ -374,7 +382,7 @@ func (s *activityScan) record(ctx context.Context) crmcontracts.Activity {
 		evidence.BulkMail = s.bulkMailAttested
 	}
 	a.AutomaticKind = automaticKindToWire(evidence)
-	a.RecordedByAgent = new(recordedByAgent(s.origin, deref(s.a.CapturedBy)))
+	a.RecordedByAgent = new(relstrength.RecordedByAgent(s.origin, deref(s.a.CapturedBy)))
 	version := s.version
 	a.Version = &version
 	// What a canonical email row draws, composed here so every reader of an
@@ -408,12 +416,6 @@ func (s *activityScan) projectStatuses(a *crmcontracts.Activity) {
 	}
 }
 
-// recordedByAgent answers whether an assistant wrote the row. The origin counts
-// too, because an agent can cause a row under another principal's captured_by.
-func recordedByAgent(origin, capturedBy string) bool {
-	return origin == OriginAgent || strings.HasPrefix(capturedBy, string(principal.PrincipalAgent)+":")
-}
-
 // automaticKindToWire renders what sent a row no human wrote, nil when a
 // human wrote it.
 func automaticKindToWire(row relstrength.Evidence) *crmcontracts.ActivityAutomaticKind {
@@ -425,64 +427,12 @@ func automaticKindToWire(row relstrength.Evidence) *crmcontracts.ActivityAutomat
 	return &wire
 }
 
-// RowEmailSummary is the email row's fields, for the kind that has them.
-//
-// Exported because compose/contact360 assembles its own Activity from a
-// hand-written twin of this projection and cannot reach record(). That twin is
-// why this is exported rather than private: it has gone missing a column twice
-// before, and a summary it did not carry would make the contract's "present
-// exactly when kind=email" false on the contact page alone.
-//
-// Present exactly when kind=email, so a reader branches on the field rather
-// than on the kind word: a call and a note are activities too, and neither has
-// an email's shape. A withheld row still gets a summary — the status says the
-// content is not this caller's, which is what keeps a withheld row visibly
-// withheld rather than absent.
-func RowEmailSummary(a crmcontracts.Activity) *crmcontracts.EmailSummary {
-	if a.Kind != crmcontracts.ActivityKindEmail {
-		return nil
-	}
-	withheld := a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld
-	summary := crmcontracts.EmailSummary{
-		ActivityId:        a.Id,
-		OccurredAt:        a.OccurredAt,
-		OccurredPrecision: a.OccurredPrecision,
-		DisplayStatus:     crmcontracts.EmailAccessStatusWithheld,
-		Move:              crmcontracts.EmailSummaryMoveNone,
-	}
-	if a.Version != nil {
-		summary.Version = *a.Version
-	}
-	if a.Direction != nil {
-		d := crmcontracts.EmailSummaryDirection(*a.Direction)
-		summary.Direction = &d
-	}
-	if withheld {
-		return &summary
-	}
-	// The narrow word, always. This projection has no transaction and so cannot
-	// ask whether a workspace audience is narrowed by the records the message
-	// is filed against; WithEmailRowFacts asks that for the whole page and
-	// widens the rows that reach everyone. A label that guesses guesses DOWN.
-	summary.DisplayStatus = crmcontracts.EmailAccessStatusTeam
-	if a.Audience != nil {
-		summary.DisplayStatus = narrowStatusForAudience(*a.Audience)
-	}
-	summary.Subject = a.Subject
-	if a.Body != nil {
-		if preview := EmailSummaryText(*a.Body, deref(a.Subject)); preview != "" {
-			summary.Preview = &preview
-		}
-	}
-	return &summary
-}
-
 func (s *activityScan) contentProjection(ctx context.Context, a *crmcontracts.Activity) (*string, *string, *string) {
 	threadKey, captureLabel, audienceReason := s.threadKey, s.captureLabel, s.audienceReason
 	state := crmcontracts.ActivityContentStateAvailable
 	if !s.contentAvailable {
 		state = crmcontracts.ActivityContentStateWithheld
-		a.Subject, a.Body, a.SourceId = nil, nil, nil
+		a.Subject, a.Body, a.SourceId, a.MeetingNotes = nil, nil, nil, nil
 		a.CanShareInternal = nil
 		a.Language = nil
 		threadKey, captureLabel, audienceReason = nil, nil, nil

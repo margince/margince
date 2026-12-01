@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/contracts"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -32,7 +33,7 @@ func TestAJobTickCannotWriteACoreRecord(t *testing.T) {
 	core := extensionCore{unattended: true}
 
 	_, err := core.Activities().Create(context.Background(), crm.CreateActivityRequest{
-		Kind: crm.CreateActivityRequestKindNote, Source: "extension:probe",
+		Kind: crm.CreateActivityRequestKindNote, Source: "api",
 	})
 	if !errors.Is(err, extension.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)
@@ -58,6 +59,9 @@ func TestThePortMapsRefusalsAndLeaksNoDetail(t *testing.T) {
 		"conflict":          {apperrors.ErrConflict, extension.ErrConflict},
 		"a field the contract refuses": {
 			&activityFieldFault{}, extension.ErrInvalid,
+		},
+		"several custom fields refused": {
+			storekit.CustomFieldErrors{{Field: "cf_a", Code: storekit.CustomFieldUnknown, Message: "no"}}, extension.ErrInvalid,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -104,7 +108,7 @@ func TestTheBridgeCarriesAWholeActivity(t *testing.T) {
 		Subject:    &subject,
 		Direction:  &direction,
 		OccurredAt: occurred,
-		Source:     "extension:notes",
+		Source:     "api",
 		CapturedBy: &capturedBy,
 		Links: &[]crmcontracts.ActivityLink{{
 			EntityType: crmcontracts.ActivityLinkEntityTypeContact,
@@ -147,7 +151,7 @@ func TestTheBridgeCarriesAWholeActivity(t *testing.T) {
 func TestTheBridgeCarriesARequestWithItsLinks(t *testing.T) {
 	body := "a filed note"
 	request := crm.CreateActivityRequest{
-		Kind: crm.CreateActivityRequestKindNote, Body: &body, Source: "extension:notes",
+		Kind: crm.CreateActivityRequestKindNote, Body: &body, Source: "api",
 	}.LinkTo(crm.CreateActivityRequestLinksEntityTypeDeal, "7c9e6679-7425-40de-944b-e07fc1f90ae7")
 
 	internal, err := transcode[crmcontracts.CreateActivityRequest](request)
@@ -169,7 +173,7 @@ func TestTheBridgeCarriesARequestWithItsLinks(t *testing.T) {
 // subject, and a helper that overwrote the previous one would lose the first
 // silently.
 func TestLinkToAppends(t *testing.T) {
-	request := crm.CreateActivityRequest{Kind: crm.CreateActivityRequestKindNote, Source: "extension:probe"}.
+	request := crm.CreateActivityRequest{Kind: crm.CreateActivityRequestKindNote, Source: "api"}.
 		LinkTo(crm.CreateActivityRequestLinksEntityTypeContact, "7c9e6679-7425-40de-944b-e07fc1f90ae7").
 		LinkTo(crm.CreateActivityRequestLinksEntityTypeCompany, "3f2504e0-4f89-41d3-9a0c-0305e82c3301")
 	if request.Links == nil || len(*request.Links) != 2 {
@@ -241,10 +245,9 @@ func TestACoreWithNoAuthorityRefuses(t *testing.T) {
 // it produced. Without it, the whole attribution story could ship inert and
 // green, which is exactly how it was found.
 func TestTheRuntimeBindsTheUnitsAttribution(t *testing.T) {
-	invocation := principal.WithWorkspaceID(
-		principal.WithActor(context.Background(), principal.Principal{
-			Type: principal.PrincipalHuman, ID: "the-caller",
-		}), ids.NewV7())
+	invocation := principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "the-caller",
+	})
 
 	// The binding a served call has, minus a database: scoped refuses on an
 	// unwired ROLE before it binds anything, and &pgxpool.Pool{} is a handle
@@ -268,5 +271,45 @@ func TestTheRuntimeBindsTheUnitsAttribution(t *testing.T) {
 	// And the rest of the invocation's authority, since the same call binds it.
 	if actor, ok := principal.Actor(bound); !ok || actor.ID != "the-caller" {
 		t.Errorf("actor = %v, want the invocation's own", actor)
+	}
+}
+func TestTheRosterRefusesAUnitThatDeclaredNoNeed(t *testing.T) {
+	composeUnit(t, extension.Extension{Name: "plain", Version: "1.0.0"})
+	_, err := extensionCore{unit: "plain"}.Members().List(context.Background(), extension.MemberQuery{Role: "admin"})
+	if !errors.Is(err, extension.ErrNotDeclared) {
+		t.Fatalf("err = %v, want ErrNotDeclared", err)
+	}
+}
+
+func TestTheRosterRefusesATickEvenForAUnitThatDeclaredTheNeed(t *testing.T) {
+	composeUnit(t, extension.Extension{
+		Name: "roster", Version: "1.0.0",
+		Needs: []extension.Need{{Capability: extension.CapabilityMembers, Reason: "Finds an administrator."}},
+	})
+	_, err := extensionCore{unit: "roster", unattended: true}.Members().List(context.Background(), extension.MemberQuery{})
+	if !errors.Is(err, extension.ErrForbidden) {
+		t.Fatalf("err = %v, want ErrForbidden", err)
+	}
+}
+
+func TestAnUnattendedPortOpensOnlyForADeliveryRunningAsAServiceMember(t *testing.T) {
+	if err := (extensionCore{unattended: true}).refuseUnattended(); !errors.Is(err, extension.ErrForbidden) {
+		t.Errorf("unattended with no member: err = %v, want ErrForbidden", err)
+	}
+	if err := (extensionCore{unattended: true, actsAsSeat: true}).refuseUnattended(); err != nil {
+		t.Errorf("a delivery as a service member: err = %v, want the port open", err)
+	}
+}
+
+func TestACallerNamesTheServiceMemberOnlyForADeliveryRunningAsOne(t *testing.T) {
+	member := ids.NewV7()
+	ctx := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, UserID: member})
+	rt := unattendedRuntimeFor(ctx, "unit", "1.0.0", "subscription/x", extensionRuntimeBinding{})
+	if rt.Caller() != (extension.Caller{}) {
+		t.Errorf("caller = %+v, want nobody for an unattended run", rt.Caller())
+	}
+	rt.actsAsSeat = true
+	if got := rt.Caller(); got.Type != extension.CallerHuman || got.UserID != member.String() {
+		t.Errorf("caller = %+v, want the service member %s", got, member)
 	}
 }

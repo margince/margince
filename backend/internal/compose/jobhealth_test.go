@@ -15,7 +15,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -153,11 +152,9 @@ func TestARowThatRecordedNoCauseDoesNotClaimItFailed(t *testing.T) {
 // no tenant now (ADR-0091 §6), so what is left to hold is that neither kind of
 // row is dropped on the way out.
 func TestBothTenantAndDispatcherFailuresReachTheResponse(t *testing.T) {
-	someoneElse := ids.NewV7().String()
-
 	got := jobHealthResponse(context.Background(), jobs.Health{Failures: []jobs.Failure{
-		{Kind: "tenant_pass", WorkspaceID: &someoneElse, State: "discarded"},
-		{Kind: "the_dispatcher", WorkspaceID: nil, State: "discarded"},
+		{Kind: "tenant_pass", State: "discarded"},
+		{Kind: "the_dispatcher", State: "discarded"},
 	}}, 24*time.Hour)
 
 	if len(got.RecentFailures) != 2 {
@@ -215,11 +212,10 @@ func TestAnIdleFleetMapsToEmptyListsNotNulls(t *testing.T) {
 // the declared role, which is what would put a kind in the untenanted arm or
 // leave it out for a reason api/jobs.yaml never states.
 //
-// What holds the ROLE itself to something outside the file is the generated
-// pair of interface assertions: a declared dispatcher must satisfy
-// jobs.FleetWide and a declared workspace kind jobs.WorkspaceScoped, so a role
-// that disagreed with the args struct it names fails to compile. That is the
-// independent binding; this is the filter in front of it.
+// The generated interface assertion holds the role itself to something outside
+// the file. A declared fleet-wide kind must satisfy jobs.FleetWide, so a role
+// that disagreed with its args struct fails to compile. That is the independent
+// binding, and this is the filter in front of it.
 func TestTheUntenantedArmResolvesItsKindsFromTheDeclaredRole(t *testing.T) {
 	var want []string
 	for kind, spec := range jobs.Declared() {

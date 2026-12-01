@@ -65,6 +65,7 @@ changes none.
 | `ai_diagnostics` | -R-- | -R-- | ---- | ---- | ---- | -R-- |
 | `ai_model_rate` | CRU- | ---- | ---- | ---- | ---- | CRU- |
 | `ai_routing` | -RU- | ---- | ---- | ---- | ---- | -RU- |
+| `ai_team_rules` | -RU- | -R-- | -R-- | -R-- | -R-- | -RU- |
 | `audit_log` | -R-- | ---- | ---- | ---- | ---- | ---- |
 | `authentication_policy` | -RU- | -R-- | ---- | ---- | ---- | -R-- |
 | `automation` | CRUD | -R-- | -R-- | -R-- | -R-- | CRUD |
@@ -88,7 +89,7 @@ changes none.
 | `finance` | CRUD | -R-- | -R-- | -R-- | -R-- | CRUD |
 | `forecast` | CRU- | CRU- | CRU- | -RU- | -R-- | CRU- |
 | `fx_rate` | CRU- | ---- | ---- | ---- | ---- | CRU- |
-| `import_run` | CRUD | ---- | ---- | ---- | ---- | CRUD |
+| `import_run` | CRUD | CRU- | CRU- | CRU- | ---- | CRUD |
 | `installation_settings` | -RU- | -R-- | -R-- | -R-- | -R-- | -RU- |
 | `integrations` | CRUD | -R-- | -R-- | -R-- | -R-- | CRUD |
 | `introduction` | CRU- | CRU- | CRU- | CRU- | -R-- | CRU- |

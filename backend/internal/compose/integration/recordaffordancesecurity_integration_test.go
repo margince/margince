@@ -136,7 +136,7 @@ func TestRecordAffordancesReadArchiveStateAfterProjection(t *testing.T) {
 	if stale.ArchivedAt != nil {
 		t.Fatal("fixture already archived")
 	}
-	err = database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var one int
 		if err := tx.QueryRow(ctx, "SELECT 1").Scan(&one); err != nil {
 			return err
@@ -191,7 +191,7 @@ func TestRecordAffordancesEmptyPageKeepsANonNilMaskMap(t *testing.T) {
 		t.Fatalf("empty mask authority = %v, want a non-nil empty map", raw)
 	}
 	// An empty page still needs an actor, on both stamps.
-	nobody := principal.WithWorkspaceID(context.Background(), e.WS)
+	nobody := context.Background()
 	if _, err := auth.StampRecordAffordances(nobody, nil, auth.DealArchive, rows,
 		func(d crmcontracts.Deal) ids.UUID { return ids.UUID(d.Id) },
 		func(d *crmcontracts.Deal, may bool) { d.Writable = &may },

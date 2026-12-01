@@ -62,7 +62,7 @@ type closeDateSweepWorker struct {
 }
 
 func (w *closeDateSweepWorker) Work(ctx context.Context, _ *river.Job[CloseDateSweepArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.correctWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.correctWorkspace))
 }
 
 // closeDateWorkspaceWorker runs one workspace's pass.
@@ -76,7 +76,7 @@ func (w *closeDateSweepWorker) Work(ctx context.Context, _ *river.Job[CloseDateS
 const closeDateSweepActor = "system:close-date"
 
 func (w *closeDateSweepWorker) correctWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := principal.WithWorkspaceID(ctx, workspace)
+	wsCtx := ctx
 	wsCtx = principal.SystemActing(wsCtx, closeDateSweepActor)
 	if err := w.corrector.SweepWorkspace(wsCtx); err != nil {
 		return jobs.FaultContext(ctx, err)
@@ -96,15 +96,14 @@ type followUpReconcileWorker struct {
 }
 
 func (w *followUpReconcileWorker) Work(ctx context.Context, _ *river.Job[FollowUpReconcileArgs]) error {
-	return jobs.FaultContext(ctx, runPerWorkspace(ctx, w.pool, w.reconcileWorkspace))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.reconcileWorkspace))
 }
 
 func (w *followUpReconcileWorker) reconcileWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := principal.WithWorkspaceID(ctx, workspace)
-	// The overnight agent is the acting principal — its writes and stagings
-	// carry agent:overnight provenance (features/07 §8a), and every read the
-	// reconciler makes is scoped by its own query predicate against the
-	// workspace the binding above put on the context.
-	wsCtx = principal.SystemActing(wsCtx, "agent:overnight")
+	wsCtx := ctx
+	// The overnight pass acts for no one. Its writes and stagings carry
+	// system:overnight, and every read the reconciler makes is scoped by its
+	// own query predicate.
+	wsCtx = principal.SystemActing(wsCtx, overnightSweep)
 	return jobs.FaultContext(ctx, w.reconciler.ReconcileWorkspace(wsCtx))
 }

@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { SettingList } from "../../design-system/settingrow";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -131,14 +132,19 @@ export const RecoveryCodes: Story = {
   name: "Recovery codes step",
   render: () => <SetupStep />,
   play: async ({ canvasElement }) => {
+    // state: the codes arrive only after the code is confirmed, so no arg reaches it
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.type(
-      await page.findByRole("textbox", { name: /code from the app/i }),
+      await page.findByLabelText(/current password/i),
+      "own password",
+    );
+    await userEvent.type(
+      page.getByRole("textbox", { name: /code from the app/i }),
       "123456",
     );
     await userEvent.click(page.getByRole("button", { name: "Turn on" }));
     await expect(
-      await page.findByRole("textbox", { name: "Recovery codes" }),
+      await page.findByRole("textbox", { name: englishCopy["mfa.codesLabel"] }),
     ).toBeVisible();
   },
 };
@@ -149,6 +155,7 @@ export const Remove: Story = {
     <Row status={{ enrolled: true, confirmed: true, recovery_codes_left: 8 }} />
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a submitted code, so no arg reaches it
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Remove" }),
@@ -159,7 +166,7 @@ export const Remove: Story = {
       "000000",
     );
     await userEvent.click(
-      page.getByRole("button", { name: "Remove two-step sign-in" }),
+      page.getByRole("button", { name: englishCopy["mfa.removeConfirm"] }),
     );
     await page.findByText(/code was not accepted/i);
   },

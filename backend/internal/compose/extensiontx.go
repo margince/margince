@@ -103,13 +103,15 @@ func (r *callRuntime) Models() extension.Models {
 		Trace: func(ctx context.Context, task ai.Task) error {
 			return extcapability.Trace(ctx, r.deps.pool, r.unit, task)
 		},
+		PDF: processPDFReader,
 	}
 }
 
 //nolint:ireturn // returning the published port IS the seam: a unit holds extension.Objects, never a core type.
 func (r *callRuntime) Objects() extension.Objects {
 	return extcapability.Objects{
-		Store: r.deps.blob, Unit: r.unit,
-		Gate: func(ctx context.Context) (context.Context, error) { return r.needed(ctx, extension.CapabilityObjects) },
+		Store: r.deps.blob, Ledger: extcapability.PoolLedger(r.deps.pool), Unit: r.unit,
+		Workspace: r.deps.storedWorkspace(),
+		Gate:      func(ctx context.Context) (context.Context, error) { return r.needed(ctx, extension.CapabilityObjects) },
 	}
 }

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { screen, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -71,8 +72,9 @@ export const Bars: Story = {
     />,
   ),
   play: async ({ canvasElement }) => {
+    // state: the bars draw once the project read answers.
     await within(canvasElement).findByRole("button", {
-      name: "Close project",
+      name: englishCopy["project.advance.close"],
     });
   },
 };
@@ -96,6 +98,7 @@ export const MovingToDelivery: Story = {
     />,
   ),
   play: async () => {
+    // state: the dialog portals to the body after mount, so the frame waits for it.
     const dialog = within(await screen.findByRole("dialog"));
     await dialog.findByText("Reason");
   },
@@ -113,8 +116,9 @@ export const ClosingNeedsAReason: Story = {
     />,
   ),
   play: async () => {
+    // state: the dialog portals to the body after mount, so the frame waits for it.
     const dialog = within(await screen.findByRole("dialog"));
-    await dialog.findByText("A closed project needs a reason.");
+    await dialog.findByText(englishCopy["project.advance.reasonRequired"]);
   },
 };
 

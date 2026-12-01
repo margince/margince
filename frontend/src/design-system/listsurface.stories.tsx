@@ -61,7 +61,6 @@ function GermanSurface() {
       onViewChange={setActive}
       count={
         <CountLine
-          unit="Unternehmen"
           first={1}
           last={25}
           total={1312}
@@ -93,7 +92,7 @@ function RefusedSurface() {
     <ListSurface
       title="Unternehmen"
       views={VIEWS}
-      count={<CountLine unit="Unternehmen" first={1} last={25} total={1312} />}
+      count={<CountLine first={1} last={25} total={1312} />}
       refusal={{
         id: refusalId,
         text: "Du hast einen Leseplatz. Frage einen Admin nach einem vollen Platz.",
@@ -116,16 +115,6 @@ export const RefusedAction: Story = {
   globals: { viewport: { value: "wide" } },
   tags: ["uat-wide"],
   render: () => <RefusedSurface />,
-  play: async ({ canvasElement }) => {
-    const create = await within(canvasElement).findByRole("button", {
-      name: /Neues Unternehmen/,
-    });
-    await expect(create).toBeDisabled();
-    await expect(create).toHaveAccessibleDescription(/Leseplatz/);
-    const head = canvasElement.querySelector(".lt-head");
-    await expect(head?.contains(create)).toBe(true);
-    await expect(head?.textContent).not.toMatch(/Leseplatz/);
-  },
 };
 
 // Tabs wider than the head scroll sideways, and the end that hides some fades.
@@ -135,6 +124,7 @@ export const ViewTabsFadePhone: Story = {
   tags: ["uat-phone"],
   render: () => <GermanSurface />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the rail's cut end is measured from its scroll
     await within(canvasElement).findByRole("button", { name: "Alle" });
     const rail = canvasElement.querySelector(".lt-views");
     await waitFor(() => expect(rail).toHaveClass("is-clipped-end"));
@@ -142,10 +132,56 @@ export const ViewTabsFadePhone: Story = {
   },
 };
 
+// A tab that opens another page instead of narrowing the list trails an arrow,
+// never lights, and says where it goes in its name.
+const LINKED_VIEWS: readonly ListView[] = [
+  { label: "Alle" },
+  { label: "Meine" },
+  {
+    id: "v-vip",
+    label: "VIP in Berlin",
+    link: {
+      href: "#/filters/contacts/v-vip",
+      name: "VIP in Berlin, öffnet in Filter und Ansichten",
+    },
+  },
+];
+
+function LinkTabSurface() {
+  const [active, setActive] = useState(0);
+  return (
+    <ListSurface
+      title="Kontakte"
+      views={LINKED_VIEWS}
+      activeView={active}
+      onViewChange={setActive}
+      count={<CountLine first={1} last={25} total={86} />}
+    >
+      <p>Zeilen</p>
+    </ListSurface>
+  );
+}
+
+export const LinkTab: Story = {
+  name: "View tab that opens another page",
+  render: () => <LinkTabSurface />,
+};
+
+export const LinkTabDark: Story = {
+  name: "View tab that opens another page, dark",
+  globals: { theme: "dark" },
+  render: () => <LinkTabSurface />,
+};
+
 // The verbs and the tab rail lie inside the card: neither is clipped or pushed
 // past its edge to keep the sentence on the first line. Below 1100px the verbs
 // are one overflow menu and a rail with more tabs than room scrolls sideways.
-async function nothingPushedOut(canvasElement: HTMLElement) {
+async function nothingPushedOut({
+  canvasElement,
+}: {
+  canvasElement: HTMLElement;
+}) {
+  // browser: layout, the verbs and the tab rail stay inside the card
   await within(canvasElement).findByRole("button", { name: "Alle" });
   const card = canvasElement.querySelector(".lt");
   if (!(card instanceof HTMLElement)) {
@@ -170,7 +206,7 @@ export const GermanCountNarrow: Story = {
       <GermanSurface />
     </div>
   ),
-  play: async ({ canvasElement }) => nothingPushedOut(canvasElement),
+  play: nothingPushedOut,
 };
 
 // Narrower than the sentence itself: it ellipsizes on its own line, and the
@@ -182,7 +218,7 @@ export const GermanCountTruncated: Story = {
       <GermanSurface />
     </div>
   ),
-  play: async ({ canvasElement }) => nothingPushedOut(canvasElement),
+  play: nothingPushedOut,
 };
 
 // A phone: the count takes a line of its own under the tabs and wraps there.
@@ -191,7 +227,7 @@ export const GermanCountPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => <GermanSurface />,
-  play: async ({ canvasElement }) => nothingPushedOut(canvasElement),
+  play: nothingPushedOut,
 };
 
 // A list whose count comes back with each search. The story's own buttons
@@ -211,7 +247,7 @@ function SearchedSurface() {
         views={VIEWS}
         count={
           pending || !countSays(rows) ? undefined : (
-            <CountLine unit="Leads" first={1} last={rows} total={rows} />
+            <CountLine first={1} last={rows} total={rows} />
           )
         }
         holdCount={pending || (query !== "" && rows === 0)}
@@ -248,6 +284,7 @@ export const CountHoldsItsLinePhone: Story = {
   tags: ["uat-phone"],
   render: () => <SearchedSurface />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the toolbar holds its top while the count changes
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Alle" });
     const some = canvas.getByRole("button", { name: "25 Zeilen" });
@@ -255,7 +292,7 @@ export const CountHoldsItsLinePhone: Story = {
     const search = canvas.getByRole("searchbox");
     const loading = toolbarTop(canvasElement);
     await userEvent.click(some);
-    await canvas.findByText("Leads 1 bis 25 von 25");
+    await canvas.findByText("1-25 von 25");
     await expect(toolbarTop(canvasElement)).toBe(loading);
 
     await userEvent.type(search, "a");
@@ -264,7 +301,7 @@ export const CountHoldsItsLinePhone: Story = {
     );
     await expect(toolbarTop(canvasElement)).toBe(loading);
     await userEvent.click(some);
-    await canvas.findByText("Leads 1 bis 25 von 25");
+    await canvas.findByText("1-25 von 25");
     await expect(toolbarTop(canvasElement)).toBe(loading);
 
     await userEvent.type(search, "zzqx");
@@ -311,21 +348,6 @@ function SortMenuBesideAVerb() {
 export const MenuUnderATip: Story = {
   name: "Menu under a tip",
   render: () => <SortMenuBesideAVerb />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const menu = await canvas.findByRole("group", { name: "Sort by" });
-    const call = canvas.getByRole("button", { name: "Call" });
-    await userEvent.hover(call);
-    const body = within(document.body);
-    await waitFor(() => expect(body.getByRole("tooltip")).toBeVisible());
-
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(body.queryByRole("tooltip")).toBeNull());
-    await expect(menu).toHaveClass("open");
-
-    await userEvent.keyboard("{Escape}");
-    await expect(menu).not.toHaveClass("open");
-  },
 };
 
 // Applied filters longer than a phone's line: they stay one line, which
@@ -336,6 +358,7 @@ export const LongAppliedFilterPhone: Story = {
   tags: ["uat-phone"],
   render: () => <LongFilters />,
   play: async ({ canvasElement }) => {
+    // browser: layout, the applied filters scroll inside the card on a phone
     const line = await waitFor(() => {
       const found = canvasElement.querySelector(".lt-applied-rows");
       if (!(found instanceof HTMLElement)) {
@@ -364,7 +387,10 @@ export const LongAppliedFilterWide: Story = {
   globals: { viewport: { value: "wide" } },
   tags: ["uat-wide"],
   render: () => <LongFilters />,
-  play: async ({ canvasElement }) => expectAppliedFiltersOneLine(canvasElement),
+  play: async ({ canvasElement }) => {
+    // browser: layout, each applied filter stays on one line
+    await expectAppliedFiltersOneLine(canvasElement);
+  },
 };
 
 function LongFilters() {

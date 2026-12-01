@@ -25,6 +25,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/ratelimit"
+
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -89,9 +91,12 @@ type OIDCClaims struct {
 	EmailVerified bool
 	// Groups is the token's standard `groups` claim, feeding the additive
 	// group→role grants (OidcGroupRoleMap). An absent claim is an EMPTY list,
-	// never an error: most Google tokens carry none, and a token with no
-	// groups simply grants nothing.
+	// never an error. Google's tokens carry none, so Google's groups come from
+	// the directory lookup instead (googledirectory.go).
 	Groups []string
+	// HostedDomain is Google's `hd` claim: the Workspace domain that vouches
+	// for the account, empty for a personal account and for other providers.
+	HostedDomain string
 	// GivenName is the `given_name` claim, empty when the provider sends none.
 	// Google sends it under the `profile` scope; Microsoft only when the app
 	// registration asks for it. It fills an empty greeting name and nothing else.
@@ -182,7 +187,7 @@ func (h Handlers) StartOidcSignIn(w http.ResponseWriter, r *http.Request, provid
 	// noisy — the 404 below stays the single answer for "no such provider" and
 	// "the admin turned it off" alike.
 	if !h.oidcPerIP.Allow(httpserver.ClientIP(r)) {
-		httperr.Write(w, r, apperrors.ErrBudgetExceeded)
+		httperr.Write(w, r, ratelimit.Refused(h.oidcPerIP))
 		return
 	}
 	// A failed policy read is NOT the 404: reporting an outage as absence would
@@ -282,7 +287,7 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 		return
 	}
 	if !h.oidcPerIP.Allow(httpserver.ClientIP(r)) {
-		httperr.Write(w, r, apperrors.ErrBudgetExceeded)
+		httperr.Write(w, r, ratelimit.Refused(h.oidcPerIP))
 		return
 	}
 	var code, state string
@@ -378,7 +383,7 @@ func (h Handlers) OidcSignInCallback(w http.ResponseWriter, r *http.Request, pro
 		return
 	}
 
-	token, err := h.svc.LoginViaFederatedIdentity(withUserAgent(ctx, r.UserAgent()), provider, claims)
+	token, err := h.svc.LoginViaFederatedIdentity(httpserver.WithRequestOrigin(ctx, r), provider, claims)
 	if err != nil {
 		fail(ctx, "resolve/link account", err)
 		return

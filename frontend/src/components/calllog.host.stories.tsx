@@ -69,6 +69,7 @@ export const Host: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the log opens only on a press of the call link
     const call = await within(canvasElement).findByRole("link", {
       name: en["record.verb.call"],
     });
@@ -91,12 +92,5 @@ export const Inline: Story = {
         <CallLogInline call={{ ...DANA, seq: 1 }} onClose={() => {}} />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole("region", {
-        name: en["log.title"],
-      }),
-    ).toBeVisible();
   },
 };

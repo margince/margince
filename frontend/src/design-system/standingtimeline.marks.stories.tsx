@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { StandingTimeline, type TimelineMark } from "./standingtimeline";
@@ -58,19 +57,5 @@ export const NamedByDay: Story = {
       mail("2", "2026-08-11T09:00:00Z", "11 Aug", "theirs"),
       mail("3", "2026-08-12T09:00:00Z", "12 Aug", "ours"),
     ],
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const lone = await canvas.findByRole("button", { name: "Email, 10 Jun" });
-    await expect(
-      canvas.getByRole("button", { name: "2 entries, 11 Aug to 12 Aug" }),
-    ).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Email" })).toBeNull();
-    lone.focus();
-    await userEvent.keyboard("{Enter}");
-    const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      await page.findByRole("region", { name: "Email" }),
-    ).toHaveTextContent("From Dana Reyes · 10 Jun");
   },
 };

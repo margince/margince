@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -53,6 +54,7 @@ export default meta;
 type Story = StoryObj<typeof ForcedMfaScreen>;
 
 const startSetup = async () => {
+  // state: the QR step opens only after Set up is pressed, so no arg reaches it
   await userEvent.click(await screen.findByRole("button", { name: "Set up" }));
   await screen.findByRole("img", { name: /qr code/i });
 };
@@ -74,13 +76,19 @@ export const ScanStepPhone: Story = {
 export const RecoveryCodes: Story = {
   globals: { theme: "dark" },
   play: async () => {
+    // state: the codes arrive only after the code is confirmed, so no arg reaches it
     await startSetup();
     await userEvent.type(
-      screen.getByRole("textbox", { name: /code from the app/i }),
-      "123456{Enter}",
+      screen.getByLabelText(/current password/i),
+      "own password",
     );
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /code from the app/i }),
+      "123456",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Turn on" }));
     const codes = await screen.findByRole("textbox", {
-      name: "Recovery codes",
+      name: englishCopy["mfa.codesLabel"],
     });
     await waitFor(() => expect(codes).toBeVisible());
   },

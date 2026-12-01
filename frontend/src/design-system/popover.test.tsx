@@ -9,10 +9,11 @@ import {
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../i18n/en";
 import { Heading } from "./heading";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { Modal } from "./modal";
-import { Popover } from "./popover";
+import { Popover, PopoverSheet } from "./popover";
 import { Select } from "./select";
 
 afterEach(() => {
@@ -200,7 +201,9 @@ it("keeps the parent panel open when the long select filter is clicked", async (
   render(<SelectInPopover long />);
   await user.click(screen.getByRole("button", { name: "Access" }));
   await user.click(screen.getByRole("combobox", { name: "Hand over to" }));
-  const filter = screen.getByRole("combobox", { name: "Filter the list" });
+  const filter = screen.getByRole("combobox", {
+    name: englishCopy["select.filter"],
+  });
   await user.click(filter);
   await user.type(filter, "Rep Two");
   await user.click(screen.getByRole("option", { name: "Rep Two" }));
@@ -234,7 +237,7 @@ it("puts focus on the panel's first control, and leaves prose alone", async () =
   );
   await user.click(screen.getByRole("button", { name: "Send options" }));
   expect(document.activeElement).toBe(
-    screen.getByRole("button", { name: "Schedule send" }),
+    screen.getByRole("button", { name: englishCopy["compose.schedule"] }),
   );
   unmount();
 
@@ -469,4 +472,54 @@ it("announces a panel of controls as a non-modal dialog", async () => {
 
   const panel = screen.getByRole("dialog", { name: "Add tag" });
   expect(panel.getAttribute("aria-modal")).toBeNull();
+});
+
+it("leaves a pinned panel to the stylesheet, with no inline position of its own", async () => {
+  const user = userEvent.setup();
+  render(
+    <Popover label="Evidence" variant="ghost" pinned>
+      <p>Three emails reference the renewal.</p>
+    </Popover>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "Evidence" }));
+
+  const panel = screen
+    .getByText("Three emails reference the renewal.")
+    .closest(".popover-panel");
+  expect(panel).not.toBeNull();
+  expect(panel?.hasAttribute("style")).toBe(false);
+});
+
+it("hands focus back to the control that opened a sheet the caller holds, on Escape", async () => {
+  const user = userEvent.setup();
+  function CallerOpenedSheet() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Edit
+        </button>
+        <PopoverSheet
+          opener="caller"
+          open={open}
+          onClose={() => setOpen(false)}
+          title="Pick a product"
+        >
+          <p>Pick the product this lead is about.</p>
+        </PopoverSheet>
+      </>
+    );
+  }
+  render(<CallerOpenedSheet />);
+  const edit = screen.getByRole("button", { name: "Edit" });
+
+  await user.click(edit);
+  expect(
+    await screen.findByRole("dialog", { name: "Pick a product" }),
+  ).toBeTruthy();
+  await user.keyboard("{Escape}");
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(edit);
 });

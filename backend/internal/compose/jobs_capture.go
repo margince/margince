@@ -19,7 +19,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/chatclarify"
+	"github.com/margince/margince/backend/internal/compose/whatsappedge"
+	"github.com/margince/margince/backend/internal/compose/zaloedge"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,11 +53,11 @@ func addGmailCaptureJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConf
 	// (next_sync_at = success + the mail sync setting), which is why the
 	// dispatcher's own cadence can be frequent without meaning frequent
 	// provider calls.
-	addDeclaredWorker[CaptureSyncArgs](reg, &captureSyncWorker{registry: cfg.GmailRegistry, log: log})
+	addDeclaredWorker[CaptureSyncArgs](reg, &captureSyncWorker{pool: pool, registry: cfg.GmailRegistry, log: log})
 	// Backfill jobs are enqueued by the api (start op); the worker role needs
 	// the pager registered, and the nightly reconcile that puts a pager back
 	// behind a run whose own was lost (ADR-0063).
-	addDeclaredWorker[CaptureBackfillArgs](reg, &captureBackfillWorker{registry: cfg.GmailRegistry, log: log})
+	addDeclaredWorker[CaptureBackfillArgs](reg, &captureBackfillWorker{pool: pool, registry: cfg.GmailRegistry, log: log})
 	if cfg.GmailWatch.Topic == "" {
 		return
 	}
@@ -94,6 +99,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	addDeclaredWorker[CaptureBackfillReconcileArgs](reg, &captureBackfillReconcileWorker{
 		pool: pool, registry: cfg.GmailRegistry, log: log, enrichEnabled: cfg.EnrichBrain != nil,
 	})
+	addDeclaredWorker[CaptureHistoryNarrowingArgs](reg, &captureHistoryNarrowingWorker{pool: pool, registry: cfg.GmailRegistry})
 
 	// The Telegram ingest job is not periodic — a poll enqueues one per accepted
 	// update in the same transaction as the raw capture row; the worker role only
@@ -102,6 +108,10 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// credential (no deployment-wide OAuth app to gate on), so there is nothing
 	// to check for before wiring it up.
 	addDeclaredWorker[TelegramIngestArgs](reg, newTelegramIngestWorker(pool, cfg.CaptureConfig, log))
+	addDeclaredWorker[ZaloOAIngestArgs](reg, zaloedge.NewWorker[ZaloOAIngestArgs](pool, newCaptureSink(pool, cfg.CaptureConfig), chatChannelPrincipal(zalo.CapturedBy), log, cfg.ChatMedia.Zalo))
+	addDeclaredWorker[WhatsAppIngestArgs](reg, whatsappedge.NewWorker[WhatsAppIngestArgs](
+		pool, newCaptureSink(pool, cfg.CaptureConfig), chatChannelPrincipal(whatsapp.CapturedBy), log,
+		whatsappedge.NewMedia(cfg.ChatMedia.WhatsApp, pool, cfg.ChannelVault)))
 	// The captured-company auto-enrich sweep (ADR-0072): always
 	// registered, it enqueues system deep reads the site worker applies.
 	autoEnrich := newCaptureAutoEnrichSweepWorker(pool, log)
@@ -194,7 +204,10 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// what makes the 24-hour retention true, and under the trace_payloads
 	// posture that retention is a promise about message content. A deployment
 	// that composed capture at all must expire it.
-	addDeclaredWorker[CaptureTraceSweepArgs](reg, &captureTraceSweepWorker{pool: pool})
+	addDeclaredWorker[CaptureTraceSweepArgs](reg, &captureTraceSweepWorker{pool: pool, purger: NewCapturePurger(pool, NewRetentionServiceFor(InstallationDB(pool), cfg.Blobstore, log))})
+	addDeclaredWorker[ChatClarificationSweepArgs](reg, &chatClarificationSweepWorker{sweep: chatclarify.Sweep{
+		Pool: pool, Senders: chatclarify.SendersOf(cfg.SendRegistry, cfg.ChannelVault), Now: time.Now, Log: log,
+	}})
 }
 
 // GraphWatchConfig configures the Microsoft Graph subscription-renewal pass.
@@ -244,7 +257,6 @@ func (w *gmailSyncWorker) Work(ctx context.Context, _ *river.Job[GmailSyncArgs])
 		}
 		for _, d := range due {
 			if err := dispatchOne(ctx, w.pool, CaptureSyncArgs{
-				Workspace:    d.Workspace.UUID,
 				ConnectionID: d.ID.String(),
 				Provider:     desc.Name,
 			}, nil); err != nil {
@@ -260,9 +272,8 @@ func (w *gmailSyncWorker) Work(ctx context.Context, _ *river.Job[GmailSyncArgs])
 
 // CaptureSyncArgs names one connection whose registry owns the execution lease.
 type CaptureSyncArgs struct {
-	Workspace    ids.UUID `json:"workspace_id"`
-	ConnectionID string   `json:"connection_id"`
-	Provider     string   `json:"provider"`
+	ConnectionID string `json:"connection_id"`
+	Provider     string `json:"provider"`
 }
 
 // Kind is the stable job identifier River persists in river_job.
@@ -270,9 +281,6 @@ func (CaptureSyncArgs) Kind() string { return "capture_sync" }
 
 // SessionLocked says the worker holds a session lease on the work for the run.
 func (CaptureSyncArgs) SessionLocked() {}
-
-// WorkspaceID binds this connection's sync to its tenant (jobs.WorkspaceScoped).
-func (a CaptureSyncArgs) WorkspaceID() ids.UUID { return a.Workspace }
 
 // Push and scheduled syncs use the same connection lease inside SyncOnce.
 func pushSyncOpts() *river.InsertOpts {
@@ -283,6 +291,7 @@ func pushSyncOpts() *river.InsertOpts {
 // sync failure returns nil after the registry has recorded it: the sidecar's
 // backoff owns the retry cadence (ADR-0063) — a River retry would bypass it.
 type captureSyncWorker struct {
+	pool     *pgxpool.Pool
 	registry *capture.Registry
 	log      *slog.Logger
 }
@@ -292,10 +301,7 @@ func (w *captureSyncWorker) Work(ctx context.Context, job *river.Job[CaptureSync
 	if err != nil {
 		return jobs.FaultContext(ctx, fmt.Errorf("capture_sync: connection id: %w", err))
 	}
-	wsCtx, err := workspaceJobCtx(ctx, job.Args)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
-	}
+	wsCtx := ctx
 	if err := w.registry.SyncOnce(wsCtx, conn); err != nil {
 		if _, snoozed := errors.AsType[*river.JobSnoozeError](err); snoozed {
 			return jobs.FaultContext(ctx, err)

@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
 import { ListTable } from "./listtable";
 
 // A generic component takes no `component` here: Storybook would have to infer
@@ -52,49 +51,35 @@ function StageColumns({ deals }: Readonly<{ deals: readonly Deal[] }>) {
   );
 }
 
+function EmptyBodyTable() {
+  const [search, setSearch] = useState("zzz");
+  const needle = search.trim().toLowerCase();
+  const shown = DEALS.filter((deal) =>
+    deal.name.toLowerCase().includes(needle),
+  );
+  return (
+    <ListTable<Deal>
+      rows={shown}
+      columns={[
+        {
+          key: "name",
+          header: "Deal",
+          fixed: true,
+          cell: (deal) => deal.name,
+        },
+      ]}
+      rowKey={(deal) => deal.id}
+      unit="deals"
+      search={{ value: search, answered: search, onChange: setSearch }}
+      body={<StageColumns deals={shown} />}
+      bodyOwnsPaging
+      bodyEmpty={shown.length === 0}
+    />
+  );
+}
+
 // A search that matches nothing, over a body of its own. The caller says the
 // body settled empty, so the grid's no-match line and its Clear head it.
 export const SettledEmptyBody: Story = {
-  render: () => {
-    function Holder() {
-      const [search, setSearch] = useState("zzz");
-      const needle = search.trim().toLowerCase();
-      const shown = DEALS.filter((deal) =>
-        deal.name.toLowerCase().includes(needle),
-      );
-      return (
-        <ListTable<Deal>
-          rows={shown}
-          columns={[
-            {
-              key: "name",
-              header: "Deal",
-              fixed: true,
-              cell: (deal) => deal.name,
-            },
-          ]}
-          rowKey={(deal) => deal.id}
-          unit="deals"
-          search={{ value: search, answered: search, onChange: setSearch }}
-          body={<StageColumns deals={shown} />}
-          bodyOwnsPaging
-          bodyEmpty={shown.length === 0}
-        />
-      );
-    }
-    return <Holder />;
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const line = await canvas.findByText(/No deals match these filters\./);
-    const stage = canvas.getByRole("region", { name: "Proposal" });
-    expect(
-      line.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Clear filters" }),
-    );
-    await canvas.findByText("Fleet renewal");
-    expect(canvas.queryByText(/No deals match these filters\./)).toBeNull();
-  },
+  render: EmptyBodyTable,
 };

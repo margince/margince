@@ -314,6 +314,13 @@ func returnedFilterSet(body []ast.Stmt) string {
 		if !isCall {
 			continue
 		}
+		if builtin, ok := call.Fun.(*ast.Ident); ok && builtin.Name == "append" && len(call.Args) > 0 {
+			nested, ok := call.Args[0].(*ast.CallExpr)
+			if !ok {
+				continue
+			}
+			call = nested
+		}
 		selector, isSelector := call.Fun.(*ast.SelectorExpr)
 		if !isSelector || selector.Sel.Name != "Names" {
 			continue
@@ -405,7 +412,7 @@ func isFilterSetType(expr ast.Expr) bool {
 
 func parsedSources(t *testing.T, dir string) []*ast.File {
 	t.Helper()
-	sources, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	sources, err := gatekit.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
 		t.Fatalf("listing %s: %v", dir, err)
 	}

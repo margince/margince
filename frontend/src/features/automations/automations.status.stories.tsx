@@ -39,9 +39,9 @@ function ScheduledStatus() {
 export const ReviewBeforeEnable: Story = {
   render: () => <ScheduledStatus />,
   play: async ({ canvasElement }) => {
+    // state: the review dialog opens on a press and fades in
     await userEvent.click(await within(canvasElement).findByRole("switch"));
     const body = within(canvasElement.ownerDocument.body);
-    // The dialog fades in, so the line is visible only once it has opened.
     await waitFor(() => expect(body.getByText("Matches now: 4")).toBeVisible());
   },
 };

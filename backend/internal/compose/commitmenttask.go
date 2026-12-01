@@ -39,6 +39,7 @@ import (
 // The links are frozen at staging time: a rep confirms the proposal they were
 // shown, and a relink between the two moments must not move the task.
 type CommitmentTaskProposal struct {
+	ReconfirmSource  bool                `json:"reconfirm_source,omitempty"`
 	SystemText       *systemtext.Message `json:"-"`
 	ExistingTaskID   *ids.UUID           `json:"existing_task_id,omitempty"`
 	SourceActivityID ids.UUID            `json:"source_activity_id"`
@@ -112,9 +113,11 @@ func writeCommitmentTask(
 	ctx context.Context, tx pgx.Tx, tasks *activities.Store, claims *contacts.Store, t commitmentTask,
 ) (ids.UUID, error) {
 	// The reader's own pass files for the assignee; a human accepting a
-	// proposal writes as themselves, so the audit row names nobody else.
+	// proposal writes as themselves, so the audit row names nobody else. A
+	// pass already acting for someone keeps them: a meeting reading files a
+	// colleague's promise on behalf of the colleague whose meeting it read.
 	execCtx := extractorContext(ctx, t.Extractor)
-	if actor, ok := principal.Actor(ctx); ok && actor.Type == principal.PrincipalSystem {
+	if actor, ok := principal.Actor(ctx); ok && actor.Type == principal.PrincipalSystem && actor.OnBehalfOf.IsZero() {
 		execCtx = onBehalfOf(execCtx, t.Assignee)
 	}
 	sourceSystem, sourceID := activities.CommitmentTaskSource, t.Locator
@@ -473,6 +476,9 @@ const promiseClosedReason = "This promise was settled or dismissed since the car
 // commitmentStillOpenTx is stillowed.PromiseTx for one staged proposal and
 // the claim a follow-up chases.
 func commitmentStillOpenTx(ctx context.Context, tx pgx.Tx, claims *contacts.Store, proposal CommitmentTaskProposal) (bool, error) {
+	if proposal.ReconfirmSource {
+		return activities.ChatReconfirmationCurrentTx(ctx, tx, proposal.SourceActivityID, proposal.Quote)
+	}
 	return stillowed.PromiseTx(ctx, tx, claims, commitmentClaimIDs(proposal.FollowUpOf, commitmentClaimIDs(proposal.ClaimID, proposal.ClaimIDs)),
 		proposal.SourceActivityID, proposal.Locator)
 }

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   legalOn,
   queueItem,
@@ -108,12 +109,9 @@ export const SwitchRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the refusal answers a press on the switch.
     const canvas = within(canvasElement);
-    const toggle = await canvas.findByRole("switch");
-    await userEvent.click(toggle);
-    await canvas.findByText("Setting was not saved.");
-    await expect(toggle).toHaveAccessibleDescription(
-      expect.stringContaining("Setting was not saved."),
-    );
+    await userEvent.click(await canvas.findByRole("switch"));
+    await canvas.findByText(englishCopy["legalReview.notSaved"]);
   },
 };

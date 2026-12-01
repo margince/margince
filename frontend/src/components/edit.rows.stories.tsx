@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { fn } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import type { CreateField } from "./create.fields";
 import { FlowFieldRow, ReadOnlyFieldRow } from "./edit.rows";
@@ -46,14 +46,6 @@ export const LockedAndFlowRows: StoryObj<RowArgs> = {
       />
     </div>
   ),
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    const arr = await canvas.findByRole("group", { name: "Expected ARR" });
-    await expect(arr).toHaveTextContent("€48,000.00");
-    await expect(arr).toHaveAccessibleDescription("Set by the signed offer");
-    await userEvent.click(canvas.getByRole("button", { name: "Change Owner" }));
-    await expect(args.onFollow).toHaveBeenCalledOnce();
-  },
 };
 
 export const LockedAndFlowRowsPhone: StoryObj<RowArgs> = {

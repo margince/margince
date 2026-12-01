@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -58,25 +59,36 @@ type Story = StoryObj<typeof NoticeSourceReview>;
 export const Unconfirmed: Story = {};
 export const AssessmentForm: Story = {
   play: async ({ canvasElement }) => {
+    // state: the form opens only on a press of Review source.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Review source",
+        name: englishCopy["notice.source.review"],
       }),
     );
+    await within(canvasElement.ownerDocument.body).findByRole("radio", {
+      name: englishCopy["notice.source.answer.other"],
+    });
   },
 };
 
 /** "Another source" opens the kinds the first list does not name. */
 export const AnotherSource: Story = {
   play: async ({ canvasElement }) => {
+    // state: the free-text answer shows only once the radio is chosen.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Review source",
+        name: englishCopy["notice.source.review"],
       }),
     );
     const drawer = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await drawer.findByRole("radio", { name: "Another source" }),
+      await drawer.findByRole("radio", {
+        name: englishCopy["notice.source.answer.other"],
+      }),
     );
+    await drawer.findByRole("radio", {
+      name: englishCopy["notice.source.answer.other"],
+      checked: true,
+    });
   },
 };

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecordFormBody } from "../../components/create.form";
 import { LocaleProvider, translate } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { dealEditFields } from "./deals.fields";
 
 const t = (
@@ -71,7 +72,11 @@ describe("a deal amount the currency cannot hold", () => {
     ],
     ["Value", "1.999", "This amount has more decimals than EUR allows."],
     ["Value", "-3", "Enter an amount of zero or more."],
-    ["Value", "900000000000000", "This amount is too large to store."],
+    [
+      "Value",
+      "900000000000000",
+      "Enter an amount of at most 90071992547409.91.",
+    ],
   ])(
     "refuses %s %s under the field and sends nothing",
     (label, typed, sentence) => {
@@ -140,7 +145,7 @@ describe("a deal amount the currency cannot hold", () => {
         locale: "en",
       }).find((field) => field.key === "amount");
     expect(amountOf(true)?.validate?.("", {})).toBe(
-      "A won or lost deal keeps its price. Reopen it first to remove it.",
+      englishCopy["deal.closedAmountKept"],
     );
     expect(amountOf(false)?.validate?.("", {})).toBeUndefined();
   });

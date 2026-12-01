@@ -18,6 +18,7 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { type GrantSpec, meFixture } from "../../../testing/mefixture";
+import { steppedClock } from "../../../testing/steppedclock";
 import { OnboardingScreen } from "../onboarding";
 
 // The restore matrix of the conversational shell: which act a reload lands
@@ -124,9 +125,9 @@ function stateRow(overrides: Partial<OnboardingState> = {}): OnboardingState {
 }
 
 type StubOptions = {
-  /** GET /onboarding/state; null answers 404 (nothing persisted). */
+  /** GET /onboarding/state; null answers 204 (nothing persisted). */
   state?: OnboardingState | null;
-  /** GET /company; null answers 404 (no company confirmed yet). */
+  /** GET /company; null answers 204 (no company confirmed yet). */
   company?: typeof savedProfile | null;
   /** GET /voice-profiles items (the restore probe's first hop). */
   voiceProfiles?: { id: string }[];
@@ -195,7 +196,7 @@ function stubApi(options: StubOptions = {}) {
       if (path.endsWith("/onboarding/state") && request.method === "GET") {
         const row = options.state ?? null;
         return row === null
-          ? jsonResponse({ detail: "not started" }, 404)
+          ? new Response(null, { status: 204 })
           : jsonResponse({ ...row, version });
       }
       if (path.endsWith("/onboarding/state") && request.method === "PUT") {
@@ -260,7 +261,7 @@ function stubApi(options: StubOptions = {}) {
       if (path.endsWith("/company") && request.method === "GET") {
         return options.company
           ? jsonResponse(options.company)
-          : jsonResponse({ detail: "no company yet" }, 404);
+          : new Response(null, { status: 204 });
       }
       if (path.endsWith("/voice-profiles") && request.method === "GET") {
         if (options.voiceListStatus !== undefined) {
@@ -478,7 +479,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
     expect(screen.getByRole("radio", { name: /Google/ })).toBeTruthy();
     // Microsoft is a live OAuth path, held until the roster read verifies
@@ -534,7 +535,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
     expect(screen.queryByText(/Train your writing voice/)).toBeNull();
     expect(screen.getByText(/Step 1 of 1/)).toBeTruthy();
@@ -552,7 +553,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
     expect(requestsTo(calls, "/voice-profiles", "GET")).toHaveLength(0);
   });
@@ -569,7 +570,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
   });
 
@@ -582,7 +583,7 @@ describe("restore into the conversational shell", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Will you work in Margince yourself?",
+        name: en["ob.conv.invite.title"],
       }),
     ).toBeTruthy();
     // Both answers are on the page, and reopening the question records
@@ -637,7 +638,7 @@ describe("restore into the conversational shell", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-    expect(await screen.findByText("Invite the first user")).toBeTruthy();
+    expect(await screen.findByText(en["ob.conv.team.title"])).toBeTruthy();
     await waitFor(() => {
       expect(requestsTo(calls, "/onboarding/state", "PUT").length).toBe(1);
     });
@@ -664,7 +665,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Skip for now" }),
+      await screen.findByRole("button", { name: en["ob.conv.voice.skipped"] }),
     );
 
     await waitFor(() => {
@@ -676,7 +677,7 @@ describe("restore into the conversational shell", () => {
     expect(body.step).toBe("complete");
     // The handoff scene has the surface.
     await waitFor(() =>
-      expect(screen.queryByText("Invite the first user")).toBeNull(),
+      expect(screen.queryByText(en["ob.conv.team.title"])).toBeNull(),
     );
   });
 
@@ -690,7 +691,7 @@ describe("restore into the conversational shell", () => {
     render(<OnboardingScreen />);
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
   });
 
@@ -709,11 +710,11 @@ describe("restore into the conversational shell", () => {
     );
 
     expect(
-      await screen.findByText("Connect your mail and calendar"),
+      await screen.findByText(en["ob.conv.connect.sceneTitle"]),
     ).toBeTruthy();
     // The LinkedIn card is on this same screen, unopened until asked for.
     expect(
-      screen.queryByRole("button", { name: "Skip LinkedIn for now" }),
+      screen.queryByRole("button", { name: en["ob.conv.linkedin.skip"] }),
     ).toBeNull();
     await waitFor(() => {
       expect(requestsTo(calls, "/onboarding/state", "PUT").length).toBe(1);
@@ -741,11 +742,11 @@ describe("restore into the conversational shell", () => {
 
     await user.click(screen.getByRole("button", { name: "Add profile" }));
     await user.click(
-      await screen.findByRole("button", { name: "Skip LinkedIn for now" }),
+      await screen.findByRole("button", { name: en["ob.conv.linkedin.skip"] }),
     );
 
     expect(
-      await screen.findByText("Skipped: add it later in Settings"),
+      await screen.findByText(en["ob.conv.connect.linkedinSkippedNote"]),
     ).toBeTruthy();
     // LinkedIn's own resolution never writes wizard state; only mail does.
     expect(requestsTo(calls, "/onboarding/state", "PUT").length).toBe(1);
@@ -775,7 +776,7 @@ describe("reload adoption of a persisted read", () => {
     // narrate into no longer renders at all — the deck's own heading is
     // what proves the reload landed on the review.
     expect(
-      await screen.findByRole("button", { name: "Confirm profile" }),
+      await screen.findByRole("button", { name: en["ob.deck.confirm"] }),
     ).toBeTruthy();
   });
 
@@ -827,11 +828,12 @@ describe("reload adoption of a persisted read", () => {
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(
-      await screen.findByRole("button", { name: "Confirm profile" }),
+      await screen.findByRole("button", { name: en["ob.deck.confirm"] }),
     ).toBeTruthy();
   });
 
   it("a reload mid-crawl resumes polling into the review", async () => {
+    steppedClock();
     stubApi({
       state: stateRow({ step: "read", site_read_id: READ_ID }),
       reads: [
@@ -849,7 +851,7 @@ describe("reload adoption of a persisted read", () => {
     expect(
       await screen.findByRole(
         "button",
-        { name: "Confirm profile" },
+        { name: en["ob.deck.confirm"] },
         {
           timeout: 8000,
         },
@@ -899,7 +901,7 @@ describe("finishing the connect act", () => {
     render(<OnboardingScreen />);
 
     const without = await screen.findByRole("button", {
-      name: "Skip for now",
+      name: en["ob.conv.voice.skipped"],
     });
     await waitFor(() => expect(without).not.toBeDisabled());
     await userEvent.click(without);
@@ -916,7 +918,9 @@ describe("finishing the connect act", () => {
     // The retry succeeds: how the step was left lands as the completion
     // itself, THEN the shell navigates.
     options.putStatus = undefined;
-    await userEvent.click(screen.getByRole("button", { name: "Skip for now" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: en["ob.conv.voice.skipped"] }),
+    );
     await waitFor(() => {
       expect(window.location.hash).toBe("#/home");
     });

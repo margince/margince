@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { userEvent, within } from "storybook/test";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { OAuthAppCard } from "./oauth-app";
 
@@ -193,7 +194,9 @@ const openRedirects = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
   await userEvent.click(
-    await within(canvasElement).findByText("Authorized redirect URIs"),
+    await within(canvasElement).findByText(
+      englishCopy["oauthApp.redirectTitle"],
+    ),
   );
 };
 
@@ -211,7 +214,13 @@ export const LongAddressesPhone: Story = {
       <OAuthAppCard provider="google" />
     </Served>
   ),
-  play: openRedirects,
+  play: async ({ canvasElement }) => {
+    // state: the folded addresses open on a press
+    await openRedirects({ canvasElement });
+    await within(canvasElement).findByRole("button", {
+      name: "Copy Mailbox URI",
+    });
+  },
 };
 
 // The browser refuses the clipboard: the notice lands above the table, not in
@@ -229,6 +238,7 @@ export const CopyRefused: Story = {
     </Served>
   ),
   play: async ({ canvasElement }) => {
+    // state: the copy is pressed with the clipboard taken away
     // Put back afterwards: the catalog renders many stories in one page.
     const clipboard = stubClipboard("absent");
     try {

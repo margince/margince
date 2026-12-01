@@ -32,7 +32,7 @@ func TestTheBacklogNoticeIsWrittenInTheInstallationsBaseLanguage(t *testing.T) {
 	if !strings.Contains(subject, "für dein Team noch nicht verfügbar") {
 		t.Errorf("the installation is set to German and the notice reads %q", subject)
 	}
-	if !strings.Contains(body, "Absender mit ausstehender Prüfung: 4") {
+	if !strings.Contains(body, "Absendeadressen mit ausstehender Prüfung: 4") {
 		t.Errorf("the German body reads %q, and should count the waiting decisions", body)
 	}
 
@@ -75,7 +75,7 @@ func raiseBacklogNotice(
 func readLatestNotice(ctx context.Context, t *testing.T, pool *pgxpool.Pool, seat ids.UUID) (string, string) {
 	t.Helper()
 	var subject, body string
-	if err := database.WithWorkspaceTx(ctx, pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
 			SELECT subject, body FROM notice
 			 WHERE recipient_user_id = $1

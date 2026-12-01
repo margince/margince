@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import {
@@ -85,13 +85,6 @@ export default meta;
 
 type Story = StoryObj<typeof BriefAct>;
 
-// The press both interaction frames share: they differ in what the write does,
-// not in the gesture, and a second copy is a second thing to fix.
-const setAside: Story["play"] = async ({ canvasElement }) => {
-  const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("button", { name: "Snooze" }));
-};
-
 function line(item: WorklistItem, stub: () => void) {
   return () => {
     stub();
@@ -137,7 +130,14 @@ export const OnlyTheVerbsTheServerOffered: Story = {
  */
 export const SetAsideNamesWhenItReturns: Story = {
   render: line(ITEM, settleAtOnce),
-  play: setAside,
+  play: async ({ canvasElement }) => {
+    // state: the toast names the hour only after Snooze is pressed.
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Snooze" }),
+    );
+    await within(document.body).findByText(/Snoozed until /);
+  },
 };
 
 /**
@@ -147,5 +147,12 @@ export const SetAsideNamesWhenItReturns: Story = {
  */
 export const AnAnswerBeingWritten: Story = {
   render: line(ITEM, neverSettles),
-  play: setAside,
+  play: async ({ canvasElement }) => {
+    // state: the write is out only after Snooze is pressed, and it never answers.
+    const snooze = await within(canvasElement).findByRole("button", {
+      name: "Snooze",
+    });
+    await userEvent.click(snooze);
+    await waitFor(() => expect(snooze).toHaveAttribute("aria-busy", "true"));
+  },
 };

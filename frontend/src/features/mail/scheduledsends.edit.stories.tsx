@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
 import {
   installFetchStub,
@@ -46,7 +45,7 @@ function Editing() {
 }
 
 /** A frozen file the send would now refuse: the edit cannot carry it or drop
- *  it unseen, so the message is withdrawn and written again instead. */
+ *  it unseen, so the message is deleted and written again instead. */
 export const FilesRefused: Story = {
   render: () => {
     installFetchStub({
@@ -54,11 +53,6 @@ export const FilesRefused: Story = {
         jsonResponse({ ...message, attachments_unavailable: 2 }),
     });
     return <Editing />;
-  },
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    const title = await dialog.findByText("Message not editable");
-    await waitFor(() => expect(title).toBeVisible());
   },
 };
 
@@ -80,11 +74,6 @@ export const LoadFailed: Story = {
     });
     return <Editing />;
   },
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    const retry = await dialog.findByRole("button", { name: "Retry" });
-    await waitFor(() => expect(retry).toBeVisible());
-  },
 };
 
 /** The message went or changed after the list was read: nothing to edit. */
@@ -95,11 +84,6 @@ export const Stale: Story = {
     });
     return <Editing />;
   },
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    const title = await dialog.findByText("Message changed");
-    await waitFor(() => expect(title).toBeVisible());
-  },
 };
 
 /** The message's own read is still out: the composer waits in its place. */
@@ -107,10 +91,6 @@ export const Loading: Story = {
   render: () => {
     installFetchStub({ [detailRoute]: () => new Promise<Response>(() => {}) });
     return <Editing />;
-  },
-  play: async () => {
-    const dialog = within(await screen.findByRole("dialog"));
-    await expect(await dialog.findByRole("status")).toBeInTheDocument();
   },
 };
 

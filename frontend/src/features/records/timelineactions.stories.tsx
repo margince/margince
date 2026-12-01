@@ -122,17 +122,48 @@ export const AudienceOpen: Story = {
     activity: { ...BASE, kind: "call", subject: "Rückfragen zum Angebot" },
   },
   play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's menu.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Rückfragen zum Angebot",
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Change visibility" }),
+      await screen.findByRole("button", { name: en["compose.audience"] }),
     );
     await screen.findByRole("dialog", {
       name: en["activity.audience.callTitle"],
     });
+  },
+};
+
+/** A captured chat message: the thread dialog, saying it changes the whole conversation. */
+export const ChatThreadAudienceOpen: Story = {
+  args: {
+    activity: {
+      ...BASE,
+      kind: "message",
+      channel_provider: "whatsapp",
+      captured_by: "connector:whatsapp:u1",
+      thread_key: "chat:abc",
+      mailbox_imported: true,
+      thread_audience_yours: true,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    // state: the dialog opens only from the row's menu.
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "More actions for Angebot Q4 — Rückfragen",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Visibility" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["compose.threadAudienceTitle"],
+    });
+    await within(dialog).findByText(/whole conversation, not one message/);
   },
 };
 
@@ -153,13 +184,14 @@ export const NotAboutThisDeal: Story = {
     },
   },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText("Not about this deal");
+    // state: the menu opens only from the row's own button.
+    await within(canvasElement).findByText(en["dealDecline.action"]);
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Rechnungslauf Oktober",
       }),
     );
-    await screen.findByRole("button", { name: "About this deal" });
+    await screen.findByRole("button", { name: en["dealRelevance.about"] });
   },
 };
 export const NotAboutThisDealDark: Story = {
@@ -233,30 +265,36 @@ const NOTE: Activity = {
   archivable: true,
 };
 
-async function openArchive(canvasElement: HTMLElement, confirm: boolean) {
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", {
-      name: "More actions for Spoke on LinkedIn",
-    }),
-  );
-  const archive = await screen.findByRole("button", { name: "Archive" });
-  if (confirm) await userEvent.click(archive);
-}
+const openArchive =
+  (confirm: boolean): Story["play"] =>
+  async ({ canvasElement }) => {
+    // state: the menu and the confirm open only from the row's own buttons.
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: "More actions for Spoke on LinkedIn",
+      }),
+    );
+    const archive = await screen.findByRole("button", { name: "Archive" });
+    if (confirm) {
+      await userEvent.click(archive);
+      await screen.findByRole("dialog");
+    }
+  };
 
 /** The author's own note: Archive is offered in the menu. */
 export const ArchiveOffered: Story = {
   args: { activity: NOTE },
-  play: ({ canvasElement }) => openArchive(canvasElement, false),
+  play: openArchive(false),
 };
 /** A note the reader did not write: Archive is disabled with the reason. */
 export const ArchiveRefused: Story = {
   args: { activity: { ...NOTE, archivable: false } },
-  play: ({ canvasElement }) => openArchive(canvasElement, false),
+  play: openArchive(false),
 };
 /** The confirm step before anything leaves the History. */
 export const ArchiveConfirm: Story = {
   args: { activity: NOTE },
-  play: ({ canvasElement }) => openArchive(canvasElement, true),
+  play: openArchive(true),
 };
 export const ArchiveOfferedDark: Story = {
   ...ArchiveOffered,

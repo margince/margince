@@ -26,6 +26,7 @@ import (
 //nolint:goconst,dupl // one row per wire field per language is the table's shape; the census holds the languages in step
 var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 	textlang.English: {
+		"meeting_notes":                "Internal meeting notes",
 		"task_type":                    "Task type",
 		"ai_assisted":                  "AI-assisted",
 		"extension_relationship_types": "Extension relationship types",
@@ -67,6 +68,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"expected_arr_minor":           "Expected ARR",
 		"expected_close_date":          "Expected close",
 		"first_name":                   "First name",
+		"salutation":                   "Salutation",
 		"full_name":                    "Name",
 		"fx_rate_date":                 "FX rate date",
 		"fx_rate_to_base":              "FX rate",
@@ -127,6 +129,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"win_probability":              "Probability",
 	},
 	textlang.German: {
+		"meeting_notes":                "Interne Notizen zum Termin",
 		"extension_relationship_types": "Erweiterungs-Beziehungstypen",
 		"task_type":                    "Aufgabentyp",
 		"ai_assisted":                  "KI-gestützt",
@@ -142,7 +145,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"component_kind":               "Komponentenart",
 		"tax_category":                 "Steuerkategorie",
 		"body":                         "Notizen",
-		"buyer_company_id":             "Käufer",
+		"buyer_company_id":             "Käuferunternehmen",
 		"candidate_company_key":        "Zugeordnetes Unternehmen",
 		"origin":                       "Herkunft",
 		"origin_detail":                "Notiz zur Herkunft",
@@ -168,6 +171,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"expected_arr_minor":           "Erwarteter ARR",
 		"expected_close_date":          "Voraussichtlicher Abschluss",
 		"first_name":                   "Vorname",
+		"salutation":                   "Anredeform",
 		"full_name":                    "Name",
 		"fx_rate_date":                 "Datum des Wechselkurses",
 		"fx_rate_to_base":              "Wechselkurs",
@@ -228,7 +232,8 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"win_probability":              "Abschlusschance",
 	},
 	textlang.Vietnamese: {
-		"deal_filing":                  "Gắn vào giao dịch",
+		"meeting_notes":                "Ghi chú nội bộ của cuộc họp",
+		"deal_filing":                  "Gắn vào deal",
 		"acquisition_source":           "Nguồn tiếp cận",
 		"active":                       "Đang hoạt động",
 		"address":                      "Địa chỉ",
@@ -266,6 +271,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"expected_arr_minor":           "ARR dự kiến",
 		"expected_close_date":          "Ngày chốt dự kiến",
 		"first_name":                   "Tên",
+		"salutation":                   "Danh xưng",
 		"full_name":                    "Tên",
 		"fx_rate_date":                 "Ngày tỷ giá",
 		"fx_rate_to_base":              "Tỷ giá",
@@ -287,7 +293,7 @@ var fieldLabelsByLang = map[textlang.Lang]map[string]string{
 		"occurred_precision":           "Độ chính xác của thời gian",
 		"owner_id":                     "Người chịu trách nhiệm",
 		"product_id":                   "Sản phẩm",
-		"greeting_register":            "Cách chào",
+		"greeting_register":            "Cách xưng hô",
 		"relationship_mark":            "Nhãn quan hệ",
 		"parent_company_id":            "Công ty mẹ",
 		"partner_attribution":          "Ghi công đối tác",

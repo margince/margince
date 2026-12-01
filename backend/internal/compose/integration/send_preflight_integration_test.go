@@ -169,7 +169,7 @@ func setupPreflightAt(t *testing.T, extra func(origin string) []compose.Option) 
 	var ws, user string
 	if err := apptest.InWorkspace(e, t, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
-			`SELECT (SELECT id FROM workspace ORDER BY created_at LIMIT 1), id FROM app_user WHERE email = $1`, "sender@fable.test").Scan(&ws, &user)
+			`SELECT (SELECT (value->>'id')::uuid FROM installation_state WHERE key = 'installation_company'), id FROM app_user WHERE email = $1`, "sender@fable.test").Scan(&ws, &user)
 	}); err != nil {
 		t.Fatalf("resolving the acting human: %v", err)
 	}

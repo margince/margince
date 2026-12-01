@@ -14,9 +14,9 @@ package automation
 // code that knows about River); a River dispatcher enqueues one
 // ScanWorkspace per tenant.
 //
-// Mirrors deals/closedatesweep.go's CloseDateCorrector.Sweep shape: fleet-
-// enumerate workspaces (the rls-exempt marker below), then a per-workspace
-// pass whose own failure is logged, never returned, so one bad tenant
+// Mirrors the shape of deals/closedatesweep.go's CloseDateCorrector.Sweep.
+// It enumerates workspaces (database.LiveWorkspaces), then runs a per-workspace
+// pass whose own failure is logged, never returned. One bad tenant therefore
 // never starves the rest of the fleet.
 
 import (
@@ -258,14 +258,15 @@ func buildActivityAnchorEvent(wsID ids.UUID, now time.Time, inst automationInsta
 		return workflow.Event{}, fmt.Errorf("automation: encoding the last-touch anchor: %w", err)
 	}
 	return workflow.Event{
-		ID:           ids.NewV7(),
-		WorkspaceID:  wsID,
-		OccurredAt:   now,
-		Entity:       cand.Ref,
-		AutomationID: inst.id.UUID,
-		OwnerID:      inst.owner,
-		Params:       inst.params,
-		Payload:      payload,
+		ID:             ids.NewV7(),
+		WorkspaceID:    wsID,
+		OccurredAt:     now,
+		Entity:         cand.Ref,
+		AutomationID:   inst.id.UUID,
+		AutomationName: inst.name,
+		OwnerID:        inst.owner,
+		Params:         inst.params,
+		Payload:        payload,
 	}, nil
 }
 
@@ -339,13 +340,14 @@ func buildDateFieldAnchorEvent(wsID ids.UUID, now time.Time, inst automationInst
 		return workflow.Event{}, fmt.Errorf("automation: encoding the renewal-date anchor: %w", err)
 	}
 	return workflow.Event{
-		ID:           ids.NewV7(),
-		WorkspaceID:  wsID,
-		OccurredAt:   now,
-		Entity:       cand.Ref,
-		AutomationID: inst.id.UUID,
-		OwnerID:      inst.owner,
-		Params:       inst.params,
-		Payload:      payload,
+		ID:             ids.NewV7(),
+		WorkspaceID:    wsID,
+		OccurredAt:     now,
+		Entity:         cand.Ref,
+		AutomationID:   inst.id.UUID,
+		AutomationName: inst.name,
+		OwnerID:        inst.owner,
+		Params:         inst.params,
+		Payload:        payload,
 	}, nil
 }

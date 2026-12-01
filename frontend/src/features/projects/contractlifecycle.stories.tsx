@@ -76,6 +76,7 @@ export const RenewOpen: Story = {
 export const RenewNoticeRefused: Story = {
   ...RenewOpen,
   play: async () => {
+    // state: the refusal follows a number the reader types.
     await userEvent.type(await screen.findByLabelText(/^Notice period/), "-1");
     await screen.findByText("Notice period (days) must be at least 0.");
   },
@@ -89,6 +90,19 @@ export const StatusChangeOpen: Story = {
         <ContractStatusModal contract={AGREEMENT} open onClose={() => {}} />
       </StoryProviders>
     );
+  },
+};
+
+/** Canceled picked: the dialog says it is final before anything is saved. */
+export const StatusChangeFinal: Story = {
+  ...StatusChangeOpen,
+  play: async () => {
+    // state: the warning follows a status the reader picks.
+    await userEvent.click(await screen.findByRole("combobox"));
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Canceled" }),
+    );
+    await screen.findByText("Canceled is final");
   },
 };
 

@@ -131,9 +131,9 @@ func createProjectTx(
 	// names the audit row of the same transaction, so the reader can say who
 	// created the project.
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO project_phase_history (project_id, from_phase, to_phase, changed_by, audit_log_id)
-		 VALUES ($1, NULL, $2, $3, $4)`,
-		id, in.StartPhase(), by, auditID); err != nil {
+		`INSERT INTO project_phase_history (project_id, from_phase, to_phase, audit_log_id)
+		 VALUES ($1, NULL, $2, $3)`,
+		id, in.StartPhase(), auditID); err != nil {
 		return crmcontracts.Project{}, fmt.Errorf("record project phase history: %w", err)
 	}
 	created := crmcontracts.PublicEventProjectCreated{
@@ -190,8 +190,9 @@ func (s *Store) RefuseArchiveProject(ctx context.Context, id ids.ProjectID) erro
 // project keeps its rollup readable — which is what "the history does not
 // die" means in practice.
 //
-// ifVersion pins the row where the caller's authority named a version.
-func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion *int64) (crmcontracts.Project, error) {
+// ifVersion pins the row where the caller's authority named a version. A guard
+// refuses the archive of a project a colleague worked on since the import.
+func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion *int64, guards ...storekit.ArchiveGuard) (crmcontracts.Project, error) {
 	if err := auth.Require(ctx, projectObject, principal.ActionDelete); err != nil {
 		return crmcontracts.Project{}, err
 	}
@@ -200,6 +201,12 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 		active, err := s.catalogColumnsIn(ctx, tx)
 		if err != nil {
 			return err
+		}
+		// The row lock first: a colleague's commit then lands wholly before the
+		// authority and guard questions, or after this archive commits. A row the
+		// caller cannot see locks nothing and answers not found below.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM project WHERE id = $1 FOR UPDATE`, id); err != nil {
+			return fmt.Errorf("lock project: %w", err)
 		}
 		if err := auth.EnsureWritable(ctx, tx, projectObject, id.UUID); err != nil {
 			return err
@@ -210,6 +217,9 @@ func (s *Store) ArchiveProject(ctx context.Context, id ids.ProjectID, ifVersion 
 		}
 		if archived {
 			return s.readArchivedProject(ctx, tx, id, active, &out)
+		}
+		if err := storekit.RefuseIfHumanActedSince(ctx, tx, projectObject, id.UUID, guards...); err != nil {
+			return err
 		}
 		// A liveness probe, not a wire read — no custom columns needed.
 		current, err := readProject(ctx, tx, id, storekit.LiveOnly, nil)

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -55,12 +56,15 @@ type Story = StoryObj<typeof PurgeDialog>;
 export const AsItOpens: Story = { render: story() };
 
 async function checkFirst({ canvasElement }: { canvasElement: HTMLElement }) {
+  // state: the counted preview arrives once Check first is pressed
   const body = within(canvasElement.ownerDocument.body);
   await body.findByRole("dialog");
   await userEvent.click(
     await body.findByRole("button", { name: "Check first" }),
   );
-  await body.findByRole("button", { name: "Delete permanently" });
+  await body.findByRole("button", {
+    name: englishCopy["capturePurge.confirm"],
+  });
 }
 
 export const Checked: Story = { render: story(), play: checkFirst };

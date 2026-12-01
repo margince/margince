@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { companyBackstop, jsonResponse } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { RecordShell } from "../../testing/recordshell.testkit";
@@ -67,14 +68,14 @@ const runningRead = {
 function stubDeepRead(options: {
   post?: () => Response;
   // Takes the polled path so a suite can tell one read's report apart from
-  // another's — the second-read tests need that to prove the NEW read's own
-  // poll drove an assertion, rather than one already in flight before it.
+  // another's. The second-read tests need that to prove the new read's own
+  // poll drove an assertion, not one already in flight before it.
   report?: (pathname: string) => Response;
   /**
-   * What `/site-reads/latest` answers before anything is started. The default is
-   * 404 — this account has never been read — because that is the state the
-   * offer is written for, and it is what decides whether the panel pitches the
-   * capability or reports on a read that already ran.
+   * What `/site-reads/latest` answers before anything is started. The default
+   * is 204 (this account has never been read), the state the offer is written
+   * for. It decides whether the panel pitches the capability or reports on a
+   * read that already ran.
    */
   latest?: () => Response | Promise<Response>;
 }) {
@@ -92,7 +93,7 @@ function stubDeepRead(options: {
       )();
     }
     if (pathname.endsWith("/site-reads/latest")) {
-      return (options.latest ?? (() => new Response(null, { status: 404 })))();
+      return (options.latest ?? (() => new Response(null, { status: 204 })))();
     }
     if (pathname.includes("/site-reads/")) {
       return (options.report ?? (() => jsonResponse(runningRead)))(pathname);
@@ -108,7 +109,7 @@ async function startDeepRead(calls: string[]) {
   );
   // The offer stands on the Profile tab, where render() opens the page.
   await userEvent.click(
-    screen.getByRole("button", { name: "Start company research" }),
+    screen.getByRole("button", { name: englishCopy["deepread.cta"] }),
   );
   await waitFor(() =>
     expect(
@@ -140,7 +141,7 @@ describe("company-360 deep read", () => {
       await flush();
       await flush();
       fireEvent.click(
-        screen.getByRole("button", { name: "Start company research" }),
+        screen.getByRole("button", { name: englishCopy["deepread.cta"] }),
       );
       await flush();
       await flush();
@@ -222,7 +223,9 @@ describe("company-360 deep read", () => {
     // what the read did rather than as a warning about what it did not: no
     // "Stopped early" anywhere, and no warning badge repeating the cap underneath.
     await waitFor(() =>
-      expect(screen.getByText("Read up to the page limit")).toBeTruthy(),
+      expect(
+        screen.getByText(englishCopy["deepread.statusPageCapped"]),
+      ).toBeTruthy(),
     );
     expect(screen.queryByText(/Stopped early/)).toBeNull();
     expect(screen.getByText("6 facts with evidence staged")).toBeTruthy();
@@ -252,7 +255,32 @@ describe("company-360 deep read", () => {
     await waitFor(() =>
       expect(screen.getByText("Stopped early: model budget")).toBeTruthy(),
     );
-    expect(screen.queryByText("Read up to the page limit")).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["deepread.statusPageCapped"]),
+    ).toBeNull();
+  });
+
+  it("a failed read says why, in the reader's words for the recorded cause", async () => {
+    const { calls } = stubDeepRead({
+      report: () =>
+        jsonResponse({
+          ...runningRead,
+          status: "failed",
+          status_code: "internal",
+          status_detail:
+            "The read failed inside this system rather than at the site.",
+          pages: [],
+          fact_count: 0,
+          finished_at: "2026-07-17T08:00:02Z",
+        }),
+    });
+    render(<CompanyScreen id="o-1" />);
+    await startDeepRead(calls);
+
+    await waitFor(() => expect(screen.getByText("Failed")).toBeTruthy());
+    expect(
+      screen.getByText(englishCopy["deepread.failure.internal"]),
+    ).toBeTruthy();
   });
 
   it("pitches the research offer only until a read exists", async () => {
@@ -283,7 +311,7 @@ describe("company-360 deep read", () => {
     await waitFor(() =>
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
-    expect(screen.queryByText("Research this company")).toBeNull();
+    expect(screen.queryByText(englishCopy["deepread.title"])).toBeNull();
     await userEvent.click(
       await screen.findByRole("button", { name: "Profile" }),
     );
@@ -294,23 +322,25 @@ describe("company-360 deep read", () => {
     await waitFor(() =>
       expect(screen.getByText("9 facts with evidence staged")).toBeTruthy(),
     );
-    expect(screen.getByText("Website research")).toBeTruthy();
-    expect(screen.queryByText("Research this company")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["aiTask.name.site_extract"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(englishCopy["deepread.title"])).toBeNull();
     expect(screen.queryByText(/It reads the company's website/)).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Read website again" }),
+      screen.getByRole("button", { name: englishCopy["deepread.ctaAgain"] }),
     ).toBeTruthy();
   });
 
   it("keeps offering while the last-read lookup is still unanswered", async () => {
-    // A pitch is the safe thing to draw when nothing is known yet: one extra
-    // sentence costs a reader nothing, while a "Website research" header over
-    // a panel with no report to show promises something that never arrives.
+    // A pitch is the safe thing to draw when nothing is known yet. One extra
+    // sentence costs a reader nothing. A "Website research" header over a
+    // panel with no report promises something that never arrives.
     //
-    // The lookup is held OPEN rather than failed, because that is the state
-    // that tells the two rules apart: a settled failure and a settled 404 both
-    // leave the query idle, and only a request still in flight distinguishes
-    // "no read exists" from "we have not asked yet".
+    // The lookup is held open rather than failed, because that state tells the
+    // two rules apart. A settled failure and a settled 204 both leave the query
+    // idle. Only a request still in flight separates "no read exists" from "we
+    // have not asked yet".
     let answerLatest: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
       answerLatest = resolve;
@@ -318,23 +348,25 @@ describe("company-360 deep read", () => {
     stubDeepRead({
       latest: async () => {
         await held;
-        return new Response(null, { status: 404 });
+        return new Response(null, { status: 204 });
       },
     });
     render(<CompanyScreen id="o-1" />);
 
     await waitFor(() =>
-      expect(screen.getByText("Research this company")).toBeTruthy(),
+      expect(screen.getByText(englishCopy["deepread.title"])).toBeTruthy(),
     );
     expect(
-      screen.getByRole("button", { name: "Start company research" }),
+      screen.getByRole("button", { name: englishCopy["deepread.cta"] }),
     ).toBeTruthy();
-    expect(screen.queryByText("Website research")).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["aiTask.name.site_extract"]),
+    ).toBeNull();
 
     // Released so the test leaves no request hanging behind it.
     answerLatest?.();
     await waitFor(() =>
-      expect(screen.getByText("Research this company")).toBeTruthy(),
+      expect(screen.getByText(englishCopy["deepread.title"])).toBeTruthy(),
     );
   });
 
@@ -356,9 +388,13 @@ describe("company-360 deep read", () => {
     await startDeepRead(calls);
 
     await waitFor(() =>
-      expect(screen.getByText("Read up to the size limit")).toBeTruthy(),
+      expect(
+        screen.getByText(englishCopy["deepread.statusByteCapped"]),
+      ).toBeTruthy(),
     );
-    expect(screen.queryByText("Read up to the page limit")).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["deepread.statusPageCapped"]),
+    ).toBeNull();
     expect(screen.queryByText(/Stopped early/)).toBeNull();
   });
 
@@ -385,7 +421,9 @@ describe("company-360 deep read", () => {
     expect(screen.queryByText("brandt.example/team")).toBeNull();
 
     await userEvent.click(
-      screen.getByRole("button", { name: "Open Worklist" }),
+      screen.getByRole("button", {
+        name: englishCopy["analytics.sdrOpenWorklist"],
+      }),
     );
     expect(window.location.hash).toBe("#/worklist");
   });
@@ -465,13 +503,15 @@ describe("company-360 deep read", () => {
     try {
       render(<CompanyScreen id="o-1" />);
       await flushUntil(() =>
-        screen.queryByRole("button", { name: "Read website again" }),
+        screen.queryByRole("button", {
+          name: englishCopy["deepread.ctaAgain"],
+        }),
       );
       const beforeSecondRead = factsCallCount();
       expect(beforeSecondRead).toBeGreaterThan(0);
 
       fireEvent.click(
-        screen.getByRole("button", { name: "Read website again" }),
+        screen.getByRole("button", { name: englishCopy["deepread.ctaAgain"] }),
       );
       await flushUntil(() => secondReadPollCount > 0);
       // rd-2 is still running: nothing has finished, so nothing should have
@@ -505,7 +545,7 @@ describe("company-360 deep read", () => {
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Start company research" }),
+      screen.getByRole("button", { name: englishCopy["deepread.cta"] }),
     );
     await waitFor(() =>
       expect(screen.getByText("no website on file")).toBeTruthy(),
@@ -521,11 +561,11 @@ describe("company-360 deep read", () => {
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
     await userEvent.click(
-      screen.getByRole("button", { name: "Start company research" }),
+      screen.getByRole("button", { name: englishCopy["deepread.cta"] }),
     );
     await waitFor(() =>
       expect(
-        screen.getByText("Website research is not configured on this server."),
+        screen.getByText(englishCopy["deepread.unavailable"]),
       ).toBeTruthy(),
     );
   });

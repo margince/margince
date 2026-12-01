@@ -42,7 +42,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
-	"strings"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -55,6 +55,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
+	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
 
 func TestATierFlooredForOneRecordTypeBindsTheToolDoorToo(t *testing.T) {
@@ -67,13 +68,13 @@ func TestATierFlooredForOneRecordTypeBindsTheToolDoorToo(t *testing.T) {
 	company := seedCompanyForTierFloor(human, t, native)
 
 	// The identical effect POST /v1/projects performs, asked for through the
-	// verb whose tier the contract never tightened. Automatic work may not stage
-	// the approval the floor asks for. So the floor reaching this door shows as
-	// the staging refusal, and nothing is written.
+	// verb whose tier the contract never tightened. Automatic work stages the
+	// approval the floor asks for, for the colleague it acts for. So the floor
+	// reaching this door shows as a staged approval, and nothing is written.
 	_, err := registry.Invoke(tierFloorAgent(t, e), "create_record",
 		json.RawMessage(`{"record_type":"project","fields":{"name":"Unapproved",`+
 			`"company_id":"`+company.String()+`"}}`))
-	if !refusedForWantOfAPassport(err) {
+	if !stagedByTheFloor(err) {
 		t.Errorf("create_record{project} answered %v, want the floor to hold it back — a tier tightened "+
 			"for one record type is a decision the tool door must see", err)
 	}
@@ -114,7 +115,7 @@ func TestATightenedUpdateAlsoHoldsBackTheToolDoor(t *testing.T) {
 	_, err := registry.Invoke(tierFloorAgent(t, e), "update_record",
 		json.RawMessage(`{"why":"A test asks for this change.","record_type":"project","id":"`+project.String()+
 			`","fields":{"name":"Renamed without asking"}}`))
-	if !refusedForWantOfAPassport(err) {
+	if !stagedByTheFloor(err) {
 		t.Errorf("update_record{project} answered %v, want the floor to hold the patch back", err)
 	}
 	if n := liveProjectsNamed(human, t, e, "Renamed without asking"); n != 0 {
@@ -185,11 +186,11 @@ func composedRegistryFlooring(e *integration.Env, recordType string) *agents.Reg
 	return registry
 }
 
-// refusedForWantOfAPassport reports the staging engine's refusal of an agent
-// with no passport, which is how a floor answers automatic work. The engine
-// answers it with a plain error, so its words are matched.
-func refusedForWantOfAPassport(err error) bool {
-	return err != nil && strings.Contains(err.Error(), "an agent stages on its passport")
+// stagedByTheFloor reports the floor holding automatic work back: the call is
+// staged as an approval for the colleague the work acts for, not done.
+func stagedByTheFloor(err error) bool {
+	staged, ok := errors.AsType[*workflow.StagedApprovalError](err)
+	return ok && !staged.AlreadyApproved
 }
 
 // seedProjectForTierFloor creates one project through the real writer, so the
@@ -224,15 +225,14 @@ func seedCompanyForTierFloor(as context.Context, t *testing.T, p *Provider) ids.
 
 // liveProjectsNamed counts the projects the call did or did not create.
 //
-// Bound through WithWorkspaceTx, not read off the pool directly. Env.Pool is the
-// workspace-bound app role, so an unbound `SELECT count(*) FROM project` resolves the
-// policy expression against a NULL workspace and answers zero for every row that
-// exists — an absence-assertion that passes whether or not the write happened,
-// which is the one thing this test may not do.
+// Counts through WithTx, not off the pool directly, so the read runs in the
+// same transaction seam as the code under test. An absence assertion that
+// passes whether or not the write happened proves nothing, and this test may
+// not do that.
 func liveProjectsNamed(as context.Context, t *testing.T, e *integration.Env, name string) int {
 	t.Helper()
 	var n int
-	if err := database.WithWorkspaceTx(as, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(as, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(as, `SELECT count(*) FROM project WHERE name = $1`, name).Scan(&n)
 	}); err != nil {
 		t.Fatalf("counting the projects: %v", err)
@@ -247,7 +247,7 @@ func liveProjectsNamed(as context.Context, t *testing.T, e *integration.Env, nam
 // a floor holds back.
 func tierFloorAgent(t *testing.T, e *integration.Env) context.Context {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:tier-floor", SeatType: principal.SeatFull,

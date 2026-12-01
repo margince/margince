@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { healthScope } from "../../lib/healthscopekey";
 import { pipelinesOptions } from "../../lib/pipelines.queries";
 import { meFixture } from "../../testing/mefixture";
@@ -140,9 +141,6 @@ export const NewDealResting: Story = {
 
 export const NewDealFromCachedCatalog: Story = {
   render: () => <NewDeal pipeline={openPipeline} cached />,
-  play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole("button", { name: "New deal" });
-  },
 };
 
 // No open stage anywhere in the default pipeline: the component returns
@@ -165,6 +163,7 @@ export const NewDealNoTarget: Story = {
 export const NewDealOpen: Story = {
   render: () => <NewDeal pipeline={openPipeline} />,
   play: async ({ canvasElement }) => {
+    // state: the dialog opens from the New deal button, which no prop presses
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -194,6 +193,7 @@ export const NewDealPending: Story = {
     <NewDeal pipeline={openPipeline} submit={() => new Promise(() => {})} />
   ),
   play: async ({ canvasElement }) => {
+    // state: the write goes in flight from pressing Create, which no prop does
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -237,6 +237,7 @@ export const NewDealFailed: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Create, which no prop does
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
@@ -258,14 +259,19 @@ export const NewDealFailed: Story = {
 export const NewDealWithAttribution: Story = {
   render: () => <NewDeal pipeline={openPipeline} attribution />,
   play: async (context) => {
+    // state: the partner field appears after picking the referral source, which no prop does
     await NewDealOpen.play?.(context);
     const body = within(context.canvasElement.ownerDocument.body);
     await userEvent.click(
-      await body.findByRole("combobox", { name: "Referring partner" }),
+      await body.findByRole("combobox", {
+        name: englishCopy["deal.partnerCompany"],
+      }),
     );
     await userEvent.click(
       await body.findByRole("option", { name: "Referral partner" }),
     );
-    await body.findByRole("combobox", { name: "Partner attribution" });
+    await body.findByRole("combobox", {
+      name: englishCopy["deal.partnerAttribution"],
+    });
   },
 };

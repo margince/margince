@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -156,6 +157,7 @@ export const RestartAfterCancel: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the new import's estimate arrives once Start a new import is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /Start a new import/ }),
@@ -218,9 +220,12 @@ export const Narrowing: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
+    // state: the refusal arrives once the start is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Start import" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["backfill.startCta"],
+      }),
     );
     await canvas.findByText(/already went back further/i);
   },

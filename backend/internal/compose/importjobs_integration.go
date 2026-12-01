@@ -88,9 +88,15 @@ func FreezeForecastsForTest(ctx context.Context, pool *pgxpool.Pool, now func() 
 func WithImportJobWorkersForTest(into *ImportJobWorkers, failed *error) Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		*into, *failed = ImportJobWorkersForTest(pool, JobRunnerConfig{
-			Blobstore: s.blobs, ImportUploadCap: s.uploadLimit,
+			Blobstore: s.blobs, ImportUploadCap: s.uploadLimit, ImportSliceRows: s.importSliceRowsForTest,
 		})
 	}
+}
+
+// WithImportSliceRowsForTest sizes the slices of the import workers
+// WithImportJobWorkersForTest builds, as JobRunnerConfig.ImportSliceRows.
+func WithImportSliceRowsForTest(rows int) Option {
+	return func(s *Server, _ *pgxpool.Pool) { s.importSliceRowsForTest = rows }
 }
 
 // WithHomeRefreshSettlerForTest lets the harness drain reads before resetting their database.

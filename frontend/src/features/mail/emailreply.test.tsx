@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { EmailDrawerActions, replyAnchor } from "./emailreply";
 
 type EmailPresentation = components["schemas"]["EmailPresentation"];
@@ -178,9 +179,11 @@ describe("answering the message the drawer is showing", () => {
 
     expect(reply()).toBeNull();
     expect(screen.getByRole("button", { name: "Forward" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "File under another record…" }),
+      screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     );
     expect(onRelink).toHaveBeenCalledTimes(1);
   });
@@ -195,6 +198,16 @@ describe("answering the message the drawer is showing", () => {
   it("offers neither verb to a seat that may not write", () => {
     draw(actions({ can_reply: false, can_forward: false }));
 
+    expect(reply()).toBeNull();
+    expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
+  });
+
+  it("keeps More for a seat that may not write but may file the message elsewhere", () => {
+    draw(actions({ can_reply: false, can_forward: false, can_relink: true }));
+
+    expect(
+      screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
+    ).toBeTruthy();
     expect(reply()).toBeNull();
     expect(screen.queryByRole("button", { name: "Forward" })).toBeNull();
   });
@@ -218,7 +231,9 @@ describe("answering the message the drawer is showing", () => {
   it("hides More when the message may not be moved", () => {
     draw(actions({ can_relink: false }));
 
-    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["record.moreActions"] }),
+    ).toBeNull();
   });
 });
 

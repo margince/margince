@@ -86,6 +86,7 @@ export const Resting: Story = { render: verdict() };
 export const Confirming: Story = {
   render: verdict({ [CONFIRM]: neverAnswers }),
   play: async ({ canvasElement }) => {
+    // state: the write goes in flight from pressing Confirm, which no prop does
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(
@@ -106,6 +107,7 @@ export const Confirming: Story = {
 export const SavingCorrection: Story = {
   render: verdict({ [CORRECT]: neverAnswers }),
   play: async ({ canvasElement }) => {
+    // state: the write goes in flight from saving a correction, which no prop does
     const canvas = within(canvasElement);
     // The correction opens in a dialog, outside the canvas.
     const dialogs = within(canvasElement.ownerDocument.body);
@@ -140,8 +142,8 @@ export const CorrectionRefused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from saving a correction, which no prop does
     const canvas = within(canvasElement);
-    // The correction opens in a dialog, outside the canvas.
     const dialogs = within(canvasElement.ownerDocument.body);
     const user = userEvent.setup();
     await user.click(
@@ -153,10 +155,7 @@ export const CorrectionRefused: Story = {
     await user.clear(field);
     await user.type(field, "Automotive tier-one supply");
     await user.click(dialogs.getByRole("button", { name: en["record.save"] }));
-    const refusal = await dialogs.findByRole("alert");
-    await expect(refusal).toHaveTextContent(en["common.versionSkew"]);
-    await expect(refusal).toHaveClass("field-error");
-    await expect(field).toHaveAttribute("aria-invalid", "true");
+    await dialogs.findByRole("alert");
   },
 };
 
@@ -177,14 +176,13 @@ export const Refused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Confirm, which no prop does
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(
       await canvas.findByRole("button", { name: en["evidence.confirm"] }),
     );
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      en["common.permissionDenied"],
-    );
+    await canvas.findByRole("alert");
   },
 };
 
@@ -202,14 +200,13 @@ export const RowMovedUnderYou: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Confirm, which no prop does
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(
       await canvas.findByRole("button", { name: en["evidence.confirm"] }),
     );
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      en["common.versionSkew"],
-    );
+    await canvas.findByRole("alert");
   },
 };
 

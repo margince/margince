@@ -91,7 +91,7 @@ function stageFields(
       required: true,
       maxLength: TEXT_LIMITS.label,
     },
-    ...translationFields(STAGE_NAME),
+    ...translationFields(STAGE_NAME, (values) => values.name),
     {
       key: "semantic",
       label: "stage.semantic",
@@ -113,6 +113,9 @@ function stageFields(
       label: "stage.winProb",
       type: "number",
       limit: chance.limit,
+      // A blank would be stored as 0%, which the forecast reads as a stage that
+      // never wins. A closing stage's chance is fixed by its type.
+      requiredWhen: (values) => stageSemantic(values.semantic) === "open",
       validate: (value) => winProbabilityFault(value, locale, chance),
     },
   ];

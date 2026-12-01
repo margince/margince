@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -81,7 +82,7 @@ func schedulingHost(ctx context.Context) (ids.UserID, error) {
 func defaultSchedulingProfile() crmcontracts.SchedulingProfile {
 	return crmcontracts.SchedulingProfile{
 		CalendarId: "primary", DurationMinutes: 30, UseDefaultTitle: new(true),
-		NoticeMinutes: 120, HorizonDays: 30, BufferMinutes: 10, Title: systemtext.Literal("booking.lets_meet"),
+		NoticeMinutes: 120, HorizonDays: 30, BufferMinutes: 10, Title: systemtext.Literal("booking.meeting"),
 	}
 }
 
@@ -129,7 +130,7 @@ func (s *Store) hostSchedulingProfile(ctx context.Context, host ids.UserID) (crm
 	})
 	profile.UseDefaultTitle = new(defaultTitle)
 	if defaultTitle {
-		profile.Title = systemtext.Copy("booking.lets_meet", systemtext.Locale(ctx))
+		profile.Title = systemtext.Copy("booking.meeting", systemtext.Locale(ctx))
 	}
 	profile.HostName = &name
 
@@ -308,20 +309,6 @@ func (s *Store) checkBookingCalendar(ctx context.Context, host ids.UserID, store
 	return s.validateBookingCalendars(ctx, host, profile)
 }
 
-// bookingCalendarChanged compares what the provider check vouches for. An
-// absent blocking list and an empty one block the same nothing.
-func bookingCalendarChanged(stored, next crmcontracts.SchedulingProfile) bool {
-	return stored.Provider != next.Provider || stored.CalendarId != next.CalendarId ||
-		!slices.Equal(blockingCalendars(stored), blockingCalendars(next))
-}
-
-func blockingCalendars(p crmcontracts.SchedulingProfile) []string {
-	if p.BlockingCalendars == nil {
-		return nil
-	}
-	return *p.BlockingCalendars
-}
-
 func (s *Store) validateBookingCalendars(ctx context.Context, host ids.UserID, profile *crmcontracts.SchedulingProfile) error {
 	if s.calendar == nil {
 		return apperrors.ErrPermissionDenied
@@ -435,7 +422,7 @@ func schedulingAccountName(ctx context.Context, tx pgx.Tx, host ids.UserID) (str
 }
 
 func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, profile crmcontracts.SchedulingProfile) error {
-	canonicalDefault := systemtext.Copy("booking.lets_meet", s.footerLanguage(ctx, "", ""))
+	canonicalDefault := systemtext.Copy("booking.meeting", s.footerLanguage(ctx, "", ""))
 	return s.tx(ctx, func(tx pgx.Tx) error {
 		if err := storekit.LockWriteIdentity(ctx, tx, "booking_page", host.String()); err != nil {
 			return err
@@ -447,7 +434,8 @@ func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, p
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if errors.Is(err, pgx.ErrNoRows) || (profile.ReplaceLink != nil && *profile.ReplaceLink) {
+		replaced := errors.Is(err, pgx.ErrNoRows) || (profile.ReplaceLink != nil && *profile.ReplaceLink)
+		if replaced {
 			id, err = s.replaceBookingPage(ctx, tx, host, profile.Enabled)
 			if err != nil {
 				return err
@@ -456,7 +444,11 @@ func (s *Store) persistSchedulingProfile(ctx context.Context, host ids.UserID, p
 		profile.Slug, profile.Alias, profile.PublicUrl, profile.ReplaceLink = nil, nil, nil, nil
 		profile.HostName, profile.Blocker = nil, nil
 		profile.TeamMembers = mergeTeam(before, profile.TeamMembers)
-		stored := schedulingProfileToStore(ctx, profile, before, canonicalDefault)
+		stored := schedulingProfileToStore(profile, before, canonicalDefault)
+		// The page saved as it stands moves nothing and tells nobody.
+		if !replaced && before != nil && reflect.DeepEqual(*before, stored) {
+			return nil
+		}
 		args := []any{stored, id}
 		if _, err := tx.Exec(ctx, fmt.Sprintf(`UPDATE booking_page SET scheduling_policy=$%d WHERE id=$%d`, len(args)-1, len(args)), args...); err != nil {
 			return err

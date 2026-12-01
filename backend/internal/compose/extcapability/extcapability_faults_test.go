@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/extcapability"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -21,6 +22,8 @@ var errBoundary = errors.New("boundary down")
 
 // failingLane answers every call with err.
 type failingLane struct{ err error }
+
+func (failingLane) AttachmentMIMEsFor(context.Context) []string { return nil }
 
 func (l failingLane) Complete(context.Context, model.Request) (model.Response, error) {
 	return model.Response{}, l.err
@@ -57,11 +60,15 @@ func TestAModelCallReportsEachWayTheLaneOrTheTraceCanFail(t *testing.T) {
 
 func TestAnObjectCallReportsEachWayTheStoreOrTheNameCanFail(t *testing.T) {
 	t.Parallel()
-	ctx, _ := inWorkspace()
+	ctx, ws := inWorkspace()
 	memory := blobstore.NewMemory()
 	broken := objectsFor("u", failingStore{memory})
 	if err := broken.Put(ctx, "report", []byte("x")); !errors.Is(err, extcapability.ErrObjectsFailed) {
 		t.Errorf("Put on a failing store: err = %v, want ErrObjectsFailed", err)
+	}
+	// A Delete reaches the store only for an object that is there.
+	if err := memory.Put(ctx, extcapability.Prefix(ws, "u")+"report", bytes.NewReader([]byte("x")), 1, "text/plain"); err != nil {
+		t.Fatal(err)
 	}
 	if err := broken.Delete(ctx, "report"); !errors.Is(err, extcapability.ErrObjectsFailed) {
 		t.Errorf("Delete on a failing store: err = %v, want ErrObjectsFailed", err)
@@ -79,8 +86,10 @@ func TestAnObjectCallReportsEachWayTheStoreOrTheNameCanFail(t *testing.T) {
 	if err := objectsFor("u", nil).Put(ctx, "report", []byte("x")); !errors.Is(err, extcapability.ErrObjectsUnwired) {
 		t.Errorf("Put with no store bound: err = %v, want ErrObjectsUnwired", err)
 	}
-	if err := healthy.Put(context.Background(), "report", []byte("x")); !errors.Is(err, extcapability.ErrObjectsFailed) {
-		t.Errorf("Put with no workspace on the context: err = %v, want ErrObjectsFailed", err)
+	unbootstrapped := objectsFor("u", memory)
+	unbootstrapped.Workspace = func(context.Context) (ids.WorkspaceID, error) { return ids.WorkspaceID{}, errBoundary }
+	if err := unbootstrapped.Put(ctx, "report", []byte("x")); !errors.Is(err, extcapability.ErrObjectsFailed) {
+		t.Errorf("Put with no stored-key id for the installation: err = %v, want ErrObjectsFailed", err)
 	}
 }
 

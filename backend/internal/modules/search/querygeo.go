@@ -69,13 +69,11 @@ type Point = geocode.Point
 // PlaceResolver answers where a named place is, from what this INSTALLATION has
 // already looked up.
 //
-// Installation-wide rather than per workspace, and deliberately: a place is a
-// place whoever asks, so keying it by tenant would multiply every lookup by the
-// number of them against a provider that holds this installation to four
-// requests a minute. It is safe here because one active workspace per
-// installation is an enforced invariant (identity.ErrMultipleWorkspaces) — a
-// deployment that ever relaxed that would have to revisit this, since a cache
-// hit and a miss are distinguishable from the outside.
+// Installation-wide rather than per workspace. A place is a place whoever asks.
+// Keying it by tenant would multiply every lookup against a provider that holds
+// this installation to four requests a minute. An installation holds one company
+// for good, so this is safe. A deployment that relaxed that would have to
+// revisit it, since a cache hit and a miss are distinguishable from outside.
 //
 // LOOKUP ONLY — there is deliberately no method that would resolve a name the
 // cache does not hold. The seam has no door to the internet because the tool

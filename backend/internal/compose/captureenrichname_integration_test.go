@@ -21,7 +21,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -47,7 +46,7 @@ type nameRow struct {
 func seedNamedContact(t *testing.T, e *integration.Env, email, display, capturedBy string) ids.UUID {
 	t.Helper()
 	contact := seedEnrichContact(t, e, email, vietnameseMail)
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`UPDATE contact SET full_name = $2, captured_by = $3 WHERE id = $1`, contact, display, capturedBy)
 		return err
@@ -61,7 +60,7 @@ func seedNamedContact(t *testing.T, e *integration.Env, email, display, captured
 func runNamePass(t *testing.T, e *integration.Env, reply string) {
 	t.Helper()
 	enricher := NewCaptureEnricher(e.Pool, &replyBrain{text: reply}, slog.New(slog.DiscardHandler))
-	if _, err := enricher.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS)); err != nil {
+	if _, err := enricher.RunWorkspace(context.Background()); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 }
@@ -69,7 +68,7 @@ func runNamePass(t *testing.T, e *integration.Env, reply string) {
 func readNameRow(t *testing.T, e *integration.Env, contact ids.UUID) nameRow {
 	t.Helper()
 	var row nameRow
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		ctx := context.Background()
 		if err := tx.QueryRow(ctx, `SELECT first_name, last_name, full_name FROM contact WHERE id = $1`, contact).
 			Scan(&row.First, &row.Last, &row.Full); err != nil {
@@ -133,7 +132,7 @@ func TestTheDisplayRefreshDoesNotReverseAPrintedName(t *testing.T) {
 
 	var stale []ids.ContactID
 	var refreshed bool
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var err error
 		if stale, err = contacts.StaleDisplayNamesTx(context.Background(), tx, 100); err != nil {
 			return err

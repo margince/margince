@@ -109,6 +109,12 @@ func newDeepReadTestWorker(e *integration.Env, site *fakeSite, brain completer) 
 // args exactly as the start handler enqueues them.
 func startDeepRead(t *testing.T, e *integration.Env, company ids.UUID) (contacts.SiteRead, SiteDeepReadArgs) {
 	t.Helper()
+	// The read writes its findings as Rep1's agent under Rep1's live grants,
+	// and the harness seeds seats with no role. A test that gave Rep1 a role
+	// of its own keeps it.
+	if e.WsCount(t, `SELECT count(*) FROM role_assignment WHERE user_id = $1`, e.Rep1) == 0 {
+		e.GrantRole(t, e.Rep1, "admin")
+	}
 	read, joined, err := e.Contacts.StartSiteRead(
 		e.As(e.Rep1, nil, integration.AdminPerms), companyIDOf(company), seedURL, "human:"+e.Rep1.String())
 	if err != nil {
@@ -118,7 +124,6 @@ func startDeepRead(t *testing.T, e *integration.Env, company ids.UUID) (contacts
 		t.Fatal("the first start joined — the fixture is not clean")
 	}
 	return read, SiteDeepReadArgs{
-		Workspace:   e.WS,
 		CompanyID:   company,
 		SiteReadID:  read.ID,
 		RequestedBy: read.RequestedBy,
@@ -211,6 +216,9 @@ func TestDeepReadCrawlsExtractsAppliesWhatItEvidencedAndFinishesDone(t *testing.
 // would apply its findings and stage nothing for this to be about.
 func TestDeepReadApplyFailureLeavesTheApprovedProposalUnconsumed(t *testing.T) {
 	e := integration.Setup(t)
+	// The effect writes under the approver's live grants, and the harness
+	// seeds seats with no role.
+	e.GrantRole(t, e.Rep2, "admin")
 	company := insertCompany(t, e, e.Rep1, "acme.example", "")
 	_, svc := newDeepReadTestWorker(e, acmeDeepSite(), acmeDeepBrain())
 	read, _ := startDeepRead(t, e, company)
@@ -218,7 +226,7 @@ func TestDeepReadApplyFailureLeavesTheApprovedProposalUnconsumed(t *testing.T) {
 	broken := []byte(`{"company_id":"` + company.String() + `","source_url":"` + seedURL + `","site_read_id":"` + read.ID.String() + `","fields":[],"facts":[{"category":"unknown","field":"service","value":"X","value_key":"x","evidence_snippet":"X","source_url":"` + seedURL + `","confidence":0.9}]}`)
 	digest := sha256.Sum256(broken)
 	hash := hex.EncodeToString(digest[:])
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `UPDATE approval
 			SET proposed_change = $2, diff_hash = $3 WHERE id = $1`, proposal, broken, hash)
 		return err
@@ -231,7 +239,7 @@ func TestDeepReadApplyFailureLeavesTheApprovedProposalUnconsumed(t *testing.T) {
 	}
 	var status string
 	var consumed bool
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `SELECT status, consumed_at IS NOT NULL
 			FROM approval WHERE id = $1`, proposal).Scan(&status, &consumed)
 	}); err != nil {
@@ -323,7 +331,7 @@ func TestDeepReadBudgetDeferralSnoozesTheDurableJob(t *testing.T) {
 	worker.now = func() time.Time { return now }
 	read, args := startDeepRead(t, e, company)
 
-	err := worker.Work(context.Background(), &river.Job[SiteDeepReadArgs]{Args: args})
+	err := worker.Work(boundBackground(t), &river.Job[SiteDeepReadArgs]{Args: args})
 	var snooze *river.JobSnoozeError
 	if !errors.As(err, &snooze) || snooze.Duration != next.Sub(now) {
 		t.Fatalf("Work error = %v, want snooze for %s", err, next.Sub(now))
@@ -345,7 +353,7 @@ func TestDeepReadProviderOutageSnoozesUntilTheProbe(t *testing.T) {
 	worker.now = func() time.Time { return now }
 	read, args := startDeepRead(t, e, company)
 
-	err := worker.Work(context.Background(), &river.Job[SiteDeepReadArgs]{Args: args})
+	err := worker.Work(boundBackground(t), &river.Job[SiteDeepReadArgs]{Args: args})
 	var snooze *river.JobSnoozeError
 	if !errors.As(err, &snooze) || snooze.Duration != probe.Sub(now) {
 		t.Fatalf("Work error = %v, want snooze for %s, not a failed attempt", err, probe.Sub(now))
@@ -454,7 +462,7 @@ func TestDeepReadStartQueuesOnceAndAReClickJoinsWithoutASecondInsert(t *testing.
 	if !ok {
 		t.Fatalf("enqueued %T, want SiteDeepReadArgs", inserter.inserts[0])
 	}
-	if args.Workspace != e.WS || args.CompanyID != company ||
+	if args.CompanyID != company ||
 		args.SiteReadID != ids.UUID(first.ReadId) || args.RequestedBy != "human:"+e.Rep1.String() {
 		t.Fatalf("job args = %+v, want the dossier's own identity and the human who asked", args)
 	}
@@ -489,14 +497,14 @@ func TestDeepReadStartQueuesOnceAndAReClickJoinsWithoutASecondInsert(t *testing.
 func seedHousekeepingSiteDeepRead(t *testing.T, e *integration.Env, company ids.UUID, seedURL string) ids.UUID {
 	t.Helper()
 	readID := ids.NewV7()
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO site_read (id, company_id, target_kind, seed_url, requested_by)
 			VALUES ($1, $2, $3, $4, $5)`,
 			readID, company, contacts.TargetKindCompany, seedURL, "system:capture_auto_enrich"); err != nil {
 			return err
 		}
-		args, err := json.Marshal(SiteDeepReadArgs{Workspace: e.WS, CompanyID: company, SiteReadID: readID, RequestedBy: "system:capture_auto_enrich"})
+		args, err := json.Marshal(SiteDeepReadArgs{CompanyID: company, SiteReadID: readID, RequestedBy: "system:capture_auto_enrich"})
 		if err != nil {
 			return err
 		}
@@ -519,7 +527,7 @@ func seedHousekeepingSiteDeepRead(t *testing.T, e *integration.Env, company ids.
 func riverJobPriority(t *testing.T, e *integration.Env, readID ids.UUID) int {
 	t.Helper()
 	var priority int
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT priority FROM river_job WHERE kind = $1 AND args ->> 'site_read_id' = $2`,
 			SiteDeepReadArgs{}.Kind(), readID.String(),
@@ -708,6 +716,7 @@ func TestDeepReadAttributesItsWritesToTheRequesterTheRowNames(t *testing.T) {
 	// The row says Rep2 asked; the payload still says Rep1. If the worker
 	// believes the payload, the rows it writes carry the wrong human.
 	e.WsExec(t, `UPDATE site_read SET requested_by = $1 WHERE id = $2`, "human:"+e.Rep2.String(), read.ID)
+	e.GrantRole(t, e.Rep2, "admin")
 
 	if err := worker.run(context.Background(), args); err != nil {
 		t.Fatalf("run: %v", err)

@@ -14,6 +14,7 @@ package capture
 import (
 	"errors"
 	"fmt"
+	"mime"
 	"strings"
 	"testing"
 	"time"
@@ -42,10 +43,17 @@ func geminiNotesMail(msgID string, sent time.Time, authentic bool) []byte {
 // notesMailAbout is geminiNotesMail for another title, another To line and a
 // subject prefix such as "Fwd: ".
 func notesMailAbout(msgID, title, to, prefix string, sent time.Time, authentic bool) []byte {
+	subject := fmt.Sprintf("%sNotes: \"%s\" %s", prefix, title, sent.Format("Jan 2, 2006"))
+	return notesMailWithSubject(msgID, subject, to, sent, authentic)
+}
+
+// notesMailWithSubject is a Gemini notes mail under the subject Google wrote in
+// the account's language. The subject travels RFC 2047 encoded, as a real mail's does.
+func notesMailWithSubject(msgID, subject, to string, sent time.Time, authentic bool) []byte {
 	raw := []byte(strings.Join([]string{
 		"From: Gemini Notes <gemini-notes@google.com>",
 		"To: " + to,
-		fmt.Sprintf("Subject: %sNotes: \"%s\" %s", prefix, title, sent.Format("Jan 2, 2006")),
+		"Subject: " + mime.QEncoding.Encode("utf-8", subject),
 		"Date: " + sent.Format(time.RFC1123Z),
 		"Message-ID: <" + msgID + ">",
 		"Content-Type: text/plain", "", notesBody,
@@ -87,7 +95,7 @@ func syncedMeetings(t *testing.T, starts map[string]time.Time, title string) not
 
 func notesTranscriptCount(t *testing.T, e *integration.SearchEnv) int {
 	t.Helper()
-	return countRows(t, e, `SELECT count(*) FROM activity WHERE source_system = 'transcript' AND source = 'meeting_notes_mail'`)
+	return countRows(t, e, `SELECT count(*) FROM activity WHERE source_system = 'transcript' AND source = 'capture' AND starts_with(source_id, 'mail:')`)
 }
 
 // contactLinks counts the contact links of the activity captured under sourceID.
@@ -118,7 +126,7 @@ func TestAGeminiNotesMailLandsAsTheTranscriptOfItsMeeting(t *testing.T) {
 	var recorded ids.UUID
 	if err := e.Owner.QueryRow(t.Context(), `
 		SELECT body, source_id, source_activity_id FROM activity
-		 WHERE source_system = 'transcript' AND source = 'meeting_notes_mail'`).Scan(&body, &source, &recorded); err != nil {
+		 WHERE source_system = 'transcript' AND source = 'capture' AND starts_with(source_id, 'mail:')`).Scan(&body, &source, &recorded); err != nil {
 		t.Fatal(err)
 	}
 	if recorded != meeting || source != "mail:notes1@google.com" || body != strings.TrimSuffix(notesBody, "\n") {
@@ -149,7 +157,7 @@ func TestAGeminiNotesMailLandsAsTheTranscriptOfItsMeeting(t *testing.T) {
 		t.Fatal(err)
 	}
 	outsider := readerCtx(e, e.Rep3)
-	err := database.WithWorkspaceTx(outsider, e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(outsider, e.Pool, func(tx pgx.Tx) error {
 		return auth.EnsureActivityContentVisible(outsider, tx, mail)
 	})
 	if !errors.Is(err, apperrors.ErrNotFound) {

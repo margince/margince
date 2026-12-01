@@ -36,7 +36,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // telegramProvider is the only provider the 0152 CHECK admits today.
@@ -66,9 +65,9 @@ func liveIdentities(t *testing.T, e *integration.Env, contact ids.UUID) int {
 // erased subject's?
 func suppressed(t *testing.T, e *integration.Env, channelUserID string) bool {
 	t.Helper()
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	var answer bool
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var err error
 		answer, err = storekit.ChannelIdentitySuppressed(ctx, tx, telegramProvider, channelUserID)
 		return err
@@ -384,12 +383,8 @@ func seedContactEmail(t *testing.T, e *integration.Env, contact ids.UUID, email 
 		contact, email)
 }
 
-// archiveAndRebindTheAccount reproduces the sequence that legitimately puts one
-// channel account on two Contact rows: a record is archived (which archives its
-// binding), the same customer writes again, the identity lane misses the
-// archived row, and a SECOND Contact is created holding a live binding for the
-// same account. uq_contact_channel_identity admits it — it is partial on
-// archived_at IS NULL. Returns both records.
+// An archived binding releases its account key. A later message may therefore
+// create a live contact beside the archived record.
 func archiveAndRebindTheAccount(t *testing.T, e *integration.Env, account, handle string) (archived, live ids.UUID) {
 	t.Helper()
 	archived = e.SeedContact(t, "Ada Archived", nil)

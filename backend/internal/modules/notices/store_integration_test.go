@@ -59,7 +59,7 @@ func setupNotices(t *testing.T) *noticeEnv {
 		t.Fatal(err)
 	}
 	e := &noticeEnv{owner: owner, ws: ids.NewV7(), recipient: ids.New[ids.UserKind](), other: ids.New[ids.UserKind]()}
-	if _, err := owner.Exec(ctx, `INSERT INTO workspace (id) VALUES ($1)`, e.ws); err != nil {
+	if _, err := owner.Exec(ctx, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, e.ws); err != nil {
 		t.Fatal(err)
 	}
 	for _, u := range []ids.UserID{e.recipient, e.other} {
@@ -82,12 +82,12 @@ func setupNotices(t *testing.T) *noticeEnv {
 // engineCtx is who really creates a notice: the automation engine's system
 // principal inside a correlation scope.
 func (e *noticeEnv) engineCtx() context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	return principal.SystemActing(ctx, "system:automation")
 }
 
 func (e *noticeEnv) asUser(u ids.UserID) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.ws)
+	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + u.String(), UserID: u.UUID,
 	})

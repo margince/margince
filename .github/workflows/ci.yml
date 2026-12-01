@@ -73,7 +73,7 @@ env:
 jobs:
   # Classify the diff so a change runs only the checks it can affect — a
   # frontend-only PR skips the Go build/gate + the integration shard fleet, a
-  # backend-only PR skips the frontend + UAT lanes, and a docs-only PR skips
+  # backend-only PR skips the frontend + `uat` lanes, and a docs-only PR skips
   # everything. Draft PRs run nothing until marked ready (the swarm pushes many
   # WIP commits). A required job skipped this way counts as passing.
   #   backend  = Go/DB + the gate inputs (backend, the dev compose stack,
@@ -83,7 +83,7 @@ jobs:
   #              DOES, which is why the compose stack is in the narrower
   #              backend_db below and the prose about it is not.
   #   frontend = frontend/ + backend/api (the contract drives FE types) —
-  #              gates the frontend lane + UAT
+  #              gates the frontend lane + `uat`
   #   e2e      = backend/ + frontend/ + the dev compose stack — gates the
   #              full-stack live-boot
   changes:
@@ -138,9 +138,24 @@ jobs:
       # each night on develop's tip, before develop is merged into main: see
       # docs/how-to/land-through-develop.md.
       full_lane: ${{ github.event_name != 'pull_request' || github.base_ref != 'develop' }}
-      # On the merge queue: a run of the entry's pull request already passed the
-      # integration lane on this exact tree, so the lane is skipped.
+      # On the merge queue, a run of the entry's pull request already passed the
+      # integration lane on this exact tree; on a pull request re-run, an earlier
+      # attempt of this run did. Either way the lane is skipped.
       integration_proven: ${{ steps.proven.outputs.proven == 'true' }}
+      # backend_db && full_lane && !integration_proven, spelled from the steps
+      # because an output cannot read another. The integration lane runs on it.
+      integration_runs: >-
+        ${{ (steps.filter.outputs.backend_db == 'true' || github.event_name == 'merge_group')
+        && (github.event_name != 'pull_request' || github.base_ref != 'develop')
+        && steps.proven.outputs.proven != 'true' }}
+      # The unit legs instrument on it, since Sonar merges their pods with the
+      # lane's (scripts/merge-go-coverage.sh): when the lane runs, and on a pull
+      # request re-run that reuses the lane, whose unit leg may have failed
+      # before it uploaded. The merge queue is not scanned.
+      unit_coverage: >-
+        ${{ (steps.filter.outputs.backend_db == 'true' || github.event_name == 'merge_group')
+        && (github.event_name != 'pull_request' || github.base_ref != 'develop')
+        && (steps.proven.outputs.proven != 'true' || github.event_name == 'pull_request') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,17 +165,9 @@ jobs:
         with:
           filters: |
             # `backend_db` is every path that can change what a DATABASE-backed
-            # lane proves; `backend` is that set PLUS the agent rulebooks, which
-            # a Go unit test reads and no integration test does. The anchor makes
-            # the second derive from the first — two hand-maintained copies of
-            # one list is the shape this repo refuses everywhere else, and it
-            # would rot in the direction that silently under-tests.
-            #
-            # The split exists because one flag was driving two unrelated
-            # things: run the Go unit gates, and boot the Postgres shards.
-            # A rulebook edit needs the first and cannot affect the second, so
-            # it belongs in `backend` and not here — the same cut `docs/**`
-            # sits on, the prose documenting this classifier included.
+            # lane proves; `backend` is every path. One flag used to drive two
+            # things, the Go gates and the Postgres shards, and a docs or
+            # rulebook edit needs the first and cannot affect the second.
             backend_db: &backend_db
               - 'backend/**'
               # The MCP App admission vocabulary is AUTHORED under frontend/ and
@@ -199,74 +206,48 @@ jobs:
               # compile — the same claim on this scope that ci.yml itself has.
               - '.github/actions/**'
               - 'sonar-project.properties'
-            # The rulebooks and the catalog they point at. Go gates read all
-            # three: backend/gates/rulebookdelegation_test.go asserts every CLAUDE.md
-            # is nothing but its `@AGENTS.md` import,
-            # backend/gates/rulebookdirection_test.go that nothing under docs/ links
-            # back up to a rulebook, and backend/gates/rulebooktally_test.go that no
-            # rulebook spells out a tally the tree can be asked for — which it
-            # reads out of docs/reference/modules.md too.
-            #
-            # Each path here is listed because omitting it means an edit to that
-            # file alone runs no Go lane, and the gate that exists to refuse
-            # exactly that edit never executes. No integration test opens any of
-            # them, so the Postgres shards still do not.
+              # What integration tests read outside backend/. backend/gates/
+              # gatelanetrigger_test.go fails on a read missing here.
+              - 'config/presets/**'
+              - 'docs/reference/mcp-tool-roles/**'
+            # Every path, because many Go gates walk every tracked file
+            # (gitcontent, docsprose, the vocabulary and public-reference gates),
+            # so a change to any file can change a gate's verdict. It turns on
+            # deterministic-gates, craftsmanship and vuln; the Postgres shards
+            # follow backend_db. backend/gates/gatelanetrigger_test.go holds
+            # every tracked file inside it.
             backend:
-              - *backend_db
-              - 'AGENTS.md'
-              - 'CLAUDE.md'
-              - 'docs/**'
-              # The SPA, because 48 gates under backend/gates/ READ it: the
-              # vocabulary gate reads frontend comments and the design-system
-              # gates read its components. Listed as a whole tree rather than as
-              # the files those gates happen to name today — a scope that lists
-              # individual files stops covering the next one, which is how one
-              # frontend path came to sit in backend_db alone.
-              #
-              # A gate must RUN in a lane every path it reads can trigger. It
-              # did not: a frontend-only PR broke the vocabulary gate and merged
-              # green, and the red then surfaced on unrelated backend branches
-              # where it read as their fault — three sessions found and fixed it
-              # independently, two of them paying a full integration lane.
-              # backend/gates/gatelanetrigger_test.go fails when a gate reads a
-              # path this scope does not cover.
-              #
-              # In `backend` and NOT in backend_db: these gates are Go unit
-              # tests, so a frontend edit runs them and still boots no Postgres
-              # shard — the cut this split exists to make.
-              - 'frontend/**'
-              # And everything else a gate opens. This list is DERIVED, not
-              # remembered: gatelanetrigger_test.go resolves every path literal
-              # in the suite against the tree and fails on one no pattern here
-              # covers, so the next file a gate reaches for fails on the branch
-              # that added it. The first version of that census enumerated seven
-              # directory prefixes and missed `.github/labels.yml` and this
-              # `package.json`, which is why it derives now.
-              - '.github/**'
-              - '.coderabbit.yaml'
-              - '.env.example'
-              - '.tool-versions'
-              - 'config/**'
-              - 'e2e/**'
-              - 'tools/**'
-              - 'user-guide/**'
-              - 'Dockerfile*'
-              - 'docker-bake.hcl'
-              - 'package.json'
-              - 'pnpm-lock.yaml'
-              - 'renovate.json'
-              - 'README.md'
-              - 'CLA.md'
-              - 'LICENSING.md'
-              - 'MAINTAINERS.md'
-              - 'CODE_OF_CONDUCT.md'
-              - 'CONTRIBUTING.md'
-              - 'SECURITY.md'
-              - 'SUPPORT.md'
+              - '**'
             frontend:
               - 'third-party-files.txt'
               - 'frontend/**'
               - 'backend/api/**'
+              # What the frontend lane reads outside frontend/.
+              # backend/gates/frontendlanereads_test.go fails on a read missing here.
+              - 'backend/Makefile'
+              - '.github/workflows/ci.yml'
+              - '.github/workflows/_lane-frontend.yml'
+              - '.github/actions/frontend-cache-key/**'
+              - '.github/actions/go-module-cache/**'
+              - '.github/actions/upload-artifact-retried/**'
+              - 'docs/reference/ui-copy-style*.md'
+              - 'docs/reference/mcp-info.json'
+              - 'docs/handbook/**'
+              - 'backend/gates/marketingquestion_test.go'
+              - 'backend/gates/testdata/servertrim.json'
+              - 'backend/gates/testdata/sourcecensus.json'
+              - 'backend/internal/shared/ports/connector/testdata/capture-only-threads.json'
+              - 'backend/internal/shared/kernel/*/testdata/*'
+              - 'backend/internal/compose/approvalpreviewcoverage.go'
+              - 'backend/internal/compose/approvalpreviewevidence.go'
+              - 'backend/internal/compose/lifecyclereview/latest.go'
+              - 'backend/internal/compose/contact360/testdata/**'
+              - 'backend/internal/modules/activities/testdata/replysubjects.txt'
+              - 'backend/internal/modules/ai/callsentinels.go'
+              - 'backend/internal/modules/ai/callstore.go'
+              - 'backend/internal/modules/automation/catalog_actions.go'
+              - 'backend/internal/modules/identity/testdata/passwordrule.json'
+              - 'backend/internal/modules/identity/testdata/redirecturi.json'
               # Built from frontend/ by fe-drift, which alone sees a stale copy.
               - 'backend/internal/modules/agents/previewcatalog_gen.json'
               # The frontend job runs BOTH SPA lanes (ADR-0120), and the
@@ -279,6 +260,12 @@ jobs:
               # mode the composed lane exists to catch.
               - 'go.mod'
               - 'go.work'
+              # The go-module-cache action keys the frontend job's module cache
+              # on every tracked go.sum and on go.work.sum.
+              - '**/go.sum'
+              - 'go.work.sum'
+              # The frontend job's setup-go reads its Go version from it.
+              - 'backend/go.mod'
               - 'instance/**'
               - 'extensions/**'
               - 'fixtures/**'
@@ -327,6 +314,8 @@ jobs:
             backend_lint:
               - *backend_db
               - 'tools/**'
+              # The image the job runs in.
+              - '.github/ci-image/**'
             e2e:
               - 'backend/**'
               - 'frontend/**'
@@ -348,6 +337,11 @@ jobs:
               # reason the backend scope carries 'scripts/**' too.
               - 'scripts/**'
               - 'Makefile'
+              # The workspace the composed build reads, and the job itself.
+              - 'go.mod'
+              - 'go.work'
+              - 'go.work.sum'
+              - '.github/workflows/ci.yml'
             images:
               - 'Dockerfile'
               - '.dockerignore'
@@ -361,6 +355,7 @@ jobs:
               - 'Makefile'
               - 'scripts/release*'
               - 'scripts/lib-git-fixture.sh'
+              - 'scripts/lib-dist-version.sh'
               - '.github/workflows/release.yml'
               - '.github/workflows/release-tag.yml'
               - '.github/workflows/_release-*.yml'
@@ -424,17 +419,19 @@ jobs:
               # dependency PR.
               - '.github/workflows/**'
               - '.github/actions/**'
-      # Reads the API only. Each queue group starts a full lane, and a dozen
-      # integration runners per group is what kept the `ci` verdict waiting.
+      # Reads the API only. A queue group or a "Re-run all jobs" otherwise starts
+      # a full lane on a tree one already passed.
       - name: An earlier run passed integration on this tree
         id: proven
-        if: github.event_name == 'merge_group'
+        if: github.event_name == 'merge_group' || (github.event_name == 'pull_request' && github.run_attempt != '1')
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           MERGE_GROUP_SHA: ${{ github.event.merge_group.head_sha }}
           MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: ./scripts/ci-integration-proven.sh >> "$GITHUB_OUTPUT"
 
   # The image the toolchain jobs run in, named by digest. Beside `changes`, not
@@ -489,44 +486,51 @@ jobs:
     permissions:
       contents: read
     # The uncached root fitness packages were most of the test leg, so they get
-    # a runner, and so does SOLO_TEST_PKGS. Every leg runs the build; only the
-    # unit leg runs the gates that read the tree the same way on each
-    # (CHECK_TREE_GATES).
+    # a runner, and so does SOLO_TEST_PKGS. Only the gates leg runs the build and
+    # the gates that read the tree the same way on each (CHECK_TREE_GATES): its
+    # tests are the shortest, so the serial tree gates fit there. The other legs
+    # compile what their tests import.
     # TestTheTwoBackendJobsRunEveryCheckLeg reads the legs from these entries.
+    # `unit-cover` marks the legs that run test-cached and test-solo, whose
+    # coverage pods scripts/merge-go-coverage.sh requires by part name.
     strategy:
       fail-fast: false
       matrix:
         include:
           - part: unit
             legs: test-cached test-extensions
-            tree-gates: "on"
+            tree-gates: "off"
             census-minimum: "100"
+            unit-cover: "on"
           - part: gates
             legs: test-uncached
-            tree-gates: "off"
+            tree-gates: "on"
           # SOLO_TEST_PKGS in backend/Makefile: a package whose time beside the
           # rest was the runner's load, not its own.
           - part: solo
             legs: test-solo
             tree-gates: "off"
             census-minimum: "1"
+            unit-cover: "on"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # Every commit and ref, for the gates that diff against the merge base
-          # with origin/main (contract-breaking, migration-versions, pkg-freeze,
-          # citations) and the RBAC gate that reads a fixture at an old commit.
+          # with origin/main (contract-breaking, migration-versions,
+          # style-baseline-shrinks, pkg-freeze, citations) and the RBAC gate
+          # that reads a fixture at an old commit.
           # Blobless: only HEAD's files come down, and git fetches an old file
           # the first time a gate asks for it.
           fetch-depth: 0
           filter: blob:none
-      # In the image Go is already there, so no version is asked for and
-      # setup-go only restores the module cache.
+      # In the image Go is already there, so setup-go asks for no version.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # The shared Go build cache (see .github/actions/go-build-cache). Restored,
       # never saved: cache-warm.yml writes the `plain` entries on main and develop.
       - name: Restore the Go build cache
@@ -544,7 +548,7 @@ jobs:
       # In the image pnpm is on PATH, so the contract drift gate regenerates
       # the frontend's types and needs its packages; on the runner it skips.
       - name: Frontend packages for the contract drift gate
-        if: matrix.part == 'unit' && needs.ci-image.outputs.pinned-image != ''
+        if: matrix.tree-gates == 'on' && needs.ci-image.outputs.pinned-image != ''
         working-directory: frontend
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -561,6 +565,7 @@ jobs:
           # In CI a missing base ref is a broken checkout, never a skip.
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
+          STYLE_BASELINE_REQUIRE_BASE: "1"
           CITATION_SCOPE_REQUIRE_BASE: "1"
           # A migration baseline consolidation reuses a namespace's lowest
           # versions under new names, which check-migration-versions.sh cannot
@@ -576,6 +581,10 @@ jobs:
           # The gates leg has this runner to itself, so collection need not
           # hold the package to the limit a laptop running every leg wants.
           GATES_GOMEMLIMIT: 6GiB
+          # The unit coverage the integration lane used to run as a job of its
+          # own, from the run that decides the verdict. Empty when Sonar merges
+          # no Go coverage on this run (`unit_coverage`).
+          UNIT_COVERDIR: ${{ matrix.unit-cover == 'on' && needs.changes.outputs.unit_coverage == 'true' && format('{0}/unit-covdata', runner.temp) || '' }}
         # pipefail, because the default shell lacks it and tee would turn a red
         # gate green.
         # TEST_LEGS only: backend-lint runs the static legs on its own runner,
@@ -627,6 +636,15 @@ jobs:
           name: go-coverage-extensions
           path: backend/coverage-extensions.out
           if-no-files-found: error
+      # For the sonarcloud job, which merges them with the integration shards'.
+      - name: Upload the unit coverage pods
+        if: ${{ matrix.unit-cover == 'on' && needs.changes.outputs.unit_coverage == 'true' }}
+        uses: ./.github/actions/upload-artifact-retried
+        with:
+          name: unit-covdata-${{ matrix.part }}-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/unit-covdata
+          if-no-files-found: error
+          retention-days: 1
       # Judged in the `ci` job over every leg's log: a waiver for a package
       # this leg never ran is stale only if the other leg never ran it either.
       - name: Upload the test log for the budget
@@ -677,7 +695,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # golangci loads every package before it reads its own cache, and that
       # load compiles whatever the Go build cache lacks. lint-cache.yml saves
       # this flavor after each push to main, so the load starts from the tip.
@@ -854,34 +874,32 @@ jobs:
         run: make check-host-ports
 
   # The real-Postgres lane. Its jobs live in
-  # .github/workflows/_lane-integration.yml — the shard matrix, the unit-coverage
-  # pass and the fan-in that reconciles them — because that cluster was a third of
-  # this file and none of it is edited when the merge gate changes.
+  # .github/workflows/_lane-integration.yml — the build, the shard matrix and the
+  # fan-in that reconciles them — because that cluster was a third of this file
+  # and none of it is edited when the merge gate changes.
   #
   # The lane itself carries no conditional: this call site owns the decision,
   # which is what makes `needs.integration.result == 'skipped'` mean "the caller
   # skipped the whole lane" rather than "something inside it quietly did not run".
   #
   # backend_db, not backend: this is the many-Postgres lane, and the two paths
-  # that differ (the agent rulebooks) cannot change what it proves. The whole
-  # cluster moves together now — previously the unit-coverage pass hung off the
-  # wider `backend` scope, so a rulebook-only change ran it and then discarded its
-  # pods, because the fan-in that consumes them had skipped.
+  # that differ (the agent rulebooks) cannot change what it proves. The unit
+  # legs of deterministic-gates write coverage pods on the same condition
+  # (`integration_runs`), so a rulebook-only change instruments nothing.
   #
-  # Runs in parallel with the Go gate, not behind it: gating the longest lane on
-  # the build gate serialized the two slowest jobs and dominated PR wall-clock.
+  # The lane runs after the backend unit gates and lint pass. Its scope comes
+  # from `integration_runs`, which implies `backend_db`.
   integration:
-    needs: [changes]
+    needs: [changes, deterministic-gates, backend-lint]
     if: >-
-      needs.changes.outputs.backend_db == 'true'
-      && needs.changes.outputs.full_lane == 'true'
-      && needs.changes.outputs.integration_proven != 'true'
+      !cancelled()
+      && needs.deterministic-gates.result == 'success'
+      && needs.backend-lint.result == 'success'
+      && needs.changes.outputs.backend_db == 'true'
+      && needs.changes.outputs.integration_runs == 'true'
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    # The most a job of the lane may ask for: the shards read the run's jobs to
-    # learn whether a re-run builds the binaries again.
     permissions:
       contents: read
-      actions: read
     uses: ./.github/workflows/_lane-integration.yml
 
   vuln:
@@ -899,13 +917,11 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      # govulncheck type-checks and builds every package to trace reachability,
-      # so it pays the same cold compile the merge gate does.
-      - name: Restore the Go build cache
-        uses: ./.github/actions/go-build-cache
-        with:
-          flavor: plain
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
+      # No build cache: govulncheck type-checks from source and compiles
+      # nothing, and `make vuln` takes 20 s with the cache missing.
       - run: make vuln
 
   # The dependency-license gate, and the reason it lives HERE rather than in
@@ -1042,15 +1058,6 @@ jobs:
     # every other backend producer — must genuinely have SUCCEEDED, not merely
     # not-failed.
     #
-    # deterministic-gates is gated directly, not just transitively. Now that
-    # integration runs in parallel with the build gate rather than behind it, a
-    # failed build no longer skips integration — it can still go green on its
-    # own. Requiring deterministic-gates.result to be success-or-skipped here is
-    # therefore what keeps the scan from posting a green "SonarCloud Code
-    # Analysis" check over a broken build (result == 'failure' fails this
-    # condition, so the scan is skipped); the PR is already red, so nothing that
-    # wasn't already blocked is blocked.
-    #
     # It waits for its coverage producers and nothing else, so it starts as the
     # last of them ends: on a full run, the integration fan-in. SonarCloud reads coverage only from the report
     # files present when the scanner runs, and a second analysis of a pull request
@@ -1094,12 +1101,34 @@ jobs:
       # the scan still posts. The paths match sonar-project.properties
       # (backend/coverage.out, backend/coverage-extensions.out,
       # frontend/coverage/lcov.info).
-      - name: Download Go coverage
-        if: ${{ env.SONAR_TOKEN != '' && needs.integration.result == 'success' }}
+      #
+      # The Go profile is merged here from binary pods: the integration shards'
+      # and the unit legs' of deterministic-gates. This is the first job that
+      # needs both, since a job of the integration lane cannot wait for one of
+      # this workflow's. A green or proven lane implies the unit legs ran
+      # instrumented (`unit_coverage`), so a missing pod set fails the merge. A
+      # lane an earlier attempt proved left its pods in that attempt's artifacts,
+      # which this run still lists while they last.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Download the integration shards' coverage pods
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: go-coverage
-          path: backend
+          pattern: integration-shard-*
+          path: ${{ runner.temp }}/go-coverage
+      - name: Download the unit legs' coverage pods
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-covdata-*
+          path: ${{ runner.temp }}/go-coverage
+      - name: Merge Go coverage
+        if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
+        run: ./scripts/merge-go-coverage.sh "$RUNNER_TEMP/go-coverage" backend/coverage.out
       - name: Download extension coverage
         if: ${{ env.SONAR_TOKEN != '' && needs.deterministic-gates.result == 'success' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1201,7 +1230,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
+          cache: false
+      - name: Restore the Go module cache
+        uses: ./.github/actions/go-module-cache
       # This lane compiles the composition generator and then `go run`s cmd/api.
       - name: Restore the Go build cache
         uses: ./.github/actions/go-build-cache
@@ -1276,7 +1307,7 @@ jobs:
   # when the change is slower past a margin, so runner speed cannot redden it.
   # ADVISORY: it is not in the `ci` fan-in, and a red run stops no merge. The
   # scope step skips the rest when the diff cannot reach Home
-  # (scripts/home-budget-scope.sh); a push or a merge group always runs.
+  # (scripts/home-budget-scope.sh); a merge group or a run by hand always runs.
   home-budget:
     name: home-budget (advisory)
     timeout-minutes: 60
@@ -1377,28 +1408,16 @@ jobs:
         uses: ./.github/actions/install-playwright-chromium
       # Writes the wall time of each half, the API rows and the vitals line to
       # the job summary, pass or fail.
-      # The commit this change is judged against: a pull request's merge base,
-      # a push's previous tip, a merge group's base. A new branch has none, and
-      # then the fixed budgets judge it.
+      # The commit this change is judged against (scripts/ci-change-base.sh). With
+      # none, the fixed budgets judge it.
       - name: Choose the base to compare with
         id: base
         if: steps.scope.outputs.run == 'true'
         env:
-          EVENT: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
-          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          case "$EVENT" in
-            pull_request) base="$(git merge-base "origin/$BASE_REF" HEAD)" ;;
-            merge_group) base="$GROUP_BASE" ;;
-            push) base="$BEFORE" ;;
-            *) base="" ;;
-          esac
-          if [ -n "$base" ] && ! git cat-file -e "$base^{commit}" 2>/dev/null; then
-            echo "home-budget: base $base is not in this clone, so the fixed budgets judge"
-            base=""
-          fi
+          base="$(bash scripts/ci-change-base.sh --fail-open)"
+          [ -n "$base" ] || echo "home-budget: no base to compare with, so the fixed budgets judge"
           echo "sha=$base" >> "$GITHUB_OUTPUT"
       - name: Home budget
         if: steps.scope.outputs.run == 'true'
@@ -1527,6 +1546,7 @@ jobs:
       contents: read
     defaults:
       run:
+        shell: bash
         working-directory: .
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1585,8 +1605,8 @@ jobs:
   #
   # WHAT THE needs: LIST DELIBERATELY OMITS:
   #   fe-quality/-unit/-bundle   — absorbed by the `frontend` fan-in.
-  #   integration-shards,
-  #   integration-unit-coverage  — absorbed by the `integration` fan-in, which
+  #   integration-build,
+  #   integration-shards         — absorbed by the `integration` fan-in, which
   #                                already asserts on their results.
   #   sonarcloud                 — advisory, for merge speed during heavy
   #                                development. Listing it here would make it

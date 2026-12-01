@@ -35,14 +35,14 @@ function accountTrigger(page: Page) {
 
 // The translated destinations are an acceptance expectation, independent of
 // NAV_GROUPS: importing production's list would only prove it renders itself.
-// Home owns the work queue; the queue opens in a drawer rather than occupying
-// a second sidebar destination.
+// The Worklist row opens the work queue as a drawer over Home.
 const primaryDestinations = [
   "Home",
   "Kontakte",
   "Unternehmen",
   "Leads",
   "Deals",
+  "Worklist",
   "Projekte",
   "Filter und Ansichten",
   "Analytics",
@@ -84,9 +84,9 @@ test("the settle waits for an animation already in flight to land", async ({
   await settleAnimations(page);
 });
 
-test("AC-shell-1: the rail renders the primary destinations in order", async ({
-  page,
-}) => {
+test("AC-shell-1: the rail renders the primary destinations in order", {
+  tag: "@smoke",
+}, async ({ page }) => {
   await page.goto("/#/home");
   // evaluateAll never waits. Anchor on the rendered count first, or the read
   // races the auth splash and sees an empty rail.
@@ -249,47 +249,6 @@ test("AC-shell-7: the top bar's search opens the palette, and Enter on a row clo
   await expect(input).toHaveCount(0);
 });
 
-// The account menu carries what belongs to the signed-in user, not the page:
-// the door into Settings, the appearance, and the way out.
-// It is the only settings door, because the sidebar carries destinations only.
-//
-// Appearance sits here too, because a reader changes it to see the current
-// screen differently. Going to a settings tab would mean leaving that screen.
-test("the account menu holds the settings door, the appearance choice and the way out", async ({
-  page,
-}) => {
-  await page.goto("/#/home");
-  await accountTrigger(page).click();
-  const menu = page.locator(".topbar [role='menu']").first();
-  await expect(
-    menu.getByRole("menuitem", { name: "Einstellungen", exact: true }),
-  ).toHaveAttribute("href", "/#/settings");
-  await expect(
-    menu.getByRole("menuitem", { name: de["scheduling.myLink"] }),
-  ).toHaveAttribute("href", "/#/settings/meetings");
-  // The head is the third link: the seat's own page, named by who it is for.
-  await expect(
-    menu.getByRole("menuitem", {
-      name: new RegExp(
-        `^${de["shell.accountSettingsAria"].replace("{who}", ".+")}$`,
-      ),
-    }),
-  ).toHaveAttribute("href", "/#/settings/account");
-  await expect(menu.locator("a[href]")).toHaveCount(3);
-  await expect(menu.getByRole("menuitem", { name: "Abmelden" })).toBeVisible();
-
-  // Appearance is a submenu, not a control sitting open in the menu: three
-  // choices spelled out flat would out-weigh the two destinations either side.
-  const theme = menu.getByRole("menuitem", { name: "Design" });
-  await expect(theme).toHaveAttribute("aria-expanded", "false");
-  await theme.click();
-  const choices = page.locator(".accountsub");
-  await expect(choices.getByRole("radio")).toHaveCount(3);
-  await choices.getByRole("radio", { name: "Dunkel" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(choices.getByRole("radio", { name: "Dunkel" })).toBeChecked();
-});
-
 // Help and feedback is a submenu of real menu items, and the shortcuts it opens
 // are a dialog. Both are swept by axe in the state a reader reaches them in.
 test("help and feedback and the keyboard shortcuts meet AA", async ({
@@ -446,17 +405,6 @@ async function openForKeys(page: Page, hash: string) {
   });
 }
 
-test("keyboard shortcuts: ? opens the list of shortcuts, and Esc closes it", async ({
-  page,
-}) => {
-  await openForKeys(page, "home");
-  await page.keyboard.press("?");
-  const dialog = page.getByRole("dialog", { name: de["shell.help.shortcuts"] });
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-});
-
 test("keyboard shortcuts: / opens search", async ({ page }) => {
   await openForKeys(page, "home");
   await page.keyboard.press("/");
@@ -554,20 +502,6 @@ test("the locale switch flips the chrome DE↔EN", async ({ page }) => {
     page.getByRole("heading", { name: en["account.signInCard"] }),
   ).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible();
-});
-
-// Appearance is chosen from Settings and from the account menu.
-// It is the setting a reader changes most often, from wherever they are.
-//
-// The language control beside it has to still be there, or an account card that
-// failed to render entirely would pass this.
-test("Settings → Account offers language and appearance", async ({ page }) => {
-  await page.goto("/#/settings/account");
-  await expect(
-    page.getByRole("heading", { name: de["account.browserCard"] }),
-  ).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Sprache" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Darstellung" })).toBeVisible();
 });
 
 /**

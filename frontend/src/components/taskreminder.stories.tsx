@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -47,16 +48,18 @@ export const DueAtATime: Story = {
       due_has_time: true,
     }),
   play: async ({ canvasElement }) => {
+    // state: the quick choices open only on a press of Remind me
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Remind me" }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    await expect(
-      page.getByRole("button", { name: "1 hour before it is due" }),
-    ).toBeVisible();
-    await expect(page.queryByRole("button", { name: "Remove reminder" })).toBe(
-      null,
+    await waitFor(() =>
+      expect(
+        page.getByRole("button", {
+          name: englishCopy["tasks.remind.beforeDue"],
+        }),
+      ).toBeVisible(),
     );
   },
 };
@@ -68,15 +71,16 @@ export const AlreadySet: Story = {
       remind_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     }),
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press of the reminder chip
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: /^Remind me \(reminder set/ }),
     );
     const page = within(canvasElement.ownerDocument.body);
-    // The chip names the reminder, and the menu says it again over its lines.
-    await expect(page.getAllByText(/^Reminder set for /)).toHaveLength(2);
-    await expect(
-      page.getByRole("button", { name: "Remove reminder" }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        page.getByRole("button", { name: englishCopy["tasks.remind.remove"] }),
+      ).toBeVisible(),
+    );
   },
 };

@@ -75,7 +75,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 	}
 	t.Cleanup(publicationPool.Close)
 	worker := &reportScheduleSweepWorker{pool: publicationPool, now: func() time.Time { return at }}
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	complete, err := service.GetExecution(human, ids.UUID(request.Id))
@@ -159,7 +159,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 		t.Fatal(err)
 	}
 	at = schedule.NextDueAt
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	runs, err := service.ListExecutions(human, ids.UUID(report.Id), nil, 30)
@@ -174,7 +174,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 		t.Fatalf("pause: %d %v", count, err)
 	}
 	at = at.AddDate(0, 0, 14)
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	paused, err := service.ListSchedules(human, ids.UUID(report.Id))
@@ -190,7 +190,7 @@ func TestReportingWorkerFreezesReconciledChartsAndUsesCurrentAuthority(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := worker.Work(context.Background(), nil); err != nil {
+	if err := worker.Work(boundBackground(t), nil); err != nil {
 		t.Fatal(err)
 	}
 	denied, err := service.GetExecution(human, ids.UUID(request.Id))
@@ -208,7 +208,7 @@ func reportingRetentionLifecycle(human context.Context, t *testing.T, e *forecas
 	e.ownerExec(t, `UPDATE report_edition SET captured_at=now()-interval '3 days' WHERE id=$1`, editionID)
 	e.ownerExec(t, `UPDATE deal SET legal_hold=true WHERE id IN(SELECT source_id FROM report_edition_contribution WHERE edition_id=$1 AND source_type='deal')`, editionID)
 	retention := NewRetentionServiceFor(InstallationDB(e.Pool), nil, slog.New(slog.DiscardHandler))
-	system := principal.SystemActing(principal.WithWorkspaceID(context.Background(), e.WS), "system:privacy-retention")
+	system := principal.SystemActing(context.Background(), "system:privacy-retention")
 	if err := retention.EvaluateInstallation(system); err != nil {
 		t.Fatal(err)
 	}

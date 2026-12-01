@@ -13,7 +13,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api, FIRST_PAGE } from "../api/client";
 import type { components } from "../api/schema";
-import { useLocale } from "../i18n";
+import { isMessageKey, useLocale } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import {
   catalogOfRecord,
@@ -22,7 +22,7 @@ import {
 } from "./customfields.logic";
 import { customFieldsQuery } from "./customfields.query";
 import { previousOfScope, useHealthScope } from "./healthscope";
-import { historyFieldLabelKey } from "./historyfieldlabels";
+import { hasFieldWord, historyFieldLabel } from "./historyfieldlabels";
 import { unwrap } from "./problem";
 import {
   type EncodedPredicate,
@@ -205,8 +205,8 @@ export function groupFields(fields: readonly VocabularyField[]) {
 // What each core filter field is CALLED. The vocabulary carries wire names
 // (`owner_id`), and a builder that printed them spoke a column's language to a
 // reader who never sees one. A column the History tab already names takes that
-// word from `historyFieldLabelKey`, so a field reads the same on both surfaces;
-// this map holds only the fields History never names.
+// word from `historyFieldLabel`, so a field reads the same on both surfaces.
+// This map holds only the fields History never names.
 //
 // Held to the engine by backend/gates/frontendfilterfieldlabels_test.go: an
 // engine field neither map names fails, and so does an entry here for a field
@@ -232,7 +232,6 @@ const FILTER_ONLY_FIELD_LABELS = new Map<string, MessageKey>([
   ["phase", "filters.field.phase"],
   ["pipeline_id", "filters.field.pipeline_id"],
   ["relationship_type", "filters.field.relationship_type"],
-  ["stage_id", "filters.field.stage_id"],
   ["tag", "filters.field.tag"],
   ["technology", "filters.field.technology"],
 ]);
@@ -252,9 +251,10 @@ export function fieldLabel(
   if (field.custom) {
     return field.label ?? customColumnLabel(field.name);
   }
-  const key =
-    historyFieldLabelKey(field.name) ??
-    FILTER_ONLY_FIELD_LABELS.get(field.name);
+  if (hasFieldWord(field.name)) {
+    return historyFieldLabel(field.name, t);
+  }
+  const key = FILTER_ONLY_FIELD_LABELS.get(field.name);
   return key ? t(key) : field.name.replaceAll("_", " ");
 }
 
@@ -289,3 +289,29 @@ export function customColumnLabel(column: string): string {
 
 /** The wire shape a caller hands the preview, for tests that assert the body. */
 export type { EncodedPredicate };
+
+// The record nouns whose catalogs word a closed field's values, as
+// `lead.status.engaged`. The first that words a value names it.
+const OPTION_NOUNS = ["lead", "contact", "company", "deal", "project"] as const;
+
+/**
+ * A closed field's value as the record page words it, or the value itself
+ * where no record words it. The value picker and the filter sentence both read
+ * it, so a status reads the same in both.
+ */
+export function optionWords(
+  field: string,
+  option: string,
+  t: (key: MessageKey) => string,
+): string {
+  const word = `${option.charAt(0).toUpperCase()}${option.slice(1)}`;
+  for (const noun of OPTION_NOUNS) {
+    // The shapes the catalogs use: `lead.status.engaged`, `deals.statusWon`,
+    // and a company's status worded as its lifecycle.
+    const keys = [`${noun}.${field}.${option}`, `${noun}s.${field}${word}`];
+    if (field === "status") keys.push(`${noun}.lifecycle.${option}`);
+    const found = keys.find(isMessageKey);
+    if (found) return t(found);
+  }
+  return option;
+}

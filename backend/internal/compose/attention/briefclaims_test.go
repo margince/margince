@@ -61,6 +61,22 @@ func (p planWorkStub) DuePlan(context.Context, ids.UUID, time.Time) ([]PlanWork,
 	return p.entries, p.err
 }
 
+func (p planWorkStub) DuePlans(_ context.Context, owners []ids.UUID, _ time.Time) (map[ids.UUID][]PlanWork, error) {
+	if p.err != nil {
+		return nil, p.err
+	}
+	byOwner := make(map[ids.UUID][]PlanWork, len(owners))
+	for _, owner := range owners {
+		byOwner[owner] = []PlanWork{}
+	}
+	for _, entry := range p.entries {
+		if _, asked := byOwner[entry.OwnerID]; asked {
+			byOwner[entry.OwnerID] = append(byOwner[entry.OwnerID], entry)
+		}
+	}
+	return byOwner, nil
+}
+
 func TestDuePlanJoinsTheAgendaAndItsCounts(t *testing.T) {
 	ctx := meetingPrepReader()
 	owner := readerOf(ctx)

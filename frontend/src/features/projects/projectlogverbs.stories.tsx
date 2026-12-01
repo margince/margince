@@ -32,23 +32,27 @@ const REFUSED: ActivityGate = {
   refusalKey: "record.roleReadsOnly",
 };
 
+function ProjectLogStory({
+  activity,
+  opened,
+}: Readonly<{ activity: ActivityGate; opened: LogDrawer }>) {
+  const [drawer, setDrawer] = useState<LogDrawer>(opened);
+  return (
+    <ProjectLogVerbs
+      projectId="pr-1"
+      activity={activity}
+      drawer={drawer}
+      onDrawer={setDrawer}
+    />
+  );
+}
+
 function verbs(activity: ActivityGate, opened: LogDrawer = null) {
-  function Host() {
-    const [drawer, setDrawer] = useState<LogDrawer>(opened);
-    return (
-      <ProjectLogVerbs
-        projectId="pr-1"
-        activity={activity}
-        drawer={drawer}
-        onDrawer={setDrawer}
-      />
-    );
-  }
   return () => {
     installFetchStub({ "GET /me": meRoute({ activity: ["create"] }) });
     return (
       <StoryProviders>
-        <Host />
+        <ProjectLogStory activity={activity} opened={opened} />
       </StoryProviders>
     );
   };

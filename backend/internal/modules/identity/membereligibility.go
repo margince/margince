@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,10 +28,32 @@ const (
 	mergedFromField   = "merged_from"
 )
 
+// The three ways an account counts as used. unusedMemberSQL, the roster's
+// refusal reasons and the retirement preview all read these fragments, so the
+// offer and the reason it gives come from one definition.
+func passwordSetSQL(alias string) string { return alias + `.password_hash IS NOT NULL` }
+
+func signedInSQL(alias string) string {
+	return `(` + alias + `.last_active_at IS NOT NULL
+ OR EXISTS (SELECT 1 FROM session used WHERE used.user_id = ` + alias + `.id))`
+}
+
+func providerLinkedSQL(alias string) string {
+	return `EXISTS (SELECT 1 FROM federated_identity linked WHERE linked.user_id = ` + alias + `.id)`
+}
+
 func unusedMemberSQL(alias string) string {
-	return alias + `.password_hash IS NULL AND ` + alias + `.last_active_at IS NULL
- AND NOT EXISTS (SELECT 1 FROM session used WHERE used.user_id = ` + alias + `.id)
- AND NOT EXISTS (SELECT 1 FROM federated_identity linked WHERE linked.user_id = ` + alias + `.id)`
+	return `NOT (` + passwordSetSQL(alias) + ` OR ` + signedInSQL(alias) + ` OR ` + providerLinkedSQL(alias) + `)`
+}
+
+// memberUsage is which of the three signs of use an account shows.
+type memberUsage struct{ PasswordSet, SignedIn, ProviderLinked bool }
+
+func (u memberUsage) unused() bool { return !u.PasswordSet && !u.SignedIn && !u.ProviderLinked }
+
+// memberUsageColumns selects the three flags in memberUsage's field order.
+func memberUsageColumns(alias string) string {
+	return passwordSetSQL(alias) + `, ` + signedInSQL(alias) + `, ` + providerLinkedSQL(alias)
 }
 
 func requireUnusedMemberEmail(ctx context.Context, tx pgx.Tx, member ids.UserID) error {
@@ -83,7 +106,7 @@ func refuseWaitingInvitation(ctx context.Context, tx pgx.Tx, email string) error
 // The raw arm is the only one that answers for a seat whose
 // email_domain_folded is unwritten, and FoldLoginDomainsTx writes those a page
 // at a time.
-func typedLoginAddress(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
+func typedLoginAddress(email string) string { return correspondence.Fold(email) }
 
 // sameLoginIdentity reports whether two spellings name one seat login. The
 // local parts match lowercased and the domains match once folded, as

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -50,9 +51,10 @@ export const Add: Story = {
 export const Adding: Story = {
   render: Add.render,
   play: async ({ canvasElement }) => {
+    // state: the add dialog opens only on a press of Add.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Add stakeholder",
+        name: englishCopy["project.stakeholders.add"],
       }),
     );
     await within(canvasElement.ownerDocument.body).findByRole("dialog");
@@ -107,6 +109,7 @@ export const RemoveMenuOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the menu opens only on a press of the row trigger.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
         name: "More actions for Mai Trần",

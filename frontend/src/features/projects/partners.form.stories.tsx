@@ -2,14 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen } from "storybook/test";
+import { screen, userEvent } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
-  jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { PartnerTab } from "./partners.form";
+import { EndPartnerProgramAction } from "./partners.end";
+import { PartnerTab } from "./partners.tab";
 
 const meta: Meta = {
   title: "Records/Partner setup form",
@@ -22,8 +23,7 @@ export const Setup: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ company: ["read", "update"], partner: ["update"] }),
-      "GET /companies/o-1/partner": () =>
-        jsonResponse({ title: "Not found", detail: "no partner" }, 404),
+      "GET /companies/o-1/partner": () => new Response(null, { status: 204 }),
     });
     return (
       <StoryProviders>
@@ -32,6 +32,30 @@ export const Setup: Story = {
     );
   },
   play: async () => {
-    await screen.findByRole("textbox", { name: "Served segments" });
+    // state: the setup form draws after the partner read answers.
+    await screen.findByRole("textbox", {
+      name: englishCopy["partner.servedSegments"],
+    });
+  },
+};
+
+export const EndingProgram: Story = {
+  render: () => (
+    <StoryProviders>
+      <EndPartnerProgramAction
+        companyId="o-1"
+        version={3}
+        onEnded={() => undefined}
+      />
+    </StoryProviders>
+  ),
+  play: async () => {
+    // state: the end form opens only on a press of End program.
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: englishCopy["partner.endProgram"],
+      }),
+    );
+    await screen.findByRole("dialog");
   },
 };

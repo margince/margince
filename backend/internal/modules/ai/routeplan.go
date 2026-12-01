@@ -11,6 +11,11 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
+// holdsLadderWhenDegraded names the tasks that keep their own ladder while the
+// budget is degraded. The scheduled agent reads record text nobody reviews, and
+// on the cheap tier a line planted in a record reached its findings.
+var holdsLadderWhenDegraded = map[Task]bool{TaskAgentLoop: true}
+
 func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier, bool, error) {
 	switch band {
 	case BandQueued:
@@ -20,6 +25,9 @@ func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier,
 		}
 		return []Tier{TierLocalSmall}, true, nil
 	case BandDegraded:
+		if holdsLadderWhenDegraded[task] {
+			return ladder, false, nil
+		}
 		out := make([]Tier, 0, len(ladder))
 		for _, tier := range ladder {
 			demoted := degradeTo[tier]
@@ -144,10 +152,31 @@ func wireCandidates(plan []plannedBinding) []crmcontracts.AiRouteCandidate {
 // gives the model it names for task. A model that is not measured keeps no stamp.
 func withCertification(candidates []crmcontracts.AiRouteCandidate, plan []plannedBinding, task Task, profile Profile) {
 	for i, binding := range plan {
-		if cert := CertificationFor(task, binding.config, profile); cert.Verdict != "" {
-			candidates[i].Certification = &crmcontracts.AiRouteCertification{Verdict: cert.Verdict, Current: !cert.RecheckPending}
+		candidates[i].Certification = certificationWire(CertificationFor(task, binding.config, profile))
+	}
+}
+
+func certificationWire(cert Certification) *crmcontracts.AiRouteCertification {
+	if cert.Verdict == "" {
+		return nil
+	}
+	return &crmcontracts.AiRouteCertification{Verdict: cert.Verdict, Current: !cert.RecheckPending}
+}
+
+// switchedCertification grades the model a provider answered with in place of
+// the one bound on tier. It keeps the binding's own settings, so the served
+// model is looked up the way a bound model with those settings would be. Nil
+// when no record measures it, or when cfg no longer walks tier for task.
+func switchedCertification(cfg RoutingConfig, task Task, tier Tier, served string) *crmcontracts.AiRouteCertification {
+	plan, _ := boundPlan(cfg, task, BandNormal)
+	for _, binding := range plan {
+		if binding.tier == tier {
+			switched := binding.config
+			switched.Model = served
+			return certificationWire(CertificationFor(task, switched, cfg.Profile))
 		}
 	}
+	return nil
 }
 
 // leadingTierOf is the rung task is first sent to under cfg, read through the

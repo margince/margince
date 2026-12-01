@@ -26,11 +26,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// channelIdentity is one (provider, channel_user_id) pair — the suppression key
-// the eraser has to hash before it deletes the row holding it.
+// channelIdentity names a customer within the provider account that saw them.
 type channelIdentity struct {
 	Provider      string
 	ChannelUserID string
+	AccountScope  string
 }
 
 // contactChannelIdentities reads every channel account bound to the subject,
@@ -46,7 +46,7 @@ type channelIdentity struct {
 // of "which accounts belong to this subject" in the erasure path.
 func contactChannelIdentities(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]channelIdentity, error) {
 	rows, err := tx.Query(ctx,
-		`SELECT provider, channel_user_id FROM contact_channel_identity WHERE contact_id = $1`, contactID)
+		`SELECT provider, channel_user_id, account_scope FROM contact_channel_identity WHERE contact_id = $1`, contactID)
 	if err != nil {
 		return nil, err
 	}
@@ -66,27 +66,26 @@ func channelActivityKeys(identities []channelIdentity) []string {
 	return keys
 }
 
-// channelIdentityPairs splits the subject's accounts into the two parallel
-// arrays every (provider, account) match travels as, re-paired by unnest at the
-// far end.
-//
-// Two arrays rather than the composite key above, and the difference is not
-// style: a composite string matches a column that HOLDS one, and these callers
-// match two separate columns. Re-pairing is what stops a subject with accounts
-// on two providers matching a row that holds one provider's name beside the
-// other provider's account id.
-//
-// One splitter because two matchers need it — the rival probe and the
-// participant scrub — and a second spelling is how one of them comes to pair
-// them by position while the other pairs them by set.
+// Legacy rosters and payload hints have no account scope. Scoped customers
+// are reached by contact links and raw subject keys, never by a bare user ID.
 func channelIdentityPairs(identities []channelIdentity) (providers, accounts []string) {
-	providers = make([]string, 0, len(identities))
-	accounts = make([]string, 0, len(identities))
 	for _, identity := range identities {
+		if identity.AccountScope != "" {
+			continue
+		}
 		providers = append(providers, identity.Provider)
 		accounts = append(accounts, identity.ChannelUserID)
 	}
 	return providers, accounts
+}
+
+func channelIdentityScopes(identities []channelIdentity) (providers, accounts, scopes []string) {
+	for _, identity := range identities {
+		providers = append(providers, identity.Provider)
+		accounts = append(accounts, identity.ChannelUserID)
+		scopes = append(scopes, identity.AccountScope)
+	}
+	return providers, accounts, scopes
 }
 
 // channelIdentityLockKeys renders the subject's accounts as the lock keys the
@@ -98,39 +97,23 @@ func channelIdentityLockKeys(identities []channelIdentity) []storekit.ChannelIde
 	keys := make([]storekit.ChannelIdentityKey, 0, len(identities))
 	for _, identity := range identities {
 		keys = append(keys, storekit.ChannelIdentityKey{
-			Provider: identity.Provider, ChannelUserID: identity.ChannelUserID,
+			Provider: identity.Provider, ChannelUserID: storekit.ChannelSuppressionAccount(identity.AccountScope, identity.ChannelUserID),
 		})
 	}
 	return keys
 }
 
-// eraseChannelIdentities removes the subject's channel identities and suppresses
-// them, returning how many were suppressed for the erasure tombstone's counts.
-// identities is the caller's OWN pre-erasure read (contactChannelIdentities) —
-// this function never re-queries, because the raw_capture purge in
-// purgeDerivedTraces needs the identical rows read at the identical moment;
-// two independent reads could observe different data under concurrent writes.
-// Runs inside the caller's single erasure transaction: a delete that committed
-// without its suppression row would leave the subject erasable-but-resurrectable,
-// which is indistinguishable from a working erasure until the next message
-// arrives.
-//
-// The delete resolves by ACCOUNT, not by contact_id. uq_contact_channel_identity
-// is partial on archived_at IS NULL, so the same provider account can be bound
-// by more than one Contact row once an earlier binding is archived — and every
-// one of those rows holds the erased human's account id and handle. Deleting
-// only the subject's own rows would suppress and purge on an identifier that a
-// sibling row goes on storing. refuseRivalIdentifierHolders (erasure_rivals.go)
-// is what keeps this from reaching a LIVE Contact's binding: this delete only
-// ever also covers rows hanging off already-archived duplicates.
+// Use the same pre-erasure identity snapshot as the raw purge. Rival checks
+// protect live holders; deleting by scoped account also removes archived copies.
+// Suppression commits with deletion so a delivery cannot recreate the subject.
 func eraseChannelIdentities(ctx context.Context, tx pgx.Tx, identities []channelIdentity) (int, error) {
 	for _, identity := range identities {
 		if _, err := tx.Exec(ctx,
-			`DELETE FROM contact_channel_identity WHERE provider = $1 AND channel_user_id = $2`,
-			identity.Provider, identity.ChannelUserID); err != nil {
+			`DELETE FROM contact_channel_identity WHERE provider = $1 AND channel_user_id = $2 AND account_scope = $3`,
+			identity.Provider, identity.ChannelUserID, identity.AccountScope); err != nil {
 			return 0, err
 		}
-		hash := storekit.ChannelIdentityHash(identity.Provider, identity.ChannelUserID)
+		hash := storekit.ChannelIdentityHash(identity.Provider, storekit.ChannelSuppressionAccount(identity.AccountScope, identity.ChannelUserID))
 		if err := armSuppression(ctx, tx, "channel_identity", []string{hash}, storekit.SuppressionKeyID()); err != nil {
 			return 0, err
 		}
@@ -252,8 +235,13 @@ func purgeChannelRawCapture(ctx context.Context, tx pgx.Tx, identities []channel
 	var purged int64
 	for _, identity := range identities {
 		erased, err := deleteRawOriginalsTx(ctx, tx,
-			rawChannelMatchSQL("r.payload", "r.source_system", "@provider::text", "@account::text"),
-			pgx.NamedArgs{"provider": identity.Provider, "account": identity.ChannelUserID})
+			rawChannelMatchSQL("r.payload", "r.source_system", "@provider::text", "@account::text")+
+				` OR r.channel_subjects @> ARRAY[@subject_key::text]`,
+			pgx.NamedArgs{
+				"provider":    identity.Provider,
+				"account":     identity.ChannelUserID,
+				"subject_key": subjectKeysOf([]channelIdentity{identity})[0],
+			})
 		if err != nil {
 			return 0, err
 		}

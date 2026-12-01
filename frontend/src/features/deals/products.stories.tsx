@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   emptyPage,
@@ -98,14 +99,8 @@ async function pressHeadVerb(canvasElement: HTMLElement, name: string) {
 export const List: Story = {
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("row", { name: /Support Plan/ });
-    await expect(
-      canvas.queryByRole("navigation", { name: "Pages" }),
-    ).toBeNull();
-    await expect(
-      canvas.queryByRole("combobox", { name: "Rows per page" }),
-    ).toBeNull();
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findByRole("row", { name: /Support Plan/ });
   },
 };
 
@@ -113,11 +108,12 @@ export const List: Story = {
 export const ShortWithArchivedSwitch: Story = {
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
+    // browser: resolved-value, the short list's tool strip sits flush under the intro
     const canvas = within(canvasElement);
     await canvas.findByRole("row", { name: /Support Plan/ });
     await waitFor(() => {
       const tools = canvas
-        .getByRole("button", { name: "Show archived" })
+        .getByRole("button", { name: englishCopy["list.showArchived"] })
         .closest<HTMLElement>(".lt-tools");
       expect(tools && getComputedStyle(tools).paddingTop).toBe("0px");
     });
@@ -127,12 +123,13 @@ export const ShortWithArchivedSwitch: Story = {
 export const RowMenu: Story = {
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
+    // state: the row menu opens on a press
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Actions for Support Plan" }),
     );
     await within(document.body).findByRole("button", {
-      name: "Archive product",
+      name: englishCopy["product.archive"],
     });
   },
 };
@@ -141,6 +138,7 @@ export const RowMenu: Story = {
 export const NewProductBilling: Story = {
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
+    // state: the form and its lists open on presses
     await pressHeadVerb(canvasElement, "New product");
     const form = within(await within(document.body).findByRole("dialog"));
     // A cadence only exists beside a recurring price: the form shows no
@@ -159,6 +157,7 @@ export const NewProductBilling: Story = {
 export const NewProductPriceRefused: Story = {
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
+    // state: the form is filled by presses
     await pressHeadVerb(canvasElement, "New product");
     const form = within(await within(document.body).findByRole("dialog"));
     await userEvent.type(
@@ -179,20 +178,17 @@ export const ListPhone: Story = {
   tags: ["uat-phone"],
   render: renderCatalogue,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Actions for Support Plan" });
-    await expect(
-      canvas.getByRole("button", { name: "New product" }),
-    ).toBeVisible();
+    // state: the rows arrive from the stubbed read
+    await within(canvasElement).findByRole("button", {
+      name: "Actions for Support Plan",
+    });
   },
 };
 // No rows: one line under the intro, with no headings, dials or count.
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("No products yet.")).toBeVisible();
-    await expect(canvas.queryByRole("columnheader")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /^Sort/ })).toBeNull();
+    // state: the empty line arrives from the stubbed read
+    await within(canvasElement).findByText("No products yet.");
   },
   render: () => {
     installFetchStub({

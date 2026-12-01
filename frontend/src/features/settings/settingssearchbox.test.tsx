@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { companyContextCapabilitiesQueryKey } from "../../lib/companycontextreach";
 import * as router from "../../lib/router";
 import { SETTINGS_PAGES, type SettingsPage } from "../../lib/settingscatalog";
@@ -72,6 +73,17 @@ describe("the settings search box", () => {
     expect(box().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("leads each hit with its page's glyph", async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.type(box(), "audit");
+
+    const hit = screen.getByRole("option", {
+      name: new RegExp(englishCopy["settings.tab.audit"]),
+    });
+    expect(hit.querySelector("svg")).not.toBeNull();
+  });
+
   it("offers the pages a word reaches", async () => {
     const user = userEvent.setup();
     mount();
@@ -98,7 +110,9 @@ describe("the settings search box", () => {
 
       expect(
         options().some((option) =>
-          option.textContent?.includes("Company profile"),
+          option.textContent?.includes(
+            englishCopy["roles.object.installation_settings"],
+          ),
         ),
       ).toBe(sent);
     },
@@ -111,7 +125,9 @@ describe("the settings search box", () => {
 
     expect(
       options().some((option) =>
-        option.textContent?.includes("Company profile"),
+        option.textContent?.includes(
+          englishCopy["roles.object.installation_settings"],
+        ),
       ),
     ).toBe(false);
   });
@@ -180,14 +196,43 @@ describe("the settings search box", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  // Enter on an untouched query opens nothing: the first row is a candidate,
-  // not a choice the reader has made.
-  it("opens nothing on Enter before an option is chosen", async () => {
+  // Enter on an untouched query with several rows opens nothing: the first row
+  // is a candidate, not a choice the reader has made.
+  it("opens nothing on Enter before one of several options is chosen", async () => {
     const user = userEvent.setup();
     const navigate = vi.spyOn(router, "navigate").mockImplementation(() => {});
     mount();
-    await user.type(box(), "audit");
+    await user.type(box(), "email");
+    expect(options().length).toBeGreaterThan(1);
     await user.keyboard("{Enter}");
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens the only option on Enter without an arrow key", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.spyOn(router, "navigate").mockImplementation(() => {});
+    mount();
+    await user.type(box(), "loss reasons");
+    expect(options()).toHaveLength(1);
+    await user.keyboard("{Enter}");
+
+    expect(navigate).toHaveBeenCalledWith({
+      screen: "settings",
+      id: "deals",
+      id2: "loss",
+    });
+    expect(box()).toHaveProperty("value", "");
+  });
+
+  it("leaves an input method's Enter alone when one option is left", async () => {
+    const user = userEvent.setup();
+    const navigate = vi.spyOn(router, "navigate").mockImplementation(() => {});
+    mount();
+    await user.type(box(), "loss reasons");
+    expect(options()).toHaveLength(1);
+
+    fireEvent.keyDown(box(), { key: "Enter", keyCode: 229 });
 
     expect(navigate).not.toHaveBeenCalled();
   });

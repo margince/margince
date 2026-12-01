@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -8,15 +9,20 @@ import {
 import { reportingTargets } from "./reporting.scenarios";
 import { reportingStoryRoutes } from "./reporting.story-fixtures";
 import { TargetHistory } from "./reporting.targethistory";
+
 export default {
   title: "Records/Reports/Analytics/Target history",
 } satisfies Meta;
 export const Retired: StoryObj = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByText("Target history", {
-        selector: ".disclosure-label",
-      }),
+    // state: the history opens only on a press of its disclosure
+    const label = within(canvasElement).getByText(
+      englishCopy["reporting.targetHistory"],
+      { selector: ".disclosure-label" },
+    );
+    await userEvent.click(label);
+    await waitFor(() =>
+      expect(label.closest("details")).toHaveAttribute("open"),
     );
   },
   render: () => {

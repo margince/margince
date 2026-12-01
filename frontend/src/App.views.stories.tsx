@@ -10,6 +10,7 @@ import {
   overviewAddress,
 } from "./features/analytics/analytics.overview.scenarios.fixtures";
 import { installOverviewServer } from "./features/analytics/analytics.overview.server.fixtures";
+import { en as englishCopy } from "./i18n/en";
 import type { CoreFeature } from "./lib/corefeatures";
 import { routeHash } from "./lib/router";
 import { meFixture, READS_RECORDS } from "./testing/mefixture";
@@ -40,8 +41,8 @@ export const Onboarding: Story = {
           tasks_enabled: false,
           onboarding_enabled: false,
         }),
-      "GET /company": () => jsonResponse({}, 404),
-      "GET /onboarding/state": () => jsonResponse({}, 404),
+      "GET /company": () => new Response(null, { status: 204 }),
+      "GET /onboarding/state": () => new Response(null, { status: 204 }),
       "GET /voice-profiles": () => jsonResponse({ data: [], page: {} }),
     });
     return (
@@ -51,8 +52,9 @@ export const Onboarding: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the profile field arrives and the page fades in
     const name = await within(canvasElement).findByRole("textbox", {
-      name: "Company name",
+      name: englishCopy["co.profileField.display_name"],
     });
     await waitFor(() => expect(name).toBeVisible());
   },
@@ -76,8 +78,9 @@ export const InitialAnalytics: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the readings arrive from the stubbed read
     await within(canvasElement).findByRole("region", {
-      name: "Opening readings",
+      name: englishCopy["analytics.overview.readings"],
     });
   },
 };

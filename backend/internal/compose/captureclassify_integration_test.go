@@ -177,7 +177,7 @@ func indexAfter(s, sub string) int {
 func seedUnlabeledEmail(t *testing.T, e *integration.Env, subject string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, source_system, source_id, source, captured_by)
 			VALUES ($1, 'email', $2, 'body text', 'gmail', $3, 'gmail:'||$3, 'connector:gmail')`,
@@ -193,7 +193,7 @@ func seedUnlabeledEmail(t *testing.T, e *integration.Env, subject string) ids.UU
 func labelOf(t *testing.T, e *integration.Env, id ids.UUID) *string {
 	t.Helper()
 	var label *string
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT capture_label FROM activity WHERE id = $1`, id).Scan(&label)
 	})
@@ -239,7 +239,7 @@ func TestEveryBatchedMessageIsFencedInItsOwnSpan(t *testing.T) {
 
 	brain := &classifyRecordingBrain{}
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
-	if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if len(brain.prompts) == 0 {
@@ -306,7 +306,7 @@ func TestCaptureClassifyPass(t *testing.T) {
 	}
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
 
-	if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+	if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if l := labelOf(t, e, confident); l == nil || *l != "commitment" {
@@ -322,7 +322,7 @@ func TestCaptureClassifyPass(t *testing.T) {
 
 	t.Run("an empty backlog costs zero model calls", func(t *testing.T) {
 		before := brain.calls
-		if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("Run: %v", err)
 		}
 		if brain.calls != before {
@@ -333,7 +333,7 @@ func TestCaptureClassifyPass(t *testing.T) {
 	t.Run("a budget stop ends the pass cleanly and keeps what landed", func(t *testing.T) {
 		kept := seedUnlabeledEmail(t, e, "still here")
 		brain.budgetOut = true
-		if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("a budget stop must not be an error: %v", err)
 		}
 		if l := labelOf(t, e, kept); l != nil {
@@ -352,7 +352,7 @@ func TestCaptureClassifyPass(t *testing.T) {
 		stuck := seedUnlabeledEmail(t, e, "???")
 		brain.confidence["???"] = 0.3
 		before := brain.calls
-		if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("a no-progress pass must not be an error: %v", err)
 		}
 		if l := labelOf(t, e, stuck); l != nil {
@@ -376,7 +376,7 @@ func TestCaptureClassifyPass(t *testing.T) {
 		shaky := seedUnlabeledEmail(t, e, "??")
 		brain.labels["confirming our agreement"] = "commitment"
 		brain.confidence["??"] = 0.4
-		if err := classifier.RunWorkspace(principal.WithWorkspaceID(context.Background(), e.WS), 0); err != nil {
+		if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
 			t.Fatalf("a mid-run budget stop must not be an error: %v", err)
 		}
 		if l := labelOf(t, e, sure); l == nil || *l != "commitment" {
@@ -525,7 +525,7 @@ func TestAVerdictOnOurOwnMailIsRefused(t *testing.T) {
 // principal from capturejobs.go. A test that bound a wider one would prove the
 // pass works for a caller production never has.
 func asClassifyPass(e *integration.Env) context.Context {
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:capture_classify",
@@ -550,7 +550,7 @@ func seedOutboundEmail(t *testing.T, e *integration.Env, subject string) ids.UUI
 func seedDirectedEmail(t *testing.T, e *integration.Env, subject, direction string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, direction, subject, body, source_system, source_id, source, captured_by)
 			VALUES ($1, 'email', $2, $3, 'body text', 'gmail', $4, 'gmail:'||$4, 'connector:gmail')`,
@@ -566,7 +566,7 @@ func seedDirectedEmail(t *testing.T, e *integration.Env, subject, direction stri
 func seedInboundEmailWithBody(t *testing.T, e *integration.Env, subject, body string) ids.UUID {
 	t.Helper()
 	id := seedInboundEmail(t, e, subject)
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `UPDATE activity SET body = $2 WHERE id = $1`, id, body)
 		return err
 	})
@@ -579,7 +579,7 @@ func seedInboundEmailWithBody(t *testing.T, e *integration.Env, subject, body st
 func replyVerdictOf(t *testing.T, e *integration.Env, id ids.UUID) *string {
 	t.Helper()
 	var out *string
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT reply_verdict FROM activity WHERE id = $1`, id).Scan(&out)
 	})
@@ -592,7 +592,7 @@ func replyVerdictOf(t *testing.T, e *integration.Env, id ids.UUID) *string {
 func replyHistoryCount(t *testing.T, e *integration.Env, id ids.UUID) int {
 	t.Helper()
 	var n int
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM activity_reply_verdict_history WHERE activity_id = $1`, id).Scan(&n)
 	})
@@ -613,7 +613,7 @@ func replyHistoryCount(t *testing.T, e *integration.Env, id ids.UUID) int {
 func TestAMessageWithNoDirectionStillGetsLabelled(t *testing.T) {
 	e := integration.Setup(t)
 	id := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
 			INSERT INTO activity (id, kind, subject, body, source_system, source_id, source, captured_by)
 			VALUES ($1, 'email', 'no direction on this one', 'body text', 'gmail', $2, 'gmail:'||$2, 'connector:gmail')`,

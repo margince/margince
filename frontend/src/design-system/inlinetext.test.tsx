@@ -116,6 +116,75 @@ describe("a text value edited in a dialog", () => {
     expect(onSave).toHaveBeenCalledWith("2026-03-10");
   });
 
+  it("says a stale save is out of date, as the field's error", async () => {
+    const user = userEvent.setup();
+    renderText({
+      onSave: vi.fn(async () => {
+        throw new ProblemError({
+          code: "version_skew",
+          detail: "Somebody else changed this record.",
+        });
+      }),
+    });
+    await user.click(screen.getByRole("button", { name: /Change Industry/ }));
+    await user.type(screen.getByRole("textbox"), "s{Enter}");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(en["common.versionSkew"]);
+    expect(alert).toHaveClass("field-error");
+  });
+
+  it("opens a formatted reading on the stored value", async () => {
+    const user = userEvent.setup();
+    renderText({
+      label: "Budget",
+      type: "number",
+      value: "48000",
+      display: "€48,000.00",
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Change Budget €48,000.00" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Budget" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("48000");
+  });
+
+  it("shows the day saved from the calendar on its trigger", async () => {
+    const user = userEvent.setup();
+    function Saved() {
+      const [value, setValue] = useState("2026-03-01");
+      return (
+        <InlineText
+          label="Expected close"
+          placeholder="Not set"
+          value={value}
+          type="date"
+          canEdit
+          onSave={async (next) => setValue(next)}
+        />
+      );
+    }
+    render(
+      <LocaleProvider initial="en">
+        <Saved />
+      </LocaleProvider>,
+    );
+    await user.click(
+      screen.getByRole("button", { name: /^Change Expected close/ }),
+    );
+    await user.click(screen.getByRole("button", { name: /^Choose date/ }));
+    await user.click(
+      await screen.findByRole("button", { name: "Tuesday, 10 March 2026" }),
+    );
+    await user.click(save());
+    expect(
+      await screen.findByRole("button", {
+        name: "Change Expected close 2026-03-10",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the typed text and shows the refusal on the field", async () => {
     const user = userEvent.setup();
     renderText({
@@ -260,7 +329,7 @@ describe("the value at rest", () => {
       canEdit: false,
       emptyText: "Not on their website",
     });
-    expect(screen.getByText("Not on their website")).toBeInTheDocument();
+    expect(screen.getByText(en["co.narrative.notOnSite"])).toBeInTheDocument();
     expect(screen.queryByText(en["field.unset"])).toBeNull();
     cleanup();
     renderText({
@@ -269,7 +338,7 @@ describe("the value at rest", () => {
       emptyText: "Not on their website",
     });
     expect(screen.getByText("Banks")).toBeInTheDocument();
-    expect(screen.queryByText("Not on their website")).toBeNull();
+    expect(screen.queryByText(en["co.narrative.notOnSite"])).toBeNull();
   });
 
   it("keeps a linked value's own action, and edits from the bubble", async () => {

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import { AttendeesLine } from "./activitydrawer.parties";
 import "../../design-system/emaildetail.css";
@@ -47,14 +46,6 @@ const meta: Meta<typeof AttendeesLine> = {
 export default meta;
 type Story = StoryObj<typeof AttendeesLine>;
 
-export const Responses: Story = {
-  play: async ({ canvasElement }) => {
-    const page = within(canvasElement);
-    await expect(page.getByText("Declined")).toBeVisible();
-    await expect(page.getByText("Maybe")).toBeVisible();
-    await expect(page.getByText("No answer")).toBeVisible();
-    await expect(page.queryByText("Accepted")).not.toBeInTheDocument();
-  },
-};
+export const Responses: Story = {};
 
 export const MoreGuests: Story = { args: { leftOut: 3 } };

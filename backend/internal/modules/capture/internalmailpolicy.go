@@ -189,7 +189,7 @@ func readInternalMailSource(ctx context.Context, tx pgx.Tx, id ids.UUID) (Intern
 	err := tx.QueryRow(ctx, `SELECT c.user_id, c.provider, c.generation
  FROM capture_connection c
  WHERE c.id = $1 AND c.provider IN ('gmail','graph','imap')
- AND c.status IN ('connected','error') AND c.archived_at IS NULL
+ AND c.status IN ('connected','error')
  AND (c.user_id IS NOT NULL OR `+sharedMailboxLiveSQL+`) FOR SHARE OF c`, id).
 		Scan(&source.OwnerUserID, &source.Provider, &source.Generation)
 	if err == pgx.ErrNoRows {
@@ -207,7 +207,11 @@ func readInternalMailSource(ctx context.Context, tx pgx.Tx, id ids.UUID) (Intern
 }
 
 func emitInternalMailPolicyChanged(ctx context.Context, tx pgx.Tx, auditID ids.UUID) error {
-	return storekit.EmitEvent(ctx, tx, auditID, storekit.MustWorkspace(ctx), crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{internalMailPolicyKey}})
+	installation, err := storekit.Workspace(ctx, tx)
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, installation, crmcontracts.InternalEventCaptureSettingsUpdated{ChangedKeys: []string{internalMailPolicyKey}})
 }
 
 func validInternalMailSourceMetadata(source InternalMailSource) bool {

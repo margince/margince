@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import {
   installFetchStub,
@@ -11,6 +11,7 @@ import {
 } from "../../testing/story-utils";
 import { Employers } from "./contactemployers";
 import "./contact360.css";
+import { en as englishCopy } from "../../i18n/en";
 
 // The dialog is opened the way a reader opens it — through the employment
 // panel's own verb — so the `create` mutation it writes through and the
@@ -90,9 +91,11 @@ const openTheDialog = async ({
 }: {
   canvasElement: HTMLElement;
 }) => {
+  // state: the dialog opens from the Add company button, which no prop presses
   const user = userEvent.setup();
   const canvas = within(canvasElement);
   await user.click(await canvas.findByRole("button", { name: "Add company" }));
+  await screen.findByRole("dialog");
 };
 
 const meta: Meta = {
@@ -122,15 +125,22 @@ export const AlongsideACurrentJob: Story = {
 export const PastJob: Story = {
   render: panel(NO_JOB),
   play: async (context) => {
+    // state: the box is disabled after choosing Former, which no prop does
     await openTheDialog(context);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("combobox", { name: "Employment status" }),
+      await screen.findByRole("combobox", {
+        name: englishCopy["employment.statusLabel"],
+      }),
     );
     await user.click(screen.getByRole("option", { name: "Former" }));
-    await expect(
-      screen.getByRole("checkbox", { name: "This is their primary employer" }),
-    ).toBeDisabled();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", {
+          name: englishCopy["contact.rail.isPrimaryEmployer"],
+        }),
+      ).toBeDisabled(),
+    );
   },
 };
 
@@ -159,8 +169,10 @@ export const FromSignatureCompany: Story = {
     ],
   }),
   play: async ({ canvasElement }) => {
+    // state: the picker opens from the Link button, which no prop presses
     const user = userEvent.setup();
     const canvas = within(canvasElement);
     await user.click(await canvas.findByRole("button", { name: "Link" }));
+    await screen.findByRole("dialog");
   },
 };

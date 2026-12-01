@@ -30,6 +30,7 @@ type BusinessConnection struct {
 	// is asked to approve. A name is mutable and identifies nothing.
 	OwnerLabel string
 	Enabled    bool
+	CanReply   *bool
 }
 
 type businessUser struct {
@@ -43,6 +44,10 @@ type businessConnectionPayload struct {
 	ID        string       `json:"id"`
 	User      businessUser `json:"user"`
 	IsEnabled bool         `json:"is_enabled"`
+	CanReply  *bool        `json:"can_reply"`
+	Rights    *struct {
+		CanReply bool `json:"can_reply"`
+	} `json:"rights"`
 }
 
 type businessConnectionEnvelope struct {
@@ -68,11 +73,16 @@ func ParseBusinessConnection(update []byte) (BusinessConnection, bool, error) {
 	if payload.ID == "" || payload.User.ID <= 0 {
 		return BusinessConnection{}, true, errors.New("telegram: a business connection names no connection id or no owner")
 	}
+	canReply := payload.CanReply
+	if payload.Rights != nil {
+		canReply = &payload.Rights.CanReply
+	}
 	return BusinessConnection{
 		ID:         payload.ID,
 		OwnerID:    fmt.Sprintf("%d", payload.User.ID),
 		OwnerLabel: businessOwnerLabel(payload.User),
 		Enabled:    payload.IsEnabled,
+		CanReply:   canReply,
 	}, true, nil
 }
 
@@ -90,18 +100,26 @@ func businessOwnerLabel(user businessUser) string {
 	return textcut.Runes(name, businessLabelLimit)
 }
 
-// BusinessConnectionIDOf reports the business connection a business_message
-// arrived through. An update of another kind answers false. A business_message
-// naming no connection answers true with an empty id, which the caller refuses.
+// BusinessConnectionIDOf reports the business connection a business_message,
+// an edited_business_message or a deleted_business_messages update arrived
+// through. An update of another kind answers false. One naming no connection
+// answers true with an empty id, which the caller refuses.
 func BusinessConnectionIDOf(update []byte) (string, bool, error) {
 	var env struct {
-		BusinessMessage *telegramMessage `json:"business_message"`
+		BusinessMessage       *telegramMessage         `json:"business_message"`
+		EditedBusinessMessage *telegramMessage         `json:"edited_business_message"`
+		DeletedBusiness       *deletedBusinessMessages `json:"deleted_business_messages"`
 	}
 	if err := json.Unmarshal(update, &env); err != nil {
 		return "", false, fmt.Errorf("telegram: decoding the update to find its business connection: %w", err)
 	}
-	if env.BusinessMessage == nil {
-		return "", false, nil
+	switch {
+	case env.BusinessMessage != nil:
+		return env.BusinessMessage.BusinessConnectionID, true, nil
+	case env.EditedBusinessMessage != nil:
+		return env.EditedBusinessMessage.BusinessConnectionID, true, nil
+	case env.DeletedBusiness != nil:
+		return env.DeletedBusiness.BusinessConnectionID, true, nil
 	}
-	return env.BusinessMessage.BusinessConnectionID, true, nil
+	return "", false, nil
 }

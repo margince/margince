@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
   installFetchStub,
@@ -33,7 +34,7 @@ function Offer({ colleague }: Readonly<{ colleague: string }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     [`GET /records/company/${COMPANY.id}/ownership-offer`]: () =>
-      jsonResponse({ status: 404, title: "No open offer." }, 404),
+      new Response(null, { status: 204 }),
     [`GET /records/company/${COMPANY.id}/ownership-offer/candidates`]: () =>
       jsonResponse({
         data: [
@@ -54,8 +55,9 @@ function Offer({ colleague }: Readonly<{ colleague: string }>) {
 }
 
 async function openForm() {
+  // browser: layout, the submit row keeps the standard gap
   await userEvent.click(
-    await screen.findByRole("button", { name: "Hand over to…" }),
+    await screen.findByRole("button", { name: englishCopy["handover.offer"] }),
   );
   const send = await screen.findByRole("button", { name: "Send offer" });
   const cancel = screen.getByRole("button", { name: "Cancel" });

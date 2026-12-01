@@ -18,7 +18,7 @@
 # This preset answers ONE question: is the open-weight class that fits on a
 # 24GB card good enough to carry Margince's tasks? It is deliberately NOT the
 # sovereign binding. Every call here leaves the building — the models are the
-# ones a customer could run, the SERVING is DeepInfra's and Parasail's. That is
+# ones a customer could run, the SERVING is whichever host the broker picks. That is
 # why `profile: cloud_frontier` below, and it is not a downgrade of ambition: the
 # sovereign Ollama binding of the same weights is a DIFFERENT measurement and
 # must file under a different profile, or the two records collide on one
@@ -46,14 +46,14 @@
 # swap the three model ids; do NOT edit this one in place, because a record is
 # filed under the model it measured and the comparison is the point.
 #
-# WHAT WILL FAIL, AND WHY IT IS NOT THIS FILE'S BUG. document_extract sends a
-# PDF, and the OpenAI-compatible adapter's wire has image parts and no document
-# part (internal/modules/ai/carriage.go) — so that one task fails under any
-# openai_compatible binding, loudly. The Ollama wire is the same shape, so the
-# eventual sovereign run cannot serve it either: for a consumer-hosted
-# deployment, document_extract needs a rung on a provider whose wire carries
-# PDFs. Worth knowing BEFORE the hardware is bought, which is another reason to
-# run the cheap proxy first.
+# WHAT THESE MODELS ARE GIVEN. Gemma 4 reads images, so every tier declares
+# `input: [text, image]`: without it the OpenAI-compatible wire carries text
+# only, and a card photo or a chat screenshot is refused. Neither this wire nor
+# the Ollama one carries a PDF file (internal/modules/ai/carriage.go), so a PDF
+# reaches these models as the text this product reads out of it. A PDF with no
+# text layer, such as a page scanned as an image, is refused with that reason.
+# Worth knowing BEFORE the hardware is bought, which is another reason to run
+# the cheap proxy first.
 #
 # Not loaded automatically — see README.md.
 version: 1
@@ -69,8 +69,7 @@ seeds:
     # and is enforced, not labelled: it refuses a cloud provider outright, and
     # it is the profile the eventual Ollama binding of these same weights will
     # carry. `eu_hosted` claims partner EU inference, which this file cannot
-    # promise — the endpoints it reaches at fp8 are DeepInfra's and Parasail's,
-    # pinned by precision and not by region.
+    # promise — the broker picks the host, and nothing here pins a region.
     profile: cloud_frontier
     providers:
       openai_compatible:
@@ -91,6 +90,7 @@ seeds:
       local_small:
         provider: openai_compatible
         model: google/gemma-4-26b-a4b-it   # ~16GB at Q4; MoE, ~4B active
+        input: [text, image]
         # An anchor, reused by every tier below: the serving preferences are one
         # decision about what a consumer box looks like, so they are written
         # once. Copy the WHOLE seeds block — lifting a single tier out of this
@@ -101,24 +101,20 @@ seeds:
             # the lever that collapses the broker's latency tail
             # (docs/explanation/openrouter-upstream-choice.md).
             sort: throughput
-            # fp8, NOT the product default's [fp16, bf16]. The question this file
-            # asks is what a consumer box produces, and a consumer box does not
-            # run bf16 — it runs a 4- to 8-bit quant. fp8 is the closest precision
-            # served for BOTH ids below with tools and structured output intact;
-            # fp4 exists for the 31B and not for the MoE, so pinning it would
-            # leave this tier with no endpoint at all. It is one step from what an
-            # operator will really run, and the direction of the error is known:
-            # the sovereign run at Q4 should score at or below this.
-            #
-            # Pinning ONE level rather than listing several is what makes repeats
-            # comparable — two answers from one model id at fp8 and at bf16 are
-            # two models for every purpose except billing.
-            quantizations: [fp8]
+            # No precision pin. This file measures the weights' quality; where a
+            # consumer box would run them is a later question, and the fp8 pin
+            # (two hosts, one of them rate-limited) kept most tasks from finishing.
             # Keeps a structured-output or tool request away from a host that
-            # cannot honour it. It matters more here than on a frontier binding:
-            # the fp8 endpoints for these ids are a short list, and one of them
-            # serves no tools.
+            # cannot honour it: some hosts of these ids serve no tools.
             require_parameters: true
+          # Thinking on. The broker lists these models with reasoning off by
+          # default, so without this block no task's thinking floor reaches
+          # them. Measured both ways on every task: on is better on most, and
+          # worse where a reply must keep record references out of its text
+          # (deal_health) or match an author's style (voice_build). It costs
+          # about twice as much per call and answers more slowly.
+          reasoning:
+            effort: medium
       # cheap_cloud leads 17 tasks, and one of them is agent_loop — a cumulative
       # reason-act window fed 7 tools. TOOL CALLING is therefore this tier's
       # hard requirement, not a nicety, and it is the thing to watch in the
@@ -127,6 +123,7 @@ seeds:
       cheap_cloud:
         provider: openai_compatible
         model: google/gemma-4-31b-it       # ~19GB at Q4; one 24GB card / 32GB Mac
+        input: [text, image]
         routing: *consumer_serving
       # premium leads 6 tasks and is the rung that decides whether any of this
       # works. corpus_ask and site_extract drop every claim whose quote is not
@@ -142,6 +139,7 @@ seeds:
       premium:
         provider: openai_compatible
         model: google/gemma-4-31b-it
+        input: [text, image]
         routing: *consumer_serving
       # No ladder leads at frontier (backend/api/ai-tasks.yaml), so this is here
       # only so a task reaching for the top rung finds something bound. It is
@@ -150,6 +148,7 @@ seeds:
       frontier:
         provider: openai_compatible
         model: google/gemma-4-31b-it
+        input: [text, image]
         routing: *consumer_serving
     # The embed lane is the one place this preset is NOT consumer-class, and it
     # is the broker's fault rather than a choice: it fronts no open-weight

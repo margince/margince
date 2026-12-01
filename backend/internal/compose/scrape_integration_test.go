@@ -57,7 +57,7 @@ const acmeExtraction = `{"fields":[
 func insertCompany(t *testing.T, e *integration.Env, owner ids.UUID, domain, industry string) ids.UUID {
 	t.Helper()
 	companyID := ids.NewV7()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(context.Background(), `
 			INSERT INTO company (id, owner_id, display_name, industry, source, captured_by)
 			VALUES ($1, $2, 'Acme', NULLIF($3,''), 'manual', 'human:owner')`,
@@ -105,7 +105,7 @@ func TestScrapeStagesEnrichmentBoundToCompany(t *testing.T) {
 	var kind, status, targetType string
 	var targetID ids.UUID
 	var eventCount int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(),
 			`SELECT kind, status, coalesce(target_entity_type,''), coalesce(target_entity_id, $2)
 			 FROM approval WHERE id = $1`, ids.From[ids.ApprovalKind](ids.UUID(proposal.ProposalId)), ids.Nil).Scan(&kind, &status, &targetType, &targetID); err != nil {
@@ -169,6 +169,9 @@ func TestScrapeDegradesHonestly(t *testing.T) {
 
 func TestScrapeAcceptFillsOnlyEmptyFields(t *testing.T) {
 	e := integration.Setup(t)
+	// The effect writes under the approver's live grants, and the harness
+	// seeds seats with no role.
+	e.GrantRole(t, e.Rep2, "admin")
 	// Human already set the industry; legal_name is empty.
 	companyID := insertCompany(t, e, e.Rep1, "acme.example", "Handcrafted Industry")
 	fake := ai.NewFakeClient().Script(acmeExtraction, acmeExtraction)
@@ -187,7 +190,7 @@ func TestScrapeAcceptFillsOnlyEmptyFields(t *testing.T) {
 
 	var industry, capturedBy, source string
 	var profileRows, companies int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(context.Background(),
 			`SELECT industry FROM company WHERE id = $1`, companyID).Scan(&industry); err != nil {
 			return err
@@ -216,6 +219,11 @@ func TestScrapeAcceptFillsOnlyEmptyFields(t *testing.T) {
 	if source != "site_read" {
 		t.Fatalf("evidence source = %q, want site_read", source)
 	}
+	// The apply is the scrape agent's, acting for the admin who approved it.
+	if n := e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'company' AND entity_id = $1
+		AND actor_type = 'agent' AND actor_id = 'agent:scrape' AND on_behalf_of = $2`, companyID, e.Rep2); n != 1 {
+		t.Fatalf("%d company updates by agent:scrape for the decider, want 1", n)
+	}
 
 	// Exactly-once: the approval is consumed and a re-decide is refused.
 	var already *approvals.AlreadyDecidedError
@@ -232,7 +240,7 @@ func TestScrapeAcceptFillsOnlyEmptyFields(t *testing.T) {
 		t.Fatalf("reject: %v", err)
 	}
 	var rejectedRows int
-	err = database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err = database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT count(*) FROM company_profile_field WHERE company_id = $1`, companyID).Scan(&rejectedRows)
 	})

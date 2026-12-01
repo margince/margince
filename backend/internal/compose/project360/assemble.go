@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/standingline"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -171,7 +172,7 @@ func (s *Service) Read(ctx context.Context, projectID ids.ProjectID, reading Rea
 		return Result{}, err
 	}
 	var tasks []activities.OpenTask
-	err = database.WithWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		project, err := s.projects.GetProjectTx(ctx, tx, projectID, storekit.LiveOnly, cats.project)
 		if err != nil {
 			return err
@@ -183,7 +184,10 @@ func (s *Service) Read(ctx context.Context, projectID ids.ProjectID, reading Rea
 		}
 		err = a.sections()
 		tasks = a.tasks
-		return err
+		if err != nil {
+			return err
+		}
+		return standingline.AttachTx(ctx, tx, standingline.KindProject, projectID.UUID, &out.StandingLine)
 	})
 	if err != nil {
 		return Result{}, err

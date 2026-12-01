@@ -71,7 +71,7 @@ func (d *deliveryEnv) sent(t *testing.T, subject string) ids.UUID {
 func (d *deliveryEnv) stage(t *testing.T, activity ids.UUID, messageID string, files []comms.OutboundFile) ids.UUID {
 	t.Helper()
 	var delivery ids.UUID
-	if err := database.WithWorkspaceTx(d.author, d.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(d.author, d.Pool, func(tx pgx.Tx) error {
 		var txErr error
 		delivery, txErr = d.comms.StageTx(d.author, tx, comms.StageInput{
 			ActivityID: ids.From[ids.ActivityKind](activity), Provider: "gmail",
@@ -164,7 +164,7 @@ func TestABouncedMessageIsNotReportedAsSent(t *testing.T) {
 	}
 
 	reporter := principal.WithCorrelationID(
-		principal.WithActor(principal.WithWorkspaceID(context.Background(), d.WS),
+		principal.WithActor(context.Background(),
 			principal.Principal{
 				Type: principal.PrincipalConnector, ID: "connector:gmail",
 				UserID: d.Rep1, OnBehalfOf: d.Rep1,

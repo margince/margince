@@ -16,10 +16,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { project } from "../../testing/projects.fixtures";
+import { steppedClock } from "../../testing/steppedclock";
 import { dealProjectFields } from "./dealproject";
 import { DealScreen, DealsScreen } from "./deals";
 
@@ -179,6 +181,23 @@ function dealBackend(opts: {
         }
         return jsonResponse(current);
       }
+      if (pathname.startsWith("/v1/channel-links/"))
+        return jsonResponse({ state: "off" });
+      if (pathname.endsWith("/handoff"))
+        return jsonResponse({
+          project_id: "pr-1",
+          name: "CRM rollout",
+          phase: "planning",
+          as_of: "2026-06-01T09:00:00Z",
+          deals: [],
+          stakeholders: [],
+          open_commitments: [],
+          gaps: [],
+          sections_omitted: [],
+          owner_name: "Rita Rep",
+        });
+      if (pathname.endsWith("/commitments"))
+        return jsonResponse({ data: [], complete: true, has_more: false });
       const company = companyNamesAnswer(
         url,
         Object.fromEntries(
@@ -286,7 +305,7 @@ function dealBackend(opts: {
 
 describe("the deal form's project picker", () => {
   it("posts the picked project's id with the deal", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const writes = dealBackend({
       projects: [
         project({ id: "pr-1", name: "CRM rollout" }),
@@ -318,7 +337,7 @@ describe("the deal form's project picker", () => {
   });
 
   it("starts a new project on the deal's company before the deal is born", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const writes = dealBackend({ projects: [] });
     render(<DealsScreen />);
     await user.click(await screen.findByTestId("new-record"));
@@ -346,7 +365,7 @@ describe("the deal form's project picker", () => {
 
   // An agent seat is never offered: the server refuses one as an owner.
   it("starts the new project owned by the colleague picked as its owner", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const writes = dealBackend({
       projects: [],
       users: [
@@ -360,7 +379,9 @@ describe("the deal form's project picker", () => {
     await pickCompany(user, "Brandt Automotive");
     await pickOption(user, screen.getByLabelText("Project"), "New project…");
     await user.type(screen.getByLabelText("Project name *"), "Born here");
-    await user.click(inForm().getByLabelText("Project owner"));
+    await user.click(
+      inForm().getByLabelText(englishCopy["deal.newProjectOwner"]),
+    );
     await screen.findByRole("option", { name: "Jane Doe" });
     expect(screen.queryByRole("option", { name: "Runner Bot" })).toBeNull();
     await user.click(screen.getByRole("option", { name: "Jane Doe" }));
@@ -376,7 +397,7 @@ describe("the deal form's project picker", () => {
   // page in the browser can only ever match the anchor, and the answer has to
   // come from a re-read the form's own answers drive.
   it("repopulates the picker from the server when the form names a different company", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     dealBackend({
       projects: [
         project({ id: "pr-1", name: "CRM rollout" }),
@@ -414,7 +435,7 @@ describe("the deal form's project picker", () => {
   });
 
   it("holds the picker until a company is chosen, and drops a pick the new company does not own", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     dealBackend({
       projects: [
         project({ id: "pr-1", name: "CRM rollout" }),
@@ -451,7 +472,7 @@ describe("the deal form's project picker", () => {
 
 describe("the deal form's company picker", () => {
   it("finds a company past the first page by name and posts it with the deal", async () => {
-    const user = userEvent.setup();
+    const user = steppedClock();
     const writes = dealBackend({
       farCompanies: [{ id: "o-77", display_name: "Wendt Logistik" }],
     });
@@ -505,7 +526,9 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await screen.findByRole("heading", { name: "Fleet retrofit" });
-    expect(await screen.findByLabelText("Masked value")).toBeTruthy();
+    expect(
+      await screen.findByLabelText(englishCopy["rbac.masked"]),
+    ).toBeTruthy();
     expect(screen.queryByText("CRM rollout")).toBeNull();
   });
 
@@ -522,7 +545,8 @@ describe("the deal page", () => {
       screen.getByText(/Attach it to CRM rollout and move the project/),
     ).toBeTruthy();
     await user.click(start);
-
+    expect(writes).toHaveLength(0);
+    await confirmDelivery(user);
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[0]).toMatchObject({
       method: "PATCH",
@@ -589,12 +613,14 @@ describe("the deal page", () => {
     render(<DealScreen id="d1" />);
     await overviewDrawn();
     await user.click(await screen.findByTestId("deal-start-delivery"));
+    await confirmDelivery(user);
     // The PATCH landed, the advance did not: the deal re-reads as attached,
     // and the offer now says only the project is still owed.
     expect(
       await screen.findByText(/attached to CRM rollout, but the project/),
     ).toBeTruthy();
     await user.click(screen.getByTestId("deal-start-delivery"));
+    await confirmDelivery(user);
     await waitFor(() => expect(advances).toBe(2));
     // One PATCH in total: the retry never attaches a second time.
     expect(writes.filter((write) => write.method === "PATCH")).toHaveLength(1);
@@ -706,3 +732,14 @@ describe("the deal page", () => {
     expect(same?.map((o) => o.label)).toContain("Joint rollout");
   });
 });
+
+async function confirmDelivery(user: ReturnType<typeof userEvent.setup>) {
+  const dialog = await screen.findByRole("dialog", {
+    name: englishCopy["channelHandoff.title"],
+  });
+  const confirm = within(dialog).getByRole("button", {
+    name: englishCopy["deal.startDeliveryTitle"],
+  });
+  await waitFor(() => expect(confirm.hasAttribute("disabled")).toBe(false));
+  await user.click(confirm);
+}

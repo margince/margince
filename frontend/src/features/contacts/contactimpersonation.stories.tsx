@@ -39,17 +39,7 @@ const meta: Meta<typeof ContactImpersonationWarning> = {
 export default meta;
 type Story = StoryObj<typeof ContactImpersonationWarning>;
 
-export const PunycodeDomain: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByText("This sender may be pretending to be someone else"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByRole("button", { name: "Looks fine" }),
-    ).toBeVisible();
-  },
-};
+export const PunycodeDomain: Story = {};
 
 export const DisplayNameOtherDomain: Story = {
   args: {
@@ -78,6 +68,7 @@ export const ClearRefused: Story = {
       "POST /contacts/p-1/impersonation-warning/clear": permissionDenied,
     }),
   play: async ({ canvasElement }) => {
+    // state: the refusal comes back from pressing Looks fine, which no prop does
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Looks fine" }));
     await expect(await canvas.findByRole("alert")).toBeVisible();

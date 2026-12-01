@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 import { StatCard } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { StoryProviders } from "../../testing/story-utils";
@@ -132,13 +132,20 @@ function SalesReadings({
         />
       }
       receipt={heroReceipt(evaluation, evaluation)}
-      trajectory={
+      trajectory={(shown) => (
         <QuarterTrajectory
           evaluation={evaluation}
           charts={evaluation}
+          emphasis={
+            shown === "won"
+              ? "actual"
+              : shown === "forecast"
+                ? "projection"
+                : "range"
+          }
           onEvidence={() => {}}
         />
-      }
+      )}
     />
   );
 }
@@ -315,6 +322,7 @@ export const MyProspectingPageOnPhone = {
 export const IncompletePipelineReadings: Story = {
   ...story("sales", <SalesReadings evaluation={gaps} />),
   play: async ({ canvasElement }) => {
+    // state: the evidence popover is portalled and opens only on a press
     const label = await within(canvasElement).findByText(
       "Pipeline due this quarter",
     );
@@ -324,7 +332,7 @@ export const IncompletePipelineReadings: Story = {
       within(card).getByRole("button", { name: "Evidence" }),
     );
     const body = within(document.body);
-    await expect(body.getByText(/2 deals with no amount/)).toBeVisible();
-    await expect(body.getByText(/1 deal with no exchange rate/)).toBeVisible();
+    await body.findByText(/2 deals with no amount/);
+    await body.findByText(/1 deal with no exchange rate/);
   },
 };

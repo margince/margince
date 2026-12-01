@@ -24,7 +24,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // Read and write, serialized.
@@ -41,7 +40,7 @@ import (
 // rather than when a machine is slow.
 func TestTheCorrespondenceGuardAndAnAttestedSendSerializeOnOneKey(t *testing.T) {
 	e := integration.Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	const victim = "cfo@bigcorp.example"
 
 	held := make(chan struct{})
@@ -49,7 +48,7 @@ func TestTheCorrespondenceGuardAndAnAttestedSendSerializeOnOneKey(t *testing.T) 
 	done := make(chan error, 1)
 
 	go func() {
-		done <- database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		done <- database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			if _, err := capture.NewPendingStore(InstallationDB(e.Pool)).
 				CorrespondsWith(ctx, tx, victim); err != nil {
 				return err
@@ -64,7 +63,7 @@ func TestTheCorrespondenceGuardAndAnAttestedSendSerializeOnOneKey(t *testing.T) 
 	probe := func() bool {
 		t.Helper()
 		var free bool
-		if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			return tx.QueryRow(ctx,
 				`SELECT pg_try_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))`,
 				correspondence.LockEntity+"_write", mailidentity.CorrespondenceLockKey(victim)).Scan(&free)
@@ -98,7 +97,7 @@ func TestTheCorrespondenceGuardAndAnAttestedSendSerializeOnOneKey(t *testing.T) 
 // nothing, which is the stale archive this pair exists to prevent.
 func TestTheCorrespondenceKeyIsOneKeyForBothSpellingsOfADomain(t *testing.T) {
 	e := integration.Setup(t)
-	ctx := principal.WithWorkspaceID(context.Background(), e.WS)
+	ctx := context.Background()
 	const unicodeSpelling = "cfo@b\u00fccher.example"
 	const punycodeSpelling = "cfo@xn--bcher-kva.example"
 
@@ -106,7 +105,7 @@ func TestTheCorrespondenceKeyIsOneKeyForBothSpellingsOfADomain(t *testing.T) {
 	release := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		done <- database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		done <- database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 			if _, err := capture.NewPendingStore(InstallationDB(e.Pool)).
 				CorrespondsWith(ctx, tx, unicodeSpelling); err != nil {
 				return err
@@ -119,7 +118,7 @@ func TestTheCorrespondenceKeyIsOneKeyForBothSpellingsOfADomain(t *testing.T) {
 	<-held
 
 	var free bool
-	if err := database.WithWorkspaceTx(ctx, e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
 			`SELECT pg_try_advisory_xact_lock(hashtextextended($1 || ':' || $2, 0))`,
 			correspondence.LockEntity+"_write",

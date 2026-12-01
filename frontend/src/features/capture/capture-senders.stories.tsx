@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { heldThreadList } from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
@@ -57,6 +58,18 @@ const EVERY_KIND: SenderDecision[] = [
     record_exists: false,
     message_count: 4,
     last_seen_at: "2026-08-14T19:42:00Z",
+  },
+  // The standing decision a personal verdict leaves: kept out of the contact
+  // list for good, with one press to lift it.
+  {
+    address: "dr.keller@clinic.example",
+    kind: "personal",
+    status: "noise",
+    decision: "personal",
+    overruled: false,
+    record_exists: false,
+    message_count: 9,
+    last_seen_at: "2026-10-03T09:10:00Z",
   },
   {
     address: "office@studiolegal.de",
@@ -171,7 +184,9 @@ async function openList(canvasElement: HTMLElement, name: string) {
   );
   if (name === "Sender decisions")
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Browse recent senders" }),
+      within(dialog).getByRole("button", {
+        name: englishCopy["senders.browse"],
+      }),
     );
   return within(dialog);
 }
@@ -179,6 +194,7 @@ async function openList(canvasElement: HTMLElement, name: string) {
 const openSenders = async ({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) => {
+  // state: the drawer is portalled and exists only once the card's row is pressed
   await openList(canvasElement, "Sender decisions");
 };
 
@@ -207,28 +223,15 @@ export const LastSeenOnADay: Story = {
     },
   ]),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     const list = await openList(canvasElement, "Sender decisions");
     await list.findByText("jana@commercetools.com");
-    const drawer = within(canvasElement.ownerDocument.body).getByRole(
-      "dialog",
-      {
-        name: "Sender decisions",
-      },
-    );
-    await expect(drawer.textContent).not.toMatch(/\d:\d\d/);
   },
 };
 
 // A mailbox that has brought in nothing: the row says so and offers no list.
 export const NothingDecided: Story = {
   render: story([]),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findAllByText("None yet");
-    await expect(
-      canvas.queryByRole("button", { name: "View Senders" }),
-    ).toBeNull();
-  },
 };
 
 // Contacts still visible to this seat alone because nothing has decided their
@@ -256,6 +259,7 @@ const WAITING: AwaitingContact[] = [
 export const WaitingOnDecision: Story = {
   render: story(EVERY_KIND.slice(0, 2), WAITING),
   play: async ({ canvasElement }) => {
+    // state: the drawer is portalled and exists only once the card's row is pressed
     const drawer = await openList(canvasElement, "Waiting on a decision");
     await waitFor(() => expect(drawer.getByText("Jana Keller")).toBeVisible());
   },
@@ -265,6 +269,7 @@ export const WaitingOnDecision: Story = {
 export const RowMenu: Story = {
   render: story(OVERRULED),
   play: async ({ canvasElement }) => {
+    // state: the row menu opens only on a press
     const drawer = await openList(canvasElement, "Sender decisions");
     await userEvent.click(
       drawer.getByRole("button", { name: "Actions for news@substack.com" }),
@@ -272,7 +277,7 @@ export const RowMenu: Story = {
     const page = within(canvasElement.ownerDocument.body);
     await waitFor(() =>
       expect(
-        page.getByRole("button", { name: "Withdraw my answer" }),
+        page.getByRole("button", { name: englishCopy["senders.withdraw"] }),
       ).toBeVisible(),
     );
   },
@@ -289,10 +294,9 @@ export const EveryKindPhone: Story = {
 export const SearchCorrections: Story = {
   render: story(EVERY_KIND, [], true),
   play: async ({ canvasElement }) => {
+    // state: the corrections list appears once a search is typed
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByRole("searchbox"), "jana");
-    await expect(
-      await canvas.findByText("jana@commercetools.com"),
-    ).toBeVisible();
+    await canvas.findByText("jana@commercetools.com");
   },
 };

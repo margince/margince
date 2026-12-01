@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 // The settings harness, rather than a fourth copy of the same twenty lines:
 // this card is a settings card, and `render` there already provides the two
@@ -16,7 +17,8 @@ import { ExtensionIngestHealthCard } from "./extingesthealth";
 
 // One composed unit with a title and its copy, so the lookup runs as composed.
 // A refused unit outside the registry keeps its key alone.
-vi.mock("@composition/extensions", () => ({
+vi.mock("@composition/extensions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@composition/extensions")>()),
   extensions: [
     {
       name: "openchannel",
@@ -139,6 +141,7 @@ it("says nothing was refused rather than showing an empty card", async () => {
   expect(
     await screen.findByText(/No records refused in the last 7 days/),
   ).toBeInTheDocument();
+  expect(screen.queryByText(englishCopy["extIngest.noDetail"])).toBeNull();
 });
 
 it("reports a malformed payload rather than drawing it as a clean installation", async () => {

@@ -98,7 +98,8 @@ var ceilings = map[string]int{
 	//
 	// +3 for the paid-lane rule. Without it an agent stops to ask before a
 	// paid run. An agent in a loop then waits for an answer that never comes.
-	"AGENTS.md": 378,
+	// +3 so an issue decision is checked against current code and every affected reader and writer.
+	"AGENTS.md": 381,
 	// Raised from 160 for the AI-hue rule: indigo marks agent-authored content,
 	// and a reader who does not know that paints the meaning onto a decoration.
 	// The reasoning lives in the design-system README; what is here is the twelve
@@ -110,7 +111,10 @@ var ceilings = map[string]int{
 	//
 	// +7 for the copy-style pointer: the gate holds only mechanics, and an author
 	// who never opens the style page writes the tone and vocabulary it cannot see.
-	"frontend/AGENTS.md": 193,
+	//
+	// +27 for where a frontend test goes: each layer and the play tag are rules
+	// an author obeys. The census that fails a play names its tags only here.
+	"frontend/AGENTS.md": 220,
 }
 
 func TestNoRulebookGrowsPastItsCeiling(t *testing.T) {

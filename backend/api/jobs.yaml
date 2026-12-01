@@ -245,7 +245,6 @@ kinds:
     opts_owner: caller
     registration: {when: [AccountScanBrain], absent: registers_anyway}
     args:
-      Workspace: id
       CompanyID: id
       ScanID: id
       ViewerID: id
@@ -341,8 +340,6 @@ kinds:
     queue: accounting_read
     timeout: 5m
     opts_owner: caller
-    args:
-      Workspace: id
     reason: >-
       One workspace's pass, queued when an administrator connects a source or
       presses Sync now, so the customer directory arrives without waiting for
@@ -397,7 +394,6 @@ kinds:
         is the commonest fault. A River retry would re-page a run the engine
         already ended.
     args:
-      Workspace: id
       BackfillID: id
       ExecutionGeneration: {scalar: true, reason: "A monotonic execution number fences replaced paging jobs and carries no mail content."}
     reason: >-
@@ -405,6 +401,20 @@ kinds:
       network, then a snooze. Without the headroom the job context dies mid-page
       and both the fetch and the failure-recording write fail as a spurious
       "unreachable".
+
+  capture_history_narrowing:
+    role: worker
+    fleet: true
+    go_type: CaptureHistoryNarrowingArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    cadence: 10s
+    registration: always
+    reason: >-
+      Narrow one batch of one mailbox's earlier mail per run, after a posture
+      change asked for it. The cadence is the pause between batches, and a
+      database lock keeps one mailbox narrowing at a time across every process.
 
   capture_classify:
     role: worker
@@ -443,10 +453,11 @@ kinds:
     queue: default
     timeout: 20m
     opts_owner: caller
-    cadence: 10m
+    cadence: {setting: installation.capture_counterparty_verdict_interval_seconds}
     reason: >-
-      Every ten minutes, like capture_confidentiality_verdict and for the same
-      reason: the ledger's due-index makes an empty pass one cheap probe, so the
+      Every ten minutes by default, an installation setting, like
+      capture_confidentiality_verdict and for the same reason: the ledger's
+      due-index makes an empty pass one cheap probe, so the
       cadence is paid for by the mail that arrives rather than by the tick. An
       hour was the wrong price on the other side — a sender who writes just
       after a tick waited most of an hour to become a record, and the contact
@@ -463,9 +474,10 @@ kinds:
     queue: default
     timeout: 20m
     opts_owner: caller
-    cadence: 10m
+    cadence: {setting: installation.capture_confidentiality_verdict_interval_seconds}
     reason: >-
-      Ten minutes, faster than the sender verdict's hour, because this decides
+      Ten minutes by default, an installation setting, faster than the sender
+      verdict's hour, because this decides
       whether mail a colleague is waiting on is readable at all. Under the
       classified posture every captured message is born held, so the interval
       is how long an ordinary thread stays invisible to the team; an hour of
@@ -488,6 +500,22 @@ kinds:
       retention this feature promises. An empty pass is one indexed probe.
 
 
+  chat_clarification_sweep:
+    role: worker
+    fleet: true
+    go_type: ChatClarificationSweepArgs
+    queue: default
+    timeout: 5m
+    opts_owner: caller
+    cadence: 1m
+    reason: >-
+      Every minute, so a colleague who forwarded messages to a company chat
+      account is asked who wrote them soon after the forwards stop, which is
+      two minutes after the last one. Each pass forms the batches that settled
+      and sends the questions owed. An empty pass is one indexed probe. A send is
+      claimed before the provider is called and a refused one is paced by its own
+      attempt count, so a pass never repeats a question.
+
   captured_deal_refile:
     role: worker
     go_type: CapturedDealRefileArgs
@@ -496,7 +524,6 @@ kinds:
     max_attempts: 3
     opts_owner: fan_out
     args:
-      Workspace: id
       Event: id
       Correlation: id
       Ceiling: id
@@ -519,7 +546,7 @@ kinds:
     opts_owner: caller
     cadence: 1h
     fans_out_to: captured_deal_refile
-    fan_out_unit: workspace
+    fan_out_unit: installation
     reason: >-
       Recover missed or interrupted attribution without replaying old triggers.
       The child carries a durable River cursor across attempts, so the scheduler only
@@ -587,7 +614,6 @@ kinds:
         next scan — the job row's success means 'this attempt is
         concluded', not 'the sync succeeded'.
     args:
-      Workspace: id
       ConnectionID: id
       Provider:
         scalar: true
@@ -631,7 +657,6 @@ kinds:
     timeout: 5m
     opts_owner: caller
     args:
-      Workspace: id
       RequestedBy: id
     reason: >-
       The same pass assurance_sweep runs, on one workspace, because a human
@@ -648,7 +673,6 @@ kinds:
     timeout: 2m
     opts_owner: caller
     args:
-      Workspace: id
       Deal: id
     reason: >-
       The input check over one deal, queued when a change marked that deal's
@@ -675,7 +699,6 @@ kinds:
     opts_owner: caller
     registration: {when: [SendRegistry], absent: registers_nothing}
     args:
-      Workspace: id
       DeliveryID: id
     reason: >-
       One attempt unseals a credential from the vault, refreshes an OAuth token,
@@ -782,7 +805,6 @@ kinds:
     opts_owner: caller
     registration: {when: [SendRegistry, SendDelivery], absent: registers_nothing}
     args:
-      Workspace: id
       ScheduledSendID: id
       DueAt: {scalar: true, reason: "The moment the alarm was set for. It keys the job's uniqueness and the worker never reads it."}
     reason: >-
@@ -844,7 +866,6 @@ kinds:
     opts_owner: caller
     cadence: on_demand
     args:
-      Workspace: id
       DocumentID: id
 
   vcard_ingest:
@@ -862,7 +883,6 @@ kinds:
     opts_owner: caller
     cadence: on_demand
     args:
-      Workspace: id
       Activity: id
 
   embed_reindex:
@@ -1032,7 +1052,6 @@ kinds:
     timeout: 10m
     opts_owner: caller
     args:
-      Workspace: id
       RequestedBy: id
     reason: >-
       One page fetch and ONE reasoning-ladder model call, then a staged proposal
@@ -1074,7 +1093,6 @@ kinds:
     opts_owner: fan_out
     registration: {when: [GmailRegistry, GmailWatch.Topic], absent: registers_nothing}
     args:
-      Workspace: id
       ConnectionID: id
     reason: >-
       One users.watch call against Gmail for one connection, and the write that
@@ -1106,7 +1124,6 @@ kinds:
     opts_owner: fan_out
     registration: {when: [GmailRegistry.OffersGraph, GraphWatch.NotificationURL], absent: registers_nothing}
     args:
-      Workspace: id
       ConnectionID: id
     reason: >-
       One subscription create-or-renew against Microsoft Graph for one
@@ -1136,7 +1153,6 @@ kinds:
     timeout: 1m
     opts_owner: args
     args:
-      Workspace: id
       ApprovalID: id
       DeciderID: id
     reason: >-
@@ -1288,7 +1304,6 @@ kinds:
         the job so job health counts it as dead. SMTP returns no receipt, so a
         message the relay may have taken is never sent again.
     args:
-      Workspace: id
       NoticeID: id
     reason: >-
       One SMTP exchange for one colleague, bounded at forty-five seconds by the
@@ -1634,7 +1649,6 @@ kinds:
     opts_owner: args
     registration: {when: [ProviderRuns.Registry, ProviderRuns.Vault], absent: registers_nothing}
     args:
-      Workspace: id
       RunID: id
     reason: >-
       One submission is one bounded HTTP call to the provider plus three short
@@ -1662,7 +1676,6 @@ kinds:
         quiet exit; a River retry would test again a run whose state already
         says what happened.
     args:
-      Workspace: id
       RunID: id
       Attempt:
         scalar: true
@@ -1688,7 +1701,6 @@ kinds:
         quiet exit; a River retry would rerun a slice whose run already says
         what happened.
     args:
-      Workspace: id
       RunID: id
       Attempt:
         scalar: true
@@ -1714,7 +1726,6 @@ kinds:
         attempt's quiet exit; a River retry would rerun a slice whose run
         already says what happened.
     args:
-      Workspace: id
       RunID: id
       Attempt:
         scalar: true
@@ -1893,7 +1904,6 @@ kinds:
     opts_owner: caller
     registration: {when: [DeepReadBrain], absent: registers_anyway}
     args:
-      Workspace: id
       CompanyID: id
       SiteReadID: id
       RequestedBy: id
@@ -1918,7 +1928,6 @@ kinds:
     opts_owner: caller
     registration: {when: [VatChecker], absent: registers_anyway}
     args:
-      Workspace: id
       CompanyID: id
       Requested:
         scalar: true
@@ -1943,7 +1952,6 @@ kinds:
     opts_owner: caller
     registration: {when: [Geocoder], absent: registers_anyway}
     args:
-      Workspace: id
       CompanyID: id
     reason: >-
       One address, one lookup, plus the write — but the ceiling is set by what
@@ -1970,12 +1978,8 @@ kinds:
   # geocode_company, which re-asks AddressForGeocode, so the retry ledger
   # and the settled-address rules stay in exactly one place.
   #
-  # NO WORKSPACE ARG, like webhook_retry and for the same reason: a periodic
-  # insert has no tenant to name, and a WorkspaceScoped kind whose args carry
-  # none fails every tick with "declares WorkspaceScoped but carries no
-  # workspace". The pass reads the installation's own companies and stamps the
-  # workspace onto each per-company job it queues, which is where the tenant
-  # actually belongs — that job is the one that reads and writes a row.
+  # It carries no arguments, like every job: a periodic insert names nothing.
+  # The per-company job it queues is the one that reads and writes a row.
   geocode_backfill:
     role: worker
     go_type: GeocodeBackfillArgs
@@ -2021,7 +2025,6 @@ kinds:
     opts_owner: caller
     registration: {when: [TechnicalEnricher], absent: registers_anyway}
     args:
-      Workspace: id
       CompanyID: id
     reason: >-
       Three lanes for one company, and the ceiling is set by what the job can
@@ -2072,7 +2075,6 @@ kinds:
     opts_owner: caller
     registration: {when: [TranscriptProposeBrain], absent: registers_anyway}
     args:
-      Workspace: id
       ActivityID: id
       TranscriptReadID: id
       RequestedBy: id
@@ -2087,6 +2089,22 @@ kinds:
       forever; registered it fails with a message that says the installation has
       no model configured.
 
+  standing_line_check:
+    role: worker
+    go_type: StandingLineCheckArgs
+    queue: ai_capture
+    timeout: 4m
+    opts_owner: caller
+    registration: {when: [StandingLineBrain], absent: registers_nothing}
+    args:
+      ActivityID: id
+    reason: >-
+      One model call per record the activity is filed on, at most three, each
+      with the structured lane's retry headroom. Skipped without a model lane:
+      an activity landing queues it and nobody waits on the row, so How it
+      stands keeps the reading the page derives. Unique on the activity while
+      one waits or runs, so a redelivered event is one check.
+
   stage_evidence_read:
     role: worker
     go_type: StageEvidenceReadArgs
@@ -2095,7 +2113,6 @@ kinds:
     opts_owner: caller
     registration: {when: [StageEvidenceBrain], absent: registers_nothing}
     args:
-      Workspace: id
       DealID: id
       ActivityID: id
       RereadFor: id
@@ -2118,7 +2135,6 @@ kinds:
     opts_owner: caller
     registration: {when: [StageEvidenceBrain], absent: registers_anyway}
     args:
-      Workspace: id
       Domain: {scalar: true, reason: "The removed own domain is an installation setting the admin list already showed; it names no contact and carries no mail content."}
       Removal: id
       After: id
@@ -2141,7 +2157,6 @@ kinds:
     opts_owner: caller
     registration: {when: [DocumentExtractBrain], absent: registers_anyway}
     args:
-      Workspace: id
       AttachmentID: id
       ExtractionReadID: id
       RequestedBy: id
@@ -2172,7 +2187,6 @@ kinds:
     opts_owner: caller
     registration: {when: [ChannelVault], absent: registers_nothing}
     args:
-      Workspace: id
       LinkID: id
     reason: >-
       One linked channel's pending events become one post, and its card is kept
@@ -2188,7 +2202,6 @@ kinds:
     opts_owner: args
     registration: {when: [ChannelVault], absent: registers_nothing}
     args:
-      Workspace: id
       ConnectionID: id
     reason: >-
       One bot's linked channels each read at most five history pages, and each
@@ -2220,7 +2233,6 @@ kinds:
     timeout: 2m
     opts_owner: caller
     args:
-      Workspace: id
       ConnectionID: id
       BotID: id
       RawCaptureID: id
@@ -2228,6 +2240,51 @@ kinds:
     reason: >-
       One raw payload read back, normalized, and put through the capture sink —
       database-only, one update at a time, with no provider call in it at all.
+
+  zalo_oa_ingest:
+    role: worker
+    go_type: ZaloOAIngestArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    args:
+      ConnectionID: id
+      RawCaptureID: id
+    reason: >-
+      One webhook message the Zalo edge stored, read back and filed through the
+      shared chat entry — database-only, one message at a time, with no Zalo
+      call in it.
+
+  zalo_token_renew:
+    role: worker
+    fleet: true
+    go_type: ZaloTokenRenewArgs
+    queue: default
+    timeout: 5m
+    opts_owner: caller
+    cadence: 30m
+    registration: {when: [ChannelVault], absent: registers_nothing}
+    reason: >-
+      Zalo's access token lives 25 hours and the renewal replaces it once it has
+      under six hours left, so a failed pass has about a dozen half-hour retries
+      before a token dies. The refresh token is single use, so the pass holds
+      each connection's row lock from the Zalo call until the new pair is
+      committed. A pass that fails is retried by River and by the next tick; the
+      row lock keeps the two from spending one refresh token twice.
+
+  whatsapp_ingest:
+    role: worker
+    go_type: WhatsAppIngestArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    args:
+      ConnectionID: id
+      RawCaptureID: id
+    reason: >-
+      One verified webhook item read from retained capture. The worker downloads
+      supported media and files or changes the message through the shared chat
+      path while its account remains live.
 
   telegram_poll:
     role: worker
@@ -2238,7 +2295,6 @@ kinds:
     opts_owner: args
     registration: {when: [ChannelVault], absent: registers_nothing}
     args:
-      Workspace: id
       ConnectionID: id
     reason: >-
       It must EXCEED the 25-second long poll plus the headroom the client adds
@@ -2284,7 +2340,6 @@ kinds:
     opts_owner: caller
     registration: {when: [VoiceBrain], absent: registers_anyway}
     args:
-      Workspace: id
       ProfileID: id
       BuildID: id
       RequestedBy: id

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   formatFixture,
   recentRunsFixture,
@@ -129,7 +130,7 @@ function wizard(
 async function dropZip(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await userEvent.upload(
-    await canvas.findByLabelText("Upload your data"),
+    await canvas.findByLabelText(englishCopy["import.hub.uploadLabel"]),
     new File(["PK"], "pipedrive-export.zip"),
   );
   await canvas.findByRole("combobox", {
@@ -140,7 +141,7 @@ async function dropZip(canvasElement: HTMLElement) {
 async function dropCsv(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await userEvent.upload(
-    await canvas.findByLabelText("Upload your data"),
+    await canvas.findByLabelText(englishCopy["import.hub.uploadLabel"]),
     new File(["email\n"], "export.csv"),
   );
   await canvas.findByLabelText("Source name");
@@ -170,19 +171,26 @@ export const Upload: Story = { render: () => wizard() };
 /** Each file with its detected type, the file left out, and the source name. */
 export const CheckingFiles: Story = {
   render: () => wizard(),
-  play: ({ canvasElement }) => dropZip(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the checked files arrive only after a file is dropped, so no arg reaches them
+    await dropZip(canvasElement);
+  },
 };
 
 export const CheckingFilesDark: Story = {
   globals: { theme: "dark" },
   render: () => wizard(),
-  play: ({ canvasElement }) => dropZip(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the checked files arrive only after a file is dropped, so no arg reaches them
+    await dropZip(canvasElement);
+  },
 };
 
 /** One tab per file in import order; a chosen field shows its marks. */
 export const MappingColumns: Story = {
   render: () => wizard(),
   play: async ({ canvasElement }) => {
+    // state: the second file's map opens only on its tab, so no arg reaches it
     await dropZip(canvasElement);
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /Next: map 2 files/ }),
@@ -190,6 +198,9 @@ export const MappingColumns: Story = {
     await userEvent.click(
       within(canvasElement).getByRole("button", { name: /Contacts/ }),
     );
+    await within(canvasElement).findByRole("combobox", {
+      name: "Field for company_ref",
+    });
   },
 };
 
@@ -214,29 +225,40 @@ export const MappingTable: Story = {
 export const TypeFromColumns: Story = {
   render: () =>
     wizard([csvProfile(["email", "company_ref"], "contact", "columns")]),
-  play: ({ canvasElement }) => dropCsv(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the detected type arrives only after a file is dropped, so no arg reaches it
+    await dropCsv(canvasElement);
+  },
 };
 
 /** A CSV whose name and header name no type: none is chosen, Next waits. */
 export const NoTypeFound: Story = {
   render: () => wizard([csvProfile(["Notes", "email"], "lead", "none")]),
-  play: ({ canvasElement }) => dropCsv(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the detected type arrives only after a file is dropped, so no arg reaches it
+    await dropCsv(canvasElement);
+  },
 };
 
 export const NoTypeFoundDark: Story = {
   globals: { theme: "dark" },
   render: () => wizard([csvProfile(["Notes", "email"], "lead", "none")]),
-  play: ({ canvasElement }) => dropCsv(canvasElement),
+  play: async ({ canvasElement }) => {
+    // state: the detected type arrives only after a file is dropped, so no arg reaches it
+    await dropCsv(canvasElement);
+  },
 };
 
 /** A source name with characters the server refuses, and Next held back. */
 export const SourceNameRefused: Story = {
   render: () => wizard(),
   play: async ({ canvasElement }) => {
+    // state: the refusal marks only a typed name, so no arg reaches it
     await dropZip(canvasElement);
     const field = within(canvasElement).getByLabelText("Source name");
     await userEvent.clear(field);
     await userEvent.type(field, "wiz ünïcödé!");
+    await waitFor(() => expect(field).toHaveAttribute("aria-invalid", "true"));
   },
 };
 
@@ -252,6 +274,7 @@ export const RetypedCancelRefused: Story = {
       true,
     ),
   play: async ({ canvasElement }) => {
+    // state: the refusal answers only a retyped file, so no arg reaches it
     await dropCsv(canvasElement);
     const canvas = within(canvasElement);
     await userEvent.click(
@@ -261,6 +284,6 @@ export const RetypedCancelRefused: Story = {
     await userEvent.click(
       await within(document.body).findByRole("option", { name: "Contacts" }),
     );
-    await canvas.findByText("The earlier draft of this file was not canceled");
+    await canvas.findByText(englishCopy["import.files.retireFailed"]);
   },
 };

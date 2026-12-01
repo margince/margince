@@ -22,7 +22,6 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/capturetimeline"
 	"github.com/margince/margince/backend/internal/compose/integration"
@@ -44,32 +43,42 @@ var captureSeatID = ids.NewV7()
 // captureSeat answers the seat captureWorkspace granted the mailbox as.
 func captureSeat(context.Context) ids.UUID { return captureSeatID }
 
-// captureWorkspace seeds a workspace and returns a context bound to it under
-// the per-user mail connector principal the sync loop mints.
+// captureWorkspace returns a context bound to the installation integration.Setup
+// seeds, under the per-user mail connector principal the sync loop mints.
+//
+// Setup's reset clears the settings an earlier test in this package wrote, such
+// as an installation country.
 func captureWorkspace(t *testing.T) (context.Context, *database.DB, string) {
 	t.Helper()
+	ws := integration.Setup(t).WS
 	pool := integration.SchemaPool(t)
-	ws := ids.NewV7()
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO workspace (id) VALUES ($1)`, ws); err != nil {
-		t.Fatalf("seed workspace: %v", err)
-	}
 	// The seat the mailbox is granted as. It has to be a real app_user: the
 	// audit trail carries on_behalf_of as a foreign key, so a principal naming
 	// a seat that does not exist fails the write rather than the read.
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO app_user (id, email, display_name)
-		VALUES ($1, $2, 'Capture Seat')
-		ON CONFLICT (id) DO NOTHING`,
+		VALUES ($1, $2, 'Capture Seat')`,
 		captureSeatID, "capture-seat-"+captureSeatID.String()+"@fixture.example"); err != nil {
 		t.Fatalf("seed the capturing seat: %v", err)
 	}
-	ctx = asConnectorFor(principal.WithWorkspaceID(ctx, ws), "connector:imap", captureSeatID)
-	// The tag makes every source id unique to this run. The test database is
-	// shared and long-lived, so a fixed id would meet rows an earlier run of
-	// this same suite left behind and count them as this run's.
+	ctx = asConnectorFor(ctx, "connector:imap", captureSeatID)
 	return principal.WithCorrelationID(ctx, ids.NewV7()), database.BindTo(pool, ids.From[ids.WorkspaceKind](ws)), ws.String()
+}
+
+// The offer drafter's fixture sets a country no pack in this binary answers,
+// and the personal-thread stripper fails on that country.
+func TestACaptureWorkspaceInheritsNoSettingAnEarlierTestWrote(t *testing.T) {
+	seedStandardTaxRate(t, integration.Setup(t), "19", "2020-01-01")
+	ctx, _, _ := captureWorkspace(t)
+	var countries int
+	if err := integration.SchemaPool(t).QueryRow(ctx,
+		`SELECT count(*) FROM setting WHERE key = 'installation.country'`).Scan(&countries); err != nil {
+		t.Fatalf("reading the installation country: %v", err)
+	}
+	if countries != 0 {
+		t.Fatalf("the capture workspace holds %d installation country rows, want none: an earlier test's setting reached it", countries)
+	}
 }
 
 // asConnector binds the capture principal one adapter's sync loop mints.
@@ -206,7 +215,7 @@ func filesFrom(ctx context.Context, t *testing.T, db *database.DB, system, sourc
 func TestACapturedMessagesFileBecomesAnAttachment(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 
 	rec := withFiles(mailRecord("msg-with-file-"+tag), onePDF())
 	if _, err := sink.Upsert(ctx, rec); err != nil {
@@ -251,7 +260,7 @@ func TestACapturedMessagesFileBecomesAnAttachment(t *testing.T) {
 // DOC-AC-8: the same provider message pulled twice produces one row per part.
 func TestTheSameMessagePulledTwiceStoresItsFileOnce(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 
 	rec := withFiles(mailRecord("msg-pulled-twice-"+tag), onePDF())
 	for pull := 1; pull <= 2; pull++ {
@@ -275,7 +284,7 @@ func TestTheSameMessagePulledTwiceStoresItsFileOnce(t *testing.T) {
 // reach the insert.
 func TestTheDatabaseRefusesASecondRowForTheSameProviderPart(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 
 	rec := withFiles(mailRecord("msg-racing-pulls-"+tag), onePDF())
 	if _, err := sink.Upsert(ctx, rec); err != nil {
@@ -330,7 +339,7 @@ func TestWithNoObjectStoreTheMessageLandsAndItsFilesDoNot(t *testing.T) {
 // were dropped is not silently identical to one that carried none.
 func TestARefusedFileLeavesAnObservableReason(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 
 	rec := mailRecord("msg-dropped-file-" + tag)
 	rec.PartDrops = []connector.PartDrop{{Reason: "part_too_large", Count: 3}}
@@ -359,8 +368,8 @@ func TestARefusedFileLeavesAnObservableReason(t *testing.T) {
 // copy of it. Copying it was the whole defect: every case below passed while
 // the real wiring was free to rot, because nothing under test was the thing
 // that ships.
-func fileKeeper(pool *pgxpool.Pool, blob blobstore.Store) capture.FileKeeper {
-	return capturetimeline.FileKeeper{Store: activities.NewStore(InstallationDB(pool)).WithBlobstore(blob)}
+func fileKeeper(db *database.DB, blob blobstore.Store) capture.FileKeeper {
+	return capturetimeline.FileKeeper{Store: activities.NewStore(db).WithBlobstore(blob)}
 }
 
 // activityOf reads the activity a captured file hangs off, so a duplicate can
@@ -423,7 +432,7 @@ func onePhoto() connector.Part {
 func TestACapturedFilesCategoryNamesTheTransportThatCarriedIt(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 
 	channelID, mailID := "chan-with-file-"+tag, "mail-with-file-"+tag
 	if _, err := sink.Upsert(asConnector(ctx, "connector:telegram"),
@@ -459,7 +468,7 @@ func TestACapturedFilesCategoryNamesTheTransportThatCarriedIt(t *testing.T) {
 // is the thing a reader consults when the row is already gone.
 func TestTheAuditImageOfACapturedFileNamesTheCategoryTheRowHolds(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 
 	sourceID := "chan-audited-" + tag
 	if _, err := sink.Upsert(asConnector(ctx, "connector:telegram"),
@@ -496,7 +505,7 @@ func TestTheAuditImageOfACapturedFileNamesTheCategoryTheRowHolds(t *testing.T) {
 func TestAPrivateThreadsFilesAreNeverStored(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 
 	threadKey := "private-thread-" + tag
 	markThreadPrivate(ctx, t, db, threadKey)
@@ -520,7 +529,7 @@ func TestAPrivateThreadsFilesAreNeverStored(t *testing.T) {
 func TestAThreadWithNoVerdictStillStoresItsFiles(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 
 	rec := withFiles(mailRecord("msg-unjudged-"+tag), onePDF())
 	rec.ThreadKey = "unjudged-thread-" + tag
@@ -564,7 +573,7 @@ func activityExists(ctx context.Context, t *testing.T, db *database.DB, sourceID
 func TestAThreadHeldByItsOwnerWithholdsItsFilesToo(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
 	blob := blobstore.NewMemory()
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blob))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blob))
 
 	threadKey := "owner-held-thread-" + tag
 	markThreadHeldByOwner(ctx, t, db, threadKey)
@@ -614,7 +623,7 @@ func withheldVerdict(ctx context.Context, t *testing.T, db *database.DB, sourceI
 // once. The test runs the real sink and the real keeper.
 func TestACapturedMailsDocumentLinkBecomesALinkRow(t *testing.T) {
 	ctx, db, tag := captureWorkspace(t)
-	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db.Pool(), blobstore.NewMemory()))
+	sink := capture.NewSink(db).WithFileKeeper(fileKeeper(db, blobstore.NewMemory()))
 	rec := mailRecord("msg-with-link-" + tag)
 	fields, ok := rec.Fields.(capture.ActivityFields)
 	if !ok {

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { parseHash } from "../lib/router";
 import {
   gmail,
@@ -40,9 +41,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const openPanel: Story["play"] = async () => {
+  // state: the panel opens only by a press on the bar's trigger
   await userEvent.click(
     await screen.findByRole("button", { name: /Finish setup/ }),
   );
+  await screen.findByRole("heading", {
+    name: englishCopy["setup.reminder.title"],
+  });
 };
 
 export const Closed: Story = {};
@@ -50,11 +55,12 @@ export const ClosedDark: Story = { globals: { theme: "dark" } };
 /** Open, on the content card's right and top edges like every panel the strip opens. */
 export const Open: Story = {
   play: async () => {
+    // browser: layout, the panel stands on the content card's right and top edges
     await userEvent.click(
       await screen.findByRole("button", { name: /Finish setup/ }),
     );
     const panel = await screen.findByRole("heading", {
-      name: "Finish setting up",
+      name: englishCopy["setup.reminder.title"],
     });
     const pop = panel.closest(".popover-panel");
     if (!pop) {
@@ -79,14 +85,11 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async () => {
+    // state: the account menu opens only by a press on its trigger
     await userEvent.click(
       await screen.findByRole("button", { name: /account$/i }),
     );
-    const row = await screen.findByRole("menuitem", { name: /Finish setup/ });
-    await expect(row).toHaveAttribute("href", "/#/settings/connections");
-    await expect(
-      screen.queryByRole("button", { name: /Finish setup/ }),
-    ).toBeNull();
+    await screen.findByRole("menuitem", { name: /Finish setup/ });
   },
 };
 

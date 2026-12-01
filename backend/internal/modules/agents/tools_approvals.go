@@ -98,6 +98,9 @@ type StagedApproval struct {
 	// sentence for one that is not ready, such as who must decide it instead.
 	PreviewState string `json:"preview_state,omitempty"`
 	PreviewNote  string `json:"preview_note,omitempty"`
+	// MergeCandidate is what read_approval turns into merge_alternative. It
+	// stays off the wire here so the other approval results do not carry it.
+	MergeCandidate *MergeAlternative `json:"-"`
 	// Preview is the card's preview as the engine answered it, which
 	// read_approval puts in words.
 	Preview *crmcontracts.ApprovalPreview `json:"-"`
@@ -202,8 +205,8 @@ func (t listApprovalsTool) Spec() mcp.ToolSpec {
 		OpenAPIOp: "listApprovals",
 		InputSchema: schema(`{"type":"object","properties":{
 			"include_muted":{"type":"boolean","description":"Include your muted proposals for explicit review; visibility rules still apply."},
-			"status":{"type":"string","enum":["pending","approved","rejected"],"description":"Defaults to pending — what is still waiting."},
-			"kind":{"type":"string","description":"One staged action's kind, e.g. advance_deal."},
+			"status":{"type":"string","enum":["pending","approved","rejected"],"description":"Defaults to pending: what is still waiting."},
+			"kind":{"type":"string","description":"One staged action's kind, for example advance_deal."},
 			"target_entity_type":{"type":"string","description":"With target_entity_id, the approvals staged against one record."},
 			"target_entity_id":{"type":"string","format":"uuid"},
 			"targets":{"type":"array","maxItems":25,"description":"The approvals staged against any of these records.",
@@ -269,7 +272,7 @@ func checkTargets(args listApprovalsArgs) error {
 	for i, target := range args.Targets {
 		if target.Type == "" || target.ID.IsZero() {
 			return &BadArgsError{Field: fmt.Sprintf("targets[%d]", i), Cause: errors.New(
-				"each target needs both type and id, e.g. {\"type\":\"contact\",\"id\":\"<uuid>\"}")}
+				"each target needs both type and id, for example {\"type\":\"contact\",\"id\":\"<uuid>\"}")}
 		}
 	}
 	return nil
@@ -297,7 +300,7 @@ func (t readApprovalTool) Spec() mcp.ToolSpec {
 		InputSchema: schema(`{"type":"object","required":["staged_action_id"],"properties":{
 			"staged_action_id":{"type":"string","format":"uuid","description":"From list_approvals."}},
 			"additionalProperties":false}`),
-		OutputSchema: schemaFor[StagedApproval](),
+		OutputSchema: schemaFor[readApprovalResult](),
 		// The card is the second renderer of a queue answer the text already
 		// gives; model-only, because the tools it acts through are named in
 		// apps/actions.json and reading the queue is not one of them.
@@ -321,7 +324,7 @@ func (t readApprovalTool) Handle(ctx context.Context, in json.RawMessage) (json.
 	if staged.OnBehalfOf != nil {
 		staged.OnBehalfOf = t.nameSeat(ctx, staged.OnBehalfOf.ID)
 	}
-	return json.Marshal(staged)
+	return json.Marshal(withMergeAlternative(staged))
 }
 
 // nameSeat names the seat an approval was proposed for. A failed lookup
@@ -459,7 +462,7 @@ func knownStatus(status string) error {
 	default:
 		return &BadArgsError{Cause: fmt.Errorf(
 			"`status` is %q; it is pending, approved or rejected. A proposal that lapsed reads as "+
-				"expired among the pending ones — it is not a filter of its own", status)}
+				"expired among the pending ones; it is not a filter of its own", status)}
 	}
 }
 

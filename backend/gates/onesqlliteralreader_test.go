@@ -56,6 +56,7 @@ const sqlLiteralReaderFloor = 20
 // rawReaderWaivers ratifies the files where the SOURCE text is what is meant.
 // Each is checked, and AssertAllMatched reports one that has gone stale.
 var rawReaderWaivers = gatekit.Waive(map[string]string{
+	"gates/ratelimitreference_test.go:value.Value":   "passes Go constants to constant.MakeFromLiteral, which decodes quoted escapes; it reads no SQL",
 	"gates/elapsedonespelling_test.go:literal.Value": "Reads only INT or FLOAT literals to recognize a numeric day divisor; it refuses string literals and never reads SQL.",
 	"gates/fixedfuturedates_test.go:literal.Value":   "reads an integer literal for a year, month or day, which has no escapes to decode",
 	"gates/inboundsigningrecipe_test.go:lit.Value":   "compares a Go format against one read out of .tsx TEXT, where the separator really is a backslash and an n — decoded, this side would be a newline and the two would read as disagreeing",
@@ -126,7 +127,8 @@ func TestEveryCensusOfSQLReadsItAsPostgresReceivesIt(t *testing.T) {
 // Shared by the censuses that judge the CENSUSES: their subjects are _test.go
 // files, which gatekit.Scope deliberately does not sweep — a gate's own source
 // is not the tree it is about. Two walks would be the very drift these two
-// gates exist to stop.
+// gates exist to stop. Unlike handWrittenGoSources it keeps generated files: a
+// generated `func string` misleads gatekit.StringExpr as much as a written one.
 func eachGoFileInTheModule(t *testing.T, visit func(path string, file *ast.File)) {
 	t.Helper()
 	eachGoFileUnder(t, []string{"."}, visit)

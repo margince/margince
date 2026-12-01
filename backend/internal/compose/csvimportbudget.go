@@ -68,13 +68,22 @@ const (
 	importWriteMaxWorkers = 1
 )
 
-// importSliceBudgetOn is a slice's budget, timed on clock.
-func importSliceBudgetOn(clock func() time.Time) migration.Budget {
-	return migration.Budget{
+// importSliceBudgetOn is a slice's budget, timed on clock. A rows or flushRows
+// above zero replaces importSliceRows or importFlushRows, so a test crosses
+// them cheaply.
+func importSliceBudgetOn(clock func() time.Time, rows, flushRows int) migration.Budget {
+	budget := migration.Budget{
 		Rows:       importSliceRows,
 		Time:       importSliceBudget,
 		FlushRows:  importFlushRows,
 		FlushEvery: importFlushEvery,
 		Clock:      clock,
 	}
+	if rows > 0 {
+		budget.Rows = rows
+	}
+	if flushRows > 0 {
+		budget.FlushRows = flushRows
+	}
+	return budget
 }

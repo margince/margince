@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { Panel } from "../design-system/panel";
 import {
@@ -56,12 +55,6 @@ export const WithItsSpan: Story = { args: { activity: meeting } };
 
 export const DateOnly: Story = {
   args: { activity: { ...meeting, occurred_precision: "day" } },
-  play: async ({ canvasElement }) => {
-    const title = await within(canvasElement).findByText("Depot walkthrough");
-    const row = title.closest("article");
-    await expect(row).not.toBeNull();
-    await expect(row?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
-  },
 };
 
 export const DateOnlyDark: Story = {

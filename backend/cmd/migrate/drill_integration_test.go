@@ -22,7 +22,7 @@ var startedDrillID = regexp.MustCompile(`^drill ([0-9a-f-]{36}) started`)
 func drillInstallation(t *testing.T, suffix string) string {
 	t.Helper()
 	dsn := migratedDatabase(t, suffix)
-	stamp(t, dsn, `INSERT INTO workspace DEFAULT VALUES`)
+	stamp(t, dsn, `INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', uuidv7()))`)
 	return dsn
 }
 

@@ -73,7 +73,7 @@ func startImportReconnectingMidPage(t *testing.T, e *integration.SearchEnv, acco
 			t.Errorf("mid-page reconnect as %s: %v", reconnectAs, err)
 		}
 	}
-	if _, _, _, err := registry.RunBackfillStep(principal.WithWorkspaceID(context.Background(), e.WS), run.ID); err != nil {
+	if _, _, _, err := registry.RunBackfillStep(context.Background(), run.ID); err != nil {
 		t.Fatalf("RunBackfillStep across a reconnect: %v, want a clean return", err)
 	}
 	status, scanned, _, cursor = readBackfillRow(t, e, run.ID)
@@ -99,7 +99,7 @@ func TestAReauthOfTheSameAccountLetsAnInFlightPageCommit(t *testing.T) {
 // it is up to.
 func readConnectionAccount(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (label *string, cursor []byte) {
 	t.Helper()
-	err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
 			SELECT account_label, sync_cursor FROM capture_connection WHERE id = $1`, connID).
 			Scan(&label, &cursor)
@@ -119,7 +119,7 @@ func connectAndSync(t *testing.T, registry *capturemod.Registry, e *integration.
 	if err != nil {
 		t.Fatalf("connecting %s: %v", account, err)
 	}
-	if err := registry.SyncOnce(principal.WithWorkspaceID(context.Background(), e.WS), connID); err != nil {
+	if err := registry.SyncOnce(context.Background(), connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}
 	if _, cursor := readConnectionAccount(t, e, connID); len(cursor) == 0 {
@@ -175,7 +175,7 @@ func TestReconnectingTheSameAccountKeepsItsSignatureAnswer(t *testing.T) {
 func readSignatureAnswer(t *testing.T, e *integration.SearchEnv, connID ids.UUID) *bool {
 	t.Helper()
 	var answer *bool
-	if err := database.WithWorkspaceTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
 			`SELECT signature_enrich_enabled FROM capture_connection WHERE id = $1`, connID).Scan(&answer)
 	}); err != nil {

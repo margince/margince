@@ -42,9 +42,16 @@ type gatedEmbedder struct {
 	inputs  atomic.Int64
 	entered chan struct{}
 	release chan struct{}
+	// identity is the binding it answers under, fake/embed@8 when empty.
+	identity string
 }
 
-func (*gatedEmbedder) EmbedIdentity() (string, int) { return "fake/embed@8", 8 }
+func (e *gatedEmbedder) EmbedIdentity() (string, int) {
+	if e.identity == "" {
+		return "fake/embed@8", 8
+	}
+	return e.identity, 8
+}
 
 func (e *gatedEmbedder) Embed(_ context.Context, req model.EmbedRequest) (model.Embeddings, error) {
 	if e.inputs.Add(int64(len(req.Inputs))) == int64(len(req.Inputs)) && e.entered != nil {
@@ -75,9 +82,7 @@ type orphanIngest struct {
 func newOrphanIngest(t *testing.T, embedder *gatedEmbedder) *orphanIngest {
 	t.Helper()
 	e := integration.Setup(t)
-	all := principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true}
-	grants := map[string]principal.ObjectGrant{"knowledge_corpus": all, "knowledge_document": all}
-	uploader := e.As(e.Rep1, nil, principal.Permissions{RoleKeys: []string{"admin"}, Objects: grants, RowScope: principal.RowScopeAll})
+	uploader := corpusUploader(e)
 	blob := blobstore.NewMemory()
 	worker := newKnowledgeIngestWorker(e.Pool, blob, embedder, slog.Default())
 	corpus, err := worker.store.CreateCorpus(uploader, knowledge.NewCorpus{Name: "How-to", TopicStatement: "How this product is operated."})
@@ -93,11 +98,18 @@ func newOrphanIngest(t *testing.T, embedder *gatedEmbedder) *orphanIngest {
 	return &orphanIngest{e: e, worker: worker, doc: ids.UUID(doc.Id), passages: len(knowledge.ChunkText(body)), blob: blob}
 }
 
+// corpusUploader is an admin who may file and remove corpus documents.
+func corpusUploader(e *integration.Env) context.Context {
+	all := principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true}
+	grants := map[string]principal.ObjectGrant{"knowledge_corpus": all, "knowledge_document": all}
+	return e.As(e.Rep1, nil, principal.Permissions{RoleKeys: []string{"admin"}, Objects: grants, RowScope: principal.RowScopeAll})
+}
+
 func (o *orphanIngest) work(t *testing.T) error {
 	t.Helper()
-	return o.worker.Work(context.Background(), &river.Job[KnowledgeIngestArgs]{
+	return o.worker.Work(boundBackground(t), &river.Job[KnowledgeIngestArgs]{
 		JobRow: &rivertype.JobRow{CreatedAt: clocktest.Now(t), Attempt: max(o.attempt, 1)},
-		Args:   KnowledgeIngestArgs{Workspace: o.e.WS, DocumentID: o.doc},
+		Args:   KnowledgeIngestArgs{DocumentID: o.doc},
 	})
 }
 
@@ -125,7 +137,7 @@ func (o *orphanIngest) boot(t *testing.T, queue knowledge.QueueIngest) (queued [
 	if queue == nil {
 		queue = func(_ context.Context, _ pgx.Tx, id ids.UUID) error { queued = append(queued, id); return nil }
 	}
-	ctx := principal.SystemActing(principal.WithWorkspaceID(context.Background(), o.e.WS), "system:handbook-corpus")
+	ctx := principal.SystemActing(context.Background(), "system:handbook-corpus")
 	if _, err := o.worker.store.ReconcileHandbook(ctx, func(context.Context, pgx.Tx) error { return nil }, queue); err != nil {
 		t.Fatalf("reconcile the handbook: %v", err)
 	}
@@ -158,7 +170,7 @@ func TestAHandbookPageLeftRunningByAKilledWorkerIsReadAgainAtTheNextBoot(t *test
 	if err != nil {
 		t.Fatalf("NewInserter: %v", err)
 	}
-	args := KnowledgeIngestArgs{Workspace: o.e.WS, DocumentID: o.doc}
+	args := KnowledgeIngestArgs{DocumentID: o.doc}
 	if err := inserter.Enqueue(ctx, args, knowledgeIngestInsertOpts()); err != nil {
 		t.Fatalf("the killed worker's job: %v", err)
 	}
@@ -304,7 +316,7 @@ func TestAnIngestThatCannotTakeItsLockFailsAndLeavesTheDocument(t *testing.T) {
 		t.Fatalf("holdIngest on a cancelled context = held %v, err %v; want a refusal", held, err)
 	}
 	row := &rivertype.JobRow{CreatedAt: clocktest.Now(t), Attempt: 1}
-	job := &river.Job[KnowledgeIngestArgs]{JobRow: row, Args: KnowledgeIngestArgs{Workspace: o.e.WS, DocumentID: o.doc}}
+	job := &river.Job[KnowledgeIngestArgs]{JobRow: row, Args: KnowledgeIngestArgs{DocumentID: o.doc}}
 	if err := o.worker.Work(cancelled, job); err == nil {
 		t.Fatal("a run that could not take its lock reported success")
 	}

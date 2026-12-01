@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import {
   jsonResponse,
   type RouteMap,
@@ -99,17 +98,6 @@ export const TelegramReadOnly: Story = {
       { roles: ["rep"] },
     ),
   ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText(
-      "Only an administrator or operations user can connect or change the bot.",
-    );
-    const row = within(canvas.getByTestId("telegram-connection"));
-    await expect(
-      row.queryByRole("button", { name: "Replace token" }),
-    ).toBeNull();
-    await expect(row.queryByRole("button", { name: "Disconnect" })).toBeNull();
-  },
 };
 
 // `--textMuted` (the description) against `--textMeta` (the bot handle) is

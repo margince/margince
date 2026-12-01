@@ -10,17 +10,21 @@ import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDate } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { labelFor, valueFor } from "../../lib/labelfor";
+import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import {
+  businessAccountProgress,
+  businessAccountState,
+} from "./connectors.businesshealth";
 import { useChannelConnections } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
@@ -35,25 +39,6 @@ import {
 type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
 
 const LIST_KEY = ["telegram-business-connections"] as const;
-
-const STATUS: Readonly<
-  Record<
-    BusinessConnection["status"],
-    { tone: "default" | "success" | "warning"; label: MessageKey }
-  >
-> = {
-  pending_approval: {
-    tone: "warning",
-    label: "connectors.tgbiz.statusPending",
-  },
-  connected: { tone: "success", label: "connectors.tgbiz.statusConnected" },
-  disconnected: { tone: "default", label: "connectors.tgbiz.statusOff" },
-};
-
-const UNKNOWN_STATUS = {
-  tone: "default",
-  label: "connectors.tgbiz.statusOff",
-} as const;
 
 function useBusinessConnections(enabled: boolean) {
   return useQuery({
@@ -97,17 +82,19 @@ function BusinessRow({
   onApprove,
   onVisibility,
   onDisconnect,
+  onRetry,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
   onApprove?: () => void;
   onVisibility?: () => void;
   onDisconnect?: () => void;
+  onRetry?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = valueFor(STATUS, connection.status, UNKNOWN_STATUS);
+  const status = businessAccountState(connection);
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
   const changeReaders =
@@ -133,11 +120,9 @@ function BusinessRow({
             {readBy ? ` · ${readBy}` : null}
           </>
         }
-        reason={
-          connection.status === "disconnected"
-            ? t("connectors.tgbiz.offReason")
-            : undefined
-        }
+        reason={businessAccountProgress(connection, t, (instant) =>
+          formatDateTime(instant, locale, zone),
+        )}
         action={
           approve ? (
             <Button aria-haspopup="dialog" onClick={onApprove}>
@@ -150,13 +135,20 @@ function BusinessRow({
           ) : undefined
         }
         menu={
-          onDisconnect && (
+          (onDisconnect || onRetry) && (
             <OverflowMenu
               label={t("table.rowActions", { name: connection.ownerLabel })}
             >
-              <Button aria-haspopup="dialog" onClick={onDisconnect}>
-                {t("connectors.disconnect")}
-              </Button>
+              {onRetry && (
+                <Button onClick={onRetry}>
+                  {t("connectors.business.retryEvents")}
+                </Button>
+              )}
+              {onDisconnect && (
+                <Button aria-haspopup="dialog" onClick={onDisconnect}>
+                  {t("connectors.disconnect")}
+                </Button>
+              )}
             </OverflowMenu>
           )
         }
@@ -169,13 +161,14 @@ function BusinessRow({
 // holds update: the list answers 403 to anyone without it, delete or not.
 export function TelegramBusinessPanel() {
   const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
   const qc = useQueryClient();
   const canApprove = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const bots = useChannelConnections();
   const bot = bots.data?.data.find(
-    (connection) =>
-      connection.provider === "telegram" && connection.status === "connected",
+    (connection) => connection.provider === "telegram",
   );
   const allowed = canApprove;
   const query = useBusinessConnections(Boolean(bot) && allowed);
@@ -192,6 +185,17 @@ export function TelegramBusinessPanel() {
   );
 
   const refresh = () => qc.invalidateQueries({ queryKey: LIST_KEY });
+  const retry = useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST("/channel-connections/{id}/retry", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: () => {
+      void refresh();
+    },
+  });
   const disconnect = useMutation({
     mutationFn: async (connection: BusinessConnection) => {
       unwrap(
@@ -243,6 +247,13 @@ export function TelegramBusinessPanel() {
                 <BusinessRow
                   key={connection.id}
                   connection={connection}
+                  onRetry={
+                    canApprove &&
+                    connection.status === "connected" &&
+                    !retry.isPending
+                      ? () => retry.mutate(connection.id)
+                      : undefined
+                  }
                   teamName={teamName(connection.readerTeamId)}
                   onApprove={
                     canApprove ? () => setApproving(connection) : undefined
@@ -260,6 +271,14 @@ export function TelegramBusinessPanel() {
             </ProviderList>
           )}
         </QueryStates>
+        {retry.isError && <ErrorLine error={retry.error} />}
+        {retry.data && (
+          <p>
+            {plural("connectors.business.retryResult", retry.data.retried, {
+              count: formatNumber(retry.data.retried, locale),
+            })}
+          </p>
+        )}
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
       {approving && (
@@ -276,7 +295,21 @@ export function TelegramBusinessPanel() {
       )}
       {changing && (
         <BusinessVisibilityDialog
-          connection={changing}
+          teams={teams}
+          readerTeamId={changing.readerTeamId}
+          owner={changing.ownerLabel}
+          mailVisibility={changing.mailVisibility}
+          patch={async (mail_visibility, readerTeamId) =>
+            unwrap(
+              await api.PATCH(
+                "/channel-connections/telegram-business/{id}/visibility",
+                {
+                  params: { path: { id: changing.id } },
+                  body: { mail_visibility, confirm: true, readerTeamId },
+                },
+              ),
+            )
+          }
           onClose={() => setChanging(null)}
           onDone={() => {
             setChanging(null);

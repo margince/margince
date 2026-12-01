@@ -5,8 +5,33 @@ package main
 
 import (
 	"strings"
+	"sync"
 	"testing"
 )
+
+// composedTrees holds composedFiles over the real tree, one per
+// includeDevelopment value: two tests compose both sets, and each composition
+// merges and validates the whole contract.
+var composedTrees = struct {
+	sync.Mutex
+	byDevelopment map[bool]composition
+}{byDevelopment: map[bool]composition{}}
+
+// composedRepo is composedFiles(repoRoot) under the current includeDevelopment.
+func composedRepo(t *testing.T) composition {
+	t.Helper()
+	composedTrees.Lock()
+	defer composedTrees.Unlock()
+	if composed, ok := composedTrees.byDevelopment[*includeDevelopment]; ok {
+		return composed
+	}
+	composed, err := composedFiles(repoRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	composedTrees.byDevelopment[*includeDevelopment] = composed
+	return composed
+}
 
 func TestProductionAndDevelopmentComposeTheDeclaredUnitSets(t *testing.T) {
 	previous := *includeDevelopment
@@ -26,10 +51,7 @@ func TestProductionAndDevelopmentComposeTheDeclaredUnitSets(t *testing.T) {
 	}
 	for _, development := range []bool{false, true} {
 		*includeDevelopment = development
-		composed, err := composedFiles(repoRoot)
-		if err != nil {
-			t.Fatal(err)
-		}
+		composed := composedRepo(t)
 		if err := verifyUnitManifests(composed.Manifests); err != nil {
 			t.Fatal(err)
 		}

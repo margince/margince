@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/App.tsx frontend/src/bootstrap.ts frontend/src/main.tsx frontend/index.html frontend/src/app/startup-session.ts frontend/src/app/navigation-prefetch.ts frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/pagemeta.ts frontend/src/lib/router.tsx frontend/src/lib/screenaddress.ts frontend/src/lib/navigatefrom.ts frontend/src/lib/historydepth.ts frontend/src/lib/urlstate.ts frontend/src/App.views.tsx frontend/src/App.screens.tsx frontend/src/App.screencode.ts frontend/src/app/startup-reads.ts frontend/src/app/reservedpages.ts frontend/src/lib/essentialscreens.ts frontend/src/lib/session.ts frontend/src/design-system/tokens.css frontend/src/i18n frontend/scripts/feature-boundaries.ts -->
+<!-- describes: frontend/src/App.tsx frontend/src/bootstrap.ts frontend/src/main.tsx frontend/index.html frontend/src/app/startup-session.ts frontend/src/app/navigation-prefetch.ts frontend/src/app/recordprefetch.ts frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/pagemeta.ts frontend/src/lib/router.tsx frontend/src/lib/screenaddress.ts frontend/src/lib/navigatefrom.ts frontend/src/lib/historydepth.ts frontend/src/lib/urlstate.ts frontend/src/App.views.tsx frontend/src/App.screens.tsx frontend/src/App.screencode.ts frontend/src/app/startup-reads.ts frontend/src/app/reservedpages.ts frontend/src/lib/essentialscreens.ts frontend/src/lib/session.ts frontend/src/design-system/tokens.css frontend/src/i18n frontend/scripts/feature-boundaries.ts frontend/biome.json -->
 # The frontend: how the web app is put together
 
 Read this before you change anything under `frontend/`. Most of the rules of
@@ -209,6 +209,10 @@ refuses a second one while the first is in flight.
   read when the pointer or focus leaves the link before a click. When the
   signed-in user or their grants change, it drops the entries it filled.
 
+  `frontend/src/app/recordprefetch.ts` hands it every link to a contact's
+  page, on any screen. A resting pointer, a press or focus on the link starts
+  the reads that page waits on: the contact row, its 360 and latest-inbound.
+
   The order of choice is: the user's own choice, then the languages the browser
   asks for, then the default. English with no setting is `en-GB`, never
   `en-US`. The locale only changes how things show: it never changes what is
@@ -340,9 +344,11 @@ never shows as a title.
 ### The badge policy
 
 `BADGE_SCREENS` is empty: no place on the rail shows a count. A badge would
-count only what needs a human to look, never a plain total. The
-list endpoints page by key and return no total, so a count only for looks has
-no real number to show. Approvals and tasks are lanes inside Home, which
+count only what needs a human to look, never a plain total. The record lists
+send `page.total`, a plain total a badge must not show. The lists of what needs
+a look page by key with no total.
+
+Approvals and tasks are lanes inside Home, which
 reports its numbers on the page. The set stays because `badgeIds` is how a
 rail level declares rows that may carry a badge. The levels below it use it
 too.
@@ -486,13 +492,14 @@ even if the test tree breaks.
 | Tokens only | `frontend/scripts/check-ds-purity.sh` | a raw hex, `rgb()`, `rgba()`, `hsl()`, `hsla()` or `oklch()` value in a shipped `.ts`, `.tsx` or `.css` file written by hand under `frontend/src` or `extensions/*/frontend`. It skips four names: `tokens.css` (the raw values are its job), `provider-mark.tsx` (the marks of other companies), `*.test.*` (test data) and the generated `schema.d.ts`. `index.html` is skipped too, for a different reason: the script walks `frontend/src` and `extensions/*/frontend`, and `index.html` is above both. Fails closed if it scans zero files |
 | Type list | `frontend/scripts/check-font-lock.sh` | a `font-family` other than Outfit (titles), Geist (body text, numbers too) or Geist Mono (code only), plus the named fallbacks; and Mono in any place but `code`, `pre`, `samp` and `.code-block`, which `frontend/census/rules/mono.census.ts` refuses too |
 | No emoji | `frontend/scripts/check-icon-glyph.sh` | an emoji in rendered code. Comments are removed first, since the 🟢/🟡 tier marks are our style and render through `AutonomyDot` |
-| Spacing | `frontend/scripts/check-ds-spacing.sh` | a **new** `margin`, `padding` or `gap` in `px`, written in place. It reads only lines changed against `origin/main`, and skips a line marked `// ds:ignore <reason>` |
+| Spacing | `frontend/scripts/check-ds-spacing.sh` | a **new** `margin`, `padding` or `gap` in `px`, written in place. It reads only the lines a change adds. It compares with `DS_SPACING_BASE` when that is set, as the `fe-quality` job sets it in CI. Otherwise it compares with the merge base with `origin/main`. With neither, it fails in CI and skips on your machine. A line marked `// ds:ignore <reason>` is left out |
 | Spacing roles | `frontend/scripts/check-ds-spacing-roles.sh` | a screen rule that sets the space of a design-system part the design system already spaces, or sets the size of one it already sizes: `font-size`, `line-height`, `letter-spacing`. Both lists are derived from `design-system/*.css` on every run. Also a rule that writes a fixed step where a role exists: the `*-actions` gap, the `*-cards` gap, the `*-card` or `*-panel` `padding`, the `*-panes` `gap` or `column-gap` (`--gapPanes`), and the `*-pane` `padding` (`--padPane`). **Whole tree**: moving a CSS class into the design system turns screen rules nobody touched into findings in lines no change holds. A case with no role to name it is skipped with `/* ds:ignore <reason> */` on its line. `check-ds-spacing-roles.test.sh` tests its verdict against test trees |
 | Type source | `frontend/census/rules/type-source.census.ts` | text type set by value in any file but `tokens.css`. In every `.css` under `frontend/src` and every style object outside tests, `font-size`, `line-height`, `letter-spacing` and `text-transform` may say only `inherit`. `font` takes a `--font*` token and `font-weight` a `--fontWeight*` one. Two values that place things are accepted, only inside the two UA style blocks. It refuses `uppercase` text by every route: `font-variant-caps`, the `font-variant` short form, the `small-caps` features, and a `.toUpperCase()` whose result is rendered. Fails closed: a set with no `app.css`, under 100 CSS files or under 100 component files fails and does not pass empty |
 | Action rows | `frontend/census/rules/actionrow.census.ts` | an element whose direct parts are two or more buttons and nothing else, and that does not get `gap: var(--gapActions)` from a class it names or from its own `style` value. That includes a class that **no CSS file declares**, which a gate that reads only CSS cannot see. A line is skipped with `{/* ds:ignore <reason> */}` |
 | Contract type drift | `make frontend-check` | `pnpm gen:api` changes `src/api/schema.d.ts` or `public-events.ts` |
 | Lint | `pnpm lint` (Biome) | style and lint findings over `src` and `index.html` |
-| Design test | `frontend/census/rules/conformance.census.ts`, `design-system/conformance.test.ts` | the same rules read from the AST, not from text, plus copy users see that is written in the code outside the `i18n` catalogs, and a wrong web app manifest |
+| Design test | `frontend/census/rules/conformance.census.ts` | the same rules read from the AST, not from text, plus copy users see that is written in the code outside the `i18n` catalogs |
+| Install manifest | `frontend/src/lib/pwa-manifest.test.ts` | a web app manifest that will not install or that drifts: a wrong name, start address or display mode, a missing icon size, an app action outside the scope, or an install colour that differs from the tokens |
 | Service worker | `frontend/scripts/vite-pwa.test.ts`, `frontend/census/rules/serviceworker-registrar.census.ts` | the web app build not writing `/sw.js`. The worker answering from `Cache Storage` anything but a failed page load and the offline page with its script. The worker catching a path the API owns, keeping a cache that is not its own, or keeping its cache name when what it holds changed. Any shipped module but `src/lib/pwa.ts`, in any kind of script, reaching for `navigator.serviceWorker` ([pwa.md](pwa.md)) |
 | CSS file owners | `frontend/census/rules/stylesheetnamespace.census.ts` | the class names of a screen declared in a CSS file other than the screen's own, in every `.css` under `frontend/src` and in the frontend layer of each extension |
 | Address writers | `frontend/census/rules/effect-address-writers.census.ts` | a module-level address writer (`replaceParams`, `replaceDial`, `navigateReplacing`) reached from an effect, a settled request or code after an `await` |
@@ -500,8 +507,14 @@ even if the test tree breaks.
 | Token values | `design-system/tokens.test.ts` | a Ledger-Green value that drifts from the design source |
 | Type check and build | `pnpm build` (`tsc -b && vite build`) | any type error |
 | Unit tests | `pnpm test` (Vitest) | the `*.test.tsx` files beside the code |
-| Render UAT | `make fe-uat` → `frontend/scripts/fe-uat.mjs` | a changed component with no story beside it, a changed story the build does not register, or a render that fails when run with no screen. It is **outside** `make check`: it is the UAT lane for the frontend alone, and it writes its result to `.tmp/fe-uat/manifest.json` |
+| Story render gate | `make fe-uat` → `frontend/scripts/fe-uat.mjs` | a changed component with no story beside it, a changed story the build does not register, or a render that fails when run with no screen. It is **outside** `make check`: it is the story render gate for the frontend alone, not the `uat` lane of screen tests on a fake API, and it writes its result to `.tmp/fe-uat/manifest.json` |
 | Screen checks | `make frontend-e2e` → `frontend/e2e/` | Playwright cases named for their AC, axe at WCAG 2.2 AA, and the `390px` `no-horizontal-scroll` sweep. The speed budget is the one in `make bench-mobile`: a `p95` over many runs, because one clock reading in a shared lane measures the machine it runs on |
+
+Biome checks app code and stories for components and hooks made inside other functions. Unit tests under
+`frontend/src/` have exceptions in [biome.json](../../frontend/biome.json). Their fixture components
+are made during setup and keep the same type when a test renders them again. Their Testing Library
+checks finish at once, so the Playwright rule does not apply to them. Markdown stays under the docs
+checks, with no formatting from Biome.
 
 `craft static`, in `make check` and in CI, reads only the comment lines a
 change adds to a `frontend/` file. The frontend lane is separate from the Go
@@ -544,9 +557,9 @@ merge gate and needs Node and pnpm.
 | The evidence mark | `frontend/src/design-system/evidencemark.tsx` |
 | The Core and the code that renders it | `frontend/src/design-system/margince-core.tsx`, `margince-core-{engine,gl,shader,motion}.ts` |
 | The AI runtime tag | `frontend/src/design-system/airuntimechip.tsx` |
-| Design gates (tests) | `frontend/src/design-system/{conformance,tokens}.test.ts` |
+| Design gates (tests) | `frontend/src/design-system/tokens.test.ts` |
 | Design gates (shell script checks that fail closed) | `frontend/scripts/check-*.sh` |
-| Render UAT scoped to the change | `frontend/scripts/fe-uat.mjs` |
+| Story render gate scoped to the change | `frontend/scripts/fe-uat.mjs` |
 | Screen parts many features share | `frontend/src/components/` |
 | Features | `frontend/src/features/<name>/` (one folder per feature; `onboarding-conversation/` is the one state-machine folder) |
 | The feature boundary gate | `frontend/scripts/feature-boundaries.ts` |

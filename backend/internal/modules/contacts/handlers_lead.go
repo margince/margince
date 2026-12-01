@@ -14,11 +14,13 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmcontracts.ListLeadsParams) {
 	in := ListLeadsInput{
 		Cursor:          params.Cursor,
+		Offset:          params.Offset,
 		Limit:           params.Limit,
 		Query:           params.Q,
 		IncludeArchived: params.IncludeArchived != nil && *params.IncludeArchived,
@@ -31,6 +33,8 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 		Sort:            params.Sort,
 		TagIDs:          uuidArgs(params.TagId),
 		FromContactID:   idArg[ids.ContactKind](params.FromContactId),
+		CustomFilters:   httperr.CustomFieldFilters(r),
+		CompanyID:       idArg[ids.CompanyKind](params.CompanyId),
 		CompanyFacts: LeadCompanyFactFilters{
 			Industry: enumArg(params.Industry), Country: params.Country, SizeBand: enumArg(params.SizeBand),
 		},
@@ -38,6 +42,17 @@ func (h Handlers) ListLeads(w http.ResponseWriter, r *http.Request, params crmco
 			CompanyID: idArg[ids.CompanyKind](params.PartnerCompanyId), Accepted: params.PartnerAccepted,
 		},
 	}
+	if params.Source != nil {
+		if err := provenance.AdmitRecordChannel(*params.Source); err != nil {
+			httperr.Write(w, r, httperr.Validation(fieldSource, "invalid_source", err.Error()))
+			return
+		}
+	}
+	if params.Salutation != nil {
+		word := string(*params.Salutation)
+		in.Salutation = &word
+	}
+
 	mode, err := storekit.ParseTagMode((*string)(params.TagMode))
 	if err != nil {
 		httperr.Write(w, r, httperr.Validation("tag_mode", "invalid", err.Error()))
@@ -72,8 +87,8 @@ func (h Handlers) CreateLead(w http.ResponseWriter, r *http.Request, _ crmcontra
 		return
 	}
 
-	// A declared importer — a HUMAN holding import_run:create — may stamp the
-	// reserved mirror: namespace, which is what gives an import its own replay
+	// A declared importer (auth.DeclaredImporter) may stamp the reserved
+	// mirror: namespace, which is what gives an import its own replay
 	// key. Everyone else gets the client door, an agent carrying that human's
 	// grants included.
 	mapInput := LeadCreationInput

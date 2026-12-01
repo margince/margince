@@ -290,6 +290,12 @@ func TestEveryMCPCeilingAnswersWithItsWait(t *testing.T) {
 			if got := rec.Header().Get("Retry-After"); got != "60" {
 				t.Fatalf("Retry-After = %q, want the 60-second window", got)
 			}
+			if rec.Header().Get("RateLimit-Remaining") != "0" || rec.Header().Get("RateLimit-Reset") != "60" || rec.Header().Get("RateLimit-Limit") == "" {
+				t.Fatalf("missing pacing headers: %v", rec.Header())
+			}
+			if tc.limit != "" && rec.Header().Get("RateLimit-Limit") != tc.limit {
+				t.Fatalf("wrong ceiling: %v", rec.Header())
+			}
 			if body := rec.Body.String(); tc.limit != "" && !strings.Contains(body, "limit is "+tc.limit+" every 60 seconds") {
 				t.Fatalf("body does not name the ceiling (%s): %s", tc.limit, body)
 			}
@@ -304,12 +310,13 @@ func TestEveryMCPCeilingAnswersWithItsWait(t *testing.T) {
 // is a tool call that dies mid-response.
 func TestMCPEdgePreservesResponseControllerCapabilities(t *testing.T) {
 	clock := newStepClock()
-	var deadlineErr, writeErr, flushErr error
+	// The handler runs on the server's goroutine; its results cross on a channel.
+	results := make(chan [3]error, 1)
 	srv := httptest.NewServer(mcpEdge(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		rc := http.NewResponseController(w)
-		deadlineErr = rc.SetWriteDeadline(time.Time{})
-		_, writeErr = w.Write([]byte("x"))
-		flushErr = rc.Flush()
+		deadlineErr := rc.SetWriteDeadline(time.Time{})
+		_, writeErr := w.Write([]byte("x"))
+		results <- [3]error{deadlineErr, writeErr, rc.Flush()}
 	}), newMCPLimitersWithClock(clock.now), "https://crm.example.com"))
 	defer srv.Close()
 
@@ -320,6 +327,8 @@ func TestMCPEdgePreservesResponseControllerCapabilities(t *testing.T) {
 	if err := resp.Body.Close(); err != nil {
 		t.Fatalf("closing the response body: %v", err)
 	}
+	got := <-results
+	deadlineErr, writeErr, flushErr := got[0], got[1], got[2]
 	if deadlineErr != nil {
 		t.Errorf("SetWriteDeadline through the edge: %v", deadlineErr)
 	}

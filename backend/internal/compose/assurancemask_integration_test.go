@@ -54,7 +54,7 @@ func TestAMaskedReaderIsListedNoFindingMoneyOnADealTheyCannotChange(t *testing.T
 
 	wsTyped := ids.New[ids.WorkspaceKind]()
 	mine, theirs := ids.NewV7(), ids.NewV7()
-	exec(`INSERT INTO workspace (id) VALUES ($1)`, wsTyped.UUID)
+	exec(`INSERT INTO installation_state (key, value) VALUES ('installation_company', jsonb_build_object('id', $1::uuid)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, wsTyped.UUID)
 	for _, user := range []ids.UUID{mine, theirs} {
 		exec(`INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Rep')`,
 			user, "rep-"+user.String()+"@mask.test")
@@ -91,7 +91,7 @@ func TestAMaskedReaderIsListedNoFindingMoneyOnADealTheyCannotChange(t *testing.T
 	testdb.AssertPoolsQuiesced(t)
 
 	// RowScopeTeam, not All: auth.Unbounded skips masks under row_scope=all.
-	repCtx := principal.WithWorkspaceID(context.Background(), wsTyped.UUID)
+	repCtx := context.Background()
 	repCtx = principal.WithCorrelationID(repCtx, ids.NewV7())
 	repCtx = principal.WithActor(repCtx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + mine.String(), UserID: mine,
@@ -109,7 +109,7 @@ func TestAMaskedReaderIsListedNoFindingMoneyOnADealTheyCannotChange(t *testing.T
 	})
 
 	var found []assurance.Exception
-	if err := database.WithWorkspaceTx(repCtx, database.BindTo(pool, wsTyped).Pool(),
+	if err := database.WithTx(repCtx, database.BindTo(pool, wsTyped).Pool(),
 		func(tx pgx.Tx) error {
 			found, err = AssuranceExceptions(repCtx, tx)
 			return err
