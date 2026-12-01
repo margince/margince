@@ -10,8 +10,11 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -215,5 +218,63 @@ func TestATaskHitCarriesTheZoneItsDueDayWasChosenIn(t *testing.T) {
 	}
 	if got.DueAt == nil || stored.DueAt == nil || !got.DueAt.Equal(*stored.DueAt) {
 		t.Errorf("the task is due %v, want its record's %v", got.DueAt, stored.DueAt)
+	}
+}
+
+// A booked meeting is placed at its chosen clock under today's zone rules, as
+// History places it. A stored instant resolved under older rules does not count.
+func TestABookedMeetingHitCarriesTheStartHistoryShows(t *testing.T) {
+	e := Setup(t)
+	day := followUpDay(t)
+	contact := e.SeedContact(t, "Jonas Brandt", &e.Rep1)
+	chosen := crmcontracts.IntentTime{WallClock: day.Format("2006-01-02") + "T11:00:00", Timezone: "Europe/Berlin"}
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Date(day.Year(), day.Month(), day.Day(), 11, 0, 0, 0, berlin)
+	subject := followUpTitle
+	logged, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "meeting", Subject: &subject, OccurredAt: &start, OccurredPrecision: "instant", Source: "manual",
+		MeetingIntent: &chosen, Links: []activities.ActivityLinkInput{link(objContact, contact)},
+	})
+	if err != nil {
+		t.Fatalf("logging the meeting: %v", err)
+	}
+	meeting := ids.UUID(logged.Id)
+	resolveUnderOlderRules(t, meeting)
+
+	got := followUpContexts(contextReader(e, objContact), t, e)[meeting]
+
+	if got == nil || !got.OccurredAt.Equal(start) {
+		t.Fatalf("the meeting hit carried %+v, want its chosen start %v", got, start)
+	}
+}
+
+// resolveUnderOlderRules moves the meeting's stored instant an hour off its
+// chosen clock, past the trigger that keeps the two together on every write.
+func resolveUnderOlderRules(t *testing.T, meeting ids.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	tx, err := OwnerConn(t).Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("rolling back: %v", err)
+		}
+	}()
+	if _, err := tx.Exec(ctx, `ALTER TABLE activity DISABLE TRIGGER meeting_intent_update`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE activity SET occurred_at = occurred_at - interval '1 hour' WHERE id = $1`, meeting); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `ALTER TABLE activity ENABLE TRIGGER meeting_intent_update`); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
 	}
 }

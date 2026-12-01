@@ -7,11 +7,10 @@
 
 import type { components } from "../api/schema";
 import {
-  activityDay,
+  activityDayNearYear,
   activityTimeSpan,
   type OccurredPrecision,
 } from "../format/activitywhen";
-import { formatDayMonthNearYear } from "../format/format";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 
@@ -65,13 +64,7 @@ export function meetingWhen(
 ): string | null {
   if (!when.starts_at) return null;
   const precision = when.starts_precision ?? "instant";
-  const day = activityDay(
-    when.starts_at,
-    precision,
-    locale,
-    zone,
-    (at, lang, read) => formatDayMonthNearYear(at, lang, read, now),
-  );
+  const day = activityDayNearYear(when.starts_at, precision, locale, zone, now);
   const span = activityTimeSpan(
     when.starts_at,
     when.ends_at,

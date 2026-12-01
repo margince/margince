@@ -221,14 +221,16 @@ reads them for the page in one statement, each type's part under the caller's re
 scope. A deal's money value goes through the caller's field mask, and `masked_fields` names what it
 held back.
 
-An activity hit also carries `activity`: its kind, its `occurred_at` (the time its History row is
-placed at) and one record it is linked to. A task also carries `due_at`, `due_has_time`,
+An activity hit also carries `activity`: its kind, its `occurred_at`, its `occurred_precision` and
+one record it is linked to. `occurred_at` is the time its History row is placed at, and
+`occurred_precision` is `day` when only the date is known. A task also carries `due_at`, `due_has_time`,
 `due_intent` and `is_done`, read as History reads them. The client dates an open task by its due
 day and marks a late one as a task row does.
 
 `attachActivityContext` reads them for the page in one statement. The record is the first in
-`hitLinkOrder` that the caller may read. That takes the read grant and the row scope. A hidden one
-is passed over for the next, so its name never reaches the hit. No field mask covers a record's
+`hitLinkOrder` that the caller may read, that is not archived and that has a title. Reading takes the
+read grant and the row scope. A record that fails any of these is passed over for the next, so a
+hidden name never reaches the hit. With none left, the hit names no record. No field mask covers a record's
 name.
 
 The **merged** path (`Store.HybridSearch`) is reached through the `shared/ports/retrieval` seam

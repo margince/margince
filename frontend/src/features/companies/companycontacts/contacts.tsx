@@ -5,6 +5,7 @@ import type { components, paths } from "../../../api/schema";
 import {
   type ListPage,
   type ListQuery,
+  type ListReach,
   ListTable,
   listFetchLimit,
   useListQuery,
@@ -124,6 +125,7 @@ export function CompanyContactsList({
         query: ListQuery,
         cursor: string | null,
         signal?: AbortSignal,
+        reach?: ListReach,
       ): Promise<ListPage<CompanyContact>> => {
         // The declared filters, named one by one rather than spread. `filters`
         // carries whatever the address holds, and the address is the reader's
@@ -139,7 +141,7 @@ export function CompanyContactsList({
               sort: (query.sort || undefined) as ContactSort,
               status: query.filters.status as ContactStatus,
               cursor: cursor || undefined,
-              limit: listFetchLimit(query.perPage),
+              limit: listFetchLimit(query.perPage, reach),
             },
           },
         });
