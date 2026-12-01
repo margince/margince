@@ -61,11 +61,11 @@ func spendWindow(t *testing.T, e *apptest.AppEnv, meter *agentvolume.Meter, pass
 // callsCharged is what the window has actually observed against one passport.
 func callsCharged(t *testing.T, e *apptest.AppEnv, meter *agentvolume.Meter, passport ids.UUID) int {
 	t.Helper()
-	return observed(t, asPassport(t, e, passport), meter, agentvolume.Calls)
+	return observed(asPassport(t, e, passport), t, meter, agentvolume.Calls)
 }
 
 // observed fails the test on a counter the meter could not read, which reads as zero, so a delta would take it for no charge.
-func observed(t *testing.T, ctx context.Context, meter *agentvolume.Meter, c agentvolume.Counter) int {
+func observed(ctx context.Context, t *testing.T, meter *agentvolume.Meter, c agentvolume.Counter) int {
 	t.Helper()
 	reading := meter.Read(ctx, c)
 	if reading.Unanswered {
@@ -176,12 +176,12 @@ func TestEveryCounterTheRestDoorRefusesOnIsChargedOnIt(t *testing.T) {
 		counters := []agentvolume.Counter{agentvolume.Writes, agentvolume.Calls}
 		was := map[agentvolume.Counter]int{}
 		for _, c := range counters {
-			was[c] = observed(t, ctx, meter, c)
+			was[c] = observed(ctx, t, meter, c)
 		}
 		during()
 		moved := map[agentvolume.Counter]int{}
 		for _, c := range counters {
-			moved[c] = observed(t, ctx, meter, c) - was[c]
+			moved[c] = observed(ctx, t, meter, c) - was[c]
 		}
 		return moved
 	}
