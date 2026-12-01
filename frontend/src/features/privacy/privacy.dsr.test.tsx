@@ -556,6 +556,33 @@ describe("fulfilling an erasure", () => {
     expect(screen.queryByText("nothing_held")).toBeNull();
   });
 
+  it("shows an access request's answer as the officer wrote it, even in the erasure's words", async () => {
+    stubRoutes({
+      "GET /data-subject-requests": () =>
+        jsonResponse({
+          ...DSRS,
+          data: DSRS.data.map((dsr) =>
+            dsr.id === "d1"
+              ? {
+                  ...dsr,
+                  kind: "access",
+                  status: "fulfilled",
+                  resolution: "nothing_held",
+                }
+              : dsr,
+          ),
+        }),
+    });
+    render(<RequestsPanel />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /8f3a-contact-uuid/i }),
+    );
+    expect(await screen.findByText("nothing_held")).toBeInTheDocument();
+    expect(
+      screen.queryByText(en["privacy.erasureAnswer.nothing_held"]),
+    ).toBeNull();
+  });
+
   // A fulfilled request is terminal, so the verb the confirm was opened from is
   // gone once it succeeds. Focus lands on the drawer's title instead of <body>.
   it("returns focus to the request's title after the fulfil, never to the document", async () => {

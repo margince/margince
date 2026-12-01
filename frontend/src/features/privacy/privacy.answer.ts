@@ -14,12 +14,13 @@ export function writtenAnswer(dsr: DataSubjectRequest): string | null {
   return dsr.resolution_removed ? null : (dsr.resolution ?? null);
 }
 
-// An erasure's answer is a fixed word, shown in the reader's language; the
-// officer's own answer shows as written.
+// An erasure's answer is a fixed word, shown in the reader's language. Only the
+// erasure writes those words, so on any other request they are the officer's own.
 export function answerText(dsr: DataSubjectRequest, t: Translator): string {
   const written = writtenAnswer(dsr);
   if (written === null) return t("privacy.answerRemoved");
-  const fixed = ERASURE_ANSWER_LABEL[written];
+  const fixed =
+    dsr.kind === "erasure" ? ERASURE_ANSWER_LABEL[written] : undefined;
   return fixed ? t(fixed) : written;
 }
 
