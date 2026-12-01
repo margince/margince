@@ -138,8 +138,9 @@ func (s *Store) ClaimOrganizerHostTx(ctx context.Context, tx pgx.Tx, id ids.Acti
 }
 
 // calendarSyncedSQL is a meeting a calendar sync created and the app did not
-// book, the same rows organizerHostQuery moves to their organizer. On such a
-// row host_user_id names whose calendar synced it first, often a guest's.
+// book. organizerHostQuery moves some of these rows, once it also finds the
+// organizer's own import. On such a row host_user_id names whose calendar
+// synced it first, often a guest's.
 func calendarSyncedSQL(meeting string) string {
 	return `(` + meeting + `.captured_by LIKE 'connector:%' AND NOT EXISTS (SELECT 1 FROM meeting_invitation synced WHERE synced.activity_id=` + meeting + `.id))`
 }

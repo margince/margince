@@ -295,11 +295,11 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 
 // acceptedMeetingAnswerSQL is true when every contact the mail on alias a was
 // addressed to has accepted a later meeting that is not called off. Accepting
-// answers the mail as a reply does, so every reader of awaitingTheirAnswerSQL
-// clears "waiting for them" together. An addressee is a contact the To line
-// or counterparty names. Captured mail is linked under every participant, so
-// a contact only copied in answers nothing. The mail keeps waiting while any
-// addressee has not accepted.
+// answers the mail as a reply does, so the mail badge and the Worklist clear
+// together. A chat message's move does not take this test. An addressee is a
+// contact the To line or counterparty names. Captured mail is linked under
+// every participant, so a contact only copied in answers nothing. The mail
+// keeps waiting while any addressee has not accepted.
 func acceptedMeetingAnswerSQL(laterContent string) string {
 	return `(EXISTS (SELECT 1 FROM activity_link sent
 	    WHERE sent.activity_id = a.id AND sent.contact_id IS NOT NULL
@@ -325,13 +325,22 @@ func contactAcceptedMeetingSQL(contact, laterContent string) string {
 }
 
 // answerNeedSQL names the activities a waiting-for-them statement reads: the
-// candidates, their threads and the meetings their contacts accepted.
+// candidates, their threads and the meetings their contacts accepted. A
+// contact's meetings are read once, from its earliest candidate, as in
+// awaitingNeedSQL.
 func answerNeedSQL(candidates string) string {
 	return threadNeedSQL(candidates) + `
-	 UNION SELECT guest.activity_id FROM ` + candidates + ` c
-	   JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
-	   JOIN activity_participant guest ON guest.contact_id = sent.contact_id
-	    AND guest.role = 'attendee' AND guest.response = 'accepted'`
+	 UNION SELECT later.id FROM (
+	        SELECT sent.contact_id, min(mail.occurred_at) AS since
+	          FROM ` + candidates + ` c
+	          JOIN activity mail ON mail.id = c.id
+	          JOIN activity_link sent ON sent.activity_id = c.id AND sent.contact_id IS NOT NULL
+	         GROUP BY 1) addressee
+	   JOIN activity_participant guest ON guest.contact_id = addressee.contact_id
+	    AND guest.role = 'attendee' AND guest.response = 'accepted'
+	   JOIN activity later ON later.id = guest.activity_id AND later.kind = 'meeting'
+	    AND later.occurred_at >= addressee.since -- occurred_at raw: contactAcceptedMeetingSQL's own after-the-mail order, which this set may not narrow
+`
 }
 
 // sentByReaderSQL is true when the reader sent the mail on alias a. Sent and

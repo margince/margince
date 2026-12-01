@@ -13,7 +13,7 @@ import (
 
 // A public booking says the contact booked. Any other meeting with the
 // contact says a meeting is booked, which is all that is known.
-func TestAMeetingReceiptDoesNotSayTheContactBookedIt(t *testing.T) {
+func TestTaskReceiptSaysBookedOnlyForAPublicBooking(t *testing.T) {
 	written := time.Date(2026, 11, 21, 9, 0, 0, 0, time.UTC)
 	for name, c := range map[string]struct {
 		changed activities.TaskCompletion

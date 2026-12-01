@@ -364,7 +364,7 @@ func actingHumanOf(capturedBy string) string {
 // actingHumanSQL is actingHumanOf over a captured_by column: the seat's id as
 // text, or NULL when the stamp names nobody. The two read one set of shapes.
 func actingHumanSQL(stamp string) string {
-	return `(regexp_match(` + stamp + `, '^(?:human:|connector:.*:)([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'))[1]`
+	return `(regexp_match(` + stamp + `, '^(?:human:|connector:.*:)\s*([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\s*$'))[1]`
 }
 
 // trailingIDOf pulls the id off the end of a captured_by stamp, for the two
