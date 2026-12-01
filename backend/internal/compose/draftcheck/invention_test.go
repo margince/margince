@@ -195,6 +195,8 @@ func TestOnlyAnEncounterThatHappenedCounts(t *testing.T) {
 		"We met yesterday, nobody discussed pricing":          true,
 		"We met nobody, so introduce ourselves":               false,
 		"Wir haben uns mit niemandem getroffen":               false,
+		"We met no one except you at the fair":                true,
+		"Wir haben uns mit niemandem außer dir getroffen":     true,
 	} {
 		if got := IntentNamesMeeting(intent); got != want {
 			t.Errorf("IntentNamesMeeting(%q) = %v, want %v", intent, got, want)

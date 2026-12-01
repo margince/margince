@@ -84,8 +84,13 @@ func metNobody(after string) bool {
 	return namesNobody(words[:min(len(words), objectReach)])
 }
 
-// namesNobody reports nobody among words, punctuation aside. A German object
-// stands before its participle: "wir haben uns mit niemandem getroffen".
+// nobodyExceptions follow a nobody object and name who was met after all:
+// "we met no one except you".
+var nobodyExceptions = []string{"except", "besides", "außer", "ausser", "ngoài", "trừ"}
+
+// namesNobody reports nobody among words, punctuation aside, unless an
+// exception follows it. A German object stands before its participle: "wir
+// haben uns mit niemandem getroffen".
 func namesNobody(words []string) bool {
 	bare := make([]string, len(words))
 	for i, word := range words {
@@ -93,7 +98,9 @@ func namesNobody(words []string) bool {
 	}
 	near := " " + strings.Join(bare, " ") + " "
 	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
-		return strings.Contains(near, " "+object+" ")
+		_, rest, found := strings.Cut(near, " "+object+" ")
+		next, _, _ := strings.Cut(rest, " ")
+		return found && !slices.Contains(nobodyExceptions, next)
 	})
 }
 

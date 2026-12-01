@@ -32,6 +32,7 @@ func TestWarmerRefusesAKeptSentenceThatChangesAName(t *testing.T) {
 		{"a swapped Vietnamese first word before từng", "Lan từng làm việc ở đó.", "Minh từng làm việc ở đó.", textlang.Vietnamese},
 		{"a swapped Vietnamese first word before sắp", "Lan sắp gọi lại.", "Minh sắp gọi lại.", textlang.Vietnamese},
 		{"a swapped first word before understood", "Anna understood the offer.", "Peter understood the offer.", textlang.English},
+		{"a swapped Vietnamese name that is an English article", "An, hãy gọi lại cho tôi.", "My, hãy gọi lại cho tôi.", textlang.Vietnamese},
 	} {
 		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
 			t.Errorf("Warmer accepted %s: %q", tc.name, tc.answer)
