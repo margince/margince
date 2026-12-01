@@ -65,7 +65,7 @@ quoted messages stay as written. Older text without this record keeps its origin
 Also called: translation, show in English, read in German.
 
 ### Which language does the AI write in?
-A summary everyone who opens a record reads, such as the relationship summary, uses the language your administrator set for the installation. The company overview and the growth fit are made for each reader, so they use the language you set for yourself. So does an answer only you see, such as **Ask about this company**.
+The relationship summary uses the language your administrator set for the installation, but its contents are made from the records each reader can see. The company overview and the growth fit are made for each reader, so they use the language you set for yourself. So does an answer only you see, such as **Ask about this company**.
 Also called: AI language, wrong language, summary in English.
 
 ### What happens to my mail and enrichment while the AI provider is down?

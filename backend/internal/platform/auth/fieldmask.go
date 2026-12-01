@@ -92,11 +92,10 @@ func MasksAnyRowOf(ctx context.Context, object, field string) (bool, error) {
 }
 
 // WritableSubset answers, in ONE statement, which of the given rows of a
-// shareable table the caller may SEE and could CHANGE — the pair EnsureWritable
-// takes, asked of a page at once so a list can mask per row without a probe
-// per row. A row the caller cannot see is absent from the answer whatever
-// their write authority, capture privacy included; only a caller who reads the
-// table whole with no predicate at all (UnboundedFor) writes every row named.
+// shareable table the caller may SEE and could CHANGE, as EnsureWritable does.
+// A row the caller cannot see is absent whatever their write authority. An open
+// task counts only where the context admits it, as for EnsureWritable. So a
+// card offers a merge or a handover by the same rule the write applies.
 func WritableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
 	if !shareableTables[table] {
 		return nil, fmt.Errorf("auth: %q is not a shareable table", table)
@@ -111,8 +110,11 @@ func WritableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.U
 	if !hasUpdateGrant(p, table) {
 		return out, nil
 	}
-	_, withTask, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
-	return withTask, err
+	standing, withTask, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
+	if taskWorkAdmitted(ctx) {
+		return withTask, err
+	}
+	return standing, err
 }
 
 func hasUpdateGrant(p principal.Principal, table string) bool {
@@ -152,7 +154,8 @@ func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, tabl
 	own := writeAuthorityPredicate(p, table, arg)
 	tasked := stampedTaskSQL(p, table, table, arg)
 	visible := VisiblePredicate(p, table, arg)("")
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id, %[4]s, %[5]s FROM %[1]s WHERE id = ANY($%[2]d) AND %[3]s AND (%[4]s OR %[5]s)`,
+	// A row with no owner makes an owner comparison NULL, which reads as no.
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id, coalesce(%[4]s, false), coalesce(%[5]s, false) FROM %[1]s WHERE id = ANY($%[2]d) AND %[3]s AND (%[4]s OR %[5]s)`,
 		table, idsPos, visible, own, tasked), args...)
 	if err != nil {
 		return nil, nil, err

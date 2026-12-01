@@ -62,8 +62,8 @@ seam or lane cuts after reading.
 | `introduction_request` | `modules/introductions` `AwaitingMyAnswer` | `doneCap` = 8 (SQL) | The reader is the introducer |
 | `failed_approval`, `dsr`, `notice_case`, `capture_health`, `booking_health`, `ai_work_health`, `automation_run`, `bounce`, `undelivered`, `notice` | See [System sources](#system-sources) | `doneCap` = 8 (SQL), except `capture_health` and `booking_health`, which have none | See [System sources](#system-sources) |
 
-Business reply tasks use the task lane and are due without a date. The activity read gate requires a connected
-business account, current reader-team membership and readable message evidence. The task keeps a link to its
+Business reply tasks use the task lane and are due without a date. The activity read gate requires a business
+account in `connected` or `reauth_required` status, current reader-team membership and readable message evidence. The task keeps a link to its
 latest inbound message so its preview follows the source's audience and retention. Taking or finishing the task
 changes the same row for all readers. Capture starts the lane with newly filed messages.
 

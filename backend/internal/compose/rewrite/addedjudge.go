@@ -84,18 +84,32 @@ func deadlineLineProblem(line string, lang textlang.Lang, source string) string 
 }
 
 // addressesUnknown reports a deadline sentence that opens by speaking to a
-// name the words do not hold: "Mallory, please reply by …". A deadline asks;
-// it has no closing whose first word a comma would also follow.
+// name the words do not hold: "Mallory, please reply by …". Every word of a
+// capitalized run before the comma is judged, so "Mallory Smith" fails when the
+// words hold only Smith. A deadline asks; it has no closing whose first word a
+// comma would also follow.
 func addressesUnknown(line, source string) bool {
 	first, _, found := strings.Cut(strings.TrimSpace(line), ",")
-	if !found || strings.ContainsAny(first, " \t") || first == "" || !unicode.IsUpper([]rune(first)[0]) {
+	words := strings.Fields(first)
+	if !found || len(words) == 0 || len(words) > 3 || slices.ContainsFunc(words, func(w string) bool { return !unicode.IsUpper([]rune(w)[0]) }) {
 		return false
 	}
 	if _, greets := salutation.Opening(first); greets {
 		return false
 	}
-	return !knownNames(source)[salutation.FoldName(first)]
+	if len(words) == 1 && discourseOpeners[strings.ToLower(first)] {
+		return false
+	}
+	known := knownNames(source)
+	return slices.ContainsFunc(words, func(w string) bool {
+		w = strings.TrimRight(w, ".")
+		return !known[salutation.FoldName(w)] && !salutation.IsAddressForm(w)
+	})
 }
+
+// discourseOpeners lead a sentence in with a comma and speak to nobody.
+var discourseOpeners = wordSetOf("certainly", "ideally", "finally", "also", "lastly", "otherwise", "meanwhile", "however",
+	"please", "kindly", "sure", "so", "now", "then", "bitte", "gerne", "idealerweise", "abschließend", "außerdem", "übrigens")
 
 // finished reports one sentence that ends in a full stop, an exclamation or a
 // question mark, which a closing quote or bracket may follow.

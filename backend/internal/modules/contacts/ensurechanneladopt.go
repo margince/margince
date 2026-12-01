@@ -86,7 +86,7 @@ func (s *Store) adoptAddressRoutedIncumbent(
 		return nil
 	}
 	return auditChannelIdentityChange(ctx, tx, canonical,
-		nil, map[string]any{fieldChannelIdentity: channelIdentityKey(in.Identity)})
+		nil, map[string]any{fieldChannelIdentity: auditedChannelIdentity(in.Identity)})
 }
 
 // An event can connect a newly disclosed phone to a known scoped identity.
@@ -111,10 +111,20 @@ func ensureChannelBindings(ctx context.Context, tx pgx.Tx, identity connector.Ch
 			return err
 		}
 		if winner == contact {
-			if err := auditChannelIdentityChange(ctx, tx, contact, nil, map[string]any{fieldChannelIdentity: channelIdentityKey(key)}); err != nil {
+			if err := auditChannelIdentityChange(ctx, tx, contact, nil, map[string]any{fieldChannelIdentity: auditedChannelIdentity(key)}); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// auditedChannelIdentity is the identity as history shows it. A scoped key
+// names its business account, because one user id may reach the contact
+// through more than one account.
+func auditedChannelIdentity(ci connector.ChannelIdentity) string {
+	if ci.AccountScope == "" {
+		return channelIdentityKey(ci)
+	}
+	return ci.Provider + ":" + ci.AccountScope + ":" + ci.ChannelUserID
 }

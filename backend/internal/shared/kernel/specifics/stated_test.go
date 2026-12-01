@@ -146,6 +146,7 @@ func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
 		{"Wir nehmen das nicht an, ohne keinen Grund.", textlang.German, 3},
 		{"Chúng tôi không biết, chưa gửi. Đừng gọi.", textlang.Vietnamese, 3},
 		{"khong chua chang", textlang.Vietnamese, 3},
+		{"Chúng tôi kho\u0302ng biết. Đu\u031b\u0300ng gọi. Đ\u01b0\u0300ng nói.", textlang.Vietnamese, 3},
 		{"Gửi cho tôi", textlang.Vietnamese, 0},
 		{"nicht", textlang.Unknown, 1},
 		{"No, we accept it.", textlang.English, 0},

@@ -20,8 +20,8 @@ import {
   outcomeErrors,
   storyErrors,
 } from "./lib/story-outcome.mjs";
-import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import { entryModule, startupModules } from "./lib/uat-entry.mjs";
+import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import {
   baseRefFor,
   changesSince,
@@ -803,6 +803,25 @@ describe("shardsVerdict", () => {
     const [first, second, third] = complete();
     const broken = { ...third, stories: [null, ...third.stories] };
     expect(shardsVerdict([first, second, broken]).problems).toContain(
+      "shard 3/3 left a story record with no id",
+    );
+  });
+
+  it("fails a shard count that is no whole number", () => {
+    const lone = manifestOf(1, 1);
+    const fractional = { ...lone, shard: { index: 1, count: 1.5 } };
+    expect(shardsVerdict([fractional]).problems).toEqual([
+      "the shard count 1.5 is not a whole number of shards",
+    ]);
+  });
+
+  it("names a story record with an empty id", () => {
+    const [first, second, third] = complete();
+    const blank = {
+      ...third,
+      stories: [{ id: "", pass: true }, ...third.stories],
+    };
+    expect(shardsVerdict([first, second, blank]).problems).toContain(
       "shard 3/3 left a story record with no id",
     );
   });

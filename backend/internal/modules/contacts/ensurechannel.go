@@ -163,10 +163,10 @@ func (s *Store) ensureChannelCounterpartyTx(ctx context.Context, tx pgx.Tx, in E
 			return EnsureChannelCounterpartyResult{}, err
 		}
 	}
-	if res.Conflict == nil {
-		if err := ensureChannelBindings(ctx, tx, in.Identity, res.ContactID); err != nil {
-			return EnsureChannelCounterpartyResult{}, err
-		}
+	// A conflict still binds the keys nobody holds, as a held key never moves.
+	// An unbound alias would send its next message to another contact.
+	if err := ensureChannelBindings(ctx, tx, in.Identity, res.ContactID); err != nil {
+		return EnsureChannelCounterpartyResult{}, err
 	}
 	if err := refreshChannelUsername(ctx, tx, in.Identity); err != nil {
 		return EnsureChannelCounterpartyResult{}, err

@@ -12,7 +12,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/recordowner"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +23,7 @@ import (
 // change, once per record. It names who may change the record and who handed the
 // task over. It never carries the task's text, so an owner outside the task's
 // audience learns nothing of it. The giver and the assignee are not told.
-// An owner who has left has nobody to tell.
+// An owner who has left, or whose seat cannot hold work, has nobody to tell.
 func WorkHook() activities.TaskWorkHook {
 	store := notices.NewStore(nil)
 	return func(ctx context.Context, tx pgx.Tx, work activities.TaskWork) error {
@@ -50,11 +49,11 @@ func WorkHook() activities.TaskWorkHook {
 			if owner == nil || *owner == work.Giver.UUID || *owner == work.Assignee.UUID {
 				continue
 			}
-			live, err := liveMember(ctx, tx, *owner)
+			colleague, err := holdsWork(ctx, tx, *owner)
 			if err != nil {
 				return err
 			}
-			if !live {
+			if !colleague {
 				continue
 			}
 			subject := systemtext.Sentence("notice.task_work.subject", systemtext.Text(assignee), systemtext.Text(name))
@@ -71,10 +70,4 @@ func WorkHook() activities.TaskWorkHook {
 		}
 		return nil
 	}
-}
-
-func liveMember(ctx context.Context, tx pgx.Tx, member ids.UUID) (bool, error) {
-	live, err := identity.MemberPrincipalsTx(ctx, tx, []ids.UUID{member})
-	_, ok := live[member]
-	return ok, err
 }

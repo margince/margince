@@ -17,9 +17,10 @@ import (
 // negates the same number of times. sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
+	both := answerText + "\n" + sourceText
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
-		sameNames(nameStems(lang, answer, answerText), nameStems(lang, source, sourceText))
+		sameNames(nameStems(lang, answer, answerText, both), nameStems(lang, source, sourceText, both))
 }
 
 func sameNames(a, b map[string]bool) bool {
@@ -46,6 +47,10 @@ var nameFollowers = wordSetOf("will", "would", "can", "could", "shall", "should"
 	"has", "had", "does", "did", "and", "und", "&", "wird", "will", "kann", "hat", "ist", "muss", "soll", "war", "wurde",
 	"'s", "\u2019s")
 
+// englishOpeners open a sentence before a past tense and name nobody.
+var englishOpeners = wordSetOf("the", "a", "an", "my", "your", "our", "his", "her", "its", "their", "no", "every", "each",
+	"all", "some", "any", "please", "kindly")
+
 // germanDeterminers precede a noun, so the capitalized word after one is no name.
 var germanDeterminers = wordSetOf("der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer",
 	"eines", "mein", "meine", "meinen", "meinem", "meiner", "dein", "deine", "deinen", "deinem", "deiner", "unser",
@@ -69,8 +74,9 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence.
-func nameStems(lang textlang.Lang, sentence, text string) map[string]bool {
+// capitalized inside a sentence. In English a past tense after it makes it a
+// name too, unless either body also writes it in lower case.
+func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
 	words := strings.Fields(sentence)
 	names := map[string]bool{}
 	for i, raw := range words {
@@ -83,7 +89,8 @@ func nameStems(lang textlang.Lang, sentence, text string) map[string]bool {
 		isName := false
 		switch {
 		case i == 0:
-			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words)
+			isName = writtenInsideASentence(lower, text) || startsWithName(raw, words) ||
+				lang == textlang.English && actsInPastTense(lower, words) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -129,6 +136,26 @@ func writtenInsideASentence(lower, text string) bool {
 			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && strings.ToLower(word) == lower {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// actsInPastTense reports an opening word that an English past tense follows,
+// as in "Anna joined the call".
+func actsInPastTense(lower string, words []string) bool {
+	if len(words) < 2 || pronouns[lower] || englishOpeners[lower] {
+		return false
+	}
+	next := strings.TrimFunc(words[1], func(r rune) bool { return !unicode.IsLetter(r) })
+	return len(next) > 3 && strings.HasSuffix(next, "ed") && unicode.IsLower([]rune(next)[0])
+}
+
+// writtenInLowerCase reports the word written all in lower case in text.
+func writtenInLowerCase(lower, text string) bool {
+	for raw := range strings.FieldsSeq(text) {
+		if strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }) == lower {
+			return true
 		}
 	}
 	return false

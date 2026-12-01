@@ -51,4 +51,4 @@ make go-work-sum
 ```
 
 The merge can bring code that uses a changed library in a new way, so repeat steps 3 to 5 before you
-push. Then go back to step 6.
+push. If those checks change no file, skip step 4 and push the merge. Then go back to step 6.

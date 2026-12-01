@@ -4,11 +4,13 @@
 package contacts
 
 import (
+	"errors"
 	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
@@ -132,23 +134,45 @@ func assertEveryFilterNarrows[I any](t *testing.T, entity string, set storekit.F
 	}
 }
 
-// `status` and `status_any` together ask for the union of the stages they name.
+// `status` and `status_any` together ask for the union of the stages they name,
+// and a wrong value is reported under the parameter that sent it.
 func TestTheStageFiltersAskForTheUnionOfWhatTheyName(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		one     *string
-		several []string
-		want    []string
+		name        string
+		one, others []string
+		want        []string
 	}{
 		{"neither filters nothing", nil, nil, nil},
-		{"status alone", new("prospect"), nil, []string{"prospect"}},
+		{"status alone", []string{"prospect"}, nil, []string{"prospect"}},
 		{"status_any alone", nil, []string{"live", "customer"}, []string{"live", "customer"}},
-		{"both are one union", new("prospect"), []string{"live"}, []string{"prospect", "live"}},
+		{"both are one union", []string{"prospect"}, []string{"live"}, []string{"prospect", "live"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := anyStatus(tc.one, tc.several); !slices.Equal(got, tc.want) {
-				t.Errorf("anyStatus = %v, want %v", got, tc.want)
+			var args []any
+			where, err := appendCompanyEnumClauses(nil, ListCompaniesInput{Status: tc.one, StatusAny: tc.others},
+				func(v any) int { args = append(args, v); return len(args) })
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == nil {
+				if len(where) != 0 {
+					t.Fatalf("where = %v, want none", where)
+				}
+				return
+			}
+			if got, ok := args[0].([]string); len(where) != 1 || !ok || !slices.Equal(got, tc.want) {
+				t.Errorf("where = %v with %v, want one clause over %v", where, args, tc.want)
 			}
 		})
+	}
+	for param, in := range map[string]ListCompaniesInput{
+		"status":     {Status: []string{"nearly"}},
+		"status_any": {Status: []string{"live"}, StatusAny: []string{"nearly"}},
+	} {
+		_, err := appendCompanyEnumClauses(nil, in, func(any) int { return 1 })
+		var refused *httperr.DetailedError
+		if !errors.As(err, &refused) || len(refused.Fields) != 1 || refused.Fields[0].Field != param {
+			t.Errorf("a wrong stage in %s = %v, want a 422 naming %s", param, err, param)
+		}
 	}
 }

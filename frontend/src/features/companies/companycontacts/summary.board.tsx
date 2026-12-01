@@ -29,11 +29,14 @@ export function CommitteeBoard({
   coverage,
   accountName,
   companyId,
+  pickedDeal = null,
   onDeal,
 }: Readonly<{
   coverage: Coverage;
   accountName: string;
   companyId: string;
+  /** The deal the reader picked, shown while its committee still loads. */
+  pickedDeal?: string | null;
   /** Picks the open deal whose committee the board reads. */
   onDeal: (dealId: string) => void;
 }>) {
@@ -123,12 +126,13 @@ export function CommitteeBoard({
   // Offered only where there is a choice: each open deal has its own committee.
   const dealPicker = coverage.deals.length > 1 && (
     <Select
+      appearance="compact"
       aria-label={t("co.contacts.board.deal")}
       options={coverage.deals.map((deal) => ({
         value: deal.deal_id,
         label: deal.name,
       }))}
-      value={coverage.selected_deal_id ?? ""}
+      value={pickedDeal ?? coverage.selected_deal_id ?? ""}
       onChange={onDeal}
     />
   );

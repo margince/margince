@@ -407,3 +407,29 @@ func TestAWhatsAppPhoneAndScopedIdentityStayOnTheExistingContact(t *testing.T) {
 		t.Fatalf("the API changed the scoped identifier: %+v", opaque)
 	}
 }
+
+func TestAnAliasIsBoundEvenWhenTheAddressNamesAnotherContact(t *testing.T) {
+	e := setupDedupe(t)
+	ctx := e.asChannelConnector()
+	phone := connector.ChannelIdentity{Provider: "whatsapp", ChannelUserID: "15550100200"}
+	first, err := e.store.EnsureChannelCounterparty(ctx, e.channelEnsureInput(ctx, t, phone, "Demo Customer"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const shared = "shared@demo-customer.test"
+	rival := e.seedContact(e.as(), t, "Mail Captured", []string{shared}, nil)
+	scoped := connector.ChannelIdentity{Provider: "whatsapp", AccountScope: "demo-waba", ChannelUserID: "9007199254740993456"}
+	phone.Alias = &scoped
+	both, err := e.store.EnsureChannelCounterparty(ctx, e.corroboratedInput(t, phone, "Demo Customer", shared))
+	if err != nil || both.ContactID != first.ContactID || both.Conflict == nil || both.Conflict.Rival != rival {
+		t.Fatalf("the phone binding did not route with the address reported as a conflict: %+v (%v)", both, err)
+	}
+	if n := e.countInWorkspace(ctx, t, `SELECT count(*) FROM audit_log WHERE entity_id = $1 AND after->>'channel_identity' = $2`,
+		first.ContactID, "whatsapp:demo-waba:9007199254740993456"); n != 1 {
+		t.Errorf("%d history entries name the alias with its business account, want 1", n)
+	}
+	later, err := e.store.EnsureChannelCounterparty(ctx, e.channelEnsureInput(ctx, t, scoped, "Demo Customer"))
+	if err != nil || later.ContactID != first.ContactID || later.ContactCreated {
+		t.Fatalf("a message naming only the alias left the contact the phone names: %+v (%v)", later, err)
+	}
+}

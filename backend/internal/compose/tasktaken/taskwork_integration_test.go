@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -88,14 +89,15 @@ func (w workWorld) handTo(t *testing.T, by ids.UUID, task ids.ActivityID, to ids
 func (w workWorld) serverSays(ctx context.Context, t *testing.T) (server, flag bool) {
 	t.Helper()
 	err := w.e.DB().Tx(ctx, func(tx pgx.Tx) error {
-		err := auth.EnsureWritable(auth.ContentWrite(ctx), tx, "contact", w.contact)
+		edit := auth.ContentEdit(ctx, false, nil)
+		err := auth.EnsureWritable(edit, tx, "contact", w.contact)
 		switch {
 		case err == nil:
 			server = true
 		case !errors.Is(err, apperrors.ErrPermissionDenied):
 			return err
 		}
-		writable, err := auth.WritableSubset(ctx, tx, "contact", []ids.UUID{w.contact})
+		writable, err := auth.WritableSubset(edit, tx, "contact", []ids.UUID{w.contact})
 		flag = writable[w.contact]
 		return err
 	})
@@ -312,11 +314,13 @@ func TestEveryRecordOwnerIsToldOncePerRecordWhateverTheTaskAudience(t *testing.T
 }
 
 // fileTaskOn files an open task under one record of any type and gives it to
-// to, as by does.
+// to, as by does. By's session may update every type the task can name, so the
+// stamp depends on by's right over the record alone.
 func (w workWorld) fileTaskOn(t *testing.T, by, to ids.UUID, entityType string, record ids.UUID) {
 	t.Helper()
 	assignee := ids.From[ids.UserKind](to)
-	_, _, err := w.e.Activities.LogActivity(asSeat(w.e, by), activities.LogActivityInput{
+	giver := integration.OnSeat(w.e.As(by, nil, assigneePerms), principal.SeatFull)
+	_, _, err := w.e.Activities.LogActivity(giver, activities.LogActivityInput{
 		Kind: "task", Subject: new("Call Ada back"), Source: provenance.RecordSourceManual, AssigneeID: &assignee,
 		Links: []activities.ActivityLinkInput{{EntityType: entityType, EntityID: record}},
 	})
@@ -338,6 +342,8 @@ var assigneePerms = principal.Permissions{
 	Objects: map[string]principal.ObjectGrant{
 		"activity": {Create: true, Read: true, Update: true},
 		"contact":  {Read: true, Update: true, Delete: true},
+		"company":  {Read: true, Update: true},
+		"lead":     {Read: true, Update: true},
 		"deal":     {Read: true, Update: true, Delete: true},
 		"project":  {Read: true, Update: true, Delete: true},
 	},
@@ -378,6 +384,87 @@ func TestATaskRightNeverChangesWhoOwnsTheRecordOrRetiresIt(t *testing.T) {
 	}
 	if got := e.WsCount(t, `SELECT count(*) FROM contact WHERE id = $1 AND owner_id = $2 AND archived_at IS NULL`, w.contact, e.Rep1); got != 1 {
 		t.Error("the contact changed owner or was archived")
+	}
+}
+
+// ownerCleared is how a PATCH that sends owner_id: null reaches every store.
+var ownerCleared = []string{"owner_id"}
+
+// taskedRecords gives Rep2 an open task from Rep3 on one record of each type a
+// task can be filed under. Rep1 owns each record and shares it to Rep3 to edit.
+func (w workWorld) taskedRecords(t *testing.T) map[string]ids.UUID {
+	t.Helper()
+	e := w.e
+	pipeline, open, _ := integration.DealFixture(t, e)
+	owner := new(ids.From[ids.UserKind](e.Rep1))
+	company := e.SeedCompany(t, "Acme", &e.Rep1)
+	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: new("Bo Example"), Source: "manual", OwnerID: owner})
+	if err != nil {
+		t.Fatalf("creating the lead: %v", err)
+	}
+	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{Name: "Rollout", CompanyID: ids.From[ids.CompanyKind](company), Source: provenance.RecordSourceManual, OwnerID: owner})
+	if err != nil {
+		t.Fatalf("creating the project: %v", err)
+	}
+	records := map[string]ids.UUID{
+		"contact": w.contact, "company": company, "lead": ids.UUID(lead.Id), "project": ids.UUID(project.Id),
+		"deal": e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1),
+	}
+	for kind, id := range records {
+		if kind != "contact" {
+			w.shareWrite(t, kind, id, e.Rep3)
+		}
+		w.fileTaskOn(t, e.Rep3, e.Rep2, kind, id)
+	}
+	return records
+}
+
+func TestATaskRightEditsEveryRecordTypeButNeverClearsItsOwner(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
+	r := w.taskedRecords(t)
+	note := new("Spoke on Monday")
+
+	edited := map[string]error{}
+	_, edited["contact"] = e.Contacts.UpdateContact(b, ids.From[ids.ContactKind](r["contact"]), contacts.UpdateContactInput{Title: note})
+	_, edited["company"] = e.Contacts.UpdateCompany(b, ids.From[ids.CompanyKind](r["company"]), contacts.UpdateCompanyInput{Description: note})
+	_, edited["lead"] = e.Contacts.UpdateLead(b, ids.From[ids.LeadKind](r["lead"]), contacts.UpdateLeadInput{Title: note})
+	_, edited["deal"] = e.Deals.UpdateDeal(b, ids.From[ids.DealKind](r["deal"]), deals.UpdateDealInput{Description: note})
+	_, edited["project"] = e.Projects.UpdateProject(b, ids.From[ids.ProjectKind](r["project"]), projects.UpdateProjectInput{Description: note})
+	cleared := map[string]error{}
+	_, cleared["contact"] = e.Contacts.UpdateContact(b, ids.From[ids.ContactKind](r["contact"]), contacts.UpdateContactInput{Clear: ownerCleared})
+	_, cleared["company"] = e.Contacts.UpdateCompany(b, ids.From[ids.CompanyKind](r["company"]), contacts.UpdateCompanyInput{Clear: ownerCleared})
+	_, cleared["lead"] = e.Contacts.UpdateLead(b, ids.From[ids.LeadKind](r["lead"]), contacts.UpdateLeadInput{Clear: ownerCleared})
+	_, cleared["deal"] = e.Deals.UpdateDeal(b, ids.From[ids.DealKind](r["deal"]), deals.UpdateDealInput{Clear: ownerCleared})
+	_, cleared["project"] = e.Projects.UpdateProject(b, ids.From[ids.ProjectKind](r["project"]), projects.UpdateProjectInput{Clear: ownerCleared})
+
+	for kind, id := range r {
+		if edited[kind] != nil {
+			t.Errorf("a %s content edit through the task: %v", kind, edited[kind])
+		}
+		if !errors.Is(cleared[kind], apperrors.ErrPermissionDenied) {
+			t.Errorf("a %s owner cleared through the task: %v, want a permission refusal", kind, cleared[kind])
+		}
+		if got := e.WsCount(t, `SELECT count(*) FROM `+kind+` WHERE id = $1 AND owner_id = $2`, id, e.Rep1); got != 1 {
+			t.Errorf("the %s lost its owner", kind)
+		}
+	}
+}
+
+func TestATaskRightChangesAContactsAddresses(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+
+	_, err := e.Contacts.UpdateContact(asSeat(e, e.Rep2), ids.From[ids.ContactKind](w.contact), contacts.UpdateContactInput{
+		Emails: []contacts.ContactEmailInput{{Email: "ada@example.com", EmailType: "work", IsPrimary: true}},
+	})
+	if err != nil {
+		t.Fatalf("an address edit through the task: %v", err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM contact_email WHERE contact_id = $1 AND email = 'ada@example.com' AND archived_at IS NULL`, w.contact); got != 1 {
+		t.Errorf("%d live rows hold the new address, want 1", got)
 	}
 }
 
@@ -433,6 +520,46 @@ func TestADeactivatedGiversStampsAreClearedByTheDatabase(t *testing.T) {
 	w.rep2Writable(t, "after the giver is reactivated", false)
 }
 
+func TestAGiverMovedToAReadSeatLosesTheirStampsForGood(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+
+	e.WsExec(t, `UPDATE app_user SET seat_type = 'read' WHERE id = $1`, e.Rep3)
+
+	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE work_given_by = $1`, e.Rep3); got != 0 {
+		t.Errorf("%d links still name a giver on a read seat", got)
+	}
+	e.WsExec(t, `UPDATE app_user SET seat_type = 'full' WHERE id = $1`, e.Rep3)
+	w.rep2Writable(t, "after the giver's full seat comes back", false)
+}
+
+func TestALinkMovedToAnotherRecordDropsItsGiverWhateverTheStatementSets(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+	other := e.SeedContact(t, "Bo Example", &e.Rep1)
+
+	e.WsExec(t, `UPDATE activity_link SET contact_id = $1, work_given_by = $2 WHERE contact_id = $3`, other, e.Rep1, w.contact)
+
+	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE contact_id = $1 AND work_given_by IS NOT NULL`, other); got != 0 {
+		t.Errorf("%d moved links keep a giver no one checked against the new record", got)
+	}
+}
+
+func TestAnAgentSeatOwningTheRecordIsNotTold(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	e.WsExec(t, `UPDATE app_user SET is_agent = true WHERE id = $1`, e.Rep1)
+
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+
+	w.rep2Writable(t, "the assignee", true)
+	if got := e.WsCount(t, `SELECT count(*) FROM notice WHERE kind = 'task_work' AND recipient_user_id = $1`, e.Rep1); got != 0 {
+		t.Errorf("an agent seat got %d notices of the task's work, want none", got)
+	}
+}
+
 func TestMoreGiversThanTheCapDenies(t *testing.T) {
 	w := newWorkWorld(t)
 	e := w.e
@@ -443,4 +570,44 @@ func TestMoreGiversThanTheCapDenies(t *testing.T) {
 	defer auth.LimitWorkGiversForTest(1)()
 
 	w.rep2Writable(t, "two givers past a cap of one", false)
+}
+
+func TestAMergeCardAsksStandingAuthorityNotTheTask(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+	w.rep2Writable(t, "the assignee", true)
+
+	decidable, err := e.Contacts.DecidableForMerge(asSeat(e, e.Rep2), "contact", []ids.UUID{w.contact})
+	if err != nil {
+		t.Fatalf("asking which contacts the assignee may merge: %v", err)
+	}
+	if decidable[w.contact] {
+		t.Error("the merge card offers the assignee a merge, which the merge write refuses through a task")
+	}
+}
+
+func TestAnAssigneeReadsAnOwnerlessRecordTheTaskReaches(t *testing.T) {
+	w := newWorkWorld(t)
+	e := w.e
+	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: new("Bo Example"), Source: "manual"})
+	if err != nil {
+		t.Fatalf("creating the lead: %v", err)
+	}
+	assignee := ids.From[ids.UserKind](e.Rep2)
+	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
+	if _, _, err := e.Activities.LogActivity(admin, activities.LogActivityInput{
+		Kind: "task", Subject: new("Qualify Bo"), Source: provenance.RecordSourceManual, AssigneeID: &assignee,
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: ids.UUID(lead.Id)}},
+	}); err != nil {
+		t.Fatalf("an administrator filing the task: %v", err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE lead_id = $1 AND work_given_by IS NOT NULL`, ids.UUID(lead.Id)); got != 1 {
+		t.Fatalf("%d links carry the giver, want 1", got)
+	}
+	b := integration.OnSeat(e.As(e.Rep2, nil, assigneePerms), principal.SeatFull)
+
+	if _, err := e.Contacts.GetLead(b, ids.From[ids.LeadKind](ids.UUID(lead.Id)), storekit.LiveOnly); err != nil {
+		t.Fatalf("the assignee reading the lead: %v", err)
+	}
 }

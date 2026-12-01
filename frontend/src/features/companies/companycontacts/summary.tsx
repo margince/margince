@@ -7,7 +7,7 @@ import { ReadingsGrid } from "../../../design-system/readingsgrid";
 import { formatNumber } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY } from "../../../lib/entity";
-import { throwProblem } from "../../../lib/problem";
+import { isGone, throwProblem } from "../../../lib/problem";
 import { routeHash } from "../../../lib/router";
 import { ENGAGEMENT_LABELS } from "./contacts";
 import "./companycontacts.css";
@@ -63,9 +63,9 @@ export function CoverageBand({
   const { locale } = useLocale();
   const [dealId, setDealId] = useState<string | null>(null);
   const query = useCompanyCoverage(companyId, dealId);
-  // A picked deal that has since closed is refused; the band falls back to the
-  // server's own choice rather than standing unavailable.
-  if (query.isError && dealId !== null) {
+  // A picked deal that has since closed answers 404; the band falls back to
+  // the server's own choice. Any other failure stays a failure of that deal.
+  if (query.isError && dealId !== null && isGone(query.error)) {
     setDealId(null);
   }
   // A band that could not load is absent, not an error banner: the list below
@@ -133,6 +133,7 @@ export function CoverageBand({
         coverage={coverage}
         accountName={accountName}
         companyId={companyId}
+        pickedDeal={dealId}
         onDeal={setDealId}
       />
     </>

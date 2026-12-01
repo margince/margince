@@ -61,7 +61,7 @@ func standingSentences(in Input, lang textlang.Lang) map[string][]claims.Sentenc
 	cite := []claims.Evidence{{EntityType: citeCompany, EntityID: in.CompanyID}}
 	out := map[string][]claims.Sentence{}
 	add := func(kind string, label langcopy.Phrase, value string) {
-		value = claims.TerminateSentence(value)
+		value = statedValue(value)
 		if value == "" || in.CompanyID == "" {
 			return
 		}

@@ -15,6 +15,7 @@ func TestWarmerRefusesAKeptSentenceThatChangesAName(t *testing.T) {
 		lang                 textlang.Lang
 	}{
 		{"a swapped first word", "Anna will join the call tomorrow.", "Peter will join the call tomorrow.", textlang.English},
+		{"a swapped first word before a past tense", "Anna joined the call.", "Peter joined the call.", textlang.English},
 		{"a swapped name inside", "Please ask Anna to join the call.", "Please ask Peter to join the call.", textlang.English},
 		{"an added name", "The team will join the call.", "The team and Peter will join the call.", textlang.English},
 		{"a dropped name", "Please ask Anna to join the call.", "Please ask someone to join the call.", textlang.English},
@@ -61,6 +62,8 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"a possessive keeps its name", "Anna's team will join the call.", "Anna’s team is going to attend the call.", textlang.English},
 		{"an answer word kept", "No, we accept the offer.", "No, we do accept the offer.", textlang.English},
 		{"a kept negation", "We don't accept the offer.", "Unfortunately we do not accept the offer.", textlang.English},
+		{"an imperative before a participle", "Find attached the signed offer.", "Please find attached the signed offer.", textlang.English},
+		{"an article before a participle", "The signed offer is attached.", "The signed offer is attached to this mail.", textlang.English},
 		{"a German noun opening the sentence", "Rechnungen sind noch offen.", "Die Rechnungen sind noch offen.", textlang.German},
 		{"a German noun that changes", "Bitte schick uns das Angebot.", "Bitte schick uns die Offerte zum Angebot.", textlang.German},
 		{"a kept German negation", "Wir nehmen das Angebot nicht an.", "Leider nehmen wir das Angebot nicht an.", textlang.German},

@@ -173,3 +173,65 @@ test("falls back to the newest deal's committee when the picked deal has closed"
   expect(screen.getByText("Buying committee · Fleet 2027")).not.toBeNull();
   expect(screen.queryByText("Unavailable")).toBeNull();
 });
+
+test("shows the picked deal while its committee still loads", async () => {
+  const user = userEvent.setup();
+  let release: () => void = () => {};
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const named = new URL(new Request(input).url).searchParams.get("deal_id");
+    const answer = Response.json(committeeOf(named ?? "d-fleet"));
+    if (named !== "d-retrofit") {
+      return Promise.resolve(answer);
+    }
+    return new Promise<Response>((resolve) => {
+      release = () => resolve(answer);
+    });
+  });
+  renderBand();
+  await screen.findByText("Buying committee · Fleet 2027");
+  const picker = screen.getByRole("combobox", {
+    name: en["co.contacts.board.deal"],
+  });
+
+  await pickOption(user, picker, "Retrofit 2026");
+
+  expect(picker.textContent).toContain("Retrofit 2026");
+  expect(screen.getByText("Buying committee · Fleet 2027")).not.toBeNull();
+  release();
+  expect(
+    await screen.findByText("Buying committee · Retrofit 2026"),
+  ).not.toBeNull();
+});
+
+test("keeps a picked deal that failed for another reason than closing", async () => {
+  const user = userEvent.setup();
+  const asked: string[] = [];
+  vi.stubGlobal("fetch", (input: RequestInfo | URL) => {
+    const url = new URL(new Request(input).url);
+    const named = url.searchParams.get("deal_id");
+    if (url.pathname.endsWith("/coverage")) {
+      asked.push(named ?? "");
+    }
+    if (named === "d-retrofit") {
+      return Promise.resolve(
+        Response.json({ title: "Server error", status: 500 }, { status: 500 }),
+      );
+    }
+    return Promise.resolve(Response.json(committeeOf("d-fleet")));
+  });
+  renderBand();
+  await screen.findByText("Buying committee · Fleet 2027");
+
+  await pickOption(
+    user,
+    screen.getByRole("combobox", {
+      name: en["co.contacts.board.deal"],
+    }),
+    "Retrofit 2026",
+  );
+
+  expect(
+    await screen.findByText(en["co.contacts.band.unavailable"]),
+  ).not.toBeNull();
+  expect(asked).toEqual(["", "d-retrofit"]);
+});

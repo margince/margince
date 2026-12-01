@@ -357,8 +357,8 @@ the whole time (`companyscan.test.tsx`).
 
 The dossier and the growth fit are stored per reader, in the reader's language. Without a model lane the
 dossier's floor also states the company's own fields (`companydossier/standing.go`). Those are its
-description, size and lifecycle, and the contact and open deal counts the reader may see. Its stored copy
-is kept only while those fields stay the same.
+market, description, size and lifecycle, and the contact and open deal counts the reader may see. Its
+stored copy is kept only while those fields and the dossier's other fingerprinted inputs stay the same.
 
 A stored reading answers in well under a second, and
 a missing or stale one is written on the request, in several seconds. The answer says which one it

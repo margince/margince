@@ -63,7 +63,7 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 			return attachRefusal(ctx, table)
 		}
 	}
-	err := ensureWriteAuthority(ContentWrite(ctx), tx, table, id)
+	err := ensureWriteAuthority(contentWrite(ctx), tx, table, id)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return attachRefusal(ctx, table)
 	}
