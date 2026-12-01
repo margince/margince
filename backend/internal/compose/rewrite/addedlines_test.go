@@ -4,8 +4,10 @@
 package rewrite
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -172,6 +174,11 @@ func TestASentenceWrappedOverTwoLinesIsStillOneSentence(t *testing.T) {
 	if err := Check(in, Reply{Body: "Dear Anna,\n\nCould you kindly send me the offer within 11 days?"}); err != nil {
 		t.Errorf("a rewrite of a hard-wrapped sentence was refused: %v", err)
 	}
+	for _, wrapped := range []string{"Please call Dr.\nand ask for the offer.", "Send the offer;\nthe contract can follow."} {
+		if got := sentencesOf(wrapped); len(got) != 1 {
+			t.Errorf("%q was read as %q, want one sentence as on one line", wrapped, got)
+		}
+	}
 	if got := sentencesOf("Bring:\n- the offer\n- the contract"); len(got) != 3 {
 		t.Errorf("a list was read as %q, want its heading and each item apart", got)
 	}
@@ -195,5 +202,81 @@ func TestALinkIsKeptByteForByte(t *testing.T) {
 	in := emailInput(VerbPolish, "See https://example.com/café for it.")
 	if err := Check(in, Reply{Body: "See https://example.com/café for the details."}); err == nil {
 		t.Error("a link whose bytes changed in composing was accepted")
+	}
+	for name, tc := range map[string][2]string{
+		"a link that grew longer": {"See https://example.com/a for it.", "See https://example.com/abc for the details."},
+		"a repeated link dropped": {"See https://example.com/a or https://example.com/a again.", "See https://example.com/a for the details."},
+		"a link added":            {"See the offer.", "See the offer at https://example.com/a."},
+		"a link written twice":    {"See https://example.com/a for it.", "See https://example.com/a or https://example.com/a for it."},
+	} {
+		if err := Check(emailInput(VerbPolish, tc[0]), Reply{Body: tc[1]}); err == nil {
+			t.Errorf("%s was accepted", name)
+		}
+	}
+	for source, answer := range map[string]string{
+		"See https://example.com/a.":         "Please see https://example.com/a.",
+		"Did you see https://example.com/a?": "Have you seen https://example.com/a?",
+		"Look at https://example.com/a!":     "Please look at https://example.com/a.",
+	} {
+		if err := Check(emailInput(VerbPolish, source), Reply{Body: answer}); err != nil {
+			t.Errorf("a link kept as written was refused: %q to %q: %v", source, answer, err)
+		}
+	}
+}
+
+func TestAddADeadlineIsBlockedOnlyByADateThatAlreadyAsksForTheAnswer(t *testing.T) {
+	for name, tc := range map[string]struct {
+		source, reply string
+		accepted      bool
+	}{
+		"a meeting date":    {"We met on 2026-11-20. Can you send the offer?", "We met on 2026-11-20. Can you send the offer? Please answer by 2026-12-04.", true},
+		"a past date alone": {"The offer expired on 2026-11-20. Can you send a new one?", "The offer expired on 2026-11-20. Can you send a new one? Please answer by 2026-12-04.", true},
+		"a deadline date":   {"Please answer by Friday 2026-12-05.", "Please answer by Friday 2026-12-05. Please answer by 2026-12-04.", false},
+		"a due date":        {"The offer is due on 2026-12-05.", "The offer is due on 2026-12-05. Please answer by 2026-12-04.", false},
+	} {
+		err := Check(emailInput(VerbDeadline, tc.source), Reply{Body: tc.reply})
+		if tc.accepted && err != nil {
+			t.Errorf("%s: the one deadline sentence was refused: %v", name, err)
+		}
+		if !tc.accepted && err == nil {
+			t.Errorf("%s: a second deadline sentence was accepted", name)
+		}
+	}
+}
+
+func TestAddADeadlineIsNotBlockedByADeadlineThatHasPassed(t *testing.T) {
+	in := emailInput(VerbDeadline, "The invoice was due on 2026-11-01. Can you confirm it?")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	reply := Reply{Body: in.Body + " Please answer by 2026-12-04."}
+	if err := Check(in, reply); err != nil {
+		t.Errorf("a deadline that has passed blocked the added sentence: %v", err)
+	}
+	in.Body = "The invoice is due on 2026-12-20. Can you confirm it?"
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err == nil {
+		t.Error("a deadline still ahead did not block the added sentence")
+	}
+}
+
+func TestAddADeadlineIsBlockedByADeadlineOfToday(t *testing.T) {
+	in := emailInput(VerbDeadline, "Please answer by today.")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err == nil {
+		t.Error("a deadline of today did not block the added sentence")
+	}
+}
+
+func TestAddADeadlineCountsTodayInTheInstallationZone(t *testing.T) {
+	saigon := time.FixedZone("ICT", 7*3600)
+	service := NewService(nil, nil).
+		WithClock(func() time.Time { return time.Date(2026, 12, 1, 23, 30, 0, 0, time.UTC) }).
+		WithZone(func(context.Context) (*time.Location, error) { return saigon, nil })
+	today, err := service.today(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := emailInput(VerbDeadline, "The invoice is due on 2026-12-01. Can you confirm it?")
+	in.Today = today
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err != nil {
+		t.Errorf("a deadline the installation's day has left blocked the sentence (today %s): %v", today.Format(time.DateOnly), err)
 	}
 }

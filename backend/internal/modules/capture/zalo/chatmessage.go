@@ -34,7 +34,7 @@ func ChatMessage(ev Event) (connector.ChatMessage, error) {
 		ConversationID: ChatKeyPart(ev.UserID),
 		IdempotencyKey: ChatKeyPart(ev.Message.ID),
 		Direction:      direction,
-		Counterparty:   connector.ChatParty{UserID: ev.UserID},
+		Counterparty:   connector.ChatParty{UserID: ev.UserID, DisplayName: ev.DisplayName},
 		Body:           body(ev.Message),
 		OccurredAt:     ev.OccurredAt,
 	}

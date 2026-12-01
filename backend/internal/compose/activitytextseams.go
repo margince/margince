@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/dueday"
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/compose/rewrite"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -47,7 +48,9 @@ func WithReaderRendering(brain completer) Option {
 // newRewriteHandlers binds the one rewrite path, behind the composer's verbs
 // and Polish wording alike, to the record read below.
 func newRewriteHandlers(pool *pgxpool.Pool, brain completer) rewrite.Handlers {
-	service := rewrite.NewService(brain, rewriteAbout(pool)).WithVoice(ai.NewVoiceStore(InstallationDB(pool)))
+	db := InstallationDB(pool)
+	service := rewrite.NewService(brain, rewriteAbout(pool)).WithVoice(ai.NewVoiceStore(db)).
+		WithZone(func(ctx context.Context) (*time.Location, error) { return dueday.InstallationZone(ctx, db) })
 	return rewrite.NewHandlers(service)
 }
 

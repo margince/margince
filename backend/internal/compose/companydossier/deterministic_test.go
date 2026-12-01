@@ -215,6 +215,7 @@ func TestAFieldValueThatIsPunctuationOnlyWritesNoSentence(t *testing.T) {
 		CompanyID: ids.NewV7().String(),
 		ProfileFields: []crmcontracts.CompanyProfileField{
 			field("legal_name", "; : ,", rowID()),
+			field("history", ".", rowID()),
 		},
 	}
 	if sections := Deterministic(in, "en"); len(sections) != 0 {

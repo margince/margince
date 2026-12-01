@@ -8,6 +8,9 @@ import (
 	"unicode/utf8"
 )
 
+// BusinessReplyTaskSource identifies the team's work to answer a business chat.
+const BusinessReplyTaskSource = "business_chat_reply"
+
 // SourceIDMax bounds source, source_system and source_id, in runes. It is the
 // cap capture_trace.source_system carries and the length CHECK on every
 // source_id column.

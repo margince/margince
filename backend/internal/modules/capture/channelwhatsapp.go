@@ -71,7 +71,7 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
+	err := r.Scan(&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility, &c.CaptureEnabled, &c.LastReceivedAt, &c.LastProcessedAt, &c.LastErrorClass)
 	return c, err
 }
 

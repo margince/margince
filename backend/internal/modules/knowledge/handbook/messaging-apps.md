@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/messenger frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/features/settings/messagingproviders.tsx frontend/src/features/settings/messengersignin.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync frontend/src/features/capture/connectors.businesscapture.tsx -->
 # What you can do with messaging apps
 
 Your workspace selects one team messaging service: Dispact, Slack or Microsoft Teams. You can write messages from a record and connect a work channel to that record.
@@ -57,6 +57,8 @@ A company contact in Margince does not get a chat account or join a conversation
 To sign in to your company's messaging service, choose **Settings**, then **Connections**, then **Messenger**. Ask an administrator to complete shared setup when it is missing.
 
 To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the service choice. Under it sits the shared setup of that service: the Dispact bot, or the Slack or Teams app and channel links. **Customer messaging** holds Telegram Business and its bot, WhatsApp Business and Zalo OA.
+
+Use **Capture messages** on an account to stop filing new messages and creating reply tasks for that account. The account stays connected, and the same team can still read its History. When you turn capture back on, Margince starts with new messages. Messages sent while capture was off stay in the messaging app.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?

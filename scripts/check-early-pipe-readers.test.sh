@@ -51,6 +51,50 @@ verdict pass or-operator 'producer || head -1 file'
 verdict pass comment-only '# producer | head -1'
 verdict pass waived 'v="$(producer | head -1)" # early-pipe-ok: producer prints one line'
 
+printf 'v="$(producer | head -1)"\n' >"$work/lib-early.sh"
+verdict fail sourced-library '. "$root/lib-early.sh"'
+verdict fail sourced-by-dirname 'source "$(dirname "$0")/lib-early.sh"'
+verdict fail sourced-by-bash-source 'source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib-early.sh"'
+verdict fail sourced-from-toplevel '. "$(git rev-parse --show-toplevel)/scripts/lib-early.sh"'
+verdict fail sourced-after-test '[[ -f x ]] && . lib-early.sh'
+verdict fail sourced-by-variable-only '. "$lib"'
+verdict fail sourced-missing-file '. "$root/lib-missing.sh"'
+verdict pass sourced-data-waived '. "$state" # source-ok: assignments only'
+printf 'v="$(producer | sed -n 1p)"\n' >"$work/lib-clean.sh"
+verdict pass sourced-clean-library 'source "$(dirname "$0")/lib-clean.sh"'
+verdict pass sourced-clean-after-test '[[ -f x ]] && . lib-clean.sh'
+verdict fail sourced-second-by-variable '. "$root/lib-clean.sh"; . "$lib"'
+verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
+verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
+verdict fail sourced-in-elif-test 'if false; then :; elif . lib-early.sh; then :; fi'
+verdict fail sourced-in-while-test 'while source lib-early.sh; do break; done'
+verdict fail sourced-in-until-test 'until . lib-early.sh; do :; done'
+verdict fail sourced-negated '! source lib-early.sh'
+verdict fail sourced-after-then 'if true; then . lib-early.sh; fi'
+verdict fail sourced-after-else 'if false; then :; else . lib-early.sh; fi'
+verdict fail sourced-in-group '{ . lib-early.sh; }'
+verdict fail sourced-in-subshell '( . lib-early.sh )'
+verdict fail sourced-after-do 'for x in 1; do source lib-early.sh; done'
+verdict fail sourced-after-or 'true || . lib-early.sh'
+mkdir "$work/a" "$work/b"
+printf 'v="$(producer | sed -n 1p)"\n' >"$work/a/shared.sh"
+printf 'v="$(producer | head -1)"\n' >"$work/b/shared.sh"
+verdict fail a/sourced-as-written-not-beside '. ../b/shared.sh'
+verdict fail sourced-in-case-branch 'case "$mode" in boot) source lib-early.sh ;; esac'
+verdict fail sourced-span-ends-at-semicolon '. "$lib"; echo lib-clean.sh'
+verdict fail sourced-span-ends-at-and '. "$lib" && echo lib-clean.sh'
+verdict pass dot-in-a-string 'echo "(see the notes). Then go on"'
+verdict pass dot-in-a-heredoc "$(printf 'cat <<EOF\nIt ends here). A line\nEOF')"
+verdict fail sourced-after-a-heredoc "$(printf 'cat <<EOF\ntext\nEOF\n. lib-early.sh')"
+verdict fail quote-never-closed 'echo "never closed'
+verdict fail sourced-in-substitution 'v="$(. lib-clean.sh; echo x)"'
+verdict fail sourced-later-in-substitution 'v="$(true; source lib-clean.sh)"'
+verdict fail sourced-on-a-substitution-line "$(printf 'v="$(\n  . lib-clean.sh\n)"')"
+verdict pass sourced-in-substitution-waived 'v="$(. "$state")" # source-ok: assignments only'
+verdict pass sourced-on-continued-line "$(printf '. \\\n  lib-clean.sh')"
+verdict fail sourced-on-continued-line-bad "$(printf 'source \\\n  lib-early.sh')"
+verdict pass sourced-two-named '. lib-clean.sh; source "$(dirname "$0")/lib-clean.sh"'
+
 printf '#!/usr/bin/env bash\nproducer | head -1\n' >"$work/no-pipefail.sh"
 if bash "$gate" "$work/no-pipefail.sh" >/dev/null 2>&1; then
   echo "FAIL: a census of zero pipefail scripts passed" >&2

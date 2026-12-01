@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
@@ -176,6 +177,27 @@ func TestARewriteRefusesWithoutAModelTextTheGrantOrAReadableRecord(t *testing.T)
 	}
 }
 
+func TestAnInvalidDeadlineAskIsRefusedBeforeTheZoneIsLookedUp(t *testing.T) {
+	lane := &recordingLane{reply: `{"subject": "", "body": "unused"}`}
+	broken := func(context.Context) (*time.Location, error) { return nil, errors.New("settings unreadable") }
+	deadline := func(body string) Ask {
+		return Ask{Envelope: EnvelopeEmail, Verb: VerbDeadline, Body: body, Reader: textlang.English, About: onCompany}
+	}
+	for name, tc := range map[string]struct {
+		svc  *Service
+		ask  Ask
+		want error
+	}{
+		"an empty body":     {NewService(lane, asCompany).WithZone(broken), deadline("  "), ErrNothingToRewrite},
+		"text past the cap": {NewService(lane, asCompany).WithZone(broken), deadline(strings.Repeat("a", MaxSourceRunes+1)), ErrTooLong},
+		"no model bound":    {NewService(nil, asCompany).WithZone(broken), deadline("Can you confirm the offer?"), ErrNoModel},
+	} {
+		if _, err := tc.svc.Rewrite(rep(true), tc.ask); !errors.Is(err, tc.want) {
+			t.Errorf("%s: err = %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
 func TestAReplyTheCheckRefusesIsNotHandedBack(t *testing.T) {
 	lane := &recordingLane{reply: `{"subject": "", "body": "He says the budget arrives in January."}`}
 	_, err := NewService(lane, asCompany).Rewrite(rep(true), noteAsk(germanNote))
@@ -307,5 +329,8 @@ func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
 	}
 	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u0301.")) {
 		t.Error("a change of Unicode form only reads as other words")
+	}
+	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u200d\u0301.")) {
+		t.Error("a zero-width mark between a letter and its accent reads as other words")
 	}
 }

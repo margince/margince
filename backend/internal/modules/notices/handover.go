@@ -14,6 +14,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// KindTaskWork tells a record's owner a handed-over task lets its assignee change it.
+const KindTaskWork = "task_work"
+
 // HandOverTx moves one announcement to a new recipient. Every other copy is
 // taken back. The recipient's line is written, or, when an earlier hand-over
 // took it back, opened again unread with the words in. Its mail attempt is

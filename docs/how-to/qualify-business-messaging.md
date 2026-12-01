@@ -16,6 +16,14 @@ Record the build, account type, native clients, selected chats, granted permissi
 6. Exercise another connected number or OA. Keep conversations separate. Account-scoped user IDs must not bind another account's customer.
 7. Redeliver an event on the test boundary. Confirm one message remains. Retry a retained failure after correcting its cause.
 
+## Prove shared reply work
+
+For each account, send a message from an unknown customer. Check the contact ID and scope in **Details** and the timestamp in **Last activity**. Repeat with a same-name contact and review the pair. Run one accepted merge and one rejection. Check where a later message files, and confirm that neither review creates a second open task for the conversation.
+
+Open **Home** and **Worklist** as two members of the account's reader team and as a colleague outside it. Take the task while both teammates have it open. Check that one claim succeeds and that the other reader sees the assignee. Send a second customer message and a delayed native reply to an older message. Check the task still shows the latest preview. Reply in the provider app, then check that a subsequent inbound message opens fresh work. Try explicit completion from a teammate as well.
+
+Repeat after a reader-team transfer, disconnect and contact erasure. Check earlier messages in History under the relevant access rules. Recorded conversations do not create a backlog of reply tasks when the feature is introduced.
+
 ## Prove supported content
 
 Send a captioned image, document and voice message in both directions where supported. Check the text and files for WhatsApp and Zalo. Check Telegram placeholders. An unavailable or oversized file must leave readable text and a missing-file notice.

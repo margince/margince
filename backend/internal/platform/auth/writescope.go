@@ -283,7 +283,7 @@ func EnsureCanGrant(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 	if !shareableTables[table] {
 		return fmt.Errorf("auth: %q is not a shareable table", table)
 	}
-	return ensureWriteAuthority(ctx, tx, table, id)
+	return ensureAuthority(ctx, tx, table, id, false)
 }
 
 // ensureWriteAuthority refuses a caller whose only authority over the row is a
@@ -298,6 +298,12 @@ func EnsureCanGrant(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // the callers uniform — a mutation asks for write authority whatever its table,
 // rather than each call site deciding whether its table can be shared.
 func ensureWriteAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
+	return ensureAuthority(ctx, tx, table, id, taskWorkAdmitted(ctx))
+}
+
+// ensureAuthority is ensureWriteAuthority, with or without the right an open
+// task brings. Only a write admitted as work on content takes it (ContentEdit).
+func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, viaTask bool) error {
 	// An extension kind has no owner or share to narrow by: the kind's update
 	// right is the whole of the write authority.
 	if recordkinds.IsExtensionName(table) {
@@ -317,6 +323,12 @@ func ensureWriteAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.U
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
 	clause := writeAuthorityPredicate(p, table, arg)
+	if viaTask {
+		var err error
+		if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg); err != nil {
+			return err
+		}
+	}
 
 	var permitted bool
 	if err := tx.QueryRow(ctx,

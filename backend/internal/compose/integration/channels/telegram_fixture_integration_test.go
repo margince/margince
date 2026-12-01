@@ -550,17 +550,16 @@ func (c *telegramEnv) ingestJobs(t *testing.T) int {
 	return n
 }
 
-// newTelegramWorker builds the WORKER role's runner — the same
-// compose.NewJobRunner cmd/worker calls, so the poll dispatcher, the poll worker
-// and the ingest worker under test are the registered ones — and its completion
-// feed. Nothing is started yet, so a test can arrange before ingress runs.
-//
-// ChannelAPI is the fake: left nil the poller would compose the real Bot API
-// client and this suite would reach api.telegram.org.
+// newTelegramWorker uses the fake Bot API so polls stay inside the fixture.
 func newTelegramWorker(t *testing.T, c *telegramEnv, cfg compose.JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
-	integration.ApplyRiverSchema(t)
 	cfg.ChannelVault, cfg.ChannelAPI = c.vault, c.api
+	return newChannelFixtureRunner(t, c, cfg)
+}
+
+func newChannelFixtureRunner(t *testing.T, c *telegramEnv, cfg compose.JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
+	t.Helper()
+	integration.ApplyRiverSchema(t)
 	runner, err := compose.NewJobRunner(c.Pool, c.log, cfg)
 	if err != nil {
 		t.Fatalf("NewJobRunner: %v", err)

@@ -166,12 +166,12 @@ func TestEditsAndDeletionsAreScopedByTheirChatAndSender(t *testing.T) {
 
 func TestEveryBusinessUpdateKindNamesItsConnection(t *testing.T) {
 	for _, update := range []string{businessUpdateJSON(customerFrom, "private", "1001"), editedBusinessJSON, deletedBusinessJSON} {
-		id, isBusiness, err := BusinessConnectionIDOf([]byte(update))
+		id, _, isBusiness, err := BusinessDeliveryOf([]byte(update))
 		if err != nil || !isBusiness || id != "bc-1" {
-			t.Errorf("BusinessConnectionIDOf = %q, %v, %v, want bc-1 for a business update", id, isBusiness, err)
+			t.Errorf("BusinessDeliveryOf = %q, %v, %v, want bc-1 for a business update", id, isBusiness, err)
 		}
 	}
-	if _, isBusiness, _ := BusinessConnectionIDOf([]byte(editedMessageJSON)); isBusiness {
+	if _, _, isBusiness, _ := BusinessDeliveryOf([]byte(editedMessageJSON)); isBusiness {
 		t.Error("an edit of a message to the bot itself was read as a business update")
 	}
 }

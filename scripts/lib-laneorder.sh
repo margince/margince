@@ -289,6 +289,7 @@ lane_discover() { # untagged module-dir...
     [[ -d "$dir" ]] || continue
     find "$dir" -mindepth 1 \( -name testdata -o -name vendor -o -name '_*' -o -name '.*' \) -prune \
       -o -type f -name '*_test.go' -print | awk -v dir="$dir" '{ print dir "\t" $0 }'
+    # early-pipe-ok: the awk exits only in END, through fail, after sort has written everything
   done | LC_ALL=C sort | awk -F'\t' -v untagged="$untagged" '
     function fail(msg) { print "FAIL: " msg > "/dev/stderr"; exit 1 }
     # go/build: the part after the first `_`, less `_test`, ends in _GOOS,

@@ -21,8 +21,8 @@ var (
 	listItem      = regexp.MustCompile(`^(?:[-*•+]|\d+[.)]|\p{L}[.)])\s`)
 )
 
-// sentencesOf splits text into sentences, one per line at least, keeping dots
-// inside numbers, links and addresses.
+// sentencesOf splits text into sentences, keeping dots inside numbers, links and
+// addresses. A hard-wrapped sentence spans its lines and comes out as one.
 func sentencesOf(text string) []string {
 	var sentences []string
 	for _, line := range unwrapped(text) {
@@ -40,8 +40,8 @@ func sentencesOf(text string) []string {
 }
 
 // unwrapped is the text's lines, trimmed, with a hard-wrapped sentence joined
-// again. A line joins the one before it when that one ends no sentence. The
-// line must also start in lower case and be no list item.
+// again. A line joins the one before it when that one ends no sentence, as
+// sentencesOf reads an end. The line must also start in lower case and be no list item.
 func unwrapped(text string) []string {
 	var lines []string
 	for line := range strings.SplitSeq(text, "\n") {
@@ -56,7 +56,7 @@ func unwrapped(text string) []string {
 }
 
 func continues(previous, line string) bool {
-	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(previous[len(previous)-1:], ".!?:;") {
+	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(maskDots(previous)[len(previous)-1:], ".!?") {
 		return false
 	}
 	first, _ := utf8.DecodeRuneInString(line)
@@ -126,10 +126,11 @@ func sameFacts(lang textlang.Lang, a, b string) bool {
 }
 
 // firstUnclaimed lines the sentences up by position and returns the first
-// source sentence its answer sentence does not claim.
+// source sentence its answer sentence does not keep the meaning of.
 func firstUnclaimed(lang textlang.Lang, source, answer []string) (string, bool) {
+	sourceText, answerText := strings.Join(source, "\n"), strings.Join(answer, "\n")
 	for at, sentence := range source {
-		if !claims(lang, answer[at], sentence) {
+		if !keepsMeaning(lang, answer[at], sentence, answerText, sourceText) {
 			return sentence, false
 		}
 	}

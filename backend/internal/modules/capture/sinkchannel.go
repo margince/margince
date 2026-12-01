@@ -53,7 +53,8 @@ type EnsureChannelRequest struct {
 	CapturedBy         string
 	// LinkOnly files the message under a contact the sender already has and
 	// creates none.
-	LinkOnly bool
+	LinkOnly            bool
+	ReviewNameCollision bool
 	// RequireHeld files the message only while it is still a held forward, which
 	// the ensure checks under the activity's lock.
 	RequireHeld bool
@@ -264,13 +265,14 @@ func (s *Sink) decideChannelCounterparty(ctx context.Context) counterpartyDecisi
 func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref datasource.EntityRef, decision counterpartyDecision) {
 	cp := rec.Counterparty
 	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
-		Identity:           cp.ChannelIdentity,
-		DisplayName:        cp.DisplayName,
-		CorroboratingEmail: cp.Email,
-		ActivityID:         ref.ID,
-		Source:             captureSource(rec),
-		CapturedBy:         decision.capturedBy,
-		LinkOnly:           decision.linkOnly,
+		Identity:            cp.ChannelIdentity,
+		DisplayName:         cp.DisplayName,
+		CorroboratingEmail:  cp.Email,
+		ActivityID:          ref.ID,
+		Source:              captureSource(rec),
+		CapturedBy:          decision.capturedBy,
+		LinkOnly:            decision.linkOnly,
+		ReviewNameCollision: connector.IsCaptureOnlyThread(cp.ChannelIdentity.Provider, rec.ThreadKey),
 	})
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)

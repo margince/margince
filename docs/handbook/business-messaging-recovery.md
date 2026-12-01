@@ -6,7 +6,7 @@ A saved business account needs provider setup and a running worker before messag
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. The page shows the webhook URL. For WhatsApp, press **Show verification token** to read its token again. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations** and choose **Setup guide** in that account's menu. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?
@@ -24,7 +24,9 @@ Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
-To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events for another attempt; it cannot fetch a message the provider never sent to it. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
+To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the account's menu. Margince queues retained failed events from the account's current capture period. Turning capture off and back on starts a new period.
+
+Retry cannot fetch a message the provider never sent to Margince. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
 Also called: retry WhatsApp capture, recover a failed Zalo job.
 
 ### Can Margince recover messages missed during an outage?

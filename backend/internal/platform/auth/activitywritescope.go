@@ -204,6 +204,14 @@ func activityAudienceIncludes(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool
 // activity_link column, each asking whether the record it points at is the
 // caller's to change.
 func linkTargetWritable(p principal.Principal, alias string, arg func(any) int) string {
+	return linkTargetWritableBy(p, alias, arg, writeAuthorityPredicateAs)
+}
+
+// writeAuthority renders the write arm for one record type under a row alias.
+type writeAuthority func(p principal.Principal, table, alias string, arg func(any) int) string
+
+// linkTargetWritableBy is linkTargetWritable over a chosen write arm.
+func linkTargetWritableBy(p principal.Principal, alias string, arg func(any) int, authority writeAuthority) string {
 	arms := make([]string, 0, len(linkTargetTables))
 	for _, t := range []struct{ column, table, probe string }{
 		{contactIDColumn, tableContact, "wp"},
@@ -214,7 +222,7 @@ func linkTargetWritable(p principal.Principal, alias string, arg func(any) int) 
 	} {
 		arm := fmt.Sprintf(
 			`(%[1]s.%[2]s IS NOT NULL AND EXISTS (SELECT 1 FROM %[3]s %[4]s WHERE %[4]s.id = %[1]s.%[2]s AND %[5]s))`,
-			alias, t.column, t.table, t.probe, writeAuthorityPredicateAs(p, t.table, t.probe, arg))
+			alias, t.column, t.table, t.probe, authority(p, t.table, t.probe, arg))
 		// A project that came with a deal gives no one a say over the activity.
 		if t.table == tableProject {
 			arm = "(" + arm + " AND NOT " + provenance.InheritedProjectLinkSQL(alias+".activity_id", alias+"."+t.column) + ")"

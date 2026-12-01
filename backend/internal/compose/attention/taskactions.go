@@ -11,7 +11,10 @@ import crmcontracts "github.com/margince/margince/backend/internal/contracts"
 func taskActions(task Task) []crmcontracts.AttentionItemActions {
 	actions := []crmcontracts.AttentionItemActions{}
 	if !task.ReadOnly {
-		actions = append(actions, "complete", "snooze")
+		actions = append(actions, "complete")
+		if task.BusinessReply == nil {
+			actions = append(actions, "snooze")
+		}
 	}
 	if task.WebsiteInquiry {
 		if task.Inquiry != nil && task.Inquiry.CanTake != nil && *task.Inquiry.CanTake {

@@ -48,13 +48,14 @@ func exactContactByChannelIdentity(ctx context.Context, tx pgx.Tx, identities []
 		return nil, nil
 	}
 	return exactContactIDs(ctx, tx, `
-		SELECT DISTINCT pci.contact_id
+		SELECT pci.contact_id
 		  FROM contact_channel_identity pci
-		  JOIN unnest($1::text[], $2::text[], $3::text[]) AS k(provider, channel_user_id, account_scope)
+		  JOIN unnest($1::text[], $2::text[], $3::text[]) WITH ORDINALITY AS k(provider, channel_user_id, account_scope, priority)
 		    ON k.provider = pci.provider AND k.channel_user_id = pci.channel_user_id
 		   AND k.account_scope = pci.account_scope
 		 WHERE pci.archived_at IS NULL
-		 ORDER BY pci.contact_id
+		 GROUP BY pci.contact_id
+		 ORDER BY min(k.priority), pci.contact_id
 		 LIMIT 2`, providers, channelUserIDs, scopes)
 }
 

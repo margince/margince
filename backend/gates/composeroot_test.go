@@ -177,7 +177,9 @@ const (
 	// Raised by develop's import, analytics and release fixes met with main's.
 	// Raised by 1 production line for the notices handlers' mail delivery, set on
 	// the unexported server options.
-	composeRootProductionLines = 233_827
+	// Raised by 9 production lines for the task tail, which pairs each task
+	// with its own row's position after a reply task is dropped.
+	composeRootProductionLines = 233_836
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -208,7 +210,13 @@ const (
 	// Raised by 38 for seeds copied past the waiting and task caps, each with
 	// its census, which replace writing every row through the writers.
 	// Raised by 1 for the decisions test's check that its census stops at depth.
-	composeRootTestLines = 364_405
+	// Raised by 1 for the line develop and main added together in the meeting
+	// task sync.
+	// Raised by 6 test lines for the company list's status_any entry in the MCP
+	// path census, which reads the unexported route table.
+	// Raised by 11 test lines for the task tail's position case, which drives
+	// the unexported pairing.
+	composeRootTestLines = 364_422
 )
 
 // A read under these floors stopped early or read the wrong place, and would

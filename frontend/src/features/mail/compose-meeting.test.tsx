@@ -158,6 +158,32 @@ describe("we met in person", () => {
     expect(count(sent, "POST /emails")).toBe(0);
   });
 
+  it("asks the server once after a 403 until the rep picks the meeting again", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const sent = stubRoutes({
+      ...CONTACT_WRITER,
+      [MEETING]: () =>
+        problemResponse(
+          { title: "Forbidden", detail: "Approval token missing", status: 403 },
+          403,
+        ),
+    });
+    await openAndWrite(user);
+    await pickWhy(user, "Met in person");
+    await pressSend(user);
+    await screen.findByText(/Approval token missing/);
+    await pressSend(user);
+
+    expect(screen.getByText(/Approval token missing/)).toBeTruthy();
+    expect(count(sent, MEETING)).toBe(1);
+    expect(count(sent, "POST /emails")).toBe(0);
+
+    await pickWhy(user, "They asked for it");
+    await pickWhy(user, "Met in person");
+    await pressSend(user);
+    await waitFor(() => expect(count(sent, MEETING)).toBe(2));
+  });
+
   it("drops the server's reason once the rep picks another reason", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubRoutes({
