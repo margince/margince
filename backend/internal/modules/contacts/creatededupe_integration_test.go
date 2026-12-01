@@ -459,6 +459,10 @@ var goEqualNamePairs = []goEqualNamePair{
 	// A dash reads as a space, in the Go key and in the SQL arm alike.
 	{"hyphen", "Karl-Heinz Fischer", "Karl Heinz Fischer"},
 	{"en dash", "Karl–Heinz Fischer", "Karl Heinz Fischer"},
+	{"unicode hyphen", "Karl‐Heinz Fischer", "Karl Heinz Fischer"},
+	{"non-breaking hyphen", "Karl‑Heinz Fischer", "Karl Heinz Fischer"},
+	{"figure dash", "Karl‒Heinz Fischer", "Karl Heinz Fischer"},
+	{"em dash", "Karl—Heinz Fischer", "Karl Heinz Fischer"},
 	{"two hyphens and accents", "Anna-Lena Müller-Lüdenscheidt", "Anna Lena Muller Ludenscheidt"},
 	{"dash runs and ends", "-Karl--Heinz – Fischer-", "Karl Heinz Fischer"},
 }
