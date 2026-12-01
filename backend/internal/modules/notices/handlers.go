@@ -11,6 +11,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 )
 
 // Handlers is the notices transport: the reader's own centre and the settling
@@ -199,7 +200,7 @@ func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
 		out.Target = &struct {
 			Id   openapi_types.UUID `json:"id"` //nolint:staticcheck // matches the generated NotificationItem.Target shape
 			Type string             `json:"type"`
-		}{Id: openapi_types.UUID(item.Target.ID), Type: item.Target.Type}
+		}{Id: openapi_types.UUID(item.Target.ID), Type: wireTargetType(item.Target.Type)}
 	}
 	return out
 }
@@ -217,4 +218,14 @@ func preferenceListWire(chosen []Preference, emailDelivery bool) crmcontracts.No
 		})
 	}
 	return crmcontracts.NotificationPreferenceList{Items: items, EmailDeliveryAvailable: emailDelivery}
+}
+
+// wireTargetType is the type a client sees. The table keeps an extension kind
+// under its object name, `ext_<unit>_<kind>`, and a screen opens only the wire
+// name `ext:<unit>:<kind>`. Any other type goes out as stored.
+func wireTargetType(stored string) string {
+	if declared, ok := recordkinds.LookupObject(stored); ok {
+		return declared.Name
+	}
+	return stored
 }

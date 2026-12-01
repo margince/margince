@@ -328,8 +328,9 @@ var waitingEligibleFromSQL = `FROM activity a
 	   -- way the seam's own set does — mail from a departmental host is still
 	   -- from a colleague.
 	   AND (%[13]s OR NOT ` + ownDomainSenderAtSQL("a", "%[14]s") + `)
-	   -- Mail a reply already settled and no one holds stops on its own columns,
-	   -- ahead of the dearer rules below. owedSQL asks the same again.
+	   -- Mail a reply already settled stops here, ahead of the dearer rules
+	   -- below, unless it still holds a request; that test reads activity and
+	   -- audit_log. owedSQL asks the same again.
 	   AND ` + settledOrIntendedSQL("$%[1]d") + `
 	   -- Owed a reply at all, before the cap like every rule above. The
 	   -- obvious machine senders go here: two hundred notification threads

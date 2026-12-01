@@ -18,14 +18,14 @@ import (
 var (
 	sentenceBreak = regexp.MustCompile(`[.!?]+(?:\s+|$)`)
 	titleDot      = regexp.MustCompile(`\b(?:Mr|Mrs|Ms|Dr|Prof|Hr|Fr)\.`)
+	listItem      = regexp.MustCompile(`^(?:[-*•+]|\d+[.)]|\p{L}[.)])\s`)
 )
 
-// sentencesOf splits text into sentences, one per line at least, keeping dots
-// inside numbers, links and addresses.
+// sentencesOf splits text into sentences, keeping dots inside numbers, links and
+// addresses. A hard-wrapped sentence spans its lines and comes out as one.
 func sentencesOf(text string) []string {
 	var sentences []string
-	for line := range strings.SplitSeq(text, "\n") {
-		line = strings.TrimSpace(line)
+	for _, line := range unwrapped(text) {
 		masked := maskDots(line)
 		start := 0
 		for _, end := range sentenceBreak.FindAllStringIndex(masked, -1) {
@@ -37,6 +37,30 @@ func sentencesOf(text string) []string {
 		}
 	}
 	return slices.DeleteFunc(sentences, func(s string) bool { return s == "" })
+}
+
+// unwrapped is the text's lines, trimmed, with a hard-wrapped sentence joined
+// again. A line joins the one before it when that one ends no sentence, as
+// sentencesOf reads an end. The line must also start in lower case and be no list item.
+func unwrapped(text string) []string {
+	var lines []string
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.TrimSpace(line)
+		if n := len(lines); n > 0 && continues(lines[n-1], line) {
+			lines[n-1] += " " + line
+			continue
+		}
+		lines = append(lines, line)
+	}
+	return lines
+}
+
+func continues(previous, line string) bool {
+	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(maskDots(previous)[len(previous)-1:], ".!?") {
+		return false
+	}
+	first, _ := utf8.DecodeRuneInString(line)
+	return unicode.IsLower(first)
 }
 
 // maskDots returns a copy of the same length without the dots that end no
@@ -75,13 +99,17 @@ func stems(sentence string) map[string]bool {
 // claims reports whether the answer sentence says what the source sentence
 // says. More than half of the shorter one's content stems must be in the other.
 // One stem is enough only when both sentences state the same facts. So "The
-// offer is cancelled" does not claim "The offer is signed".
+// offer is cancelled" does not claim "The offer is signed". A source sentence
+// with no content stem is claimed by any; an answer with none claims nothing.
 func claims(lang textlang.Lang, answer, source string) bool {
 	a, s := stems(answer), stems(source)
-	shorter := min(len(a), len(s))
-	if shorter == 0 {
+	if len(s) == 0 {
 		return true
 	}
+	if len(a) == 0 {
+		return false
+	}
+	shorter := min(len(a), len(s))
 	common := 0
 	for stem := range s {
 		if a[stem] {

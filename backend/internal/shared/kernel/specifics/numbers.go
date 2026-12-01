@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // figure matches a number with the currency or percent mark that makes it a
@@ -55,7 +56,25 @@ func numbersIn(text string, marked bool) []Specific {
 		}
 		found = append(found, Specific{Text: match[1], Keys: []string{"cur:" + code}})
 	}
-	for _, match := range figure.FindAllStringSubmatch(text, -1) {
+	for _, at := range figure.FindAllStringSubmatchIndex(text, -1) {
+		match := make([]string, len(at)/2)
+		for i := range match {
+			if at[2*i] >= 0 {
+				match[i] = text[at[2*i]:at[2*i+1]]
+			}
+		}
+		leading, trailing := figureMarks[strings.ToLower(match[1])], figureMarks[strings.ToLower(match[4])]
+		if trailing && !trailingMarkNamesCurrency(match[2], text[at[1]:]) {
+			trailing = false
+		}
+		for _, mark := range []struct {
+			text string
+			ok   bool
+		}{{match[1], leading}, {match[4], trailing}} {
+			if mark.ok {
+				found = append(found, Specific{Text: mark.text, Keys: []string{"cur:" + currencyCode(mark.text)}})
+			}
+		}
 		values := numberKeys(match[2])
 		if len(values) == 0 {
 			continue
@@ -78,6 +97,20 @@ func numbersIn(text string, marked bool) []Specific {
 		found = append(found, Specific{Text: strings.TrimSpace(match[0]), Keys: keys})
 	}
 	return found
+}
+
+// trailingMarkNamesCurrency answers whether "đồng" after a figure is the
+// currency or the first syllable of a word. "3 đồng nghiệp" is three
+// colleagues; a VND price runs to thousands or ends the phrase.
+func trailingMarkNamesCurrency(figure, rest string) bool {
+	digits := 0
+	for _, r := range figure {
+		if unicode.IsDigit(r) {
+			digits++
+		}
+	}
+	next := strings.TrimLeftFunc(rest, unicode.IsSpace)
+	return digits >= 4 || next == "" || !unicode.IsLetter([]rune(next)[0])
 }
 
 // numberKeys renders a written figure as the values it could be, canonical and

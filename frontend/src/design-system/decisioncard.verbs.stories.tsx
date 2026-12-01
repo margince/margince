@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { createRef } from "react";
-import { expect, within } from "storybook/test";
 import type { DecisionCardLabels } from "./decisioncard";
 import { DecisionAnswers } from "./decisioncard.verbs";
 
@@ -52,12 +51,6 @@ export const Full: Story = {
     onReject: () => undefined,
     onSkip: () => undefined,
   },
-  play: async ({ canvasElement }) => {
-    const reject = await within(canvasElement).findByRole("button", {
-      name: "Reject",
-    });
-    await expect(reject).toHaveTextContent("Reject");
-  },
 };
 
 export const Compact: Story = {
@@ -72,10 +65,5 @@ export const Held: Story = {
   args: {
     ...Full.args,
     held: { label: "Rejected", undo: "Undo", onUndo: () => undefined },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(await canvas.findByText("Rejected")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Undo" })).toBeVisible();
   },
 };

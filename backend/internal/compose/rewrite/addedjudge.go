@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -25,7 +26,7 @@ func judgeAdded(in Input, source string, answer []string, removed []int) error {
 		var problem string
 		switch {
 		case in.Verb == VerbDeadline:
-			problem = deadlineLineProblem(answer[at], in.Language)
+			problem = deadlineLineProblem(answer[at], in.Language, source)
 		case at == 0:
 			problem = addedLineProblem(answer[at], in.Language, source, 2)
 		default:
@@ -48,7 +49,9 @@ func addedLineProblem(line string, lang textlang.Lang, source string, minWords i
 	case len(strings.Fields(line)) < minWords || signOffShape(line):
 		return "is a name or a sign-off; sending adds the sender's own"
 	}
-	if facts := specifics.Stated(line, lang); len(facts) > 0 {
+	// A weak count is an article such as "einen" in "einen schönen Tag".
+	facts := slices.DeleteFunc(specifics.Stated(line, lang), func(fact specifics.Specific) bool { return fact.Weak })
+	if len(facts) > 0 {
 		return "states " + specifics.Texts(facts) + "; a warm line states no fact"
 	}
 	switch {
@@ -61,8 +64,8 @@ func addedLineProblem(line string, lang textlang.Lang, source string, minWords i
 }
 
 // deadlineLineProblem says what is wrong with the one sentence Add a deadline
-// writes: it holds one date and no other fact.
-func deadlineLineProblem(line string, lang textlang.Lang) string {
+// writes. It holds one date, no other fact and no name the words do not hold.
+func deadlineLineProblem(line string, lang textlang.Lang, source string) string {
 	if !finished(line) {
 		return "is not one finished sentence"
 	}
@@ -73,7 +76,25 @@ func deadlineLineProblem(line string, lang textlang.Lang) string {
 	if len(facts) != 1 || !slices.ContainsFunc(facts[0].Keys, onlyDay.MatchString) {
 		return fmt.Sprintf("states %d facts; name exactly one date and nothing else", len(facts))
 	}
+	// The date's own month word, as in "by December 4", is no name.
+	if inventsName(strings.Replace(line, facts[0].Text, " ", 1), lang, source) || addressesUnknown(line, source) {
+		return "names someone the words do not name"
+	}
 	return ""
+}
+
+// addressesUnknown reports a deadline sentence that opens by speaking to a
+// name the words do not hold: "Mallory, please reply by …". A deadline asks;
+// it has no closing whose first word a comma would also follow.
+func addressesUnknown(line, source string) bool {
+	first, _, found := strings.Cut(strings.TrimSpace(line), ",")
+	if !found || strings.ContainsAny(first, " \t") || first == "" || !unicode.IsUpper([]rune(first)[0]) {
+		return false
+	}
+	if _, greets := salutation.Opening(first); greets {
+		return false
+	}
+	return !knownNames(source)[salutation.FoldName(first)]
 }
 
 // finished reports one sentence that ends in a full stop, an exclamation or a
@@ -83,11 +104,15 @@ func finished(line string) bool {
 	return line != "" && !strings.Contains(line, "\n") && strings.ContainsAny(line[len(line)-1:], ".!?")
 }
 
-// signOffShape reports a short phrase, a comma and a short name: "Best regards,
-// Peter." in any language.
+// signOffShape reports a short phrase, a comma and a short capitalized name:
+// "Best regards, Peter." in any language, but not "Thanks, talk soon."
 func signOffShape(line string) bool {
 	before, after, found := strings.Cut(line, ",")
-	return found && len(strings.Fields(before)) <= 2 && len(strings.Fields(after)) <= 2
+	name := strings.Fields(after)
+	if !found || len(strings.Fields(before)) > 2 || len(name) > 2 {
+		return false
+	}
+	return len(name) == 0 || unicode.IsUpper([]rune(name[0])[0])
 }
 
 // inventsName reports a capitalized word inside the sentence that the rep's
@@ -96,14 +121,14 @@ func inventsName(line string, lang textlang.Lang, source string) bool {
 	if lang == textlang.German {
 		return false
 	}
-	known := strings.ToLower(source)
+	known := knownNames(source)
 	for i, word := range strings.Fields(line) {
 		word = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
 		first := []rune(word)
 		if i == 0 || len(first) < 2 || !unicode.IsUpper(first[0]) {
 			continue
 		}
-		if !strings.Contains(known, strings.ToLower(word)) {
+		if !known[salutation.FoldName(word)] {
 			return true
 		}
 	}
@@ -112,7 +137,7 @@ func inventsName(line string, lang textlang.Lang, source string) bool {
 
 // checkFacts requires the sentences the answer kept to state the facts the
 // source states, count for count. A vague amount is no fact, and a German
-// article may come or go without one.
+// article may be added without one. A dropped article still counts as lost.
 func checkFacts(lang textlang.Lang, source, kept []string) error {
 	wanted := exact(specifics.Stated(strings.Join(source, "\n"), lang))
 	written := exact(specifics.Stated(strings.Join(kept, "\n"), lang))

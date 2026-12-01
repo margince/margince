@@ -73,3 +73,9 @@ export function setEffectiveLocale(locale: Locale): void {
 export function effectiveDisplayLocale(): Locale {
   return effectiveLocale ?? preferredLocale();
 }
+
+/** Drops the shown language, as a page load does. A test file is one page load
+ *  for all its cases, so vitest.setup.ts calls this before each one. */
+export function forgetEffectiveLocale(): void {
+  effectiveLocale = null;
+}

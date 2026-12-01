@@ -59,7 +59,7 @@ import (
 // ruleVersion stamps the ladder that selected a moment. It changes whenever a
 // rung's condition or order changes, so the same evidence rendering differently
 // across two clients is visible rather than silent.
-const ruleVersion = "contact-moment-ladder-v11"
+const ruleVersion = "contact-moment-ladder-v12"
 
 // meetingHorizonHours is how far ahead a meeting is worth preparing for
 // (ADR-0096 D2 rung 1). Three days, not the week the earlier ladder used: a
@@ -365,8 +365,8 @@ func (said momentCopy) goneQuietMoment(_ context.Context, now time.Time, page *c
 		return crmcontracts.ContactMoment{}, false
 	}
 	outbound := *page.LastOutboundAt
-	if heardSince(page) {
-		// They answered, or we met them since. Silence is not the story.
+	if heardSince(page) || said.lastMailAnswered {
+		// They answered, accepted a meeting, or we met them since. Silence is not the story.
 		return crmcontracts.ContactMoment{}, false
 	}
 	// The headline and the explanation count from one date, our last message.

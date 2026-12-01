@@ -18,38 +18,43 @@ import { AiKeyFields } from "./installation-setup.ai-key";
 // The model step's credential: a pasted key for most vendors, the key file and
 // a location for Gemini on Vertex. Before the key is saved Google cannot be
 // asked for locations, so the location field offers eu and says why.
+function AiKeyStory({
+  choice,
+  attempted,
+}: Readonly<{ choice: SetupProviderId; attempted: boolean }>) {
+  // No ai_routing grant: the field reads routing locks only to disable
+  // itself, and these stories are about the credential.
+  installFetchStub({
+    "GET /me": meRoute({}),
+    "GET /ai/provider-locations/gemini_vertex": () =>
+      jsonResponse({
+        provider: "gemini_vertex",
+        locations: [],
+        unavailable: "no_key",
+      }),
+  });
+  const [secret, setSecret] = useState("");
+  const [location, setLocation] = useState("eu");
+  return (
+    <StoryProviders>
+      <div style={{ maxWidth: "560px" }}>
+        <AiKeyFields
+          preset={SETUP_PROVIDERS[choice]}
+          secret={secret}
+          refusal={undefined}
+          attempted={attempted}
+          location={location}
+          disabled={false}
+          onSecret={setSecret}
+          onLocation={setLocation}
+        />
+      </div>
+    </StoryProviders>
+  );
+}
+
 function story(choice: SetupProviderId, attempted = false) {
-  return function Render() {
-    // No ai_routing grant: the field reads routing locks only to disable
-    // itself, and these stories are about the credential.
-    installFetchStub({
-      "GET /me": meRoute({}),
-      "GET /ai/provider-locations/gemini_vertex": () =>
-        jsonResponse({
-          provider: "gemini_vertex",
-          locations: [],
-          unavailable: "no_key",
-        }),
-    });
-    const [secret, setSecret] = useState("");
-    const [location, setLocation] = useState("eu");
-    return (
-      <StoryProviders>
-        <div style={{ maxWidth: "560px" }}>
-          <AiKeyFields
-            preset={SETUP_PROVIDERS[choice]}
-            secret={secret}
-            refusal={undefined}
-            attempted={attempted}
-            location={location}
-            disabled={false}
-            onSecret={setSecret}
-            onLocation={setLocation}
-          />
-        </div>
-      </StoryProviders>
-    );
-  };
+  return () => <AiKeyStory choice={choice} attempted={attempted} />;
 }
 
 const meta: Meta<typeof AiKeyFields> = {

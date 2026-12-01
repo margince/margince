@@ -17,6 +17,8 @@ import (
 	"time"
 	"unicode"
 
+	"golang.org/x/text/unicode/norm"
+
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -136,15 +138,16 @@ func (c *certCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted}
 }
 
-// wordSequence is the text's words, case-folded, with punctuation and
-// zero-width marks left out. A change of case or punctuation alone leaves it
-// the same.
+// wordSequence is the text's words, composed and case-folded, with punctuation
+// and zero-width marks left out. A change of case, punctuation or Unicode form
+// alone leaves it the same. The marks go first, since one between a letter and
+// its accent stops the two composing.
 func wordSequence(text string) []string {
-	clean := strings.Map(func(r rune) rune {
+	clean := norm.NFC.String(strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Cf, r) {
 			return -1
 		}
 		return r
-	}, text)
+	}, text))
 	return strings.FieldsFunc(strings.ToLower(clean), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }

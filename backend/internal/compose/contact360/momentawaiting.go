@@ -14,7 +14,8 @@ import (
 )
 
 // awaitingReplyMoment: we wrote last, recently, and owe them nothing read out
-// of a conversation. The next move is theirs.
+// of a conversation. The next move is theirs. A meeting the contact accepted
+// after our latest mail answers it as a reply does (lastMailAnswered).
 //
 // A commitment we made keeps its own card even after an unrelated mail of
 // ours. Our reply on its thread is what asks whether it is done.

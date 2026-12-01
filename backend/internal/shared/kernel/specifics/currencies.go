@@ -47,15 +47,22 @@ func byMark(codes map[string][]string) map[string]string {
 
 var currencyAlternatives = alternationOf(currencies)
 
-// currencyWordAlternatives and currencySymbolAlternatives split the marks.
-// A plain word counts only as a whole word, since "euro" inside "Europe" names
-// no currency. A symbol carries its own boundary.
+// figureMarks name a currency only beside a figure. On its own "đồng" is the
+// Vietnamese word in "hợp đồng" (contract) and "đồng ý" (agree).
+var figureMarks = map[string]bool{"đồng": true, "dong": true}
+
+// currencyWordAlternatives and currencySymbolAlternatives split the marks
+// that count on their own. A plain word counts only as a whole word, since
+// "euro" inside "Europe" names no currency. A symbol carries its own boundary.
 var currencyWordAlternatives, currencySymbolAlternatives = func() (string, string) {
 	words, symbols := map[string]string{}, map[string]string{}
 	for mark, code := range currencies {
-		if wholeWord.MatchString(mark) {
+		switch {
+		case figureMarks[mark]:
+			continue
+		case wholeWord.MatchString(mark):
 			words[mark] = code
-		} else {
+		default:
 			symbols[mark] = code
 		}
 	}

@@ -19,14 +19,14 @@
   "context_owed": 0,
   "judge_score_p50": 96,
   "judge_score_min": 96,
-  "latency_p50": 1157,
-  "latency_p95": 1568,
-  "mean_tokens": 1645,
-  "mean_tokens_in": 1538,
-  "mean_tokens_out": 106,
-  "mean_cached_tokens": 758,
+  "latency_p50": 2179,
+  "latency_p95": 3318,
+  "mean_tokens": 1925,
+  "mean_tokens_in": 1536,
+  "mean_tokens_out": 389,
+  "mean_cached_tokens": 720,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 462,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:06:23Z",
+  "ran_at": "2026-12-01T06:02:09Z",
   "scenarios": [
     {
       "scenario": "an_answer_settles_a_request_and_an_acknowledgement_does_not",
@@ -52,8 +52,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
-        96,
+        97,
+        97,
         97
       ],
       "bands": {
@@ -131,7 +131,7 @@
       "passed": 3,
       "judge_scores": [
         96,
-        96,
+        97,
         96
       ],
       "bands": {

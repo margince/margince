@@ -191,33 +191,33 @@ func (s *Store) PlanFor(ctx context.Context, owner ids.UUID, now time.Time) (Pla
 }
 
 // PlansFor reads the plans of several owners for the week containing now, in a
-// fixed number of statements however many owners there are. Each owner is held
-// to the check PlanFor applies: the caller's own plan, or a colleague the
-// caller shares a live team with. An owner the caller may not read, or who has
-// no plan that week, is absent from the result. Capacity is left nil: the
-// callers of a set read commitments only.
-func (s *Store) PlansFor(ctx context.Context, owners []ids.UUID, now time.Time) (map[ids.UUID]Plan, error) {
+// fixed number of statements. Each owner is held to the check PlanFor applies.
+// read lists the owners it admitted, with or without a plan that week, so a
+// refused owner is told apart. Capacity is left nil: callers read commitments.
+func (s *Store) PlansFor(ctx context.Context, owners []ids.UUID, now time.Time) (plans map[ids.UUID]Plan, read []ids.UUID, err error) {
 	if err := auth.Require(ctx, "weekly_plan", principal.ActionRead); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	me, err := planUser(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	readable, err := s.readableOwners(ctx, me, owners)
-	if err != nil || len(readable) == 0 {
-		return map[ids.UUID]Plan{}, err
+	read, err = s.readableOwners(ctx, me, owners)
+	if err != nil || len(read) == 0 {
+		return map[ids.UUID]Plan{}, nil, err
 	}
-	var plans map[ids.UUID]Plan
 	err = database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
 		week, err := s.weekStart(ctx, tx, now)
 		if err != nil {
 			return err
 		}
-		plans, err = readPlansOf(ctx, tx, readable, week)
+		plans, err = readPlansOf(ctx, tx, read, week)
 		return err
 	})
-	return plans, err
+	if err != nil {
+		return nil, nil, err
+	}
+	return plans, read, nil
 }
 
 // readableOwners keeps the owners requirePlanReader would admit. The row-scope
@@ -231,17 +231,15 @@ func (s *Store) readableOwners(ctx context.Context, me ids.UUID, owners []ids.UU
 			others = append(others, owner)
 		}
 	}
-	if len(others) == 0 || s.teammates == nil {
+	if len(others) == 0 {
 		return readable, nil
 	}
-	actor, ok := principal.Actor(ctx)
-	if !ok {
+	err := s.requireLead(ctx)
+	if errors.Is(err, apperrors.ErrNotFound) {
 		return readable, nil
 	}
-	teamScope := auth.Check{RowScope: principal.RowScopeTeam}
-	auth.RecordDecision(ctx, teamScope, teamScope.HeldBy(actor))
-	if actor.Permissions.RowScope == principal.RowScopeOwn {
-		return readable, nil
+	if err != nil {
+		return nil, err
 	}
 	shared, err := s.teammates.SharesLiveTeamWithCallerAmong(ctx, others)
 	return append(readable, shared...), err
@@ -262,16 +260,30 @@ func (s *Store) requirePlanReader(ctx context.Context, owner ids.UUID) error {
 }
 
 // requireLeadOf refuses a caller who does not lead the named rep.
+func (s *Store) requireLeadOf(ctx context.Context, owner ids.UUID) error {
+	if err := s.requireLead(ctx); err != nil {
+		return err
+	}
+	shares, err := s.teammates.SharesLiveTeamWithCaller(ctx, owner)
+	if err != nil {
+		return err
+	}
+	if !shares {
+		return auth.HideRow(ctx, "weekly_plan")
+	}
+	return nil
+}
+
+// requireLead is the part of the lead check that names no rep: the caller may
+// read a colleague's plan at all. One check for one owner and for a set.
 //
 // Fails CLOSED when no membership reader is bound: a lead path with nothing
 // answering the question must refuse, never admit. ErrNotFound throughout, so a
 // stranger cannot tell an unbound seam from a colleague they do not lead.
-func (s *Store) requireLeadOf(ctx context.Context, owner ids.UUID) error {
+func (s *Store) requireLead(ctx context.Context) error {
 	if s.teammates == nil {
 		return apperrors.ErrNotFound
 	}
-	// A lead reads a colleague's plan; own-scope reaches only their own, which
-	// the caller-equals-owner case above already answered.
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return apperrors.ErrNotFound
@@ -281,13 +293,6 @@ func (s *Store) requireLeadOf(ctx context.Context, owner ids.UUID) error {
 	teamScope := auth.Check{RowScope: principal.RowScopeTeam}
 	auth.RecordDecision(ctx, teamScope, teamScope.HeldBy(actor))
 	if actor.Permissions.RowScope == principal.RowScopeOwn {
-		return auth.HideRow(ctx, "weekly_plan")
-	}
-	shares, err := s.teammates.SharesLiveTeamWithCaller(ctx, owner)
-	if err != nil {
-		return err
-	}
-	if !shares {
 		return auth.HideRow(ctx, "weekly_plan")
 	}
 	return nil

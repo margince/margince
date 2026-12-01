@@ -271,6 +271,7 @@ export const DetailUnbrokenSubjectPhone: StoryObj = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
+    // browser: layout, an unbroken subject wraps inside the drawer's head
     const page = within(canvasElement.ownerDocument.body);
     const title = await page.findByRole("heading", { name: UNBROKEN_SUBJECT });
     const head = title.closest(".emaildetail__head");

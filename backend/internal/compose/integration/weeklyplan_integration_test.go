@@ -20,6 +20,7 @@ package integration_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -580,7 +581,8 @@ func TestConcurrentDonePressesFileOneAuditRow(t *testing.T) {
 
 // PlansFor holds each owner to the check PlanFor applies to one. A teammate's
 // plan is there. A stranger and an unknown id are absent. The set equals one
-// PlanFor call per owner.
+// PlanFor call per owner, and read names the caller, who has no plan, apart
+// from the owners refused.
 func TestPlansForHoldsEachOwnerToTheSameCheckAsPlanFor(t *testing.T) {
 	e := setupPlan(t)
 	for _, ctx := range []context.Context{e.rep1Ctx, e.rep3Ctx} {
@@ -591,9 +593,12 @@ func TestPlansForHoldsEachOwnerToTheSameCheckAsPlanFor(t *testing.T) {
 	nobody := ids.NewV7()
 	owners := []ids.UUID{e.Rep1, e.Rep2, e.Rep3, nobody}
 
-	plans, err := e.store.PlansFor(e.rep2Ctx, owners, planClock)
+	plans, read, err := e.store.PlansFor(e.rep2Ctx, owners, planClock)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(read) != 2 || !slices.Contains(read, e.Rep1) || !slices.Contains(read, e.Rep2) {
+		t.Errorf("read %v, want only the teammate and the caller", read)
 	}
 	if _, ok := plans[e.Rep1]; !ok {
 		t.Error("a teammate on a live team with the caller must have their plan in the set")
@@ -613,5 +618,25 @@ func TestPlansForHoldsEachOwnerToTheSameCheckAsPlanFor(t *testing.T) {
 		if err == nil && (one.ID != plans[owner].ID || len(one.Commitments) != len(plans[owner].Commitments)) {
 			t.Errorf("owner %v: the set's plan differs from PlanFor's", owner)
 		}
+	}
+}
+
+// A store with no membership reader leads nobody, for one owner and for a set:
+// the colleague is neither read nor reported read.
+func TestAStoreWithNoMembershipReaderReadsOnlyTheCallersOwnPlans(t *testing.T) {
+	e := setupPlan(t)
+	if _, err := e.store.StartWeek(e.rep1Ctx, planClock); err != nil {
+		t.Fatal(err)
+	}
+	unwired := weeklyplan.NewStore(database.ForInstallation(e.Pool), weekly.WeekStartOf, nil)
+	if _, err := unwired.PlanFor(e.rep2Ctx, e.Rep1, planClock); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("PlanFor of a colleague with no membership reader: %v, want not found", err)
+	}
+	plans, read, err := unwired.PlansFor(e.rep2Ctx, []ids.UUID{e.Rep1, e.Rep2}, planClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := plans[e.Rep1]; ok || !slices.Equal(read, []ids.UUID{e.Rep2}) {
+		t.Errorf("read %v with plans %v; only the caller's own may be read", read, plans)
 	}
 }

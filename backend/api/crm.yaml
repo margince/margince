@@ -10734,6 +10734,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/VersionConflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/deal-decline:
     parameters:
@@ -10781,6 +10782,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/deal-relevance:
     parameters:
@@ -10826,6 +10828,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/{id}/project-filing:
     parameters:
@@ -10899,6 +10902,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /activities/relink-thread:
     post:
@@ -11383,6 +11387,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /emails:
     post:
@@ -11458,6 +11463,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /scheduled-sends:
     get:
@@ -11733,6 +11739,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /public/record-previews/{record_type}/{id}:
     parameters:
@@ -24342,6 +24349,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/SendValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
 
 
   /magic:
@@ -29120,6 +29128,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/WriteContention' }
   /confirm-submissions:
     get:
       tags: [Compliance]
@@ -29660,9 +29669,8 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '409':
           description: >-
-            The slug already exists in your company, the derived column name is taken
-            platform-wide (the physical column namespace on a shared core table is global),
-            or the target table is busy with concurrent activity — the last is retryable.
+            The slug already exists in your company, or the derived column name is taken
+            platform-wide (the physical column namespace on a shared core table is global).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -29683,14 +29691,6 @@ paths:
                     status: 409
                     code: conflict
                     detail: custom-field column "cf_renewal_date" is taken platform-wide; choose another label
-                tableBusy:
-                  summary: The bounded lock wait fired — retry the schema change
-                  value:
-                    type: 'https://errors.gradion.com/conflict'
-                    title: Conflict
-                    status: 409
-                    code: conflict
-                    detail: 'the target table is busy with concurrent activity; retry the schema change: conflict'
         '422':
           description: Field definition failed validation, or is judged structural (`structural_change_refused`).
           content:
@@ -29732,6 +29732,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /custom-fields/{id}:
     parameters:
@@ -29917,7 +29918,7 @@ paths:
           description: >-
             The field is retired (options are frozen — retirement is terminal), a record that
             holds a removed choice belongs to a member who has left and must be handed on
-            first, a record that holds one is under a retention hold, or the target table is busy with concurrent activity — the last is retryable.
+            first, or a record that holds one is under a retention hold.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -29976,6 +29977,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
+        '503': { $ref: '#/components/responses/WriteContention' }
 
   /consent-purposes:
     get:
@@ -42694,6 +42696,8 @@ components:
         The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
         It is held for 24h per caller and tool, not per path: the same key on two records of one
         tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+        When the key cannot be recorded, the call is not run and answers
+        `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
     ApprovalToken:
       name: X-Approval-Token
       in: header
@@ -42816,6 +42820,14 @@ components:
               value: { type: 'https://errors.gradion.com/entity_type_mismatch', title: Entity type mismatch, status: 422, code: entity_type_mismatch, detail: The member's entity type does not match the list's entity_type. }
     WebsiteFormBusy:
       description: The form is being changed. Retry the same request with the same ID.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    WriteContention:
+      description: |
+        The write met concurrent work on the same records and changed nothing
+        (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
+        request again after the wait.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

@@ -24,13 +24,22 @@ func SharesLiveTeamWithCallerTx(ctx context.Context, tx pgx.Tx, other ids.UserID
 	if me == other.UUID {
 		return true, nil
 	}
-	var shares bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM team_membership ma
+	shared, err := liveTeammatesTx(ctx, tx, me, []ids.UUID{other.UUID})
+	return len(shared) > 0, err
+}
+
+// liveTeammatesTx is which of others share a live team with me as live seats.
+// The answer for one colleague and for a set is this one statement.
+func liveTeammatesTx(ctx context.Context, tx pgx.Tx, me ids.UUID, others []ids.UUID) ([]ids.UUID, error) {
+	rows, err := tx.Query(ctx, `SELECT DISTINCT mb.user_id FROM team_membership ma
  JOIN team_membership mb ON mb.team_id=ma.team_id
  JOIN team t ON t.id=ma.team_id AND t.archived_at IS NULL
  JOIN app_user u ON u.id=mb.user_id AND `+LiveMemberSQL("u")+`
- WHERE (ma.user_id,mb.user_id)=(`+storekit.Placeholders([]ids.UUID{me, other.UUID})+`))`, me, other.UUID).Scan(&shares)
-	return shares, err
+ WHERE ma.user_id=$1 AND mb.user_id = ANY($2)`, me, others)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // CallerLeadsLiveTeamTx shares the live-membership rule without taking a second connection.
@@ -98,15 +107,8 @@ func (s *Service) SharesLiveTeamWithCallerAmong(ctx context.Context, others []id
 	}
 	var teammates []ids.UUID
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT DISTINCT mb.user_id FROM team_membership ma
- JOIN team_membership mb ON mb.team_id=ma.team_id
- JOIN team t ON t.id=ma.team_id AND t.archived_at IS NULL
- JOIN app_user u ON u.id=mb.user_id AND `+LiveMemberSQL("u")+`
- WHERE ma.user_id=$1 AND mb.user_id = ANY($2)`, me, rest)
-		if err != nil {
-			return err
-		}
-		teammates, err = pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+		var err error
+		teammates, err = liveTeammatesTx(ctx, tx, me, rest)
 		return err
 	})
 	return append(shared, teammates...), err

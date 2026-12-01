@@ -463,6 +463,10 @@ func (b txBorrowing) acquires() []string {
 			if _, isAcquirer := connectionAcquirers[fn.Sel.Name]; !isAcquirer {
 				return true
 			}
+			// database.DB.Tx requires arguments; BatchResults.Tx retrieves a handle.
+			if fn.Sel.Name == "Tx" && len(call.Args) == 0 {
+				return true
+			}
 			if b.receiverIsTheBorrowedTx(fn.X, fn.Sel.Name) {
 				return true
 			}

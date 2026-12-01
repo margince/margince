@@ -128,41 +128,40 @@ export const DedupeError: Story = {
   ),
 };
 
+function FilledFormBody() {
+  const [values, setValues] = useState<Record<string, string>>({
+    full_name: "Peter Neu",
+    title: "Head of Procurement",
+  });
+  const [rows, setRows] = useState<FormRows>({
+    emails: [
+      {
+        email: "peter@neu.example",
+        email_type: "work",
+        is_primary: "true",
+      },
+    ],
+  });
+  return (
+    <RecordFormBody
+      fields={contactFields}
+      values={values}
+      setValues={setValues}
+      rows={rows}
+      setRows={setRows}
+      pending={false}
+      error={null}
+      onSubmit={() => undefined}
+      onClose={() => undefined}
+      intent="create"
+    />
+  );
+}
+
 // The bare form body (no modal chrome) with its fields already filled in,
 // for a tighter render of just the field/control layer.
 export const FormBodyFilled: Story = {
-  render: () => {
-    function Filled() {
-      const [values, setValues] = useState<Record<string, string>>({
-        full_name: "Peter Neu",
-        title: "Head of Procurement",
-      });
-      const [rows, setRows] = useState<FormRows>({
-        emails: [
-          {
-            email: "peter@neu.example",
-            email_type: "work",
-            is_primary: "true",
-          },
-        ],
-      });
-      return (
-        <RecordFormBody
-          fields={contactFields}
-          values={values}
-          setValues={setValues}
-          rows={rows}
-          setRows={setRows}
-          pending={false}
-          error={null}
-          onSubmit={() => undefined}
-          onClose={() => undefined}
-          intent="create"
-        />
-      );
-    }
-    return <Filled />;
-  },
+  render: FilledFormBody,
 };
 
 // Quick capture's company box: a text field that offers existing companies as
@@ -185,29 +184,28 @@ const offeredFields: CreateField[] = [
   },
 ];
 
+function PickedCompanyForm() {
+  const [values, setValues] = useState<Record<string, string>>({
+    full_name: "Dana Buyer",
+    company_name: "Acme GmbH",
+    company_id: "co-acme",
+  });
+  return (
+    <RecordFormBody
+      fields={offeredFields}
+      values={values}
+      setValues={setValues}
+      rows={{}}
+      setRows={() => undefined}
+      pending={false}
+      error={null}
+      onSubmit={() => undefined}
+      onClose={() => undefined}
+      intent="create"
+    />
+  );
+}
+
 export const OfferedCompanyPicked: Story = {
-  render: () => {
-    function Picked() {
-      const [values, setValues] = useState<Record<string, string>>({
-        full_name: "Dana Buyer",
-        company_name: "Acme GmbH",
-        company_id: "co-acme",
-      });
-      return (
-        <RecordFormBody
-          fields={offeredFields}
-          values={values}
-          setValues={setValues}
-          rows={{}}
-          setRows={() => undefined}
-          pending={false}
-          error={null}
-          onSubmit={() => undefined}
-          onClose={() => undefined}
-          intent="create"
-        />
-      );
-    }
-    return <Picked />;
-  },
+  render: PickedCompanyForm,
 };

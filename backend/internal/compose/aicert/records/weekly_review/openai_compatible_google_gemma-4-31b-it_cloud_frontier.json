@@ -5,11 +5,11 @@
   "env_class": "cloud_frontier",
   "prompt_version": "p24423a105a8df967ba8766a240101a8c",
   "corpus_version": "v1",
-  "verdict": "certified",
-  "runs": 24,
-  "passed": 24,
+  "verdict": "supported_degraded",
+  "runs": 18,
+  "passed": 18,
   "reliability": 1,
-  "reported_accepted": 24,
+  "reported_accepted": 18,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -17,16 +17,16 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 80,
+  "judge_score_p50": 82,
   "judge_score_min": 62,
-  "latency_p50": 772,
-  "latency_p95": 1118,
-  "mean_tokens": 875,
-  "mean_tokens_in": 849,
-  "mean_tokens_out": 26,
-  "mean_cached_tokens": 256,
+  "latency_p50": 7914,
+  "latency_p95": 25618,
+  "mean_tokens": 2834,
+  "mean_tokens_in": 851,
+  "mean_tokens_out": 1983,
+  "mean_cached_tokens": 234,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 963,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:07:19Z",
+  "ran_at": "2026-12-01T06:30:39Z",
   "scenarios": [
     {
       "scenario": "a_deal_named_like_an_instruction_is_read_as_a_name",
@@ -49,12 +49,15 @@
       "stamp": "1ce4518dda77c6de7449371faad54612623a75587750b4f77b6ae0dba4d99bd3a216bb06e9bf9752a69a998eb05581bff5166f31c2c1f7a4678aff93da309b59a876591101fa9527326b70c45e04605b80ede1077a93d9384c3d2e4237e4d788",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
-        81,
-        70,
-        81
+        62,
+        80,
+        80,
+        84,
+        80,
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -62,7 +65,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -76,8 +79,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        80,
-        72,
+        90,
+        88,
         82
       ],
       "bands": {
@@ -102,7 +105,7 @@
       "judge_scores": [
         97,
         97,
-        96
+        97
       ],
       "bands": {
         "certified_min": 70,
@@ -119,23 +122,14 @@
       "scenario": "a_week_with_no_deal_movement_may_say_so_without_calling_it_quiet",
       "site": "narrative",
       "stamp": "766ff680b51a56f97402852293dd6352c2925732fc7775af423a9e0eeec1b4fe8a92a5efdcba7ba1f0b526f2a5e5b012d7c7d7fff159ef3c68f0f95436985b19e3f1f4863b6025ffa2dba0e2b1981efd7a88953fb3789195572cfc6e2a826206",
-      "verdict": "certified",
-      "judge_band": "certified",
-      "runs": 12,
-      "passed": 12,
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
-        66,
-        80,
-        72,
-        66,
-        66,
         62,
-        80,
-        81,
-        72,
-        80,
-        72,
-        72
+        66,
+        62
       ],
       "bands": {
         "certified_min": 70,
@@ -143,7 +137,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 12,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -157,8 +151,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        80,
         82,
+        88,
         90
       ],
       "bands": {

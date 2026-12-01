@@ -17,10 +17,14 @@ var (
 	LinkPattern  = regexp.MustCompile(`(?:https?://|www\.)[^\s<>"')\]]+`)
 )
 
+// TrimSpan drops the sentence mark that LinkPattern takes after a link, so
+// "see https://example.com/a!" and "see https://example.com/a." hold one link.
+func TrimSpan(span string) string { return strings.TrimRight(span, ".,;:!?") }
+
 // QuantityPrefix starts the key of a vague amount such as "a few" or "ein paar".
 const QuantityPrefix = "qty:"
 
-// Stated returns every fact a text states in the given language. That is what
+// Stated returns every fact a composed (NFC) text states in the given language. That is what
 // In returns, plus every figure and spelled-out count, email address,
 // link, relative day ("tomorrow", "next week") and time of day ("noon").
 //
@@ -35,29 +39,41 @@ func Stated(text string, lang textlang.Lang) []Specific {
 		prefix  string
 	}{{LinkPattern, "url:"}, {EmailPattern, "email:"}} {
 		for _, span := range kind.pattern.FindAllString(rest, -1) {
-			key := kind.prefix + strings.ToLower(strings.TrimRight(span, ".,;:!?"))
+			// A link's path is case-sensitive; an address is not.
+			key := kind.prefix + TrimSpan(span)
+			if kind.prefix == "email:" {
+				key = strings.ToLower(key)
+			}
 			found = append(found, Specific{Text: span, Keys: []string{key}})
 		}
 		rest = kind.pattern.ReplaceAllString(rest, " ")
 	}
-	dates, rest := datesIn(rest)
-	for _, date := range dates {
-		if bareModal(date.Text) {
-			continue
-		}
-		found = append(found, date)
-	}
+	dates, rest := datesIn(maskBareMonths(rest))
+	found = append(found, dates...)
 	found = append(found, numbersIn(rest, false)...)
 	found = append(found, spelledCounts(rest, lang)...)
 	return append(found, worded(rest)...)
 }
 
-// bareModal reports a month word that is also a verb or a first name and
-// stands with no day beside it.
-func bareModal(written string) bool {
-	switch strings.ToLower(written) {
-	case "may", "jan":
-		return true
+// "may" and "jan" are also a verb and a first name. Each is a month only
+// after a word that makes it one ("in May", "every May", "im Jan") or beside a day ("May 3").
+var (
+	monthOrName  = regexp.MustCompile(`(?i)\b(?:may|jan)\b`)
+	monthContext = regexp.MustCompile(`(?i)\b(?:in|by|until|till|through|since|during|early|late|mid|next|last|every|each|im|bis|seit|ab|anfang|mitte|ende)\s+$`)
+	dayBefore    = regexp.MustCompile(`\d\.?\s+$`)
+	dayAfter     = regexp.MustCompile(`^\.?\s+\d`)
+)
+
+// maskBareMonths blanks every "may" and "jan" that is no month, where it
+// stands. So "I may visit in Jan" reads one month, January.
+func maskBareMonths(text string) string {
+	masked := []byte(text)
+	for _, at := range monthOrName.FindAllStringIndex(text, -1) {
+		before, after := text[:at[0]], text[at[1]:]
+		if monthContext.MatchString(before) || dayBefore.MatchString(before) || dayAfter.MatchString(after) {
+			continue
+		}
+		copy(masked[at[0]:at[1]], strings.Repeat(" ", at[1]-at[0]))
 	}
-	return false
+	return string(masked)
 }

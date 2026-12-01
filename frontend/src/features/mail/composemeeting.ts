@@ -29,6 +29,7 @@ export function useMeeting(
   const [on, setOn] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refusal, setRefusal] = useState<unknown>(null);
+  const [refused, setRefused] = useState("");
   const [recorded, setRecorded] = useState("");
   // A closed composer forgets the meeting, so the next message starts unpicked.
   const [wasOpen, setWasOpen] = useState(open);
@@ -38,6 +39,7 @@ export function useMeeting(
       setOn(false);
       setFailed(false);
       setRefusal(null);
+      setRefused("");
       setRecorded("");
     }
   }
@@ -46,34 +48,20 @@ export function useMeeting(
     if (!subject || !on) return;
     const key = `${subject.kind}:${subject.id}`;
     if (recorded === key) return;
+    // A 403 stands until the rep picks again, so Send keeps the pick and the
+    // reason without asking the server the same question.
+    if (refused === key) throw refusal;
     setFailed(false);
     setRefusal(null);
-    const path = { params: { path: { id: subject.id } } };
-    const body = {
-      kind: "in_person" as const,
-      // The sender's own statement is the whole evidence of a meeting.
-      note: MEETING_NOTE,
-      occurred_at: new Date().toISOString(),
-      asks_for_quote: false,
-    };
     try {
-      unwrap(
-        subject.kind === "lead"
-          ? await api.POST("/leads/{id}/consent/qualifying-events", {
-              ...path,
-              body,
-            })
-          : await api.POST("/contacts/{id}/consent/qualifying-events", {
-              ...path,
-              body,
-            }),
-      );
+      unwrap(await postMeeting(subject));
     } catch (error) {
       // A 403 will not pass on a second press, so it says the server's own
       // reason instead of "try again". The row is read again in case it says
       // the member lost the right to change it.
       if (problemStatus(error) === 403) {
         setRefusal(error);
+        setRefused(key);
         access.refresh();
       } else {
         setFailed(true);
@@ -90,12 +78,31 @@ export function useMeeting(
   return {
     access,
     canRecord,
-    on: on && canRecord,
-    setOn,
+    // A failed re-read of the row is no answer, so a pick made while the row
+    // allowed it stands. The row's explicit "no" ends it.
+    on: on && subject !== null && !access.readOnly,
+    setOn: (next: boolean) => {
+      setOn(next);
+      setRefused("");
+    },
     failed,
     refusal,
     record,
   };
+}
+
+function postMeeting(subject: MeetingSubject) {
+  const path = { params: { path: { id: subject.id } } };
+  const body = {
+    kind: "in_person" as const,
+    // The sender's own statement is the whole evidence of a meeting.
+    note: MEETING_NOTE,
+    occurred_at: new Date().toISOString(),
+    asks_for_quote: false,
+  };
+  return subject.kind === "lead"
+    ? api.POST("/leads/{id}/consent/qualifying-events", { ...path, body })
+    : api.POST("/contacts/{id}/consent/qualifying-events", { ...path, body });
 }
 
 /** The note a stated meeting carries. Stored data, so it is not translated. */

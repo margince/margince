@@ -67747,6 +67747,19 @@ export interface components {
             };
         };
         /**
+         * @description The write met concurrent work on the same records and changed nothing
+         *     (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
+         *     request again after the wait.
+         */
+        WriteContention: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description No such file in your company, or out of RBAC scope. A browser tab that opened the file's
          *     link (an `Accept` that prefers `text/html`) reads a short page in the reader's language
          *     instead of the problem; every other caller gets the problem.
@@ -68115,6 +68128,8 @@ export interface components {
          * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
          *     It is held for 24h per caller and tool, not per path: the same key on two records of one
          *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+         *     When the key cannot be recorded, the call is not run and answers
+         *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
          */
         ToolIdempotencyKey: string;
         /**
@@ -73166,6 +73181,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -75106,6 +75123,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -75479,6 +75498,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -79549,6 +79570,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     declineActivityDeal: {
@@ -79581,6 +79603,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             423: components["responses"]["RetentionHeld"];
+            503: components["responses"]["WriteContention"];
         };
     };
     setActivityDealRelevance: {
@@ -79613,6 +79636,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             423: components["responses"]["RetentionHeld"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getActivityProjectFiling: {
@@ -79680,6 +79704,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     relinkThread: {
@@ -80187,6 +80212,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     sendCompanyEmail: {
@@ -80280,6 +80306,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     listScheduledSends: {
@@ -80651,6 +80678,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getPublicRecordPreview: {
@@ -83816,6 +83844,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -94725,6 +94755,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     getMagic: {
@@ -95144,6 +95175,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -95189,6 +95222,8 @@ export interface operations {
                  * @description The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
                  *     It is held for 24h per caller and tool, not per path: the same key on two records of one
                  *     tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+                 *     When the key cannot be recorded, the call is not run and answers
+                 *     `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
                  */
                 "Idempotency-Key"?: components["parameters"]["ToolIdempotencyKey"];
                 /**
@@ -98926,6 +98961,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["WriteContention"];
         };
     };
     listConfirmSubmissions: {
@@ -99367,7 +99403,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The slug already exists in your company, the derived column name is taken platform-wide (the physical column namespace on a shared core table is global), or the target table is busy with concurrent activity — the last is retryable. */
+            /** @description The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -99394,6 +99430,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["WriteContention"];
         };
     };
     renameCustomField: {
@@ -99653,7 +99690,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, a record that holds one is under a retention hold, or the target table is busy with concurrent activity — the last is retryable. */
+            /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -99680,6 +99717,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["WriteContention"];
         };
     };
     listConsentPurposes: {

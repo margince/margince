@@ -72,6 +72,9 @@ func TestTheTeamWorklistCostDoesNotGrowWithItsMembersMailAndTasks(t *testing.T) 
 	}
 	read()
 	few := read()
+	if len(few) == 0 {
+		t.Fatal("the team worklist metered no stage, so this cost check reads nothing")
+	}
 	for n := first + 1; n <= first+added; n++ {
 		addTeamMember(t, e, n, at)
 	}

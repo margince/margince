@@ -65,9 +65,8 @@ func (s *Store) closeTasksAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, me
 	}
 	args := schedulingArgs{}
 	booked := args.add(meeting)
-	onRecord := `(t.lead_id=ANY(` + args.add(leads) + `) AND NOT ` + leadGuestDeclinedSQL("booked", "t.lead_id") + `) OR (t.contact_id=ANY(` + args.add(contacts) + `) AND NOT ` + guestDeclinedSQL("booked", "t.contact_id") + `)`
 	query := `SELECT task.id FROM activity task JOIN activity booked ON booked.id=` + booked + ` AND ` + meetingStandsSQL("booked") + `
- WHERE ` + answerableTaskSQL(&args, madeBefore, args.add(holder), onRecord)
+ WHERE ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
 	if only != nil {
 		query += ` AND task.id=` + args.add(*only)
 	}
@@ -76,6 +75,12 @@ func (s *Store) closeTasksAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, me
 		return 0, err
 	}
 	return s.closeAnsweredTasksTx(ctx, tx, meeting, tasks, nil)
+}
+
+// writableRecordSQL admits link alias t when it names one of the holder's
+// writable leads or contacts that has not declined the meeting at alias booked.
+func writableRecordSQL(args *schedulingArgs, leads, contacts []ids.UUID) string {
+	return `(t.lead_id=ANY(` + args.add(leads) + `) AND NOT ` + leadGuestDeclinedSQL("booked", "t.lead_id") + `) OR (t.contact_id=ANY(` + args.add(contacts) + `) AND NOT ` + guestDeclinedSQL("booked", "t.contact_id") + `)`
 }
 
 // meetingMadeAfterSQL is the instant a task must predate for the meeting to
@@ -192,11 +197,14 @@ func (s *Store) closeForHoldersTx(ctx context.Context, tx pgx.Tx, meeting ids.Ac
 // system, and writableBookedRecords then asks what each holder may write.
 func meetingRecordLinks(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) ([]ActivityLinkInput, error) {
 	row, err := readActivity(ctx, tx, meeting, storekit.LiveOnly)
-	if errors.Is(err, apperrors.ErrNotFound) || row.Links == nil {
+	if errors.Is(err, apperrors.ErrNotFound) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+	if row.Links == nil {
+		return nil, nil
 	}
 	var links []ActivityLinkInput
 	for _, link := range *row.Links {
@@ -217,10 +225,48 @@ func meetingAnswersTaskSQL(booked, task string) string {
      WHERE t.activity_id=` + task + `.id AND NOT (` + guestDeclinedSQL(booked, "t.contact_id") + ` OR ` + leadGuestDeclinedSQL(booked, "t.lead_id") + `))`
 }
 
+// stillAnsweredByMeetingTx says whether a meeting still answers the task on a
+// record its assignee may write, as closeTasksAnsweredByMeetingTx requires to
+// close it. The close and the reopen then agree on what answers a task.
+func (s *Store) stillAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (bool, error) {
+	rows, err := tx.Query(ctx, `SELECT booked.id, task.assignee_id FROM activity task JOIN activity booked ON `+meetingAnswersTaskSQL("booked", "task")+`
+ WHERE task.id=$1 ORDER BY booked.id`, task)
+	if err != nil {
+		return false, err
+	}
+	type answer struct{ Meeting, Holder ids.UUID }
+	answers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[answer])
+	if err != nil {
+		return false, err
+	}
+	for _, answer := range answers {
+		meeting := ids.From[ids.ActivityKind](answer.Meeting)
+		links, err := meetingRecordLinks(ctx, tx, meeting)
+		if err != nil {
+			return false, err
+		}
+		leads, contacts, err := s.writableBookedRecords(ctx, tx, links, ids.From[ids.UserKind](answer.Holder))
+		if err != nil {
+			return false, err
+		}
+		if len(leads)+len(contacts) == 0 {
+			continue
+		}
+		args := schedulingArgs{}
+		query := `SELECT EXISTS (SELECT 1 FROM activity_link t JOIN activity booked ON booked.id=` + args.add(meeting) + `
+ WHERE t.activity_id=` + args.add(task) + ` AND (` + writableRecordSQL(&args, leads, contacts) + `))`
+		var answered bool
+		if err := tx.QueryRow(ctx, query, args...).Scan(&answered); err != nil || answered {
+			return answered, err
+		}
+	}
+	return false, nil
+}
+
 // answeredByLapsedMeetingSQL admits a done task that a meeting answered last
-// and no user wrote to since, when nothing answers it any more. This meeting
-// is the one that changed, or shares a record with the task. Another standing
-// meeting, a booking, or a reply of ours under the mail rule keeps it done.
+// and no user wrote to since. A reply of ours under the mail rule keeps it
+// done. This meeting is the one that changed, or shares a record with the
+// task. reopenTasksTx then asks whether another meeting still answers it.
 func answeredByLapsedMeetingSQL(args *schedulingArgs, meeting ids.ActivityID) string {
 	changed := args.add(meeting)
 	return `SELECT task.id FROM activity task WHERE task.kind='task' AND task.is_done AND task.archived_at IS NULL
@@ -231,7 +277,6 @@ func answeredByLapsedMeetingSQL(args *schedulingArgs, meeting ids.ActivityID) st
      AND NOT EXISTS (SELECT 1 FROM audit_log later WHERE later.entity_type='activity' AND later.entity_id=task.id
        AND (later.occurred_at,later.id)>(closed.occurred_at,closed.id)
        AND (later.actor_type<>'system' OR later.evidence ? '` + taskAnsweredBy + `' OR later.evidence ? '` + taskReopenedBy + `')))
- AND NOT EXISTS (SELECT 1 FROM activity booked WHERE ` + meetingAnswersTaskSQL("booked", "task") + `)
  AND NOT EXISTS (SELECT 1 FROM activity sent WHERE ` + answeringMailSQL("sent") + `
    AND sent.id IN (SELECT mailed.activity_id FROM activity_link mailed JOIN activity_link filed ON filed.contact_id=mailed.contact_id WHERE filed.activity_id=task.id)
    AND ` + mailAnswersTaskSQL("task", "sent", "coalesce(("+answeringSenderSQL("sent")+")::text, "+actingHumanSQL("sent.captured_by")+")") + `)`
@@ -269,15 +314,24 @@ func (s *Store) reopenTasksTx(ctx context.Context, tx pgx.Tx, meeting ids.Activi
 	if err != nil {
 		return 0, err
 	}
+	reopened := 0
 	for _, id := range tasks {
-		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), UpdateActivityInput{
+		answered, err := s.stillAnsweredByMeetingTx(ctx, tx, id)
+		if err != nil {
+			return 0, err
+		}
+		if answered {
+			continue
+		}
+		_, err = updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), UpdateActivityInput{
 			IsDone: new(false), Trail: storekit.AuditTrail{Evidence: map[string]any{taskReopenedBy: meeting.String()}},
 		})
 		if err != nil {
 			return 0, err
 		}
+		reopened++
 	}
-	return len(tasks), nil
+	return reopened, nil
 }
 
 func collectTaskIDs(ctx context.Context, tx pgx.Tx, query string, args schedulingArgs) ([]ids.UUID, error) {

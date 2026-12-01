@@ -277,9 +277,9 @@ the `Makefile` are comments next to the hash; update tag and hash together.
 
 | Setting | Default | Notes |
 |---|---|---|
-| `SYFT_IMAGE` | `anchore/syft@sha256:0356562f…` (`v1.54.0`) | the scanner |
-| `GRANT_IMAGE` | `anchore/grant@sha256:17246361…` (`v0.6.8`) | the license gate |
-| `COSIGN_IMAGE` | `gcr.io/projectsigstore/cosign@sha256:c77247c9…` (`v2.4.3`) | signing with no key of its own |
+| `SYFT_IMAGE` | `anchore/syft`, hash and tag in the [`Makefile`](../../Makefile) | the scanner |
+| `GRANT_IMAGE` | `anchore/grant`, hash and tag in the [`Makefile`](../../Makefile) | the license gate |
+| `COSIGN_IMAGE` | `gcr.io/projectsigstore/cosign`, hash and tag in the [`Makefile`](../../Makefile) | signing with no key of its own |
 | `SYFT` / `GRANT` / `COSIGN` | `docker run --rm -v "$(CURDIR)":/src -w /src <image>` | set the whole command to use the tools on the host: `make sbom SYFT=syft GRANT=grant` |
 | `SBOM_VERSION` | tag, else `dev-<revision>` | see [Versioning](#versioning) |
 | `SBOM_DIR` | `sboms` | output folder |

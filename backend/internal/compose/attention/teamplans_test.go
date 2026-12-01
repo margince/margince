@@ -13,16 +13,20 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // plansByOwner answers each owner's due plan, or that owner's failure, and
-// records whose plans were asked for.
+// records whose plans were asked for. A hidden owner is one the plan store
+// refuses, so a set read leaves them out.
 type plansByOwner struct {
 	due    map[ids.UUID][]PlanWork
 	failed map[ids.UUID]error
+	hidden map[ids.UUID]bool
 	asked  *[]ids.UUID
 }
 
@@ -45,7 +49,9 @@ func (p plansByOwner) DuePlans(_ context.Context, owners []ids.UUID, _ time.Time
 		if err := p.failed[owner]; err != nil {
 			return nil, err
 		}
-		out[owner] = p.due[owner]
+		if !p.hidden[owner] {
+			out[owner] = p.due[owner]
+		}
 	}
 	return out, nil
 }
@@ -109,6 +115,26 @@ func TestATeamReadCarriesEachTeammatesDuePromiseUnderTheirName(t *testing.T) {
 	}
 	if len(svc.planRows) != 0 || svc.planCoverage != nil {
 		t.Fatal("one reader's team plans escaped into the shared service")
+	}
+}
+
+func TestATeammateThePlanStoreRefusedIsReportedUnread(t *testing.T) {
+	t.Parallel()
+	svc := teamPlanService(theTeam, plansByOwner{
+		due:    map[ids.UUID][]PlanWork{theReader: {promiseBy(theReader, "Send the proposal")}},
+		hidden: map[ids.UUID]bool{theColleague: true},
+	})
+	scoped, missing := svc.readingPlan(meetingPrepReader(), rankInstant)
+	if missing != nil {
+		t.Fatalf("a read that worked named the source %+v", missing)
+	}
+	if scoped.planCoverage == nil || len(scoped.planCoverage.Members) != len(theTeam) {
+		t.Fatalf("coverage must name every teammate: %+v", scoped.planCoverage)
+	}
+	for _, member := range scoped.planCoverage.Members {
+		if member.Read != (member.UserId == openapi_types.UUID(theReader)) {
+			t.Errorf("%s: read=%v, but only the reader's own plan was read", member.DisplayName, member.Read)
+		}
 	}
 }
 

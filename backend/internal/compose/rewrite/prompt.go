@@ -11,12 +11,15 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"golang.org/x/text/unicode/norm"
+
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -170,7 +173,10 @@ func Parse(raw string) (Reply, error) {
 // It also refuses one that wrote a line the verb does not allow, and one that
 // changed the language the text was written in.
 func Check(in Input, reply Reply) error {
-	added, err := checkAddedLines(in, in.Body, reply.Body)
+	// The fact and greeting readers take composed text; a pasted body may not be.
+	// The length check counts the same composed text, so added lines discount alike.
+	source, answer := norm.NFC.String(in.Body), norm.NFC.String(reply.Body)
+	added, err := checkAddedLines(in, source, answer)
 	if err != nil {
 		return fmt.Errorf("the body changed: %w", err)
 	}
@@ -178,11 +184,15 @@ func Check(in Input, reply Reply) error {
 		name, source, rewritten string
 		added                   readerrendering.Added
 	}{
-		{"subject", in.Subject, reply.Subject, readerrendering.Added{}}, {"body", in.Body, reply.Body, added},
+		{"subject", norm.NFC.String(in.Subject), norm.NFC.String(reply.Subject), readerrendering.Added{}},
+		{"body", source, answer, added},
 	} {
 		if err := readerrendering.CheckSectionAdding(section.source, section.rewritten, section.added); err != nil {
 			return fmt.Errorf("the %s changed: %w", section.name, err)
 		}
+	}
+	if err := checkLinksAsWritten(in, reply); err != nil {
+		return err
 	}
 	if !in.Detected {
 		return nil
@@ -192,4 +202,37 @@ func Check(in Input, reply Reply) error {
 			promptlang.LanguageName(string(in.Language)), promptlang.LanguageName(string(in.Language)))
 	}
 	return nil
+}
+
+// checkLinksAsWritten compares links on the text as typed and as answered.
+// Composing may change a link's bytes, and a server may read the two spellings
+// as two paths, so the composed comparison above is not enough.
+// Each link is matched whole and as often as written, in both directions.
+func checkLinksAsWritten(in Input, reply Reply) error {
+	for _, section := range [][2]string{{in.Subject, reply.Subject}, {in.Body, reply.Body}} {
+		kept := map[string]int{}
+		for _, link := range linksIn(section[1]) {
+			kept[link]++
+		}
+		for _, link := range linksIn(section[0]) {
+			if kept[link] == 0 {
+				return fmt.Errorf("the link %s changed; keep every link exactly as written", link)
+			}
+			kept[link]--
+		}
+		for _, link := range linksIn(section[1]) {
+			if kept[link] > 0 {
+				return fmt.Errorf("the link %s is not in the words; add no link", link)
+			}
+		}
+	}
+	return nil
+}
+
+func linksIn(text string) []string {
+	links := specifics.LinkPattern.FindAllString(text, -1)
+	for i, link := range links {
+		links[i] = specifics.TrimSpan(link)
+	}
+	return links
 }

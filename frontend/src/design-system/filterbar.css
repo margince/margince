@@ -114,9 +114,9 @@
 }
 /* A disabled chip stays dim even when its value was refused. */
 .filter-bar[data-labels="inside"]
-.field:has([aria-invalid="true"]):not(
-  :has(.input:disabled, .input[aria-disabled="true"])
-) {
+  .field:has([aria-invalid="true"]):not(
+    :has(.input:disabled, .input[aria-disabled="true"])
+  ) {
   border-color: var(--danger);
 }
 .filter-bar[data-labels="inside"]
@@ -128,7 +128,7 @@
 /* Read off the chip's own control, not a button beside it. `:where` lets
    focus win on an aria-disabled control, which keeps its tab stop. */
 .filter-bar[data-labels="inside"]
-.field:where(:has(.input:disabled, .input[aria-disabled="true"])) {
+  .field:where(:has(.input:disabled, .input[aria-disabled="true"])) {
   background: var(--bgInset);
   border-color: var(--borderStrong);
 }

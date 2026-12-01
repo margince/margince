@@ -549,18 +549,19 @@ fi
 
 if [[ "${STORIES_RESULT:-}" = "failure" ]]; then
   report "a story does not render clean on main" "priority: normal,area: ci-tests,bug" \
-"\`make fe-uat ARGS=--all-stories\` failed on the scheduled run of \`main\`: $RUN_URL
+"\`make fe-uat ARGS=--all-stories\`, split into shards, failed on the scheduled run of \`main\`: $RUN_URL
 
 On a branch, \`make fe-uat\` renders only the stories the diff reaches, so a story
 that fails on \`main\` stays hidden until some change reaches it, and then reads
-as that change's fault. The run's \`fe-uat-failures\` artifact holds the manifest, which
-names each failing story and its errors, and the capture of each one.
+as that change's fault. The job \`every story renders (main)\` lists each failing story
+and its errors. Each shard's \`fe-uat-shard-<i>\` artifact holds its manifest and the
+capture of each failing story.
 
-No manifest in the artifact means the lane failed before it rendered: the install,
-the app build, the Chromium download or the Storybook build. The step log names
-which.
+A shard with no manifest failed before it could write one, or its 40-minute limit
+stopped it. The install, the app build, the Chromium download, the Storybook build,
+the browser start and a crash mid-render all end that way. Its step log names which.
 
-Reproduce locally with \`make fe-uat ARGS=--all-stories\`."\
+Reproduce one shard locally with \`make fe-uat ARGS='--all-stories --shard <i>/<n>'\`."\
     || unreported=1
 elif [[ "${STORIES_RESULT:-}" = "success" ]]; then
   resolve "a story does not render clean on main"

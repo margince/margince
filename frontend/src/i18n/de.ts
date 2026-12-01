@@ -9083,9 +9083,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.whyHint.marketing":
     "Fügt einen Abmeldelink und die Firmenangaben hinzu. Braucht ihre Einwilligung oder einen früheren Kauf.",
   "compose.readOnly.contact":
-    "Du kannst diesen Kontakt nur lesen, daher ist Senden aus, bis du ihn ändern darfst.",
+    "Du kannst diesen Kontakt nur lesen, daher ist Senden gesperrt, bis du ihn ändern darfst.",
   "compose.readOnly.lead":
-    "Du kannst diesen Lead nur lesen, daher ist Senden aus, bis du ihn ändern darfst.",
+    "Du kannst diesen Lead nur lesen, daher ist Senden gesperrt, bis du ihn ändern darfst.",
   "compose.met.failed":
     "Das Treffen wurde nicht gespeichert, daher wurde nichts gesendet. Bitte versuche es erneut.",
   "sendPermission.stopWithReason": "Senden braucht deine Begründung",

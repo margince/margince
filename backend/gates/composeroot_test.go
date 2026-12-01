@@ -208,9 +208,11 @@ const (
 	// Raised by 38 for seeds copied past the waiting and task caps, each with
 	// its census, which replace writing every row through the writers.
 	// Raised by 1 for the decisions test's check that its census stops at depth.
+	// Raised by 1 for the line develop and main added together in the meeting
+	// task sync.
 	// Raised by 6 test lines for the company list's status_any entry in the MCP
 	// path census, which reads the unexported route table.
-	composeRootTestLines = 364_410
+	composeRootTestLines = 364_411
 )
 
 // A read under these floors stopped early or read the wrong place, and would

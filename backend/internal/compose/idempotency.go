@@ -24,7 +24,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -38,7 +37,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -114,7 +112,7 @@ func idempotency(pool *pgxpool.Pool, probes map[string]replayProbe, restore repl
 			outcome, hold, stored, err := claimKey(r.Context(), pool, retryHolder(actor), key, endpoint, digest)
 			if err != nil && admittedByTheTool(r) { // a tool's caller asked for at most once, so it is refused
 				slog.ErrorContext(r.Context(), "idempotency claim failed; a tool call was not run", "err", err)
-				httperr.Write(w, r, fmt.Errorf("this call could not be made safe to retry just now, so it was not run; retry the identical call: %w", apperrors.ErrConflict))
+				httperr.Write(w, r, httperr.IdempotencyUnavailable("this call"))
 				return
 			}
 			if err != nil {

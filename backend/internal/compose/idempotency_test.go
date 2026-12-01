@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/dbtest"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -65,8 +66,8 @@ func TestAFailedClaimRefusesOnlyAToolsCall(t *testing.T) {
 			req.Header.Set(idempotencyKeyHeader, "k1")
 			rec := httptest.NewRecorder()
 			mux.ServeHTTP(rec, req)
-			if ran != tc.runs {
-				t.Fatalf("the handler ran = %t, want %t (status %d)", ran, tc.runs, rec.Code)
+			if ran != tc.runs || tc.tool && !strings.Contains(rec.Body.String(), httperr.IdempotencyUnavailableCode) {
+				t.Fatalf("the handler ran = %t, want %t (answer %d %s)", ran, tc.runs, rec.Code, rec.Body)
 			}
 		})
 	}

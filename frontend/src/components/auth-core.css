@@ -656,7 +656,7 @@
  * same thing for a different reason — cannot lose a specificity argument to it.
  */
 .auth-surface[data-auth-intro="done"]
-:is(.auth-task-in, .auth-identity-col .core, .auth-statement, .auth-purpose) {
+  :is(.auth-task-in, .auth-identity-col .core, .auth-statement, .auth-purpose) {
   animation: none;
 }
 

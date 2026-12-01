@@ -10,8 +10,10 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -39,7 +41,7 @@ var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
 		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
-		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|don't contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -47,7 +49,8 @@ var wordLists = map[textlang.Lang]languageWords{
 		force:     regexp.MustCompile(`abmeld|austrag|widerruf|einwilligung|dsgvo|nicht kontaktieren|\bstopp\b|sofort|umgehend|dringend|\bfrist\b|spätestens|unverzüglich`),
 	},
 	textlang.Vietnamese: {
-		promise:   regexp.MustCompile(`\bsẽ\b|\bhứa\b|đảm bảo|cam kết`),
+		// \b knows only ASCII letters, so it never closes after the ẽ of "sẽ".
+		promise:   regexp.MustCompile(`(?:^|\P{L})sẽ(?:\P{L}|$)|\bhứa\b|đảm bảo|cam kết`),
 		softeners: regexp.MustCompile(`khi tiện|khi rảnh|không vội|khi nào`),
 		force:     regexp.MustCompile(`hủy đăng ký|huỷ đăng ký|ngừng|rút lại|ngay lập tức|\bgấp\b|khẩn|hạn chót|chậm nhất|\bxóa\b|\bxoá\b`),
 	},
@@ -84,7 +87,7 @@ func checkAddedLines(in Input, source, answer string) (readerrendering.Added, er
 			return readerrendering.Added{}, err
 		}
 	}
-	return alignAndJudge(in, sourceRest, sentencesOf(sourceRest), sentencesOf(answerRest))
+	return alignAndJudge(in, source, sentencesOf(sourceRest), sentencesOf(answerRest))
 }
 
 // alignAndJudge finds the way of reading the answer that fits the verb. Each
@@ -189,14 +192,15 @@ func splitGreeting(text string) (greeting, rest string) {
 	text = strings.TrimSpace(text)
 	line, rest, _ := strings.Cut(text, "\n")
 	line = strings.TrimSpace(line)
-	if !strings.HasSuffix(line, ",") || len(strings.Fields(line)) > 4 || strings.ContainsAny(line, ".!?") {
+	if !strings.HasSuffix(line, ",") || len(strings.Fields(line)) > 4 || strings.ContainsAny(titleDot.ReplaceAllString(line, ""), ".!?") {
 		return "", text
 	}
 	return line, rest
 }
 
 // checkGreeting allows up to two greeting words in front of the name, or a
-// swap of the first word. It allows nothing else on the line.
+// swap of the first word. It allows nothing else on the line, and the answer
+// greets no name the rep's greeting does not hold.
 func checkGreeting(lang textlang.Lang, source, answer string) error {
 	if answer == "" {
 		return errors.New("keep the greeting line on its own line")
@@ -216,23 +220,64 @@ func checkGreeting(lang textlang.Lang, source, answer string) error {
 	if facts := specifics.Stated(strings.Join(written, " "), lang); len(facts) > 0 {
 		return fmt.Errorf("the greeting %q states %s; a greeting word states no fact", answer, specifics.Texts(facts))
 	}
+	if !greetsKnownNames(source, answer) {
+		return fmt.Errorf("the greeting %q greets someone %q does not; open with a greeting word and keep the name", answer, source)
+	}
 	return nil
+}
+
+// greetsKnownNames reports an answer greeting that opens with a greeting word
+// and greets only names the source greeting holds.
+func greetsKnownNames(source, answer string) bool {
+	opening, ok := salutation.Opening(answer)
+	if !ok {
+		return false
+	}
+	known := knownNames(source)
+	for _, name := range opening.Names {
+		if !known[name] {
+			return false
+		}
+	}
+	return true
+}
+
+// knownNames are the words of source, folded as salutation folds a name. A
+// hyphen or apostrophe stays inside a name, as salutation reads it, so
+// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
+func knownNames(source string) map[string]bool {
+	known := map[string]bool{}
+	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) && !nameJoiner(r) }) {
+		known[salutation.FoldName(word)] = true
+		for _, part := range strings.FieldsFunc(word, nameJoiner) {
+			known[salutation.FoldName(part)] = true
+		}
+	}
+	return known
+}
+
+func nameJoiner(r rune) bool { return r == '-' || r == '\'' || r == '’' }
+
+// forceText is the text the force words are read in: lower case, with "don't"
+// written out, so either spelling of an opt-out keeps it.
+func forceText(text string) string {
+	return strings.NewReplacer("don't", "do not", "don’t", "do not").Replace(strings.ToLower(text))
 }
 
 // checkForce refuses an answer that dropped a word that gives an opt-out, a
 // consent or a deadline its force, or that softened the ask.
 func checkForce(lang textlang.Lang, source, answer string) error {
 	list := wordsFor(lang)
-	lowered := strings.ToLower(answer)
+	lowered := forceText(answer)
 	left := list.force.FindAllString(lowered, -1)
-	for _, term := range list.force.FindAllString(strings.ToLower(source), -1) {
+	for _, term := range list.force.FindAllString(forceText(source), -1) {
 		at := slices.Index(left, term)
 		if at < 0 {
 			return fmt.Errorf("the rewrite lost %q; an opt-out, a consent and a deadline keep their force", term)
 		}
 		left = slices.Delete(left, at, at+1)
 	}
-	if list.force.MatchString(strings.ToLower(source)) && list.softeners.MatchString(lowered) {
+	if list.force.MatchString(forceText(source)) && list.softeners.MatchString(lowered) {
 		return errors.New("the rewrite softened an opt-out or a deadline; keep it as direct as written")
 	}
 	return nil

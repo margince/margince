@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { formatNumber } from "../format/format";
 import { LocaleProvider, useLocale } from "../i18n";
 import { Badge } from "./atoms";
@@ -281,6 +281,7 @@ export const DivergentBundle: Story = {
 export const StagedTray: Story = {
   args: { ...BASE, items: MANY },
   play: async ({ canvasElement }) => {
+    // state: verdicts stage only through presses; no prop stages one.
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     const clickFirst = async (name: string) => {
@@ -291,6 +292,7 @@ export const StagedTray: Story = {
     await clickFirst("Accept");
     await clickFirst("Accept");
     await clickFirst("Reject");
+    await canvas.findByText(LABELS.staged(3));
   },
 };
 
@@ -348,9 +350,12 @@ export const ReadFailed: Story = {
 export const ListView: Story = {
   args: { ...BASE, items: MANY },
   play: async ({ canvasElement }) => {
+    // state: the view is the reader's toggle, with no prop for it.
     const canvas = within(canvasElement);
     const user = userEvent.setup();
-    await user.click(canvas.getByRole("button", { name: "List" }));
+    const list = canvas.getByRole("button", { name: "List" });
+    await user.click(list);
+    await waitFor(() => expect(list).toHaveAttribute("aria-pressed", "true"));
   },
 };
 
@@ -396,8 +401,11 @@ export const FramedCompactList: Story = {
 export const FramedDeck: Story = {
   args: FramedCompactList.args,
   play: async ({ canvasElement }) => {
+    // state: the view is the reader's toggle, with no prop for it.
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "Deck" }));
+    const deck = await canvas.findByRole("button", { name: "Deck" });
+    await userEvent.click(deck);
+    await waitFor(() => expect(deck).toHaveAttribute("aria-pressed", "true"));
   },
 };
 
@@ -407,10 +415,12 @@ export const FramedDeck: Story = {
 export const FramedTrayInTheFoot: Story = {
   args: { ...FramedCompactList.args, items: [single(1)] },
   play: async ({ canvasElement }) => {
+    // state: a verdict stages only through a press.
     const canvas = within(canvasElement);
     await userEvent.click(
       await canvas.findByRole("button", { name: "Accept" }),
     );
+    await canvas.findByText(LABELS.staged(1));
   },
 };
 
@@ -452,10 +462,12 @@ function LiveQueue({
 export const Cleared: Story = {
   render: () => <LiveQueue start={[single(1)]} />,
   play: async ({ canvasElement }) => {
+    // state: the cleared plate is the deck remembering an item it watched leave.
     const canvas = within(canvasElement);
     const user = userEvent.setup();
     await user.click(canvas.getByRole("button", { name: "Accept" }));
     await user.click(canvas.getByRole("button", { name: "Commit" }));
+    await canvas.findByText(LABELS.clearedTitle);
   },
 };
 

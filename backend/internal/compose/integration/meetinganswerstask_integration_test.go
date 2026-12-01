@@ -307,7 +307,7 @@ func TestOnlyAMeetingWithTheTasksContactHostedByItsAssigneeAfterItAnswersIt(t *t
 		"a meeting with another contact": func(f *meetingAnswerFixture, t *testing.T) CalendarMeeting {
 			other := otherContact(t, f.e, "Olga Other", "other@kunde.example")
 			guest := connector.MessageParticipant{Email: "other@kunde.example", Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}
-			meeting := f.meeting("evt-other", clocktest.Now(t).Add(72*time.Hour), f.e.AdminUser, guest)
+			meeting := f.hosted("evt-other", clocktest.Now(t).Add(72*time.Hour), guest)
 			meeting.Links = contactRef(other)
 			return meeting
 		},

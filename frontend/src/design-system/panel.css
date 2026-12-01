@@ -528,14 +528,15 @@
 /* A flat head on a toned panel still draws its band, and a band is a box: it
    keeps the same air above and below, with its title and action centred. */
 :is(
-  .panel-ai,
-  .panel-accent,
-  .panel-info,
-  .panel-success,
-  .panel-warning,
-  .panel-danger,
-  .panel-discovery
-) > .panel-head-flat {
+    .panel-ai,
+    .panel-accent,
+    .panel-info,
+    .panel-success,
+    .panel-warning,
+    .panel-danger,
+    .panel-discovery
+  )
+  > .panel-head-flat {
   align-items: center;
   padding-block: var(--space-3);
 }
@@ -626,21 +627,21 @@
 }
 /* The first section sits right under the tabs, with no line above it. */
 .record-split-sheet:has(
-  > .record-split-tabs .recordtabs-tab:first-child[aria-pressed="false"]
-)
-.panel:not(
-  .panel .panel,
-  .panel-ai,
-  .panel-accent,
-  .panel-info,
-  .panel-success,
-  .panel-warning,
-  .panel-danger,
-  .panel-discovery,
-  .chapter-parts > .panel
-):first-child:is(
-  .record-split-feed > *,
-  .record-split-feed > :first-child > *
-) {
+    > .record-split-tabs .recordtabs-tab:first-child[aria-pressed="false"]
+  )
+  .panel:not(
+    .panel .panel,
+    .panel-ai,
+    .panel-accent,
+    .panel-info,
+    .panel-success,
+    .panel-warning,
+    .panel-danger,
+    .panel-discovery,
+    .chapter-parts > .panel
+  ):first-child:is(
+    .record-split-feed > *,
+    .record-split-feed > :first-child > *
+  ) {
   --sectionRule: transparent;
 }

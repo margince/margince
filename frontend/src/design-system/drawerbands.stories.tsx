@@ -97,6 +97,7 @@ function FormBandedDrawer() {
 }
 
 const bodyScrollsToItsEnd = async () => {
+  // browser: layout, the body scrolls between a head and a foot that stay put
   const dialog = await screen.findByRole("dialog", {
     name: "Research on Anna Brandt",
   });
@@ -139,6 +140,7 @@ export const Standard: Story = {
 export const BandedDark: Story = { ...Banded, globals: { theme: "dark" } };
 
 const holdsItsWidth = async () => {
+  // browser: layout, the bands stay inside the drawer and it never scrolls sideways
   const dialog = await screen.findByRole("dialog", { name: "Map a claim" });
   await Promise.all(document.getAnimations().map((motion) => motion.finished));
   const body = dialog.querySelector<HTMLElement>(".drawer-body");

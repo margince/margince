@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { SummaryFields } from "./approvalsummary";
 
 const words = {
@@ -40,10 +39,5 @@ export const ProposedValues: Story = {
       ],
       more_fields: 2,
     },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getByText("Acme, Inc. renewal")).toBeVisible();
-    await expect(canvas.getByText("2 more not shown")).toBeVisible();
   },
 };

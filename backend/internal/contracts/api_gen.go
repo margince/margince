@@ -79170,6 +79170,9 @@ type VersionConflict = Problem
 // WebsiteFormBusy RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type WebsiteFormBusy = Problem
 
+// WriteContention RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type WriteContention = Problem
+
 // bearerAuthContextKey is the context key for bearerAuth security scheme
 type bearerAuthContextKey string
 
@@ -81998,6 +82001,8 @@ type SetUpPartnerParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -83858,6 +83863,8 @@ type DraftDealFollowUpsParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -84159,6 +84166,8 @@ type ProgressDealParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -85142,6 +85151,8 @@ type QualifyLeadParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -89032,6 +89043,8 @@ type ConfirmMeetingReadyParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
@@ -89048,6 +89061,8 @@ type UndoMeetingReadyParams struct {
 	// IdempotencyKey The retry key of the agent tool this route runs, taken as the tool's `idempotency_key`.
 	// It is held for 24h per caller and tool, not per path: the same key on two records of one
 	// tool answers `409 conflict`, and a key spent on the tool over MCP replays that answer here.
+	// When the key cannot be recorded, the call is not run and answers
+	// `503 idempotency_unavailable` with `Retry-After`: send the identical call again after the wait.
 	IdempotencyKey *ToolIdempotencyKey `json:"Idempotency-Key,omitempty"`
 
 	// XApprovalToken The id of the approval that authorizes this one 🟡 call — the id the `403 approval_required`
