@@ -16665,6 +16665,31 @@ paths:
           $ref: '#/components/responses/ValidationError'
       x-mcp-tool: { verb: archive_reporting_report, router: change_reports, action: archive_report, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+  /analytics/reports/{id}/restore:
+    parameters: *id016
+    post:
+      tags:
+      - Reports
+      operationId: restoreReportingReport
+      summary: Restore an archived reporting report
+      description: Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+      responses:
+        '200':
+          description: Reporting result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportingReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      x-mcp-tool: { verb: restore_reporting_report, router: change_reports, action: restore_report, tier: auto_execute, scope: write, served_by: route }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
   /analytics/reports/{id}/draft:
     parameters: *id016
     put:
@@ -71011,10 +71036,15 @@ components:
         `failed` means the database could not calculate this figure on this
         read. The other figures in the same evaluation are unaffected, and a
         later read may succeed.
+
+        `choose_pipeline` means the figure compares the stages of one pipeline
+        and the selection names none, while the installation has several.
+        Nothing needs setting up: choosing a pipeline answers it.
       enum:
       - ok
       - no_data
       - not_configured
+      - choose_pipeline
       - insufficient_sample
       - partial
       - unsupported
@@ -71588,6 +71618,13 @@ components:
         scope:
           $ref: '#/components/schemas/ReportingScope'
         pipeline_id: *id002
+        only_live_pipeline:
+          type: string
+          format: uuid
+          description: >-
+            The installation's only live pipeline, absent when it has several or the reader may
+            not read pipelines. A stage chart over every pipeline then reads this one, and a
+            target over every pipeline also holds when this one is chosen.
         population_fingerprint:
           type: string
         interval:

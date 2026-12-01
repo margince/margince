@@ -11,8 +11,8 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
-import { en as englishCopy } from "../../i18n/en";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { en as englishCopy } from "../../i18n/en";
 import { downloadBytes } from "../../lib/download";
 import { reportingStoryReport } from "../../testing/reporting.fixtures";
 import {
@@ -241,6 +241,34 @@ it("says an archived report is archived and offers it no new snapshot or schedul
   expect(
     screen.queryByRole("button", { name: "Archive report" }),
   ).not.toBeInTheDocument();
+});
+
+it("restores an archived report from its actions menu", async () => {
+  const user = userEvent.setup({ delay: null });
+  const restore = vi.fn(() => jsonResponse(reportingStoryReport));
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /analytics/reports/report": () =>
+      jsonResponse({
+        ...reportingStoryReport,
+        archived_at: "2026-11-02T09:00:00Z",
+      }),
+    "POST /analytics/reports/report/restore": restore,
+  });
+  render(
+    <StoryProviders>
+      <ToastProvider>
+        <ReportingReportDetail reportId="report" />
+        <ToastRegion />
+      </ToastProvider>
+    </StoryProviders>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Report actions" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Restore report" }));
+  expect(await screen.findByText("Report restored")).toBeInTheDocument();
+  expect(restore).toHaveBeenCalledTimes(1);
 });
 
 it("creates a fiscal-quarter count target on every pipeline and pages the target list", async () => {

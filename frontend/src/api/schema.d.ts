@@ -10889,6 +10889,29 @@ export interface paths {
         patch: operations["updateReportingReport"];
         trace?: never;
     };
+    "/analytics/reports/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived reporting report
+         * @description Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+         */
+        post: operations["restoreReportingReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/reports/{id}/draft": {
         parameters: {
             query?: never;
@@ -51789,9 +51812,13 @@ export interface components {
          * @description `failed` means the database could not calculate this figure on this
          *     read. The other figures in the same evaluation are unaffected, and a
          *     later read may succeed.
+         *
+         *     `choose_pipeline` means the figure compares the stages of one pipeline
+         *     and the selection names none, while the installation has several.
+         *     Nothing needs setting up: choosing a pipeline answers it.
          * @enum {string}
          */
-        ReportingStatus: "ok" | "no_data" | "not_configured" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
+        ReportingStatus: "ok" | "no_data" | "not_configured" | "choose_pipeline" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
         SdrSummary: {
             /**
              * Format: date-time
@@ -52225,6 +52252,11 @@ export interface components {
             scope: components["schemas"]["ReportingScope"];
             /** Format: uuid */
             pipeline_id?: string;
+            /**
+             * Format: uuid
+             * @description The installation's only live pipeline, absent when it has several or the reader may not read pipelines. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+             */
+            only_live_pipeline?: string;
             population_fingerprint: string;
             interval: components["schemas"]["ReportingWindow"];
             target_interval?: components["schemas"]["ReportingWindow"];
@@ -86739,6 +86771,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreReportingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporting result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };

@@ -11766,6 +11766,36 @@ paths:
         Needs the passport permission Change records.
 
         Runs at once.
+  /analytics/reports/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+        - Reports
+      operationId: restoreReportingReport
+      summary: Restore an archived reporting report
+      description: |-
+        Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      responses:
+        '200':
+          description: Reporting result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportingReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: [{bearerAuth: []}]
   /analytics/reports/{id}/draft:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -46829,6 +46859,7 @@ components:
         - ok
         - no_data
         - not_configured
+        - choose_pipeline
         - insufficient_sample
         - partial
         - unsupported
@@ -47371,6 +47402,11 @@ components:
         pipeline_id:
           type: string
           format: uuid
+        only_live_pipeline:
+          type: string
+          format: uuid
+          description: >-
+            The installation's only live pipeline, absent when it has several or the reader may not read pipelines. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
         population_fingerprint:
           type: string
         interval:

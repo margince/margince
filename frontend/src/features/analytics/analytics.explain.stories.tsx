@@ -94,7 +94,9 @@ export const DefinitionFromThePlan: Story = {
     jsonResponse({
       ...derivation,
       plan: {
-        aggregates: [{ fn: "sum", field: "amount_base_minor", as: "raw_minor" }],
+        aggregates: [
+          { fn: "sum", field: "amount_base_minor", as: "raw_minor" },
+        ],
         predicates: { close_month: "2026-12" },
       },
     }),

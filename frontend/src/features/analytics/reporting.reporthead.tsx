@@ -63,7 +63,8 @@ export function useReportVerbs(
   const canArchive = useCanWrite("report_definition", "delete");
   const canFreeze = useCanWrite("report_edition", "create");
   const canSchedule = useCanWrite("report_schedule", "create");
-  const canManage = report?.can_manage === true && !report.archived_at;
+  const manageable = report?.can_manage === true;
+  const canManage = manageable && !report.archived_at;
   return {
     canEdit,
     canCreate,
@@ -71,6 +72,7 @@ export function useReportVerbs(
     canSchedule,
     canEditReport: canEdit && canManage,
     canArchiveReport: canArchive && canManage,
+    canRestoreReport: canEdit && manageable && !!report.archived_at,
     canScheduleReport: canSchedule && canManage,
     canFreezeReport: canFreeze && canReadEditions && canManage,
   };

@@ -90,6 +90,16 @@ func RunAnalyticsQuery(
 		return AnalyticsAnswer{}, err
 	}
 
+	// A reader's own records are open to them one by one, so a floor over them
+	// protects nobody. Colleagues' and team answers keep it.
+	own, err := populationIsReader(ctx, tx, requestedFromQuery(q))
+	if err != nil {
+		return AnalyticsAnswer{}, err
+	}
+	if own {
+		floor = 0
+	}
+
 	// Every owner a filter names is judged before anything compiles, the same
 	// refusal run_report gives. The explanation re-runs this question first, so
 	// it is judged there too.

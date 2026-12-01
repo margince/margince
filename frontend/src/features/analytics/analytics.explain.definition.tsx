@@ -30,7 +30,7 @@ export type DefinitionWords = Readonly<{
 /**
  * What the explained figure counts, in the reader's language, from the plan
  * the server resolved and the fields the handle pins as unset. Null when the
- * plan names a report, field or aggregate with no words here: leaving that
+ * plan names a report, field or aggregate with no words here. Leaving that
  * part out would explain a broader figure, so the server's sentence stands.
  */
 export function definitionWords(

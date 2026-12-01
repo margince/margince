@@ -53,7 +53,7 @@ func readReportingResult(ctx context.Context, s *reporting.Service, in agents.Re
 		out, err := s.Evaluate(ctx, in.Selection)
 		return agents.ReportingAnswer{Evaluation: &out}, err
 	case reportingReports:
-		out, err := s.ListReports(ctx, cursor, limit, in.Scheduled, false)
+		out, err := s.ListReports(ctx, cursor, limit, reporting.ReportFilter{Scheduled: in.Scheduled})
 		return agents.ReportingAnswer{Reports: &out}, err
 	case "report":
 		out, err := s.GetReport(ctx, in.ID)

@@ -1416,6 +1416,7 @@ export const en = {
   "reporting.status.failed": "Could not be calculated",
   "reporting.status.unsupported": "Not supported",
   "reporting.status.not_configured": "Setup needed",
+  "reporting.status.choose_pipeline": "Choose a pipeline",
   "reporting.status.no_data": "No matching records",
   "reporting.status.partial": "Partial coverage",
   "reporting.status.ok": "Complete coverage",
@@ -1569,6 +1570,8 @@ export const en = {
   "reporting.archivedBody":
     "This report takes no new snapshots or schedules. Its saved snapshots stay here.",
   "reporting.archiveDone": "Report archived",
+  "reporting.restore": "Restore report",
+  "reporting.restoreDone": "Report restored",
   "reporting.archivedRefused":
     "This report is archived, so it takes no new snapshots or schedules.",
   "reporting.frequency": "Frequency",

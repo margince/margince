@@ -28,5 +28,7 @@
 //     recoverable by subtracting the rest from the total; keeping its keys
 //     turns a grouping by a high-cardinality field into a record dump. A filter
 //     that separates out fewer records than the floor is refused outright,
-//     because the answer to it beside the answer without it is that set.
+//     because the answer to it beside the answer without it is that set. A
+//     reader asking about their own records is exempt, since they can open
+//     each of them one by one.
 package analyticsquery

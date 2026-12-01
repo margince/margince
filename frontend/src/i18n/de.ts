@@ -1487,6 +1487,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.status.failed": "Konnte nicht berechnet werden",
   "reporting.status.unsupported": "Nicht unterstützt",
   "reporting.status.not_configured": "Einrichtung erforderlich",
+  "reporting.status.choose_pipeline": "Pipeline auswählen",
   "reporting.status.no_data": "Keine passenden Datensätze",
   "reporting.status.partial": "Teilweise Daten",
   "reporting.status.ok": "Vollständige Daten",
@@ -1641,6 +1642,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.archivedBody":
     "Dieser Bericht nimmt keine neuen Snapshots oder Zeitpläne an. Seine gespeicherten Snapshots bleiben hier.",
   "reporting.archiveDone": "Bericht archiviert",
+  "reporting.restore": "Bericht wiederherstellen",
+  "reporting.restoreDone": "Bericht wiederhergestellt",
   "reporting.archivedRefused":
     "Dieser Bericht ist archiviert und nimmt keine neuen Snapshots oder Zeitpläne an.",
   "reporting.frequency": "Häufigkeit",

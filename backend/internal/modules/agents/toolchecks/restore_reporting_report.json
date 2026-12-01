@@ -1,0 +1,10 @@
+{
+  "verb": "restore_reporting_report",
+  "checks": [
+    "report_definition.read",
+    "report_definition.update"
+  ],
+  "takes": [
+    "report"
+  ]
+}

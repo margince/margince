@@ -43,8 +43,8 @@ const DERIVATION_HEADERS: Readonly<Record<string, MessageKey>> = {
   partner_company_id: "analytics.field.partner_company_id",
 };
 
-// What a source row IS, per report: the label names the record the row stands
-// for, and the three delivery reports count projects rather than deals.
+// What a source row is, per report. The label names the record the row stands
+// for. The three delivery reports count projects rather than deals.
 const RECORD_NOUN: Readonly<Record<string, MessageKey>> = {
   "projects-by-phase": "analytics.project",
   "project-commitments": "analytics.project",
@@ -70,7 +70,7 @@ export function derivationHeader(
     : label;
 }
 
-// The id is noise beside a name, but only once EVERY row has one: a name is
+// The id is noise beside a name, but only once every row has one. A name is
 // withheld per row, and dropping the id then blanks that row's only identifier.
 // The record and its company lead, whatever order the plan selected. Columns
 // past a narrow drawer's edge are the ones a reader never sees.

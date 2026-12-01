@@ -1447,6 +1447,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.status.failed": "Không thể tính toán",
   "reporting.status.unsupported": "Không hỗ trợ",
   "reporting.status.not_configured": "Cần thiết lập",
+  "reporting.status.choose_pipeline": "Chọn một phễu",
   "reporting.status.no_data": "Không có hồ sơ phù hợp",
   "reporting.status.partial": "Bao phủ một phần",
   "reporting.status.ok": "Bao phủ đầy đủ",
@@ -1600,6 +1601,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.archivedBody":
     "Báo cáo này không nhận ảnh chụp hay lịch chạy mới. Các ảnh chụp đã lưu vẫn ở đây.",
   "reporting.archiveDone": "Đã chuyển báo cáo vào kho lưu trữ",
+  "reporting.restore": "Khôi phục báo cáo",
+  "reporting.restoreDone": "Đã khôi phục báo cáo",
   "reporting.archivedRefused":
     "Báo cáo này đã được lưu trữ nên không nhận ảnh chụp hay lịch chạy mới.",
   "reporting.frequency": "Tần suất",

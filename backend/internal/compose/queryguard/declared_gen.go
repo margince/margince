@@ -713,6 +713,7 @@ var Declared = map[string][]string{
 	"POST /v1/analytics/reports/{id}/draft/publish":                            {},
 	"POST /v1/analytics/reports/{id}/editions":                                 {},
 	"POST /v1/analytics/reports/{id}/questions/{card_id}/explain":              {"revision"},
+	"POST /v1/analytics/reports/{id}/restore":                                  {},
 	"POST /v1/analytics/reports/{id}/revisions/{revision}/restore":             {},
 	"POST /v1/analytics/reports/{id}/schedules":                                {},
 	"POST /v1/analytics/runs/{run_id}/cells/explain":                           {},

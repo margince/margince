@@ -744,3 +744,33 @@ func (e *forecastEnv) deactivate(t *testing.T, user ids.UUID) {
 		t.Fatalf("deactivate %s: %v", user, err)
 	}
 }
+
+func TestAReadersOwnSmallGroupIsServedAndAColleaguesIsNot(t *testing.T) {
+	e := setupForecast(t)
+	amount := int64(100_000)
+	for range 3 {
+		e.seedOpenDeal(t, "Mine", 20, &e.Rep1, &amount)
+		e.seedOpenDeal(t, "Theirs", 20, &e.Rep3, &amount)
+	}
+	ask := analyticsquery.Query{
+		Entity:   "open-deals-per-company",
+		GroupBy:  []string{"owner_id"},
+		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+	}
+
+	own, err := e.askAnalytics(e.ownLensRepCtx(e.Rep1), t, ask)
+	if err != nil {
+		t.Fatalf("a rep's own grouped question was refused: %v", err)
+	}
+	if own.Withheld || len(own.Rows) != 1 || own.Rows[0]["deals"] == nil {
+		t.Fatalf("three of the rep's own deals were withheld: %+v", own)
+	}
+
+	team, err := e.askAnalytics(e.reportReaderCtx(), t, ask)
+	if err != nil {
+		t.Fatalf("the workspace question was refused: %v", err)
+	}
+	if !team.Withheld {
+		t.Fatalf("groups of three over colleagues' deals were served whole: %+v", team)
+	}
+}

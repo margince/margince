@@ -165,7 +165,7 @@ export function reportingPeriodLabel(
 }
 
 export type ReportAction = {
-  kind: "duplicate" | "archive" | "freeze";
+  kind: "duplicate" | "archive" | "restore" | "freeze";
   report: ReportingReport;
   key: string;
   name?: string;

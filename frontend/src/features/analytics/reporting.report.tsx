@@ -59,6 +59,51 @@ function leaveAfter(
   }
 }
 
+// Sends one report action and answers the report it leaves the reader on.
+async function sendReportAction(
+  action: ReportAction,
+  createReport: ReturnType<typeof useCreateReport>,
+): Promise<{ reportId?: string }> {
+  switch (action.kind) {
+    case "duplicate": {
+      const data = await createReport({
+        name: (action.name ?? action.report.name).slice(0, 160),
+        description: action.report.description,
+        audience: "private",
+        selection: action.report.selection,
+      });
+      return { reportId: data.id };
+    }
+    case "archive": {
+      unwrap(
+        await api.DELETE("/analytics/reports/{id}", {
+          params: { path: { id: action.report.id } },
+        }),
+      );
+      return {};
+    }
+    case "restore": {
+      unwrap(
+        await api.POST("/analytics/reports/{id}/restore", {
+          params: { path: { id: action.report.id } },
+        }),
+      );
+      return { reportId: action.report.id };
+    }
+    case "freeze": {
+      unwrap(
+        await api.POST("/analytics/reports/{id}/editions", {
+          params: {
+            path: { id: action.report.id },
+            header: { "Idempotency-Key": action.key },
+          },
+        }),
+      );
+      return { reportId: action.report.id };
+    }
+  }
+}
+
 export function ReportingReportDetail({
   reportId,
   editionId,
@@ -104,48 +149,23 @@ export function ReportingReportDetail({
     canSchedule,
     canEditReport,
     canArchiveReport,
+    canRestoreReport,
     canScheduleReport,
     canFreezeReport,
   } = useReportVerbs(report.data, canReadEditions);
   const draftEditing = useDraftEditing(reportId, report.data, canEdit);
   const createReport = useCreateReport();
   const write = useMutation({
-    mutationFn: async (action: ReportAction) => {
-      switch (action.kind) {
-        case "duplicate": {
-          const data = await createReport({
-            name: (action.name ?? action.report.name).slice(0, 160),
-            description: action.report.description,
-            audience: "private",
-            selection: action.report.selection,
-          });
-          return { reportId: data.id };
-        }
-        case "archive": {
-          unwrap(
-            await api.DELETE("/analytics/reports/{id}", {
-              params: { path: { id: action.report.id } },
-            }),
-          );
-          return {};
-        }
-        case "freeze": {
-          unwrap(
-            await api.POST("/analytics/reports/{id}/editions", {
-              params: {
-                path: { id: action.report.id },
-                header: { "Idempotency-Key": action.key },
-              },
-            }),
-          );
-          return { reportId: action.report.id };
-        }
-      }
-    },
+    mutationFn: (action: ReportAction) =>
+      sendReportAction(action, createReport),
     onMutate: fromHere,
     onSuccess: async (result, action, from) => {
       if (action.kind === "freeze") setCapturePending(true);
       if (action.kind === "archive") toast.show(t("reporting.archiveDone"));
+      if (action.kind === "restore") toast.show(t("reporting.restoreDone"));
+      await client.invalidateQueries({
+        queryKey: ["reporting-report", reportId],
+      });
       await client.invalidateQueries({ queryKey: ["reporting-reports"] });
       await client.invalidateQueries({
         queryKey: ["reporting-executions", reportId],
@@ -193,7 +213,7 @@ export function ReportingReportDetail({
     if (forcedHistory) setHistoryOpen(true);
   }
   const reportActions = (report: ReportingReport) =>
-    (canEditReport || canCreate || canArchiveReport) && (
+    (canEditReport || canCreate || canArchiveReport || canRestoreReport) && (
       <OverflowMenu label={t("reporting.actions")}>
         {canEditReport && (
           <Button
@@ -238,6 +258,17 @@ export function ReportingReportDetail({
             onClick={() => setArchiving(true)}
           >
             {t("reporting.archive")}
+          </Button>
+        )}
+        {canRestoreReport && (
+          <Button
+            variant="ghost"
+            disabled={write.isPending}
+            onClick={() =>
+              write.mutate({ kind: "restore", report, key: requestKey })
+            }
+          >
+            {t("reporting.restore")}
           </Button>
         )}
       </OverflowMenu>

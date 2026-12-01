@@ -43,3 +43,25 @@ func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
 		t.Errorf("a schedule of an archived report → %d %q, want 409 report_archived", status, refused.Code)
 	}
 }
+
+func TestARestoredReportReturnsToTheLiveLibrary(t *testing.T) {
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	selection := AnyMap{"period": "this_month", "target_basis": "month", "close_window": "all_open", "metrics": []string{"bookings_won"}}
+	id := createdRecord(t, e, "/v1/analytics/reports", AnyMap{"name": "Restored review", "audience": "private", "selection": selection})
+	path := "/v1/analytics/reports/" + id
+	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
+
+	var restored crmcontracts.ReportingReport
+	mustCall(t, e, "POST", path+"/restore", nil, http.StatusOK, &restored)
+	if restored.ArchivedAt != nil {
+		t.Fatalf("the restored report is still archived: %+v", restored)
+	}
+
+	var live, archived crmcontracts.ReportingReportList
+	mustCall(t, e, "GET", "/v1/analytics/reports", nil, http.StatusOK, &live)
+	mustCall(t, e, "GET", "/v1/analytics/reports?archived=true", nil, http.StatusOK, &archived)
+	if len(live.Data) != 1 || live.Data[0].Id.String() != id || len(archived.Data) != 0 {
+		t.Errorf("live = %+v, archived = %+v, want the report back in the live library only", live.Data, archived.Data)
+	}
+}

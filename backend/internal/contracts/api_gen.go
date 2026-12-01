@@ -23097,6 +23097,7 @@ func (e ReportingSelectionTargetBasis) Valid() bool {
 
 // Defines values for ReportingStatus.
 const (
+	ReportingStatusChoosePipeline     ReportingStatus = "choose_pipeline"
 	ReportingStatusFailed             ReportingStatus = "failed"
 	ReportingStatusInsufficientSample ReportingStatus = "insufficient_sample"
 	ReportingStatusNoData             ReportingStatus = "no_data"
@@ -23110,6 +23111,8 @@ const (
 // Valid indicates whether the value is a known member of the ReportingStatus enum.
 func (e ReportingStatus) Valid() bool {
 	switch e {
+	case ReportingStatusChoosePipeline:
+		return true
 	case ReportingStatusFailed:
 		return true
 	case ReportingStatusInsufficientSample:
@@ -67196,18 +67199,21 @@ type ReportingContext struct {
 	FrameworkRevision    int64 `json:"framework_revision"`
 
 	// Horizon The whole period the selection names, half-open: a current quarter runs to the quarter's end. `interval` is the part measured, and its `end_at` is the cutoff the actuals run through. Absent on editions captured before the field existed.
-	Horizon               *ReportingWindow       `json:"horizon,omitempty"`
-	Industry              *ReportingIndustry     `json:"industry,omitempty"`
-	InitiativeId          *ReportingInitiativeId `json:"initiative_id,omitempty"`
-	InitiativeLabel       *string                `json:"initiative_label,omitempty"`
-	InitiativeLaunchAt    *time.Time             `json:"initiative_launch_at,omitempty"`
-	Interval              ReportingWindow        `json:"interval"`
-	MemberIds             []openapi_types.UUID   `json:"member_ids"`
-	PeriodKind            string                 `json:"period_kind"`
-	PipelineId            *openapi_types.UUID    `json:"pipeline_id,omitempty"`
-	PopulationFingerprint string                 `json:"population_fingerprint"`
-	ProductId             *ReportingProductId    `json:"product_id,omitempty"`
-	ProductLabel          *string                `json:"product_label,omitempty"`
+	Horizon            *ReportingWindow       `json:"horizon,omitempty"`
+	Industry           *ReportingIndustry     `json:"industry,omitempty"`
+	InitiativeId       *ReportingInitiativeId `json:"initiative_id,omitempty"`
+	InitiativeLabel    *string                `json:"initiative_label,omitempty"`
+	InitiativeLaunchAt *time.Time             `json:"initiative_launch_at,omitempty"`
+	Interval           ReportingWindow        `json:"interval"`
+	MemberIds          []openapi_types.UUID   `json:"member_ids"`
+
+	// OnlyLivePipeline The installation's only live pipeline, absent when it has several or the reader may not read pipelines. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+	OnlyLivePipeline      *openapi_types.UUID `json:"only_live_pipeline,omitempty"`
+	PeriodKind            string              `json:"period_kind"`
+	PipelineId            *openapi_types.UUID `json:"pipeline_id,omitempty"`
+	PopulationFingerprint string              `json:"population_fingerprint"`
+	ProductId             *ReportingProductId `json:"product_id,omitempty"`
+	ProductLabel          *string             `json:"product_label,omitempty"`
 
 	// ProseLanguage Base language used for generated explanations. Absent on legacy readings, which use English.
 	ProseLanguage *string        `json:"prose_language,omitempty"`
@@ -67238,6 +67244,10 @@ type ReportingCoverage struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status   ReportingStatus `json:"status"`
 	Withheld bool            `json:"withheld"`
 }
@@ -67572,6 +67582,10 @@ type ReportingPoint struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status ReportingStatus `json:"status"`
 	Target *float64        `json:"target,omitempty"`
 	Upper  *float64        `json:"upper,omitempty"`
@@ -67815,6 +67829,10 @@ type ReportingSelectionTargetBasis string
 // ReportingStatus `failed` means the database could not calculate this figure on this
 // read. The other figures in the same evaluation are unaffected, and a
 // later read may succeed.
+//
+// `choose_pipeline` means the figure compares the stages of one pipeline
+// and the selection names none, while the installation has several.
+// Nothing needs setting up: choosing a pipeline answers it.
 type ReportingStatus string
 
 // ReportingTarget defines model for ReportingTarget.
@@ -105201,6 +105219,9 @@ type ServerInterface interface {
 	// Evaluate a saved report as a seat holding one role would see it.
 	// (GET /analytics/reports/{id}/reader-preview)
 	PreviewReportingReportAsRole(w http.ResponseWriter, r *http.Request, id Id, params PreviewReportingReportAsRoleParams)
+	// Restore an archived reporting report
+	// (POST /analytics/reports/{id}/restore)
+	RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id)
 	// List reporting report revisions
 	// (GET /analytics/reports/{id}/revisions)
 	ListReportingReportRevisions(w http.ResponseWriter, r *http.Request, id Id)
@@ -109287,6 +109308,12 @@ func (_ Unimplemented) ExplainReportingQuestionCard(w http.ResponseWriter, r *ht
 // Evaluate a saved report as a seat holding one role would see it.
 // (GET /analytics/reports/{id}/reader-preview)
 func (_ Unimplemented) PreviewReportingReportAsRole(w http.ResponseWriter, r *http.Request, id Id, params PreviewReportingReportAsRoleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore an archived reporting report
+// (POST /analytics/reports/{id}/restore)
+func (_ Unimplemented) RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -122889,6 +122916,40 @@ func (siw *ServerInterfaceWrapper) PreviewReportingReportAsRole(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewReportingReportAsRole(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreReportingReport operation middleware
+func (siw *ServerInterfaceWrapper) RestoreReportingReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreReportingReport(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169614,6 +169675,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/reports/{id}/reader-preview", wrapper.PreviewReportingReportAsRole)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/analytics/reports/{id}/restore", wrapper.RestoreReportingReport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/reports/{id}/revisions", wrapper.ListReportingReportRevisions)
