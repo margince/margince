@@ -312,7 +312,7 @@ func jobsDone(held, run, jobs int) string {
 
 func writeWhichAITested(p *strings.Builder, cert whichAICert, r whichAIAssistants) {
 	p.WriteString("### What did you test, and what not?\n")
-	fmt.Fprintf(p, "For Margince AI we ran %d test cases. Each one is an example with a known right answer, in one "+
+	fmt.Fprintf(p, "For Margince AI we wrote %d test cases. Each one is an example with a known right answer, in one "+
 		"of the %d places in the product where a feature calls a model. For your AI assistant, we wrote %d "+
 		"everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet "+
 		"is not counted as failed. A model setup or an assistant missing from the tables above is not "+

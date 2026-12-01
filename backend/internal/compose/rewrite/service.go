@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -60,12 +61,13 @@ type Service struct {
 	lane  ai.Completer
 	admit Admit
 	voice draftvoice.Reader
+	now   func() time.Time
 }
 
 // NewService binds the rewrite to the rewrite lane, nil for none, and to
 // the read check the record an ask names must pass.
 func NewService(lane ai.Completer, admit Admit) *Service {
-	return &Service{lane: lane, admit: admit}
+	return &Service{lane: lane, admit: admit, now: time.Now}
 }
 
 // WithVoice binds the signed-in user's own Voice DNA, which styles an email
@@ -73,6 +75,13 @@ func NewService(lane ai.Completer, admit Admit) *Service {
 func (s *Service) WithVoice(reader draftvoice.Reader) *Service {
 	s.voice = reader
 	return s
+}
+
+// WithClock fixes the date Add a deadline counts from.
+func (s *Service) WithClock(now func() time.Time) *Service {
+	next := *s
+	next.now = now
+	return &next
 }
 
 // Rewrite rewrites the rep's words under the verb's own instruction.
@@ -92,6 +101,9 @@ func (s *Service) Rewrite(ctx context.Context, ask Ask) (Result, error) {
 		return Result{}, ErrVerbNotOffered
 	}
 	in := InputFor(ask)
+	if in.Verb == VerbDeadline {
+		in.Today = s.now()
+	}
 	if in.Subject == "" && in.Body == "" {
 		return Result{}, ErrNothingToRewrite
 	}

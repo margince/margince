@@ -12,7 +12,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
@@ -36,6 +40,9 @@ type certFixture struct {
 type certExpectation struct {
 	Keeps []string `json:"keeps"`
 	Omits []string `json:"omits"`
+	// Differs asks for words that read differently from the input, as a tone
+	// verb must produce; a reflow of the same sentences does not count.
+	Differs bool `json:"differs"`
 }
 
 // CertCases serves the rewrite/rewrite site to the certification lane.
@@ -111,6 +118,9 @@ func (c *certCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 			return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: fmt.Sprintf("the rewrite lost %q", span)}
 		}
 	}
+	if c.expected.Differs && slices.Equal(wordSequence(reply.Body), wordSequence(c.in.Body)) {
+		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "the rewrite returned the same words"}
+	}
 	lowered := strings.ToLower(polished)
 	for _, span := range c.expected.Omits {
 		if strings.Contains(lowered, strings.ToLower(span)) {
@@ -118,4 +128,17 @@ func (c *certCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
 		}
 	}
 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted}
+}
+
+// wordSequence is the text's words, composed and case-folded, with punctuation
+// and zero-width marks left out. A change of case, punctuation or Unicode form
+// alone leaves it the same.
+func wordSequence(text string) []string {
+	clean := strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Cf, r) {
+			return -1
+		}
+		return r
+	}, norm.NFC.String(text))
+	return strings.FieldsFunc(strings.ToLower(clean), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }

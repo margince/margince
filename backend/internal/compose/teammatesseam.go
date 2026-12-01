@@ -45,6 +45,12 @@ func (t teammatesSeam) SharesLiveTeamWithCaller(ctx context.Context, other ids.U
 	return t.svc.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
 
+// SharesLiveTeamWithCallerAmong is the same question asked of a set, so a read
+// that checks a whole roster costs one statement instead of one per member.
+func (t teammatesSeam) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	return t.svc.SharesLiveTeamWithCallerAmong(ctx, others)
+}
+
 // CallerLeadsLiveTeam names a TEAM rather than a contact, which is the shape the
 // frozen team week needs: its subject is a team id off the request, and the
 // question is whether the reader belongs to it.

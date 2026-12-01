@@ -84,3 +84,37 @@ func TestSentenceCountKeepsStopsAfterAccentedWords(t *testing.T) {
 		t.Fatalf("counted %d sentences, want 3", got)
 	}
 }
+
+func TestAddedSentencesAreNotCountedAsAChangedMessage(t *testing.T) {
+	source := "Anna,\n\nSend me the offer within 11 days."
+	warmed := "Hi Anna,\n\nI hope you are well. Could you send me the offer within 11 days?\n\nLooking forward to hearing from you."
+	if err := CheckSection(source, warmed); err == nil {
+		t.Error("CheckSection accepted a rewrite that tripled the sentences")
+	}
+	if err := CheckSectionAdding(source, warmed, Added{Sentences: 2}); err != nil {
+		t.Errorf("CheckSectionAdding refused the two sentences it was told to allow: %v", err)
+	}
+	if err := CheckSectionAdding(source, "Hi Anna,\n\nCould you send it within a few weeks?", Added{Sentences: 2}); err == nil {
+		t.Error("CheckSectionAdding accepted a rewrite that lost the number")
+	}
+}
+
+func TestARenderingStillRefusesAnAddedOpeningAndClosingLine(t *testing.T) {
+	source := "Anna,\n\nSend me the offer within 11 days."
+	added := "Anna,\n\nI hope you are well. Send me the offer within 11 days.\n\nLooking forward to hearing from you."
+	if err := Check(Input{Body: source, Target: textlang.English}, Reply{Body: added}); err == nil {
+		t.Error("a rendering that added an opening and a closing line was accepted")
+	}
+}
+
+func TestAddedCharactersAreNotCountedTowardTheLengthBound(t *testing.T) {
+	source := "Anna,\n\nSend the offer."
+	warmed := "Hi Anna,\n\nI hope you are doing well. Could you send the offer?\n\nLooking forward to hearing from you."
+	if err := CheckSectionAdding(source, warmed, Added{Sentences: 2}); err == nil {
+		t.Error("a short draft that grew fourfold passed with no added characters allowed")
+	}
+	added := Added{Sentences: 2, Runes: len("I hope you are doing well.") + len("Looking forward to hearing from you.")}
+	if err := CheckSectionAdding(source, warmed, added); err != nil {
+		t.Errorf("a short draft with an opening and a closing line was refused: %v", err)
+	}
+}
