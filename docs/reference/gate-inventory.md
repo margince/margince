@@ -811,6 +811,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `bookingdisplay_test.go` | H2 | A projection may append display values, but cannot pass addresses to another call or retain them in another assignment for a later send. |
 | `deallinewritersplanted_test.go` | H2 | A census must reject new writers and misleading guard paths, even when they sit outside the files that introduced the line-value engine. |
 | `declinedwritehelpers_test.go` | H2 | _(no doc comment)_ |
+| `eventcondition_test.go` | H2 | What a workflow job's `if:` decides on one event, read from its event atoms alone. |
 | `extensionsqlscopecases_test.go` | H2 | The SQL-scope gate's own test, driven with synthetic unit sources rather than the tree, because the real units are supposed to pass. |
 | `frontendobjectkeys_test.go` | H2 | The word map reader reads each shape a frontend map is declared in, and fails one it cannot read. |
 | `frontendreadforms_test.go` | H2 | Each read form the frontend read census claims to see is seen, and each shape that only looks like a read is not. |

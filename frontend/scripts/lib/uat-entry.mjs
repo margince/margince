@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { parseSource } from "./source-tree.ts";
@@ -67,12 +67,15 @@ export function entryModule(repoRoot) {
     if (read("type")?.toLowerCase() !== "module") continue;
     const src = read("src") ?? "";
     // Only a file under frontend/ counts: a protocol-relative URL, a path with
-    // a query, a directory or a path that climbs out names none.
+    // a query, a directory or a path that climbs out names none. The check
+    // reads real paths, so a symlink out of frontend/ climbs out too.
     if (!src.startsWith("/") || src.startsWith("//")) continue;
     const frontend = join(repoRoot, "frontend");
     const file = resolve(frontend, `.${src}`);
-    if (!file.startsWith(frontend + sep) || !existsSync(file)) continue;
-    if (statSync(file).isFile()) return `frontend/${relative(frontend, file)}`;
+    if (!existsSync(file) || !statSync(file).isFile()) continue;
+    if (realpathSync(file).startsWith(realpathSync(frontend) + sep)) {
+      return `frontend/${relative(frontend, file)}`;
+    }
   }
   return null;
 }

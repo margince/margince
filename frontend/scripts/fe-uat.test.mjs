@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -133,6 +134,7 @@ describe("entryModule", () => {
     writeFileSync(join(root, "frontend/src/main.tsx"), "");
     writeFileSync(join(root, "frontend/index.html"), html);
     writeFileSync(join(root, "outside.tsx"), "");
+    symlinkSync(join(root, "outside.tsx"), join(root, "frontend/src/link.tsx"));
     return root;
   };
 
@@ -157,6 +159,7 @@ describe("entryModule", () => {
       '<script type="module" src="/src"></script>',
       '<script type="module" src="/"></script>',
       '<script type="module" src="/../outside.tsx"></script>',
+      '<script type="module" src="/src/link.tsx"></script>',
     ]) {
       const root = treeWith(html);
       expect(entryModule(root)).toBeNull();
