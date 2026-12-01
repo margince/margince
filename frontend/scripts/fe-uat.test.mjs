@@ -2,7 +2,13 @@
 // is a script that talks to git and a browser as it loads.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -866,5 +872,19 @@ describe("storyErrors", () => {
         outcome: null,
       }),
     ).toEqual(["TypeError: x", "boom"]);
+  });
+});
+
+// A fan-out that loses a story file leaves its component missing, so the job
+// that reports on a pull request must not excuse a missing story.
+describe("make fe-plays", () => {
+  it("runs fe-uat without --allow-missing", () => {
+    const makefile = readFileSync(
+      new URL("../../Makefile", import.meta.url),
+      "utf8",
+    );
+    const recipe = /^fe-plays:\n((?:\t.*\n)+)/m.exec(makefile)?.[1];
+    expect(recipe).toContain("scripts/fe-uat.mjs");
+    expect(recipe).not.toContain("--allow-missing");
   });
 });

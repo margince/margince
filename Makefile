@@ -1114,12 +1114,13 @@ fe-uat:
 ## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
 ## reaches, each with its play. It builds only what a story reads (the MCP App
 ## documents); fe-quality and fe-bundle hold the type check and the SPA bundle.
-## A missing story is listed, never a failure, and shared Storybook configuration
-## does not widen the run to every story: the daily job renders those. Needs
+## A missing story fails, as in fe-uat: a fan-out that lost a story file would
+## show only as one. Shared Storybook configuration does not widen the run to
+## every story: the daily job renders those. Needs
 ## `make fe-install` and Playwright's Chromium first.
 fe-plays:
 	cd frontend && node scripts/build-mcp-apps.mjs && \
-		node scripts/fe-uat.mjs --allow-missing --diff-only $(ARGS)
+		node scripts/fe-uat.mjs --diff-only $(ARGS)
 
 ## test-craft-pin — prove the pinned craftsmanship gate is actually pinned: four
 ## real digests, a resolver that yields the gate and nothing else, and a cached

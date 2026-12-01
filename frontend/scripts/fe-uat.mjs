@@ -18,7 +18,6 @@ import { fileURLToPath } from "node:url";
 import { importSpecifiers } from "./lib/import-specifiers.mjs";
 import { stable } from "./lib/stable.mjs";
 import { isDocsPage, storyCensus } from "./lib/story-files.ts";
-import { SETTLED_EVENTS, storyErrors } from "./lib/story-outcome.mjs";
 import {
   buildStaticStorybook,
   loadPlaywright,
@@ -26,19 +25,8 @@ import {
   serveStaticStorybook,
 } from "./lib/storybook-harness.mjs";
 import { entryModule, startupModules } from "./lib/uat-entry.mjs";
-import {
-  captureThrew,
-  EXPECTED_ERROR_TAG,
-  messageOf,
-  openPage,
-  PAINTED,
-  hasPlayOf,
-  paintCensus,
-  renderPhase,
-  storyOutcome,
-  unroutedHints,
-  viewportFor,
-} from "./lib/uat-page.mjs";
+import { captureStory } from "./lib/uat-capture.mjs";
+import { captureThrew, messageOf, openPage } from "./lib/uat-page.mjs";
 import {
   baseRefFor,
   changesSharedConfig,
@@ -223,105 +211,15 @@ const wantImportPaths = new Set(
   wantedStoryFiles.map((p) => `./${p.replace(/^frontend\//, "")}`),
 );
 
-async function captureStory(page, port, story) {
-  const started = performance.now();
-  const errors = [];
-  const pageErrors = [];
-  const consoleErrors = [];
-  page.removeAllListeners("pageerror");
-  page.removeAllListeners("console");
-  page.on("pageerror", (e) => pageErrors.push(String(e)));
-  // A story whose SUBJECT is a failure has to be able to say so. React reports
-  // an error a boundary caught through console.error, so a story that renders
-  // a caught throw — the only way to show what an error boundary draws — can
-  // never pass a blanket console-error rule, and the alternative is having no
-  // story for the boundary at all. The opt-out is a tag on that one story
-  // rather than a flag on the run, so it names the story it excuses and shows
-  // up in the index beside it.
-  const tags = story.tags ?? [];
-  const expectsConsoleError = tags.includes(EXPECTED_ERROR_TAG);
-  // Set before navigating: a resize after first paint measures a reflow rather
-  // than the layout the story is about.
-  await page.setViewportSize(viewportFor(tags));
-  const warnings = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") consoleErrors.push(m.text());
-    if (m.type() === "warning") warnings.push(m.text());
-  });
-
-  await page.goto(
-    `http://localhost:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
-    {
-      waitUntil: "networkidle",
-    },
-  );
-  // A play() whose query rejects reports after the root has painted, so the
-  // verdict waits for Storybook's own end of render, not for paint or a delay.
-  let settled = true;
-  try {
-    await page.waitForFunction(
-      (events) => {
-        const channel = globalThis.__STORYBOOK_ADDONS_CHANNEL__;
-        return events.some((event) => channel?.last(event) !== undefined);
-      },
-      SETTLED_EVENTS,
-      { timeout: 30_000 },
-    );
-  } catch {
-    settled = false;
-    errors.push(
-      `Storybook never reported the story rendered within the render deadline (phase: ${await renderPhase(page)})`,
-    );
-  }
-  const outcome = settled ? await storyOutcome(page) : null;
-  const hasPlay = await hasPlayOf(page);
-  let rendered = true;
-  try {
-    // Large histories can still be rendering after the network is idle.
-    // Keep a finite visibility deadline separate from network settling.
-    await page.waitForSelector(PAINTED, { timeout: 30_000 });
-  } catch {
-    rendered = false;
-    errors.push(
-      `the story painted neither a visible #storybook-root child nor an open dialog within the render deadline — ${await paintCensus(page)}`,
-    );
-  }
-  // Effects a story starts on mount, a mocked query resolving say, can still
-  // paint after Storybook reports the render done.
-  await page.waitForTimeout(250);
-  const png = join(outDir, `${story.id}.png`);
-  await page.screenshot({ path: png });
-  const expectedTheme = await page.evaluate(
-    (requested) =>
-      globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story?.storyGlobals
-        ?.theme ?? requested,
-    theme,
-  );
-  const drawnTheme = await page.getAttribute("html", "data-theme");
-  if (drawnTheme !== expectedTheme) {
-    errors.push(`theme is ${drawnTheme}, expected ${expectedTheme}`);
-  }
-  errors.unshift(
-    ...storyErrors({ pageErrors, consoleErrors, expectsConsoleError, outcome }),
-  );
-  const pass = rendered && errors.length === 0;
-  if (!pass) errors.push(...unroutedHints(warnings));
-  console.log(pass ? `✓ ${story.id}` : `✗ ${story.id} — ${errors.join("; ")}`);
-  return {
-    id: story.id,
-    pass,
-    png: relative(repoRoot, png),
-    theme: drawnTheme,
-    expectedTheme,
-    hasPlay,
-    ms: Math.round(performance.now() - started),
-    errors,
-  };
-}
-
 async function captureOnLane(lane, port, story) {
   try {
-    return await captureStory(lane.page, port, story);
+    return await captureStory(lane.page, {
+      port,
+      story,
+      outDir,
+      theme,
+      repoRoot,
+    });
   } catch (error) {
     if (!lane.crashed) throw error;
     throw new Error(`the page crashed: ${messageOf(error)}`, { cause: error });
