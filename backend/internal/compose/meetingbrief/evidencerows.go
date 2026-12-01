@@ -32,6 +32,9 @@ func meetingCitations(brief *crmcontracts.MeetingBrief) []*crmcontracts.CompanyB
 	if plan == nil {
 		return out
 	}
+	if plan.Intent != nil {
+		cite(plan.Intent.Sentence.Evidence)
+	}
 	if plan.Opening != nil {
 		cite(plan.Opening.Evidence)
 	}

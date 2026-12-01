@@ -205,6 +205,12 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 		Sections:    wireSections(written.sections),
 		Omitted:     omissions(in),
 		Plan:        &plan,
+		StartsAt:    &in.StartsAt,
+		DateOnly:    &in.StartsDateOnly,
+	}
+	if in.DurationSeconds != nil {
+		seconds := int(*in.DurationSeconds)
+		out.DurationSeconds = &seconds
 	}
 	citations := meetingCitations(&out)
 	nameCitations(citations, in)

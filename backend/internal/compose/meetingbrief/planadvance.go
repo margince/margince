@@ -71,13 +71,19 @@ func advanceLines(typ MeetingType, in Input) (string, string, string) {
 }
 
 // scenariosFor names what the meeting may become.
+// A discovery meeting the buyer asked for branches on how ready they are,
+// cited to their request, instead of on whether they will name a problem.
 //
 // Two or three branches, not a decision tree: a rep who has thought once about
 // "what if this turns into a pricing conversation" handles it, and one holding
 // nine branches handles none of them.
-func scenariosFor(in Input, typ MeetingType) []Scenario {
+func scenariosFor(in Input, typ MeetingType, intent *Intent) []Scenario {
 	cite := []Evidence{{EntityType: citeActivity, EntityID: in.ActivityID}}
 	branches := in.words().scenarioLines(typ)
+	if intent != nil && discoveryRoom(typ) {
+		cite = intent.Sentence.Evidence
+		branches = in.words().requestLines()
+	}
 	out := make([]Scenario, 0, len(branches))
 	for _, branch := range branches {
 		out = append(out, Scenario{Label: branch[0], Play: branch[1], Evidence: cite})
@@ -109,5 +115,18 @@ func (said briefCopy) scenarioLines(typ MeetingType) [][2]string {
 			{said.Say(advanceWords.EarlyDemo), said.Say(advanceWords.EarlyDemoPlay)},
 			{said.Say(advanceWords.NoProblem), said.Say(advanceWords.NoProblemPlay)},
 		}
+	}
+}
+
+func discoveryRoom(typ MeetingType) bool {
+	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery ||
+		typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery
+}
+
+func (said briefCopy) requestLines() [][2]string {
+	return [][2]string{
+		{said.Say(intentWords.Ready), said.Say(intentWords.ReadyPlay)},
+		{said.Say(intentWords.Early), said.Say(intentWords.EarlyPlay)},
+		{said.Say(intentWords.Pricing), said.Say(intentWords.PricingPlay)},
 	}
 }

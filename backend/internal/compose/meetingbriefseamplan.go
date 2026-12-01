@@ -33,6 +33,11 @@ func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult 
 			Fallback: agentBriefLine(plan.Advance.Fallback),
 		},
 	}
+	if plan.Intent != nil {
+		line := agentBriefLine(plan.Intent.Sentence)
+		out.Intent = &line
+		out.IntentSenderUnmatched = plan.Intent.SenderUnmatched
+	}
 	if plan.Objective != nil {
 		line := agentBriefLine(plan.Objective.Sentence)
 		out.Objective = &line

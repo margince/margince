@@ -13,19 +13,22 @@ package agents
 
 // MeetingPlanResult is the plan as an agent reads it.
 type MeetingPlanResult struct {
-	Readiness  string                 `json:"readiness"`
-	Type       string                 `json:"meeting_type"`
-	Confidence string                 `json:"meeting_type_confidence"`
-	Objective  *MeetingBriefLine      `json:"objective,omitempty"`
-	Caveat     string                 `json:"objective_caveat,omitempty"`
-	Opening    *MeetingBriefLine      `json:"opening,omitempty"`
-	TopRisk    *MeetingPlanRiskPart   `json:"top_risk,omitempty"`
-	LikelyAsks []MeetingPlanAskPart   `json:"likely_asks,omitempty"`
-	Questions  []MeetingPlanAskLine   `json:"questions,omitempty"`
-	Scenarios  []MeetingPlanBranch    `json:"scenarios,omitempty"`
-	Arc        []MeetingPlanMoment    `json:"company_arc,omitempty"`
-	Advance    MeetingPlanAdvancePart `json:"advance"`
-	Unknowns   []MeetingPlanGap       `json:"unknowns,omitempty"`
+	Readiness  string `json:"readiness"`
+	Type       string `json:"meeting_type"`
+	Confidence string `json:"meeting_type_confidence"`
+	// Intent is what the other side wants, from their own words.
+	Intent                *MeetingBriefLine      `json:"intent,omitempty"`
+	IntentSenderUnmatched bool                   `json:"intent_sender_unmatched,omitempty"`
+	Objective             *MeetingBriefLine      `json:"objective,omitempty"`
+	Caveat                string                 `json:"objective_caveat,omitempty"`
+	Opening               *MeetingBriefLine      `json:"opening,omitempty"`
+	TopRisk               *MeetingPlanRiskPart   `json:"top_risk,omitempty"`
+	LikelyAsks            []MeetingPlanAskPart   `json:"likely_asks,omitempty"`
+	Questions             []MeetingPlanAskLine   `json:"questions,omitempty"`
+	Scenarios             []MeetingPlanBranch    `json:"scenarios,omitempty"`
+	Arc                   []MeetingPlanMoment    `json:"company_arc,omitempty"`
+	Advance               MeetingPlanAdvancePart `json:"advance"`
+	Unknowns              []MeetingPlanGap       `json:"unknowns,omitempty"`
 	// Coaching is present only when the reading principal is a lead looking at
 	// a teammate's meeting. An agent inherits its human's seat, so an agent
 	// acting for a rep never sees it.

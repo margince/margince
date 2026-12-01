@@ -60956,6 +60956,12 @@ type MeetingAvailability struct {
 type MeetingBrief struct {
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
+	// DateOnly True when `starts_at` anchors a day-long meeting, so only its date is known.
+	DateOnly *bool `json:"date_only,omitempty"`
+
+	// DurationSeconds How long the meeting is booked for, from the meeting record. Absent when it has no length.
+	DurationSeconds *int `json:"duration_seconds,omitempty" minimum:"0"`
+
 	// GeneratedAt The instant this read assembled the brief. Always now — nothing here is stored.
 	GeneratedAt time.Time `json:"generated_at"`
 
@@ -60995,6 +61001,9 @@ type MeetingBrief struct {
 
 	// Sections The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other.
 	Sections []MeetingBriefSection `json:"sections"`
+
+	// StartsAt When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+	StartsAt *time.Time `json:"starts_at,omitempty"`
 }
 
 // MeetingBriefOmission One source this reader may not see, and what that costs the brief.
@@ -61200,6 +61209,11 @@ type MeetingPlan struct {
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
 
+	// Intent What the other side wants and what the meeting is about, read only from what their side
+	// wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
+	// reply never states it. Absent when nothing their side wrote says what they want.
+	Intent *MeetingPlanIntent `json:"intent,omitempty"`
+
 	// LikelyAsks What the other side is likely to ask, each an assessment with the record behind it.
 	LikelyAsks []MeetingPlanAsk `json:"likely_asks"`
 
@@ -61220,7 +61234,7 @@ type MeetingPlan struct {
 	Objective *MeetingPlanObjective `json:"objective,omitempty"`
 	Opening   *CompanyBriefSentence `json:"opening,omitempty"`
 
-	// Questions What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
+	// Questions What to ask them, ranked. Three is a plan a rep can hold.
 	Questions []MeetingPlanQuestion `json:"questions"`
 
 	// Readiness How much of a preparation this plan actually is, so a surface can decide whether to lead
@@ -61228,9 +61242,9 @@ type MeetingPlan struct {
 	//
 	// `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
 	// for. Useful, but not yet the thing a rep walks in holding.
-	// `prepared` — it also carries the risk with its response, at least two likely asks and at
-	// least three questions. A client leads with the plan at `prepared` and keeps the cited
-	// summary in front at `outline`, so a half-built plan never displaces what already worked.
+	// `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+	// one question or likely ask. A client leads with the plan at `prepared` and keeps the
+	// cited summary in front at `outline`.
 	Readiness MeetingPlanReadiness  `json:"readiness"`
 	Scenarios []MeetingPlanScenario `json:"scenarios"`
 
@@ -61306,6 +61320,15 @@ type MeetingPlanCoachingPath struct {
 	Play  string `json:"play"`
 }
 
+// MeetingPlanIntent What the other side wants and what the meeting is about, read only from what their side
+// wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
+// reply never states it. Absent when nothing their side wrote says what they want.
+type MeetingPlanIntent struct {
+	// SenderUnmatched True when the cited message's sender matched nobody in the room, so who asked is uncertain and the sentence says so.
+	SenderUnmatched bool                 `json:"sender_unmatched"`
+	Sentence        CompanyBriefSentence `json:"sentence"`
+}
+
 // MeetingPlanObjective The outcome to earn, and the reminder not to force it.
 type MeetingPlanObjective struct {
 	// Caveat The one-line "do not force this" reminder. Fixed product copy keyed to the meeting type, not read from the records, which is why it carries no evidence of its own.
@@ -61326,9 +61349,9 @@ type MeetingPlanQuestion struct {
 //
 // `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
 // for. Useful, but not yet the thing a rep walks in holding.
-// `prepared` — it also carries the risk with its response, at least two likely asks and at
-// least three questions. A client leads with the plan at `prepared` and keeps the cited
-// summary in front at `outline`, so a half-built plan never displaces what already worked.
+// `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+// one question or likely ask. A client leads with the plan at `prepared` and keeps the
+// cited summary in front at `outline`.
 type MeetingPlanReadiness string
 
 // MeetingPlanResponse What to say, what to show, and what not to commitment. Three sentences rather than a paragraph, because a rep reads this while walking.

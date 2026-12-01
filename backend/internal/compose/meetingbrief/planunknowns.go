@@ -25,9 +25,8 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
-// questionCap is what a rep can hold. The plan prints at most five and tells
-// them to ask three.
-const questionCap = 5
+// questionCap is what a rep can hold walking into the room.
+const questionCap = 3
 
 // askCap bounds the hypotheses about what THEY will ask.
 const askCap = 5
@@ -48,7 +47,8 @@ func unknownsFor(in Input, typ MeetingType, arc []ArcMoment) []Unknown {
 		add(crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured,
 			said.Say(questionWords.Intent))
 	}
-	if in.Deal == nil {
+	// Only a meeting about terms misses a deal; a first call has none yet.
+	if in.Deal == nil && commercialRoom(typ) {
 		add(crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal,
 			said.Say(questionWords.Funding))
 	}
@@ -141,19 +141,26 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 
 // questionsFor is what to ask THEM.
 //
-// Claims first: a question built on something a named contact actually said is
-// specific by construction. Then the unknowns, but ONLY those whose question
+// The buyer's own request first: it is why the meeting exists. Then claims: a
+// question built on something a named contact actually said is specific by
+// construction. Then the unknowns, but ONLY those whose question
 // can name a real fact from this account — see the rule at the top of this
 // file. An unknown with nothing to anchor on stays in `unknowns`, where it
 // reads as the gap it is, instead of being dressed up as preparation.
-func questionsFor(in Input, unknowns []Unknown, ranked *rankedClaims) []Question {
+func questionsFor(in Input, intent *Intent, unknowns []Unknown, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
+	if intent != nil {
+		out = said.intentQuestions(intent)
+	}
 	for _, claim := range ranked.all(func(claim ClaimIn) bool {
 		return ofKind(kindPriority, kindSuccessCriterion)(claim) || openOfKind(kindOpenQuestion)(claim)
 	}) {
 		if len(out) == questionCap {
 			return out
+		}
+		if restatesIntent(intent, claim) {
+			continue
 		}
 		out = append(out, Question{
 			Ask: fmt.Sprintf(said.Say(questionWords.Changed), claim.Body),
@@ -223,4 +230,33 @@ func (said briefCopy) unknownListenFor(kind crmcontracts.MeetingPlanUnknownKind)
 	default:
 		return said.Say(questionWords.ListenContact)
 	}
+}
+
+func commercialRoom(typ MeetingType) bool {
+	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial ||
+		typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeDecision
+}
+
+// intentQuestions turn the buyer's request into the two things a first call
+// must settle: what the first piece of work is, and who owns it.
+func (said briefCopy) intentQuestions(intent *Intent) []Question {
+	who := said.asker(intent)
+	cite := intent.Sentence.Evidence
+	return []Question{
+		{
+			Ask: said.Say(intentWords.AskFirst), Why: fmt.Sprintf(said.Say(intentWords.WhyFirst), who),
+			ListenFor: said.Say(intentWords.ListenFirst), Evidence: cite,
+		},
+		{
+			Ask: said.Say(intentWords.AskOwner), Why: fmt.Sprintf(said.Say(intentWords.WhyOwner), who),
+			ListenFor: said.Say(intentWords.ListenOwner), Evidence: cite,
+		},
+	}
+}
+
+// restatesIntent reports a claim the intent was read from, which the intent
+// questions already ask about.
+func restatesIntent(intent *Intent, claim ClaimIn) bool {
+	return intent != nil && ofKind(kindPriority, kindSuccessCriterion)(claim) &&
+		claim.SourceID == intent.Sentence.Evidence[0].EntityID
 }

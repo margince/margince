@@ -48,13 +48,17 @@ type ExcerptIn struct {
 	Direction  string
 	At         time.Time
 	Text       string
+	// Kind and CalendarMethod say what the message is: an invitation or its
+	// reply carries a method, and never states what the buyer wants.
+	Kind           string
+	CalendarMethod string
 	// Speaker is who wrote the message, from the activities module's author
 	// projection. Nil when the record names no author.
 	Speaker *contactbrief.Speaker
 }
 
 var excerptQuery = `
-	SELECT a.id, COALESCE(a.subject, ''), COALESCE(` + activities.WriterSideSQL("a", "true") + `, ''), a.occurred_at,
+	SELECT a.id, a.kind::text, COALESCE(a.calendar_method, ''), COALESCE(a.subject, ''), COALESCE(` + activities.WriterSideSQL("a", "true") + `, ''), a.occurred_at,
 	       left(COALESCE(a.body, ''), %[3]d)
 	FROM activity a
 	WHERE a.id = ANY($%[2]d)
@@ -106,7 +110,7 @@ func (s *Service) readExcerpts(
 	for rows.Next() {
 		var row ExcerptIn
 		var id ids.UUID
-		if err := rows.Scan(&id, &row.Subject, &row.Direction, &row.At, &row.Text); err != nil {
+		if err := rows.Scan(&id, &row.Kind, &row.CalendarMethod, &row.Subject, &row.Direction, &row.At, &row.Text); err != nil {
 			return nil, fmt.Errorf("read the conversation excerpts: %w", err)
 		}
 		row.ActivityID = id.String()

@@ -21,7 +21,9 @@ import (
 
 // Plan is the internal shape, before grounding and wire rendering.
 type Plan struct {
-	Type       MeetingType
+	Type MeetingType
+	// Intent is what the buyer said they want, when one of them said it.
+	Intent     *Intent
 	Objective  *Objective
 	Opening    *Sentence
 	TopRisk    *Risk
@@ -103,21 +105,23 @@ type Unknown struct {
 // re-derived: two rankings of the same claims would drift, and the drift would
 // show as a brief whose goal names one promise and whose plan aims at another.
 func DeterministicPlan(in Input, ranked *rankedClaims) Plan {
-	typ := classifyMeeting(in)
+	intent := statedIntentFor(in, ranked)
+	typ := classifyMeeting(in, intent)
 	arc := accountArc(in)
 	unknowns := unknownsFor(in, typ, arc)
 	plan := Plan{
 		Type:      typ,
-		Objective: objectiveFor(in, typ, ranked),
-		Opening:   openingFor(in, typ),
+		Intent:    intent,
+		Objective: objectiveFor(in, typ, intent, ranked),
+		Opening:   openingFor(in, typ, intent),
 		TopRisk:   topRiskFor(in, ranked),
 		Arc:       in.words().arcSentences(arc),
 		Advance:   advanceFor(in, typ),
-		Scenarios: scenariosFor(in, typ),
+		Scenarios: scenariosFor(in, typ, intent),
 		Unknowns:  unknowns,
 	}
 	plan.LikelyAsks = likelyAsksFor(in, ranked)
-	plan.Questions = questionsFor(in, unknowns, ranked)
+	plan.Questions = questionsFor(in, intent, unknowns, ranked)
 	return plan
 }
 

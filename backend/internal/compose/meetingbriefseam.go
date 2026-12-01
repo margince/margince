@@ -74,9 +74,16 @@ func meetingBriefReader(service *meetingbrief.Service) agents.MeetingBriefReader
 // caller can open. Prose alone would hand an agent something it cannot act on.
 func agentMeetingBrief(brief crmcontracts.MeetingBrief) agents.MeetingBriefResult {
 	out := agents.MeetingBriefResult{
-		ActivityID:  ids.UUID(brief.ActivityId),
-		GeneratedAt: brief.GeneratedAt.UTC().Format(time.RFC3339),
-		GeneratedBy: string(brief.GeneratedBy),
+		ActivityID:      ids.UUID(brief.ActivityId),
+		GeneratedAt:     brief.GeneratedAt.UTC().Format(time.RFC3339),
+		GeneratedBy:     string(brief.GeneratedBy),
+		DurationSeconds: brief.DurationSeconds,
+	}
+	if brief.StartsAt != nil {
+		out.StartsAt = brief.StartsAt.UTC().Format(time.RFC3339)
+	}
+	if brief.DateOnly != nil {
+		out.DateOnly = *brief.DateOnly
 	}
 	for _, section := range brief.Sections {
 		part := agents.MeetingBriefPart{Kind: string(section.Kind)}

@@ -57455,6 +57455,17 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        starts_at:
+          type: string
+          format: date-time
+          description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+        date_only:
+          type: boolean
+          description: True when `starts_at` anchors a day-long meeting, so only its date is known.
+        duration_seconds:
+          type: integer
+          minimum: 0
+          description: How long the meeting is booked for, from the meeting record. Absent when it has no length.
         generated_at:
           type: string
           format: date-time
@@ -57525,6 +57536,7 @@ components:
         readiness:
           $ref: '#/components/schemas/MeetingPlanReadiness'
         meeting_type: { $ref: '#/components/schemas/MeetingPlanType' }
+        intent: { $ref: '#/components/schemas/MeetingPlanIntent' }
         objective: { $ref: '#/components/schemas/MeetingPlanObjective' }
         opening:
           $ref: '#/components/schemas/CompanyBriefSentence'
@@ -57537,8 +57549,8 @@ components:
           items: { $ref: '#/components/schemas/MeetingPlanAsk' }
         questions:
           type: array
-          maxItems: 5
-          description: What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
+          maxItems: 3
+          description: What to ask them, ranked. Three is a plan a rep can hold.
           items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
         scenarios:
           type: array
@@ -57625,9 +57637,9 @@ components:
 
         `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
         for. Useful, but not yet the thing a rep walks in holding.
-        `prepared` — it also carries the risk with its response, at least two likely asks and at
-        least three questions. A client leads with the plan at `prepared` and keeps the cited
-        summary in front at `outline`, so a half-built plan never displaces what already worked.
+        `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+        one question or likely ask. A client leads with the plan at `prepared` and keeps the
+        cited summary in front at `outline`.
 
     MeetingPlanTypeValue:
       type: string
@@ -57660,6 +57672,23 @@ components:
       properties:
         value: { $ref: '#/components/schemas/MeetingPlanTypeValue' }
         confidence: { $ref: '#/components/schemas/MeetingPlanTier' }
+
+    MeetingPlanIntent:
+      type: object
+      description: |
+        What the other side wants and what the meeting is about, read only from what their side
+        wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
+        reply never states it. Absent when nothing their side wrote says what they want.
+      required: [sentence, sender_unmatched]
+      properties:
+        sentence:
+          $ref: '#/components/schemas/CompanyBriefSentence'
+          description: One cited `fact` or `assessment`, citing their own message or claim.
+        sender_unmatched:
+          type: boolean
+          description: >-
+            True when the cited message's sender matched nobody in the room, so who asked is
+            uncertain and the sentence says so.
 
     MeetingPlanObjective:
       type: object

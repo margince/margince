@@ -40456,6 +40456,15 @@ export interface components {
             activity_id: string;
             /**
              * Format: date-time
+             * @description When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+             */
+            starts_at?: string;
+            /** @description True when `starts_at` anchors a day-long meeting, so only its date is known. */
+            date_only?: boolean;
+            /** @description How long the meeting is booked for, from the meeting record. Absent when it has no length. */
+            duration_seconds?: number;
+            /**
+             * Format: date-time
              * @description The instant this read assembled the brief. Always now — nothing here is stored.
              */
             generated_at: string;
@@ -40495,13 +40504,14 @@ export interface components {
             generated_by: components["schemas"]["WrittenBy"];
             readiness: components["schemas"]["MeetingPlanReadiness"];
             meeting_type: components["schemas"]["MeetingPlanType"];
+            intent?: components["schemas"]["MeetingPlanIntent"];
             objective?: components["schemas"]["MeetingPlanObjective"];
             /** @description The suggested opener. Always a `recommendation`. */
             opening?: components["schemas"]["CompanyBriefSentence"];
             top_risk?: components["schemas"]["MeetingPlanRisk"];
             /** @description What the other side is likely to ask, each an assessment with the record behind it. */
             likely_asks: components["schemas"]["MeetingPlanAsk"][];
-            /** @description What to ask them, ranked. Three is a plan a rep can hold; the cap is five. */
+            /** @description What to ask them, ranked. Three is a plan a rep can hold. */
             questions: components["schemas"]["MeetingPlanQuestion"][];
             scenarios: components["schemas"]["MeetingPlanScenario"][];
             /** @description The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it. */
@@ -40548,9 +40558,9 @@ export interface components {
          *
          *     `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
          *     for. Useful, but not yet the thing a rep walks in holding.
-         *     `prepared` — it also carries the risk with its response, at least two likely asks and at
-         *     least three questions. A client leads with the plan at `prepared` and keeps the cited
-         *     summary in front at `outline`, so a half-built plan never displaces what already worked.
+         *     `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+         *     one question or likely ask. A client leads with the plan at `prepared` and keeps the
+         *     cited summary in front at `outline`.
          * @enum {string}
          */
         MeetingPlanReadiness: "outline" | "prepared";
@@ -40567,6 +40577,17 @@ export interface components {
         MeetingPlanType: {
             value: components["schemas"]["MeetingPlanTypeValue"];
             confidence: components["schemas"]["MeetingPlanTier"];
+        };
+        /**
+         * @description What the other side wants and what the meeting is about, read only from what their side
+         *     wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
+         *     reply never states it. Absent when nothing their side wrote says what they want.
+         */
+        MeetingPlanIntent: {
+            /** @description One cited `fact` or `assessment`, citing their own message or claim. */
+            sentence: components["schemas"]["CompanyBriefSentence"];
+            /** @description True when the cited message's sender matched nobody in the room, so who asked is uncertain and the sentence says so. */
+            sender_unmatched: boolean;
         };
         /** @description The outcome to earn, and the reminder not to force it. */
         MeetingPlanObjective: {
