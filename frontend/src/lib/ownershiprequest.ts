@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { ownerRequestHooks } from "./ownerrequestapi";
+import {
+  ownerRequestKey,
+  type RequestRoute,
+  useOwnerRequest,
+  useOwnerRequestActions,
+} from "./ownerrequestapi";
 import { throwProblem, unwrap } from "./problem";
 
 export type OwnershipRequest = components["schemas"]["OwnershipRequest"];
@@ -11,28 +16,37 @@ export type TransferableRecordType = OwnershipRequest["record_type"];
 
 const PATH = "/records/{record_type}/{id}/ownership-request";
 
-const requests = ownerRequestHooks<TransferableRecordType, OwnershipRequest>(
-  "ownership-request",
-  {
-    read: ({ recordType, id }) =>
-      api.GET(PATH, { params: { path: { record_type: recordType, id } } }),
-    send: ({ recordType, id }) =>
-      api.POST(PATH, {
-        params: { path: { record_type: recordType, id } },
-        body: {},
-      }),
-    withdraw: ({ recordType, id }) =>
-      api.DELETE(PATH, { params: { path: { record_type: recordType, id } } }),
-  },
-);
+const REQUEST_NAME = "ownership-request";
+const route: RequestRoute<TransferableRecordType, OwnershipRequest> = {
+  read: ({ recordType, id }) =>
+    api.GET(PATH, { params: { path: { record_type: recordType, id } } }),
+  send: ({ recordType, id }) =>
+    api.POST(PATH, {
+      params: { path: { record_type: recordType, id } },
+      body: {},
+    }),
+  withdraw: ({ recordType, id }) =>
+    api.DELETE(PATH, { params: { path: { record_type: recordType, id } } }),
+};
 
-export const ownershipRequestKey = requests.key;
+export const ownershipRequestKey = (
+  recordType: TransferableRecordType,
+  id: string,
+) => ownerRequestKey(REQUEST_NAME, recordType, id);
 
 /** The viewer's own open request to be handed this record, or null. */
-export const useOwnershipRequest = requests.useRequest;
+export function useOwnershipRequest(
+  recordType: TransferableRecordType,
+  id: string,
+  enabled: boolean,
+) {
+  return useOwnerRequest(REQUEST_NAME, route, recordType, id, enabled);
+}
 
 /** Ask the record's owner to hand it over, or take that request back. */
-export const useOwnershipRequestActions = requests.useActions;
+export function useOwnershipRequestActions() {
+  return useOwnerRequestActions(REQUEST_NAME, route);
+}
 
 type RequestTarget = Readonly<{
   recordType: TransferableRecordType;

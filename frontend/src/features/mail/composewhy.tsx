@@ -74,14 +74,19 @@ export function ComposeWhy({
         {(control) => (
           <Select
             {...control}
-            options={reasonOptions(t, meeting.canRecord)}
+            options={reasonOptions(t, meeting.canRecord || meeting.on)}
             value={reason}
             placeholder={t("compose.whyPick")}
             onChange={(value) => choose(value as ComposeReason | "")}
           />
         )}
       </Field>
-      {meeting.failed && <ErrorLine>{t("compose.met.failed")}</ErrorLine>}
+      {meeting.on && meeting.failed && (
+        <ErrorLine>{t("compose.met.failed")}</ErrorLine>
+      )}
+      {meeting.on && meeting.refusal !== null && (
+        <ErrorLine error={meeting.refusal} />
+      )}
     </div>
   );
 }

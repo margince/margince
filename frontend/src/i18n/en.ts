@@ -9021,6 +9021,10 @@ export const en = {
   "compose.whyHint.customer": "Service mail, no unsubscribe link.",
   "compose.whyHint.marketing":
     "Adds an unsubscribe link and the company footer. Needs their consent or a past purchase.",
+  "compose.readOnly.contact":
+    "You can only read this contact, so Send is off until you may change it.",
+  "compose.readOnly.lead":
+    "You can only read this lead, so Send is off until you may change it.",
   "compose.met.failed":
     "The meeting was not saved, so nothing was sent. Try again.",
   "sendPermission.stopWithReason": "Sending needs your reason",

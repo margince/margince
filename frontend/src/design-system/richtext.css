@@ -25,6 +25,7 @@
  * text lights the whole control — toolbar included — which is what a reader
  * expects when the two are one field. */
 .richtext:focus-within {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }
@@ -134,8 +135,11 @@
   font: inherit;
   color: inherit;
   padding: var(--inputPaddingY) var(--inputPaddingX);
-  outline: none;
   overflow-y: auto;
+}
+/* The frame's `:focus-within` draws the ring for the whole control. */
+.richtext .richtext-input {
+  outline: none;
 }
 
 /* The placeholder is a pseudo-element because contentEditable has no

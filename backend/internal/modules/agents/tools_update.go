@@ -50,7 +50,7 @@ func (t updateRecord) Spec() mcp.ToolSpec {
 			"record_type":{"type":"string","enum":["contact","company","deal","lead","activity","project","relationship","product","offer_template","offer"]},
 			"id":{"type":"string","format":"uuid"},
 			"fields":{"type":"object","description":` + jsonString("Only sent fields change. "+recordFieldsDescription) + `},
-			"if_version":{"type":"integer","description":"Optimistic-concurrency guard: the last-seen record version"},
+			"if_version":{"type":"integer","description":"Concurrency guard: the record version last read"},
 			` + whyProperty + `,
 			"approval_id":{"type":"string","format":"uuid","description":"Set on retry after a human approved the staged call; send it with exactly the staged arguments"}},
 			"additionalProperties":false}`),

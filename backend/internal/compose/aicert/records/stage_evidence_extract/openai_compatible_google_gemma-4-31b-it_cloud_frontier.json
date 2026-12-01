@@ -17,16 +17,16 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 90,
+  "judge_score_p50": 93,
   "judge_score_min": 88,
-  "latency_p50": 1063,
-  "latency_p95": 1600,
-  "mean_tokens": 1007,
+  "latency_p50": 2505,
+  "latency_p95": 8835,
+  "mean_tokens": 1557,
   "mean_tokens_in": 949,
-  "mean_tokens_out": 57,
-  "mean_cached_tokens": 220,
+  "mean_tokens_out": 608,
+  "mean_cached_tokens": 199,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 433,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -39,9 +39,9 @@
     "require_parameters": true,
     "allow_fallbacks": null,
     "preferred_max_latency_p90": 0,
-    "reasoning_effort": ""
+    "reasoning_effort": "medium"
   },
-  "ran_at": "2026-11-28T12:06:51Z",
+  "ran_at": "2026-12-01T06:27:57Z",
   "scenarios": [
     {
       "scenario": "our_german_mail_says_the_offer_is_attached",
@@ -172,9 +172,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        88,
-        90,
-        93
+        95,
+        93,
+        88
       ],
       "bands": {
         "certified_min": 70,

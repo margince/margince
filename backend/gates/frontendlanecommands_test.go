@@ -6,56 +6,160 @@
 package gates
 
 import (
-	"cmp"
 	"fmt"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
-	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 var (
 	configEscape = regexp.MustCompile(`(?:^|[\s"'=:(\[])((?:\.\./)+[\w@.*/-]*)`)
-	shellVarPath = regexp.MustCompile(`\$\{?\w+\}?((?:/[\w.*-]+)+)`)
-	commandPath  = regexp.MustCompile(`(?:^|[\s"'=(])((?:\./|(?:\.\./)+)?\w[\w.*-]*(?:/[\w.*-]+)+|\./\w[\w.*-]*)`)
+	// configNamedPath is a path a config names from its own directory or the root.
+	configNamedPath = regexp.MustCompile(`(?:^|[\s"'=:(\[,])(\.?/?[\w@.-]+(?:/[\w@.*-]+)+)`)
+	shellVarPath    = regexp.MustCompile(`\$\{?\w+\}?((?:/[\w.*-]+)+)`)
+	commandPath     = regexp.MustCompile(`(?:^|[\s"'=(])((?:\./|(?:\.\./)+)?\w[\w.*-]*(?:/[\w.*-]+)+|\./\w[\w.*-]*)`)
+	bareName        = regexp.MustCompile(`^\w[\w.-]*$`)
 )
 
-// A config's escapes are relative to its own directory.
+// bareFile marks a bare word in a command, which reads only as a tracked file.
+// A bare directory name is more often a place to run in than a read.
+const bareFile = "\x00file"
+
+// A config's escapes are relative to its own directory. A path a frontend config
+// names that is not under its directory is one a tool reads from the root.
+// Workflows and actions are read as the jobs that run them, not as config.
 func configReads(tree repoTree, file, source string) []string {
-	text := gatekit.TSWithoutComments(source)
+	if strings.HasPrefix(file, ".github/") {
+		return nil
+	}
+	text := strings.ReplaceAll(withoutProse(file, gatekit.TSWithoutComments(source)), "${configDir}/", "")
 	if path.Ext(file) != ".json" {
 		var kept []string
-		for line := range strings.SplitSeq(source, "\n") {
+		for line := range strings.SplitSeq(withoutProse(file, source), "\n") {
 			if !strings.HasPrefix(strings.TrimSpace(line), "#") {
 				kept = append(kept, line)
 			}
 		}
 		text = strings.Join(kept, "\n")
 	}
-	var found []string
+	found := map[string]bool{}
 	for _, match := range configEscape.FindAllStringSubmatch(text, -1) {
-		if read, ok := tree.resolveRead(match[1], []string{path.Dir(file)}); ok {
-			found = append(found, read)
+		for _, read := range tree.resolveRead(match[1], []string{path.Dir(file)}) {
+			found[read] = true
 		}
 	}
-	return found
+	if !laneReaderTree.MatchString(file) {
+		return sortedKeys(found)
+	}
+	for _, match := range configNamedPath.FindAllStringSubmatch(text, -1) {
+		rel := match[1]
+		if _, beside := tree.tracked(path.Join(path.Dir(file), staticPrefix(rel))); beside || strings.HasPrefix(rel, "..") {
+			continue
+		}
+		for _, read := range tree.resolveRead(rel, []string{"."}) {
+			found[read] = true
+		}
+	}
+	return sortedKeys(found)
 }
 
-func shellReads(tree repoTree, file, source string) []string {
+// shellReads resolves each path a script names against every directory it may
+// run from: its ancestors, and each directory a cd moves it to.
+func shellReads(tree repoTree, file, source string) ([]string, []error) {
 	anchors := ancestors(file)
+	vars := shellVars{dir: path.Dir(file), values: map[string]string{}}
 	var found []string
-	for _, command := range scriptCommands(source) {
-		for _, rel := range commandPaths(command) {
-			if read, ok := tree.resolveRead(rel, anchors); ok {
-				found = append(found, read)
+	var refused []error
+	body, _ := shellBody(strings.Split(source, "\n"))
+	for i, line := range body {
+		vars.assign(line)
+		for _, command := range simpleCommands(vars.expand(line)) {
+			words := strings.Fields(strings.TrimLeft(strings.TrimSpace(command), "( "))
+			if len(words) > 0 && words[0] == "cd" {
+				moved, err := vars.cd(anchors, words)
+				if err != nil {
+					refused = append(refused, readRefusal{fmt.Sprintf("%s:%d", file, i+1), err.Error()})
+				}
+				anchors = moved
+				continue
+			}
+			found = append(found, tree.listing(words, anchors)...)
+			for _, rel := range commandPaths(command) {
+				found = append(found, tree.resolveRead(rel, anchors)...)
 			}
 		}
 	}
-	return found
+	return found, refused
+}
+
+// shellVars are the variables a script sets to a directory, as repository paths.
+type shellVars struct {
+	dir    string
+	values map[string]string
+}
+
+var (
+	shellAssignmentLine = regexp.MustCompile(`^(?:(?:local|export|readonly)\s+)?([A-Za-z_]\w*)=(.*)$`)
+	cdAndPwd            = regexp.MustCompile(`\$\(\s*cd\s+"?([^"&)]*)"?\s*&&\s*pwd\s*\)`)
+	scriptDirectory     = regexp.MustCompile(`\$\(\s*dirname\s+"?\$(?:0|\{0\}|\{BASH_SOURCE\[0\]\}|BASH_SOURCE)"?\s*\)`)
+	repositoryTop       = regexp.MustCompile(`\$\(\s*git\s+rev-parse\s+--show-toplevel[^)]*\)`)
+	shellReference      = regexp.MustCompile(`\$\{(\w+)(?::-([^}]*))?\}|\$(\w+)`)
+)
+
+func (v shellVars) assign(line string) {
+	match := shellAssignmentLine.FindStringSubmatch(strings.TrimSpace(line))
+	if match == nil {
+		return
+	}
+	value := v.expand(strings.Trim(match[2], `"'`))
+	if !strings.Contains(value, "$") {
+		v.values[match[1]] = value
+	}
+}
+
+// expand spells each reference it can as a repository path, and leaves the rest.
+func (v shellVars) expand(text string) string {
+	text = scriptDirectory.ReplaceAllString(text, v.dir)
+	text = repositoryTop.ReplaceAllString(text, ".")
+	for range 3 {
+		text = shellReference.ReplaceAllStringFunc(text, func(ref string) string {
+			match := shellReference.FindStringSubmatch(ref)
+			if value, ok := v.values[match[1]+match[3]]; ok {
+				return value
+			}
+			if match[2] != "" {
+				return match[2]
+			}
+			return ref
+		})
+		text = cdAndPwd.ReplaceAllStringFunc(text, func(cd string) string {
+			return path.Clean(cdAndPwd.FindStringSubmatch(cd)[1])
+		})
+	}
+	return text
+}
+
+// cd keeps the directories a script may be in and adds the one it moves to.
+// A cd inside a branch or a function may not run.
+func (v shellVars) cd(anchors, words []string) ([]string, error) {
+	target := strings.Trim(strings.Join(words[1:], " "), `"'`)
+	if target == v.dir || slices.Contains(anchors, path.Clean(target)) {
+		return anchors, nil
+	}
+	if _, err := cdTarget(".", []string{"cd", target}); err != nil {
+		return anchors, err
+	}
+	moved := slices.Clone(anchors)
+	for _, anchor := range anchors {
+		if next := path.Join(anchor, target); !slices.Contains(moved, next) && !strings.HasPrefix(next, "..") {
+			moved = append(moved, next)
+		}
+	}
+	return moved, nil
 }
 
 var (
@@ -67,17 +171,19 @@ var (
 	shellAssignment = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 )
 
-// A case pattern names the paths it matches, and a heredoc no shell runs is
-// data: both are dropped.
-func scriptCommands(source string) []string {
-	var commands []string
+// shellBody is the lines a shell runs, one for one. A case pattern names the
+// paths it matches, and a heredoc no shell runs is data: both are blanked.
+func shellBody(lines []string) (body, heredocs []string) {
+	body = make([]string, len(lines))
 	depth, pattern, heredoc := 0, false, ""
-	for line := range strings.SplitSeq(source, "\n") {
+	for i, line := range lines {
 		text := strings.TrimSpace(line)
 		switch {
 		case heredoc != "":
 			if text == heredoc {
 				heredoc = ""
+			} else {
+				heredocs = append(heredocs, line)
 			}
 			continue
 		case strings.HasPrefix(text, "#"):
@@ -104,15 +210,23 @@ func scriptCommands(source string) []string {
 			}
 			text = text[:open[0]]
 		}
-		commands = append(commands, simpleCommands(text)...)
+		body[i] = text
 	}
-	return commands
+	return body, heredocs
+}
+
+// shellLiteralText is what a script names: the lines it runs and the heredocs
+// it feeds a program, without comments or case patterns.
+func shellLiteralText(source string) string {
+	body, heredocs := shellBody(strings.Split(source, "\n"))
+	return strings.Join(slices.Concat(body, heredocs), "\n")
 }
 
 // What echo and printf print and what a write command such as mkdir is handed are
-// no reads. Neither are a copy's destination and an output redirection.
+// no reads. Neither are a copy's destination, an output redirection, nor the
+// directory -C hands a command, which reads only what it then names.
 func commandPaths(command string) []string {
-	words := strings.Fields(command)
+	words := withoutOutputs(strings.Fields(command))
 	var candidates []string
 	for len(words) > 0 && (shellAssignment.MatchString(words[0]) || slices.Contains(shellDeclarers, words[0])) {
 		if _, value, assigned := strings.Cut(words[0], "="); assigned {
@@ -125,14 +239,21 @@ func commandPaths(command string) []string {
 	}
 	if len(words) > 0 && !slices.Contains(shellPrint, words[0]) && !writesOnly(words) {
 		for i, word := range words {
-			if strings.HasPrefix(word, ">") || i > 0 && (words[i-1] == "-o" || bareRedirection.MatchString(words[i-1]) && strings.HasPrefix(words[i-1], ">")) {
-				continue
+			switch {
+			case i > 0 && (words[i-1] == "-o" || words[i-1] == "-C"):
+			case i > 0 && bareName.MatchString(strings.Trim(word, `"'`)):
+				candidates = append(candidates, "./"+strings.Trim(word, `"'`)+bareFile)
+			default:
+				candidates = append(candidates, strings.TrimLeft(word, "<"))
 			}
-			candidates = append(candidates, strings.TrimLeft(word, "<"))
 		}
 	}
 	var rels []string
 	for _, word := range candidates {
+		if name, bare := strings.CutSuffix(word, bareFile); bare {
+			rels = append(rels, name+bareFile)
+			continue
+		}
 		word = strings.Trim(word, "\"'")
 		for _, match := range shellVarPath.FindAllStringSubmatch(word, -1) {
 			rels = append(rels, strings.TrimPrefix(match[1], "/"))
@@ -142,6 +263,21 @@ func commandPaths(command string) []string {
 		}
 	}
 	return rels
+}
+
+func withoutOutputs(words []string) []string {
+	var kept []string
+	for i := 0; i < len(words); i++ {
+		word := strings.TrimLeft(words[i], "0123456789&")
+		switch {
+		case bareRedirection.MatchString(words[i]) && strings.Contains(words[i], ">"):
+			i++
+		case strings.HasPrefix(word, ">"):
+		default:
+			kept = append(kept, words[i])
+		}
+	}
+	return kept
 }
 
 func commandLines(lines []string) []string {
@@ -166,7 +302,14 @@ func commandLines(lines []string) []string {
 // $(CURDIR) is the Makefile's dir. A cd it cannot follow fails the census.
 func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []makeCall, end string, err error) {
 	var subshells []string
-	for _, command := range simpleCommands(strings.TrimLeft(line, " \t@+-")) {
+	line, substituted := commandSubstitutions(withoutComment(strings.TrimLeft(line, " \t@+-")))
+	for _, inner := range substituted {
+		for _, rel := range commandPaths(inner) {
+			found = append(found, tree.resolveRead(rel, []string{cwd})...)
+		}
+		found = append(found, tree.listing(strings.Fields(inner), []string{cwd})...)
+	}
+	for _, command := range simpleCommands(line) {
 		text := strings.TrimSpace(command)
 		for strings.HasPrefix(text, "(") {
 			subshells = append(subshells, cwd)
@@ -189,15 +332,26 @@ func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []ma
 			if cwd, err = cdTarget(cwd, words); err != nil {
 				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
 			}
+			generator, err := tree.generatorOf(cwd)
+			if err != nil {
+				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
+			}
+			found = append(found, generator...)
 		} else {
 			for _, rel := range commandPaths(text) {
-				if read, ok := tree.resolveRead(rel, []string{cwd}); ok {
-					found = append(found, read)
-				}
+				found = append(found, tree.resolveRead(rel, []string{cwd})...)
 			}
-			calls = append(calls, makeCalls(cwd, text)...)
+			found = append(found, tree.listing(words, []string{cwd})...)
+			made, err := makeCalls(cwd, text)
+			if err != nil {
+				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
+			}
+			calls = append(calls, made...)
 		}
-		for ; closes > 0 && len(subshells) > 0; closes-- {
+		if closes > len(subshells) {
+			return nil, nil, cwd, fmt.Errorf("%q closes a subshell it never opened, so the census cannot tell where the shell is", line)
+		}
+		for ; closes > 0; closes-- {
 			cwd, subshells = subshells[len(subshells)-1], subshells[:len(subshells)-1]
 		}
 	}
@@ -207,273 +361,193 @@ func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []ma
 	return found, calls, cwd, nil
 }
 
+// commandSubstitutions lifts each $(…) out of line, so its parentheses close no
+// subshell, and answers the commands it held. Quotes open nothing inside it.
+func commandSubstitutions(line string) (string, []string) {
+	var inner []string
+	from := 0
+	for {
+		open := strings.Index(line[from:], "$(")
+		if open < 0 {
+			return line, inner
+		}
+		open += from
+		if ref := makeReference.FindStringIndex(line[open:]); ref != nil && ref[0] == 0 {
+			from = open + ref[1]
+			continue
+		}
+		depth, end := 0, -1
+		for i := open + 1; i < len(line) && end < 0; i++ {
+			switch line[i] {
+			case '(':
+				depth++
+			case ')':
+				if depth--; depth == 0 {
+					end = i
+				}
+			}
+		}
+		if end < 0 {
+			return line, inner
+		}
+		inner = append(inner, simpleCommands(strings.Trim(line[open+2:end], "()"))...)
+		line = line[:open] + "_" + line[end+1:]
+		from = open
+	}
+}
+
+// listing is what a listing command lists. A pattern with no directory before
+// its wildcard matches at any depth, as a git pathspec does.
+func (tree repoTree) listing(words, anchors []string) []string {
+	specs, listing := listedPaths(words)
+	if !listing {
+		return nil
+	}
+	if len(specs) == 0 {
+		specs = []string{"."}
+	}
+	var found []string
+	for _, spec := range specs {
+		spec = strings.Trim(spec, `"'`)
+		if staticPrefix(spec) != "" || !strings.ContainsAny(spec, "*?[") {
+			for _, anchor := range anchors {
+				if joined := path.Join(anchor, spec); joined == "." {
+					found = append(found, ".")
+				}
+			}
+			found = append(found, tree.resolveRead(spec, anchors)...)
+			continue
+		}
+		pattern := globPattern(spec)
+		for _, file := range sortedKeys(tree.files) {
+			for _, anchor := range anchors {
+				rel, under := strings.CutPrefix(file, anchor+"/")
+				if anchor == "." {
+					rel, under = file, true
+				}
+				if under && pattern.MatchString(rel) && !insideFrontend(file) && !slices.Contains(found, file) {
+					found = append(found, file)
+				}
+			}
+		}
+	}
+	return found
+}
+
+// globPattern matches a pathspec or a hashFiles pattern: "**/" spans any
+// directories, "*" and "?" any characters, and a "[…]" class one of its own.
+func globPattern(spec string) *regexp.Regexp {
+	var pattern strings.Builder
+	for i := 0; i < len(spec); i++ {
+		switch {
+		case strings.HasPrefix(spec[i:], "**/"):
+			pattern.WriteString("(?:.*/)?")
+			i += 2
+		case spec[i] == '*':
+			pattern.WriteString(".*")
+		case spec[i] == '?':
+			pattern.WriteString(".")
+		case spec[i] == '[':
+			class, end := globClass(spec, i)
+			pattern.WriteString(class)
+			i = end
+		default:
+			pattern.WriteString(regexp.QuoteMeta(spec[i : i+1]))
+		}
+	}
+	return regexp.MustCompile("^" + pattern.String() + "$")
+}
+
+// globClass reads the bracket class at open: a leading "!" or "^" negates it,
+// and a "]" first in it is a member. One that never closes is a literal "[".
+func globClass(spec string, open int) (class string, end int) {
+	members := open + 1
+	negated := members < len(spec) && (spec[members] == '!' || spec[members] == '^')
+	if negated {
+		members++
+	}
+	search := members
+	if search < len(spec) && spec[search] == ']' {
+		search++
+	}
+	closing := strings.IndexByte(spec[search:], ']')
+	if closing < 0 {
+		return regexp.QuoteMeta("["), open
+	}
+	end = search + closing
+	var body strings.Builder
+	for _, member := range spec[members:end] {
+		if strings.ContainsRune(`\[]^`, member) {
+			body.WriteByte('\\')
+		}
+		body.WriteRune(member)
+	}
+	class = "[" + body.String() + "]"
+	if negated {
+		class = "[^" + body.String() + "]"
+	}
+	if _, err := regexp.Compile(class); err != nil {
+		return regexp.QuoteMeta(spec[open : end+1]), end
+	}
+	return class, end
+}
+
+func withoutComment(line string) string {
+	var quote byte
+	for i := 0; i < len(line); i++ {
+		switch c := line[i]; {
+		case quote == '"' && c == '\\':
+			i++
+		case quote != 0:
+			if c == quote {
+				quote = 0
+			}
+		case c == '\'' || c == '"':
+			quote = c
+		case c == '#' && (i == 0 || line[i-1] == ' ' || line[i-1] == '\t'):
+			return line[:i]
+		}
+	}
+	return line
+}
+
+// laneGeneratedTrees maps each untracked directory a recipe enters to the tracked
+// generator that writes it. What the shell reads there, the generator wrote.
+// gatekit:fixture each generated directory and the generator whose change is its read
+var laneGeneratedTrees = map[string]string{
+	"build/composition-frontend": "backend/tools/gen-composition",
+}
+
+// generatorOf is the read a cd into dir makes. The census cannot know what an
+// untracked directory holds unless a generator is declared for it.
+func (tree repoTree) generatorOf(dir string) ([]string, error) {
+	if dir == "." || tree.dirs[dir] || strings.HasPrefix(dir, outsideRepository) {
+		return nil, nil
+	}
+	for generated, generator := range laneGeneratedTrees {
+		if dir == generated || strings.HasPrefix(dir, generated+"/") {
+			return tree.resolveRead(generator, []string{"."}), nil
+		}
+	}
+	return nil, fmt.Errorf("the census cannot see into %s, which the tree does not hold: name the generator that writes it in laneGeneratedTrees", dir)
+}
+
 // cdTarget refuses a cd the census cannot place: to home, back, an absolute path,
 // or a name the shell expands.
 func cdTarget(cwd string, words []string) (string, error) {
+	if len(words) == 2 && slices.Contains(workspaceRoots, strings.Trim(words[1], `"`)) {
+		return ".", nil
+	}
 	if len(words) != 2 || words[1] == "-" || strings.HasPrefix(words[1], "/") || strings.HasPrefix(words[1], "~") ||
 		strings.ContainsAny(words[1], "$\"'`*?[") {
 		return cwd, fmt.Errorf("the census cannot follow %q, so it cannot place what the shell reads after it", strings.Join(words, " "))
 	}
-	return path.Join(cwd, words[1]), nil
-}
-
-var (
-	includeLine = regexp.MustCompile(`(?m)^(-?)include\s+(.+)$`)
-	forwardRule = regexp.MustCompile(`(?m)^%:.*\n\t\$\(MAKE\) -C (\S+) \$@[ \t]*$`)
-)
-
-// makefile is one directory's Makefile with the files it includes folded in.
-type makefile struct {
-	files   []string
-	targets map[string]*recipeTarget
-	vars    map[string]string
-	// forward is the directory a match-anything rule hands an undeclared target to.
-	forward string
-}
-
-func loadMakefile(t *testing.T, tree repoTree, dir string) makefile {
-	t.Helper()
-	main := path.Join(dir, "Makefile")
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, main))
-	if err != nil {
-		t.Fatalf("reading %s: %v", main, err)
+	next := path.Join(cwd, words[1])
+	if strings.HasPrefix(cwd, outsideRepository) && !strings.HasPrefix(next, outsideRepository) {
+		next = outsideRepository
 	}
-	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}}
-	files, err := makefileIncludes(dir, string(body), func(file string) bool { return tree.files[file] })
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, file := range append(files, main) {
-		targets, vars := parseRecipes(t, filepath.Join(repoRoot, file))
-		for name, target := range targets {
-			if loaded.targets[name] == nil {
-				loaded.targets[name] = &recipeTarget{}
-			}
-			loaded.targets[name].pulls = append(loaded.targets[name].pulls, target.pulls...)
-			loaded.targets[name].recipes = append(loaded.targets[name].recipes, target.recipes...)
-		}
-		for name, value := range vars {
-			loaded.vars[name] = value
-		}
-	}
-	loaded.files = append(files, main)
-	if forward := forwardRule.FindStringSubmatch(string(body)); forward != nil {
-		loaded.forward = path.Join(dir, forward[1])
-	}
-	return loaded
+	return next, nil
 }
 
-type makeCall struct {
-	dir, target string
-}
-
-// GNU Make skips an absent -include file and fails on an absent plain include.
-func makefileIncludes(dir, body string, exists func(string) bool) ([]string, error) {
-	var files []string
-	for _, include := range includeLine.FindAllStringSubmatch(body, -1) {
-		for _, word := range strings.Fields(include[2]) {
-			file := path.Join(dir, word)
-			switch {
-			case strings.ContainsAny(word, "$*?["):
-				return nil, fmt.Errorf("%s includes %s, a name the census cannot spell out to tell absent from present", path.Join(dir, "Makefile"), word)
-			case exists(file):
-				files = append(files, file)
-			case include[1] == "":
-				return nil, fmt.Errorf("%s includes %s, which is not in the tree", path.Join(dir, "Makefile"), file)
-			}
-		}
-	}
-	return files, nil
-}
-
-// makeCalls reads both make and $(MAKE), and -C moves the directory a call runs in.
-func makeCalls(dir, line string) []makeCall {
-	var calls []makeCall
-	for _, command := range simpleCommands(strings.TrimLeft(line, " \t@+-")) {
-		words := strings.Fields(strings.Trim(strings.TrimSpace(command), "()"))
-		for len(words) > 0 && environmentAssignment.MatchString(words[0]) {
-			words = words[1:]
-		}
-		if len(words) > 0 && words[0] == "make" {
-			command = "$(MAKE) " + strings.Join(words[1:], " ")
-		}
-		for _, sub := range subMakes(command) {
-			for _, target := range sub.targets {
-				calls = append(calls, makeCall{path.Join(dir, sub.dir), target})
-			}
-		}
-	}
-	return calls
-}
-
-// reads names each read by the target whose recipe reads it, and lines holds each
-// recipe line walked. subMakes counts the reads of recipes outside the root Makefile.
-type recipeWalk struct {
-	reads    []laneRead
-	lines    []string
-	subMakes int
-}
-
-// laneRecipes walks the targets the frontend-scoped jobs make, through their
-// prerequisites, $(MAKE) delegations and $(MAKE) -C into another Makefile.
-func laneRecipes(t *testing.T, tree repoTree, starts []makeCall) recipeWalk {
-	t.Helper()
-	makefiles := map[string]makefile{}
-	var walked recipeWalk
-	seen := map[string]bool{}
-	var walk func(dir, name string)
-	walk = func(dir, name string) {
-		if _, loaded := makefiles[dir]; !loaded {
-			makefiles[dir] = loadMakefile(t, tree, dir)
-			for _, file := range makefiles[dir].files {
-				walked.reads = append(walked.reads, laneRead{"make", file})
-			}
-		}
-		key := dir + "\x00" + name
-		target := makefiles[dir].targets[name]
-		if target == nil && makefiles[dir].forward != "" && !seen[key] {
-			seen[key] = true
-			walk(makefiles[dir].forward, name)
-			return
-		}
-		if seen[key] || target == nil {
-			return
-		}
-		seen[key] = true
-		reader := "make " + name
-		if dir != "." {
-			reader = "make -C " + dir + " " + name
-		}
-		for _, pulled := range target.pulls {
-			walk(dir, pulled)
-		}
-		for _, recipe := range commandLines(target.recipes) {
-			command := strings.ReplaceAll(expandRefs(recipe, makefiles[dir].vars), "$@", name)
-			walked.lines = append(walked.lines, command)
-			reads, calls, _, err := shellLine(tree, dir, dir, command)
-			if err != nil {
-				t.Errorf("%s: %v", reader, err)
-			}
-			for _, read := range reads {
-				walked.reads = append(walked.reads, laneRead{reader, read})
-				if dir != "." {
-					walked.subMakes++
-				}
-			}
-			for _, call := range calls {
-				walk(call.dir, call.target)
-			}
-		}
-	}
-	for _, start := range starts {
-		walk(start.dir, start.target)
-	}
-	return walked
-}
-
-type laneStep struct {
-	Uses             string `yaml:"uses"`
-	Run              string `yaml:"run"`
-	WorkingDirectory string `yaml:"working-directory"`
-}
-
-type laneDefaults struct {
-	Run struct {
-		WorkingDirectory string `yaml:"working-directory"`
-	} `yaml:"run"`
-}
-
-type laneWorkflowFile struct {
-	Defaults laneDefaults `yaml:"defaults"`
-	Jobs     map[string]struct {
-		Uses     string       `yaml:"uses"`
-		Defaults laneDefaults `yaml:"defaults"`
-		Steps    []laneStep   `yaml:"steps"`
-	} `yaml:"jobs"`
-}
-
-type laneAction struct {
-	Runs struct {
-		Steps []laneStep `yaml:"steps"`
-	} `yaml:"runs"`
-}
-
-// laneJobs is what the frontend-scoped jobs read as CI. That is the workflow files
-// that hold them, each local action they use, and the paths their steps run.
-type laneJobs struct {
-	reads []laneRead
-	makes []makeCall
-	runs  []string
-}
-
-func readLaneJobs(t *testing.T, tree repoTree, lanes []filteredLane) laneJobs {
-	t.Helper()
-	var jobs laneJobs
-	caller := strings.TrimPrefix(classifierWorkflow, "../")
-	for _, lane := range lanes {
-		jobs.walkJob(t, tree, caller, lane.name, ".")
-	}
-	return jobs
-}
-
-func readYAMLFile[T laneWorkflowFile | laneAction](t *testing.T, file string) T {
-	t.Helper()
-	var parsed T
-	body, err := gatekit.ReadFile(filepath.Join(repoRoot, file))
-	if err != nil {
-		t.Fatalf("reading %s: %v", file, err)
-	}
-	if err := unmarshalYAML(body, &parsed); err != nil {
-		t.Fatalf("parsing %s: %v", file, err)
-	}
-	return parsed
-}
-
-func (jobs *laneJobs) walkJob(t *testing.T, tree repoTree, file, name, workdir string) {
-	t.Helper()
-	workflow := readYAMLFile[laneWorkflowFile](t, file)
-	jobs.reads = append(jobs.reads, laneRead{"job " + name, file})
-	job := workflow.Jobs[name]
-	if called, ok := strings.CutPrefix(job.Uses, "./"); ok {
-		lane := readYAMLFile[laneWorkflowFile](t, called)
-		for inner := range lane.Jobs {
-			jobs.walkJob(t, tree, called, inner, ".")
-		}
-		return
-	}
-	dir := cmp.Or(job.Defaults.Run.WorkingDirectory, workflow.Defaults.Run.WorkingDirectory, workdir)
-	jobs.walkSteps(t, tree, "job "+name, job.Steps, dir)
-}
-
-func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, steps []laneStep, dir string) {
-	t.Helper()
-	for _, step := range steps {
-		if action, ok := strings.CutPrefix(step.Uses, "./"); ok {
-			jobs.reads = append(jobs.reads, laneRead{reader, action})
-			var composite laneAction
-			for _, name := range []string{"action.yml", "action.yaml"} {
-				if tree.files[path.Join(action, name)] {
-					composite = readYAMLFile[laneAction](t, path.Join(action, name))
-				}
-			}
-			jobs.walkSteps(t, tree, reader, composite.Runs.Steps, ".")
-		}
-		// One run: block is one shell, so a cd holds until the step ends.
-		workdir := cmp.Or(step.WorkingDirectory, dir)
-		cwd := workdir
-		for _, line := range commandLines(strings.Split(step.Run, "\n")) {
-			jobs.runs = append(jobs.runs, line)
-			var reads []string
-			var calls []makeCall
-			var err error
-			if reads, calls, cwd, err = shellLine(tree, workdir, cwd, line); err != nil {
-				t.Errorf("%s: %v", reader, err)
-				break
-			}
-			for _, read := range reads {
-				jobs.reads = append(jobs.reads, laneRead{reader, read})
-			}
-			jobs.makes = append(jobs.makes, calls...)
-		}
-	}
-}
+// workspaceRoots are the spellings of the checkout's root a workflow step may cd to.
+var workspaceRoots = []string{"$GITHUB_WORKSPACE", "${GITHUB_WORKSPACE}"}

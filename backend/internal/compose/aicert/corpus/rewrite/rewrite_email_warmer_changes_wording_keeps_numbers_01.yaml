@@ -1,0 +1,25 @@
+name: rewrite_email_warmer_changes_wording_keeps_numbers
+task: rewrite
+site: rewrite
+source: hand_authored
+sanitized_by: hand_authored/claude-sonnet-5-5
+# The composer's Warmer over a follow-up that opens with a bare name and asks
+# bluntly: the words must change (greeting, softer ask, closing line), and the
+# offer number, the count and the date must not.
+fixture:
+  envelope: "email"
+  verb: "warmer"
+  subject: ""
+  body: "Anna,\n\nSend me the signed offer 2026-118 within 11 days, by 15.12.2026 at the latest. The 40 seats must not change."
+  reader: "en"
+expect:
+  outcome: accepted
+  answer:
+    keeps: ["Anna", "2026-118", "11 days", "15.12.2026", "40"]
+    omits: ["Best regards", "Kind regards", "a few weeks"]
+    differs: true
+  bands:
+    certified_min: 80
+    degraded_min: 60
+    floor: 50
+  rubric: "The body differs in wording from the input: the bare name line became a greeting, the blunt request is a softer question, and a short warm closing line may follow. It keeps the offer number, the count of days, the date and the seat count, adds no sign-off and no signature, and does not change a number or a promise."

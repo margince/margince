@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -114,8 +115,8 @@ func Parse(raw string) (Reply, error) {
 // survive every such spelling but a month's name, which spelledAsMonth reads.
 var (
 	digitRun = regexp.MustCompile(`\d+`)
-	emailRun = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}`)
-	linkRun  = regexp.MustCompile(`https?://[^\s<>"')\]]+`)
+	emailRun = specifics.EmailPattern
+	linkRun  = specifics.LinkPattern
 )
 
 // Check rejects lost sections, protected spans and large changes in length or

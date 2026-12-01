@@ -18,20 +18,20 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 100,
-  "judge_score_min": 100,
-  "latency_p50": 1775,
-  "latency_p95": 2480,
-  "mean_tokens": 1255,
-  "mean_tokens_in": 1191,
-  "mean_tokens_out": 63,
+  "judge_score_min": 77,
+  "latency_p50": 1678,
+  "latency_p95": 2382,
+  "mean_tokens": 1259,
+  "mean_tokens_in": 1192,
+  "mean_tokens_out": 67,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
-  "judge_served_model": "gemini-3.1-flash-lite",
+  "est_cost_microusd": 152,
+  "judge_served_model": "gemini-3.8-flash",
   "judge_provider": "gemini",
   "self_judged": false,
   "served_identity_source": "response",
-  "ran_at": "2026-11-25T06:31:15Z",
+  "ran_at": "2026-12-01T04:13:29Z",
   "scenarios": [
     {
       "scenario": "a_one_contact_consultancy_is_still_a_company",
@@ -138,9 +138,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        100,
-        100,
-        100
+        77,
+        90,
+        77
       ],
       "bands": {
         "certified_min": 70,

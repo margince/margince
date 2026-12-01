@@ -76,7 +76,7 @@ export function InstallationProfileDialog({
   lockRefused,
   formRef,
   blanketError,
-  describe,
+  describe: describedBy,
   onChange,
   onClose,
   onSubmit,
@@ -169,7 +169,7 @@ export function InstallationProfileDialog({
                 {(control) => (
                   <TextInput
                     {...control}
-                    aria-describedby={describe(control)}
+                    aria-describedby={describedBy(control)}
                     ref={focus === "timezone" ? asked : undefined}
                     value={draft.timezone}
                     disabled={!canManage}
@@ -195,7 +195,7 @@ export function InstallationProfileDialog({
                 {(control) => (
                   <TextInput
                     {...control}
-                    aria-describedby={describe(control)}
+                    aria-describedby={describedBy(control)}
                     ref={focus === "base_currency" ? asked : undefined}
                     value={draft.base_currency}
                     disabled={!canManage || settings.base_currency_locked}
@@ -230,7 +230,7 @@ export function InstallationProfileDialog({
                       // label with `htmlFor` pointing at it, so replacing it would
                       // leave the combobox with no accessible name. The focus effect
                       // reads that same id back out of the DOM.
-                      aria-describedby={describe(control)}
+                      aria-describedby={describedBy(control)}
                       languages={LOCALES}
                       value={draft.base_language}
                       disabled={!canManage || baseLanguage.disabled}
@@ -255,7 +255,7 @@ export function InstallationProfileDialog({
                   {(control) => (
                     <Select
                       {...control}
-                      aria-describedby={describe(control)}
+                      aria-describedby={describedBy(control)}
                       value={identifierNumber(draft.fiscal_year_start_month)}
                       disabled={!canManage || fiscalYearStart.disabled}
                       // Twelve months, each labelled with what a report would then be
@@ -301,7 +301,7 @@ export function InstallationProfileDialog({
               draft={draft}
               canManage={canManage}
               refused={refused}
-              describe={describe}
+              describe={describedBy}
               thresholdRef={
                 focus === "forecast_likely_threshold" ? asked : undefined
               }

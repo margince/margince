@@ -187,6 +187,7 @@
   border-radius: var(--r-full);
 }
 .lt-search:focus-within {
+  outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
   color: var(--accentText);
@@ -1645,7 +1646,7 @@
   /* The dot ends a fact another follows, as a timeline head's does, so a wrapped
    * line never opens on one; a screen reader hears the facts' labels instead. */
   .lt-table.lt-phonerows
-  .lt-fact:not(:empty):has(~ .lt-fact:not(:empty))::after {
+    .lt-fact:not(:empty):has(~ .lt-fact:not(:empty))::after {
     content: "·" / "";
     margin-inline-start: var(--space-1);
   }
@@ -1783,6 +1784,7 @@
 }
 .lt > .board .board-col {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 /* The note over a board that scrolled to its matches keeps the stages' gutter,

@@ -5,11 +5,13 @@ package rewrite
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
@@ -268,5 +270,42 @@ func TestAnEmailRewriteIsRefusedWhenTheTeamRulesCannotBeRead(t *testing.T) {
 	})
 	if !errors.Is(err, draftvoice.ErrRulesUnavailable) || len(lane.sent) != 0 {
 		t.Fatalf("an unreadable team rules setting must refuse before the model is asked: %v, %d calls", err, len(lane.sent))
+	}
+}
+
+func TestADifferingRewriteChangesWordsNotCaseOrPunctuation(t *testing.T) {
+	prepared, err := (CertCases{}).Prepare(
+		[]byte(`{"envelope":"email","verb":"warmer","subject":"","body":"Anna,\n\nSend me the offer.","reader":"en"}`),
+		[]byte(`{"keeps":[],"omits":[],"differs":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cc, ok := prepared.(*certCase)
+	if !ok {
+		t.Fatalf("prepared case is %T", prepared)
+	}
+	for name, body := range map[string]string{
+		"capitalization":    "ANNA,\n\nSEND ME THE OFFER.",
+		"punctuation":       "Anna,\n\nSend me the offer!",
+		"a zero-width mark": "Anna,\n\nSend\u200b me the offer.",
+	} {
+		reply, mErr := json.Marshal(Reply{Body: body})
+		if mErr != nil {
+			t.Fatal(mErr)
+		}
+		got := cc.Evaluate(aitasks.Trace{Output: string(reply)})
+		if got.Result != aitasks.OutcomeWrongAnswer {
+			t.Errorf("a change of %s only was read as a rewrite: %+v", name, got)
+		}
+	}
+	reply, err := json.Marshal(Reply{Body: "Hi Anna,\n\nCould you send me the offer?"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cc.Evaluate(aitasks.Trace{Output: string(reply)}); got.Result != aitasks.OutcomeAccepted {
+		t.Errorf("a real wording change was refused: %+v", got)
+	}
+	if !slices.Equal(wordSequence("Anna, the café."), wordSequence("Anna, the cafe\u0301.")) {
+		t.Error("a change of Unicode form only reads as other words")
 	}
 }

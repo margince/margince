@@ -181,6 +181,7 @@
 
 .ob-conv-confirm-missing-row input:focus,
 .ob-conv-confirm-missing-row textarea:focus {
+  outline: var(--focus-ring-forced);
   border-color: var(--aiText);
   box-shadow: var(--focus-field-ai);
 }

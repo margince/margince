@@ -58,9 +58,11 @@ type stageDelta struct {
 }
 
 // meterRead keeps both meters on the same read, so statements
-// outside the stages remain visible.
+// outside the stages remain visible. The installation proof lapses on the wall
+// clock, so every metered read pays it cold and two reads compare equal.
 func meterRead(ctx context.Context, t *testing.T, read func(context.Context) error) (stageDelta, database.StatementCost) {
 	t.Helper()
+	database.ForgetInstallationProofs()
 	ctx, meter := database.WithStatementMeter(ctx)
 	before := attention.StageCosts()
 	if err := read(ctx); err != nil {
