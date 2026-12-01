@@ -10177,9 +10177,6 @@
                       "text"
                     ]
                   },
-                  "intent_sender_unmatched": {
-                    "type": "boolean"
-                  },
                   "likely_asks": {
                     "type": "array",
                     "items": {
@@ -13937,9 +13934,6 @@
                       "text"
                     ],
                     "type": "object"
-                  },
-                  "intent_sender_unmatched": {
-                    "type": "boolean"
                   },
                   "likely_asks": {
                     "items": {

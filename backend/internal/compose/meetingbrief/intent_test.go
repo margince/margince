@@ -9,8 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/contactbrief"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 const (
@@ -38,8 +40,7 @@ func bookingInput(message ExcerptIn) Input {
 func buyerMessage(body string) ExcerptIn {
 	return ExcerptIn{
 		ActivityID: messageID, Kind: "message", Direction: "inbound", At: at(9),
-		Text:    body,
-		Speaker: &contactbrief.Speaker{Kind: contactbrief.SpeakerContact, Name: "Daniel Terwersche"},
+		Text: body, RoomAuthor: "Daniel Terwersche",
 	}
 }
 
@@ -52,7 +53,7 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 	wired := wirePlan(plan, in)
 
 	if wired.Intent == nil || !strings.Contains(wired.Intent.Sentence.Text, "engineering capacity") ||
-		!strings.Contains(wired.Intent.Sentence.Text, "Daniel Terwersche") || wired.Intent.SenderUnmatched {
+		!strings.Contains(wired.Intent.Sentence.Text, "Daniel Terwersche") {
 		t.Fatalf("intent = %+v, want Daniel's own request, attributed to him", wired.Intent)
 	}
 	if strings.Contains(wired.Intent.Sentence.Text, "Hi Lars") || strings.Contains(wired.Intent.Sentence.Text, "Wednesday") {
@@ -93,22 +94,18 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 	}
 }
 
-// Only the other side can say what they want. A message from our side, a
-// colleague, calendar traffic, a contact outside the room or a one-line
-// acknowledgement never becomes the request.
+// Only a room contact's own recent words state the request. Our message, a
+// sender outside the room, calendar traffic, an old message or a one-line
+// acknowledgement never becomes it.
 func TestOnlyTheBuyersOwnWordsStateTheRequest(t *testing.T) {
 	cases := map[string]func(*ExcerptIn){
-		"our own message": func(m *ExcerptIn) {
-			m.Direction = "outbound"
-			m.Speaker = &contactbrief.Speaker{Kind: contactbrief.SpeakerYou}
-		},
-		"an invitation reply": func(m *ExcerptIn) { m.CalendarMethod = "REPLY" },
-		"an invitation":       func(m *ExcerptIn) { m.CalendarMethod = "REQUEST" },
-		"a contact outside the room": func(m *ExcerptIn) {
-			m.Speaker = &contactbrief.Speaker{Kind: contactbrief.SpeakerContact, Name: "Stefan Weber"}
-		},
-		"an acknowledgement": func(m *ExcerptIn) { m.Text = "Thanks, see you then." },
-		"no author":          func(m *ExcerptIn) { m.Speaker = nil },
+		"our own message":           func(m *ExcerptIn) { m.Direction = "outbound"; m.RoomAuthor = "" },
+		"a sender outside the room": func(m *ExcerptIn) { m.RoomAuthor = "" },
+		"an invitation reply":       func(m *ExcerptIn) { m.CalendarMethod = "REPLY" },
+		"an invitation":             func(m *ExcerptIn) { m.CalendarMethod = "REQUEST" },
+		"an acknowledgement":        func(m *ExcerptIn) { m.Text = "Thanks, see you then." },
+		"a message from months ago": func(m *ExcerptIn) { m.At = at(12).Add(-intentWindow - time.Hour) },
+		"a request under a quote":   func(m *ExcerptIn) { m.Text = "Sounds good.\n\nOn Mon, Daniel wrote:\n> " + capacity },
 	}
 	for name, change := range cases {
 		message := buyerMessage(capacity)
@@ -124,22 +121,41 @@ func TestOnlyTheBuyersOwnWordsStateTheRequest(t *testing.T) {
 	}
 }
 
-// A sender matched to nobody may still carry the request, and the plan says
-// who asked is uncertain rather than naming someone.
-func TestAnUnmatchedSenderIsShownAsUnmatched(t *testing.T) {
-	message := buyerMessage(capacity)
-	message.Speaker = &contactbrief.Speaker{Kind: contactbrief.SpeakerUnresolved, Name: "office@example.com"}
-	in := bookingInput(message)
-	wired := wirePlan(DeterministicPlan(in, rankClaims(in)), in)
-	if wired.Intent == nil || !wired.Intent.SenderUnmatched {
-		t.Fatalf("intent = %+v, want the request flagged as from an unmatched sender", wired.Intent)
+// An old priority is not why a new meeting was booked.
+func TestAnOldPriorityIsNotTheRequest(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body:       "Grow the delivery team by four engineers before the second quarter starts",
+		OccurredAt: &Occurred{At: at(12).Add(-intentWindow - time.Hour)},
+	}}
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority older than the window became the request: %q", plan.Intent.Sentence.Text)
 	}
-	if strings.Contains(wired.Intent.Sentence.Text, "Daniel") || strings.Contains(wired.Intent.Sentence.Text, "office@") {
-		t.Errorf("intent %q names a sender the records do not match", wired.Intent.Sentence.Text)
+}
+
+// The author is the room contact whose id wrote the message. A contact
+// outside the room, or one who shares a room contact's name, is nobody.
+func TestTheAuthorIsMatchedByContactIDAcrossTheWholeRoom(t *testing.T) {
+	inRoom, outside := ids.NewV7(), ids.NewV7()
+	voice := func(id ids.UUID, kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
+		contact := openapi_types.UUID(id)
+		return &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
+			Kind: kind, ContactId: &contact, DisplayName: new("Daniel Terwersche"),
+		}}
 	}
-	message.Direction = "outbound"
-	if plan := DeterministicPlan(bookingInput(message), rankClaims(bookingInput(message))); plan.Intent != nil {
-		t.Errorf("an outbound message from an unmatched sender became the request: %q", plan.Intent.Sentence.Text)
+	room := []ids.UUID{ids.NewV7(), inRoom}
+	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindContactRecord), room); got != "Daniel Terwersche" {
+		t.Errorf("a room contact's message is authored by %q, want Daniel Terwersche", got)
+	}
+	if got := roomAuthor(voice(outside, crmcontracts.ActivityAuthorKindContactRecord), room); got != "" {
+		t.Errorf("a namesake outside the room was taken as author %q", got)
+	}
+	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindMachine), room); got != "" {
+		t.Errorf("a sending system was taken as author %q", got)
+	}
+	if got := roomAuthor(nil, room); got != "" {
+		t.Errorf("a message with no author was taken as authored by %q", got)
 	}
 }
 
@@ -168,7 +184,7 @@ func TestANamedPriorityIsTheRequestAndIsNotAskedTwice(t *testing.T) {
 func TestTheModelsIntentMustCiteTheBuyer(t *testing.T) {
 	ours := ExcerptIn{
 		ActivityID: activityID, Kind: "email", Direction: "outbound", At: at(8),
-		Text: "We can offer two senior engineers from March.", Speaker: &contactbrief.Speaker{Kind: contactbrief.SpeakerYou},
+		Text: "We can offer two senior engineers from March.",
 	}
 	in := bookingInput(buyerMessage(capacity))
 	in.Excerpts = append([]ExcerptIn{ours}, in.Excerpts...)
@@ -213,4 +229,23 @@ func citedIDs(evidence []crmcontracts.CompanyBriefEvidence) []string {
 		out = append(out, cited.EntityId.String())
 	}
 	return out
+}
+
+// The quoted thread under a reply is cut by characters, not bytes. Umlauts
+// before it must not move the cut.
+func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
+	own := "Wir brauchen Entwicklerkapazität für unser Spec-Driven-Team, ohne feste Stellen. Könnt ihr helfen?"
+	message := buyerMessage(own + "\n\nAm Montag schrieb Lars:\n> Gern, wann passt es?")
+	message.Kind = "email"
+	in := bookingInput(message)
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Intent == nil || !strings.Contains(plan.Intent.Sentence.Text, "Könnt ihr helfen?") {
+		t.Fatalf("intent = %+v, want the buyer's own two sentences whole", plan.Intent)
+	}
+	if strings.Contains(plan.Intent.Sentence.Text, "Montag") || strings.Contains(plan.Intent.Sentence.Text, "Gern") {
+		t.Errorf("intent %q kept the quoted thread", plan.Intent.Sentence.Text)
+	}
+	if prompt := promptMessageOf(message, HistoryIn{}); strings.Contains(prompt.Text, "Gern, wann") {
+		t.Errorf("the model is shown the quoted thread: %q", prompt.Text)
+	}
 }

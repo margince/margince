@@ -241,7 +241,6 @@ export const briefWithRequest: MeetingBrief = {
         nature: "fact",
         evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
       },
-      sender_unmatched: false,
     },
     questions: [
       {
@@ -259,22 +258,6 @@ export const briefWithRequest: MeetingBrief = {
         evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
       },
     ],
-  },
-};
-
-// The same request from a sender matched to nobody in the room.
-export const briefUnmatchedRequest: MeetingBrief = {
-  ...briefWithRequest,
-  plan: {
-    ...(briefWithRequest.plan as NonNullable<MeetingBrief["plan"]>),
-    intent: {
-      sentence: {
-        text: "A message on 20/06/2026, from a sender not matched to anyone in the room, says: “We need a partner to run the depot rollout in two regions from September.”",
-        nature: "fact",
-        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-      },
-      sender_unmatched: true,
-    },
   },
 };
 

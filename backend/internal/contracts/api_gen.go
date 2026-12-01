@@ -35881,9 +35881,8 @@ type AgentMeetingPlan struct {
 	} `json:"company_arc,omitempty"`
 
 	// Intent One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
-	Intent                *AgentGroundedLine `json:"intent,omitempty"`
-	IntentSenderUnmatched *bool              `json:"intent_sender_unmatched,omitempty"`
-	LikelyAsks            *[]struct {
+	Intent     *AgentGroundedLine `json:"intent,omitempty"`
+	LikelyAsks *[]struct {
 		// Basis One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
 		Basis     AgentGroundedLine `json:"basis"`
 		Prepare   string            `json:"prepare"`
@@ -61216,9 +61215,10 @@ type MeetingPlan struct {
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
 
-	// Intent What the other side wants and what the meeting is about, read only from what their side
-	// wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
-	// reply never states it. Absent when nothing their side wrote says what they want.
+	// Intent What the other side wants and what the meeting is about, read only from what a contact
+	// in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+	// a sender outside the meeting, a booking confirmation or an invitation reply never
+	// states it. Absent when nothing they wrote says what they want.
 	Intent *MeetingPlanIntent `json:"intent,omitempty"`
 
 	// LikelyAsks What the other side is likely to ask, each an assessment with the record behind it.
@@ -61327,13 +61327,12 @@ type MeetingPlanCoachingPath struct {
 	Play  string `json:"play"`
 }
 
-// MeetingPlanIntent What the other side wants and what the meeting is about, read only from what their side
-// wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
-// reply never states it. Absent when nothing their side wrote says what they want.
+// MeetingPlanIntent What the other side wants and what the meeting is about, read only from what a contact
+// in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+// a sender outside the meeting, a booking confirmation or an invitation reply never
+// states it. Absent when nothing they wrote says what they want.
 type MeetingPlanIntent struct {
-	// SenderUnmatched True when the cited message's sender matched nobody in the room, so who asked is uncertain and the sentence says so.
-	SenderUnmatched bool                 `json:"sender_unmatched"`
-	Sentence        CompanyBriefSentence `json:"sentence"`
+	Sentence CompanyBriefSentence `json:"sentence"`
 }
 
 // MeetingPlanObjective The outcome to earn, and the reminder not to force it.

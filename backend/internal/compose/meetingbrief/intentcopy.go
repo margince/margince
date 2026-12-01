@@ -6,7 +6,7 @@ package meetingbrief
 import "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 
 var intentWords = struct {
-	Claim, Message, Unmatched          langcopy.Phrase
+	Claim, Message                     langcopy.Phrase
 	AskFirst, WhyFirst, ListenFirst    langcopy.Phrase
 	AskOwner, WhyOwner, ListenOwner    langcopy.Phrase
 	Objective, Opening                 langcopy.Phrase
@@ -15,7 +15,6 @@ var intentWords = struct {
 }{
 	Claim:       langcopy.Phrase{En: "%s named this as a priority: “%s”", De: "%s hat dies als Priorität genannt: „%s“", Vi: "%s đã nêu đây là ưu tiên: “%s”"},
 	Message:     langcopy.Phrase{En: "%s wrote on %s: “%s”", De: "%s schrieb am %s: „%s“", Vi: "%s đã viết vào %s: “%s”"},
-	Unmatched:   langcopy.Phrase{En: "A message on %s, from a sender not matched to anyone in the room, says: “%s”", De: "Eine Nachricht vom %s, deren Absender niemandem im Termin zugeordnet ist, lautet: „%s“", Vi: "Một tin nhắn vào %s, từ người gửi chưa khớp với ai trong cuộc họp, có nội dung: “%s”"},
 	AskFirst:    langcopy.Phrase{En: "What is the first piece of work you would want done, and by when?", De: "Was wäre das erste Arbeitspaket, das Sie erledigt haben möchten, und bis wann?", Vi: "Phần việc đầu tiên bạn muốn hoàn thành là gì, và trước khi nào?"},
 	WhyFirst:    langcopy.Phrase{En: "%s asked for this. The first deliverable and its date turn the request into work you can scope.", De: "%s hat danach gefragt. Das erste Arbeitspaket und sein Termin machen aus der Anfrage Arbeit, deren Umfang sich klären lässt.", Vi: "%s đã đưa ra yêu cầu này. Phần việc đầu tiên và thời hạn của nó biến yêu cầu thành công việc có thể xác định phạm vi."},
 	ListenFirst: langcopy.Phrase{En: "A concrete deliverable and a start window, or a sign it is still an idea.", De: "Ein konkretes Ergebnis und ein Startzeitraum, oder ein Zeichen, dass es noch eine Idee ist.", Vi: "Một kết quả cụ thể và khung thời gian bắt đầu, hoặc dấu hiệu cho thấy đây vẫn chỉ là ý tưởng."},

@@ -18,15 +18,15 @@ type Speaker struct {
 	Name string `json:"name,omitempty"`
 }
 
-// The speaker kinds, in the voice the brief is written in. The exported ones
-// are read by the floors that name who wrote last and who asked.
+// The speaker kinds, in the voice the brief is written in. "them" and "you"
+// are exported for the floors that name who wrote last.
 const (
 	SpeakerThem       = "them"
 	SpeakerYou        = "you"
 	speakerColleague  = "colleague"
-	SpeakerContact    = "contact"
+	speakerContact    = "contact"
 	speakerMachine    = "machine"
-	SpeakerUnresolved = "unresolved"
+	speakerUnresolved = "unresolved"
 )
 
 // maxQuotedSenderName caps a sender-typed name that reaches the model.
@@ -56,9 +56,9 @@ func SpeakerFor(voice *crmcontracts.ActivityVoice) *Speaker {
 	case crmcontracts.ActivityAuthorKindColleague:
 		return &Speaker{Kind: speakerColleague, Name: recordName(author)}
 	case crmcontracts.ActivityAuthorKindContactRecord:
-		return &Speaker{Kind: SpeakerContact, Name: recordName(author)}
+		return &Speaker{Kind: speakerContact, Name: recordName(author)}
 	default:
-		return &Speaker{Kind: SpeakerUnresolved, Name: senderName(author)}
+		return &Speaker{Kind: speakerUnresolved, Name: senderName(author)}
 	}
 }
 

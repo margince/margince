@@ -141,12 +141,8 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 
 // questionsFor is what to ask THEM.
 //
-// The buyer's own request first: it is why the meeting exists. Then claims: a
-// question built on something a named contact actually said is specific by
-// construction. Then the unknowns, but ONLY those whose question
-// can name a real fact from this account — see the rule at the top of this
-// file. An unknown with nothing to anchor on stays in `unknowns`, where it
-// reads as the gap it is, instead of being dressed up as preparation.
+// The buyer's request first, then their claims. Then the unknowns whose
+// question can name a fact from this account, per the rule at the top.
 func questionsFor(in Input, intent *Intent, unknowns []Unknown, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question

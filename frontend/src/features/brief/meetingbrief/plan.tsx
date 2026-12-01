@@ -130,9 +130,6 @@ export function IntentPanel({
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
         />
-        {plan.intent.sender_unmatched && (
-          <p className="mb-caveat">{t("contact.meeting.intentUnmatched")}</p>
-        )}
       </PanelBody>
     </Panel>
   );

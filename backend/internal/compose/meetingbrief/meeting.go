@@ -464,3 +464,12 @@ func opensAt(room meeting, zone *time.Location) time.Time {
 	}
 	return occurredday.Begins(room.StartsAt, zone)
 }
+
+// bookedSeconds is the meeting's length as the wire carries it.
+func (in Input) bookedSeconds() *int {
+	if in.DurationSeconds == nil {
+		return nil
+	}
+	seconds := int(*in.DurationSeconds)
+	return &seconds
+}

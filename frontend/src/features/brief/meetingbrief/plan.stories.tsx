@@ -4,12 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../../api/schema";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
-import {
-  briefModelPlan,
-  briefUnmatchedRequest,
-  briefWithPlan,
-  briefWithRequest,
-} from "./fixtures";
+import { briefModelPlan, briefWithPlan, briefWithRequest } from "./fixtures";
 import {
   AdvancePanel,
   CompanyArc,
@@ -108,7 +103,3 @@ export const BuyerRequestDark: Story = {
   globals: { theme: "dark" },
   render: plan(briefWithRequest),
 };
-
-/** A request from a sender matched to nobody in the room: the lead says who
- *  asked is uncertain. */
-export const UnmatchedSender: Story = { render: plan(briefUnmatchedRequest) };

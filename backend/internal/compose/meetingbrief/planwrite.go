@@ -6,9 +6,8 @@ package meetingbrief
 // Running the plan's model lane, and falling back field by field.
 //
 // A field the reply left out is restored from the deterministic plan. A list
-// the model answered is kept as written: padding it with the floor's entries
-// put stock questions under specific ones, and a short specific plan reads
-// better than a long one.
+// the model answered is kept as written. Padding it put stock questions under
+// specific ones.
 
 import (
 	"context"

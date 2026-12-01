@@ -45,7 +45,7 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 	}
 	if plan.Intent != nil {
 		if sentence, ok := groundedSentence(plan.Intent.Sentence, known); ok {
-			out.Intent = &crmcontracts.MeetingPlanIntent{Sentence: sentence, SenderUnmatched: plan.Intent.Unmatched}
+			out.Intent = &crmcontracts.MeetingPlanIntent{Sentence: sentence}
 		}
 	}
 	if plan.Objective != nil {

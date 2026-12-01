@@ -40579,15 +40579,14 @@ export interface components {
             confidence: components["schemas"]["MeetingPlanTier"];
         };
         /**
-         * @description What the other side wants and what the meeting is about, read only from what their side
-         *     wrote. A seller's message, a colleague's note, a booking confirmation or an invitation
-         *     reply never states it. Absent when nothing their side wrote says what they want.
+         * @description What the other side wants and what the meeting is about, read only from what a contact
+         *     in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+         *     a sender outside the meeting, a booking confirmation or an invitation reply never
+         *     states it. Absent when nothing they wrote says what they want.
          */
         MeetingPlanIntent: {
             /** @description One cited `fact` or `assessment`, citing their own message or claim. */
             sentence: components["schemas"]["CompanyBriefSentence"];
-            /** @description True when the cited message's sender matched nobody in the room, so who asked is uncertain and the sentence says so. */
-            sender_unmatched: boolean;
         };
         /** @description The outcome to earn, and the reminder not to force it. */
         MeetingPlanObjective: {
@@ -41980,7 +41979,6 @@ export interface components {
                 to: string;
             }[];
             intent?: components["schemas"]["AgentGroundedLine"];
-            intent_sender_unmatched?: boolean;
             likely_asks?: {
                 basis: components["schemas"]["AgentGroundedLine"];
                 prepare: string;

@@ -21460,8 +21460,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.preparedFor": "Erstellt für {name}",
   "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
   "contact.meeting.intent": "Was sie wollen",
-  "contact.meeting.intentUnmatched":
-    "Der Absender ist niemandem in diesem Termin zugeordnet. Wer gefragt hat, ist daher unklar.",
   "contact.meeting.questions": "Fragen für das Gespräch",
   "contact.meeting.question.listenFor": "Achte auf",
 

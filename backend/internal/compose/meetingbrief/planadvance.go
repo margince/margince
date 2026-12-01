@@ -71,8 +71,8 @@ func advanceLines(typ MeetingType, in Input) (string, string, string) {
 }
 
 // scenariosFor names what the meeting may become.
-// A discovery meeting the buyer asked for branches on how ready they are,
-// cited to their request, instead of on whether they will name a problem.
+// A discovery meeting the buyer asked for branches on how ready they are. Its
+// branches cite the request, since they no longer ask whether a problem exists.
 //
 // Two or three branches, not a decision tree: a rep who has thought once about
 // "what if this turns into a pricing conversation" handles it, and one holding

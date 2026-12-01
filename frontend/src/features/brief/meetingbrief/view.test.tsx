@@ -10,7 +10,6 @@ import {
   briefModelPlan,
   briefOmitted,
   briefReady,
-  briefUnmatchedRequest,
   briefWithPlan,
   briefWithRequest,
   meetingFacts,
@@ -179,9 +178,6 @@ describe("the preparation plan", () => {
     expect(
       screen.getByText(/run the depot rollout in two regions/),
     ).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["contact.meeting.intentUnmatched"]),
-    ).toBeNull();
   });
 
   it("shows each ranked question with why and what to listen for", () => {
@@ -198,13 +194,6 @@ describe("the preparation plan", () => {
     expect(
       scope.getAllByText(englishCopy["contact.meeting.question.listenFor"]),
     ).toHaveLength(2);
-  });
-
-  it("says when who asked is uncertain", () => {
-    mount({ kind: "ready", brief: briefUnmatchedRequest });
-    expect(
-      screen.getByText(englishCopy["contact.meeting.intentUnmatched"]),
-    ).toBeTruthy();
   });
 
   it("states the start and the booked length from the meeting record", () => {
@@ -320,8 +309,7 @@ describe("the preparation plan", () => {
     );
     expect(model.container.querySelector(".panel-accent")).toBeNull();
     // One panel badge, on the plan's lead. The header names the sections'
-    // writer, so the goal panel the objective replaces takes no disclosure
-    // with it; one per panel would be the same sentence said ten times.
+    // writer, so hiding the goal panel loses no disclosure.
     expect(screen.getAllByText("AI-assisted")).toHaveLength(1);
     expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeTruthy();
     expect(model.container.querySelectorAll(".panel").length).toBeGreaterThan(

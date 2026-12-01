@@ -20858,8 +20858,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
   "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
   "contact.meeting.intent": "Điều họ muốn",
-  "contact.meeting.intentUnmatched":
-    "Người gửi chưa khớp với ai trong cuộc họp này, nên chưa rõ ai đưa ra yêu cầu.",
   "contact.meeting.questions": "Câu hỏi nên đặt",
   "contact.meeting.question.listenFor": "Lắng nghe",
 

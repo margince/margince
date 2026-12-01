@@ -70,17 +70,18 @@ objective was dropped for a source that does not point to a record is an
 
 ### The buyer's request
 
-`intent` is read only from what the other side wrote, in
+`intent` is read only from what a contact in the meeting wrote, in
 `backend/internal/compose/meetingbrief/intent.go`. It is an open priority or
-success criterion a contact in the room named, else the newest message an
-attendee wrote, with the greeting and the quoted thread cut off. Our own
-messages, a colleague's note, an invitation and an invitation reply never count.
-A message from a sender matched to nobody in the room may count, and then
-`sender_unmatched` is true and the sentence says who asked is uncertain.
+success criterion one of them named, else the newest message one of them
+wrote, with the greeting and the quoted thread cut off. The author is matched
+by contact id against everyone in the meeting, never by name. Only the 90 days
+before the meeting count. Our own messages, a colleague's note, a sender outside
+the meeting, an invitation and an invitation reply never count.
 
 A model may write the request in its own words. It is kept only when every
-record it cites is the buyer's own message or the record the code read the
-request from. When a request is stated, the plan drops the "nobody said what
+record it cites is a message a contact in the meeting wrote, or the record the
+code read the request from. The model is shown each message without its quoted
+thread. When a request is stated, the plan drops the "nobody said what
 this is for" unknown, and the no-deal unknown is raised only for a meeting
 about terms or a decision.
 

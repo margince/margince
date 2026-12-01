@@ -85,7 +85,7 @@ func TestTheFloorReportsWhoWroteLast(t *testing.T) {
 func TestTheFloorNeverCreditsACopiedMessageToTheContact(t *testing.T) {
 	t.Parallel()
 	copied := inputFixture()
-	copied.Recent[0].Speaker = &Speaker{Kind: SpeakerContact, Name: "Pia Sender"}
+	copied.Recent[0].Speaker = &Speaker{Kind: speakerContact, Name: "Pia Sender"}
 	got := claims.Prose(Deterministic(briefContactID, copied, "en"))
 	if strings.Contains(got, "They wrote last") || strings.Contains(got, "You wrote last") {
 		t.Errorf("the floor wrote %q; a mail another contact wrote was told as this contact's or the reader's", got)

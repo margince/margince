@@ -696,7 +696,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "compose.emptyRecipients",
     "compose.threadGone",
     // "người gửi" is a sender, a human the mailbox heard from.
-    "contact.meeting.intentUnmatched",
     "connectors.heldPointer.label",
     "connectors.heldPointer.none",
     "connectors.heldPointer.some_one",

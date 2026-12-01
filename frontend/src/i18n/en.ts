@@ -21180,8 +21180,6 @@ export const en = {
   "contact.meeting.preparedFor": "Prepared for {name}",
   "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
   "contact.meeting.intent": "What they want",
-  "contact.meeting.intentUnmatched":
-    "The sender is not matched to anyone in this meeting, so who asked is uncertain.",
   "contact.meeting.questions": "Questions to ask",
   "contact.meeting.question.listenFor": "Listen for",
 

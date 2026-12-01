@@ -5,17 +5,16 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only the other side can state it. A seller's message, a colleague's note, an
-// invitation or an invitation reply never does, whatever its text says, and a
-// sender matched to nobody in the room is shown as unmatched.
+// Only a contact in this meeting's room can state it, matched by contact id.
+// A seller's message, a colleague's note, a referrer, a shared mailbox, an
+// invitation or an invitation reply never does, whatever its text says.
 
 import (
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
-	"github.com/margince/margince/backend/internal/compose/contactbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -23,11 +22,8 @@ import (
 // Intent is the buyer's stated request, quoted and cited.
 type Intent struct {
 	Sentence Sentence
-	// Author names who asked, for the lines built on the request. Empty when
-	// the sender matched nobody in the room.
+	// Author names who asked, for the lines built on the request.
 	Author string
-	// Unmatched marks a request whose sender matched nobody in the room.
-	Unmatched bool
 }
 
 const (
@@ -36,6 +32,8 @@ const (
 	intentMinRunes = 40
 	// A first line this short that ends in a comma or "!" is a greeting.
 	greetingMaxRunes = 40
+	// A request older than this before the meeting is not why it was booked.
+	intentWindow = 90 * 24 * time.Hour
 )
 
 // statedIntentFor reads the buyer's request: an open priority or success
@@ -44,7 +42,7 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 	said := in.words()
 	for _, claim := range ranked.all(openOfKind(kindPriority, kindSuccessCriterion)) {
 		quote := intentQuote(claim.Body)
-		if quote == "" {
+		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) {
 			continue
 		}
 		return &Intent{
@@ -56,71 +54,39 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 			Author: claim.ContactName,
 		}
 	}
-	var unmatched *Intent
 	for i := len(in.Excerpts) - 1; i >= 0; i-- {
 		excerpt := in.Excerpts[i]
-		author, known := buyerAuthor(in, excerpt)
-		if !known && (unmatched != nil || !unmatchedInbound(excerpt)) {
+		if !buyerWrote(in, excerpt) {
 			continue
 		}
 		quote := intentQuote(ownText(excerpt))
 		if quote == "" {
 			continue
 		}
-		cite := []Evidence{{EntityType: citeActivity, EntityID: excerpt.ActivityID}}
-		if known {
-			return &Intent{
-				Sentence: Sentence{
-					Text:     fmt.Sprintf(said.Say(intentWords.Message), author, said.dates.Day(excerpt.At), quote),
-					Nature:   natureFact,
-					Evidence: cite,
-				},
-				Author: author,
-			}
-		}
-		unmatched = &Intent{
+		return &Intent{
 			Sentence: Sentence{
-				Text:     fmt.Sprintf(said.Say(intentWords.Unmatched), said.dates.Day(excerpt.At), quote),
+				Text:     fmt.Sprintf(said.Say(intentWords.Message), excerpt.RoomAuthor, said.dates.Day(excerpt.At), quote),
 				Nature:   natureFact,
-				Evidence: cite,
+				Evidence: []Evidence{{EntityType: citeActivity, EntityID: excerpt.ActivityID}},
 			},
-			Unmatched: true,
+			Author: excerpt.RoomAuthor,
 		}
 	}
-	return unmatched
+	return nil
 }
 
-// buyerAuthor names the attendee who wrote this message, when one did and the
-// message is not calendar traffic.
-func buyerAuthor(in Input, excerpt ExcerptIn) (string, bool) {
-	if excerpt.CalendarMethod != "" || excerpt.Speaker == nil {
-		return "", false
-	}
-	switch excerpt.Speaker.Kind {
-	case contactbrief.SpeakerThem:
-		if len(in.Attendees) == 1 {
-			return in.Attendees[0].FullName, true
-		}
-	case contactbrief.SpeakerContact:
-		for _, attendee := range in.Attendees {
-			if strings.EqualFold(attendee.FullName, excerpt.Speaker.Name) {
-				return attendee.FullName, true
-			}
-		}
-	}
-	return "", false
+// buyerWrote reports a recent message a room contact wrote that is not
+// calendar traffic.
+func buyerWrote(in Input, excerpt ExcerptIn) bool {
+	return excerpt.RoomAuthor != "" && excerpt.CalendarMethod == "" && recentForIntent(in, excerpt.At)
 }
 
-// unmatchedInbound is a message from outside that names no author the records
-// know, and is not calendar traffic.
-func unmatchedInbound(excerpt ExcerptIn) bool {
-	return excerpt.CalendarMethod == "" && excerpt.Speaker != nil &&
-		excerpt.Speaker.Kind == contactbrief.SpeakerUnresolved &&
-		excerpt.Direction == string(crmcontracts.ActivityDirectionInbound)
+func recentForIntent(in Input, at time.Time) bool {
+	return !at.Before(in.StartsAt.Add(-intentWindow))
 }
 
-// buyerStated reports whether a cited record is a request the buyer made: the
-// floor's intent source, or a message an attendee wrote.
+// buyerStated reports whether every record a sentence cites is a request the
+// buyer made: the floor's intent source, or a message a room contact wrote.
 func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 	if len(cited) == 0 {
 		return false
@@ -129,33 +95,34 @@ func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 		if floor != nil && one == floor.Sentence.Evidence[0] {
 			continue
 		}
-		if !attendeeWrote(in, one) {
+		if !roomContactWrote(in, one) {
 			return false
 		}
 	}
 	return true
 }
 
-func attendeeWrote(in Input, cited Evidence) bool {
+func roomContactWrote(in Input, cited Evidence) bool {
 	if cited.EntityType != citeActivity {
 		return false
 	}
 	for _, excerpt := range in.Excerpts {
 		if excerpt.ActivityID == cited.EntityID {
-			_, known := buyerAuthor(in, excerpt)
-			return known
+			return buyerWrote(in, excerpt)
 		}
 	}
 	return false
 }
 
-// ownText is the message without the quoted thread under it.
+// ownText is the message without the quoted or forwarded thread under it. The
+// mail quote rules apply to every kind: a pasted reply quotes the same way.
 func ownText(excerpt ExcerptIn) string {
 	text := excerpt.Text
-	if end := mailquote.OwnEnd(excerpt.Kind, excerpt.Subject, &text); end != nil && *end <= len(text) {
-		text = text[:*end]
+	runes := mailquote.OwnEnd(mailquote.MailKind, excerpt.Subject, &text)
+	if runes == nil {
+		return text
 	}
-	return text
+	return textcut.Runes(text, *runes)
 }
 
 // intentQuote is the first two sentences of what they wrote, greeting

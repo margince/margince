@@ -165,8 +165,7 @@ func keptIntent(raw *replySentence, in Input, floor *Intent, known map[Evidence]
 	if floor == nil {
 		return &Intent{Sentence: sentence}
 	}
-	unmatched := floor.Unmatched && slices.Contains(sentence.Evidence, floor.Sentence.Evidence[0])
-	return &Intent{Sentence: sentence, Author: floor.Author, Unmatched: unmatched}
+	return &Intent{Sentence: sentence, Author: floor.Author}
 }
 
 func keptPlanSentence(
