@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -25,22 +26,114 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
-// catalogCopyParts are each a little under the copy that part of the catalog
-// holds. A part read short was walked past, whatever the total says.
+// catalogCopyParts are the parts of the catalog the walk must each read. Each
+// census counts that part's copy from the JSON, without the walk.
 var catalogCopyParts = []struct {
-	part  string
-	holds func(where string) bool
-	floor int
+	part   string
+	holds  func(where string) bool
+	census func(catalog map[string]any) int
 }{
-	{"tools", catalogUnder(".tools."), 600},
-	{"input schemas", func(where string) bool { return strings.Contains(where, ".inputSchema.") }, 470},
-	{"resources", catalogUnder(".resources."), 27},
-	{"documents", catalogUnder(".documents."), 520},
-	{"action catalog", catalogUnder(".action_catalog."), 210},
+	{"tools", catalogUnder(".tools."), censusMember("tools")},
+	{"input schemas", func(where string) bool { return strings.Contains(where, ".inputSchema.") }, censusInputSchemas},
+	{"resources", catalogUnder(".resources."), censusMember("resources")},
+	{"documents", catalogUnder(".documents."), censusDocuments},
+	{"action catalog", catalogUnder(".action_catalog."), censusMember("action_catalog")},
 }
+
+// catalogCopyShare is how much of a part's census the walk must read. The
+// walk keeps a line the census counts whole, so it reads a little less.
+const catalogCopyShare = 0.9
 
 func catalogUnder(prefix string) func(string) bool {
 	return func(where string) bool { return strings.HasPrefix(where, prefix) }
+}
+
+func censusMember(member string) func(map[string]any) int {
+	return func(catalog map[string]any) int { return censusCopy(catalog[member], member) }
+}
+
+// censusCopy counts the strings under a copy member, leaving out the members a
+// contract action copies from api/crm.yaml.
+//
+//craft:ignore naked-any the node is any part of the decoded catalog
+func censusCopy(node any, key string) int {
+	count := 0
+	switch value := node.(type) {
+	case map[string]any:
+		route, routed := value["route"].(string)
+		for member, child := range value {
+			if !routed || !contractRoute.MatchString(route) || !slices.Contains(contractMembers, member) {
+				count += censusCopy(child, member)
+			}
+		}
+	case []any:
+		for _, child := range value {
+			count += censusCopy(child, key)
+		}
+	case string:
+		if catalogMembers[key] == catalogProse {
+			count = 1
+		}
+	}
+	return count
+}
+
+func censusInputSchemas(catalog map[string]any) int {
+	count := 0
+	tools, ok := catalog["tools"].(map[string]any)
+	if !ok {
+		return 0
+	}
+	list, ok := tools["tools"].([]any)
+	if !ok {
+		return 0
+	}
+	for _, tool := range list {
+		if fields, ok := tool.(map[string]any); ok {
+			count += censusCopy(fields["inputSchema"], "inputSchema")
+		}
+	}
+	return count
+}
+
+// censusDocuments counts the distinct strings of each resource body.
+// Not catalogValues: a census that shares the walk's code passes when the walk skips.
+func censusDocuments(catalog map[string]any) int {
+	documents, ok := catalog["documents"].(map[string]any)
+	if !ok {
+		return 0
+	}
+	count := 0
+	for _, body := range documents {
+		text, ok := body.(string)
+		if !ok {
+			continue
+		}
+		var decoded any
+		if json.Unmarshal([]byte(text), &decoded) != nil {
+			count++
+			continue
+		}
+		distinct := map[string]bool{}
+		var leaves func(any)
+		leaves = func(node any) {
+			switch value := node.(type) {
+			case map[string]any:
+				for _, child := range value {
+					leaves(child)
+				}
+			case []any:
+				for _, child := range value {
+					leaves(child)
+				}
+			case string:
+				distinct[value] = true
+			}
+		}
+		leaves(decoded)
+		count += len(distinct)
+	}
+	return count
 }
 
 type catalogMember uint8
@@ -298,15 +391,11 @@ func readPublishedCatalog(t *testing.T) any {
 
 // checkCatalogCopy holds each distinct sentence to the style page once, named
 // by the first place it sits.
-func checkCatalogCopy(t testing.TB, walk catalogCopyWalk) {
+func checkCatalogCopy(t testing.TB, catalog map[string]any) {
 	t.Helper()
-	for _, part := range catalogCopyParts {
-		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
-			return !part.holds(said.where)
-		})); read < part.floor {
-			t.Errorf("read %d sentence(s) from the catalog's %s, expected at least %d; "+
-				"a part read short was walked past", read, part.part, part.floor)
-		}
+	walk := walkCatalogCopy(catalog)
+	for _, short := range catalogShortParts(catalog, walk) {
+		t.Errorf("%s", short)
 	}
 	for _, where := range walk.unread {
 		t.Errorf("%s holds a string under a member catalogMembers has no rule for; "+
@@ -321,9 +410,47 @@ func checkCatalogCopy(t testing.TB, walk catalogCopyWalk) {
 	}
 }
 
+// catalogShortParts names each part the walk read under its floor.
+func catalogShortParts(catalog map[string]any, walk catalogCopyWalk) []string {
+	var short []string
+	for _, part := range catalogCopyParts {
+		held := part.census(catalog)
+		floor := max(1, int(math.Ceil(catalogCopyShare*float64(held))))
+		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
+			return !part.holds(said.where)
+		})); read < floor {
+			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, under the floor of %d; "+
+				"the walk passed over part of it, or the part is gone", read, held, part.part, floor))
+		}
+	}
+	return short
+}
+
+// A walk that passes over a part the catalog still holds is short there, and
+// only there.
+func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
+	t.Parallel()
+	catalog, ok := readPublishedCatalog(t).(map[string]any)
+	if !ok {
+		t.Fatalf("%s is not a JSON object", publishedCatalog)
+	}
+	for _, part := range catalogCopyParts {
+		walk := walkCatalogCopy(catalog)
+		walk.copies = slices.DeleteFunc(walk.copies, func(said catalogCopy) bool { return part.holds(said.where) })
+		short := catalogShortParts(catalog, walk)
+		if len(short) == 0 || !strings.Contains(strings.Join(short, "\n"), "in the catalog's "+part.part+",") {
+			t.Errorf("a walk that skipped the %s was not reported short: %v", part.part, short)
+		}
+	}
+}
+
 func TestTheToolCatalogIsWrittenInTheEnglishOfTheStylePage(t *testing.T) {
 	t.Parallel()
-	checkCatalogCopy(t, walkCatalogCopy(readPublishedCatalog(t)))
+	catalog, ok := readPublishedCatalog(t).(map[string]any)
+	if !ok {
+		t.Fatalf("%s is not a JSON object", publishedCatalog)
+	}
+	checkCatalogCopy(t, catalog)
 }
 
 // A sentence planted at each kind of place the catalog holds copy fails. A
@@ -346,11 +473,11 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"JSON document", plantDocument(`{"model":"` + plantedBritish + `"}`), "uses a British spelling"},
 		{"unknown member", plantUnknownMember, "no rule for"},
 		{"unknown member of a contract action", plantUnknownContractMember, "no rule for"},
-		{"no tools", dropPart("tools"), "from the catalog's tools"},
-		{"no input schemas", dropInputSchemas, "from the catalog's input schemas"},
-		{"no resources", dropPart("resources"), "from the catalog's resources"},
-		{"no documents", dropPart("documents"), "from the catalog's documents"},
-		{"no action catalog", dropPart("action_catalog"), "from the catalog's action catalog"},
+		{"no tools", dropPart("tools"), "in the catalog's tools,"},
+		{"no input schemas", dropInputSchemas, "in the catalog's input schemas,"},
+		{"no resources", dropPart("resources"), "in the catalog's resources,"},
+		{"no documents", dropPart("documents"), "in the catalog's documents,"},
+		{"no action catalog", dropPart("action_catalog"), "in the catalog's action catalog,"},
 		{"contract action", plantContractAction, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -360,7 +487,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 				t.Fatalf("the catalog has no place to plant %s", tc.name)
 			}
 			findings := &parityFindings{TB: t}
-			checkCatalogCopy(findings, walkCatalogCopy(catalog))
+			checkCatalogCopy(findings, catalog)
 			got := strings.Join(findings.messages, "\n")
 			if tc.want == "" && got != "" {
 				t.Errorf("a contract action's text was read:\n%s", got)
