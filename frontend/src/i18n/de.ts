@@ -12394,7 +12394,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.purposeKey": "Schlüssel",
   "privacy.purposeLabel": "Bezeichnung",
   "privacy.purposeKeyHint":
-    "Nur a bis z ohne Akzente, 0 bis 9 und Unterstriche, etwa marketing_email. Folgt der Bezeichnung, bis du ihn änderst.",
+    "Nur a bis z ohne Akzente, 0 bis 9 und Unterstriche, etwa marketing_email. Der Schlüssel folgt der Bezeichnung, bis du ihn änderst.",
   "privacy.purposeKeyShape":
     "Der Schlüssel darf nur die Buchstaben a bis z (ohne Akzente), die Ziffern 0 bis 9 und Unterstriche enthalten.",
   "privacy.purposeLabelTaken":
