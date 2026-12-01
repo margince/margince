@@ -25,6 +25,9 @@ type Options struct {
 	// sender is named.
 	Username string
 	Password string
+	// LoginOnly offers AUTH LOGIN and not PLAIN, and answers AUTH PLAIN
+	// with 504, as Azure Communication Services does.
+	LoginOnly bool
 }
 
 // Relay records the accepted DATA body on a loopback SMTP connection.
@@ -129,8 +132,12 @@ func (r *Relay) serveOne(conn net.Conn) {
 			s.say("220 go ahead")
 			s = newSession(tls.Server(s.conn, r.opts.TLS))
 			r.markSecured()
+		case strings.HasPrefix(line, "AUTH PLAIN") && r.opts.LoginOnly:
+			s.say("504 5.7.4 Unrecognized authentication type")
 		case strings.HasPrefix(line, "AUTH PLAIN"):
 			authed = r.authenticate(s, strings.TrimSpace(strings.TrimPrefix(line, "AUTH PLAIN")))
+		case line == "AUTH LOGIN" && r.opts.LoginOnly:
+			authed = r.authenticateLogin(s)
 		case strings.HasPrefix(line, "MAIL FROM"):
 			if !authed {
 				s.say("530 authentication required")
@@ -161,7 +168,10 @@ func (r *Relay) greet(s *session) {
 	if r.opts.TLS != nil && !onTLS {
 		s.say("250-STARTTLS")
 	}
-	if r.opts.Username != "" {
+	switch {
+	case r.opts.Username != "" && r.opts.LoginOnly:
+		s.say("250-AUTH LOGIN XOAUTH2")
+	case r.opts.Username != "":
 		s.say("250-AUTH PLAIN")
 	}
 	s.say("250 8BITMIME")
@@ -171,6 +181,30 @@ func (r *Relay) authenticate(s *session, encoded string) bool {
 	raw, err := base64.StdEncoding.DecodeString(encoded)
 	parts := strings.Split(string(raw), "\x00")
 	if err != nil || len(parts) != 3 || parts[1] != r.opts.Username || parts[2] != r.opts.Password {
+		s.say("535 authentication failed")
+		return false
+	}
+	s.say("235 accepted")
+	return true
+}
+
+// authenticateLogin runs the LOGIN exchange: a prompt for the username,
+// then one for the password, each answered in base64.
+func (r *Relay) authenticateLogin(s *session) bool {
+	var answers []string
+	for _, prompt := range []string{"Username:", "Password:"} {
+		s.say("334 " + base64.StdEncoding.EncodeToString([]byte(prompt)))
+		if !s.sc.Scan() {
+			return false
+		}
+		raw, err := base64.StdEncoding.DecodeString(s.sc.Text())
+		if err != nil {
+			s.say("501 invalid base64")
+			return false
+		}
+		answers = append(answers, string(raw))
+	}
+	if answers[0] != r.opts.Username || answers[1] != r.opts.Password {
 		s.say("535 authentication failed")
 		return false
 	}

@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
+	"net/smtp"
 	"slices"
 	"strconv"
 	"testing"
@@ -87,5 +88,53 @@ func TestASubmissionRefusesCleartextOffLoopback(t *testing.T) {
 
 	if err := s.Check(context.Background()); err == nil {
 		t.Fatal("a server without STARTTLS took a login in cleartext")
+	}
+}
+
+// A server that offers LOGIN and not PLAIN, as Azure Communication Services
+// does, gets a LOGIN. It would refuse AUTH PLAIN with 504 5.7.4.
+func TestASubmissionLogsInWithLOGINWhenTheServerOffersNoPLAIN(t *testing.T) {
+	serverTLS, pool := testsmtp.SelfSigned(t, submissionHost)
+	relay := testsmtp.StartWith(t, testsmtp.Options{
+		TLS: serverTLS, Username: "ada@example.test", Password: "app-password", LoginOnly: true,
+	})
+	s := submissionTo(t, relay, pool, false)
+
+	if err := s.Submit(context.Background(), "ada@example.test", []string{"to@example.test"}, []byte("Subject: hi\r\n\r\nbody\r\n")); err != nil {
+		t.Fatalf("Submit: %v", err)
+	}
+	if got := relay.Recipients(); !slices.Equal(got, []string{"to@example.test"}) {
+		t.Errorf("recipients = %v, want the one recipient", got)
+	}
+}
+
+func TestASubmissionReportsARefusedLOGINAsSuch(t *testing.T) {
+	serverTLS, pool := testsmtp.SelfSigned(t, submissionHost)
+	relay := testsmtp.StartWith(t, testsmtp.Options{
+		TLS: serverTLS, Username: "ada@example.test", Password: "another", LoginOnly: true,
+	})
+	s := submissionTo(t, relay, pool, false)
+
+	err := s.Check(context.Background())
+	if !errors.Is(err, ErrCredentialsRefused) {
+		t.Fatalf("Check = %v, want ErrCredentialsRefused", err)
+	}
+}
+
+// LOGIN sends the password only to the relay's host, over TLS, and only when
+// the server asks for it.
+func TestLOGINGuardsThePassword(t *testing.T) {
+	a := loginAuth{username: "ada@example.test", password: "app-password", host: submissionHost}
+	if _, _, err := a.Start(&smtp.ServerInfo{Name: submissionHost}); err == nil {
+		t.Error("LOGIN started over cleartext off loopback")
+	}
+	if _, _, err := a.Start(&smtp.ServerInfo{Name: "other.example.test", TLS: true}); err == nil {
+		t.Error("LOGIN started with another host")
+	}
+	if got, err := a.Next([]byte("Password:"), true); err != nil || string(got) != "app-password" {
+		t.Errorf("Next(Password:) = %q, %v", got, err)
+	}
+	if got, err := a.Next([]byte("Token:"), true); err == nil {
+		t.Errorf("Next(Token:) = %q, want a refusal", got)
 	}
 }
