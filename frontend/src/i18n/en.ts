@@ -4791,6 +4791,14 @@ export const en = {
     "No accounting system connected. Invoices and payment behavior for this customer appear once one is.",
   "finance.unmapped":
     "Connected, but this company is not yet matched to a customer in the accounting system.",
+  "finance.match": "Match to a customer",
+  "finance.matchTitle": "Match to a customer in the accounting system",
+  "finance.matchList": "Suggested customers",
+  "finance.matchLink": "Link",
+  "finance.matchLinked": "Linked. The figures arrive with the next sync.",
+  "finance.matchNone":
+    "No customer in the accounting system shares this company’s web domain or name.",
+  "finance.matchSettings": "Link one in the accounting settings",
   "finance.netInvoiced": "Net invoiced · 12 months",
   "finance.coveragePeriod": "Invoices issued {from} to {to}",
   "finance.overdueRelationshipEnded":
@@ -19554,6 +19562,19 @@ export const en = {
   "financeSource.linkTitle": "Link {customer} to a company",
   "financeSource.findCompany": "Find a company",
   "financeSource.cancel": "Cancel",
+  "financeSource.matches": "Suggested matches",
+  "financeSource.matchesSub":
+    "Unlinked customers that share a web domain or a name with a company. Nothing is linked until you confirm.",
+  "financeSource.matchesUnit": "suggestions",
+  "financeSource.matchWhy": "Why",
+  "financeSource.matchReason.domain": "Same domain: {domain}",
+  "financeSource.matchReason.name": "Same name",
+  "financeSource.noMatches": "No suggestions",
+  "financeSource.noMatchesBody":
+    "No unlinked customer shares a web domain or a name with a company you can see.",
+  "financeSource.matchesConfirm": "Link selected",
+  "financeSource.matchesLinked_one": "{count} customer linked",
+  "financeSource.matchesLinked_other": "{count} customers linked",
 
   "webForms.title": "Website forms",
   "webForms.sub":

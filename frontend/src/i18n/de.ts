@@ -4865,6 +4865,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Buchhaltungssystem verbunden. Rechnungen und Zahlungsverhalten dieses Kunden erscheinen, sobald eines verbunden ist.",
   "finance.unmapped":
     "Verbunden, aber dieses Unternehmen ist noch keinem Kunden im Buchhaltungssystem zugeordnet.",
+  "finance.match": "Kunden zuordnen",
+  "finance.matchTitle": "Einem Kunden im Buchhaltungssystem zuordnen",
+  "finance.matchList": "Vorgeschlagene Kunden",
+  "finance.matchLink": "Verknüpfen",
+  "finance.matchLinked":
+    "Verknüpft. Die Zahlen kommen mit der nächsten Synchronisierung.",
+  "finance.matchNone":
+    "Kein Kunde im Buchhaltungssystem teilt die Webdomain oder den Namen dieses Unternehmens.",
+  "finance.matchSettings": "In den Buchhaltungseinstellungen verknüpfen",
   "finance.netInvoiced": "Netto fakturiert · 12 Monate",
   "finance.coveragePeriod": "Ausgestellte Rechnungen vom {from} bis {to}",
   "finance.overdueRelationshipEnded":
@@ -19786,6 +19795,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "financeSource.linkTitle": "{customer} mit einem Unternehmen verknüpfen",
   "financeSource.findCompany": "Unternehmen suchen",
   "financeSource.cancel": "Abbrechen",
+  "financeSource.matches": "Vorgeschlagene Zuordnungen",
+  "financeSource.matchesSub":
+    "Nicht verknüpfte Kunden, die eine Webdomain oder einen Namen mit einem Unternehmen teilen. Verknüpft wird erst, wenn du bestätigst.",
+  "financeSource.matchesUnit": "Vorschläge",
+  "financeSource.matchWhy": "Grund",
+  "financeSource.matchReason.domain": "Gleiche Domain: {domain}",
+  "financeSource.matchReason.name": "Gleicher Name",
+  "financeSource.noMatches": "Keine Vorschläge",
+  "financeSource.noMatchesBody":
+    "Kein nicht verknüpfter Kunde teilt eine Webdomain oder einen Namen mit einem Unternehmen, das du sehen kannst.",
+  "financeSource.matchesConfirm": "Auswahl verknüpfen",
+  "financeSource.matchesLinked_one": "{count} Kunde verknüpft",
+  "financeSource.matchesLinked_other": "{count} Kunden verknüpft",
 
   "webForms.title": "Website-Formulare",
   "webForms.sub":

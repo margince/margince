@@ -14050,6 +14050,24 @@ func (e FinanceConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for FinanceCustomerMatchReason.
+const (
+	FinanceCustomerMatchReasonDomain FinanceCustomerMatchReason = "domain"
+	FinanceCustomerMatchReasonName   FinanceCustomerMatchReason = "name"
+)
+
+// Valid indicates whether the value is a known member of the FinanceCustomerMatchReason enum.
+func (e FinanceCustomerMatchReason) Valid() bool {
+	switch e {
+	case FinanceCustomerMatchReasonDomain:
+		return true
+	case FinanceCustomerMatchReasonName:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FinanceInvoiceStatus.
 const (
 	FinanceInvoiceStatusCredited      FinanceInvoiceStatus = "credited"
@@ -46212,6 +46230,16 @@ type ConfirmFieldOrigin struct {
 	Source     string `json:"source"`
 }
 
+// ConfirmFinanceCustomerMatchesRequest defines model for ConfirmFinanceCustomerMatchesRequest.
+type ConfirmFinanceCustomerMatchesRequest struct {
+	Matches []FinanceCustomerMatchConfirmation `json:"matches"`
+}
+
+// ConfirmFinanceCustomerMatchesResponse defines model for ConfirmFinanceCustomerMatchesResponse.
+type ConfirmFinanceCustomerMatchesResponse struct {
+	Data []FinanceSourceCustomer `json:"data"`
+}
+
 // ConfirmPage What a confirm link answers, which depends on what the link was FOR.
 //
 // A record link asks the contact to check what your company holds about them; a consent link
@@ -54362,6 +54390,39 @@ type FinanceConnection struct {
 
 // FinanceConnectionStatus `connecting` until the first sync finishes; `error` when the last one failed.
 type FinanceConnectionStatus string
+
+// FinanceCustomerMatch defines model for FinanceCustomerMatch.
+type FinanceCustomerMatch struct {
+	Company     FinanceLinkedCompany `json:"company"`
+	DisplayName string               `json:"display_name"`
+
+	// Domain The customer's web domain, when its source states one.
+	Domain     *string `json:"domain,omitempty"`
+	ExternalId string  `json:"external_id"`
+
+	// Reason `domain` when the company holds the customer's web domain; `name` when only the names agree.
+	Reason FinanceCustomerMatchReason `json:"reason"`
+}
+
+// FinanceCustomerMatchReason `domain` when the company holds the customer's web domain; `name` when only the names agree.
+type FinanceCustomerMatchReason string
+
+// FinanceCustomerMatchConfirmation defines model for FinanceCustomerMatchConfirmation.
+type FinanceCustomerMatchConfirmation struct {
+	CompanyId  openapi_types.UUID `json:"company_id"`
+	ExternalId string             `json:"external_id"`
+}
+
+// FinanceCustomerMatchList defines model for FinanceCustomerMatchList.
+type FinanceCustomerMatchList struct {
+	Data []FinanceCustomerMatch `json:"data"`
+}
+
+// FinanceCustomerMatchListResponse defines model for FinanceCustomerMatchListResponse.
+type FinanceCustomerMatchListResponse struct {
+	Data []FinanceCustomerMatch `json:"data"`
+	Page PageInfo               `json:"page"`
+}
 
 // FinanceInvoice One mirrored invoice, in the currency it was issued in.
 type FinanceInvoice struct {
@@ -84460,6 +84521,23 @@ type ListFinanceSourceCustomersParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
 }
 
+// ListFinanceCustomerMatchesParams defines parameters for ListFinanceCustomerMatches.
+type ListFinanceCustomerMatchesParams struct {
+	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+	// effective `sort` of the originating request (field + direction) plus the last row's keyset
+	// (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+	// under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+	// to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+	// together with a `sort` that differs from the one the cursor was minted under returns
+	// `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
+	// **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+	// remaining pages see, so re-issue the query without the cursor when changing filters.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty" maximum:"200" minimum:"1"`
+}
+
 // GetForecastParams defines parameters for GetForecast.
 type GetForecastParams struct {
 	// Period The window length. Quarters and months follow the installation's financial year; a week is the working week, Monday to Sunday in the installation's own zone, and moves with no fiscal year.
@@ -89978,6 +90056,9 @@ type ConnectFinanceSourceJSONRequestBody = ConnectFinanceSourceRequest
 
 // LinkFinanceSourceCustomerJSONRequestBody defines body for LinkFinanceSourceCustomer for application/json ContentType.
 type LinkFinanceSourceCustomerJSONRequestBody = LinkFinanceSourceCustomerRequest
+
+// ConfirmFinanceCustomerMatchesJSONRequestBody defines body for ConfirmFinanceCustomerMatches for application/json ContentType.
+type ConfirmFinanceCustomerMatchesJSONRequestBody = ConfirmFinanceCustomerMatchesRequest
 
 // SetForecastAssuranceEnforcementJSONRequestBody defines body for SetForecastAssuranceEnforcement for application/json ContentType.
 type SetForecastAssuranceEnforcementJSONRequestBody SetForecastAssuranceEnforcementJSONBody
@@ -105725,6 +105806,9 @@ type ServerInterface interface {
 	// Confirm an extracted fact without changing its value.
 	// (POST /companies/{id}/facts/{factKey}/confirm)
 	ConfirmCompanyFact(w http.ResponseWriter, r *http.Request, id Id, factKey FactKey, params ConfirmCompanyFactParams)
+	// The source's unlinked customers suggested for this company.
+	// (GET /companies/{id}/finance-matches)
+	ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id Id)
 	// Does this customer actually pay us, and on time?
 	// (GET /companies/{id}/finance-summary)
 	GetCompanyFinanceSummary(w http.ResponseWriter, r *http.Request, id Id)
@@ -106532,6 +106616,12 @@ type ServerInterface interface {
 	// Link a source customer to a company (admin/ops).
 	// (PUT /finance/source/customers/{external_id}/link)
 	LinkFinanceSourceCustomer(w http.ResponseWriter, r *http.Request, externalId string)
+	// Companies suggested for the source's unlinked customers.
+	// (GET /finance/source/matches)
+	ListFinanceCustomerMatches(w http.ResponseWriter, r *http.Request, params ListFinanceCustomerMatchesParams)
+	// Link several source customers to companies at once (admin/ops).
+	// (POST /finance/source/matches)
+	ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.Request)
 	// Queue a sync of the connected source now (admin/ops).
 	// (POST /finance/source/sync)
 	SyncFinanceSource(w http.ResponseWriter, r *http.Request)
@@ -110450,6 +110540,12 @@ func (_ Unimplemented) ConfirmCompanyFact(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// The source's unlinked customers suggested for this company.
+// (GET /companies/{id}/finance-matches)
+func (_ Unimplemented) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Does this customer actually pay us, and on time?
 // (GET /companies/{id}/finance-summary)
 func (_ Unimplemented) GetCompanyFinanceSummary(w http.ResponseWriter, r *http.Request, id Id) {
@@ -112061,6 +112157,18 @@ func (_ Unimplemented) UnlinkFinanceSourceCustomer(w http.ResponseWriter, r *htt
 // Link a source customer to a company (admin/ops).
 // (PUT /finance/source/customers/{external_id}/link)
 func (_ Unimplemented) LinkFinanceSourceCustomer(w http.ResponseWriter, r *http.Request, externalId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Companies suggested for the source's unlinked customers.
+// (GET /finance/source/matches)
+func (_ Unimplemented) ListFinanceCustomerMatches(w http.ResponseWriter, r *http.Request, params ListFinanceCustomerMatchesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Link several source customers to companies at once (admin/ops).
+// (POST /finance/source/matches)
+func (_ Unimplemented) ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -131959,6 +132067,40 @@ func (siw *ServerInterfaceWrapper) ConfirmCompanyFact(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListCompanyFinanceMatches operation middleware
+func (siw *ServerInterfaceWrapper) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCompanyFinanceMatches(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCompanyFinanceSummary operation middleware
 func (siw *ServerInterfaceWrapper) GetCompanyFinanceSummary(w http.ResponseWriter, r *http.Request) {
 
@@ -144548,6 +144690,80 @@ func (siw *ServerInterfaceWrapper) LinkFinanceSourceCustomer(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.LinkFinanceSourceCustomer(w, r, externalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFinanceCustomerMatches operation middleware
+func (siw *ServerInterfaceWrapper) ListFinanceCustomerMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListFinanceCustomerMatchesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFinanceCustomerMatches(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmFinanceCustomerMatches operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmFinanceCustomerMatches(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169992,6 +170208,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/companies/{id}/facts/{factKey}/confirm", wrapper.ConfirmCompanyFact)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/companies/{id}/finance-matches", wrapper.ListCompanyFinanceMatches)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/companies/{id}/finance-summary", wrapper.GetCompanyFinanceSummary)
 	})
 	r.Group(func(r chi.Router) {
@@ -170797,6 +171016,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/finance/source/customers/{external_id}/link", wrapper.LinkFinanceSourceCustomer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/finance/source/matches", wrapper.ListFinanceCustomerMatches)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/finance/source/matches", wrapper.ConfirmFinanceCustomerMatches)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/finance/source/sync", wrapper.SyncFinanceSource)

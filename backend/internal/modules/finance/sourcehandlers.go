@@ -152,3 +152,64 @@ func (h Handlers) UnlinkFinanceSourceCustomer(w http.ResponseWriter, r *http.Req
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// WithCompanyMatcher binds the engine the match suggestions use. Without it
+// the suggestion endpoints answer 501.
+func (h Handlers) WithCompanyMatcher(matcher CompanyMatcher) Handlers {
+	h.store = h.store.WithCompanyMatcher(matcher)
+	return h
+}
+
+func (h Handlers) matching(w http.ResponseWriter, r *http.Request) bool {
+	if h.store.matcher == nil {
+		httperr.NotImplemented(w, r, "accounting customer suggestions")
+		return false
+	}
+	return true
+}
+
+// ListFinanceCustomerMatches implements GET /finance/source/matches.
+func (h Handlers) ListFinanceCustomerMatches(
+	w http.ResponseWriter, r *http.Request, params crmcontracts.ListFinanceCustomerMatchesParams,
+) {
+	if !h.matching(w, r) {
+		return
+	}
+	matches, page, err := h.store.SuggestMatches(r.Context(), params.Cursor, params.Limit)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FinanceCustomerMatchListResponse{Data: matches, Page: page})
+}
+
+// ConfirmFinanceCustomerMatches implements POST /finance/source/matches. One
+// pass is queued for the whole batch, as a single link queues one.
+func (h Handlers) ConfirmFinanceCustomerMatches(w http.ResponseWriter, r *http.Request) {
+	var req crmcontracts.ConfirmFinanceCustomerMatchesRequest
+	if !httperr.DecodeClosed(w, r, &req, nil) {
+		return
+	}
+	linked, err := h.store.ConfirmMatches(r.Context(), req.Matches)
+	if err == nil && h.queue != nil {
+		err = h.queue.QueueSync(r.Context())
+	}
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ConfirmFinanceCustomerMatchesResponse{Data: linked})
+}
+
+// ListCompanyFinanceMatches implements GET /companies/{id}/finance-matches.
+func (h Handlers) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	if !h.matching(w, r) {
+		return
+	}
+	matches, err := h.store.CompanyMatches(r.Context(), ids.From[ids.CompanyKind](ids.UUID(id)))
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.FinanceCustomerMatchList{Data: matches})
+}

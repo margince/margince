@@ -49,6 +49,11 @@ const page = { next_cursor: null, has_more: false };
 
 type Call = { method: string; path: string; q: string | null; body: unknown };
 
+// Reads a connected card always makes, answered empty unless a test names them.
+const QUIET: Record<string, () => Response> = {
+  "GET /finance/source/matches": () => jsonResponse({ data: [], page }),
+};
+
 // The backend at the HTTP boundary: answers by method and path from `routes`,
 // and records every request so a test can assert what was sent.
 function backend(
@@ -71,7 +76,8 @@ function backend(
         body,
       });
       if (path === "/me") return jsonResponse(meFixture({ allow }));
-      const handler = routes[`${req.method} ${path}`];
+      const handler =
+        routes[`${req.method} ${path}`] ?? QUIET[`${req.method} ${path}`];
       if (!handler)
         throw new Error(`unexpected request: ${req.method} ${path}`);
       return handler();
@@ -380,5 +386,92 @@ describe("FinanceSourceCard", () => {
         .getAttribute("aria-busy"),
     ).toBeNull();
     answer(new Response(null, { status: 204 }));
+  });
+
+  it("links the ticked suggestions in one confirmation and reads both lists again", async () => {
+    let matchReads = 0;
+    let directoryReads = 0;
+    const calls = backend({
+      "GET /finance/source": () =>
+        jsonResponse({ available: AVAILABLE, connection: CONNECTION }),
+      "GET /finance/source/customers": () => {
+        directoryReads++;
+        return jsonResponse({ data: [], page });
+      },
+      "GET /finance/source/matches": () => {
+        matchReads++;
+        return jsonResponse({
+          data: [
+            {
+              external_id: "DOM-1",
+              display_name: "Zebra Holdings",
+              domain: "northwind.example",
+              company: { id: "co-n", display_name: "Northwind Traders" },
+              reason: "domain",
+            },
+            {
+              external_id: "NAME-2",
+              display_name: "Fabrikam GmbH",
+              company: { id: "co-f", display_name: "Fabrikam" },
+              reason: "name",
+            },
+          ],
+          page,
+        });
+      },
+      "POST /finance/source/matches": () =>
+        jsonResponse({
+          data: [
+            { external_id: "DOM-1", display_name: "Zebra Holdings" },
+            { external_id: "NAME-2", display_name: "Fabrikam GmbH" },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    render(<FinanceSourceCard />);
+
+    expect(
+      await screen.findByText("Same domain: northwind.example"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["financeSource.matchReason.name"]),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Select Zebra Holdings → Northwind Traders",
+      }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Fabrikam GmbH → Fabrikam" }),
+    );
+    await user.click(screen.getByTestId("finance-matches-confirm"));
+
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        matches: [
+          { external_id: "DOM-1", company_id: "co-n" },
+          { external_id: "NAME-2", company_id: "co-f" },
+        ],
+      }),
+    );
+    await waitFor(() => expect(matchReads).toBe(2));
+    expect(directoryReads).toBe(2);
+  });
+
+  it("offers no suggestions to a reader who cannot link", async () => {
+    const calls = backend(
+      {
+        "GET /finance/source": () =>
+          jsonResponse({ available: AVAILABLE, connection: CONNECTION }),
+        "GET /finance/source/customers": () => jsonResponse({ data: [], page }),
+      },
+      { integrations: ["read"], company: ["read"] },
+    );
+    render(<FinanceSourceCard />);
+    expect(
+      await screen.findByText(englishCopy["financeSource.noCustomers"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(englishCopy["financeSource.matches"])).toBeNull();
+    expect(calls.some((c) => c.path === "/finance/source/matches")).toBe(false);
   });
 });

@@ -3916,6 +3916,7 @@ export interface paths {
          * The connected source's customers, and the company each is linked to.
          * @description The directory the last sync brought in, ordered by name. A customer is never linked
          *     automatically: guessing which customer is which company puts money on the wrong account.
+         *     `listFinanceCustomerMatches` suggests links for an administrator to confirm.
          */
         get: operations["listFinanceSourceCustomers"];
         put?: never;
@@ -3950,6 +3951,59 @@ export interface paths {
          *     company it was linked to.
          */
         delete: operations["unlinkFinanceSourceCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/source/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies suggested for the source's unlinked customers.
+         * @description Each entry is an unlinked customer and the one company that shares its web domain or
+         *     its name, among the companies the caller can see. A suggestion links nothing; an
+         *     administrator confirms it. A page may hold fewer entries than the limit and still have
+         *     more after it, because the walk over the directory stops after a bounded number of
+         *     customers.
+         */
+        get: operations["listFinanceCustomerMatches"];
+        put?: never;
+        /**
+         * Link several source customers to companies at once (admin/ops).
+         * @description Writes every link in one transaction, or none: a refusal on one customer leaves all of
+         *     them as they were. An agent links one customer at a time with `link_finance_customer`.
+         */
+        post: operations["confirmFinanceCustomerMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{id}/finance-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The source's unlinked customers suggested for this company.
+         * @description The customers whose suggestion on the accounting settings page is this company, by web
+         *     domain or by name. Empty when no source is connected.
+         */
+        get: operations["listCompanyFinanceMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -38771,6 +38825,36 @@ export interface components {
             /** Format: uuid */
             id: string;
             display_name: string;
+        };
+        FinanceCustomerMatch: {
+            external_id: string;
+            display_name: string;
+            /** @description The customer's web domain, when its source states one. */
+            domain?: string;
+            company: components["schemas"]["FinanceLinkedCompany"];
+            /**
+             * @description `domain` when the company holds the customer's web domain; `name` when only the names agree.
+             * @enum {string}
+             */
+            reason: "domain" | "name";
+        };
+        FinanceCustomerMatchListResponse: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        FinanceCustomerMatchList: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+        };
+        ConfirmFinanceCustomerMatchesRequest: {
+            matches: components["schemas"]["FinanceCustomerMatchConfirmation"][];
+        };
+        FinanceCustomerMatchConfirmation: {
+            external_id: string;
+            /** Format: uuid */
+            company_id: string;
+        };
+        ConfirmFinanceCustomerMatchesResponse: {
+            data: components["schemas"]["FinanceSourceCustomer"][];
         };
         LinkFinanceSourceCustomerRequest: {
             /** Format: uuid */
@@ -73962,6 +74046,99 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listFinanceCustomerMatches: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+                 *     effective `sort` of the originating request (field + direction) plus the last row's keyset
+                 *     (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+                 *     under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+                 *     to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+                 *     together with a `sort` that differs from the one the cursor was minted under returns
+                 *     `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
+                 *     **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+                 *     remaining pages see, so re-issue the query without the cursor when changing filters.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    confirmFinanceCustomerMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listCompanyFinanceMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested customers, domain matches first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     getCompanyCaptureTriage: {

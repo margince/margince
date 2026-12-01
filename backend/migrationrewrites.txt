@@ -393,3 +393,5 @@
 1796111301_a_task_givers_key_is_validated.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.up.sql | activity_link | only stamped links are touched, found through the partial index on work_given_by; a stamp lives only while its task is open, so the set is the open handed-over tasks of members who became agents or read seats
 1796138357_a_task_stamp_of_a_read_seat_or_agent_is_cleared.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796147427_an_accounting_customer_domain_has_the_shared_text_limit.up.sql | * | replaces the two text-bound triggers on finance_external_customer, which act on later writes only; no existing row is changed
+1796147427_an_accounting_customer_domain_has_the_shared_text_limit.down.sql | * | restores the two text-bound triggers on finance_external_customer as they stood before; no existing row is changed

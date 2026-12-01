@@ -16,6 +16,7 @@ import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
 import { BillingContactsPanel } from "../projects/billingcontacts";
 import { RecentInvoices } from "./financeinvoices";
+import { FinanceMatchAction } from "./financematch";
 import { OverdueLead } from "./financeoverdue";
 // The row and card shapes this file draws — co-rowlink, co-row-meta, co-card —
 // are defined in company360.css. Imported HERE rather than left to the caller:
@@ -186,6 +187,9 @@ export function CompanyFinanceCard({
           >
             <FinanceBody summary={summary} />
           </SurfaceState>
+          {summary.state === "unmapped" && (
+            <FinanceMatchAction companyId={companyId} />
+          )}
         </PanelBody>
       </Panel>
       {present && <RecentInvoices summary={summary} />}

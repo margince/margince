@@ -139,6 +139,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /companies/{id}/site-reads/{readId}` | getSiteRead | One deep read's progress and outcome — pages read, pages skipped and WHY, what got staged. | Read records | at once |
 | `GET /companies/{id}/strength` | getCompanyStrength | Relationship strength for a company (max over current employees). | Read records | at once |
 | `GET /companies/{id}/finance-summary` | getCompanyFinanceSummary | Does this customer actually pay us, and on time? | Read records | at once |
+| `GET /companies/{id}/finance-matches` | listCompanyFinanceMatches | The source's unlinked customers suggested for this company. | Read records | at once |
 | `GET /companies/{id}/capture-triage` | getCompanyCaptureTriage | Which mail domains were triaged into this company, and what each concluded. | Read records | at once |
 | `GET /companies/{id}/facts` | listCompanyFacts | The company's confirmed facts, grouped by category on the client. Site-read facts carry evidence (snippet, source URL, confidence); human/migration values may omit it. | Read records | at once |
 | `POST /companies/{id}/facts` | createCompanyFact | State a fact about this company by hand. | Change records | at once |
@@ -985,6 +986,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /finance/source/customers` | listFinanceSourceCustomers | The connected source's customers, and the company each is linked to. | Read records | at once |
 | `PUT /finance/source/customers/{external_id}/link` | linkFinanceSourceCustomer | Link a source customer to a company (admin/ops). | Change records | at once |
 | `DELETE /finance/source/customers/{external_id}/link` | unlinkFinanceSourceCustomer | Remove a customer's link (admin/ops). | Change records | at once |
+| `GET /finance/source/matches` | listFinanceCustomerMatches | Companies suggested for the source's unlinked customers. | Read records | at once |
 
 ## Import
 
