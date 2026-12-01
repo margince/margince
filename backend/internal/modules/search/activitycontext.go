@@ -40,7 +40,8 @@ func attachActivityContext(ctx context.Context, tx pgx.Tx, hits []Hit) error {
 	if err != nil {
 		return err
 	}
-	statement := fmt.Sprintf(`SELECT a.id, a.kind, a.occurred_at, a.occurred_precision, n.entity_type, n.id, n.name
+	statement := fmt.Sprintf(`SELECT a.id, a.kind, a.occurred_at, a.occurred_precision,
+		a.due_at, coalesce(a.due_has_time, false), coalesce(a.is_done, false), n.entity_type, n.id, n.name
 		FROM activity a %s WHERE a.id = ANY($%d)`, linked, arg(activityIDs))
 	contexts, err := readActivityContexts(ctx, tx, statement, args)
 	if err != nil {
@@ -87,7 +88,6 @@ func linkedRecordSQL(ctx context.Context, arg func(any) int) (string, error) {
 		" ORDER BY rank, name, id LIMIT 1) n ON true", nil
 }
 
-// readActivityContexts runs the statement and keys each activity's context by id.
 func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args []any) (map[ids.UUID]crmcontracts.SearchHitActivity, error) {
 	rows, err := tx.Query(ctx, statement, args...)
 	if err != nil {
@@ -96,27 +96,9 @@ func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args
 	defer rows.Close()
 	contexts := map[ids.UUID]crmcontracts.SearchHitActivity{}
 	for rows.Next() {
-		var (
-			activityID             ids.UUID
-			kind, precision        string
-			occurredAt             time.Time
-			linkedType, linkedName *string
-			linkedID               *ids.UUID
-		)
-		if err := rows.Scan(&activityID, &kind, &occurredAt, &precision, &linkedType, &linkedID, &linkedName); err != nil {
+		activityID, found, err := scanActivityContext(rows)
+		if err != nil {
 			return nil, fmt.Errorf("search: reading this page's activity context: %w", err)
-		}
-		found := crmcontracts.SearchHitActivity{
-			Kind:              crmcontracts.SearchHitActivityKind(kind),
-			OccurredAt:        occurredAt,
-			OccurredPrecision: crmcontracts.OccurredPrecision(precision),
-		}
-		if linkedType != nil && linkedID != nil && linkedName != nil {
-			found.Linked = &crmcontracts.SearchHitLinkedRecord{
-				EntityType: crmcontracts.SearchHitLinkedRecordEntityType(*linkedType),
-				Id:         openapi_types.UUID(*linkedID),
-				Name:       *linkedName,
-			}
 		}
 		contexts[activityID] = found
 	}
@@ -124,4 +106,39 @@ func readActivityContexts(ctx context.Context, tx pgx.Tx, statement string, args
 		return nil, fmt.Errorf("search: reading this page's activity context: %w", err)
 	}
 	return contexts, nil
+}
+
+func scanActivityContext(rows pgx.Rows) (ids.UUID, crmcontracts.SearchHitActivity, error) {
+	var (
+		activityID             ids.UUID
+		kind, precision        string
+		occurredAt             time.Time
+		dueAt                  *time.Time
+		dueHasTime, isDone     bool
+		linkedType, linkedName *string
+		linkedID               *ids.UUID
+	)
+	if err := rows.Scan(&activityID, &kind, &occurredAt, &precision, &dueAt, &dueHasTime, &isDone,
+		&linkedType, &linkedID, &linkedName); err != nil {
+		return ids.UUID{}, crmcontracts.SearchHitActivity{}, err
+	}
+	found := crmcontracts.SearchHitActivity{
+		Kind:              crmcontracts.SearchHitActivityKind(kind),
+		OccurredAt:        occurredAt,
+		OccurredPrecision: crmcontracts.OccurredPrecision(precision),
+	}
+	if found.Kind == crmcontracts.SearchHitActivityKindTask {
+		found.IsDone = &isDone
+		if dueAt != nil {
+			found.DueAt, found.DueHasTime = dueAt, &dueHasTime
+		}
+	}
+	if linkedType != nil && linkedID != nil && linkedName != nil {
+		found.Linked = &crmcontracts.SearchHitLinkedRecord{
+			EntityType: crmcontracts.SearchHitLinkedRecordEntityType(*linkedType),
+			Id:         openapi_types.UUID(*linkedID),
+			Name:       *linkedName,
+		}
+	}
+	return activityID, found, nil
 }

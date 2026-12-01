@@ -11,7 +11,6 @@ import { RecordCard } from "../../design-system/recordcard";
 import { TIMELINE_ICON } from "../../design-system/timelineicons";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { ENTITY } from "../../lib/entity";
@@ -32,7 +31,8 @@ type SearchResult = components["schemas"]["SearchResult"];
 export function SearchHit({
   hit,
   onOpen,
-}: Readonly<{ hit: SearchResult; onOpen: OpenHit }>) {
+  now,
+}: Readonly<{ hit: SearchResult; onOpen: OpenHit; now: Date }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -74,7 +74,12 @@ export function SearchHit({
   // what the hit carries to tell one from its look-alikes.
   if (type === "deal" && route) {
     return (
-      <DealHit hit={hit} href={routeHash(route)} marks={hitMarks(hit, t)} />
+      <DealHit
+        hit={hit}
+        href={routeHash(route)}
+        marks={hitMarks(hit, t)}
+        now={now}
+      />
     );
   }
   if (opensPanel) {
@@ -82,6 +87,7 @@ export function SearchHit({
       <ActivityHit
         hit={hit}
         marks={hitMarks(hit, t)}
+        now={now}
         onOpen={() => onOpen(hit.id, "activity")}
       />
     );
@@ -163,16 +169,21 @@ function RecordHit({
 }
 
 // An activity with no message row: its kind, day and record, and the passage
-// that matched. Its marks say where a connector row came from.
+// that matched.
 function ActivityHit({
   hit,
   marks,
+  now,
   onOpen,
-}: Readonly<{ hit: SearchResult; marks: ReactNode[]; onOpen: () => void }>) {
+}: Readonly<{
+  hit: SearchResult;
+  marks: ReactNode[];
+  now: Date;
+  onOpen: () => void;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const now = new Date(useNow(60_000));
   const { subtitle } = describeHit(hit, undefined, { t, locale, zone, now });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
   const facts = (subtitle || passage || marks.length > 0) && (

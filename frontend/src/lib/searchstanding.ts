@@ -5,7 +5,7 @@ import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { activityDay, activitySince } from "../format/activitywhen";
-import { formatMoneyWhole } from "../format/format";
+import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
@@ -73,8 +73,8 @@ export function describeHit(
   fallback: string | undefined,
   reading: Reading,
 ): HitDescription {
-  // A message cites its own subject and date, so its context would say it twice.
-  if (hit.activity && !hit.email_summary) {
+  // An email cites its own subject and date, so its context would say it twice.
+  if (hit.activity && hit.activity.kind !== "email") {
     return { subtitle: describeActivity(hit.activity, reading) ?? fallback };
   }
   return describeRecord(hit, fallback, reading);
@@ -155,19 +155,32 @@ function describeDeal(
   };
 }
 
-/** An activity's kind, the day its History row shows and one record it is on. */
+/**
+ * An activity's kind, its day and one record it is on. An open task's day is
+ * the one it is due, in the day-and-month form a row has room for.
+ */
 function describeActivity(
   activity: NonNullable<SearchResult["activity"]>,
   { t, locale, zone, now }: Reading,
 ): string | undefined {
   const kind = valueFor(ACTIVITY_KIND_LABEL, activity.kind, undefined);
-  const day = activityDay(
-    activity.occurred_at,
-    activity.occurred_precision,
-    locale,
-    zone,
-    (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
-  );
+  const day =
+    activity.kind === "task" && activity.due_at && activity.is_done === false
+      ? t("co.next.due", {
+          when: formatDueCompact(
+            activity.due_at,
+            activity.due_has_time,
+            locale,
+            zone,
+          ),
+        })
+      : activityDay(
+          activity.occurred_at,
+          activity.occurred_precision,
+          locale,
+          zone,
+          (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
+        );
   return joined([kind && t(kind), day, activity.linked?.name]);
 }
 

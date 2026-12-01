@@ -208,7 +208,11 @@ describe("a mail hit's time", () => {
   const entry = async (hit: SearchResult) => {
     render(
       <ul className="search-hits">
-        <SearchHit hit={hit} onOpen={() => undefined} />
+        <SearchHit
+          hit={hit}
+          onOpen={() => undefined}
+          now={new Date("2026-12-01T09:00:00Z")}
+        />
       </ul>,
     );
     return screen.findByRole("button", { name: /Acme renewal terms/ });

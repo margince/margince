@@ -39,7 +39,11 @@ function renderHit(hit: SearchResult) {
   return (
     <StoryProviders>
       <ul className="search-hits">
-        <SearchHit hit={hit} onOpen={() => undefined} />
+        <SearchHit
+          hit={hit}
+          onOpen={() => undefined}
+          now={new Date("2026-12-01T09:00:00Z")}
+        />
       </ul>
     </StoryProviders>
   );
@@ -78,7 +82,13 @@ export const MailOnlyItsDayKnown: Story = {
   },
 };
 
-function taskHit(linked?: string): SearchResult {
+function taskHit(
+  linked?: string,
+  due?: Pick<
+    NonNullable<SearchResult["activity"]>,
+    "due_at" | "due_has_time" | "is_done"
+  >,
+): SearchResult {
   return {
     type: "activity",
     id: "a-1",
@@ -89,6 +99,7 @@ function taskHit(linked?: string): SearchResult {
       kind: "task",
       occurred_at: "2026-11-28T12:00:00Z",
       occurred_precision: "day",
+      ...due,
       linked: linked
         ? { entity_type: "company", id: "c-1", name: linked }
         : undefined,
@@ -96,9 +107,16 @@ function taskHit(linked?: string): SearchResult {
   };
 }
 
-// A task names its kind, its day and the record it is filed on.
+// An open task names its kind, the day it is due and the record it is on.
 export const TaskWithItsRecord: Story = {
-  render: () => renderHit(taskHit("Brandt Automotive GmbH")),
+  render: () =>
+    renderHit(
+      taskHit("Brandt Automotive GmbH", {
+        due_at: "2026-12-03T22:59:59Z",
+        due_has_time: false,
+        is_done: false,
+      }),
+    ),
 };
 
 // A task filed on nothing the reader may see names its kind and day alone.

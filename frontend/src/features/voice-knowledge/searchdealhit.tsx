@@ -6,7 +6,6 @@ import type { components } from "../../api/schema";
 import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import { RecordCard } from "../../design-system/recordcard";
 import { StatusBadge } from "../../design-system/statusbadge";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { describeHit } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -21,11 +20,16 @@ export function DealHit({
   hit,
   href,
   marks,
-}: Readonly<{ hit: SearchResult; href: string; marks: ReactNode[] }>) {
+  now,
+}: Readonly<{
+  hit: SearchResult;
+  href: string;
+  marks: ReactNode[];
+  now: Date;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const now = new Date(useNow(60_000));
   const { subtitle, status } = describeHit(hit, hit.snippet ?? undefined, {
     t,
     locale,

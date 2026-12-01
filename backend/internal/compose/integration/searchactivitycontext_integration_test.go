@@ -16,6 +16,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -27,13 +28,17 @@ var followUpDay = time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
 // logFollowUp logs a dated task under followUpTitle, filed on links, as admin.
 func logFollowUp(t *testing.T, e *Env, links ...activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
+	return logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", Links: links})
+}
+
+// logFollowUpAs logs in under followUpTitle on followUpDay, as admin.
+func logFollowUpAs(t *testing.T, e *Env, in activities.LogActivityInput) ids.UUID {
+	t.Helper()
 	subject := followUpTitle
-	logged, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-		Kind: "task", Subject: &subject, OccurredAt: &followUpDay, OccurredPrecision: "day",
-		Source: "manual", Links: links,
-	})
+	in.Subject, in.OccurredAt, in.OccurredPrecision, in.Source = &subject, &followUpDay, "day", "manual"
+	logged, _, err := e.Activities.LogActivity(e.Admin(), in)
 	if err != nil {
-		t.Fatalf("logging the task: %v", err)
+		t.Fatalf("logging the %s: %v", in.Kind, err)
 	}
 	return ids.UUID(logged.Id)
 }
@@ -137,5 +142,41 @@ func TestAnActivityHitNeverNamesARecordTheReaderMayNotSee(t *testing.T) {
 		if found != nil && found.Linked != nil {
 			t.Errorf("a seat that may read no record was shown %+v on %s", *found.Linked, id)
 		}
+	}
+}
+
+// A task carries its stored due time and whether it is done. A task with no due
+// date carries no due time, and other kinds carry neither.
+func TestATaskHitCarriesItsDueDayAndWhetherItIsDone(t *testing.T) {
+	e := Setup(t)
+	company := e.SeedCompany(t, "Brandt Automotive GmbH", &e.Rep1)
+	on := []activities.ActivityLinkInput{link(objCompany, company)}
+	due := time.Date(2026, 12, 3, 16, 0, 0, 0, time.UTC)
+	open := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", DueAt: &due, DueHasTime: true, Links: on})
+	done := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "task", DueAt: &due, Links: on})
+	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](done), activities.UpdateActivityInput{IsDone: new(true)}); err != nil {
+		t.Fatalf("completing the task: %v", err)
+	}
+	undated := logFollowUp(t, e, on...)
+	note := logFollowUpAs(t, e, activities.LogActivityInput{Kind: "note", Links: on})
+
+	found := followUpContexts(t, e, contextReader(e, objCompany))
+
+	stored, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](open), storekit.LiveOnly)
+	if err != nil {
+		t.Fatalf("reading the open task: %v", err)
+	}
+	if got := found[open]; got == nil || got.DueAt == nil || stored.DueAt == nil || !got.DueAt.Equal(*stored.DueAt) ||
+		got.DueHasTime == nil || !*got.DueHasTime || got.IsDone == nil || *got.IsDone {
+		t.Errorf("the open task carried %+v, want its stored due time %v, a time of day and not done", got, stored.DueAt)
+	}
+	if got := found[done]; got == nil || got.IsDone == nil || !*got.IsDone || got.DueAt == nil {
+		t.Errorf("the done task carried %+v, want done with its due date", got)
+	}
+	if got := found[undated]; got == nil || got.DueAt != nil || got.DueHasTime != nil || got.IsDone == nil || *got.IsDone {
+		t.Errorf("the undated task carried %+v, want no due date and not done", got)
+	}
+	if got := found[note]; got == nil || got.DueAt != nil || got.DueHasTime != nil || got.IsDone != nil {
+		t.Errorf("the note carried %+v, want no task fields", got)
 	}
 }

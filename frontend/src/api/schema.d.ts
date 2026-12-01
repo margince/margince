@@ -56540,6 +56540,15 @@ export interface components {
             occurred_at: string;
             /** @description How to read `occurred_at`. `day` means only its date is known. */
             occurred_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+             */
+            due_at?: string;
+            /** @description Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone. */
+            due_has_time?: boolean;
+            /** @description Task only. True once the task is done. */
+            is_done?: boolean;
             /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */
             readonly linked?: components["schemas"]["SearchHitLinkedRecord"];
         };

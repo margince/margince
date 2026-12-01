@@ -69998,7 +69998,15 @@ type SearchDataAnswerOutcome string
 
 // SearchHitActivity What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on.
 type SearchHitActivity struct {
-	Kind SearchHitActivityKind `json:"kind"`
+	// DueAt Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+	DueAt *time.Time `json:"due_at,omitempty"`
+
+	// DueHasTime Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.
+	DueHasTime *bool `json:"due_has_time,omitempty"`
+
+	// IsDone Task only. True once the task is done.
+	IsDone *bool                 `json:"is_done,omitempty"`
+	Kind   SearchHitActivityKind `json:"kind"`
 
 	// Linked One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read.
 	Linked *SearchHitLinkedRecord `json:"linked,omitempty"`

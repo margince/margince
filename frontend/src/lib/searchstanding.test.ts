@@ -192,11 +192,35 @@ describe("describeHit", () => {
       );
     });
 
-    it("leaves a message to the citation it already carries", () => {
-      const mail = task(
-        { kind: "email" },
-        { email_summary: {} as SearchResult["email_summary"] },
+    const due = { due_at: "2026-12-03T22:59:59Z", due_has_time: false };
+
+    it("dates an open task by the day it is due, as History does", () => {
+      const open = task({ ...due, is_done: false, linked: brandt });
+      expect(describeHit(open, undefined, reading).subtitle).toBe(
+        "Task · Due 3 Dec · Brandt Automotive GmbH",
       );
+    });
+
+    it("keeps the logged day of a done task and of a task with no due date", () => {
+      const done = task({ ...due, is_done: true });
+      expect(describeHit(done, undefined, reading).subtitle).toBe(
+        "Task · 28 Nov",
+      );
+      const undated = task({ is_done: false });
+      expect(describeHit(undated, undefined, reading).subtitle).toBe(
+        "Task · 28 Nov",
+      );
+    });
+
+    it("keeps the logged day of every other kind", () => {
+      const call = task({ kind: "call", ...due, is_done: false });
+      expect(describeHit(call, undefined, reading).subtitle).toBe(
+        "Call · 28 Nov",
+      );
+    });
+
+    it("leaves an email to the citation it already carries", () => {
+      const mail = task({ kind: "email" });
       expect(describeHit(mail, "the snippet", reading).subtitle).toBe(
         "the snippet",
       );

@@ -4,8 +4,12 @@
 package search
 
 import (
+	"reflect"
 	"slices"
 	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -106,13 +110,18 @@ func TestAHitRendersItsEmployerAndLogo(t *testing.T) {
 // found them.
 func TestAnActivityHitRendersItsContext(t *testing.T) {
 	t.Parallel()
+	due, hasTime, done := time.Date(2026, 12, 3, 22, 59, 59, 0, time.UTC), false, false
 	want := crmcontracts.SearchHitActivity{
-		Kind: "task", OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
-		Linked: &crmcontracts.SearchHitLinkedRecord{EntityType: "company", Name: "Brandt Automotive GmbH"},
+		Kind:              crmcontracts.SearchHitActivityKindTask,
+		OccurredAt:        time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC),
+		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+		DueAt:             &due, DueHasTime: &hasTime, IsDone: &done,
+		Linked: &crmcontracts.SearchHitLinkedRecord{
+			EntityType: "company", Id: openapi_types.UUID(ids.NewV7()), Name: "Brandt Automotive GmbH",
+		},
 	}
 	results := wireHits([]Hit{{Type: "activity", ID: ids.NewV7(), Activity: &want}})
-	got := results[0].Activity
-	if got == nil || got.Kind != "task" || got.Linked == nil || got.Linked.Name != "Brandt Automotive GmbH" {
+	if got := results[0].Activity; got == nil || !reflect.DeepEqual(*got, want) {
 		t.Errorf("the activity rendered %+v, want %+v", got, want)
 	}
 }
