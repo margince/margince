@@ -10,7 +10,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-LIB="$SCRIPT_DIR/lib-devready.sh"
 
 FAILURES=0
 fail() { echo "FAIL: $*" >&2; FAILURES=$((FAILURES + 1)); }
@@ -45,7 +44,7 @@ check_docker() {
   shift
   set +e
   SAID="$(env -i HOME="$HOME" PATH="$dir:$work/base" "$@" \
-    "$(command -v bash)" -c "source '$LIB'; require_docker_compose" 2>&1)"
+    "$(command -v bash)" -c "source '$SCRIPT_DIR/lib-devready.sh'; require_docker_compose" 2>&1)"
   STATUS=$?
   set -e
 }
@@ -110,7 +109,7 @@ printf '#!/usr/bin/env bash\necho reached >>"%s/make-calls"\n' "$work" >"$work/n
 chmod +x "$work/none/make"
 set +e
 SAID="$(env -i HOME="$HOME" PATH="$work/none:$work/base" "$(command -v bash)" -c \
-  "source '$LIB'; infra_retry_count=0 infra_retry_pause=0; $ensure_infra_src
+  "source '$SCRIPT_DIR/lib-devready.sh'; infra_retry_count=0 infra_retry_pause=0; $ensure_infra_src
 ensure_infra" 2>&1)"
 STATUS=$?
 set -e
@@ -119,7 +118,7 @@ set -e
 [[ ! -f "$work/make-calls" ]] || fail "ensure_infra ran make db-up on a machine without docker"
 
 echo "warn_wsl_mounted_checkout: a checkout on a Windows drive under WSL is named"
-wsl() { WSL_DISTRO_NAME="$1" bash -c "source '$LIB'; warn_wsl_mounted_checkout '$2'" 2>&1; }
+wsl() { WSL_DISTRO_NAME="$1" bash -c "source '$SCRIPT_DIR/lib-devready.sh'; warn_wsl_mounted_checkout '$2'" 2>&1; }
 [[ "$(wsl Ubuntu /mnt/c/src/margince)" == WARNING:* ]] || fail "a /mnt/c checkout under WSL was not warned about"
 [[ -z "$(wsl Ubuntu /home/dev/src/margince)" ]] || fail "a Linux-filesystem checkout under WSL was warned about"
 # Off WSL, /mnt/c is an ordinary path. A host that is itself WSL cannot run this case.
@@ -179,7 +178,7 @@ record() {
 require_app() { # base wait_s
   set +e
   # shellcheck source=scripts/lib-devstate.sh
-  SAID="$(bash -c "source '$SCRIPT_DIR/lib-devstate.sh'; source '$LIB'; dev_require_app '$1' '$2'" 2>&1)"
+  SAID="$(bash -c "source '$SCRIPT_DIR/lib-devstate.sh'; source '$SCRIPT_DIR/lib-devready.sh'; dev_require_app '$1' '$2'" 2>&1)"
   STATUS=$?
   set -e
 }
@@ -234,10 +233,10 @@ servers="$servers $vite_pid"
 boot() { # fe_port api_port — the readiness block's exit status in STATUS, its output in SAID
   set +e
   SAID="$(fe_port="$1" api_port="$2" fe_pid="$vite_pid" bash -c "
-    source '$SCRIPT_DIR/lib-devstate.sh'; source '$LIB'
+    source '$SCRIPT_DIR/lib-devstate.sh'; source '$SCRIPT_DIR/lib-devready.sh'
     label=probe slug=probe ready=0 fe_proxy_wait=2
     fail_exited_during_boot() { echo \"exited \$1\"; exit 3; }
-    source '$work/readiness.sh'
+    source '$work/readiness.sh' # source-ok: a fixture this test writes
     echo \"ready=\$ready\"" 2>&1)"
   STATUS=$?
   set -e

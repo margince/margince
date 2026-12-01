@@ -23,7 +23,11 @@ dev_state_root() {
 # devlog_awk runs awk a line at a time. mawk reads a pipe in 4 KB blocks unless
 # told it is interactive, so a quiet server's lines would arrive late.
 devlog_awk() {
-  if awk -W version 2>&1 </dev/null | grep -qi '^mawk'; then
+  local version
+  # Read whole: a `grep -q` on the pipe stops at mawk's name, the rest of its
+  # version text dies of SIGPIPE, and pipefail then takes mawk for another awk.
+  version="$(awk -W version 2>&1 </dev/null)" || true
+  if grep -qi '^mawk' <<<"$version"; then
     awk -W interactive "$@"
   else
     awk "$@"
@@ -155,6 +159,7 @@ dev_recorded_stack() { # name
   slug="$(dev_resolve_slug "${DEV_SLUG:-}")" || return 1
   env_file="$(dev_state_dir "$slug")/env"
   [[ -f "$env_file" ]] || return 1
+  # source-ok: a recorded stack state file, assignments only
   # shellcheck disable=SC1090
   (unset "$1"; . "$env_file" && [[ -n "${!1:-}" ]] && printf '%s' "${!1}")
 }
