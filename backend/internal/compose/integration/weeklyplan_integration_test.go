@@ -48,6 +48,10 @@ func (a teammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID)
 	return a.svc.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
 
+func (a teammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	return a.svc.SharesLiveTeamWithCallerAmong(ctx, others)
+}
+
 // planClock is a Wednesday, so "this week" and "the week that closed" are
 // unambiguous and neither is the fixture's own.
 var planClock = time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)
@@ -571,5 +575,43 @@ func TestConcurrentDonePressesFileOneAuditRow(t *testing.T) {
 	                   AND action = 'update'`, id)
 	if got != 1 {
 		t.Errorf("%d concurrent done presses filed %d audit rows, wanted 1", presses, got)
+	}
+}
+
+// PlansFor holds each owner to the check PlanFor applies to one. A teammate's
+// plan is there. A stranger and an unknown id are absent. The set equals one
+// PlanFor call per owner.
+func TestPlansForHoldsEachOwnerToTheSameCheckAsPlanFor(t *testing.T) {
+	e := setupPlan(t)
+	for _, ctx := range []context.Context{e.rep1Ctx, e.rep3Ctx} {
+		if _, err := e.store.StartWeek(ctx, planClock); err != nil {
+			t.Fatal(err)
+		}
+	}
+	nobody := ids.NewV7()
+	owners := []ids.UUID{e.Rep1, e.Rep2, e.Rep3, nobody}
+
+	plans, err := e.store.PlansFor(e.rep2Ctx, owners, planClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := plans[e.Rep1]; !ok {
+		t.Error("a teammate on a live team with the caller must have their plan in the set")
+	}
+	if _, ok := plans[e.Rep3]; ok {
+		t.Error("an owner on no team shared with the caller must be absent")
+	}
+	if _, ok := plans[nobody]; ok {
+		t.Error("an id that belongs to no one in this installation must be absent")
+	}
+	for _, owner := range owners {
+		one, err := e.store.PlanFor(e.rep2Ctx, owner, planClock)
+		_, inSet := plans[owner]
+		if inSet != (err == nil) {
+			t.Fatalf("owner %v: PlanFor err=%v but in the set=%v", owner, err, inSet)
+		}
+		if err == nil && (one.ID != plans[owner].ID || len(one.Commitments) != len(plans[owner].Commitments)) {
+			t.Errorf("owner %v: the set's plan differs from PlanFor's", owner)
+		}
 	}
 }

@@ -30,6 +30,10 @@ type PlanWork struct {
 // WeeklyPlans supplies due commitments through the plan store’s read authority.
 type WeeklyPlans interface {
 	DuePlan(context.Context, ids.UUID, time.Time) ([]PlanWork, error)
+	// DuePlans reads the named owners' plans together, so a team read costs
+	// the same statements for six members as for one. An owner the reader may
+	// not read, or with no open plan, is absent.
+	DuePlans(context.Context, []ids.UUID, time.Time) (map[ids.UUID][]PlanWork, error)
 }
 
 // WithWeeklyPlans connects weekly planning to the shared attention ranking.
@@ -56,8 +60,9 @@ func (s *Service) readingPlan(ctx context.Context, now time.Time) (*Service, *cr
 	return &scoped, refusal
 }
 
-// readingTeamPlans reads each roster member's plan through the plan store's own
-// lead authority. A member whose read fails is left uncovered, not fatal to the page.
+// readingTeamPlans reads the roster's plans in one read through the plan store's
+// own lead authority. A read that fails leaves the whole roster uncovered and
+// names the source unavailable, as a failed single read does.
 func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service, *crmcontracts.WorklistSourceUnavailable) {
 	scoped := *s
 	// Fails closed, as keepTeams does: without a roster there is no team to read for.
@@ -68,68 +73,55 @@ func (s *Service) readingTeamPlans(ctx context.Context, now time.Time) (*Service
 	if err != nil {
 		return &scoped, planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
 	}
+	owners := make([]ids.UUID, 0, len(roster))
+	for _, member := range roster {
+		owners = append(owners, member.UserID)
+	}
+	var plans map[ids.UUID][]PlanWork
+	refusal := s.degradablePlanRead(ctx, laneBudget, func(ctx context.Context) error {
+		var err error
+		plans, err = s.weeklyPlans.DuePlans(ctx, owners, now)
+		return err
+	})
 	coverage := crmcontracts.WorklistPlanCoverage{
 		Members: make([]crmcontracts.WorklistPlanCoverageMember, 0, len(roster)), Truncated: cut,
 	}
-	var refused *crmcontracts.WorklistSourceUnavailable
-	// One lane budget for the whole team, checked between reads rather than
-	// carried on ctx: a degradable read rolls back on its own ctx, so an expired
-	// one would abort the snapshot every later lane shares.
-	spent := s.now().Add(laneBudget)
 	for _, member := range roster {
-		var entries []PlanWork
-		refusal := planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
-		// Each read gets what is left, so one started late cannot take a fresh budget.
-		if left := spent.Sub(s.now()); left > 0 {
-			entries, refusal = s.duePlan(ctx, left, member.UserID, now)
-		}
-		refused = louder(refused, refusal)
 		coverage.Members = append(coverage.Members, crmcontracts.WorklistPlanCoverageMember{
 			UserId: openapi_types.UUID(member.UserID), DisplayName: member.DisplayName, Read: refusal == nil,
 		})
-		scoped.planRows = append(scoped.planRows, planRowsOf(entries, now)...)
+		if refusal == nil {
+			scoped.planRows = append(scoped.planRows, planRowsOf(plans[member.UserID], now)...)
+		}
 	}
 	scoped.planCoverage = &coverage
-	if anyPlanRead(coverage.Members) {
-		return &scoped, nil
-	}
-	return &scoped, refused
+	return &scoped, refusal
 }
 
 // duePlan is one owner's due commitments, read so a failure is named by the page
 // rather than aborting the snapshot every other source shares.
 func (s *Service) duePlan(ctx context.Context, budget time.Duration, owner ids.UUID, now time.Time) ([]PlanWork, *crmcontracts.WorklistSourceUnavailable) {
 	var entries []PlanWork
-	err := s.degradable(ctx, sourceWeeklyCommitment, budget, func(ctx context.Context) error {
+	refusal := s.degradablePlanRead(ctx, budget, func(ctx context.Context) error {
 		var err error
 		entries, err = s.weeklyPlans.DuePlan(ctx, owner, now)
 		return err
 	})
+	return entries, refusal
+}
+
+// degradablePlanRead runs a plan read as a degradable lane and names why it gave
+// nothing. A refused grant reads as withheld, any other error as failed, and a
+// read that worked as nil.
+func (s *Service) degradablePlanRead(ctx context.Context, budget time.Duration, read func(context.Context) error) *crmcontracts.WorklistSourceUnavailable {
+	err := s.degradable(ctx, sourceWeeklyCommitment, budget, read)
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
-		return nil, planUnavailable(crmcontracts.WorklistSourceUnavailableReasonWithheld)
+		return planUnavailable(crmcontracts.WorklistSourceUnavailableReasonWithheld)
 	case err != nil:
-		return nil, planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
+		return planUnavailable(crmcontracts.WorklistSourceUnavailableReasonFailed)
 	}
-	return entries, nil
-}
-
-// louder is the refusal a team reports: a failed read outranks a withheld one,
-// and withheld stands only when every refusal was one.
-func louder(held, next *crmcontracts.WorklistSourceUnavailable) *crmcontracts.WorklistSourceUnavailable {
-	if held == nil || (next != nil && next.Reason != crmcontracts.WorklistSourceUnavailableReasonWithheld) {
-		return next
-	}
-	return held
-}
-
-func anyPlanRead(members []crmcontracts.WorklistPlanCoverageMember) bool {
-	for _, member := range members {
-		if member.Read {
-			return true
-		}
-	}
-	return false
+	return nil
 }
 
 func planUnavailable(reason crmcontracts.WorklistSourceUnavailableReason) *crmcontracts.WorklistSourceUnavailable {

@@ -84,6 +84,8 @@ type WeekStartFunc func(ctx context.Context, tx pgx.Tx, now time.Time) (time.Tim
 // chart, and this module owns the plan.
 type Teammates interface {
 	SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID) (bool, error)
+	// SharesLiveTeamWithCallerAmong is the same answer for a set, one read for all.
+	SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error)
 }
 
 // Store owns the plan tables.
@@ -188,6 +190,63 @@ func (s *Store) PlanFor(ctx context.Context, owner ids.UUID, now time.Time) (Pla
 	return s.planForOwner(ctx, owner, now)
 }
 
+// PlansFor reads the plans of several owners for the week containing now, in a
+// fixed number of statements however many owners there are. Each owner is held
+// to the check PlanFor applies: the caller's own plan, or a colleague the
+// caller shares a live team with. An owner the caller may not read, or who has
+// no plan that week, is absent from the result. Capacity is left nil: the
+// callers of a set read commitments only.
+func (s *Store) PlansFor(ctx context.Context, owners []ids.UUID, now time.Time) (map[ids.UUID]Plan, error) {
+	if err := auth.Require(ctx, "weekly_plan", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	me, err := planUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	readable, err := s.readableOwners(ctx, me, owners)
+	if err != nil || len(readable) == 0 {
+		return map[ids.UUID]Plan{}, err
+	}
+	var plans map[ids.UUID]Plan
+	err = database.WithTx(ctx, s.db.Pool(), func(tx pgx.Tx) error {
+		week, err := s.weekStart(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		plans, err = readPlansOf(ctx, tx, readable, week)
+		return err
+	})
+	return plans, err
+}
+
+// readableOwners keeps the owners requirePlanReader would admit. The row-scope
+// decision is recorded once for the set, where requireLeadOf records it per owner.
+func (s *Store) readableOwners(ctx context.Context, me ids.UUID, owners []ids.UUID) ([]ids.UUID, error) {
+	var readable, others []ids.UUID
+	for _, owner := range owners {
+		if owner == me {
+			readable = append(readable, owner)
+		} else {
+			others = append(others, owner)
+		}
+	}
+	if len(others) == 0 || s.teammates == nil {
+		return readable, nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		return readable, nil
+	}
+	teamScope := auth.Check{RowScope: principal.RowScopeTeam}
+	auth.RecordDecision(ctx, teamScope, teamScope.HeldBy(actor))
+	if actor.Permissions.RowScope == principal.RowScopeOwn {
+		return readable, nil
+	}
+	shared, err := s.teammates.SharesLiveTeamWithCallerAmong(ctx, others)
+	return append(readable, shared...), err
+}
+
 func (s *Store) requirePlanReader(ctx context.Context, owner ids.UUID) error {
 	if err := auth.Require(ctx, "weekly_plan", principal.ActionRead); err != nil {
 		return err
@@ -267,49 +326,89 @@ func (s *Store) planForOwner(ctx context.Context, owner ids.UUID, now time.Time)
 
 // readPlan reads one plan and its commitments, or reports there is none.
 func readPlan(ctx context.Context, tx pgx.Tx, owner ids.UUID, week time.Time) (Plan, error) {
-	plan := Plan{OwnerID: owner, LocalWeekStart: week}
-	var due, kept *int
-	err := tx.QueryRow(ctx, `
-		SELECT id, local_week_start, status, commitments_due, commitments_kept,
-		       risks, capacity_note
-		  FROM weekly_plan
-		 WHERE owner_id = $1 AND local_week_start = $2`, owner, week).
-		Scan(&plan.ID, &plan.LocalWeekStart, &plan.Status, &due, &kept,
-			&plan.Risks, &plan.CapacityNote)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Plan{}, apperrors.ErrNotFound
-	}
-	if err != nil {
-		return Plan{}, fmt.Errorf("weeklyplan: reading the plan: %w", err)
-	}
-	if due != nil && kept != nil {
-		plan.Outcome = &Outcome{Due: *due, Kept: *kept}
-	}
-	plan.Commitments, err = readCommitments(ctx, tx, plan.ID)
+	plans, err := readPlansOf(ctx, tx, []ids.UUID{owner}, week)
 	if err != nil {
 		return Plan{}, err
+	}
+	plan, ok := plans[owner]
+	if !ok {
+		return Plan{}, apperrors.ErrNotFound
 	}
 	return plan, nil
 }
 
+// readPlansOf reads the plans the named owners have for one week, with their
+// commitments, in two statements however many owners there are. An owner with
+// no plan that week is absent from the result.
+func readPlansOf(ctx context.Context, tx pgx.Tx, owners []ids.UUID, week time.Time) (map[ids.UUID]Plan, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT id, owner_id, local_week_start, status, commitments_due, commitments_kept,
+		       risks, capacity_note
+		  FROM weekly_plan
+		 WHERE owner_id = ANY($1) AND local_week_start = $2`, owners, week)
+	if err != nil {
+		return nil, fmt.Errorf("weeklyplan: reading the plan: %w", err)
+	}
+	defer rows.Close()
+	plans := map[ids.UUID]Plan{}
+	var planIDs []ids.UUID
+	for rows.Next() {
+		var plan Plan
+		var due, kept *int
+		if err := rows.Scan(&plan.ID, &plan.OwnerID, &plan.LocalWeekStart, &plan.Status, &due, &kept,
+			&plan.Risks, &plan.CapacityNote); err != nil {
+			return nil, fmt.Errorf("weeklyplan: reading the plan: %w", err)
+		}
+		if due != nil && kept != nil {
+			plan.Outcome = &Outcome{Due: *due, Kept: *kept}
+		}
+		plans[plan.OwnerID] = plan
+		planIDs = append(planIDs, plan.ID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("weeklyplan: reading the plan: %w", err)
+	}
+	rows.Close()
+	if len(planIDs) == 0 {
+		return plans, nil
+	}
+	commitments, err := readCommitmentsOf(ctx, tx, planIDs)
+	if err != nil {
+		return nil, err
+	}
+	for owner, plan := range plans {
+		plan.Commitments = commitments[plan.ID]
+		plans[owner] = plan
+	}
+	return plans, nil
+}
+
 // readCommitments reads one plan's commitments in the order the rep put them in.
 func readCommitments(ctx context.Context, tx pgx.Tx, planID ids.UUID) ([]Commitment, error) {
+	byPlan, err := readCommitmentsOf(ctx, tx, []ids.UUID{planID})
+	return byPlan[planID], err
+}
+
+// readCommitmentsOf reads the commitments of several plans in one statement,
+// each plan's in the order its rep put them in.
+func readCommitmentsOf(ctx context.Context, tx pgx.Tx, planIDs []ids.UUID) (map[ids.UUID][]Commitment, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT id, label, coalesce(linked_record_type, ''), linked_record_id,
+		SELECT plan_id, id, label, coalesce(linked_record_type, ''), linked_record_id,
 		       due_on, state, help_requested, manager_response,
 		       manager_user_id, responded_at, completed_at, position, version
 		  FROM weekly_plan_commitment
-		 WHERE plan_id = $1
-		 ORDER BY position, created_at`, planID)
+		 WHERE plan_id = ANY($1)
+		 ORDER BY position, created_at`, planIDs)
 	if err != nil {
 		return nil, fmt.Errorf("weeklyplan: reading the commitments: %w", err)
 	}
 	defer rows.Close()
-	var out []Commitment
+	out := map[ids.UUID][]Commitment{}
 	for rows.Next() {
 		var c Commitment
+		var planID ids.UUID
 		var linkedID *ids.UUID
-		if err := rows.Scan(&c.ID, &c.Label, &c.LinkedRecordType, &linkedID,
+		if err := rows.Scan(&planID, &c.ID, &c.Label, &c.LinkedRecordType, &linkedID,
 			&c.DueOn, &c.State, &c.HelpRequested, &c.ManagerResponse,
 			&c.ManagerUserID, &c.RespondedAt, &c.CompletedAt, &c.Position, &c.Version); err != nil {
 			return nil, err
@@ -317,7 +416,7 @@ func readCommitments(ctx context.Context, tx pgx.Tx, planID ids.UUID) ([]Commitm
 		if linkedID != nil {
 			c.LinkedRecordID = *linkedID
 		}
-		out = append(out, c)
+		out[planID] = append(out[planID], c)
 	}
 	return out, rows.Err()
 }

@@ -61,6 +61,10 @@ func (p planWorkStub) DuePlan(context.Context, ids.UUID, time.Time) ([]PlanWork,
 	return p.entries, p.err
 }
 
+func (p planWorkStub) DuePlans(context.Context, []ids.UUID, time.Time) (map[ids.UUID][]PlanWork, error) {
+	return nil, p.err
+}
+
 func TestDuePlanJoinsTheAgendaAndItsCounts(t *testing.T) {
 	ctx := meetingPrepReader()
 	owner := readerOf(ctx)

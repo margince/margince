@@ -66,3 +66,7 @@ type identityTeammates struct{ svc *identity.Service }
 func (t identityTeammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID) (bool, error) {
 	return t.svc.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
+
+func (t identityTeammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
+	return t.svc.SharesLiveTeamWithCallerAmong(ctx, others)
+}
