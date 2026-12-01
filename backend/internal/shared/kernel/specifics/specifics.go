@@ -48,6 +48,10 @@ type Specific struct {
 	// reader and one-point-two to an English one, and a checker that picked
 	// either would be wrong half the time.
 	Keys []string
+	// Weak marks a count written with a word that is also an article, such as
+	// the German "ein". A text may carry one it did not have without stating
+	// a new fact.
+	Weak bool
 }
 
 // Missing returns the specifics `claim` states that `source` does not.

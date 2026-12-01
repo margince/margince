@@ -29,7 +29,7 @@ var figure = regexp.MustCompile(`(?i)(` + currencyAlternatives + `)?\s?(\d[\d.,]
 // and the payload it was written from writes `"currency":"EUR"` in a field with
 // no figure beside it. Tying the mark to an adjacent number would find it on
 // one side and never the other.
-var currencyMark = regexp.MustCompile(`(?i)(` + currencyAlternatives + `)`)
+var currencyMark = regexp.MustCompile(`(?i)(\b(?:` + currencyWordAlternatives + `)\b|` + currencySymbolAlternatives + `)`)
 
 // numbersIn returns the figures and currencies a text carries.
 //

@@ -11,7 +11,10 @@ package specifics
 // the sentence says € or "Euro" because that is what a reader reads, so both
 // sides fold to the code.
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 // currencyMarks is each code and the marks a reader or a payload writes it as.
 // Deliberately short: the currencies this product's own payloads and readers
@@ -44,6 +47,23 @@ func byMark(codes map[string][]string) map[string]string {
 
 var currencyAlternatives = alternationOf(currencies)
 
+// currencyWordAlternatives and currencySymbolAlternatives split the marks.
+// A plain word counts only as a whole word, since "euro" inside "Europe" names
+// no currency. A symbol carries its own boundary.
+var currencyWordAlternatives, currencySymbolAlternatives = func() (string, string) {
+	words, symbols := map[string]string{}, map[string]string{}
+	for mark, code := range currencies {
+		if wholeWord.MatchString(mark) {
+			words[mark] = code
+		} else {
+			symbols[mark] = code
+		}
+	}
+	return alternationOf(words), alternationOf(symbols)
+}()
+
+var wholeWord = regexp.MustCompile(`^[a-z]+$`)
+
 func alternationOf(vocabulary map[string]string) string {
 	numbered := make(map[string]int, len(vocabulary))
 	for word := range vocabulary {
@@ -51,10 +71,6 @@ func alternationOf(vocabulary map[string]string) string {
 	}
 	return alternation(numbered)
 }
-
-// currencyWord is what a mark must be surrounded by to count. A symbol carries
-// its own boundary and a word does not: matching "eur" inside "Europe" would
-// put a currency in every sentence about the continent.
 
 // currencyCode is the code a written mark names, empty when it names none.
 func currencyCode(mark string) string {
