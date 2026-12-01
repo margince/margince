@@ -4816,7 +4816,9 @@ export interface paths {
          *     stage and forecast history and the closing review, which describe the path A took and stay
          *     on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
          *
-         *     The caller must be able to change both deals. The merge is refused with `409` when the
+         *     The caller must be able to change both deals and to archive A: hold deal delete, or own A
+         *     without having assigned it to themselves. Otherwise the merge answers `403`. It is
+         *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
          *     already merged away (the answer names where it went). It answers `422` for a merge into
@@ -11618,6 +11620,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/{id}/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn capture off or on for a connected business messaging account.
+         * @description Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+         *     Keeps the account credentials, reader access and filed history. Turning capture
+         *     on resumes with new messages.
+         */
+        patch: operations["updateBusinessChatCapture"];
         trace?: never;
     };
     "/channel-connections/{id}/retry": {
@@ -29284,6 +29311,22 @@ export interface components {
             recipient_id: string;
             changes_record_owner: boolean;
         };
+        /** @description Latest readable inbound message for a connected business conversation. */
+        BusinessReplyWork: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description The receiving business account label. */
+            account: string;
+            /** Format: date-time */
+            received_at: string;
+            /** @description The contact History conversation key. */
+            thread_key: string;
+            preview?: string;
+            /**
+             * Format: uri
+             * @description A provider link to the exact customer when available.
+             */
+            native_url?: string;
+        };
         /** @description Inquiry facts under the current task and source content permissions. Missing source facts remain unknown. */
         WebsiteInquiryWork: {
             /** Format: date-time */
@@ -34803,8 +34846,13 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        UpdateBusinessChatCaptureRequest: {
+            enabled: boolean;
+        };
         /** @description One Zalo Official Account connected to your company. No secret is part of it. */
         ZaloOAConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -34889,6 +34937,8 @@ export interface components {
         };
         /** @description One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it. */
         TelegramBusinessConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /** @description Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. */
             readonly canAskColleagues?: boolean | null;
             /**
@@ -34980,6 +35030,8 @@ export interface components {
         };
         /** @description One WhatsApp Business phone number connected to your company. No secret is part of it. */
         WhatsAppConnection: {
+            /** @description Whether this account captures new messages. */
+            readonly captureEnabled: boolean;
             /**
              * Format: uri
              * @description Configured public webhook URL. Absent until the operator configures a public API origin.
@@ -36661,6 +36713,16 @@ export interface components {
             /** Format: date-time */
             archived_at?: string | null;
         };
+        /** @description A customer identity recorded by a business messaging provider. */
+        ContactChannelIdentity: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @description Opaque customer identifier, kept as a string even when it is numeric. */
+            customer_id: string;
+            /** @description Provider account that scopes this identifier, when it is account-specific. */
+            account_scope?: string;
+            /** @description Optional display handle. It may change independently of the customer ID. */
+            username?: string;
+        };
         /**
          * @description Whether a reply on this channel can currently be delivered (design §6.6) — a live
          *     `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
@@ -37203,6 +37265,8 @@ export interface components {
             phones?: components["schemas"]["ContactPhone"][];
             /** @description Which of this contact's values a data provider's run put there and which still hold what it wrote. A value a colleague has since edited, replaced or archived is not listed, and neither is one "Delete provider data" took back. Sent on the single-contact read (and so on the 360), never on a list. An employment is listed only when the caller may see that employment edge and its company. */
             readonly bought_fields?: components["schemas"]["BoughtField"][];
+            /** @description Live customer identities on a contact detail read, subject to contact field access. */
+            readonly channel_identities?: components["schemas"]["ContactChannelIdentity"][];
             /**
              * @description Per-channel reachability (design §6.6), derived from `contact_channel_identity`.
              *     Exposes `{provider, reachable, since}` only — the channel account id (an opaque
@@ -64381,6 +64445,7 @@ export interface components {
          */
         AttentionItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description Sent as true on a task whose reminder is due for the reader, who is its assignee and reads their own work. Absent otherwise. */
             reminder_due?: boolean;
@@ -66118,6 +66183,7 @@ export interface components {
          */
         WorklistItem: {
             website_inquiry?: components["schemas"]["WebsiteInquiryWork"];
+            business_reply?: components["schemas"]["BusinessReplyWork"];
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description On an approval, its title taken apart, so the row shows the sentence as its title and the proposed values as its supporting line. Absent when the title is a sentence alone. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
@@ -87829,6 +87895,44 @@ export interface operations {
                 };
             };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateBusinessChatCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessChatCaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Capture setting saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Messaging accounts are not configured. */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -78,14 +78,14 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	}
 	inbox := chatedge.Inbox{DB: r.DB, Inserter: r.Inserter, Job: r.Job, MaxAttempts: r.MaxAttempts}
 	stored, _, err := inbox.Store(ctx, []chatedge.Message{{
-		Connection: conn, Customers: []connector.ChannelIdentity{zalo.CustomerIdentity(ev)},
+		Connection: conn, OccurredAt: ev.OccurredAt, Customers: []connector.ChannelIdentity{zalo.CustomerIdentity(ev)},
 		SourceSystem: zalo.Provider, SourceID: zalo.RawSourceID(ev.OAID, ev.Message.ID), Payload: body,
 	}})
 	if err != nil {
 		return none, fmt.Errorf("%w: %w", capture.ErrChannelEventsUnavailable, err)
 	}
 	if stored == 0 {
-		r.Log.InfoContext(ctx, "zalo: a message of an erased customer or of an account no longer connected was not stored")
+		r.Log.InfoContext(ctx, "zalo: an event outside the account’s capture scope was skipped")
 		return skipped, nil
 	}
 	return crmcontracts.ZaloWebhookReceipt{Stored: 1}, nil

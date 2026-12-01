@@ -19,6 +19,7 @@ import (
 
 // UpdateActivityInput is a sparse activity edit. A nil field stays as stored.
 type UpdateActivityInput struct {
+	doneAt             *time.Time
 	sourceAuthority    SourceAuthority
 	FollowUpTask       *crmcontracts.ActivityFollowUpTask
 	DueIntent          *crmcontracts.IntentTime

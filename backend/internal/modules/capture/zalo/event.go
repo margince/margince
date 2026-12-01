@@ -124,7 +124,8 @@ type Event struct {
 	// OAID is the Official Account the event belongs to.
 	OAID string
 	// UserID is the customer's id in the OA's scope. Empty only for KindOther.
-	UserID string
+	UserID      string
+	DisplayName string
 	// UserIDByApp is the customer's id in the app's scope, when Zalo sends it.
 	UserIDByApp string
 	// OccurredAt is the event's own time, from the body's millisecond timestamp.

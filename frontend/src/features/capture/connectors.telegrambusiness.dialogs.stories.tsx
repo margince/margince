@@ -46,6 +46,7 @@ export const Approval: Story = {
           accountId: "demo-account",
           ownerLabel: "Sales desk",
           status: "pending_approval",
+          captureEnabled: true,
           connectedAt: "2026-03-02T10:00:00Z",
         }}
         teams={[

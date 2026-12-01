@@ -7,6 +7,7 @@ public.activity.activity_assignee_id_fkey FOREIGN KEY (assignee_id) REFERENCES a
 public.activity.activity_assignee_id_retirement_guard CREATE TRIGGER activity_assignee_id_retirement_guard BEFORE INSERT OR UPDATE ON public.activity FOR EACH ROW WHEN (((new.assignee_id IS NOT NULL) AND ((new.archived_at IS NULL) AND (new.kind = 'task'::text) AND (NOT new.is_done)))) EXECUTE FUNCTION refuse_retired_member_work('assignee_id')
 public.activity.activity_audience_check CHECK ((audience = ANY (ARRAY['workspace'::text, 'participants'::text, 'selected'::text])))
 public.activity.activity_body_completeness_check CHECK ((body_completeness = ANY (ARRAY['complete'::text, 'partial'::text, 'unreadable'::text, 'forwarded'::text, 'unassessed'::text, 'unverifiable'::text])))
+public.activity.activity_business_chat_link_id_fkey FOREIGN KEY (business_chat_link_id) REFERENCES channel_connection(id) ON DELETE SET NULL
 public.activity.activity_calendar_event_shape CHECK (((calendar_event IS NULL) OR ((jsonb_typeof(calendar_event) = 'object'::text) AND (octet_length((calendar_event)::text) <= 32768))))
 public.activity.activity_calendar_method_check CHECK ((calendar_method = ANY (ARRAY['PUBLISH'::text, 'REQUEST'::text, 'REPLY'::text, 'ADD'::text, 'CANCEL'::text, 'REFRESH'::text, 'COUNTER'::text, 'DECLINECOUNTER'::text])))
 public.activity.activity_call_outcome_check CHECK (((call_outcome IS NULL) OR (call_outcome = ANY (ARRAY['reached'::text, 'not_reached'::text, 'voicemail'::text, 'call_back_later'::text, 'put_through'::text]))))
@@ -92,6 +93,8 @@ public.activity.body_completeness text NOT NULL gen=- def='complete'::text
 public.activity.body_own_end integer gen=- def=-
 public.activity.booking_interval_exact boolean NOT NULL gen=- def=false
 public.activity.bulk_mail_attested boolean NOT NULL gen=- def=false
+public.activity.business_chat_customer_keys text[] gen=- def=-
+public.activity.business_chat_link_id uuid gen=- def=-
 public.activity.calendar_event jsonb gen=- def=-
 public.activity.calendar_method text gen=- def=-
 public.activity.calendar_uid text gen=- def=-
@@ -200,6 +203,10 @@ public.activity_audience_member.subject_type text NOT NULL gen=- def=-
 public.activity_audience_member.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
 public.activity_audience_member_pkey CREATE UNIQUE INDEX activity_audience_member_pkey ON public.activity_audience_member USING btree (activity_id, subject_type, subject_id)
+public.activity_business_chat_connection CREATE INDEX activity_business_chat_connection ON public.activity USING btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)
+public.activity_business_chat_customer_keys CREATE INDEX activity_business_chat_customer_keys ON public.activity USING gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_messages CREATE INDEX activity_business_chat_messages ON public.activity USING btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'::text) AND (archived_at IS NULL))
+public.activity_business_chat_tasks CREATE INDEX activity_business_chat_tasks ON public.activity USING btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task'::text) AND (archived_at IS NULL))
 public.activity_calendar_method_backfill acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_activity_fk FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
 public.activity_calendar_method_backfill.activity_calendar_method_backfill_direction_check CHECK ((direction = ANY (ARRAY['inbound'::text, 'outbound'::text])))
@@ -2852,6 +2859,8 @@ public.channel_connection.address text gen=- def=-
 public.channel_connection.approved_at timestamp with time zone gen=- def=-
 public.channel_connection.archived_at timestamp with time zone gen=- def=-
 public.channel_connection.business_can_reply boolean gen=- def=-
+public.channel_connection.capture_enabled boolean NOT NULL gen=- def=true
+public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=-
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
@@ -2870,6 +2879,7 @@ public.channel_connection.connected_by uuid NOT NULL gen=- def=-
 public.channel_connection.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
+public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
@@ -9743,6 +9753,7 @@ public.raw_capture.ask_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.raw_capture.ask_next_at timestamp with time zone gen=- def=-
 public.raw_capture.ask_sent_at timestamp with time zone gen=- def=-
 public.raw_capture.channel_subjects text[] gen=- def=-
+public.raw_capture.chat_capture_epoch timestamp with time zone gen=- def=-
 public.raw_capture.held_by uuid gen=- def=-
 public.raw_capture.held_connection uuid gen=- def=-
 public.raw_capture.id uuid NOT NULL gen=- def=uuidv7()

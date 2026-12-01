@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-94 columns · primary key `(id)` · referenced by 53 foreign keys
+96 columns · primary key `(id)` · referenced by 53 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -21,6 +21,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `body_own_end` | `integer` |  |  |
 | `booking_interval_exact` | `boolean`, default `false` | yes |  |
 | `bulk_mail_attested` | `boolean`, default `false` | yes | This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. |
+| `business_chat_customer_keys` | `text[]` |  |  |
+| `business_chat_link_id` | `uuid` |  | Points at `channel_connection.id`. |
 | `calendar_event` | `jsonb` |  |  |
 | `calendar_method` | `text` |  | One of `PUBLISH`, `REQUEST`, `REPLY`, `ADD`, `CANCEL`, `REFRESH` and 2 more. |
 | `calendar_uid` | `text` |  |  |
@@ -110,6 +112,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `assignee_id` | `app_user` | deleting the parent keeps this row and clears the link |
+| `business_chat_link_id` | `channel_connection` | deleting the parent keeps this row and clears the link |
 | `channel_provider` | `channel_provider` | the parent cannot be deleted while this row points at it |
 | `host_user_id` | `app_user` | deleting the parent keeps this row and clears the link |
 | `invitation_sender` | `app_user` | deleting the parent keeps this row and clears the link |
@@ -173,6 +176,10 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Indexes**
 
+- `activity_business_chat_connection`: `btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)`
+- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_messages`: `btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_tasks`: `btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task') AND (archived_at IS NULL))`
 - `activity_meeting_no_overlap`: `gist (host_user_id, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)')) WHERE ((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'))`
 - `activity_pkey`: `unique, btree (id)`
 - `idx_activity_answer_mail_subject`: `btree (counterparty_email, kind, lower(btrim(regexp_replace(regexp_replace(COALESCE(subject, ''), '^(\s*(re|aw|antw)\s*:)+\s*', '', 'i'), '\s+', ' ', 'g'))), occurred_at) WHERE ((direction = 'outbound') AND counterparty_outbound_attested AND (restricted_at IS NULL) AND (audience = 'workspace') AND (archived_at IS NULL))`

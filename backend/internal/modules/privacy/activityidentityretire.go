@@ -47,7 +47,9 @@ func retireActivityIdentities(ctx context.Context, tx pgx.Tx, activityIDs []ids.
 		DELETE FROM activity_mail_reference WHERE activity_id = ANY($1)`, activityIDs); err != nil {
 		return fmt.Errorf("privacy: retiring the erased messages' reply links: %w", err)
 	}
-	return nil
+	_, err := tx.Exec(ctx, `UPDATE activity SET business_chat_customer_keys = NULL
+		WHERE id = ANY(@ids) AND business_chat_customer_keys IS NOT NULL`, pgx.StrictNamedArgs{"ids": activityIDs})
+	return err
 }
 
 func eraseContactMeetingCapabilities(ctx context.Context, tx pgx.Tx, contact ids.UUID) error {

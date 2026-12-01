@@ -605,6 +605,7 @@ var Declared = map[string][]string{
 	"PATCH /v1/channel-connections/zalo-oa/{id}/credentials":                   {},
 	"PATCH /v1/channel-connections/zalo-oa/{id}/visibility":                    {},
 	"PATCH /v1/channel-connections/{id}":                                       {},
+	"PATCH /v1/channel-connections/{id}/capture":                               {},
 	"PATCH /v1/channel-links/{record_type}/{id}":                               {},
 	"PATCH /v1/companies/{id}":                                                 {},
 	"PATCH /v1/companies/{id}/facts/{factKey}":                                 {},

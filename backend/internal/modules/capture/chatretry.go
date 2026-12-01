@@ -40,7 +40,7 @@ func (s *ChannelStore) RetryChatEvents(ctx context.Context, id ids.UUID, retry C
 		var parent *ids.UUID
 		var provider string
 		if err := tx.QueryRow(ctx, `SELECT parent_connection_id, provider FROM channel_connection
- WHERE id=@id AND provider = ANY(@providers) AND status IN ('connected','reauth_required') AND archived_at IS NULL FOR SHARE`, pgx.NamedArgs{"id": id, "providers": append(chatSeatProviderNames, ProviderTelegram)}).Scan(&parent, &provider); err != nil {
+ WHERE id=@id AND provider = ANY(@providers) AND status IN ('connected','reauth_required') AND capture_enabled AND archived_at IS NULL FOR SHARE`, pgx.NamedArgs{"id": id, "providers": append(chatSeatProviderNames, ProviderTelegram)}).Scan(&parent, &provider); err != nil {
 			return err
 		}
 		connection := id
@@ -52,13 +52,11 @@ func (s *ChannelStore) RetryChatEvents(ctx context.Context, id ids.UUID, retry C
 			if parent != nil && link != id.String() {
 				return false, nil
 			}
-			live, err := approvedChatRetryLinkTx(ctx, tx, id, provider, link)
-			if err != nil || !live {
-				return false, err
+			child := ""
+			if provider == ProviderTelegram {
+				child = link
 			}
-			var kept bool
-			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM raw_capture WHERE id=@raw)`, pgx.NamedArgs{"raw": raw}).Scan(&kept)
-			return kept, err
+			return retryableChatOriginalTx(ctx, tx, id, raw, child)
 		})
 		if err != nil {
 			return err
@@ -81,13 +79,16 @@ func (s *ChannelStore) RetryChatEvents(ctx context.Context, id ids.UUID, retry C
 	return count, err
 }
 
-func approvedChatRetryLinkTx(ctx context.Context, tx pgx.Tx, parent ids.UUID, provider, link string) (bool, error) {
-	if provider != ProviderTelegram || link == "" {
-		return true, nil
-	}
-	var live bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM channel_connection WHERE id::text=@link AND parent_connection_id=@parent AND status='connected' AND archived_at IS NULL)`, pgx.NamedArgs{"link": link, sqlArgParent: parent}).Scan(&live)
-	return live, err
+func retryableChatOriginalTx(ctx context.Context, tx pgx.Tx, selected, raw ids.UUID, child string) (bool, error) {
+	var kept bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(
+	 SELECT 1 FROM channel_connection c CROSS JOIN raw_capture r
+	 WHERE r.id=@raw AND r.chat_capture_epoch IS NOT DISTINCT FROM c.capture_resumed_at
+	   AND ((@child='' AND c.id=@selected) OR
+	        (c.id::text=@child AND c.parent_connection_id=@selected AND c.provider='telegram_business' AND c.seat_id IS NOT NULL))
+	   AND c.status IN ('connected','reauth_required') AND c.capture_enabled AND c.archived_at IS NULL)`,
+		pgx.NamedArgs{"selected": selected, "child": child, "raw": raw}).Scan(&kept)
+	return kept, err
 }
 
 // RetryChatConnectionEvents refuses recovery when the queue owner is not wired.

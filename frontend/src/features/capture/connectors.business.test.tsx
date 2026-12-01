@@ -17,6 +17,7 @@ import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
 import type { BusinessProvider } from "./connectors.businessapi";
+import { BusinessSetupInstructions } from "./connectors.businesssetup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 function mount(
@@ -89,7 +90,12 @@ function mount(
         return json({ status: 409, code: "conflict", title: "Conflict" }, 409);
       return json(
         provider === "whatsapp"
-          ? { connection: {}, verifyToken: "demo-verification-once" }
+          ? {
+              connection: {
+                webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+              },
+              verifyToken: "demo-verification-once",
+            }
           : { id: "demo-oa" },
         201,
       );
@@ -148,6 +154,72 @@ async function fillAccount(
   );
 }
 
+it("keeps the callback label visible when the public address is missing", () => {
+  render(
+    <LocaleProvider initial="en">
+      <BusinessSetupInstructions
+        provider="whatsapp"
+        verifyToken="demo-verification-once"
+      />
+    </LocaleProvider>,
+  );
+  expect(
+    screen.getByText(en["connectors.business.callbackUrl"], { exact: true }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(en["connectors.business.publicUrlMissing"]),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", {
+      name: en["connectors.business.copyCallback"],
+    }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: en["connectors.business.copyVerify"] }),
+  ).toBeVisible();
+});
+
+function expectMetaSetupFields(webhook: string) {
+  const dialog = within(
+    screen.getByRole("dialog", { name: en["connectors.business.metaTitle"] }),
+  );
+  const callback = dialog.getByRole("textbox", {
+    name: en["connectors.business.callbackUrl"],
+  });
+  expect(callback).toHaveTextContent(webhook);
+  const token = dialog.getByRole("textbox", {
+    name: en["connectors.business.verifyToken"],
+  });
+  expect(token).toHaveTextContent("demo-verification-once");
+  expect(
+    callback.compareDocumentPosition(token) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  for (const field of ["callbackUrl", "verifyToken"] as const) {
+    expect(
+      dialog.getByText(en[`connectors.business.${field}`], { exact: true }),
+    ).toBeVisible();
+  }
+  expect(
+    dialog.getByRole("button", {
+      name: en["connectors.business.copyCallback"],
+    }),
+  ).toBeVisible();
+  expect(
+    dialog.getByRole("button", { name: en["connectors.business.copyVerify"] }),
+  ).toBeVisible();
+  expect(
+    dialog.getByRole("link", {
+      name: `${en["connectors.business.metaDashboard"]} ${en["common.opensNewTab"]}`,
+    }),
+  ).toHaveAttribute("target", "_blank");
+  expect(
+    dialog.getByText(en["connectors.business.metaTestHelp"]),
+  ).toBeVisible();
+  expect(
+    dialog.getAllByRole("button", { name: en["common.close"] }),
+  ).toHaveLength(1);
+}
+
 describe("business account setup", () => {
   it.each<BusinessProvider>(["whatsapp", "zalo-oa"])(
     "connects %s through its API and preserves the one-time WhatsApp token",
@@ -188,14 +260,27 @@ describe("business account setup", () => {
             name: en["connectors.business.verifyToken"],
           }),
         ).toHaveTextContent("demo-verification-once");
+        expectMetaSetupFields("https://crm.example/v1/channel-events/whatsapp");
         expect(
           screen.queryByLabelText(en["connectors.business.accessToken"], {
             exact: false,
           }),
         ).not.toBeInTheDocument();
+      } else {
+        expect(
+          screen.getByText(en["connectors.business.zaloSetup"]),
+        ).toBeVisible();
+        expect(
+          screen.queryByRole("link", {
+            name: `${en["connectors.business.metaDashboard"]} ${en["common.opensNewTab"]}`,
+          }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByText(en["connectors.business.verifyToken"]),
+        ).not.toBeInTheDocument();
       }
       await user.click(
-        screen.getByRole("button", { name: en["connectors.business.done"] }),
+        screen.getByRole("button", { name: en["common.close"] }),
       );
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -373,8 +458,18 @@ it("can retrieve the webhook token again from an existing account's setup guide"
     screen.getByRole("button", { name: en["connectors.business.setup"] }),
   );
   expect(
-    screen.getByRole("textbox", { name: en["connectors.business.webhookUrl"] }),
+    screen.getByRole("textbox", {
+      name: en["connectors.business.callbackUrl"],
+    }),
   ).toHaveTextContent("https://crm.example/v1/channel-events/whatsapp");
+  expect(
+    screen.getByText(en["connectors.business.verifyToken"], { exact: true }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("textbox", {
+      name: en["connectors.business.verifyToken"],
+    }),
+  ).not.toBeInTheDocument();
   await user.click(
     screen.getByRole("button", {
       name: en["connectors.business.showVerifyToken"],
@@ -385,6 +480,13 @@ it("can retrieve the webhook token again from an existing account's setup guide"
       name: en["connectors.business.verifyToken"],
     }),
   ).toHaveTextContent("demo-verification-once");
+  expectMetaSetupFields("https://crm.example/v1/channel-events/whatsapp");
+  await user.click(screen.getByText(en["connectors.business.metaAdmin"]));
+  expect(
+    screen.getByRole("link", {
+      name: `${en["connectors.business.metaAccountDocs"]} ${en["common.opensNewTab"]}`,
+    }),
+  ).toBeVisible();
 });
 
 it("sends a newly chosen reader team without changing the account's visibility", async () => {

@@ -16,6 +16,7 @@ package contacts
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -43,8 +44,9 @@ func correspondingEmails(email string) []string {
 // naming a different contact is a report only the ladder can produce.
 func channelCandidate(in EnsureChannelCounterpartyInput, name string) ContactCandidate {
 	c := ContactCandidate{
-		FullName:          name,
-		ChannelIdentities: []connector.ChannelIdentity{in.Identity},
+		FullName:            name,
+		ChannelIdentities:   in.Identity.All(),
+		QueueNameCollisions: in.ReviewNameCollision && strings.TrimSpace(in.DisplayName) != "",
 	}
 	if phone := whatsAppPhone(in.Identity); phone != "" {
 		c.Phones = []string{phone}
@@ -85,4 +87,34 @@ func (s *Store) adoptAddressRoutedIncumbent(
 	}
 	return auditChannelIdentityChange(ctx, tx, canonical,
 		nil, map[string]any{fieldChannelIdentity: channelIdentityKey(in.Identity)})
+}
+
+// An event can connect a newly disclosed phone to a known scoped identity.
+// Bind the missing key under the same subject locks without reassigning either key.
+func ensureChannelBindings(ctx context.Context, tx pgx.Tx, identity connector.ChannelIdentity, contact ids.ContactID) error {
+	if identity.Alias == nil {
+		return nil
+	}
+	for _, key := range identity.All() {
+		var held bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (
+			SELECT 1 FROM contact_channel_identity WHERE provider = @identity_provider
+			 AND account_scope = @scope AND channel_user_id = @user AND archived_at IS NULL
+		)`, pgx.StrictNamedArgs{"identity_provider": key.Provider, "scope": key.AccountScope, "user": key.ChannelUserID}).Scan(&held); err != nil {
+			return err
+		}
+		if held {
+			continue
+		}
+		winner, err := ResolveOrCreateChannelIdentity(ctx, tx, contact, key)
+		if err != nil {
+			return err
+		}
+		if winner == contact {
+			if err := auditChannelIdentityChange(ctx, tx, contact, nil, map[string]any{fieldChannelIdentity: channelIdentityKey(key)}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }

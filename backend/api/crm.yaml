@@ -7312,7 +7312,9 @@ paths:
         stage and forecast history and the closing review, which describe the path A took and stay
         on A so B's stage age is not read younger. A scalar B leaves empty is filled from A.
 
-        The caller must be able to change both deals. The merge is refused with `409` when the
+        The caller must be able to change both deals and to archive A: hold deal delete, or own A
+        without having assigned it to themselves. Otherwise the merge answers `403`. It is
+        refused with `409` when the
         deals name different companies (merge the companies first), when both hold a live
         commission, an open legal review, a live chat link or an open Deal Room, or when A is
         already merged away (the answer names where it went). It answers `422` for a merge into
@@ -17943,6 +17945,37 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '503':
           description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal a bot token in (`code: channel_credentials_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/{id}/capture:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Connectors]
+      operationId: updateBusinessChatCapture
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Turn capture off or on for a connected business messaging account.
+      description: |
+        Admin only. Applies to Telegram Business, WhatsApp Business and Zalo OA.
+        Keeps the account credentials, reader access and filed history. Turning capture
+        on resumes with new messages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBusinessChatCaptureRequest' }
+      responses:
+        '204': { description: Capture setting saved. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: Messaging accounts are not configured.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -43753,6 +43786,19 @@ components:
         record_owner_id: { type: [string, 'null'], format: uuid }
         recipient_id: { type: string, format: uuid }
         changes_record_owner: { type: boolean }
+    BusinessReplyWork:
+      type: object
+      additionalProperties: false
+      description: Latest readable inbound message for a connected business conversation.
+      required: [provider, account, received_at, thread_key]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        account: { type: string, description: The receiving business account label. }
+        received_at: { type: string, format: date-time }
+        thread_key: { type: string, description: The contact History conversation key. }
+        preview: { type: string, maxLength: 240 }
+        native_url: { type: string, format: uri, description: A provider link to the exact customer when available. }
+
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -50129,11 +50175,19 @@ components:
         version: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    UpdateBusinessChatCaptureRequest:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+
     ZaloOAConnection:
       type: object
       description: One Zalo Official Account connected to your company. No secret is part of it.
-      required: [id, oaId, appId, displayName, status, connectedAt]
+      required: [id, oaId, appId, displayName, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
@@ -50208,8 +50262,9 @@ components:
       description: >-
         One Telegram Business account the owner linked to your company's bot. Nothing from the
         account is stored until an admin approves it.
-      required: [id, accountId, ownerLabel, status, connectedAt]
+      required: [id, accountId, ownerLabel, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         canAskColleagues: { type: [boolean, 'null'], readOnly: true, description: Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent admitted business event. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent successfully processed business event. }
@@ -50276,8 +50331,9 @@ components:
     WhatsAppConnection:
       type: object
       description: One WhatsApp Business phone number connected to your company. No secret is part of it.
-      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt]
+      required: [id, wabaId, phoneNumberId, displayPhoneNumber, status, connectedAt, captureEnabled]
       properties:
+        captureEnabled: { type: boolean, readOnly: true, description: Whether this account captures new messages. }
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
@@ -52317,6 +52373,22 @@ components:
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
 
+    ContactChannelIdentity:
+      type: object
+      description: A customer identity recorded by a business messaging provider.
+      required: [provider, customer_id]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        customer_id:
+          type: string
+          description: Opaque customer identifier, kept as a string even when it is numeric.
+        account_scope:
+          type: string
+          description: Provider account that scopes this identifier, when it is account-specific.
+        username:
+          type: string
+          description: Optional display handle. It may change independently of the customer ID.
+
     ContactReachability:
       type: object
       description: |
@@ -53145,6 +53217,11 @@ components:
             on the single-contact read (and so on the 360), never on a list. An employment
             is listed only when the caller may see that employment edge and its company.
           items: { $ref: '#/components/schemas/BoughtField' }
+        channel_identities:
+          type: array
+          readOnly: true
+          description: Live customer identities on a contact detail read, subject to contact field access.
+          items: { $ref: '#/components/schemas/ContactChannelIdentity' }
         reachability:
           type: array
           readOnly: true
@@ -87276,6 +87353,7 @@ components:
       required: [id, source, actions]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         reminder_due:
@@ -89178,6 +89256,7 @@ components:
       required: [id, source, category, level, actions, because, consequence, occurred_precision]
       properties:
         website_inquiry: { $ref: '#/components/schemas/WebsiteInquiryWork' }
+        business_reply: { $ref: '#/components/schemas/BusinessReplyWork' }
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
         summary_parts:
