@@ -132,6 +132,7 @@ describe("entryModule", () => {
     mkdirSync(join(root, "frontend/src"), { recursive: true });
     writeFileSync(join(root, "frontend/src/main.tsx"), "");
     writeFileSync(join(root, "frontend/index.html"), html);
+    writeFileSync(join(root, "outside.tsx"), "");
     return root;
   };
 
@@ -153,6 +154,9 @@ describe("entryModule", () => {
       '<script type="module" src="/src/main.tsx?v=1"></script>',
       '<script type="module" src="/src/gone.tsx"></script>',
       '<script data-type="module" src="/src/main.tsx"></script>',
+      '<script type="module" src="/src"></script>',
+      '<script type="module" src="/"></script>',
+      '<script type="module" src="/../outside.tsx"></script>',
     ]) {
       const root = treeWith(html);
       expect(entryModule(root)).toBeNull();

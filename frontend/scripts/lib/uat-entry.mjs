@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { parseSource } from "./source-tree.ts";
 
@@ -66,11 +66,13 @@ export function entryModule(repoRoot) {
     };
     if (read("type")?.toLowerCase() !== "module") continue;
     const src = read("src") ?? "";
-    // Only a file in this tree counts: a protocol-relative URL, or a path with
-    // a query, names none.
+    // Only a file under frontend/ counts: a protocol-relative URL, a path with
+    // a query, a directory or a path that climbs out names none.
     if (!src.startsWith("/") || src.startsWith("//")) continue;
-    const entry = `frontend${src}`;
-    if (existsSync(join(repoRoot, entry))) return entry;
+    const frontend = join(repoRoot, "frontend");
+    const file = resolve(frontend, `.${src}`);
+    if (!file.startsWith(frontend + sep) || !existsSync(file)) continue;
+    if (statSync(file).isFile()) return `frontend/${relative(frontend, file)}`;
   }
   return null;
 }

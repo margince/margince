@@ -67,25 +67,31 @@ var (
 
 const draftGuard = "github.event.pull_request.draft == false"
 
-func (e eventCase) atom(text string) verdict {
+// atom reads one atom. One that reads github.event_name other than by == or !=,
+// startsWith(...) say, is refused: read as "maybe", it would pass every gate.
+func (e eventCase) atom(text string) (verdict, error) {
 	text = normalizeCondition(text)
+	if m := eventAtom.FindStringSubmatch(text); m != nil {
+		return verdictOf((m[2] == e.name) == (m[1] == "==")), nil
+	}
+	if strings.Contains(text, "github.event_name") {
+		return maybe, fmt.Errorf("%q reads github.event_name other than by == or !=; "+
+			"spell the event out, as github.event_name == 'pull_request'", text)
+	}
 	switch text {
 	case "false":
-		return never
+		return never, nil
 	case "true":
-		return always
+		return always, nil
 	case draftGuard:
 		// Off a pull request the field is absent, and GitHub compares an
 		// absent value with false as equal.
 		if e.name != "pull_request" {
-			return maybe
+			return maybe, nil
 		}
-		return verdictOf(!e.draft)
+		return verdictOf(!e.draft), nil
 	}
-	if m := eventAtom.FindStringSubmatch(text); m != nil {
-		return verdictOf((m[2] == e.name) == (m[1] == "=="))
-	}
-	return maybe
+	return maybe, nil
 }
 
 // on is what cond decides on the event. A job with no condition always runs.
@@ -158,7 +164,11 @@ func (p *conditionParser) unary() verdict {
 		}
 		return v
 	}
-	return p.event.atom(p.atom())
+	v, err := p.event.atom(p.atom())
+	if err != nil && p.err == nil {
+		p.err = err
+	}
+	return v
 }
 
 // atom reads up to a top-level && or ||, or the ) that closes its group.
@@ -190,7 +200,7 @@ func (p *conditionParser) atom() string {
 	return p.text[start:p.pos]
 }
 
-func TestAConditionIsReadFromItsEventAtomsAlone(t *testing.T) {
+func TestEventConditionReadsItsEventAtomsAlone(t *testing.T) {
 	t.Parallel()
 	const (
 		laneGuard = "needs.changes.outputs.frontend == 'true' && " +
@@ -231,5 +241,15 @@ func TestAConditionIsReadFromItsEventAtomsAlone(t *testing.T) {
 	}
 	if _, err := mergeQueue.on("(github.event_name == 'pull_request' && x"); err == nil {
 		t.Error("an unclosed parenthesis read as a condition")
+	}
+	// Read as "maybe", each would pass every gate while it skips the queue.
+	for _, cond := range []string{
+		"startsWith(github.event_name, 'pull_request') && github.event.pull_request.draft == false",
+		"!contains(github.event_name, 'merge_group')",
+	} {
+		_, err := mergeQueue.on(cond)
+		if err == nil || !strings.Contains(err.Error(), "spell the event out") {
+			t.Errorf("%q read without asking for the event spelled out: %v", cond, err)
+		}
 	}
 }

@@ -140,9 +140,13 @@ func TestEveryAdvisoryJobSkipsTheMergeQueue(t *testing.T) {
 		if slices.Contains(wf.Jobs[aggregateJob].Needs, name) {
 			t.Errorf("job %q is named advisory and %q needs it; drop one of the two", name, aggregateJob)
 		}
-		if onQueue, err := mergeQueue.on(cond); err != nil || onQueue != never {
-			t.Errorf("advisory job %q can run on merge_group (if: %q, %v); "+
-				"require github.event_name == 'pull_request' as a conjunct", name, cond, err)
+		onQueue, err := mergeQueue.on(cond)
+		switch {
+		case err != nil:
+			t.Errorf("advisory job %q: %v", name, err)
+		case onQueue != never:
+			t.Errorf("advisory job %q can run on merge_group (if: %q); "+
+				"require github.event_name == 'pull_request' as a conjunct", name, cond)
 		}
 	}
 	if judged == 0 {
@@ -162,9 +166,13 @@ func TestEveryJobSkipsADraftPullRequest(t *testing.T) {
 			continue
 		}
 		judged++
-		if onDraft, err := draftPullRequest.on(cond); err != nil || onDraft != never {
-			t.Errorf("job %q can run on a draft pull request (if: %q, %v); "+
-				"add %s as a conjunct", name, cond, err, draftGuard)
+		onDraft, err := draftPullRequest.on(cond)
+		switch {
+		case err != nil:
+			t.Errorf("job %q: %v", name, err)
+		case onDraft != never:
+			t.Errorf("job %q can run on a draft pull request (if: %q); "+
+				"add %s as a conjunct", name, cond, draftGuard)
 		}
 	}
 	if judged == 0 {
