@@ -12,7 +12,8 @@ import {
   waitForElementToBeRemoved,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubFontSet } from "./fontsloaded-testing";
 import { armHoverIntent, takeHoverClock } from "./hoverintent-testing";
 import { useTooltip, useTruncationTooltip } from "./tooltip";
 import { stubLineClamp } from "./tooltip-testing";
@@ -188,33 +189,18 @@ describe("a string its row can already show in full", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
-  it("takes a tab stop once a late web font leaves it cut", async () => {
+  it("takes a tab stop once a late web font leaves it cut", () => {
     const scroll = { value: 220 };
     vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(
       () => scroll.value,
     );
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(220);
-    let loaded: () => void = () => {};
-    const ready = new Promise<void>((resolve) => {
-      loaded = resolve;
-    });
-    const fonts = Object.getOwnPropertyDescriptor(document, "fonts");
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: { ready },
-    });
-    onTestFinished(() => {
-      if (fonts) Object.defineProperty(document, "fonts", fonts);
-      else Reflect.deleteProperty(document, "fonts");
-    });
+    const land = stubFontSet();
     render(<Row text="Sontana" />);
     expect(screen.getByText("Sontana")).not.toHaveAttribute("tabindex");
 
     scroll.value = 480;
-    await act(async () => {
-      loaded();
-      await ready;
-    });
+    act(land);
 
     expect(screen.getByText("Sontana")).toHaveAttribute("tabindex", "0");
   });

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { stubFontSet } from "./fontsloaded-testing";
 import { CellStrip, type ListColumn, ListTable } from "./listtable";
 import { columns, type Row, testRows } from "./listtable.testkit";
 
@@ -13,7 +14,6 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
   Reflect.deleteProperty(Range.prototype, "getClientRects");
-  Reflect.deleteProperty(document, "fonts");
 });
 
 // jsdom lays nothing out, so every text run is given the width of a long
@@ -188,13 +188,7 @@ describe("a header's floor", () => {
   });
 
   it("widens a column to a header word a late font draws wider", async () => {
-    const fonts = Object.assign(new EventTarget(), {
-      ready: Promise.resolve(),
-    });
-    Object.defineProperty(document, "fonts", {
-      configurable: true,
-      value: fonts,
-    });
+    const land = stubFontSet();
     let perCharacter = PER_CHARACTER;
     laidOutHeaders(() => perCharacter);
     const word = "Partnerunternehmen";
@@ -206,11 +200,30 @@ describe("a header's floor", () => {
     );
 
     perCharacter = 2 * PER_CHARACTER;
-    fonts.dispatchEvent(new Event("loadingdone"));
+    land();
 
     expect(
       Number.parseFloat(widthOfColumn(container, 1) ?? ""),
     ).toBeGreaterThanOrEqual(word.length * perCharacter);
+  });
+
+  it("reads no header once the table is gone and a font lands", async () => {
+    const land = stubFontSet();
+    let reads = 0;
+    laidOutHeaders(() => {
+      reads += 1;
+      return PER_CHARACTER;
+    });
+    const { unmount } = render(
+      table(testRows(1), titled("Partnerunternehmen")),
+    );
+    await waitFor(() => expect(reads).toBeGreaterThan(0));
+
+    unmount();
+    reads = 0;
+    land();
+
+    expect(reads).toBe(0);
   });
 
   it("leaves a column whose header words fit at its minimum", async () => {

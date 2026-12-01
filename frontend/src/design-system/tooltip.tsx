@@ -15,6 +15,7 @@ import {
 import { createPortal } from "react-dom";
 import { isImeCommit } from "../lib/imecommit";
 import { coveredByLayer } from "./dialogfocus";
+import { onFontsLoaded } from "./fontsloaded";
 import { useHoverIntent } from "./hoverintent";
 import { hidesLines } from "./lineclamp";
 import { useTopLayer } from "./toplayer";
@@ -314,12 +315,9 @@ function useTip<T extends HTMLElement>(
     if (!earnsTabStop) {
       return;
     }
-    let live = true;
-    const measure = () => {
-      if (live) setReachable(worthShowing(anchor.current));
-    };
+    const measure = () => setReachable(worthShowing(anchor.current));
     // A late web font can rewrap the text with no resize and no render.
-    document.fonts?.ready.then(measure, measure);
+    const stopFonts = onFontsLoaded(measure);
     globalThis.addEventListener("resize", measure);
     // A narrower column or a folded rail resizes the box with no render here:
     // a list table's rows do not re-render on a width change.
@@ -331,7 +329,7 @@ function useTip<T extends HTMLElement>(
       boxResized?.observe(anchor.current);
     }
     return () => {
-      live = false;
+      stopFonts();
       globalThis.removeEventListener("resize", measure);
       boxResized?.disconnect();
     };

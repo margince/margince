@@ -6,6 +6,7 @@
 
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { onFontsLoaded } from "./fontsloaded";
 import type { ColumnFloors, SizedColumn } from "./listtable.layout";
 
 /**
@@ -198,12 +199,11 @@ function watchFloors(
       : new ResizeObserver(() => publish(read()));
   resizes?.observe(table);
   // A face that swaps in need not resize the table, so its words are read again.
-  const fonts = document.fonts;
-  fonts?.addEventListener("loadingdone", publishNow);
+  const stopFonts = onFontsLoaded(publishNow);
   return () => {
     mutations.disconnect();
     resizes?.disconnect();
-    fonts?.removeEventListener("loadingdone", publishNow);
+    stopFonts();
   };
 }
 

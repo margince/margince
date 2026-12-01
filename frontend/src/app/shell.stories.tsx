@@ -572,7 +572,10 @@ export const SectionLevelGerman: Story = {
     });
     const label = privacy.querySelector(".navlabel");
     if (!label) throw new Error("the privacy row has no label");
-    expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
+    // A face first drawn after the wait above can still be loading.
+    await waitFor(() =>
+      expect(label.scrollWidth).toBeGreaterThan(label.clientWidth),
+    );
     privacy.focus();
     await waitFor(() =>
       expect(within(canvasElement).getByRole("tooltip").textContent).toBe(
