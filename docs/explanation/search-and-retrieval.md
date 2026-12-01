@@ -97,8 +97,8 @@ comes from is in [ai-runtime.md](ai-runtime.md); who may see a row is in
 - **A header block reads in three languages.** Its labels are English, German or Vietnamese, as
   [`replyheader.go`](../../backend/internal/shared/kernel/mailquote/replyheader.go) and
   [`quotedheader.go`](../../backend/internal/shared/kernel/mailquote/quotedheader.go) list them. A
-  sender line opens a block only with a sent-date line in the next few lines, so a line of prose that
-  starts with `Từ:` or `Von:` stays text. A mail stored before this rule is found through its quoted text until the data task
+  sender line opens a block only when a sent-date line follows within a few lines. So a line of prose
+  that starts with `Từ:` or `Von:` stays text. A mail stored before this rule is found through its quoted text until the data task
   `core/1795596207_mail_search_text` has passed it. A mail stored before the Vietnamese labels keeps
   its earlier end until the data task `core/1796046571_vietnamese_mail_headers` has passed it.
 - **A mail is one hit.** A mail that several mailboxes captured is one activity hit, the reader's
