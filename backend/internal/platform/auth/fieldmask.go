@@ -13,6 +13,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/jackc/pgx/v5"
@@ -110,7 +111,8 @@ func WritableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.U
 	if !hasUpdateGrant(p, table) {
 		return out, nil
 	}
-	return rowWriteSubset(ctx, tx, p, table, rowIDs)
+	_, withTask, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
+	return withTask, err
 }
 
 func hasUpdateGrant(p principal.Principal, table string) bool {
@@ -118,25 +120,86 @@ func hasUpdateGrant(p principal.Principal, table string) bool {
 }
 
 // rowWriteSubset is WritableSubset's row half without the update grant: the
-// archive asks it for a delete holder, who may hold no update verb.
+// archive asks it for a delete holder, who may hold no update verb. It answers
+// the caller's standing authority only.
 func rowWriteSubset(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	out := make(map[ids.UUID]bool, len(rowIDs))
+	standing, _, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
+	return standing, err
+}
+
+// rowWriteSubsets answers the rows the caller may change by standing authority,
+// and the rows they may change once their open tasks count. One statement reads
+// both: the standing answer per row, and whether a task stamp reaches the row.
+// A second statement runs only for rows a task might admit, so a page no task
+// reaches costs what it did before.
+func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID) (standing, withTask map[ids.UUID]bool, err error) {
 	if UnboundedFor(p, table) && Unbounded(p) {
+		all := make(map[ids.UUID]bool, len(rowIDs))
 		for _, id := range rowIDs {
-			out[id] = true
+			all[id] = true
 		}
-		return out, nil
+		return all, all, nil
 	}
 	if len(rowIDs) == 0 {
-		return out, nil
+		empty := map[ids.UUID]bool{}
+		return empty, empty, nil
 	}
+	standing = make(map[ids.UUID]bool, len(rowIDs))
+	var candidates []ids.UUID
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idsPos := arg(rowIDs)
-	// Visibility first, the write arm second — the same two questions
-	// EnsureWritable asks, in one statement. An unbounded caller's write arm
-	// is TRUE and capture privacy is all that can still withhold a row.
-	clause := VisiblePredicate(p, table, arg)("") + " AND " + writeAuthorityPredicate(p, table, arg)
+	own := writeAuthorityPredicate(p, table, arg)
+	tasked := stampedTaskSQL(p, table, table, arg)
+	visible := VisiblePredicate(p, table, arg)("")
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id, %[4]s, %[5]s FROM %[1]s WHERE id = ANY($%[2]d) AND %[3]s AND (%[4]s OR %[5]s)`,
+		table, idsPos, visible, own, tasked), args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id ids.UUID
+		var ownIt, viaTask bool
+		if err := rows.Scan(&id, &ownIt, &viaTask); err != nil {
+			return nil, nil, err
+		}
+		if ownIt {
+			standing[id] = true
+		} else if viaTask {
+			candidates = append(candidates, id)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	rows.Close()
+	if len(candidates) == 0 {
+		return standing, standing, nil
+	}
+	givers, err := loadWorkGivers(ctx, tx, p, table, candidates)
+	if err != nil || !givers.reaches(table) {
+		return standing, standing, err
+	}
+	granted, err := writeSubsetWhere(ctx, tx, p, table, candidates, func(arg func(any) int) string {
+		return givers.arm(table, table, arg)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	withTask = maps.Clone(standing)
+	maps.Copy(withTask, granted)
+	return standing, withTask, nil
+}
+
+// writeSubsetWhere is one statement over the named rows: visible to the caller,
+// and passing the write arm the builder renders.
+func writeSubsetWhere(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID, write func(arg func(any) int) string) (map[ids.UUID]bool, error) {
+	out := make(map[ids.UUID]bool, len(rowIDs))
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	idsPos := arg(rowIDs)
+	clause := VisiblePredicate(p, table, arg)("") + " AND " + write(arg)
 	rows, err := tx.Query(ctx,
 		fmt.Sprintf(`SELECT id FROM %[1]s WHERE id = ANY($%[2]d) AND %[3]s`, table, idsPos, clause), args...)
 	if err != nil {

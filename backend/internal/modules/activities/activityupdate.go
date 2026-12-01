@@ -72,6 +72,10 @@ type UpdateActivityInput struct {
 	// takesUnassigned marks the one write a reader without write authority may
 	// make: setting themselves as the assignee of an open task nobody holds.
 	takesUnassigned bool
+	// onAssigneeChanged runs in the patch's transaction once a task has a new
+	// holder. The writers that hand work from a member to a colleague set it
+	// (Store.passTaskWork); a system writer has nobody to pass a right on from.
+	onAssigneeChanged func(context.Context, pgx.Tx, crmcontracts.Activity) error
 	// confirmedDue admits a due date outside the window that a human kept when asked.
 	confirmedDue bool
 }
@@ -85,6 +89,7 @@ func (s *Store) UpdateActivity(ctx context.Context, id ids.ActivityID, in Update
 		return crmcontracts.Activity{}, err
 	}
 	in.sourceAuthority = s.sourceAuthority
+	in.onAssigneeChanged = s.passTaskWork
 	at := s.now()
 	in.recordedAt, in.recordZone = &at, s.recordZone
 	var out crmcontracts.Activity

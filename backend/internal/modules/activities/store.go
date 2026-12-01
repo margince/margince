@@ -28,6 +28,7 @@ type Store struct {
 	meetingNotesAccess MeetingNotesAccessReader
 	inquiryAssignment  InquiryAssignment
 	taskTaken          TaskTakenHook
+	taskWork           TaskWorkHook
 	identityProver     AddressProver
 	dealFilingResolver DealFilingResolver
 	taskRecommendation TaskRecommendation

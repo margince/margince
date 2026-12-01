@@ -156,7 +156,7 @@ func assignOutcomeOf(id ids.LeadID, lead crmcontracts.Lead, err error) (AssignLe
 // else.
 func ensureLeadUpdateAuthority(ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput) error {
 	if in.OwnerID == nil {
-		return auth.EnsureWritable(ctx, tx, "lead", id.UUID)
+		return auth.EnsureWritable(auth.ContentWrite(ctx), tx, "lead", id.UUID)
 	}
 	// The LOCK comes before the decision, the same order ClaimOwnership takes
 	// and for the same reason. Whether this lead is ownerless is the fact the
