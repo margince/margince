@@ -9,6 +9,7 @@ import {
   alternativesOf,
   type Chain,
   chain,
+  classesOf,
   selectorList,
   specificity,
   splitTopLevel,
@@ -23,6 +24,8 @@ const FOCUS = /:focus(?:-visible|-within)?(?![\w-])/;
 const NEGATED = /:not\((?:[^()]|\([^()]*\))*\)/g;
 const HAS = /:has\(((?:[^()]|\([^()]*\))*)\)/g;
 // What a focus rule adds to the box it lights, taken off to name that box.
+// A rule scoped to the box while unfocused leaves its focus free.
+const UNFOCUSED = /:not\(\s*:focus(?:-visible|-within)?\s*\)/;
 const STATE = /:not\(:focus[\w-]*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
 // Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
 const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
@@ -33,7 +36,6 @@ const DRAWN = /^(?:auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
 const ZERO = /^[+-]?(?:0+(?:\.0*)?|\.0+)[a-z]*$/;
 const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
 const IMPORTANT = /!\s*important\s*$/i;
-const ENTRY_TAG = /^(?:input|textarea|select)$/;
 const NAMES_A_BOX = /^[.#[a-zA-Z]/;
 
 /** The outline a rule leaves, read from its declarations in order. */
@@ -118,49 +120,60 @@ const simples = (compound: string) =>
     .map((token) => token.text.trim())
     .filter((text) => text !== "" && text !== "*");
 
+type Covers = (general: string, specific: string) => boolean;
+
 // A compound matches every box that carries all its simple selectors. A field
-// class is written only on a field, so it stands in for the field's element.
-function covers(general: string, specific: string): boolean {
-  const own = simples(specific);
-  const typed = own.some((text) => /^[a-zA-Z]/.test(text));
-  return simples(general).every(
-    (text) => own.includes(text) || (ENTRY_TAG.test(text) && !typed),
+// class stands in for the elements the markup writes it on as a field.
+const coversWith =
+  (tags: ReadonlyMap<string, ReadonlySet<string>>): Covers =>
+  (general, specific) => {
+    const own = simples(specific);
+    const typed = own.some((text) => /^[a-zA-Z]/.test(text));
+    const written = [...classesOf(specific)].flatMap((name) => [
+      ...(tags.get(name) ?? []),
+    ]);
+    return simples(general).every(
+      (text) =>
+        own.includes(text) ||
+        (!typed &&
+          /^[a-zA-Z]/.test(text) &&
+          written.includes(text.toLowerCase())),
+    );
+  };
+
+// Where a ring compound one step left of off compound `at` may sit. A
+// descendant step may skip ancestors; a child or sibling step may not.
+function leftOf(combinator: string, off: Chain, at: number): number[] {
+  if (combinator !== " ") {
+    return at > 0 && off.combinators[at - 1] === combinator ? [at - 1] : [];
+  }
+  const out: number[] = [];
+  for (let index = at - 1; index >= 0; index -= 1) {
+    if (![" ", ">"].includes(off.combinators[index])) break;
+    out.push(index);
+  }
+  return out;
+}
+
+// Whether ring compounds up to `step` match off compounds up to `at`, trying
+// every place a descendant step may land.
+function matchesFrom(
+  ring: Chain,
+  off: Chain,
+  step: number,
+  at: number,
+  covers: Covers,
+): boolean {
+  if (!covers(ring.compounds[step], off.compounds[at])) return false;
+  if (step === 0) return true;
+  return leftOf(ring.combinators[step - 1], off, at).some((index) =>
+    matchesFrom(ring, off, step - 1, index, covers),
   );
 }
 
-// Where a ring compound one step left of `at` sits in the off chain. A
-// descendant step may skip ancestors; a child or sibling step may not.
-function stepLeft(
-  combinator: string,
-  compound: string,
-  off: Chain,
-  at: number,
-): number | undefined {
-  if (combinator !== " ") {
-    const near = at - 1;
-    const held =
-      near >= 0 &&
-      off.combinators[near] === combinator &&
-      covers(compound, off.compounds[near]);
-    return held ? near : undefined;
-  }
-  for (let index = at - 1; index >= 0; index -= 1) {
-    if (![" ", ">"].includes(off.combinators[index])) return undefined;
-    if (covers(compound, off.compounds[index])) return index;
-  }
-  return undefined;
-}
-
-// Whether `ring` matches the box at compound `end` of `off`, read right to left.
-function matches(ring: Chain, off: Chain, end: number): boolean {
-  const last = ring.compounds.length - 1;
-  if (!covers(ring.compounds[last], off.compounds[end])) return false;
-  let at: number | undefined = end;
-  for (let step = last - 1; step >= 0 && at !== undefined; step -= 1) {
-    at = stepLeft(ring.combinators[step], ring.compounds[step], off, at);
-  }
-  return at !== undefined;
-}
+// Whether `ring` matches the box at compound `end` of `off`.
+const matches = (ring: Chain, off: Chain, end: number, covers: Covers) =>
+  matchesFrom(ring, off, ring.compounds.length - 1, end, covers);
 
 // The compounds that hold the field: every one up to a `+` or `~`, which names
 // a box beside the field rather than round it.
@@ -187,19 +200,25 @@ function outranks(ring: Placed, off: Placed): boolean {
   );
 }
 
-function answers(ring: Placed, off: Placed): boolean {
+function answers(ring: Placed, off: Placed, covers: Covers): boolean {
   const applies = ring.conditions.every(
     (at) => FORCED_ONLY.test(at) || off.conditions.includes(at),
   );
   if (!applies) return false;
   const last = off.box.compounds.length - 1;
-  if (!ring.target && matches(ring.box, off.box, last) && outranks(ring, off)) {
+  if (
+    !ring.target &&
+    matches(ring.box, off.box, last, covers) &&
+    outranks(ring, off)
+  ) {
     return true;
   }
   const lit =
     ring.within ||
     (ring.target !== undefined && covers(ring.target, off.box.compounds[last]));
-  return lit && holders(off.box).some((at) => matches(ring.box, off.box, at));
+  return (
+    lit && holders(off.box).some((at) => matches(ring.box, off.box, at, covers))
+  );
 }
 
 // The box a rule paints, and what in a focus `:has()` it waits on.
@@ -235,7 +254,8 @@ function placedRules(sheets: readonly CensusFile[]) {
           outline,
           within: /:focus-within/.test(subject),
         };
-        if (turnsOff(outline)) offs.push(at);
+        const whileFocused = !UNFOCUSED.test(subjectOf(alternative));
+        if (turnsOff(outline) && whileFocused) offs.push(at);
         if (draws(outline) && (FOCUS.test(subject) || at.target))
           rings.push(at);
       }
@@ -252,12 +272,14 @@ const paintsAnyBox = (alternative: string) =>
 
 const fieldsTurnedOff = (corpus: readonly CensusFile[]) => {
   const { offs, rings } = placedRules(corpus.filter(isAppSheet));
-  const paintsField = fieldPainter(fieldsOf(corpus));
+  const fields = fieldsOf(corpus);
+  const paintsField = fieldPainter(fields);
   return {
     offs: offs.filter(
       (off) => paintsField(off.alternative) || paintsAnyBox(off.alternative),
     ),
     rings,
+    covers: coversWith(fields.tags),
   };
 };
 
@@ -269,9 +291,9 @@ export const rule: CensusRule = {
       ? []
       : ["fewer than 5 text fields that turn their outline off were read"],
   across: (corpus) => {
-    const { offs, rings } = fieldsTurnedOff(corpus);
+    const { offs, rings, covers } = fieldsTurnedOff(corpus);
     return offs
-      .filter((off) => !rings.some((ring) => answers(ring, off)))
+      .filter((off) => !rings.some((ring) => answers(ring, off, covers)))
       .map(
         (off) =>
           `${off.rel}:${off.line}: \`${off.alternative}\` turns a text field's outline off and nothing draws one on its focus`,

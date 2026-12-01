@@ -142,22 +142,30 @@ function isEntry(element: ts.JsxOpeningLikeElement): boolean {
 const BRANCHES = 256;
 
 // Classes written on a box that takes typing, and on no other element: such a
-// class names a field wherever a sheet draws it.
-function entryClasses(modules: readonly CensusFile[]): Set<string> {
+// class names a field wherever a sheet draws it. `tags` keeps the elements each
+// class is written on where that element takes typing.
+function entryClasses(modules: readonly CensusFile[]) {
   const onEntry = new Set<string>();
   const elsewhere = new Set<string>();
+  const tags = new Map<string, Set<string>>();
   const visit = (source: ts.SourceFile, node: ts.Node) => {
     if (ts.isJsxAttribute(node) && node.name.getText() === "className") {
       const element = node.parent.parent;
       const value = node.initializer;
       const read =
         value && ts.isJsxExpression(value) ? value.expression : value;
-      const entry =
-        (ts.isJsxOpeningElement(element) ||
-          ts.isJsxSelfClosingElement(element)) &&
-        isEntry(element);
+      const opening =
+        ts.isJsxOpeningElement(element) || ts.isJsxSelfClosingElement(element)
+          ? element
+          : undefined;
+      const entry = opening !== undefined && isEntry(opening);
       for (const name of classVariants(source, read, BRANCHES).flat()) {
-        if (!name.includes("*")) (entry ? onEntry : elsewhere).add(name);
+        if (name.includes("*")) continue;
+        (entry ? onEntry : elsewhere).add(name);
+        if (opening && entry) {
+          const tag = opening.tagName.getText().toLowerCase();
+          tags.set(name, new Set([...(tags.get(name) ?? []), tag]));
+        }
       }
     }
     ts.forEachChild(node, (child) => visit(source, child));
@@ -165,7 +173,10 @@ function entryClasses(modules: readonly CensusFile[]): Set<string> {
   for (const module of modules) {
     if (module.source) visit(module.source, module.source);
   }
-  return new Set([...onEntry].filter((name) => !elsewhere.has(name)));
+  return {
+    names: new Set([...onEntry].filter((name) => !elsewhere.has(name))),
+    tags,
+  };
 }
 
 // A box whose hover and focus-within draw one edge is a tile the pointer
@@ -493,10 +504,8 @@ const isAppModule = (file: CensusFile) =>
 
 const readFields = (corpus: readonly CensusFile[]) => {
   const rules = sheetRules(corpus.filter(isAppSheet));
-  return {
-    rules,
-    ...fieldClasses(rules, entryClasses(corpus.filter(isAppModule))),
-  };
+  const { names, tags } = entryClasses(corpus.filter(isAppModule));
+  return { rules, tags, ...fieldClasses(rules, names) };
 };
 // The floors and the findings read one corpus, so its fields are read once.
 const readings = new WeakMap<

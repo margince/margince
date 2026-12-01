@@ -13,6 +13,7 @@ const MARKUP = [
   "export const F = () => (",
   "  <>",
   '    <input className="box" />',
+  '    <textarea className="area" />',
   '    <div className="frame"><input className="inner" /></div>',
   '    <div contentEditable className="editor" />',
   '    <input type="checkbox" className="tick" />',
@@ -229,6 +230,32 @@ describe("a text field's focus in forced-colors mode", () => {
     expect(
       findings([off, ".box:focus { outline-style: solid; outline-width: 0; }"]),
     ).toEqual([unanswered(1, ".box"), unanswered(2, ".box:focus")]);
+  });
+
+  it("takes an element in the ring only where the markup writes the field class on it", () => {
+    const off = ".area { outline: none; }";
+    expect(findings([off, `select:focus { ${RING} }`])).toEqual([
+      unanswered(1, ".area"),
+    ]);
+    expect(findings([off, `textarea:focus { ${RING} }`])).toEqual([]);
+  });
+
+  it("tries every ancestor a descendant step may land on", () => {
+    expect(
+      findings([
+        ".a > .b .x .b .box { outline: none; }",
+        ".a > .b .box:focus { outline: var(--focus-ring-forced) !important; }",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("reads no off rule that holds only while the field is unfocused", () => {
+    expect(
+      findings([
+        ".box:not(:focus) { outline: none; }",
+        ".area:focus:not(:focus-visible) { outline: none; }",
+      ]),
+    ).toEqual([]);
   });
 
   it("fails its floor on a tree with too few fields to read", () => {
