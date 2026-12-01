@@ -49,10 +49,18 @@ export function storiesOfShard(stories, shard) {
   return stories.filter((story) => mine.has(story.id));
 }
 
+// A manifest cut short reads as one with no stories, never as a TypeError.
+const storiesOf = (m) => (Array.isArray(m.stories) ? m.stories : []);
+
 function partitionProblems(manifests) {
   const count = manifests[0].shard?.count;
   const census = manifests[0].census;
-  const problems = [];
+  const problems = manifests
+    .filter((m) => !Array.isArray(m.stories))
+    .map(
+      (m) =>
+        `shard ${m.shard?.index}/${m.shard?.count} left a manifest with no story list`,
+    );
   if (manifests.some((m) => m.shard?.count !== count || !count)) {
     problems.push("the shards do not agree on how many shards there are");
   }
@@ -63,21 +71,19 @@ function partitionProblems(manifests) {
     const held = manifests.filter((m) => m.shard?.index === index);
     if (held.length !== 1) {
       problems.push(`shard ${index}/${count} left ${held.length} manifests`);
-    } else if (held[0].stories.length === 0) {
+    } else if (storiesOf(held[0]).length === 0) {
       problems.push(`shard ${index}/${count} rendered no story`);
     }
   }
-  const ids = manifests.flatMap((m) => m.stories.map((story) => story.id));
+  const ids = manifests.flatMap((m) => storiesOf(m).map((story) => story.id));
   const seen = new Set();
   const twice = ids.filter((id) => seen.has(id) || !seen.add(id));
   if (twice.length)
     problems.push(`rendered in two shards: ${twice.join(", ")}`);
-  if (
-    census &&
-    (ids.length !== census.total || digestOf(ids) !== census.digest)
-  ) {
+  // The digest covers the count too: a doubled or a missing id changes it.
+  if (census && digestOf(ids) !== census.digest) {
     problems.push(
-      `the shards rendered ${ids.length} stories, not the ${census.total} the build registers`,
+      `the shards rendered ${ids.length} stories that are not the ${census.total} the build registers`,
     );
   }
   return problems;
@@ -96,7 +102,7 @@ export function shardsVerdict(manifests) {
     );
   }
   const failed = manifests.flatMap((m) =>
-    m.stories.filter((story) => !story.pass),
+    storiesOf(m).filter((story) => !story.pass),
   );
   return { problems, failed };
 }

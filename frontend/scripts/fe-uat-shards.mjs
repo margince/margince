@@ -19,7 +19,7 @@ const manifests = existsSync(directory)
 
 const { problems, failed } = shardsVerdict(manifests);
 for (const story of failed) {
-  console.log(`✗ ${story.id} — ${story.errors.join("; ")}`);
+  console.log(`✗ ${story.id} — ${(story.errors ?? []).join("; ")}`);
 }
 for (const problem of problems)
   console.error(`fe-uat shards FAIL — ${problem}`);
