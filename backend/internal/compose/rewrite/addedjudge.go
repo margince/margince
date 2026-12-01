@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -90,7 +91,10 @@ func addressesUnknown(line, source string) bool {
 	if !found || strings.ContainsAny(first, " \t") || first == "" || !unicode.IsUpper([]rune(first)[0]) {
 		return false
 	}
-	return !strings.Contains(strings.ToLower(source), strings.ToLower(first))
+	if _, greets := salutation.Opening(first); greets {
+		return false
+	}
+	return !knownNames(source)[salutation.FoldName(first)]
 }
 
 // finished reports one sentence that ends in a full stop, an exclamation or a
@@ -117,17 +121,14 @@ func inventsName(line string, lang textlang.Lang, source string) bool {
 	if lang == textlang.German {
 		return false
 	}
-	known := map[string]bool{}
-	for _, word := range strings.FieldsFunc(strings.ToLower(source), func(r rune) bool { return !unicode.IsLetter(r) }) {
-		known[word] = true
-	}
+	known := knownNames(source)
 	for i, word := range strings.Fields(line) {
 		word = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
 		first := []rune(word)
 		if i == 0 || len(first) < 2 || !unicode.IsUpper(first[0]) {
 			continue
 		}
-		if !known[strings.ToLower(word)] {
+		if !known[salutation.FoldName(word)] {
 			return true
 		}
 	}

@@ -17,6 +17,10 @@ var (
 	LinkPattern  = regexp.MustCompile(`(?:https?://|www\.)[^\s<>"')\]]+`)
 )
 
+// TrimSpan drops the sentence mark that LinkPattern takes after a link, so
+// "see https://example.com/a!" and "see https://example.com/a." hold one link.
+func TrimSpan(span string) string { return strings.TrimRight(span, ".,;:!?") }
+
 // QuantityPrefix starts the key of a vague amount such as "a few" or "ein paar".
 const QuantityPrefix = "qty:"
 
@@ -36,7 +40,7 @@ func Stated(text string, lang textlang.Lang) []Specific {
 	}{{LinkPattern, "url:"}, {EmailPattern, "email:"}} {
 		for _, span := range kind.pattern.FindAllString(rest, -1) {
 			// A link's path is case-sensitive; an address is not.
-			key := kind.prefix + strings.TrimRight(span, ".,;:!?")
+			key := kind.prefix + TrimSpan(span)
 			if kind.prefix == "email:" {
 				key = strings.ToLower(key)
 			}

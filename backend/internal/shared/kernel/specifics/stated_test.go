@@ -70,6 +70,8 @@ func TestStatedReadsDaysTimesLinksAndAddresses(t *testing.T) {
 		{"costs 5 euros", textlang.English, []string{"cur:EUR", "num:5"}},
 		{"costs 500.000 đồng", textlang.Vietnamese, []string{"cur:VND", "num:500", "num:500000"}},
 		{"Em gửi cho 3 đồng nghiệp.", textlang.Vietnamese, []string{"num:3"}},
+		{"Em gửi cho 3 đồng\u00a0nghiệp.", textlang.Vietnamese, []string{"num:3"}},
+		{"Em gửi cho 3 đồng\tnghiệp.", textlang.Vietnamese, []string{"num:3"}},
 		{"we meet in May", textlang.English, []string{"date:05"}},
 		{"by May 3 or I may call", textlang.English, []string{"date:05-03"}},
 		{"I may visit in Jan.", textlang.English, []string{"date:01"}},

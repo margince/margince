@@ -40,8 +40,8 @@ func sentencesOf(text string) []string {
 }
 
 // unwrapped is the text's lines, trimmed, with a hard-wrapped sentence joined
-// again. A line joins the one before it when that one ends no sentence. The
-// line must also start in lower case and be no list item.
+// again. A line joins the one before it when that one ends no sentence, as
+// sentencesOf reads an end. The line must also start in lower case and be no list item.
 func unwrapped(text string) []string {
 	var lines []string
 	for line := range strings.SplitSeq(text, "\n") {
@@ -56,7 +56,7 @@ func unwrapped(text string) []string {
 }
 
 func continues(previous, line string) bool {
-	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(previous[len(previous)-1:], ".!?:;") {
+	if previous == "" || line == "" || listItem.MatchString(line) || strings.ContainsAny(maskDots(previous)[len(previous)-1:], ".!?") {
 		return false
 	}
 	first, _ := utf8.DecodeRuneInString(line)

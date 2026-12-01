@@ -31,9 +31,9 @@ type PlanWork struct {
 type WeeklyPlans interface {
 	DuePlan(context.Context, ids.UUID, time.Time) ([]PlanWork, error)
 	// DuePlans reads the named owners' plans together, so a team read costs
-	// the same statements for six members as for one. An owner the reader read
-	// is present, with no work when no open plan is due; one it may not read
-	// is absent.
+	// the same statements for six members as for one. An owner the reader may
+	// read is present, with no work when no open plan is due. An owner the
+	// reader may not read is absent.
 	DuePlans(context.Context, []ids.UUID, time.Time) (map[ids.UUID][]PlanWork, error)
 }
 

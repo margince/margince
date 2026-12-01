@@ -150,7 +150,7 @@ func missingSpans(pattern *regexp.Regexp, source, rendered string) []string {
 	var lost []string
 	seen := map[string]bool{}
 	for _, span := range pattern.FindAllString(source, -1) {
-		span = strings.TrimRight(span, ".,;:")
+		span = specifics.TrimSpan(span)
 		if seen[span] || strings.Contains(rendered, span) {
 			continue
 		}

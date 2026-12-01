@@ -51,7 +51,26 @@ export function storiesOfShard(stories, shard) {
 }
 
 // A manifest cut short reads as one with no stories, never as a TypeError.
-const storiesOf = (m) => (Array.isArray(m.stories) ? m.stories : []);
+// A record with no id is no story; recordProblems names it.
+const isStory = (story) => typeof story?.id === "string";
+const storiesOf = (m) =>
+  (Array.isArray(m.stories) ? m.stories : []).filter(isStory);
+
+// A manifest the shard set has no place for, or a record that names no story,
+// would otherwise drop out of the census without a word.
+function recordProblems(manifests, count) {
+  const problems = [];
+  for (const m of manifests) {
+    const index = m.shard?.index;
+    if (count && !(Number.isInteger(index) && index >= 1 && index <= count)) {
+      problems.push(`shard ${index}/${count} is outside the shard set`);
+    }
+    if (Array.isArray(m.stories) && !m.stories.every(isStory)) {
+      problems.push(`shard ${index}/${count} left a story record with no id`);
+    }
+  }
+  return problems;
+}
 
 function partitionProblems(manifests) {
   const count = manifests[0].shard?.count;
@@ -68,6 +87,7 @@ function partitionProblems(manifests) {
   if (manifests.some((m) => !census || m.census?.digest !== census.digest)) {
     problems.push("the shards split different story indexes");
   }
+  problems.push(...recordProblems(manifests, count));
   for (let index = 1; index <= (count ?? 0); index++) {
     const held = manifests.filter((m) => m.shard?.index === index);
     if (held.length !== 1) {
@@ -97,13 +117,13 @@ export function shardsVerdict(manifests) {
     return { problems: ["no shard left a manifest"], failed: [] };
   }
   const problems = partitionProblems(manifests);
-  for (const m of manifests.filter((m) => !m.pass)) {
+  for (const m of manifests.filter((m) => m.pass !== true)) {
     problems.push(
       `shard ${m.shard?.index}/${m.shard?.count} failed its own verdict`,
     );
   }
   const failed = manifests.flatMap((m) =>
-    storiesOf(m).filter((story) => !story.pass),
+    storiesOf(m).filter((story) => story.pass !== true),
   );
   return { problems, failed };
 }

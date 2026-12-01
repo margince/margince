@@ -724,6 +724,34 @@ describe("shardsVerdict", () => {
       ]),
     );
   });
+
+  it("fails a manifest whose shard is outside the set", () => {
+    const extra = manifestOf(4, 3, { stories: [] });
+    expect(shardsVerdict([...complete(), extra]).problems).toEqual([
+      "shard 4/3 is outside the shard set",
+    ]);
+  });
+
+  it("names a story record with no id instead of throwing", () => {
+    const [first, second, third] = complete();
+    const broken = { ...third, stories: [null, ...third.stories] };
+    expect(shardsVerdict([first, second, broken]).problems).toContain(
+      "shard 3/3 left a story record with no id",
+    );
+  });
+
+  it("reads only a pass of true as passing", () => {
+    const [first, second, third] = complete();
+    const quoted = { ...third.stories[0], pass: "false" };
+    const failing = {
+      ...third,
+      pass: "false",
+      stories: [quoted, ...third.stories.slice(1)],
+    };
+    const verdict = shardsVerdict([first, second, failing]);
+    expect(verdict.failed).toEqual([quoted]);
+    expect(verdict.problems).toEqual(["shard 3/3 failed its own verdict"]);
+  });
 });
 
 describe("fe-uat-shards.mjs", () => {

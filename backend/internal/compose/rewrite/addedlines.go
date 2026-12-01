@@ -220,8 +220,19 @@ func greetsKnownNames(source, answer string) bool {
 	if !ok {
 		return false
 	}
-	// A hyphen or apostrophe stays inside a name, as salutation reads it, so
-	// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
+	known := knownNames(source)
+	for _, name := range opening.Names {
+		if !known[name] {
+			return false
+		}
+	}
+	return true
+}
+
+// knownNames are the words of source, folded as salutation folds a name. A
+// hyphen or apostrophe stays inside a name, as salutation reads it, so
+// "Anna-Lena" and "O'Brien" are known whole as well as in parts.
+func knownNames(source string) map[string]bool {
 	known := map[string]bool{}
 	for _, word := range strings.FieldsFunc(source, func(r rune) bool { return !unicode.IsLetter(r) && !nameJoiner(r) }) {
 		known[salutation.FoldName(word)] = true
@@ -229,12 +240,7 @@ func greetsKnownNames(source, answer string) bool {
 			known[salutation.FoldName(part)] = true
 		}
 	}
-	for _, name := range opening.Names {
-		if !known[name] {
-			return false
-		}
-	}
-	return true
+	return known
 }
 
 func nameJoiner(r rune) bool { return r == '-' || r == '\'' || r == '’' }
