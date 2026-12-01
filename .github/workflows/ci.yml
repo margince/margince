@@ -264,6 +264,8 @@ jobs:
               # on every tracked go.sum and on go.work.sum.
               - '**/go.sum'
               - 'go.work.sum'
+              # The frontend job's setup-go reads its Go version from it.
+              - 'backend/go.mod'
               - 'instance/**'
               - 'extensions/**'
               - 'fixtures/**'

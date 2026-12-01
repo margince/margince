@@ -175,3 +175,57 @@ func callerForms() []formCase {
 			disk:   workflow("PAGE=docs/reference/copy.md node frontend/scripts/shards.mjs")},
 	}
 }
+
+// reviewForms are shapes a review found the census misread.
+func reviewForms() []formCase {
+	const test = "frontend/src/a/r.test.ts"
+	const script = "frontend/scripts/r.ts"
+	const helper = "frontend/src/testing/docs.ts"
+	return []formCase{
+		{name: "a nested object destructured", reader: test, exact: []string{copyMD},
+			source: "const source = { outer: { inner: join(import.meta.dirname, \"../../../docs/reference/copy.md\") } };\n" +
+				"const { outer: { inner } } = source;\nreadFileSync(inner);"},
+		{name: "a destructured for-of", reader: test, exact: []string{copyMD},
+			source: "const entries = [{ page: join(import.meta.dirname, \"../../../docs/reference/copy.md\") }];\n" +
+				"for (const { page } of entries) readFileSync(page);"},
+		{name: "a name the file never binds", reader: script, refused: "never binds", source: "readFileSync(somewhere);"},
+		{name: "a call the census cannot follow", reader: script, refused: "cannot follow", source: "readFileSync(getPath());"},
+		{name: "a negative repeat count", reader: test, refused: "computed at run time",
+			source: `readFileSync(join(import.meta.dirname, "../".repeat(-1), "docs/reference/copy.md"));`},
+		{name: "a call through export * as", reader: helper, read: copyMD,
+			source: "export function readDoc(name: string) {\n  return readFileSync(join(import.meta.dirname, \"../../../docs/reference\", name));\n}",
+			others: map[string]string{"frontend/src/testing/barrel.ts": `export * as docs from "./docs";`,
+				test: "import { docs } from \"../testing/barrel\";\ndocs.readDoc(\"copy.md\");"}},
+		{name: "a function with an object return type", reader: test, exact: []string{copyMD},
+			source: "function load(dir = join(import.meta.dirname, \"../../../docs/reference\")): { text: string } {\n" +
+				"  return { text: readFileSync(join(dir, \"copy.md\")) };\n}\nload();"},
+		{name: "an arrow with an object return type", reader: test, exact: []string{copyMD},
+			source: "const load = (dir: string): { text: string } => ({ text: readFileSync(join(dir, \"copy.md\")) });\n" +
+				"load(join(import.meta.dirname, \"../../../docs/reference\"));"},
+		{name: "a script opening with a unary +", reader: script, read: copyMD, source: "+\"../docs/reference/copy.md\";\n"},
+		{name: "a # in a file of no known syntax", reader: "frontend/r.txt", read: copyMD, source: "# ../docs/reference/copy.md\n"},
+		{name: "a # comment in a .conf file", reader: "frontend/r.conf", net: true, exact: []string{},
+			source: "# ../docs/reference/copy.md\n"},
+		{name: "a for-of whose list shares its name", reader: script, exact: []string{copyMD},
+			source: "const paths = [\"../docs/reference/copy.md\"];\nfor (const paths of paths) readFileSync(paths);"},
+	}
+}
+
+func reviewMakeForms() []makeForm {
+	root := makeCall{".", "lint"}
+	return []makeForm{
+		{formCase{name: "?= keeps a value already set", read: copyMD},
+			map[string]string{"Makefile": "PAGE = $(shell cat docs/reference/copy.md)\nPAGE ?= nothing\nlint:\n\techo $(PAGE)\n"}, root},
+		{formCase{name: "$(MAKE) after a shell keyword", read: copyMD},
+			map[string]string{"Makefile": "lint:\n\tif $(MAKE) -C sub check; then true; fi\n", "sub/Makefile": "check:\n\tcat ../docs/reference/copy.md\n"}, root},
+	}
+}
+
+func reviewWorkflowForms() []workflowForm {
+	return []workflowForm{
+		{formCase{name: "a path inside an expression in an input", read: "backend/go.mod"},
+			laneStep{Uses: "actions/setup-go@v5", With: map[string]string{"go-version-file": "${{ inputs.ci-image == '' && 'backend/go.mod' || '' }}"}}},
+		{formCase{name: "a path inside an expression in a run: line", read: copyMD},
+			laneStep{Run: "cat ${{ inputs.x && 'docs/reference/copy.md' || '' }}", WorkingDirectory: "."}},
+	}
+}

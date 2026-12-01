@@ -176,6 +176,9 @@ func (r *tsReader) scriptReads(file string) (reads []string, refused []error) {
 		}
 		if unplaced {
 			place(r.guessValues(file, call.at, firstArg(args)), defaultCwds)
+			if form := parsed.unboundArgument(r, file, call.at, firstArg(args)); form != "" {
+				r.mark(form)
+			}
 		}
 		if len(r.opaque) > marks {
 			refused = append(refused, readRefusal{fmt.Sprintf("%s:%d", file, parsed.line(call.at)), r.opaque[marks]})

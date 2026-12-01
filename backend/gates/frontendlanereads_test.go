@@ -203,13 +203,13 @@ func literalNetReads(ts *tsReader, file, source string) []string {
 	case kind == scriptReader:
 		return append(ts.tree.literalReads(file, ts.scriptLiteralText(file)), ts.expressionReads(file)...)
 	case kind == configReader && !strings.HasPrefix(file, ".github/"):
-		return ts.tree.literalReads(file, withoutProse(file, withoutTextComments(source)))
+		return ts.tree.literalReads(file, withoutProse(file, commentFree(file, source)))
 	case kind == shellReader:
 		return ts.tree.literalReads(file, shellLiteralText(source))
 	case kind == markupReader:
 		return ts.tree.literalReads(file, markupComment.ReplaceAllString(source, ""))
 	case kind == plainReader:
-		return ts.tree.literalReads(file, withoutTextComments(source))
+		return ts.tree.literalReads(file, commentFree(file, source))
 	}
 	return nil
 }

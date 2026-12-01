@@ -140,7 +140,7 @@ func makeCalls(dir, line string) ([]makeCall, error) {
 	var calls []makeCall
 	for _, command := range simpleCommands(strings.TrimLeft(line, " \t@+-")) {
 		words := strings.Fields(strings.Trim(strings.TrimSpace(command), "()"))
-		for len(words) > 0 && environmentAssignment.MatchString(words[0]) {
+		for len(words) > 0 && (environmentAssignment.MatchString(words[0]) || slices.Contains(shellKeywords, words[0])) {
 			words = words[1:]
 		}
 		if len(words) == 0 || words[0] != "make" && words[0] != "$(MAKE)" {
@@ -377,6 +377,10 @@ func setMakeVariable(vars map[string]string, name, op, value string) {
 		vars[name] = "$(shell " + value + ")"
 	case "+=":
 		vars[name] = strings.TrimSpace(vars[name] + " " + value)
+	case "?=":
+		if _, set := vars[name]; !set {
+			vars[name] = value
+		}
 	default:
 		vars[name] = value
 	}

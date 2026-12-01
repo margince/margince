@@ -35,6 +35,7 @@ func plantedFormFiles() []string {
 	return append(plantedFiles(),
 		"VERSION",
 		"backend/go.sum",
+		"backend/go.mod",
 		"backend/tools/gen-composition/main.go",
 		"docs/theme.css",
 		"docs/_theme.scss",

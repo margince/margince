@@ -107,8 +107,7 @@ func (jobs *laneJobs) walkJob(t *testing.T, tree repoTree, file, name, workdir s
 
 var (
 	// runShells are the shells a run: block may name for the census to read it.
-	runShells   = regexp.MustCompile(`^(?:bash|sh)\b`)
-	hashedFiles = regexp.MustCompile(`hashFiles\(([^)]*)\)`)
+	runShells = regexp.MustCompile(`^(?:bash|sh)\b`)
 	// workflowExpression is a value Actions fills in before the shell runs.
 	workflowExpression = regexp.MustCompile(`\$\{\{[^}]*\}\}`)
 	hashedPattern      = regexp.MustCompile(`'([^']*)'|"([^"]*)"`)
@@ -146,6 +145,9 @@ func (jobs *laneJobs) walkSteps(t *testing.T, tree repoTree, reader string, step
 func (jobs *laneJobs) walkRun(tree repoTree, reader string, step laneStep, dir string) {
 	workdir := cmp.Or(step.WorkingDirectory, dir)
 	cwd := workdir
+	for _, read := range workflowExpressionReads(tree, step.Run, workdir) {
+		jobs.reads = append(jobs.reads, laneRead{reader, read})
+	}
 	run := workflowExpression.ReplaceAllString(step.Run, "_")
 	body, _ := shellBody(strings.Split(run, "\n"))
 	for _, line := range commandLines(body) {
@@ -171,13 +173,21 @@ func stepInputReads(tree repoTree, with map[string]string) []string {
 	var found []string
 	for _, key := range sortedKeys(with) {
 		value := with[key]
-		for _, hashed := range hashedFiles.FindAllStringSubmatch(value, -1) {
-			for _, quoted := range hashedPattern.FindAllStringSubmatch(hashed[1], -1) {
-				found = append(found, tree.resolveRead(strings.TrimPrefix(quoted[1]+quoted[2], "!"), []string{"."})...)
-			}
-		}
-		for _, word := range strings.Fields(hashedFiles.ReplaceAllString(value, "")) {
+		found = append(found, workflowExpressionReads(tree, value, ".")...)
+		for _, word := range strings.Fields(workflowExpression.ReplaceAllString(value, "")) {
 			found = append(found, tree.resolveRead(strings.TrimPrefix(word, "!"), []string{"."})...)
+		}
+	}
+	return found
+}
+
+// workflowExpressionReads are the paths the string literals of each ${{ }}
+// expression name, a hashFiles pattern among them, from dir or the root.
+func workflowExpressionReads(tree repoTree, text, dir string) []string {
+	var found []string
+	for _, expression := range workflowExpression.FindAllString(text, -1) {
+		for _, quoted := range hashedPattern.FindAllStringSubmatch(expression, -1) {
+			found = append(found, tree.resolveRead(strings.TrimPrefix(quoted[1]+quoted[2], "!"), []string{dir, "."})...)
 		}
 	}
 	return found

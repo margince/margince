@@ -364,7 +364,7 @@ func (r *tsReader) evalMember(file string, at int, receiver, property string, de
 // A count the census cannot spell leaves the depth of the path unknown.
 func (r *tsReader) evalRepeat(file string, at int, text, count string, depth int) []pathValue {
 	times, err := strconv.Atoi(strings.TrimSpace(count))
-	if err != nil || times > maxPathValues {
+	if err != nil || times < 0 || times > maxPathValues {
 		r.mark("a path repeated a number of times computed at run time")
 		return nil
 	}
@@ -456,6 +456,9 @@ func (r *tsReader) evalCall(file string, at int, callee string, args []string, d
 		return []pathValue{{outsideRepository, true}}
 	case "mkdtempSync", "mkdtemp":
 		return r.eval(file, at, firstArg(args), depth)
+	}
+	if callee == "import" || callee == "require" {
+		return withoutQueries(r.eval(file, at, firstArg(args), depth))
 	}
 	if slices.Contains(urlWrappers, sinkName(callee)) {
 		return r.eval(file, at, firstArg(args), depth)

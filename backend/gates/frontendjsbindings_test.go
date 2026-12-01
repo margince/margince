@@ -53,6 +53,10 @@ type jsBinder struct {
 	from, to int
 	position int
 	fallback tsSpan
+	// source is what a for-of walks or a declaration assigns. keys is a
+	// pattern's path into it: a property name, or "" for any element.
+	source tsSpan
+	keys   []string
 }
 
 var (
@@ -364,13 +368,13 @@ func (r *tsReader) binderValues(file string, binder jsBinder, name string, depth
 	var out []pathValue
 	switch binder.kind {
 	case forOfBinder:
-		out = r.eval(file, binder.at, parsed.text(binder.at+5, tr.match[binder.at+1]), depth)
+		out = r.eval(file, binder.from-1, parsed.text(binder.source.from, binder.source.to), depth)
 	case functionBinder:
 		out = r.callerValues(file, tr.word(binder.at+1), binder.position, depth)
 	case arrowBinder:
 		out = r.arrowValues(file, binder.at, name, depth)
 	case patternBinder:
-		out = r.patternValues(file, binder, name, depth)
+		out = r.patternValues(file, binder, depth)
 	}
 	if binder.fallback.to > binder.fallback.from {
 		out = append(out, r.eval(file, binder.fallback.from, parsed.text(binder.fallback.from, binder.fallback.to), depth)...)

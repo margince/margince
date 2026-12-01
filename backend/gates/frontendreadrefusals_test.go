@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
 // readRefusal is a place a reader uses a form the census cannot read. Its reads
@@ -174,16 +176,26 @@ func (r *tsReader) scriptLiteralText(file string) string {
 	return strings.Join(literals, "\n")
 }
 
-// withoutTextComments drops each "#" or "//" comment line, and a "#" comment that
-// ends a line outside quotes.
-func withoutTextComments(source string) string {
-	var kept []string
-	for line := range strings.SplitSeq(source, "\n") {
-		if trimmed := strings.TrimSpace(line); !strings.HasPrefix(trimmed, "#") && !strings.HasPrefix(trimmed, "//") {
-			kept = append(kept, withoutComment(line))
+// hashCommentKinds are the endings of files whose syntax comments with "#".
+var hashCommentKinds = []string{".yaml", ".yml", ".toml", ".conf", ".ini", ".cfg", ".env", ".npmrc", ".properties",
+	".py", ".rb", ".pl", ".awk", ".gitignore", ".dockerignore", ".editorconfig"}
+
+// commentFree drops the comments of a file whose kind has a comment syntax the
+// census knows, and leaves any other text whole.
+func commentFree(file, source string) string {
+	switch {
+	case slices.Contains(hashCommentKinds, path.Ext(file)) || strings.HasPrefix(path.Base(file), ".env") || strings.HasPrefix(source, "#!"):
+		var kept []string
+		for line := range strings.SplitSeq(source, "\n") {
+			if !strings.HasPrefix(strings.TrimSpace(line), "#") {
+				kept = append(kept, withoutComment(line))
+			}
 		}
+		return strings.Join(kept, "\n")
+	case path.Ext(file) == ".jsonc" || path.Ext(file) == ".json5":
+		return gatekit.TSWithoutComments(source)
 	}
-	return strings.Join(kept, "\n")
+	return source
 }
 
 var (
@@ -253,7 +265,7 @@ func (r *tsReader) expressionReads(file string) []string {
 		case token.kind == tkTemplate && token.computed:
 			raw := parsed.text(i, i+1)
 			spell(i, raw[:strings.LastIndexByte(raw, '`')+1])
-		case tr.is(i, "+") && (tr.tokens[i-1].kind == tkString || tr.tokens[min(i+1, len(tr.tokens)-1)].kind == tkString):
+		case i > 0 && tr.is(i, "+") && (tr.tokens[i-1].kind == tkString || tr.tokens[min(i+1, len(tr.tokens)-1)].kind == tkString):
 			from := parsed.operandStart(i)
 			spell(from, parsed.text(from, parsed.statementEnd(i)))
 		}
@@ -273,4 +285,32 @@ func (f *jsFile) operandStart(i int) int {
 		}
 	}
 	return 0
+}
+
+// unboundArgument names a sink argument the census cannot follow: an unbound
+// name, or a call of an undeclared function. A parameter's value is data.
+func (f *jsFile) unboundArgument(r *tsReader, file string, at int, arg string) string {
+	arg = strings.TrimSpace(arg)
+	if jsIdentifier.MatchString(arg) && !f.binds(r, file, arg, at) {
+		return "a name the file never binds"
+	}
+	match := jsCallee.FindStringSubmatch(arg)
+	if match == nil || !jsIdentifier.MatchString(match[1]) {
+		return ""
+	}
+	if _, end := callArgs(arg, len(match[0])-1); end != len(arg)-1 {
+		return ""
+	}
+	if _, known := r.pathFunction(file, match[1]); known || match[1] == "URL" || slices.Contains(urlWrappers, match[1]) || f.binds(r, file, match[1], at) {
+		return ""
+	}
+	return "a call the census cannot follow"
+}
+
+func (f *jsFile) binds(r *tsReader, file, name string, at int) bool {
+	_, scoped := f.binderAt(name, at)
+	_, declared := f.initialiser(name)
+	_, imported := r.importOf(file, name)
+	assigned, _ := f.assignments(name)
+	return scoped || declared || imported || len(assigned) > 0 || f.functionNamed(name)
 }
