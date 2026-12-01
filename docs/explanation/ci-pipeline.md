@@ -26,8 +26,8 @@ second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-ag
 
 `scheduled.yml` also runs the story render gate on every story of `main` once a day (`make fe-uat ARGS=--all-stories`). On a branch,
 `make fe-uat` renders only the stories the diff reaches, so a story that fails on `main` stays hidden until
-some change reaches it. The daily run is too long for one runner, so a matrix splits it with `--shard i/n`,
-and one job checks that the shards rendered each story the build registers once and only once.
+some change reaches it. The daily run is too long for one runner, so `--shard` splits it into shards.
+One job checks that the shards rendered each story the build registers once and only once.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
