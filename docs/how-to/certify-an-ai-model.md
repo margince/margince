@@ -45,8 +45,10 @@ See also [ai-runtime.md](../explanation/ai-runtime.md), [connect-a-cloud-model-p
    example, use `openai_compatible:anthropic/claude-sonnet-4.6` with `JUDGE_UPSTREAM='{}'` (a Claude
    model, paid for each call), or `gemini:gemini-3.5-flash`.
 
-   A run that certifies Claude models takes `JUDGE=gemini:gemini-3.8-flash`. It does not score on the
-   default judge's scale. Compare a Claude setup with another on tries right first.
+   For a run that certifies Claude models, use `JUDGE=gemini:gemini-3.8-flash`, which the committed
+   Claude records name. That judge does not score on the default judge's scale. So compare a Claude
+   setup with another first on tries right: the runs that pass the automatic check, with no judge.
+   [ai-certification.md](../reference/ai-certification.md) shows it for each result.
 
    The run **never takes the judge from the routing**. It refuses the judge model as a candidate, and a
    Claude candidate under a `claude_cli` judge, before the first paid call. Other pairs of one family

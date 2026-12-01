@@ -177,17 +177,12 @@ func writeWhichAITwoWays(p *strings.Builder, handbook bool) {
 }
 
 func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
-	best := cert.Presets[0]
-	for _, s := range cert.Presets {
-		if s.Bands.Ready > best.Bands.Ready {
-			best = s
-		}
-	}
+	best, features := mostReadySetups(cert.Presets)
 	p.WriteString("### Which AI model should I choose for Margince?\n")
-	fmt.Fprintf(p, "For Margince AI, choose the model setup with the most features ready. Today that is **%s**, "+
-		"with %d of its %d features ready. A model setup says which model does which kind of work, and the table "+
+	fmt.Fprintf(p, "For Margince AI, choose a model setup with the most features ready. Today that is %s, "+
+		"with %d of %d features ready. A model setup says which model does which kind of work, and the table "+
 		"below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.\n",
-		best.Title, best.Bands.Ready, len(best.Tasks))
+		best, cert.Presets[features].Bands.Ready, len(cert.Presets[features].Tasks))
 	p.WriteString("Also called: which model should I use, best model, recommended model, which LLM, " +
 		"which provider, model tiers.\n\n")
 	p.WriteString("| Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |\n")
@@ -206,6 +201,28 @@ func writeWhichAIModels(p *strings.Builder, cert whichAICert, handbook bool) {
 	if !handbook {
 		writeWhichAINotReliable(p, cert)
 	}
+}
+
+// mostReadySetups names every setup tied for the most ready features, so a tie
+// never reads as one winner picked by list order. It also returns the index of
+// the first, whose counts the others share.
+func mostReadySetups(setups []whichAISetup) (string, int) {
+	first := 0
+	for i, s := range setups {
+		if s.Bands.Ready > setups[first].Bands.Ready {
+			first = i
+		}
+	}
+	var titles []string
+	for _, s := range setups {
+		if s.Bands.Ready == setups[first].Bands.Ready {
+			titles = append(titles, "**"+s.Title+"**")
+		}
+	}
+	if last := len(titles) - 1; last > 0 {
+		return strings.Join(titles[:last], ", ") + " or " + titles[last], first
+	}
+	return titles[0], first
 }
 
 // writeWhichAIRecheck says how many grades were measured on an older version
