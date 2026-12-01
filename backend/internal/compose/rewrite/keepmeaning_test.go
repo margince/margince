@@ -37,7 +37,11 @@ func TestWarmerRefusesAKeptSentenceThatChangesItsPolarity(t *testing.T) {
 		{"a dropped nicht", "Wir nehmen das Angebot nicht an.", "Wir nehmen das Angebot an.", textlang.German},
 		{"a dropped kein", "Wir haben kein Interesse am Angebot.", "Wir haben Interesse am Angebot.", textlang.German},
 		{"a dropped không", "Chúng tôi không chấp nhận báo giá.", "Chúng tôi chấp nhận báo giá.", textlang.Vietnamese},
+		{"a name that only starts alike", "Anna will join the call tomorrow.", "Anne will join the call tomorrow.", textlang.English},
+		{"a name that is a longer name", "Please ask Mark to join the call.", "Please ask Markus to join the call.", textlang.English},
 		{"an added not", "We accept the offer.", "We do not accept the offer.", textlang.English},
+		{"an answer word is no negation", "No, we accept the offer.", "We do not accept the offer.", textlang.English},
+		{"an answer word is no negation in German", "Nein, wir nehmen das Angebot an.", "Wir nehmen das Angebot nicht an.", textlang.German},
 		{"an added nicht", "Wir nehmen das Angebot an.", "Wir nehmen das Angebot nicht an.", textlang.German},
 		{"an added không", "Chúng tôi chấp nhận báo giá.", "Chúng tôi không chấp nhận báo giá.", textlang.Vietnamese},
 	} {
@@ -54,6 +58,8 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 	}{
 		{"a synonym", "Anna will join the call tomorrow.", "Anna is going to attend the call tomorrow.", textlang.English},
 		{"a softened question", "Send Anna the signed offer.", "Could you send Anna the signed offer?", textlang.English},
+		{"a possessive keeps its name", "Anna's team will join the call.", "Anna’s team is going to attend the call.", textlang.English},
+		{"an answer word kept", "No, we accept the offer.", "No, we do accept the offer.", textlang.English},
 		{"a kept negation", "We don't accept the offer.", "Unfortunately we do not accept the offer.", textlang.English},
 		{"a German noun opening the sentence", "Rechnungen sind noch offen.", "Die Rechnungen sind noch offen.", textlang.German},
 		{"a German noun that changes", "Bitte schick uns das Angebot.", "Bitte schick uns die Offerte zum Angebot.", textlang.German},

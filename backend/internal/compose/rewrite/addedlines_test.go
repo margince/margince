@@ -4,6 +4,7 @@
 package rewrite
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -198,5 +199,29 @@ func TestAddADeadlineIsNotBlockedByADeadlineThatHasPassed(t *testing.T) {
 	in.Body = "The invoice is due on 2026-12-20. Can you confirm it?"
 	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err == nil {
 		t.Error("a deadline still ahead did not block the added sentence")
+	}
+}
+
+func TestAddADeadlineIsBlockedByADeadlineOfToday(t *testing.T) {
+	in := emailInput(VerbDeadline, "Please answer by today.")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err == nil {
+		t.Error("a deadline of today did not block the added sentence")
+	}
+}
+
+func TestAddADeadlineCountsTodayInTheInstallationZone(t *testing.T) {
+	saigon := time.FixedZone("ICT", 7*3600)
+	service := NewService(nil, nil).
+		WithClock(func() time.Time { return time.Date(2026, 12, 1, 23, 30, 0, 0, time.UTC) }).
+		WithZone(func(context.Context) (*time.Location, error) { return saigon, nil })
+	today, err := service.today(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := emailInput(VerbDeadline, "The invoice is due on 2026-12-01. Can you confirm it?")
+	in.Today = today
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err != nil {
+		t.Errorf("a deadline the installation's day has left blocked the sentence (today %s): %v", today.Format(time.DateOnly), err)
 	}
 }

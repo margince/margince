@@ -4,6 +4,7 @@
 package specifics
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -30,16 +31,39 @@ func wordSet(words ...string) map[string]bool {
 	return set
 }
 
+// answerWords open a sentence as the answer to a question ("No, we accept"),
+// so they say no more about the statement that follows, folded.
+var answerWords = wordSet("no", "nein", "khong")
+
+var sentenceEnd = regexp.MustCompile(`[.!?\n]+`)
+
 // Negations counts the negation words of the text. An unknown language counts
-// the words of all three, because a mixed-language mail turns around in any.
+// the words of all three, because a mixed-language mail turns around in any. A
+// sentence-initial "No," is an answer and counts for nothing.
 func Negations(text string, lang textlang.Lang) int {
 	lists := []map[string]bool{negationWords[lang]}
 	if lang != textlang.English && lang != textlang.German && lang != textlang.Vietnamese {
 		lists = []map[string]bool{negationWords[textlang.English], negationWords[textlang.German], negationWords[textlang.Vietnamese]}
 	}
-	text = strings.ReplaceAll(strings.ToLower(text), "’", "'")
 	count := 0
-	for _, token := range strings.FieldsFunc(text, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' }) {
+	for _, sentence := range sentenceEnd.Split(strings.ReplaceAll(strings.ToLower(text), "’", "'"), -1) {
+		count += negationsIn(withoutAnswerWord(sentence), lists)
+	}
+	return count
+}
+
+func withoutAnswerWord(sentence string) string {
+	sentence = strings.TrimLeftFunc(sentence, func(r rune) bool { return !unicode.IsLetter(r) })
+	word, rest, _ := strings.Cut(sentence, ",")
+	if answerWords[fold(strings.TrimSpace(word))] {
+		return rest
+	}
+	return sentence
+}
+
+func negationsIn(sentence string, lists []map[string]bool) int {
+	count := 0
+	for _, token := range strings.FieldsFunc(sentence, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' }) {
 		token = strings.Trim(token, "'")
 		if strings.HasSuffix(token, "n't") || accentedNegations[token] {
 			count++

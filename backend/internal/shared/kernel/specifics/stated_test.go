@@ -112,6 +112,10 @@ func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
 		{"khong chua chang", textlang.Vietnamese, 3},
 		{"Gửi cho tôi", textlang.Vietnamese, 0},
 		{"nicht", textlang.Unknown, 1},
+		{"No, we accept it.", textlang.English, 0},
+		{"Nein, wir nehmen an. Không, tôi đồng ý.", textlang.Unknown, 0},
+		{"No, we do not accept it.", textlang.English, 1},
+		{"I cannot say we met.", textlang.English, 1},
 	} {
 		if got := Negations(tc.text, tc.lang); got != tc.want {
 			t.Errorf("Negations(%q, %q) = %d, want %d", tc.text, tc.lang, got, tc.want)

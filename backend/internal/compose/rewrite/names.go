@@ -9,7 +9,6 @@ import (
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
-	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -91,7 +90,7 @@ func nameStems(lang textlang.Lang, sentence, text string) map[string]bool {
 			isName = true
 		}
 		if isName {
-			names[textcut.Runes(lower, 4)] = true
+			names[strings.TrimSuffix(strings.TrimSuffix(lower, "'s"), "\u2019s")] = true
 		}
 	}
 	return names

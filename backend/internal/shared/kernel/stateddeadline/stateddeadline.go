@@ -56,12 +56,14 @@ var (
 	dottedDate  = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:\w+,?\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4})\b`)
 	dayMonth    = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:(?:the\s+)?\w+,?\s+)?(\d{1,2})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?` + monthWord + `(?:,?\s+(\d{4}))?`)
 	monthDay    = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(?:\w+,?\s+)?` + monthWord + `\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?`)
+	relativeDay = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(today|tomorrow|heute|morgen|hôm nay|ngày mai|hom nay|ngay mai)\b`)
 	thisWeekEnd = regexp.MustCompile(`(?i)\b(?:this\s+week|(?:by\s+)?(?:the\s+)?end\s+of\s+(?:this|the)\s+week|diese\s+woche|(?:bis\s+)?ende\s+(?:dieser|der)\s+woche|tuần\s+này|cuối\s+tuần\s+này)\b`)
 )
 
 // In reads the deadline a subject or body states after a deadline word, as of
 // the day the message was sent. A day with no year is the first such day on
-// or after the sent day. False when the text states no single valid day.
+// or after the sent day. "Today" and "tomorrow" count from the sent day, and
+// name nothing when it is zero. False when the text states no single valid day.
 func In(text string, sent Day) (Day, bool) {
 	text = strings.ToLower(text)
 	if m := isoDate.FindStringSubmatch(text); m != nil {
@@ -80,7 +82,20 @@ func In(text string, sent Day) (Day, bool) {
 			return withYear(sent, m[3], int(month), atoi(m[2]))
 		}
 	}
+	if m := relativeDay.FindStringSubmatch(text); m != nil && sent.Year != 0 {
+		return relative(sent, m[1]), true
+	}
 	return Day{}, false
+}
+
+// relative is the day a word such as "tomorrow" names, counted from the sent day.
+func relative(sent Day, word string) Day {
+	at := time.Date(sent.Year, sent.Month, sent.Day, 12, 0, 0, 0, time.UTC)
+	switch word {
+	case "tomorrow", "morgen", "ngày mai", "ngay mai":
+		at = at.AddDate(0, 0, 1)
+	}
+	return dayOf(at)
 }
 
 // ThisWeek is the last working day of the week the message was sent, when the
