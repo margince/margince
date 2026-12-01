@@ -192,7 +192,7 @@ function serveMeeting() {
     "fetch",
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
-      if (path.endsWith("/availability")) {
+      if (request.method !== "PATCH" && path.endsWith("/availability")) {
         return Response.json({ slots: bookingSlots, truncated: false });
       }
       if (request.method === "PATCH") {

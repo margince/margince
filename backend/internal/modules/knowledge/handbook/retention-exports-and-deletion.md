@@ -285,7 +285,7 @@ Closing a request keeps a proof of the answer. It holds the request number, the 
 
 The proof is kept for three years after the end of the year the request was closed. Margince deletes it in the first month of the year after that. The request then names **Record not available** instead of who asked, and its history no longer shows who asked either. An answer recorded on it then reads **Answer removed with the requester’s details**.
 
-If someone disputes the answer, open the closed request and choose **Record a complaint**. The proof is then kept past its date. Choose **Close the complaint** when it is settled. Margince then deletes the proof in the first month of a year, once its date has passed.
+If someone disputes the answer, open the closed request and choose **Record a complaint**. While the request is under dispute, the proof is kept past its date. Choose **Close the complaint** when it is settled. Margince then deletes the proof in the first month of a year, once its date has passed.
 
 ### Access requests
 
