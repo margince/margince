@@ -132,6 +132,7 @@ async function enabledSave() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.location.hash = "";
 });
 
@@ -182,7 +183,9 @@ it("uses the only connected calendar, saves it with the calendars that block tim
 });
 
 it("takes bookings in German once the offered calendar is saved, under the account's name", async () => {
-  const user = userEvent.setup();
+  // The save's toast dismisses itself on a timer, so the clock is faked.
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const server = mount({}, {}, "links", "de");
   // Save turns live once every read has landed, so the switch is read in its
   // loaded state, not while it waits.

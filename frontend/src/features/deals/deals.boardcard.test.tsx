@@ -17,10 +17,18 @@ import { deal, render, stubBackend } from "./deals.testkit";
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
   localStorage.clear();
 });
+
+// The board's toast dismisses itself on a timer, so the clock is faked and
+// every click moves it.
+function fakeClockUser() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+}
 
 function renderGerman() {
   const client = new QueryClient({
@@ -60,7 +68,7 @@ it("asks before a won close in German, and Cancel moves nothing", async () => {
       demandsWinEvidence: true,
     }),
   );
-  const user = userEvent.setup();
+  const user = fakeClockUser();
   renderGerman();
   const menu = await openCardMenu(user);
   await user.click(
@@ -96,7 +104,7 @@ it("moves a deal to the stage its picker search finds, and says so in German", a
       },
     }),
   );
-  const user = userEvent.setup();
+  const user = fakeClockUser();
   renderGerman();
   const menu = await openCardMenu(user);
   await user.click(menu.getByRole("button", { name: de["deals.bulkStage"] }));
@@ -127,7 +135,7 @@ it("draws the board's deals again as the table's rows, and the board goes", asyn
       deal({ id: "d2", name: "Service contract", stage_id: "s2" }),
     ]),
   );
-  const user = userEvent.setup();
+  const user = fakeClockUser();
   renderGerman();
   const card = () => document.querySelector('[data-deal="d1"]');
   await waitFor(() => expect(card()).not.toBeNull());
@@ -155,7 +163,7 @@ it("reads a busy column's next page from its own Mehr laden, and no other column
       nextPage: [deal({ id: "d2", name: "Second page deal" })],
     }),
   );
-  const user = userEvent.setup();
+  const user = fakeClockUser();
   renderGerman();
   expect(await screen.findByText("First page deal")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: "Mehr laden" })).toHaveLength(1);
