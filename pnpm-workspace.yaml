@@ -54,8 +54,8 @@ overrides:
   # patterns that start with `/` and to internal walker types.
   #
   # Scoped to that one edge so no other consumer gets a major it did not ask
-  # for. Drop this once @storybook/react-vite accepts plugin 0.9, which uses
-  # tinyglobby and has no glob dependency.
+  # for. Drop this once `pnpm why glob` shows no glob under the plugin; 0.9.1
+  # is the first release that uses tinyglobby instead.
   '@joshwooding/vite-plugin-react-docgen-typescript>glob': '^14.0.6'
 
 # openapi-typescript 7.13.0 declares a ^5 typescript peer; its generated output is
