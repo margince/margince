@@ -74,10 +74,12 @@ async function memberPage(
   listId: string,
   limit: number,
   cursor: string | undefined,
+  signal: AbortSignal,
 ): Promise<MemberPage> {
   const data = unwrap(
     await api.GET(MEMBER_SOURCES[source].path, {
       params: { query: { list_id: listId, limit, cursor } },
+      signal,
     }),
   );
   return data as MemberPage;
@@ -92,16 +94,19 @@ async function listedPage(
   source: MemberSource,
   listId: string,
   cursor: string | undefined,
+  signal: AbortSignal,
 ): Promise<MemberPage> {
   const page = await memberPage(
     source,
     listId,
     cursor ? MAX_ROWS_PER_READ : MEMBER_PAGE,
     cursor,
+    signal,
   );
   const listed = await listMembersAmong(
     listId,
     page.data.map((row) => row.id),
+    signal,
   );
   return {
     ...page,
@@ -126,8 +131,8 @@ function useListMembers(list: List, source: MemberSource | undefined) {
     queryFn:
       source === undefined || readerScope === undefined
         ? skipToken
-        : ({ pageParam }) =>
-            listedPage(source, list.id, pageParam ?? undefined),
+        : ({ pageParam, signal }) =>
+            listedPage(source, list.id, pageParam ?? undefined, signal),
     getNextPageParam: (last) =>
       last.page.has_more ? (last.page.next_cursor ?? undefined) : undefined,
   });

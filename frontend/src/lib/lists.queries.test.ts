@@ -33,6 +33,23 @@ describe("listMembersAmong", () => {
     expect([...members.keys()].sort()).toEqual([...ids].sort());
   });
 
+  it("hands the caller's signal to every chunk request", async () => {
+    const signals: AbortSignal[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      signals.push(new Request(input).signal);
+      return Response.json({ data: [], page: { has_more: false } });
+    });
+    const caller = new AbortController();
+    const ids = Array.from({ length: 200 }, (_, n) => idOf(n));
+
+    const reading = listMembersAmong("list-1", ids, caller.signal);
+    caller.abort();
+    await reading.catch(() => undefined);
+
+    expect(signals).toHaveLength(2);
+    expect(signals.every((sent) => sent.aborted)).toBe(true);
+  });
+
   it("makes no request for no ids", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     expect((await listMembersAmong("list-1", [])).size).toBe(0);
