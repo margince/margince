@@ -94,6 +94,12 @@ func (s *Server) AddChannel(slug string) {
 	s.put(channel{Slug: slug, Name: slug, IsPrivate: true, BotIsMember: true})
 }
 
+// AddChannelNamed adds a private channel with the bot in it whose display name
+// differs from its slug. The list names it by slug and a read of it gives the name.
+func (s *Server) AddChannelNamed(slug, name string) {
+	s.put(channel{Slug: slug, Name: name, IsPrivate: true, BotIsMember: true})
+}
+
 // AddChannelWithoutBot adds a private channel the bot is not in.
 func (s *Server) AddChannelWithoutBot(slug string) {
 	s.put(channel{Slug: slug, Name: slug, IsPrivate: true})
