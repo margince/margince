@@ -1,5 +1,5 @@
 // The report a pull request job prints for one fe-uat run: what the diff
-// reached, how many stories ran a play, what failed and where the time went.
+// reached, how many stories have a play, what failed and where the time went.
 
 const SLOWEST = 5;
 
@@ -19,16 +19,24 @@ export function slowestStories(stories, count = SLOWEST) {
 const listed = (heading, items) =>
   items.length === 0 ? [] : ["", `**${heading}**`, "", ...items];
 
+// A run that reached no story passes, and says it judged nothing.
+const verdictOf = (manifest, stories) => {
+  if (!manifest.pass) return "fail";
+  return stories.length === 0 ? "skipped, no story reached" : "pass";
+};
+
 export function summaryOf(manifest) {
   const stories = Array.isArray(manifest.stories) ? manifest.stories : [];
   const reach = Object.values(manifest.fanOut ?? {});
   const storyFiles = new Set(reach.flat()).size;
-  const played = stories.filter((story) => story.played === true).length;
+  // A capture that threw has no screenshot: it never rendered.
+  const threw = stories.filter((story) => story.png === null).length;
+  const withPlay = stories.filter((story) => story.hasPlay === true).length;
   const failed = stories.filter((story) => !story.pass);
   const lines = [
-    `### Story plays: ${manifest.pass ? "pass" : "fail"}`,
+    `### Story plays: ${verdictOf(manifest, stories)}`,
     "",
-    `${reach.length} changed file(s) reach ${storyFiles} story file(s): ${stories.length} stories rendered, ${played} of them ran a play.`,
+    `${reach.length} changed file(s) reach ${storyFiles} story file(s) and ${stories.length} stories: ${stories.length - threw} captured, ${threw} threw before a capture, ${withPlay} have a play.`,
     `Build ${seconds(manifest.seconds?.build)}, render ${seconds(manifest.seconds?.capture)} on ${manifest.workers ?? 0} worker(s).`,
   ];
   if (manifest.heldToDiff) {
@@ -45,6 +53,10 @@ export function summaryOf(manifest) {
         (story) =>
           `- \`${story.id}\`: ${firstLine(story.errors?.[0] ?? "no error recorded")}`,
       ),
+    ),
+    ...listed(
+      "Story files the diff reached that rendered no story",
+      (manifest.unrendered ?? []).map((path) => `- \`${path}\``),
     ),
     ...listed(
       "Story files the build did not register",

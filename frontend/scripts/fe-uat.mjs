@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { importSpecifiers } from "./lib/import-specifiers.mjs";
 import { stable } from "./lib/stable.mjs";
 import { isDocsPage, storyCensus } from "./lib/story-files.ts";
-import { outcomeErrors, SETTLED_EVENTS } from "./lib/story-outcome.mjs";
+import { SETTLED_EVENTS, storyErrors } from "./lib/story-outcome.mjs";
 import {
   buildStaticStorybook,
   loadPlaywright,
@@ -32,8 +32,8 @@ import {
   messageOf,
   openPage,
   PAINTED,
+  hasPlayOf,
   paintCensus,
-  playedOf,
   renderPhase,
   storyOutcome,
   unroutedHints,
@@ -47,6 +47,7 @@ import {
   scopeFor,
   storiesInScope,
   uatVerdict,
+  unrenderedStoryFiles,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
 import { censusOf, shardFor, storiesOfShard } from "./lib/uat-shards.mjs";
@@ -225,9 +226,11 @@ const wantImportPaths = new Set(
 async function captureStory(page, port, story) {
   const started = performance.now();
   const errors = [];
+  const pageErrors = [];
+  const consoleErrors = [];
   page.removeAllListeners("pageerror");
   page.removeAllListeners("console");
-  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("pageerror", (e) => pageErrors.push(String(e)));
   // A story whose SUBJECT is a failure has to be able to say so. React reports
   // an error a boundary caught through console.error, so a story that renders
   // a caught throw — the only way to show what an error boundary draws — can
@@ -242,7 +245,7 @@ async function captureStory(page, port, story) {
   await page.setViewportSize(viewportFor(tags));
   const warnings = [];
   page.on("console", (m) => {
-    if (m.type() === "error" && !expectsConsoleError) errors.push(m.text());
+    if (m.type() === "error") consoleErrors.push(m.text());
     if (m.type() === "warning") warnings.push(m.text());
   });
 
@@ -270,8 +273,8 @@ async function captureStory(page, port, story) {
       `Storybook never reported the story rendered within the render deadline (phase: ${await renderPhase(page)})`,
     );
   }
-  if (settled) errors.push(...outcomeErrors(await storyOutcome(page)));
-  const played = await playedOf(page);
+  const outcome = settled ? await storyOutcome(page) : null;
+  const hasPlay = await hasPlayOf(page);
   let rendered = true;
   try {
     // Large histories can still be rendering after the network is idle.
@@ -298,6 +301,9 @@ async function captureStory(page, port, story) {
   if (drawnTheme !== expectedTheme) {
     errors.push(`theme is ${drawnTheme}, expected ${expectedTheme}`);
   }
+  errors.unshift(
+    ...storyErrors({ pageErrors, consoleErrors, expectsConsoleError, outcome }),
+  );
   const pass = rendered && errors.length === 0;
   if (!pass) errors.push(...unroutedHints(warnings));
   console.log(pass ? `✓ ${story.id}` : `✗ ${story.id} — ${errors.join("; ")}`);
@@ -307,7 +313,7 @@ async function captureStory(page, port, story) {
     png: relative(repoRoot, png),
     theme: drawnTheme,
     expectedTheme,
-    played,
+    hasPlay,
     ms: Math.round(performance.now() - started),
     errors,
   };
@@ -343,16 +349,26 @@ function writeManifest(fields) {
 }
 
 // Empty scope (no component/story touched) → nothing to render; pass.
-if (scope === "diff" && storyFiles.size === 0 && missing.length === 0) {
+if (
+  scope === "diff" &&
+  storyFiles.size === 0 &&
+  fanOut.size === 0 &&
+  missing.length === 0
+) {
   writeManifest({
     workers: 0,
     stories: [],
     missing: [],
     unresolved: [],
+    unrendered: [],
     seconds: { build: 0, capture: 0 },
     pass: true,
   });
-  console.log("fe-uat OK — diff touches no component/story (empty scope)");
+  console.log(
+    heldToDiff
+      ? "fe-uat SKIPPED — the diff changes shared Storybook configuration and reaches no story; the daily every-story job renders every story"
+      : "fe-uat OK — diff touches no component/story (empty scope)",
+  );
   process.exit(0);
 }
 
@@ -360,10 +376,11 @@ if (scope === "diff" && storyFiles.size === 0 && missing.length === 0) {
 // component with no story (missing), skip straight to the verdict below.
 let results = [];
 let unresolved = [];
+let unrendered = [];
 let workers = 0;
 let captureSeconds = 0;
 let buildSeconds = 0;
-if (scope === "all" || storyFiles.size > 0) {
+if (scope === "all" || storyFiles.size > 0 || fanOut.size > 0) {
   // Force a FRESH build so we render the current diff — a cached build would
   // show the previous source and green-light a broken change.
   const buildStarted = performance.now();
@@ -380,6 +397,8 @@ if (scope === "all" || storyFiles.size > 0) {
   // A changed/added story file the fresh build did not register (bad glob, no
   // exported stories, malformed meta) must FAIL — never silently drop it.
   unresolved = unresolvedStoryFiles(wantImportPaths, registered);
+  // A shard holds part of the index by design, so only a whole run is checked.
+  if (shard === null) unrendered = unrenderedStoryFiles(fanOut, inScope);
 
   workers = workersFor(requested, inScope.length);
   const scopeLine =
@@ -427,6 +446,7 @@ const { pass, emptyCensus } = uatVerdict({
   scope,
   results,
   unresolved,
+  unrendered,
   missing,
   allowMissing,
 });
@@ -435,6 +455,7 @@ writeManifest({
   stories: results,
   missing,
   unresolved,
+  unrendered,
   seconds: { build: buildSeconds, capture: captureSeconds },
   pass,
 });
@@ -453,6 +474,10 @@ if (!pass) {
   if (unresolved.length)
     console.error(
       `fe-uat FAIL — story files the build did not register: [${unresolved.join(", ")}]`,
+    );
+  if (unrendered.length)
+    console.error(
+      `fe-uat FAIL — story files the diff reached that rendered no story: [${unrendered.join(", ")}]`,
     );
   if (!allowMissing && missing.length) {
     const comps = missing.map((m) => m.component).join(", ");

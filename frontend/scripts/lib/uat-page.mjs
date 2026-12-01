@@ -83,9 +83,9 @@ export async function storyOutcome(page) {
   );
 }
 
-// Read off the story Storybook rendered, so the count is what ran rather than
-// what the indexer read in the file.
-export async function playedOf(page) {
+// Whether the story Storybook rendered has a play, read off the story itself
+// rather than the indexer's tag. A play that ran and threw is an outcome error.
+export async function hasPlayOf(page) {
   return await page.evaluate(
     () =>
       typeof globalThis.__STORYBOOK_PREVIEW__?.currentRender?.story

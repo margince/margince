@@ -1495,16 +1495,20 @@ jobs:
   # runs beside a `// browser:` one: Storybook runs a story's play on each
   # render, and its capture shows the state that play drives the story to.
   # ADVISORY: it is not in the `ci` fan-in, and a red run stops no merge; its
-  # times decide whether it may. Off the merge queue, like repeat-changed-tests.
+  # times decide whether it may. Pull requests and dispatches only, like
+  # repeat-changed-tests: the merge queue's entry is a tree this job judged.
+  # Runner load: the run's concurrency group cancels a superseded pull request
+  # run, this job with it. Twenty minutes, as the frontend lane's jobs, is twice
+  # the time about a thousand stories should take on four workers.
   story-plays:
     name: story-plays (advisory)
-    timeout-minutes: 30
+    timeout-minutes: 20
     needs: [changes, ci-image]
     if: >-
       needs.changes.outputs.frontend == 'true'
       && needs.changes.outputs.full_lane == 'true'
-      && github.event_name != 'merge_group'
-      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+      && ((github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+        || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
@@ -1544,6 +1548,7 @@ jobs:
       - name: Report what ran and how long it took
         if: always()
         run: node frontend/scripts/fe-uat-summary.mjs .tmp/fe-uat/manifest.json >> "$GITHUB_STEP_SUMMARY"
+      # jq: the CI image pins it, and the runner image ships it.
       - name: Collect the manifest and the failing captures
         if: failure()
         run: |

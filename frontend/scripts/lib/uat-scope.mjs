@@ -4,6 +4,8 @@
 // rule could not be asserted where it was written, and a coverage rule nothing
 // tests is one nobody can change safely.
 
+import { stable } from "./stable.mjs";
+
 // A test-only module by NAME. `.testkit.` sits beside `.test.`: a testkit holds
 // the fixtures and fetch fakes a suite shares, and nothing ships it. Keyed on
 // the name rather than on "imported only by tests", which would also excuse a
@@ -58,6 +60,15 @@ export function storiesInScope(entries, scope, importPaths) {
   return stories.filter((entry) => importPaths.has(entry.importPath));
 }
 
+// A story file the fan-out reached that the run selects no story from. A
+// fan-out that loses a file on the way to the render would otherwise pass.
+export function unrenderedStoryFiles(fanOut, stories) {
+  const selected = new Set(stories.map((entry) => entry.importPath));
+  return [...new Set([...fanOut.values()].flat())]
+    .filter((file) => !selected.has(`./${file.replace(/^frontend\//, "")}`))
+    .sort(stable);
+}
+
 // A story file on disk that no story entry came from: the build dropped it.
 export function unresolvedStoryFiles(importPaths, stories) {
   const registered = new Set(stories.map((entry) => entry.importPath));
@@ -68,6 +79,7 @@ export function uatVerdict({
   scope,
   results,
   unresolved,
+  unrendered = [],
   missing,
   allowMissing,
 }) {
@@ -77,6 +89,7 @@ export function uatVerdict({
     !emptyCensus &&
     results.every((result) => result.pass) &&
     unresolved.length === 0 &&
+    unrendered.length === 0 &&
     (allowMissing || missing.length === 0);
   return { pass, emptyCensus };
 }

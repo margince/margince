@@ -8,7 +8,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { UNROUTED_WARNING } from "../src/testing/unrouted-session.ts";
 import { stable } from "./lib/stable.mjs";
-import { FAILURE_EVENTS, outcomeErrors } from "./lib/story-outcome.mjs";
+import {
+  FAILURE_EVENTS,
+  outcomeErrors,
+  storyErrors,
+} from "./lib/story-outcome.mjs";
 import { openPage, unroutedHints } from "./lib/uat-page.mjs";
 import { startupModules } from "./lib/uat-entry.mjs";
 import {
@@ -18,9 +22,9 @@ import {
   scopeFor,
   storiesInScope,
   uatVerdict,
+  unrenderedStoryFiles,
   unresolvedStoryFiles,
 } from "./lib/uat-scope.mjs";
-import { slowestStories, summaryOf } from "./lib/uat-summary.mjs";
 import {
   censusOf,
   shardFor,
@@ -192,6 +196,14 @@ describe("uatVerdict", () => {
       ).toBe(false);
     },
   );
+
+  it("fails a reached story file that rendered no story, allowMissing or not", () => {
+    const unrendered = ["frontend/src/x.stories.tsx"];
+    expect(
+      uatVerdict({ ...clean, scope: "diff", allowMissing: true, unrendered })
+        .pass,
+    ).toBe(false);
+  });
 
   it("fails a story that did not render clean", () => {
     expect(
@@ -803,113 +815,56 @@ describe("openPage", () => {
   });
 });
 
-describe("summaryOf", () => {
-  const story = (id, fields) => ({ id, pass: true, errors: [], ...fields });
-  const manifest = (fields) => ({
-    pass: true,
-    workers: 4,
-    fanOut: {
-      "frontend/src/a.tsx": ["frontend/src/a.stories.tsx"],
-      "frontend/src/b.tsx": [
-        "frontend/src/a.stories.tsx",
-        "frontend/src/b.stories.tsx",
-      ],
-    },
-    seconds: { build: 61.04, capture: 12.5 },
-    missing: [],
-    unresolved: [],
-    ...fields,
+describe("unrenderedStoryFiles", () => {
+  const fanOut = new Map([
+    ["frontend/src/a.tsx", ["frontend/src/a.stories.tsx"]],
+    [
+      "frontend/src/b.tsx",
+      ["frontend/src/a.stories.tsx", "frontend/src/b.stories.tsx"],
+    ],
+  ]);
+
+  it("names a reached story file the run selected no story from, once", () => {
+    expect(
+      unrenderedStoryFiles(fanOut, [{ importPath: "./src/a.stories.tsx" }]),
+    ).toEqual(["frontend/src/b.stories.tsx"]);
   });
 
-  it("counts each reached story file once and only the stories that ran a play", () => {
-    const report = summaryOf(
-      manifest({
-        stories: [
-          story("a--one", { played: true, ms: 900 }),
-          story("a--two", { played: false, ms: 400 }),
-          story("b--one", { played: true, ms: 700 }),
-        ],
-      }),
-    );
-    expect(report).toContain("### Story plays: pass");
-    expect(report).toContain(
-      "2 changed file(s) reach 2 story file(s): 3 stories rendered, 2 of them ran a play.",
-    );
-    expect(report).toContain("Build 61.0 s, render 12.5 s on 4 worker(s).");
-    expect(report).not.toContain("**Failed**");
-  });
-
-  it("names each failed story with its first error, a thrown capture too", () => {
-    const report = summaryOf(
-      manifest({
-        pass: false,
-        stories: [
-          story("a--one", {
-            pass: false,
-            errors: [
-              "play() threw Error: no\n    at play (story.js:1:2)",
-              "a second error",
-            ],
-          }),
-          {
-            id: "b--one",
-            pass: false,
-            png: null,
-            errors: ["capture threw: gone"],
-          },
-        ],
-      }),
-    );
-    expect(report).toContain("### Story plays: fail");
-    expect(report).toContain("- `a--one`: play() threw Error: no");
-    expect(report).not.toContain("a second error");
-    expect(report).not.toContain("story.js");
-    expect(report).toContain("- `b--one`: capture threw: gone");
-  });
-
-  it("lists what the build dropped and the components no story renders", () => {
-    const report = summaryOf(
-      manifest({
-        stories: [],
-        unresolved: ["./src/c.stories.tsx"],
-        missing: [{ component: "frontend/src/d.tsx" }],
-      }),
-    );
-    expect(report).toContain("- `./src/c.stories.tsx`");
-    expect(report).toContain("- `frontend/src/d.tsx`");
-  });
-
-  it("says when shared configuration reached every story and the run kept to the diff", () => {
-    expect(summaryOf(manifest({ stories: [], heldToDiff: true }))).toContain(
-      "the daily every-story job renders the rest",
-    );
-    expect(summaryOf(manifest({ stories: [] }))).not.toContain("daily");
-  });
-
-  it("reads a manifest cut short as one that rendered nothing", () => {
-    expect(summaryOf({ pass: false })).toContain(
-      "0 changed file(s) reach 0 story file(s): 0 stories rendered, 0 of them ran a play.",
-    );
+  it("names nothing when every reached file has a story to render", () => {
+    expect(
+      unrenderedStoryFiles(fanOut, [
+        { importPath: "./src/a.stories.tsx" },
+        { importPath: "./src/b.stories.tsx" },
+      ]),
+    ).toEqual([]);
   });
 });
 
-describe("slowestStories", () => {
-  it("takes the slowest five, ties by id, and skips a capture with no time", () => {
-    const stories = [
-      { id: "f", ms: 100 },
-      { id: "b", ms: 600 },
-      { id: "a", ms: 600 },
-      { id: "c", ms: 500 },
-      { id: "d", ms: 400 },
-      { id: "e", ms: 300 },
-      { id: "thrown" },
-    ];
-    expect(slowestStories(stories).map((s) => s.id)).toEqual([
-      "a",
-      "b",
-      "c",
-      "d",
-      "e",
-    ]);
+describe("storyErrors", () => {
+  const threw = {
+    ...quiet,
+    playFunctionThrewException: [{ name: "Error", message: "planted" }],
+  };
+
+  it("fails a play that threw in a story tagged to expect console errors", () => {
+    expect(
+      storyErrors({
+        pageErrors: [],
+        consoleErrors: ["the boundary caught it"],
+        expectsConsoleError: true,
+        outcome: threw,
+      }),
+    ).toEqual(["play() threw Error: planted"]);
+  });
+
+  it("keeps console errors for an untagged story, and reads no outcome that never settled", () => {
+    expect(
+      storyErrors({
+        pageErrors: ["TypeError: x"],
+        consoleErrors: ["boom"],
+        expectsConsoleError: false,
+        outcome: null,
+      }),
+    ).toEqual(["TypeError: x", "boom"]);
   });
 });
