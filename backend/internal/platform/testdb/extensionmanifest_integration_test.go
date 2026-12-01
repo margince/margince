@@ -21,7 +21,7 @@ import (
 func TestTheCloneProbeChecksEveryComposedExtensionLedger(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	owner := ownerConn(t)
+	owner := FreshOwnerConn(t)
 	existing, err := testExtensionNamespaces()
 	if err != nil {
 		t.Fatal(err)

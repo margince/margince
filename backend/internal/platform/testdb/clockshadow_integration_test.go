@@ -142,7 +142,7 @@ func shadowInstalled(t *testing.T, owner *pgx.Conn) bool {
 // shadowProbeDB makes a throwaway database and hands back an OWNER connection
 // to it plus its name, dropped when the test ends.
 //
-// Its own dial rather than the package's ownerConn, which runs EnsureSchema and
+// Its own dial rather than FreshOwnerConn, which runs EnsureSchema and
 // would install the shadow on the shared clone.
 func shadowProbeDB(t *testing.T) (*pgx.Conn, string) {
 	t.Helper()
