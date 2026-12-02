@@ -13978,8 +13978,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaFields": "Nachrichten für den Empfang auswählen",
   "connectors.business.metaSubscribe":
     "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
-  "connectors.business.metaConfirmAccount":
-    "Konto-Abo prüfen",
+  "connectors.business.metaConfirmAccount": "Konto-Abo prüfen",
   "connectors.business.metaAccountHelp":
     "Prüfen und verbinden hat die App für das WhatsApp Business-Konto dieser Nummer abonniert. Wähle Einrichtung prüfen im Kontomenü, um es erneut zu bestätigen.",
   "connectors.business.metaAdmin": "Anleitung für den Meta-App-Admin",
@@ -14015,30 +14014,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.whatsapp.findHelp":
     "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
-  "connectors.whatsapp.findNumbers":
-    "Nummern suchen",
+  "connectors.whatsapp.findNumbers": "Nummern suchen",
   "connectors.whatsapp.noNumbers":
     "Meta zeigt für dieses Token keine Nummern in diesem Konto.",
-  "connectors.whatsapp.pickNumber":
-    "Telefonnummer",
-  "connectors.whatsapp.verifyAndConnect":
-    "Prüfen und verbinden",
+  "connectors.whatsapp.pickNumber": "Telefonnummer",
+  "connectors.whatsapp.verifyAndConnect": "Prüfen und verbinden",
   "connectors.whatsapp.numberVerified":
     "Nummer geprüft: {number} gehört zu diesem WhatsApp Business-Konto.",
   "connectors.whatsapp.subscribedNow":
     "App abonniert: Margince hat die App für die Webhooks dieses Kontos abonniert.",
   "connectors.whatsapp.subscribedAlready":
     "App abonniert: Die App hatte die Webhooks dieses Kontos bereits abonniert.",
-  "connectors.whatsapp.checkSetup":
-    "Einrichtung prüfen",
-  "connectors.whatsapp.checkTitle":
-    "Einrichtung von {name} prüfen",
-  "connectors.whatsapp.checking":
-    "Prüfung bei Meta…",
+  "connectors.whatsapp.checkSetup": "Einrichtung prüfen",
+  "connectors.whatsapp.checkTitle": "Einrichtung von {name} prüfen",
+  "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
     "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
-  "connectors.whatsapp.checkAgain":
-    "Erneut prüfen",
+  "connectors.whatsapp.checkAgain": "Erneut prüfen",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",

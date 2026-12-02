@@ -69,7 +69,9 @@ function mount(
       if (path.endsWith("/verification"))
         return json({ connection: {}, verifyToken: "demo-verification-once" });
       if (path.endsWith("/phone-numbers"))
-        return json({ data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }] });
+        return json({
+          data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }],
+        });
       if (path.endsWith("/setup"))
         return options.setupRefused
           ? json(
@@ -168,7 +170,9 @@ async function fillAccount(
     );
   if (provider === "whatsapp") {
     await user.click(
-      screen.getByRole("button", { name: en["connectors.whatsapp.findNumbers"] }),
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.findNumbers"],
+      }),
     );
     await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
   }
@@ -623,7 +627,9 @@ describe("checking a connected WhatsApp number", () => {
       await screen.findByRole("button", { name: "Actions for +49 30 1" }),
     );
     await user.click(
-      screen.getByRole("button", { name: en["connectors.whatsapp.checkSetup"] }),
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.checkSetup"],
+      }),
     );
   }
 
@@ -645,7 +651,9 @@ describe("checking a connected WhatsApp number", () => {
       "Meta rejected the access token.",
     );
     expect(
-      screen.getByRole("button", { name: en["connectors.whatsapp.checkAgain"] }),
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.checkAgain"],
+      }),
     ).toBeEnabled();
   });
 });

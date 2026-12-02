@@ -78,7 +78,6 @@ export function BusinessAccountsPanel({
     },
   });
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
-  const [checking, setChecking] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
@@ -93,6 +92,7 @@ export function BusinessAccountsPanel({
       await qc.invalidateQueries({ queryKey });
     },
   });
+  const checkable = provider === "whatsapp";
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
@@ -135,11 +135,8 @@ export function BusinessAccountsPanel({
                   account={account}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
-                  onCheck={
-                    canManage && provider === "whatsapp"
-                      ? () => setChecking(account)
-                      : undefined
-                  }
+                  checkable={checkable}
+                  canManage={canManage}
                   onRetry={
                     canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
@@ -186,12 +183,6 @@ export function BusinessAccountsPanel({
           provider={provider}
           account={settingUp}
           onClose={() => setSettingUp(null)}
-        />
-      )}
-      {checking && (
-        <WhatsAppCheckDialog
-          account={checking}
-          onClose={() => setChecking(null)}
         />
       )}
       {replacing && (
@@ -260,7 +251,8 @@ function BusinessAccountRow({
   onReaders,
   onDisconnect,
   onSetup,
-  onCheck,
+  checkable,
+  canManage,
   onRetry,
   retrying,
   onCredentials,
@@ -271,7 +263,9 @@ function BusinessAccountRow({
   onReaders?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
-  onCheck?: () => void;
+  /** The provider offers Check setup, which asks Meta about the number again. */
+  checkable: boolean;
+  canManage: boolean;
   onRetry?: () => void;
   retrying: boolean;
   onCredentials?: () => void;
@@ -280,6 +274,7 @@ function BusinessAccountRow({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const status = businessAccountState(account);
+  const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
       mark={<MessageCircle />}
@@ -306,8 +301,8 @@ function BusinessAccountRow({
           <Button aria-haspopup="dialog" onClick={onSetup}>
             {t("connectors.business.setup")}
           </Button>
-          {onCheck && (
-            <Button aria-haspopup="dialog" onClick={onCheck}>
+          {checkable && canManage && (
+            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
               {t("connectors.whatsapp.checkSetup")}
             </Button>
           )}
@@ -329,6 +324,12 @@ function BusinessAccountRow({
         </OverflowMenu>
       }
     >
+      {checking && (
+        <WhatsAppCheckDialog
+          account={account}
+          onClose={() => setChecking(false)}
+        />
+      )}
       {captureQuery && (
         <BusinessCaptureSwitch
           id={account.id}
